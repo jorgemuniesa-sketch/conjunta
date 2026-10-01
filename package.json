@@ -1,0 +1,35 @@
+{
+  "name": "conjunta",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App web privada para seguir nuestro dinero conjunto: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos y avisos.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "build:web": "esbuild web/main.ts --bundle --format=esm --target=es2022,safari16.4 --minify --outfile=public/app.js",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "types:check": "wrangler types --check",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test && tsc -p web",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "smoke": "bash scripts/smoke.sh",
+    "check": "npm run types:check && npm run typecheck && npm run lint && npm test && npm run build && npm run smoke",
+    "types": "wrangler types",
+    "db:ensure": "node scripts/db-ensure.mjs",
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:ensure && npm run db:migrate && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.3.4",
+    "@eslint/js": "10.0.1",
+    "esbuild": "0.28.1",
+    "eslint": "10.11.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.71.0",
+    "vitest": "4.1.11",
+    "wrangler": "4.145.0"
+  }
+}
