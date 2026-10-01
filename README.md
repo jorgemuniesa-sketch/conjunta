@@ -20,7 +20,7 @@ Necesitas Node 22.
 npm ci
 npx wrangler d1 migrations apply DB --local
 npm run dev        # http://localhost:8787
-npm run check      # tipos, lint y pruebas
+npm run check      # lo mismo que CI
 ```
 
 En local no hacen falta claves: la app funciona con una D1 local vacía y las pruebas usan datos inventados.

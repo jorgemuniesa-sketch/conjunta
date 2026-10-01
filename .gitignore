@@ -12,3 +12,11 @@ public/app.js
 !.dev.vars.example
 .env*
 *.pem
+
+# Datos reales que nunca deben entrar (exportaciones de Trade Republic, copias de D1, claves)
+*.csv
+!test/**/*.csv
+*.sqlite
+*.sqlite3
+*.key
+*.PEM

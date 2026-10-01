@@ -7,6 +7,7 @@
   "compatibility_date": "2026-09-30",
   "workers_dev": true,
   // Sin direcciones de vista previa: Access solo protege la dirección principal.
+  // Las compilaciones de vista previa de Workers Builds también se desactivan en el panel (paso 4 del plan).
   "preview_urls": false,
   // Compila la interfaz (web/ -> public/app.js) antes de `wrangler dev` y `wrangler deploy`.
   "build": {
@@ -35,7 +36,7 @@
   // al descomentar, añade una coma después del bloque anterior.
   // "triggers": {
   //   "crons": [
-  //     "45 19 * * 1-5", // precios: cierre de Xetra
+  //     "45 19 * * mon-fri", // precios: cierre de Xetra (Cloudflare cuenta 1 = domingo)
   //     "15 5 * * *",    // bancos por la mañana y reintento de precios
   //     "15 13 * * *",   // bancos por la tarde
   //     "30 20 * * *"    // foto del día y avisos

@@ -13,8 +13,9 @@ export default defineConfig(
     },
   },
   {
-    // Archivos de configuración que corren en Node y no están en ningún tsconfig.
-    files: ["*.config.js", "*.config.ts"],
+    // Archivos que corren en Node y no están en ningún tsconfig.
+    files: ["*.config.js", "*.config.ts", "scripts/**/*.mjs"],
     extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: { console: "readonly", process: "readonly" } },
   },
 );

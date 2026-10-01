@@ -10,12 +10,15 @@
   "scripts": {
     "dev": "wrangler dev",
     "build:web": "esbuild web/main.ts --bundle --format=esm --target=es2022,safari16.4 --minify --outfile=public/app.js",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "types:check": "wrangler types --check",
     "typecheck": "tsc -p tsconfig.json && tsc -p test && tsc -p web",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test",
+    "smoke": "bash scripts/smoke.sh",
+    "check": "npm run types:check && npm run typecheck && npm run lint && npm test && npm run build && npm run smoke",
     "types": "wrangler types",
-    "db:ensure": "wrangler d1 info cartera > /dev/null 2>&1 || wrangler d1 create cartera --location weur",
+    "db:ensure": "node scripts/db-ensure.mjs",
     "db:migrate": "wrangler d1 migrations apply DB --remote",
     "deploy": "npm run db:ensure && npm run db:migrate && wrangler deploy"
   },

@@ -10,7 +10,8 @@ describe("GET /api/health", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, db: true, schema: "0001_inicio.sql" });
+    expect(env.TEST_MIGRATIONS.length).toBeGreaterThan(0);
+    expect(await res.json()).toEqual({ ok: true, db: true, schema: env.TEST_MIGRATIONS.at(-1)?.name });
   });
 
   it("contesta 503 sin detalles internos si D1 falla", async () => {

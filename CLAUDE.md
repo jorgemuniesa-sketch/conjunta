@@ -18,15 +18,16 @@ La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, e
 ## Cómo se trabaja
 
 - Rama por fase (`fase-N-tema`) y un PR por fase contra `main`. El dueño del repo autorizó a Claude a abrir y fusionar sus propios PR cuando CI está en verde.
-- Cloudflare despliega solo cada fusión a `main` con `npm run deploy` (Workers Builds).
-- Antes de subir: `npm run check` (tipos, lint y pruebas).
+- Cloudflare despliega solo cada fusión a `main` con `npm run deploy` (Workers Builds). Las compilaciones de vista previa están desactivadas en el panel: la puerta para fusionar es el CI de GitHub Actions. No añadir un bloque `previews` a `wrangler.jsonc`, porque publicaría cada rama fuera de Access.
+- Antes de subir: `npm run check` (lo mismo que CI: tipos de Wrangler, tipos, lint, pruebas, compilación y prueba de humo).
 
 ## Comandos
 
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Worker y web en local con D1 local (compila la interfaz antes) |
-| `npm run check` | Tipos, lint y pruebas |
+| `npm run check` | Todo lo que ejecuta CI |
+| `npm run smoke` | Prueba de humo con `wrangler dev`: enrutado real, `_headers` y D1 local |
 | `npm test` | Pruebas con Vitest dentro del runtime de Workers |
 | `npm run types` | Regenera `worker-configuration.d.ts`; obligatorio tras tocar `wrangler.jsonc` (CI lo comprueba) |
 | `npx wrangler d1 migrations create DB nombre` | Nueva migración en `migrations/` |
@@ -39,12 +40,13 @@ La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, e
 - `web/`: la interfaz en TypeScript. esbuild la compila a `public/app.js` (no se sube a git; `wrangler dev` y `wrangler deploy` la compilan solos).
 - `public/`: archivos estáticos. `_headers` pone CSP y cabeceras de seguridad.
 - `migrations/`: SQL de D1, numerado. Nunca se edita una migración ya fusionada; se añade otra.
-- `test/`: pruebas. Cada archivo arranca con las migraciones aplicadas a una D1 vacía.
+- `test/`: pruebas. Cada archivo arranca con las migraciones aplicadas a una D1 vacía, pero las pruebas de un mismo archivo comparten la base: si escriben datos, `beforeEach(resetDb)` de `test/db.ts`. Las pruebas llaman al Worker directamente y no pasan por el enrutado de archivos estáticos (`run_worker_first`); eso lo cubre `npm run smoke`.
+- `scripts/`: `db-ensure.mjs` (crea la D1 si falta, al desplegar) y `smoke.sh`.
 
 ## Notas técnicas
 
 - Nombre del Worker: `cartera-conjunta`. Base D1: `cartera`, sin `database_id` en `wrangler.jsonc`; Wrangler la busca por nombre.
-- Las respuestas de `/api` llevan `cache-control: no-store`. La interfaz envía `X-Requested-With` para que Access conteste 401 y no una redirección.
-- Horarios de los crons en UTC (ver `wrangler.jsonc` y el plan). Fechas de negocio en `YYYY-MM-DD` hora de Madrid.
+- Las respuestas de `/api` llevan `cache-control: no-store`. La interfaz envía `X-Requested-With: XMLHttpRequest` para que Access conteste 401 y no una redirección.
+- Horarios de los crons en UTC (ver `wrangler.jsonc` y el plan). En Cloudflare el día de la semana va de 1 = domingo a 7 = sábado: usa `mon-fri`, nunca `1-5`. Fechas de negocio en `YYYY-MM-DD` hora de Madrid.
 - Versiones fijadas a propósito: `vitest` 4.1.x por `@cloudflare/vitest-plugin`, y `typescript` < 6.1 por `typescript-eslint`.
 - npm 10 (el de Node 22) falla al añadir dependencias en este proyecto (`Cannot read properties of null (reading 'edgesOut')`). Para añadir o actualizar paquetes usa `npx npm@11 install ...`; `npm ci` funciona con cualquiera.
