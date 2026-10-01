@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Este nombre debe coincidir con el del Worker en Cloudflare.
+  "name": "cartera-conjunta",
+  "main": "src/index.ts",
+  // Fija: no cambiarla sin repasar las notas de compatibilidad de Workers.
+  "compatibility_date": "2026-09-30",
+  "workers_dev": true,
+  // Sin direcciones de vista previa: Access solo protege la dirección principal.
+  "preview_urls": false,
+  // Compila la interfaz (web/ -> public/app.js) antes de `wrangler dev` y `wrangler deploy`.
+  "build": {
+    "command": "npm run build:web",
+    "watch_dir": "web"
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Rutas que siempre pasan por el Worker antes que por los archivos estáticos.
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // Sin database_id: Wrangler la busca por nombre en la cuenta. `npm run deploy` la crea si no existe.
+      "database_name": "cartera",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+  // Tareas programadas (UTC). Se activan en la fase 8 (precios desde la fase 4 y foto desde la 5);
+  // al descomentar, añade una coma después del bloque anterior.
+  // "triggers": {
+  //   "crons": [
+  //     "45 19 * * 1-5", // precios: cierre de Xetra
+  //     "15 5 * * *",    // bancos por la mañana y reintento de precios
+  //     "15 13 * * *",   // bancos por la tarde
+  //     "30 20 * * *"    // foto del día y avisos
+  //   ]
+  // }
+}

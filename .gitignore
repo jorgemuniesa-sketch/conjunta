@@ -1,0 +1,14 @@
+node_modules/
+.wrangler/
+dist/
+coverage/
+*.log
+
+# Interfaz compilada (la genera `npm run build:web`, también al desplegar)
+public/app.js
+
+# Secretos locales: nunca se suben
+.dev.vars*
+!.dev.vars.example
+.env*
+*.pem
