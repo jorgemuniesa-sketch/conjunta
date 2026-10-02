@@ -3,6 +3,7 @@
 <resources>
     <string name="diseno_vista_conjunta">Conjunta</string>
     <string name="diseno_vista_total">Total</string>
+    <string name="diseno_cargando">Cargando…</string>
 
     <string name="diseno_sube">Sube %1$s</string>
     <string name="diseno_baja">Baja %1$s</string>

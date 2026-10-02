@@ -1,9 +1,13 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.presupuestos.presupuestos
@@ -80,6 +84,59 @@ class NavegacionMovimientosTest {
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Presupuestos")
         esperar("Gastos por categoría")
+    }
+
+    @Test
+    fun alVolverDelAnalisisLaListaYaTieneSusMovimientos() {
+        abrir()
+        esperar("SUPER INVENTADO")
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
+        pantalla.onNodeWithText("Movimientos").performClick()
+        // Lo del mes se recuerda por encima de las pantallas interiores: al volver no hay que esperar a que se lea y se
+        // calcule otra vez, así que la lista no pasa por «Cargando…» ni pierde su sitio.
+        assertEquals(1, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun enUnaVistaSinMovimientosSeDiceQueNoHayYEnOtraSalen() {
+        abrir()
+        esperar("SUPER INVENTADO")
+        // La cuenta inventada es conjunta: en la vista de Ana no hay movimientos este mes.
+        pantalla.onNodeWithText("Ana").performClick()
+        esperar("No hay movimientos este mes en esta vista.")
+        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Conjunta").performClick()
+        esperar("SUPER INVENTADO")
+        assertEquals(0, pantalla.onAllNodesWithText("No hay movimientos este mes en esta vista.").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun laListaSigueDondeEstabaCuandoAndroidVuelveACrearLaPantalla() {
+        // Un día con muchos movimientos, para que la lista no quepa en la pantalla.
+        val sql = app.db.openHelper.writableDatabase
+        for (i in 1..60) {
+            sql.execSQL(
+                "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                    "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', ?, ?, -100, ?, NULL, 'banco', " +
+                    "'compras', 'auto', NULL, 1, 'movil-a', 0)",
+                arrayOf<Any>("n$i", AppConjunta.hoyMadrid(), "COMPRA INVENTADA $i"),
+            )
+        }
+        val recreacion = StateRestorationTester(pantalla)
+        recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("COMPRA INVENTADA 1")
+        pantalla.onNodeWithText("COMPRA INVENTADA 60").performScrollTo()
+        pantalla.onNodeWithText("COMPRA INVENTADA 60").assertIsDisplayed()
+        pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
+
+        // Como al girar el móvil o al volver de otra pestaña: los movimientos se vuelven a leer, y la lista no se pinta
+        // hasta tenerlos, así que su posición guardada sigue valiendo.
+        recreacion.emulateSavedInstanceStateRestore()
+        esperar("COMPRA INVENTADA 60")
+        pantalla.onNodeWithText("COMPRA INVENTADA 60").assertIsDisplayed()
+        pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
     }
 
     @Test
