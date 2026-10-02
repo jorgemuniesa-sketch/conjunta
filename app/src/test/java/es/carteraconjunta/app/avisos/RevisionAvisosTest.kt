@@ -8,6 +8,7 @@ import es.carteraconjunta.core.Dinero
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** Cada regla de aviso, y que el mismo aviso no se repite. Datos inventados. */
+/** Cada regla de aviso, que el mismo aviso no se repite y que lo resuelto se retira. Datos inventados. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class RevisionAvisosTest {
@@ -25,6 +26,7 @@ class RevisionAvisosTest {
     private var emparejado = false
     private var ultimaSincronizacion = 0L
     private val publicados = ArrayList<List<Aviso>>()
+    private val retirados = ArrayList<List<TipoAviso>>()
     private val revision = RevisionAvisos(
         datos.db,
         MemoriaAvisos(ApplicationProvider.getApplicationContext()),
@@ -37,7 +39,7 @@ class RevisionAvisosTest {
     fun cerrar() = datos.close()
 
     private suspend fun revisar(puedeAvisar: Boolean = true): List<Aviso> =
-        revision.revisar(puedeAvisar) { publicados += it }
+        revision.revisar(puedeAvisar, { retirados += it }) { publicados += it }
 
     @Test
     fun permisoQueCaducaAvisaA14YA3DiasUnaVezCadaUno() = runTest {
@@ -210,6 +212,52 @@ class RevisionAvisosTest {
         assertEquals(emptyList<List<Aviso>>(), publicados)
         assertTrue(revisar(puedeAvisar = true).single() is Aviso.CuentaConError)
         assertEquals(1, publicados.size)
+    }
+
+    @Test
+    fun alResolverseLoAvisadoSeRetiraSuNotificacion() = runTest {
+        datos.cuenta("c1", estado = "error")
+        assertTrue(revisar().single() is Aviso.CuentaConError)
+        // Sigue habiendo una cuenta con error: su notificación no se toca. De lo demás no hay nada que avisar.
+        assertEquals(listOf(TipoAviso.PERMISO, TipoAviso.LECTURAS, TipoAviso.SINCRONIZAR), retirados.last())
+
+        // La cuenta vuelve a leerse: se retira también la suya. El resumen y el aviso de prueba no se retiran nunca.
+        datos.cuenta("c1", estado = "activa")
+        assertEquals(emptyList<Aviso>(), revisar())
+        assertEquals(listOf(TipoAviso.PERMISO, TipoAviso.CUENTA, TipoAviso.LECTURAS, TipoAviso.SINCRONIZAR), retirados.last())
+    }
+
+    @Test
+    fun loResueltoSeRetiraAunqueLosAvisosEstenDesactivados() = runTest {
+        emparejado = true
+        ultimaSincronizacion = MIERCOLES - 8 * DIA
+        assertTrue(revisar().single() is Aviso.SinSincronizar)
+        assertFalse(TipoAviso.SINCRONIZAR in retirados.last())
+
+        ultimaSincronizacion = ahora
+        assertEquals(emptyList<Aviso>(), revisar(puedeAvisar = false))
+        assertTrue(TipoAviso.SINCRONIZAR in retirados.last())
+    }
+
+    @Test
+    fun unAvisoNuevoSePublicaConLoQueSigueVigenteDeSuTipo() = runTest {
+        datos.cuenta("c1", alias = "Nómina", permisoHasta = MIERCOLES + 12 * DIA)
+        datos.cuenta("c2", alias = "Conjunta", permisoHasta = MIERCOLES + 18 * DIA)
+        datos.cuenta("c3", alias = "Antigua", estado = "error")
+        assertEquals(2, revisar().size)
+        assertEquals(2, publicados.single().size)
+
+        // A los cinco días la segunda cuenta entra en los 14: solo ella es nueva, pero la notificación de permisos
+        // sustituye a la anterior y lleva también la primera, que sigue pendiente. La de la cuenta con error no cambia.
+        ahora += 5 * DIA
+        val nuevo = revisar().single() as Aviso.PermisoCaduca
+        assertEquals("Conjunta", nuevo.cuenta)
+        val permisos = publicados.last().map { it as Aviso.PermisoCaduca }
+        assertEquals(listOf("Nómina" to 7, "Conjunta" to 13), permisos.map { it.cuenta to it.dias })
+
+        // Sin nada nuevo no se vuelve a publicar.
+        assertEquals(emptyList<Aviso>(), revisar())
+        assertEquals(2, publicados.size)
     }
 
     @Test

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,14 +23,21 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 
-/** Ajustes > Avisos: qué se avisa, activar los avisos (permiso de Android 13 o posterior) y un aviso de prueba. */
+/**
+ * Ajustes > Avisos: qué se avisa, activar los avisos (permiso de Android 13 o posterior), un aviso de prueba y si los
+ * avisos enseñan su detalle con el móvil bloqueado.
+ */
 @Composable
 internal fun PantallaAvisos(app: AppConjunta) {
     val context = LocalContext.current
@@ -43,6 +51,7 @@ internal fun PantallaAvisos(app: AppConjunta) {
     val activados = remember(version) { notificador.puedeAvisar() }
     val sinOptimizar = remember(version) { sinOptimizacionBateria(context) }
     var mensaje by remember { mutableStateOf<String?>(null) }
+    var conDetalle by remember { mutableStateOf(app.preferencias.avisosConDetalle) }
 
     val textoDenegado = stringResource(R.string.avisos_denegado)
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
@@ -76,10 +85,38 @@ internal fun PantallaAvisos(app: AppConjunta) {
         if (mensaje != null) {
             TextButton(onClick = { abrirAjustesAvisos(context) }) { Text(stringResource(R.string.avisos_abrir_ajustes)) }
         }
+        FilaDetalleBloqueado(conDetalle) { encendido ->
+            conDetalle = encendido
+            app.preferencias.avisosConDetalle = encendido
+            // El canal del modo elegido se crea ya; al apagar, se va el otro con los avisos que tuviera a la vista.
+            notificador.crearCanal()
+            version++
+        }
         if (!sinOptimizar) {
             Text(stringResource(R.string.avisos_bateria), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { abrirAjustesBateria(context) }) { Text(stringResource(R.string.avisos_bateria_abrir)) }
         }
+    }
+}
+
+/** Interruptor del detalle con el móvil bloqueado. Apagado, en la pantalla de bloqueo solo se ve que hay un aviso. */
+@Composable
+private fun FilaDetalleBloqueado(encendido: Boolean, alCambiar: (Boolean) -> Unit) {
+    val nombre = stringResource(R.string.avisos_detalle_bloqueado)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(nombre, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.avisos_detalle_bloqueado_ayuda),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = encendido,
+            onCheckedChange = alCambiar,
+            modifier = Modifier.semantics { contentDescription = nombre },
+        )
     }
 }
 

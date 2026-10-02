@@ -24,6 +24,14 @@ class Preferencias(context: Context) {
         get() = prefs.getString("inicio_tarjetas", null)
         set(valor) = prefs.edit { putString("inicio_tarjetas", valor) }
 
+    /**
+     * Si los avisos enseñan su detalle (banco, cuenta, importes) también con el móvil bloqueado. Apagado, que es lo
+     * de fábrica, ahí solo se ve que hay un aviso (ver `Notificador`). Es de este móvil: no viaja al otro.
+     */
+    var avisosConDetalle: Boolean
+        get() = prefs.getBoolean("avisos_detalle_bloqueado", false)
+        set(valor) = prefs.edit { putBoolean("avisos_detalle_bloqueado", valor) }
+
     /** Lo último que guardó el reloj con el que se sellan los cambios (ver `RelojDeCambios`). No es un dato de nadie. */
     var relojDeCambios: Long
         get() = prefs.getLong("reloj_cambios", 0L)
