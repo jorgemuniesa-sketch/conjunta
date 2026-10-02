@@ -28,11 +28,21 @@ object LimitesBuzon {
     /** Lo más que ocupa un bloque cifrado: el máximo que admite el servicio. */
     const val MAXIMO_BLOQUE = 8 * 1024 * 1024
 
-    /** Lo más que se acepta al descomprimir un bloque recibido, para que uno preparado a mala fe no agote la memoria. */
-    const val MAXIMO_DESCOMPRIMIDO = 96 * 1024 * 1024
+    /**
+     * Lo más que ocupa el contenido de un bloque sin comprimir. Quien lo prepara no pasa de aquí y quien lo recibe no
+     * descomprime más, para que un bloque preparado a mala fe no agote la memoria del móvil.
+     */
+    const val MAXIMO_DESCOMPRIMIDO = 32 * 1024 * 1024
 
     /** Orígenes distintos que se aceptan en una marca recibida: dos móviles dan dos, y alguno más si se cambió de móvil. */
     const val MAXIMO_ORIGENES = 16
+
+    /**
+     * Rato anterior a la marca del otro móvil que se vuelve a enviar en cada bloque. Una fila lleva la hora de cuando
+     * se preparó, no la de cuando se guardó: un cálculo largo puede guardar filas con una hora anterior a la de otra
+     * fila que ya viajó. Reenviar ese rato no cambia nada en el otro móvil y evita que se queden sin ir.
+     */
+    const val SOLAPE_MS = 5 * 60_000L
 }
 
 /**
@@ -307,6 +317,9 @@ data class ResultadoBuzon(
  * Es idempotente: repetir una pasada, cortarla a medias o recibir un bloque antiguo no duplica ni pierde nada. La
  * unión es la misma que en la sincronización directa ([Union]) y la marca de agua es la misma, así que las dos formas
  * de sincronizar se pueden mezclar.
+ *
+ * Bajar y subir no dependen uno del otro: si el bloque del otro móvil no se puede aplicar (está hecho con otra versión
+ * de la app, por ejemplo), el propio se sube igual y el fallo se lanza al final. Así el otro sigue recibiendo.
  */
 class Buzon(
     private val datos: DatosSincronizacion,
@@ -314,9 +327,12 @@ class Buzon(
     private val transporte: TransporteBuzon,
     private val estados: AlmacenEstadoBuzon,
     private val aleatorio: SecureRandom = SecureRandom(),
+    /** Ver [LimitesBuzon.SOLAPE_MS]. */
+    private val solapeMs: Long = LimitesBuzon.SOLAPE_MS,
 ) {
     init {
         require(IdMovil.valido(idPropio)) { "Identificador de móvil no válido" }
+        require(solapeMs >= 0) { "El solape no puede ser negativo" }
     }
 
     /** [clave] es la clave de emparejamiento con [idOtro]. */
@@ -327,37 +343,48 @@ class Buzon(
         var bajado = false
         var recibidos = 0
         var cambiados = 0
+        var falloAlRecibir: Exception? = null
         val bajada = transporte.bajar(claves.idBuzon, claves.token, claves.huecoOtro, estado.etagOtro)
         when (bajada) {
             is Bajada.SinCambios -> Unit
             // El otro aún no ha subido nada, o el buzón caducó o se borró.
             is Bajada.Vacio -> estado = estado.copy(etagOtro = null)
             is Bajada.Nuevo -> {
-                val paquete = abrir(claves, bajada.sobre)
-                val miMarca = datos.marcaDeAgua(idOtro)
-                val cambios = Union.aplicar(paquete.registros, datos::leer)
-                // El bloque trae todo lo que faltaba a partir de `base`. Si la marca de este móvil no llega a `base`
-                // (se reinstaló o se perdió), entre medias puede faltar algo: los registros se unen igual, pero la
-                // marca no avanza y el otro prepara el siguiente bloque con la marca que le llegue de aquí.
-                val nueva = if (miMarca.cubre(paquete.base)) miMarca.avanzar(paquete.registros) else miMarca
-                datos.aplicar(idOtro, cambios, emptyMap(), nueva)
-                estado = estado.copy(etagOtro = bajada.etag, marcaOtro = paquete.marca)
-                estados.guardar(estado)
-                bajado = true
-                recibidos = paquete.registros.size
-                cambiados = cambios.size
+                try {
+                    val paquete = abrir(claves, bajada.sobre)
+                    val miMarca = datos.marcaDeAgua(idOtro)
+                    val cambios = Union.aplicar(paquete.registros, datos::leer)
+                    // El bloque trae todo lo que faltaba a partir de `base`. Si la marca de este móvil no llega a
+                    // `base` (se reinstaló o se perdió), entre medias puede faltar algo: los registros se unen igual,
+                    // pero la marca no avanza y el otro prepara el siguiente bloque con la marca que le llegue de aquí.
+                    val nueva = if (miMarca.cubre(paquete.base)) miMarca.avanzar(paquete.registros) else miMarca
+                    datos.aplicar(idOtro, cambios, emptyMap(), nueva)
+                    estado = estado.copy(etagOtro = bajada.etag, marcaOtro = paquete.marca)
+                    estados.guardar(estado)
+                    bajado = true
+                    recibidos = paquete.registros.size
+                    cambiados = cambios.size
+                } catch (e: Exception) {
+                    // No se guarda su etiqueta: la siguiente pasada lo vuelve a intentar. Lo propio se sube igual.
+                    falloAlRecibir = e
+                }
             }
         }
 
-        // Lo que al otro le falta según su última marca conocida, siempre en el mismo orden para que dos bloques con
-        // el mismo contenido tengan la misma huella.
-        val base = estado.marcaOtro.ordenada()
-        val registros = Union.paraEnviar(datos.registrosDesde(base), base, idOtro)
-            .sortedWith(compareBy<Registro>({ it.tabla }, { it.clave }))
+        // Lo que al otro le falta según su última marca conocida, con un rato de solape, y siempre en el mismo orden
+        // para que dos bloques con el mismo contenido tengan la misma huella.
+        val marcaOtro = estado.marcaOtro
+        val base = marcaOtro.retrasada(solapeMs).ordenada()
+        val locales = datos.registrosDesde(base)
+        // Una marca vacía es la de un móvil que empieza o que ha restaurado una copia: se le manda todo, también lo
+        // que hizo él, porque puede haberlo perdido. En los demás casos lo suyo no se le devuelve.
+        val pendientes = if (marcaOtro.porOrigen.isEmpty()) locales.toList() else Union.paraEnviar(locales, base, idOtro)
+        val registros = pendientes.sortedWith(compareBy<Registro>({ it.tabla }, { it.clave }))
         if (registros.size > Limites.MAXIMO_REGISTROS) {
             throw ErrorSincronizacion.ProtocoloInvalido("demasiados registros para un bloque del buzón")
         }
         val contenido = PaqueteBuzon(idPropio, idOtro, datos.marcaDeAgua(idOtro).ordenada(), base, registros).aBytes()
+        if (contenido.size > LimitesBuzon.MAXIMO_DESCOMPRIMIDO) throw ErrorBuzon.DemasiadoGrande(contenido.size.toLong())
         val huella = hex(Cripto.sha256(contenido))
         // Si el bloque del otro sigue igual, el buzón no se ha vaciado y el propio sigue ahí. Si no, el buzón pudo
         // caducar o borrarse entre medias: se comprueba que el propio sigue antes de dar por bueno no subirlo.
@@ -372,6 +399,7 @@ class Buzon(
             subido = true
         }
         estados.guardar(estado)
+        falloAlRecibir?.let { throw it }
         return ResultadoBuzon(idOtro, bajado, recibidos, cambiados, subido, if (subido) registros.size else 0)
     }
 

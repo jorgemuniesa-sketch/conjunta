@@ -15,6 +15,7 @@ import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.seguridad.PoliticaBloqueo
 import es.carteraconjunta.core.seguridad.Secretos
+import es.carteraconjunta.core.sincronizacion.RelojDeCambios
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +53,18 @@ class AppConjunta : Application() {
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> servicio(clave: String, crear: () -> T): T = servicios.getOrPut(clave, crear) as T
 
-    fun ahora(): Long = System.currentTimeMillis()
+    private val relojDeCambios by lazy {
+        RelojDeCambios({ System.currentTimeMillis() }, preferencias.relojDeCambios) { preferencias.relojDeCambios = it }
+    }
+
+    /**
+     * La hora con la que se sella cada cambio: la del móvil, pero sin repetirse ni retroceder aunque el reloj se
+     * atrase, y nunca por debajo de lo último recibido del otro móvil (ver [RelojDeCambios]).
+     */
+    fun ahora(): Long = relojDeCambios.ahora()
+
+    /** Ha llegado del otro móvil un cambio sellado en [actualizadoEn]. Lo llama el módulo de sincronización. */
+    fun alRecibirCambios(actualizadoEn: Long) = relojDeCambios.visto(actualizadoEn)
 
     /** Los nombres se escriben en las preferencias (lectura inmediata) y en Room (viajan al otro móvil). */
     fun guardarNombre(persona: Persona, nombre: String) {

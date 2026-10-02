@@ -135,6 +135,22 @@ class Sincronizador(
             }
             return resultado
         } finally {
+            // Pase lo que pase (también quedarse sin memoria), la pantalla no se queda en «comprobando».
+            if (_buzon.value.enCurso) _buzon.value = _buzon.value.copy(enCurso = false)
+            enCurso.release()
+        }
+    }
+
+    /**
+     * Ejecuta [trabajo] sin ninguna sincronización a la vez: lo usa la restauración de una copia, que sustituye las
+     * tablas enteras. Si hay una sincronización en marcha espera [esperaMs] y, si no termina, lanza
+     * [SincronizacionOcupada].
+     */
+    fun <T> enExclusiva(esperaMs: Long, trabajo: () -> T): T {
+        if (!enCurso.tryAcquire(esperaMs, TimeUnit.MILLISECONDS)) throw SincronizacionOcupada()
+        try {
+            return trabajo()
+        } finally {
             enCurso.release()
         }
     }

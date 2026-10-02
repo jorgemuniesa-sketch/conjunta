@@ -27,7 +27,7 @@ interface SincronizacionDao {
 val AppConjunta.sincronizador: Sincronizador
     get() = servicio("sincronizacion.sincronizador") {
         val emparejados = Emparejados(secretos)
-        val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }) {
+        val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }, ::alRecibirCambios) {
             // Lo recibido puede traer movimientos, reglas o planes: se recalcula fuera del hilo de la sincronización.
             ambito.launch { alCambiarMovimientos() }
         }

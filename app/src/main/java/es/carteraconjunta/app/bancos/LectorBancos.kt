@@ -25,6 +25,8 @@ class LectorBancos(
     private val reloj: Clock = Clock.systemUTC(),
     /** De quién es este móvil, para saber qué cuentas le toca leer al otro. null si aún no se sabe. */
     private val yo: () -> Persona? = { null },
+    /** Si los movimientos que lee el otro móvil llegan solos por el buzón cifrado. */
+    private val hayBuzon: () -> Boolean = { true },
     private val alCambiarMovimientos: suspend () -> Unit = {},
 ) {
     class Resultado(val leidas: Int, val total: Int, val cambiados: Int, val ok: Boolean, val nota: String)
@@ -37,12 +39,14 @@ class LectorBancos(
         val inicio = ahora()
         // Las que llevan más tiempo sin leerse, primero: si no caben todas, la siguiente pasada sigue por las demás.
         // Una cuenta que conectó la otra persona y cuya sesión no ha llegado a este móvil la lee el móvil de ella, y
-        // sus movimientos llegan por el buzón cifrado: aquí ni se intenta ni cuenta como fallo.
+        // sus movimientos llegan por el buzón cifrado: aquí ni se intenta ni cuenta como fallo. Sin buzón sí se avisa,
+        // porque hasta que los móviles se junten no llega nada de esa cuenta.
         val quien = yo()
+        fun ajena(c: CuentaE) = quien != null && c.connectedBy != quien.id
         val (delOtroMovil, cuentas) = repo.leerCuentas()
             .filter { it.status != EstadoCuenta.CADUCADA.id }
             .sortedWith(compareBy(nullsFirst()) { it.lastSync })
-            .partition { quien != null && it.connectedBy != quien.id && sesiones.leer(it.id) == null }
+            .partition { hayBuzon() && ajena(it) && sesiones.leer(it.id) == null }
         if (cuentas.isEmpty()) return null
 
         val usados = LinkedHashMap<Persona, ClienteEnableBanking?>()
@@ -62,6 +66,12 @@ class LectorBancos(
                 continue
             }
             if (!sesion.validaHasta.isAfter(reloj.instant())) {
+                // El estado de la cuenta viaja al otro móvil. Si la conectó la otra persona, la sesión de este móvil
+                // puede ser una copia antigua (ella ya la renovó en el suyo): aquí no se da la cuenta por caducada.
+                if (ajena(c)) {
+                    avisos += "$nombre: la copia del permiso en este móvil ha caducado; la lee el otro móvil"
+                    continue
+                }
                 repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
                 avisos += "$nombre: el permiso ha caducado; hay que volver a conectarla"
                 fallos++
@@ -98,9 +108,13 @@ class LectorBancos(
                 leidas++
                 if (!lectura.completa) avisos += "$nombre: quedaron páginas sin leer; se piden en la siguiente pasada"
             } catch (e: ErrorBanco.SesionCaducada) {
-                repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
-                avisos += "$nombre: ${e.message}"
-                fallos++
+                if (ajena(c)) {
+                    avisos += "$nombre: la copia del permiso en este móvil ya no vale; la lee el otro móvil"
+                } else {
+                    repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                    avisos += "$nombre: ${e.message}"
+                    fallos++
+                }
             } catch (e: ErrorBanco.LimiteBanco) {
                 // Se queda activa: la siguiente pasada lo vuelve a intentar.
                 avisos += "$nombre: ${e.message}"

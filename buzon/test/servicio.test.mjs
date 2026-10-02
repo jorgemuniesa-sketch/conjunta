@@ -203,6 +203,57 @@ test("un buzón que nadie usa caduca entero y deja sitio; el que se usa, no", { 
   assert.deepEqual(await bytes(await pedir("GET", `/v1/buzones/${vivo}/a`, { token: tokenVivo })), relleno(10, 2));
 });
 
+test("un buzón caducado no revive al preguntar por él: se borra y hay que volver a subir", { skip: soloLocal }, async () => {
+  const DIA = 24 * 60 * 60 * 1000;
+  const local = buzonLocal(DatabaseSync, { caducidadMs: 90 * DIA });
+  const pedir = cliente(local.pedir);
+  const [id, token] = [aleatorio43(), aleatorio43()];
+  await pedir("PUT", `/v1/buzones/${id}/a`, { token, cuerpo: relleno(10, 1) });
+  await pedir("PUT", `/v1/buzones/${id}/b`, { token, cuerpo: relleno(10, 2) });
+
+  local.reloj.ahora += 91 * DIA;
+  // Sin el token no se borra nada, aunque esté caducado.
+  assert.equal((await pedir("GET", `/v1/buzones/${id}/a`, { token: aleatorio43() })).status, 401);
+  assert.ok(local.almacen.buzon(id));
+  assert.equal((await pedir("GET", `/v1/buzones/${id}/a`, { token })).status, 404);
+  assert.equal(local.almacen.buzon(id), null);
+  assert.equal((await pedir("GET", `/v1/buzones/${id}/b`, { token })).status, 404);
+
+  // El móvil vuelve a subir su bloque y el buzón existe otra vez, solo con ese hueco.
+  assert.equal((await pedir("PUT", `/v1/buzones/${id}/a`, { token, cuerpo: relleno(10, 3) })).status, 200);
+  assert.deepEqual(await bytes(await pedir("GET", `/v1/buzones/${id}/a`, { token })), relleno(10, 3));
+  assert.equal((await pedir("GET", `/v1/buzones/${id}/b`, { token })).status, 404);
+});
+
+test("con el servicio lleno, un buzón nuevo se rechaza antes de cargar su bloque en memoria", { skip: soloLocal }, async () => {
+  const local = buzonLocal(DatabaseSync, { maxBuzones: 1 });
+  const pedir = cliente(local.pedir);
+  const [id, token] = [aleatorio43(), aleatorio43()];
+  assert.equal((await pedir("PUT", `/v1/buzones/${id}/a`, { token, cuerpo: relleno(10, 1) })).status, 200);
+
+  // Un cuerpo que falla si alguien intenta guardarlo: el rechazo tiene que llegar antes.
+  let leidos = 0;
+  const cuerpo = new ReadableStream({
+    pull(controlador) {
+      leidos++;
+      if (leidos > 3) controlador.close();
+      else controlador.enqueue(relleno(1000, leidos));
+    },
+  });
+  const peticion = new Request(`https://buzon.invalid/v1/buzones/${aleatorio43()}/a`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${aleatorio43()}` },
+    body: cuerpo,
+    duplex: "half",
+  });
+  const respuesta = await local.pedir(peticion);
+  assert.equal(respuesta.status, 507);
+  assert.deepEqual(await respuesta.json(), { error: "lleno" });
+  // El cuerpo se lee hasta el final para no dejar la petición a medias, pero no se guarda.
+  assert.equal(peticion.bodyUsed, true);
+  assert.equal(local.almacen.contarBuzones(), 1);
+});
+
 test("el servicio solo guarda un resumen del token, nunca el token", { skip: soloLocal }, async () => {
   const local = buzonLocal(DatabaseSync);
   const pedir = cliente(local.pedir);

@@ -97,11 +97,18 @@ class ClienteBuzon(
         private val TIPO_BINARIO = "application/octet-stream".toMediaType()
         private val ETIQUETA = Regex("[0-9A-Za-z_-]{1,64}")
 
-        /** Tiempos generosos: el primer bloque puede ocupar varios megas y subir por datos móviles. */
+        /**
+         * Tiempos generosos (el primer bloque puede ocupar varios megas y subir por datos móviles) pero con un tope
+         * para la petición entera: una conexión que gotea no deja la pasada colgada. No sigue redirecciones: el buzón
+         * no redirige, y así el token no acaba en otra dirección.
+         */
         fun httpPorDefecto(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.MINUTES)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 }

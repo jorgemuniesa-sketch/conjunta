@@ -40,6 +40,10 @@ class ClienteBuzonTest {
     @Volatile
     private var etagRaro: String? = null
 
+    /** Si no es null, la dirección que el servidor manda en `Location`. */
+    @Volatile
+    private var destino: String? = null
+
     @Before
     fun arrancar() {
         servidor = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -83,6 +87,7 @@ class ClienteBuzonTest {
     }
 
     private fun responder(x: HttpExchange, codigo: Int, cuerpo: ByteArray? = null, etag: String? = null) {
+        destino?.let { x.responseHeaders.add("Location", it) }
         if (etag != null) {
             val raro = etagRaro
             if (raro != null) {
@@ -185,6 +190,18 @@ class ClienteBuzonTest {
         forzar = 500
         assertEquals(500, fallaCon<ErrorBuzon.Servicio> { c.bajar(idBuzon, token, "a", null) }.codigo)
         assertEquals(500, fallaCon<ErrorBuzon.Servicio> { c.borrar(idBuzon, token) }.codigo)
+    }
+
+    @Test
+    fun noSigueRedireccionesParaQueElTokenNoSalgaAOtraDireccion() {
+        val c = ClienteBuzon(ClienteBuzon.httpPorDefecto(), "http://127.0.0.1:${servidor.address.port}/")
+        forzar = 302
+        destino = "http://127.0.0.1:${servidor.address.port}/otra"
+        assertEquals(302, fallaCon<ErrorBuzon.Servicio> { c.bajar(idBuzon, token, "a", null) }.codigo)
+        assertEquals(302, fallaCon<ErrorBuzon.Servicio> { c.subir(idBuzon, token, "a", ByteArray(4)) }.codigo)
+        // Una petición por llamada: ninguna a la dirección a la que mandaba la respuesta.
+        assertEquals(2, vistas.size)
+        assertTrue(vistas.none { it.contains("/otra") })
     }
 
     @Test

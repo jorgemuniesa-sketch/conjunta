@@ -116,7 +116,7 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             )
             Text(textoEmparejado(app, emparejado), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         }
-        Text(stringResource(R.string.sinc_automatica), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(if (hayBuzon) R.string.sinc_automatica else R.string.sinc_automatica_sin_buzon), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(textoUltima(ultima), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (emparejado) {
             Text(

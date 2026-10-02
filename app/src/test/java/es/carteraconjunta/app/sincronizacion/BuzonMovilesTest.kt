@@ -112,17 +112,26 @@ class BuzonMovilesTest {
         mismosDatos()
         assertEquals(302, a.volcar("movements").size)
 
-        // Un cambio en B (categoría puesta a mano, más reciente) llega a A cuando A vuelve a pasar por el buzón.
-        val cambiado = filaInventada(b, "movements", 1007, 9_000, b.id) + mapOf("category" to "Restaurantes", "category_source" to "manual")
+        // Una hora después B pone una categoría a mano: llega a A cuando A vuelve a pasar por el buzón.
+        val hora = 3_600_000L
+        val cambiado = filaInventada(b, "movements", 1007, hora, b.id) + mapOf("category" to "Restaurantes", "category_source" to "manual")
         b.insertar("movements", cambiado)
-        val subida = pasaB()
-        assertTrue(subida.subido)
-        assertTrue("Solo viaja lo nuevo, no todo: ${subida.enviados}", subida.enviados <= 2)
-        val bajada = pasaA()
-        assertEquals(1, bajada.cambiados)
+        assertTrue(pasaB().subido)
+        assertEquals(1, pasaA().cambiados)
         hastaQuedarQuietos()
         mismosDatos()
         assertEquals("Restaurantes", a.volcar("movements").first { it["id"] == cambiado["id"] }["category"])
+
+        // Y otro cambio un rato después: ya solo viaja lo reciente (el solape), no todo otra vez.
+        val otro = filaInventada(b, "movements", 1008, hora + 60_000, b.id) + mapOf("category" to "Ocio", "category_source" to "manual")
+        b.insertar("movements", otro)
+        val subida = pasaB()
+        assertTrue(subida.subido)
+        assertTrue("Solo viaja lo reciente, no todo: ${subida.enviados}", subida.enviados <= 2)
+        assertEquals(1, pasaA().cambiados)
+        hastaQuedarQuietos()
+        mismosDatos()
+        assertEquals("Ocio", a.volcar("movements").first { it["id"] == otro["id"] }["category"])
     }
 
     @Test

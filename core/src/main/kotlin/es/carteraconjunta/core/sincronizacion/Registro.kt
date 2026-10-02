@@ -78,6 +78,13 @@ data class MarcaDeAgua(val porOrigen: Map<String, Long> = emptyMap()) {
         propia != null && propia >= hasta
     }
 
+    /**
+     * La misma marca [ms] milisegundos antes en cada origen (sin bajar de cero). Quien prepara un envío con ella manda
+     * también lo de ese rato anterior: cubre una fila que se selló antes pero se guardó después de otra ya enviada.
+     */
+    fun retrasada(ms: Long): MarcaDeAgua =
+        if (ms <= 0) this else MarcaDeAgua(porOrigen.mapValues { (_, hasta) -> if (hasta > ms) hasta - ms else 0L })
+
     /** La misma marca con los orígenes en orden, para que dos marcas iguales se escriban igual. */
     fun ordenada(): MarcaDeAgua = MarcaDeAgua(porOrigen.toSortedMap())
 

@@ -68,8 +68,9 @@ class BuzonTest {
     private val servicio = BuzonEnMemoria()
     private val estadoA = EstadoEnMemoria()
     private val estadoB = EstadoEnMemoria()
-    private val buzonA = Buzon(a, idA, servicio, estadoA)
-    private val buzonB = Buzon(b, idB, servicio, estadoB)
+    // Sin solape, para poder contar justo lo que viaja; el solape tiene su propia prueba.
+    private val buzonA = Buzon(a, idA, servicio, estadoA, solapeMs = 0)
+    private val buzonB = Buzon(b, idB, servicio, estadoB, solapeMs = 0)
     private val clavesA = ClavesBuzon.derivar(clave, idA, idB)
     private val clavesB = ClavesBuzon.derivar(clave, idB, idA)
 
@@ -322,6 +323,79 @@ class BuzonTest {
         hastaQuedarQuietos()
         assertEquals(a.registros, b.registros)
         assertEquals(150L, b.marcaDeAgua(idA).porOrigen[idA])
+    }
+
+    @Test
+    fun unMovilQueRestauraUnaCopiaRecuperaTambienLoQueHizoEl() {
+        a.poner(r("plans", "p1", 100, idA))
+        b.poner(r("plans", "p2", 200, idB), r("rules", "r1", 210, idB, valor = "de B"))
+        hastaQuedarQuietos()
+
+        // B restaura una copia de antes de crear sus filas: las pierde y su marca vuelve a cero. Lo que recuerda del
+        // buzón no se toca, como en la app.
+        b.registros.clear()
+        b.marcas.clear()
+        hastaQuedarQuietos()
+
+        assertEquals(a.registros, b.registros)
+        assertEquals(idB, b.leer("plans", "p2")!!.origen)
+        assertEquals("de B", b.leer("rules", "r1")!!.datos["valor"].toString().trim('"'))
+    }
+
+    @Test
+    fun siElBloqueDelOtroNoSeAplicaElPropioSeSubeIgual() {
+        a.poner(r("plans", "p1", 100, idA))
+        b.poner(r("plans", "p2", 200, idB))
+        pasaA()
+        val hueco = clavesA.idBuzon to clavesA.huecoPropio
+        val bueno = servicio.huecos.getValue(hueco)
+        val alterado = bueno.sobre.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() }
+        servicio.huecos[hueco] = BuzonEnMemoria.Bloque(alterado, bueno.etag)
+
+        // B no puede leer el bloque de A, pero deja el suyo: A sigue recibiendo.
+        fallaCon<ErrorSincronizacion.MensajeManipulado> { pasaB() }
+        assertTrue(servicio.huecos.containsKey(clavesB.idBuzon to clavesB.huecoPropio))
+        servicio.huecos[hueco] = bueno
+        assertEquals(1, pasaA().cambiados)
+        assertEquals("p2", a.leer("plans", "p2")!!.clave)
+    }
+
+    @Test
+    fun conSolapeLlegaLoQueSeSelloAntesDeLaMarcaYSeGuardoDespues() {
+        val conSolapeA = Buzon(a, idA, servicio, estadoA)
+        val conSolapeB = Buzon(b, idB, servicio, estadoB)
+        fun ronda() {
+            conSolapeA.pasada(idB, clave)
+            conSolapeB.pasada(idA, clave)
+        }
+        val hora = 1_700_000_000_000L
+        a.poner(r("movements", "m1", hora, idA))
+        repeat(3) { ronda() }
+        assertEquals(hora, b.marcaDeAgua(idA).porOrigen[idA])
+
+        // Una fila sellada dos minutos antes que la última que ya viajó, pero guardada después.
+        a.poner(r("movements", "tardio", hora - 120_000, idA, valor = "lectura larga"))
+        repeat(2) { ronda() }
+        assertEquals(a.registros, b.registros)
+
+        // Sin solape esa fila no habría salido nunca: queda por debajo de la marca.
+        a.poner(r("movements", "mas-tardio", hora - 180_000, idA))
+        repeat(2) { hastaQuedarQuietos() }
+        assertNull(b.leer("movements", "mas-tardio"))
+
+        // El solape tiene un tope: lo sellado una hora antes de la marca ya no entra, y el bloque no crece con lo antiguo.
+        a.poner(r("movements", "antiguo", hora - 3_600_000, idA))
+        repeat(2) { ronda() }
+        assertNull(b.leer("movements", "antiguo"))
+        assertEquals(a.leer("movements", "mas-tardio"), b.leer("movements", "mas-tardio"))
+    }
+
+    @Test
+    fun laMarcaRetrasadaNoBajaDeCero() {
+        val marca = MarcaDeAgua(mapOf(idA to 1_000L, idB to 50L))
+        assertEquals(MarcaDeAgua(mapOf(idA to 900L, idB to 0L)), marca.retrasada(100))
+        assertEquals(marca, marca.retrasada(0))
+        assertEquals(MarcaDeAgua(), MarcaDeAgua().retrasada(100))
     }
 
     @Test

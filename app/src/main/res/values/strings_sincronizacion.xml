@@ -12,6 +12,7 @@
     <string name="sinc_via_wifi">la wifi de casa</string>
     <string name="sinc_via_buzon">el buzón cifrado</string>
 
+    <string name="sinc_automatica_sin_buzon">Estando juntos, tocad Sincronizar ahora en los dos. En la wifi de casa los móviles también lo intentan solos cada cierto tiempo.</string>
     <string name="sinc_buzon_comprobar">Comprobar el buzón</string>
     <string name="sinc_buzon_sin_configurar">Buzón cifrado: esta versión de la app aún no lo tiene configurado. De momento se sincroniza estando juntos.</string>
     <string name="sinc_buzon_nunca">Buzón cifrado: aún no se ha usado. La primera pasada se hace sola en cuanto hay conexión.</string>

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /*
  * Buzón cifrado en la app: por dónde se llega al servicio y cuándo se hace una pasada. Lo que cifra y decide está en
@@ -41,13 +42,24 @@ class BuzonApp(private val app: AppConjunta, private val transporte: TransporteB
     /** Si esta versión de la app tiene buzón al que ir. */
     val configurado: Boolean get() = transporte != null
 
+    private val cambiosSinSubir = AtomicBoolean(false)
+
+    /** Ha cambiado alguna tabla de las que viajan: la pasada que esté en marcha no lo lleva en su bloque. */
+    fun anotarCambio() = cambiosSinSubir.set(true)
+
     /**
      * Una pasada por el buzón (ver [Sincronizador.porBuzon]). Bloquea: se llama desde un hilo de fondo. Devuelve null
      * si no hay buzón o si el móvil no está emparejado.
+     *
+     * Si mientras dura cambia algo en este móvil, hace otra a continuación (una sola) para que ese cambio no espere a
+     * la siguiente: casi siempre es una pregunta al servicio que contesta «sin cambios».
      */
     fun pasada(): ResultadoBuzon? {
         val servicio = transporte ?: return null
-        return app.sincronizador.porBuzon(servicio)
+        cambiosSinSubir.set(false)
+        val resultado = app.sincronizador.porBuzon(servicio) ?: return null
+        if (cambiosSinSubir.getAndSet(false)) app.sincronizador.porBuzon(servicio)
+        return resultado
     }
 }
 
@@ -91,8 +103,9 @@ class TrabajoBuzon(context: Context, params: WorkerParameters) : CoroutineWorker
         private val conRed = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         /**
-         * Pide una pasada dentro de [retrasoSegundos]. Una petición nueva sustituye a la que esté esperando, así que
-         * varias seguidas acaban en una sola pasada.
+         * Pide una pasada dentro de [retrasoSegundos]. Si ya hay una pedida o en marcha no se pide otra: la que
+         * espera leerá los datos cuando le toque, y la que está en marcha repite si algo cambia mientras dura
+         * ([BuzonApp.pasada]). Nunca se cancela una pasada a medias.
          */
         fun pedir(context: Context, retrasoSegundos: Long = 0) {
             val pedido = OneTimeWorkRequestBuilder<TrabajoBuzon>()
@@ -100,7 +113,7 @@ class TrabajoBuzon(context: Context, params: WorkerParameters) : CoroutineWorker
                 .setInitialDelay(retrasoSegundos, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(UNA, ExistingWorkPolicy.REPLACE, pedido)
+            WorkManager.getInstance(context).enqueueUniqueWork(UNA, ExistingWorkPolicy.KEEP, pedido)
         }
 
         /** Una pasada cada [PERIODO_HORAS] horas aunque no se abra la app ni cambie nada en este móvil. */
@@ -110,15 +123,21 @@ class TrabajoBuzon(context: Context, params: WorkerParameters) : CoroutineWorker
         }
 
         /**
-         * Pide una pasada poco después de cada cambio en las tablas que viajan (también al arrancar la app). Vive con
-         * el proceso. Cada cambio nuevo reinicia la espera, para no pedir una pasada por cada fila que se escribe.
+         * Pide una pasada poco después de cada cambio en las tablas que viajan. Vive con el proceso. Cada cambio
+         * nuevo reinicia la espera, para no pedir una pasada por cada fila que se escribe.
+         *
+         * Solo cuentan los cambios, no el arranque: si arrancar el proceso pidiera una pasada, la propia pasada, que
+         * arranca el proceso cuando Android lo ha cerrado, se pediría a sí misma sin parar.
          */
         fun vigilarCambios(app: AppConjunta) {
             app.ambito.launch {
-                app.db.invalidationTracker.createFlow(*TABLAS_SINCRONIZADAS.toTypedArray()).collectLatest {
-                    delay(ESPERA_AGRUPAR_MS)
-                    pedir(app, ESPERA_TRAS_CAMBIOS_S)
-                }
+                app.db.invalidationTracker
+                    .createFlow(*TABLAS_SINCRONIZADAS.toTypedArray(), emitInitialState = false)
+                    .collectLatest {
+                        app.buzon.anotarCambio()
+                        delay(ESPERA_AGRUPAR_MS)
+                        pedir(app, ESPERA_TRAS_CAMBIOS_S)
+                    }
             }
         }
 
