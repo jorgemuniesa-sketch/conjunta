@@ -1,6 +1,7 @@
 // Lógica sin Android: se prueba en cualquier JVM, sin el SDK de Android.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -8,5 +9,6 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }
