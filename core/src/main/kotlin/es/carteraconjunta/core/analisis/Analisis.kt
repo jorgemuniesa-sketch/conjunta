@@ -1,0 +1,188 @@
+package es.carteraconjunta.core.analisis
+
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.categorias.TotalesMes
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.suma
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.YearMonth
+
+/*
+ * Control de gastos de un mes en una vista: comparativas, ritmo del mes, comercios, evolución del año y
+ * gastos recurrentes. Usa las mismas reglas que Totales: los traspasos no cuentan y la inversión va aparte de
+ * los gastos. Sin efectos secundarios.
+ */
+
+/** [actual] frente a [referencia]. Los dos en positivo (gasto, ingreso o ahorro del periodo). */
+data class Variacion(val actual: Dinero, val referencia: Dinero) {
+    val diferencia: Dinero get() = actual - referencia
+
+    /** Diferencia en tanto por ciento sobre [referencia], con un decimal; null si la referencia es cero. */
+    val porcentaje: BigDecimal? get() = Analisis.porcentaje(diferencia, referencia)
+}
+
+/** Gasto de una categoría en el mes frente al mes anterior y frente a la media de los meses previos. */
+data class GastoCategoria(
+    val categoria: Categoria,
+    val gasto: Dinero,
+    val vsMesAnterior: Variacion,
+    /** null si no hay meses previos con datos. */
+    val vsMedia: Variacion?,
+    /** Parte de los gastos del mes, en tanto por ciento con un decimal. */
+    val peso: BigDecimal,
+)
+
+/** Cifras clave del mes y sus comparativas. */
+data class ResumenMes(
+    val mes: YearMonth,
+    val totales: TotalesMes,
+    val anterior: TotalesMes,
+    /** Meses previos (de los 6 anteriores) que entran en la media: los que hay desde el primer movimiento. */
+    val mesesMedia: Int,
+    /** Medias de los [mesesMedia] meses previos; null si no hay ninguno. */
+    val mediaGastos: Dinero?,
+    val mediaIngresos: Dinero?,
+    val gastosVsAnterior: Variacion,
+    val ingresosVsAnterior: Variacion,
+    val ahorroVsAnterior: Variacion,
+    val gastosVsMedia: Variacion?,
+    /** Categorías con gasto este mes o en la referencia, de mayor a menor gasto del mes. */
+    val categorias: List<GastoCategoria>,
+) {
+    /** Ahorro sobre ingresos, en tanto por ciento con un decimal; null sin ingresos. */
+    val tasaAhorro: BigDecimal? get() = Analisis.porcentaje(totales.ahorro, totales.ingresos)
+}
+
+/** Todo el análisis de un mes, calculado de una vez para que las pantallas no repitan trabajo. */
+data class AnalisisMes(
+    val vista: Vista,
+    val mes: YearMonth,
+    val hoy: LocalDate,
+    val resumen: ResumenMes,
+    val acumulado: GastoAcumulado,
+    val comercios: List<Comercio>,
+    val evolucion: EvolucionAnual,
+    /** Gastos recurrentes vivos a [hoy], de mayor a menor coste anual. */
+    val recurrentes: List<GastoRecurrente>,
+) {
+    /** Lo que cuestan al mes los gastos recurrentes. */
+    val recurrentesAlMes: Dinero get() = recurrentes.map { it.importe }.suma()
+}
+
+object Analisis {
+
+    /** Cuántos meses previos entran en la media. */
+    const val MESES_MEDIA = 6
+
+    /** Un gasto: sale dinero y no es traspaso ni inversión (como los gastos de [Totales]). */
+    fun esGasto(m: Movimiento): Boolean =
+        m.importe.centimos < 0 && m.categoria != Categoria.TRASPASO && m.categoria != Categoria.INVERSION
+
+    /** Gastos de la vista, con el importe en positivo para sumar. */
+    fun gastos(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista): List<Movimiento> =
+        Totales.deLaVista(movimientos, cuentas, vista).filter(::esGasto)
+
+    /**
+     * Análisis completo de [mes] en [vista]. [movimientos] debe traer al menos los 12 meses hasta [mes] (y, para
+     * los recurrentes, los 12 meses hasta [hoy]); lo que sobre se ignora.
+     */
+    fun calcular(
+        movimientos: List<Movimiento>,
+        cuentas: List<Cuenta>,
+        vista: Vista,
+        mes: YearMonth,
+        hoy: LocalDate,
+    ): AnalisisMes {
+        val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
+        val porMes = Totales.porMes(deLaVista, cuentas, vista).associateBy { it.mes }
+        val resumen = resumen(porMes, mes, primerMes(deLaVista))
+        val gastos = deLaVista.filter(::esGasto)
+        return AnalisisMes(
+            vista = vista,
+            mes = mes,
+            hoy = hoy,
+            resumen = resumen,
+            acumulado = Acumulado.calcular(gastos, mes, hoy, resumen.mediaGastos),
+            comercios = Comercios.top(gastos.filter { YearMonth.from(it.fecha) == mes }),
+            evolucion = Evolucion.calcular(porMes, mes),
+            recurrentes = Recurrentes.detectar(gastos, hoy),
+        )
+    }
+
+    /** Mes más antiguo con movimientos, o null si no hay. */
+    fun primerMes(movimientos: List<Movimiento>): YearMonth? = movimientos.minOfOrNull { it.fecha }?.let(YearMonth::from)
+
+    /**
+     * Resumen de [mes] con los totales [porMes] (los meses sin movimientos pueden faltar). La media usa los
+     * [MESES_MEDIA] meses anteriores a [mes] que no son anteriores a [primerMes]: un mes previo a la instalación
+     * de la app no cuenta como un mes sin gastos.
+     */
+    fun resumen(porMes: Map<YearMonth, TotalesMes>, mes: YearMonth, primerMes: YearMonth?): ResumenMes {
+        val actual = porMes[mes] ?: vacio(mes)
+        val anterior = porMes[mes.minusMonths(1)] ?: vacio(mes.minusMonths(1))
+        val previos = (1..MESES_MEDIA).map { mes.minusMonths(it.toLong()) }
+            .filter { primerMes != null && !it.isBefore(primerMes) }
+            .map { porMes[it] ?: vacio(it) }
+        val n = previos.size
+        val mediaGastos = if (n == 0) null else media(previos.map { it.gastos }, n)
+        val mediaIngresos = if (n == 0) null else media(previos.map { it.ingresos }, n)
+
+        val categoriasVistas = (actual.gastosPorCategoria.keys + anterior.gastosPorCategoria.keys +
+            previos.flatMap { it.gastosPorCategoria.keys }).toSet()
+        val categorias = categoriasVistas.map { c ->
+            val gasto = actual.gastosPorCategoria[c] ?: Dinero.CERO
+            GastoCategoria(
+                categoria = c,
+                gasto = gasto,
+                vsMesAnterior = Variacion(gasto, anterior.gastosPorCategoria[c] ?: Dinero.CERO),
+                vsMedia = if (n == 0) null else Variacion(gasto, media(previos.map { it.gastosPorCategoria[c] ?: Dinero.CERO }, n)),
+                peso = porcentaje(gasto, actual.gastos) ?: BigDecimal.ZERO.setScale(1),
+            )
+        }.sortedWith(compareByDescending<GastoCategoria> { it.gasto }.thenBy { it.categoria.ordinal })
+
+        return ResumenMes(
+            mes = mes,
+            totales = actual,
+            anterior = anterior,
+            mesesMedia = n,
+            mediaGastos = mediaGastos,
+            mediaIngresos = mediaIngresos,
+            gastosVsAnterior = Variacion(actual.gastos, anterior.gastos),
+            ingresosVsAnterior = Variacion(actual.ingresos, anterior.ingresos),
+            ahorroVsAnterior = Variacion(actual.ahorro, anterior.ahorro),
+            gastosVsMedia = mediaGastos?.let { Variacion(actual.gastos, it) },
+            categorias = categorias,
+        )
+    }
+
+    /** [parte] sobre [total] en tanto por ciento, con un decimal; null si [total] es cero. */
+    fun porcentaje(parte: Dinero, total: Dinero): BigDecimal? {
+        if (total.centimos == 0L) return null
+        return BigDecimal.valueOf(parte.centimos).multiply(CIEN)
+            .divide(BigDecimal.valueOf(total.centimos).abs(), 1, RoundingMode.HALF_UP)
+    }
+
+    /** Suma de [importes] entre [n], redondeada al céntimo. */
+    fun media(importes: List<Dinero>, n: Int): Dinero {
+        require(n > 0) { "Media sin meses" }
+        return dividir(importes.suma(), n.toLong())
+    }
+
+    /** [importe] × [por] / [entre], redondeado al céntimo con las mitades alejándose de cero. */
+    fun escalar(importe: Dinero, por: Long, entre: Long): Dinero =
+        dividir(Dinero(Math.multiplyExact(importe.centimos, por)), entre)
+
+    private fun dividir(importe: Dinero, entre: Long): Dinero = Dinero(
+        BigDecimal.valueOf(importe.centimos).divide(BigDecimal.valueOf(entre), 0, RoundingMode.HALF_UP).longValueExact(),
+    )
+
+    fun vacio(mes: YearMonth) = TotalesMes(mes, Dinero.CERO, Dinero.CERO, Dinero.CERO, emptyMap(), emptyMap())
+
+    private val CIEN = BigDecimal(100)
+}
