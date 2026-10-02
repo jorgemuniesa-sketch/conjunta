@@ -1,0 +1,149 @@
+package es.carteraconjunta.app.cartera
+
+import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.SP500
+import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.WORLD
+import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.FuentePrecio
+import es.carteraconjunta.core.modelo.Precio
+import es.carteraconjunta.core.precios.CalendarioXetra
+import es.carteraconjunta.core.precios.ErrorEodhd
+import es.carteraconjunta.core.precios.PlanificadorPrecios
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PreciosTest {
+
+    private val base = BaseDePrueba()
+    private val repo = RepositorioPrecios(base.db, base.origen, base.ahora)
+    private val cartera = RepositorioCartera(base.db, base.origen, base.ahora)
+
+    /** Jueves 1 de octubre de 2026 a las 19:00 de Madrid: el cierre de ese día ya está publicado. */
+    private val ahora = Instant.parse("2026-10-01T17:00:00Z")
+
+    private class ContadorEnMemoria : ContadorLlamadas {
+        val porDia = mutableMapOf<LocalDate, Int>()
+        override fun hechas(dia: LocalDate) = porDia[dia] ?: 0
+        override fun sumar(dia: LocalDate) {
+            porDia[dia] = hechas(dia) + 1
+        }
+    }
+
+    private val contador = ContadorEnMemoria()
+    private val pedidas = mutableListOf<String>()
+    private var fallo: ((Fondo) -> ErrorEodhd?) = { null }
+
+    /** Respuesta inventada de EODHD: un cierre de 100 € por cada día de negociación del tramo. */
+    private val pasada = PasadaPrecios(base.db, repo, contador, { "token-de-prueba" }) { token, fondo, desde, hasta ->
+        assertEquals("token-de-prueba", token)
+        pedidas += fondo.isin
+        fallo(fondo)?.let { throw it }
+        CalendarioXetra.diasDeNegociacion(desde, hasta).map { Precio(fondo.isin, it, BigDecimal("100.5"), FuentePrecio.EODHD) }
+    }
+
+    @After
+    fun cerrar() = base.close()
+
+    private fun precio(isin: String, fecha: String, valor: String, fuente: FuentePrecio = FuentePrecio.EODHD) =
+        Precio(isin, LocalDate.parse(fecha), BigDecimal(valor), fuente)
+
+    @Test
+    fun guardarDosVecesLoMismoNoEscribeNada() = runTest {
+        val lista = listOf(precio(WORLD.isin, "2026-09-30", "98.25"), precio(WORLD.isin, "2026-10-01", "99"))
+        assertEquals(2, repo.guardar(lista))
+        val sello = base.db.cartera().preciosDe(WORLD.isin, listOf("2026-09-30")).single().actualizadoEn
+        assertEquals(0, repo.guardar(listOf(precio(WORLD.isin, "2026-09-30", "98.250"))))
+        assertEquals(sello, base.db.cartera().preciosDe(WORLD.isin, listOf("2026-09-30")).single().actualizadoEn)
+        assertEquals(2, base.contar("prices"))
+    }
+
+    @Test
+    fun eodhdGanaAlPrecioAManoDelMismoDia() = runTest {
+        repo.guardar(listOf(precio(WORLD.isin, "2026-09-30", "97", FuentePrecio.MANUAL)))
+        assertEquals(1, repo.guardar(listOf(precio(WORLD.isin, "2026-09-30", "98.25"))))
+        val fila = base.db.cartera().preciosDe(WORLD.isin, listOf("2026-09-30")).single()
+        assertEquals("eodhd", fila.source)
+        assertEquals("98.25", fila.price)
+        assertEquals(1, base.contar("prices"))
+    }
+
+    @Test
+    fun cargaInicialDeUnAnioYLuegoNoPideNadaMas() = runTest {
+        cartera.guardarFondo(WORLD)
+        val r = pasada.ejecutar(ahora)
+        assertEquals(1, r.llamadas)
+        assertTrue(r.guardados > 200)
+        assertEquals(LocalDate.parse("2026-10-01"), repo.ultimasFechas()[WORLD.isin])
+
+        // Repetir la pasada no gasta llamadas ni duplica precios.
+        val total = base.contar("prices")
+        val otra = pasada.ejecutar(ahora)
+        assertEquals(0, otra.llamadas)
+        assertEquals(total, base.contar("prices"))
+        assertEquals(1, contador.hechas(PlanificadorPrecios.diaDelContador(ahora)))
+        assertEquals(2, base.contar("sync_runs", "kind = 'precios'"))
+    }
+
+    @Test
+    fun recuperaLosDiasPerdidos() = runTest {
+        cartera.guardarFondo(WORLD)
+        repo.guardar(listOf(precio(WORLD.isin, "2026-09-25", "90")))
+        pasada.ejecutar(ahora)
+        val fechas = base.db.cartera().leerPrecios().map { it.date }
+        assertEquals(listOf("2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01"), fechas)
+    }
+
+    @Test
+    fun noPasaDeDiezLlamadasAlDia() = runTest {
+        repeat(12) { i -> cartera.guardarFondo(Fondo("XX00000000%02d".format(i), "T$i", "Fondo $i", WORLD.indice, null)) }
+        val r = pasada.ejecutar(ahora)
+        assertEquals(PlanificadorPrecios.LLAMADAS_MAXIMAS_DIA, r.llamadas)
+        assertEquals(2, r.aplazados)
+        // El mismo día UTC ya no queda cupo.
+        assertEquals(0, pasada.ejecutar(ahora.plusSeconds(60)).llamadas)
+    }
+
+    @Test
+    fun unErrorQueDetieneLaPasadaParaYSeRegistraSinLaClave() = runTest {
+        cartera.guardarFondo(WORLD)
+        cartera.guardarFondo(SP500)
+        fallo = { ErrorEodhd.TokenInvalido() }
+        val r = pasada.ejecutar(ahora)
+        assertEquals(1, r.llamadas)
+        assertEquals(1, pedidas.size)
+        val nota = base.db.cartera().ultimaEjecucion(PasadaPrecios.TIPO)!!
+        assertFalse(nota.ok)
+        assertFalse(nota.note.orEmpty().contains("token-de-prueba"))
+    }
+
+    @Test
+    fun unFondoNoEncontradoNoParaLosDemas() = runTest {
+        cartera.guardarFondo(WORLD)
+        cartera.guardarFondo(SP500)
+        fallo = { f -> if (f.isin == WORLD.isin) ErrorEodhd.FondoNoEncontrado(f.ticker) else null }
+        val r = pasada.ejecutar(ahora)
+        assertEquals(2, r.llamadas)
+        assertTrue(repo.ultimasFechas().containsKey(SP500.isin))
+        assertFalse(repo.ultimasFechas().containsKey(WORLD.isin))
+    }
+
+    @Test
+    fun sinClaveNoLlamaAEodhd() = runTest {
+        cartera.guardarFondo(WORLD)
+        val sinClave = PasadaPrecios(base.db, repo, contador, { null }) { _, _, _, _ -> error("no debería llamar") }
+        val r = sinClave.ejecutar(ahora)
+        assertTrue(r.sinClave)
+        assertEquals(0, r.llamadas)
+    }
+}

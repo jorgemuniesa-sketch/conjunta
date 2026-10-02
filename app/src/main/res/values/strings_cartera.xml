@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pestaña Cartera: ETF, planes y participaciones de partida -->
+    <string name="cartera_fondos">ETF</string>
+    <string name="cartera_sin_fondos">Aún no hay ETF. Añade los que tenéis o pensáis comprar.</string>
+    <string name="cartera_planes">Planes semanales</string>
+    <string name="cartera_sin_planes">Sin planes. La app también los detectará sola cuando lea Trade Republic.</string>
+    <string name="cartera_sin_etf">ETF sin elegir</string>
+    <string name="cartera_partida">Participaciones de partida</string>
+    <string name="cartera_partida_ayuda">Lo que cada uno tenía antes del primer movimiento que descargue la app. Lo comprado después se calcula solo.</string>
+    <string name="cartera_fondo_en_uso">No se puede borrar: hay planes o participaciones con este ETF.</string>
+    <string name="cartera_fondo_primero">Primero añade el ETF.</string>
+    <string name="cartera_nuevo_fondo">Nuevo ETF</string>
+    <string name="cartera_editar_fondo">Editar ETF</string>
+    <string name="cartera_ticker">Ticker de Xetra (p. ej. EUNL)</string>
+    <string name="cartera_nombre">Nombre</string>
+    <string name="cartera_indice">Índice</string>
+    <string name="cartera_ter" formatted="false">TER en % (opcional)</string>
+    <string name="cartera_nuevo_plan">Nuevo plan</string>
+    <string name="cartera_editar_plan">Editar plan</string>
+    <string name="cartera_etf">ETF</string>
+    <string name="cartera_importe">Importe en €</string>
+    <string name="cartera_dia">Día de la semana</string>
+    <string name="cartera_inicio">Desde (dd/mm/aaaa)</string>
+    <string name="cartera_fin">Hasta (opcional)</string>
+    <string name="cartera_participaciones">Participaciones</string>
+    <string name="cartera_precio_medio">Precio medio en €</string>
+    <string name="cartera_a_fecha">A fecha de (dd/mm/aaaa)</string>
+
+    <!-- Precios (fase 4) -->
+    <string name="cartera_ultimo_precio">Último precio: %1$s € del %2$s</string>
+    <string name="cartera_sin_precio">Aún sin precio</string>
+    <string name="cartera_precio_antiguo">Precio antiguo: faltan cierres de Xetra</string>
+    <string name="cartera_precio_a_mano">Precio a mano</string>
+    <string name="cartera_precio_titulo">Precio a mano de %1$s</string>
+    <string name="cartera_precio">Precio de cierre en €</string>
+    <string name="cartera_fecha">Fecha (dd/mm/aaaa)</string>
+    <string name="cartera_fecha_no_valida">Fecha no válida: usa dd/mm/aaaa</string>
+    <string name="cartera_lectura_precios">Última lectura de precios, %1$s: %2$s</string>
+
+    <!-- Planes detectados y compras (fase 9) -->
+    <string name="cartera_detectados">Planes detectados</string>
+    <string name="cartera_detectados_ayuda">Salidas iguales cada semana en Trade Republic. Elige el ETF que compra cada plan o descártalo si no es un plan.</string>
+    <string name="cartera_elegir_etf">Elegir ETF</string>
+    <string name="cartera_descartar">Descartar</string>
+    <string name="cartera_elegir_etf_titulo">¿Qué ETF compra este plan?</string>
+    <string name="cartera_compras">Compras deducidas</string>
+    <string name="cartera_compras_ayuda">Salidas de inversión de Trade Republic. Las participaciones son estimadas con el cierre de Xetra del día.</string>
+    <string name="cartera_sin_compras">Aún no hay compras deducidas de Trade Republic.</string>
+    <string name="cartera_sin_asignar">Sin asignar</string>
+    <string name="cartera_compra_con_precio">%1$s part. a %2$s € (cierre del %3$s)</string>
+    <string name="cartera_compra_sin_precio">A coste: aún no hay precio</string>
+    <string name="cartera_compra_a_mano">asignada a mano</string>
+    <string name="cartera_asignar">Asignar ETF</string>
+    <string name="cartera_asignar_titulo">ETF de la compra del %1$s</string>
+    <string name="cartera_ver_todas">Ver todas</string>
+    <string name="cartera_ver_menos">Ver menos</string>
+
+    <!-- CSV de Trade Republic (fase 9, opcional) -->
+    <string name="cartera_csv">CSV de Trade Republic</string>
+    <string name="cartera_csv_ayuda">Opcional. Sustituye las participaciones estimadas por las reales hasta la fecha del CSV y completa el concepto de los movimientos.</string>
+    <string name="cartera_csv_importar">Importar CSV</string>
+    <string name="cartera_csv_de_quien">¿De quién es el CSV?</string>
+    <string name="cartera_csv_importando">Importando…</string>
+    <string name="cartera_csv_hecho">CSV importado</string>
+    <string name="cartera_csv_resumen">Filas nuevas: %1$d\nYa importadas: %2$d\nNo legibles: %3$d\nETF con participaciones: %4$d\nPunto de partida: %5$s\nMovimientos completados: %6$d</string>
+    <string name="cartera_csv_sin_fecha">sin cambios</string>
+    <string name="cartera_csv_error">No se pudo importar: %1$s</string>
+    <string name="cartera_csv_ilegible">No se puede leer el archivo o es demasiado grande para ser un CSV de Trade Republic.</string>
+    <string name="cartera_csv_importacion">%1$s · %2$s · filas: %3$d</string>
+
+    <!-- Pestaña Inicio: panel (fase 10) -->
+    <string name="panel_conjunta">Conjunta</string>
+    <string name="panel_total">Total</string>
+    <string name="panel_patrimonio">Patrimonio</string>
+    <string name="panel_cartera">Cartera</string>
+    <string name="panel_cuentas">Cuentas</string>
+    <string name="panel_invertido">Invertido</string>
+    <string name="panel_ganancia">Ganancia o pérdida</string>
+    <string name="panel_rentabilidad">Rentabilidad</string>
+    <string name="panel_con_estimaciones">Con estimaciones</string>
+    <string name="panel_estimado">≈ Cifras estimadas: incluyen compras deducidas de Trade Republic.</string>
+    <string name="panel_por_etf">Por ETF</string>
+    <string name="panel_sin_cartera">La cuenta conjunta no tiene ETF.</string>
+    <string name="panel_sin_etf">Aún no hay ETF en esta vista.</string>
+    <string name="panel_etf_detalle">%1$s part. · invertido %2$s</string>
+    <string name="panel_a_coste">sin precio: a coste</string>
+    <string name="panel_estimada">≈ estimado</string>
+    <string name="panel_sin_asignar">Compras sin ETF asignado (a coste)</string>
+    <string name="panel_evolucion">Evolución de la cartera</string>
+    <string name="panel_sin_fotos">El gráfico aparece cuando haya fotos de al menos dos días.</string>
+    <string name="panel_grafico">Gráfico del valor de la cartera desde el %1$s hasta el %2$s</string>
+</resources>
