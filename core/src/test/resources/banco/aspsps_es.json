@@ -1,0 +1,24 @@
+{
+  "aspsps": [
+    {
+      "name": "Banco Inventado",
+      "country": "ES",
+      "logo": "https://example.invalid/logo-inventado/",
+      "psu_types": ["personal"],
+      "auth_methods": [],
+      "maximum_consent_validity": 7776000,
+      "beta": true
+    },
+    {
+      "name": "Ibercaja",
+      "country": "ES",
+      "logo": "https://example.invalid/logo-ibercaja/",
+      "psu_types": ["personal", "business"],
+      "auth_methods": [{"approach": "REDIRECT", "name": "redirect", "psu_type": "personal", "credentials": [], "hidden_method": false}],
+      "maximum_consent_validity": 15552000,
+      "beta": false,
+      "bic": "XXXXESXXXXX",
+      "required_psu_headers": ["Psu-Ip-Address", "Psu-User-Agent"]
+    }
+  ]
+}

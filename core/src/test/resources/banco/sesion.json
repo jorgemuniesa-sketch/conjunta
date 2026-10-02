@@ -1,0 +1,25 @@
+{
+  "session_id": "5e55e55e-0000-4000-8000-5e55e55e0001",
+  "accounts": [
+    {
+      "uid": "acc0000a-0000-4000-8000-00000000000a",
+      "identification_hash": "hash-inventado-cuenta-conjunta",
+      "identification_hashes": ["hash-inventado-cuenta-conjunta"],
+      "account_id": {"iban": "ES00 9999 0000 1100 0000 4321"},
+      "name": "Titular Inventado Uno y Titular Inventado Dos",
+      "details": "Cuenta de prueba",
+      "product": "Producto Inventado",
+      "currency": "EUR",
+      "cash_account_type": "CACC"
+    },
+    {
+      "identification_hash": "hash-inventado-cuenta-bloqueada",
+      "identification_hashes": ["hash-inventado-cuenta-bloqueada"],
+      "currency": "EUR",
+      "cash_account_type": "SVGS"
+    }
+  ],
+  "aspsp": {"name": "Ibercaja", "country": "ES"},
+  "psu_type": "personal",
+  "access": {"valid_until": "2027-03-31T10:00:00.000000+00:00"}
+}
