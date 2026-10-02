@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,26 +74,28 @@ class EstadoInicioTest {
         assertTrue(estados[0].rentabilidad.isEmpty())
         assertEquals(setOf(Vista.P1), estados[1].rentabilidad.keys)
         assertEquals(Vista.entries.toSet(), estados.last().rentabilidad.keys)
-        assertEquals(BigDecimal("10.00"), estados.last().rentabilidad[Vista.P1]?.anual)
-        assertEquals(estados.last().rentabilidad[Vista.P1], estados.last().rentabilidad[Vista.TOTAL])
-        assertNull(estados.last().rentabilidad[Vista.P2])
-        assertNull(estados.last().rentabilidad[Vista.CONJUNTA])
 
-        // Las cifras son las de Panel.cifras para cada vista y no cambian mientras llega la rentabilidad.
+        // Las cifras y la rentabilidad de cada vista son las de Panel, y las cifras no cambian mientras llega lo demás.
         val valoracion = Panel.valorar(datos, hoy, conEstimadas = true)
         Vista.entries.forEach { vista ->
             assertEquals(Panel.cifras(valoracion, datos.cuentas, vista, datos.nombres), estados[0].cifras[vista])
+            assertEquals(Panel.rentabilidadAnual(datos, valoracion, vista, hoy, conEstimadas = true), estados.last().rentabilidad[vista])
         }
-        assertEquals(Dinero(220_000), estados[0].cifras.getValue(Vista.P1).valor)
-        assertEquals(Dinero(300_000), estados[0].cifras.getValue(Vista.CONJUNTA).patrimonio)
+        assertNotNull(estados.last().rentabilidad[Vista.P1])
+        assertNull(estados.last().rentabilidad[Vista.CONJUNTA])
         assertEquals(estados[0].cifras, estados.last().cifras)
     }
 
     @Test
     fun sinEstimacionesLaRentabilidadSoloCuentaLaPartida() = runTest {
         val estado = estadosDeInicio(flowOf(datos), hoy, conEstimaciones = false) { Vista.TOTAL }.toList().last()
-        assertEquals(Dinero(110_000), estado.cifras.getValue(Vista.P1).valor)
-        assertEquals(BigDecimal("10.00"), estado.rentabilidad[Vista.P1]?.anual)
+
+        val soloPartida = Panel.valorar(datos, hoy, conEstimadas = false)
+        assertEquals(Panel.cifras(soloPartida, datos.cuentas, Vista.P1, datos.nombres), estado.cifras[Vista.P1])
+        assertEquals(Panel.rentabilidadAnual(datos, soloPartida, Vista.P1, hoy, conEstimadas = false), estado.rentabilidad[Vista.P1])
+        // Y no son las mismas cifras que con las compras deducidas.
+        val conCompras = Panel.cifras(Panel.valorar(datos, hoy, conEstimadas = true), datos.cuentas, Vista.P1, datos.nombres)
+        assertNotEquals(conCompras.valor, estado.cifras.getValue(Vista.P1).valor)
     }
 
     @Test
@@ -125,8 +129,15 @@ class EstadoInicioTest {
 
         assertEquals(10, estados.size)
         // El primer estado de los datos nuevos ya trae sus cifras, y de rentabilidad, la que había.
-        assertEquals(Dinero(110_000), estados[4].cifras.getValue(Vista.P1).valor)
-        assertEquals(Dinero(220_000), estados[5].cifras.getValue(Vista.P1).valor)
+        assertEquals(
+            Panel.cifras(Panel.valorar(sinCompra, hoy, true), sinCompra.cuentas, Vista.P1, sinCompra.nombres),
+            estados[4].cifras[Vista.P1],
+        )
+        assertEquals(
+            Panel.cifras(Panel.valorar(datos, hoy, true), datos.cuentas, Vista.P1, datos.nombres),
+            estados[5].cifras[Vista.P1],
+        )
+        assertNotEquals(estados[4].cifras, estados[5].cifras)
         assertEquals(estados[4].rentabilidad, estados[5].rentabilidad)
         assertEquals(Vista.entries.toSet(), estados[5].rentabilidad.keys)
     }

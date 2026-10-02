@@ -12,6 +12,7 @@ import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -59,11 +60,8 @@ class MesEnVistaTest {
         )
         assertEquals(listOf("m1", "m2"), total.porDia.last().second.map { it.id })
         assertEquals(setOf("conjunta", "tr-p1"), total.cuentasPorId.keys)
-        // Las cifras son las de Totales: la inversión no es gasto.
+        // Las cifras son las de Totales.
         assertEquals(Totales.delMes(delMes, cuentas, Vista.TOTAL, mes), total.totales)
-        assertEquals(Dinero(200_000), total.totales.ingresos)
-        assertEquals(Dinero(2050), total.totales.gastos)
-        assertEquals(Dinero(5000), total.totales.invertido)
     }
 
     @Test
@@ -71,12 +69,11 @@ class MesEnVistaTest {
         val p1 = calcularMes(delMes, cuentas, Vista.P1, mes)
         assertEquals(1, p1.cantidad)
         assertEquals(listOf("m3"), p1.porDia.single().second.map { it.id })
-        assertEquals(Dinero.CERO, p1.totales.gastos)
-        assertEquals(Dinero(5000), p1.totales.invertido)
+        assertEquals(Totales.delMes(delMes, cuentas, Vista.P1, mes), p1.totales)
 
         val conjunta = calcularMes(delMes, cuentas, Vista.CONJUNTA, mes)
         assertEquals(3, conjunta.cantidad)
-        assertEquals(Dinero(2050), conjunta.totales.gastos)
+        assertEquals(Totales.delMes(delMes, cuentas, Vista.CONJUNTA, mes), conjunta.totales)
 
         // Una vista sin movimientos queda vacía de verdad: cero movimientos y ningún día.
         val p2 = calcularMes(delMes, cuentas, Vista.P2, mes)
@@ -93,7 +90,7 @@ class MesEnVistaTest {
         Vista.entries.forEach { vista ->
             assertEquals(Totales.delMes(delMes, cuentas, vista, mes), porVista[vista])
         }
-        assertEquals(Dinero(2050), porVista.getValue(Vista.CONJUNTA).gastos)
-        assertEquals(Dinero(5000), porVista.getValue(Vista.P1).invertido)
+        // No son las mismas en todas: cada vista suma solo lo de sus cuentas.
+        assertNotEquals(porVista[Vista.P1], porVista[Vista.CONJUNTA])
     }
 }

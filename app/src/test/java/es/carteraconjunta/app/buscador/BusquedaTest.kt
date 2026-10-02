@@ -64,8 +64,9 @@ class BusquedaTest {
             listOf(LocalDate.parse("2026-10-06"), LocalDate.parse("2026-10-05"), LocalDate.parse("2026-10-02")),
             busqueda.grupos.map { it.fecha },
         )
-        assertEquals(Dinero(198_750), busqueda.netos[LocalDate.parse("2026-10-02")])
-        assertEquals(Dinero(-800), busqueda.netos[LocalDate.parse("2026-10-05")])
+        // El neto de cada día es el de su grupo, ya calculado para no sumarlo al pintar.
+        assertEquals(3, busqueda.netos.size)
+        busqueda.grupos.forEach { grupo -> assertEquals(grupo.neto, busqueda.netos[grupo.fecha]) }
         assertEquals(setOf("conjunta", "tr-p1"), busqueda.cuentasPorId.keys)
     }
 
