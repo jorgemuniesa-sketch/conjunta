@@ -1,0 +1,114 @@
+package es.carteraconjunta.core.busqueda
+
+import es.carteraconjunta.core.Decimales
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Texto
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/**
+ * Búsqueda y filtros de movimientos. Sin efectos secundarios: recibe los movimientos y las cuentas y devuelve lo que
+ * cumple el [Filtro], ordenado, con sus totales y agrupado por día.
+ */
+object Buscador {
+
+    /**
+     * Movimientos de cuentas conocidas que cumplen todo el [filtro]. El texto se parte en palabras y cada una tiene
+     * que aparecer (sin tildes ni mayúsculas) en el concepto, la contraparte o la categoría, o ser el importe.
+     */
+    fun filtrar(movimientos: List<Movimiento>, cuentas: List<Cuenta>, filtro: Filtro, hoy: LocalDate): List<Movimiento> {
+        val (desde, hasta) = filtro.fechas(hoy)
+        val enVista = cuentas.filter { filtro.vista.incluye(it.titular) }.mapTo(HashSet()) { it.id }
+        val palabras = palabras(filtro.texto)
+        val (minimo, maximo) = limites(filtro.minimo, filtro.maximo)
+        return movimientos.filter { m ->
+            m.cuentaId in enVista &&
+                (filtro.cuentas.isEmpty() || m.cuentaId in filtro.cuentas) &&
+                (desde == null || !m.fecha.isBefore(desde)) &&
+                (hasta == null || !m.fecha.isAfter(hasta)) &&
+                (filtro.categorias.isEmpty() || categoriaEfectiva(m) in filtro.categorias) &&
+                (filtro.tipos.isEmpty() || TipoMovimiento.de(m) in filtro.tipos) &&
+                (minimo == null || absoluto(m) >= minimo.centimos) &&
+                (maximo == null || absoluto(m) <= maximo.centimos) &&
+                palabras.all { coincide(m, it) }
+        }.ordenados(filtro.orden)
+    }
+
+    /** Ingresos, gastos e inversión de lo filtrado, como en *Totales* de docs/PLAN.md. */
+    fun totales(movimientos: List<Movimiento>): TotalesFiltro {
+        var ingresos = Dinero.CERO
+        var gastos = Dinero.CERO
+        var invertido = Dinero.CERO
+        for (m in movimientos) {
+            when (TipoMovimiento.de(m)) {
+                TipoMovimiento.INGRESO -> ingresos += m.importe
+                TipoMovimiento.GASTO -> gastos -= m.importe
+                TipoMovimiento.INVERSION -> invertido -= m.importe
+                TipoMovimiento.TRASPASO -> Unit
+            }
+        }
+        return TotalesFiltro(ingresos, gastos, invertido, movimientos.size)
+    }
+
+    /** Por fecha, un grupo por día en el orden de la lista; por importe, un único grupo sin fecha. */
+    fun agrupar(movimientos: List<Movimiento>, orden: Orden): List<Grupo> = when {
+        movimientos.isEmpty() -> emptyList()
+        orden.porFecha -> movimientos.groupBy { it.fecha }.map { (fecha, delDia) -> Grupo(fecha, delDia) }
+        else -> listOf(Grupo(null, movimientos))
+    }
+
+    /** La categoría con la que cuenta en los totales: sin categoría, «Otros ingresos» u «Otros gastos». */
+    fun categoriaEfectiva(m: Movimiento): Categoria =
+        m.categoria ?: if (m.importe.centimos > 0) Categoria.OTROS_INGRESOS else Categoria.OTROS_GASTOS
+
+    fun palabras(texto: String): List<String> = Texto.normalizar(texto).split(' ').filter { it.isNotEmpty() }
+
+    /**
+     * Una palabra coincide si está en el concepto, la contraparte o el nombre de la categoría, o si es el importe:
+     * `12,50` o `12.5` encuentran los movimientos de 12,50 € (entren o salgan) y `12`, todos los de 12,xx €.
+     */
+    fun coincide(m: Movimiento, palabra: String): Boolean {
+        val texto = Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte, m.categoria?.nombre).joinToString(" "))
+        return Texto.contiene(texto, palabra, completa = false) || esElImporte(m, palabra)
+    }
+
+    private fun esElImporte(m: Movimiento, palabra: String): Boolean {
+        val valor = Decimales.parsear(palabra.removePrefix("-").removePrefix("+"))?.abs() ?: return false
+        if (valor.scale() > 2) return false
+        val centimos = absoluto(m)
+        return if (valor.scale() <= 0) {
+            centimos / 100 == valor.toBigInteger().toLong()
+        } else {
+            centimos == valor.movePointRight(2).setScale(0).longValueExact()
+        }
+    }
+
+    private fun absoluto(m: Movimiento): Long = Math.absExact(m.importe.centimos)
+
+    /** Si los dos límites están puestos al revés, se cambian. Se comparan sin signo. */
+    private fun limites(minimo: Dinero?, maximo: Dinero?): Pair<Dinero?, Dinero?> {
+        val a = minimo?.let { Dinero(Math.absExact(it.centimos)) }
+        val b = maximo?.let { Dinero(Math.absExact(it.centimos)) }
+        return if (a != null && b != null && a > b) b to a else a to b
+    }
+
+    private fun List<Movimiento>.ordenados(orden: Orden): List<Movimiento> {
+        val desempate = compareBy<Movimiento>({ it.cuentaId }, { it.id })
+        val porFecha = compareByDescending<Movimiento> { it.fecha }.then(desempate)
+        return when (orden) {
+            Orden.FECHA_RECIENTE -> sortedWith(porFecha)
+            Orden.FECHA_ANTIGUA -> sortedWith(compareBy<Movimiento> { it.fecha }.then(desempate))
+            Orden.IMPORTE_MAYOR -> sortedWith(compareByDescending<Movimiento> { absoluto(it) }.then(porFecha))
+            Orden.IMPORTE_MENOR -> sortedWith(compareBy<Movimiento> { absoluto(it) }.then(porFecha))
+        }
+    }
+
+    /** Céntimos de un importe escrito por el usuario (`12,50`, `1.234`); null si no es un número válido. */
+    fun leerImporte(texto: String): Dinero? {
+        val valor: BigDecimal = Decimales.parsear(texto)?.abs() ?: return null
+        return runCatching { Dinero.deEuros(valor) }.getOrNull()
+    }
+}
