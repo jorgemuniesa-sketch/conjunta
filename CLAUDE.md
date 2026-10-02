@@ -23,6 +23,21 @@ La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, e
 - Se desarrolla desde el móvil (Claude Code en la nube) y desde varios PC. La APK que se instala es siempre la que publica GitHub Actions en *Releases* al fusionar a `main`, firmada con los secretos `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. Una APK compilada en local va firmada con otra clave y no se instala encima de la de *Releases*.
 - La lógica que no depende de Android va en el módulo `core` (Kotlin puro), para que sus pruebas corran en cualquier entorno sin el SDK de Android.
 
+## Trabajo en paralelo
+
+Varios agentes pueden trabajar a la vez, cada uno en su worktree y su rama, y solo dentro de su carpeta:
+
+| Paquete de `core` | Contenido |
+| --- | --- |
+| `core/.../banco/` | Cliente de Enable Banking: JWT, bancos, autorización, sesiones, cuentas, saldos y movimientos |
+| `core/.../precios/` | Cliente de EODHD, festivos de Xetra y precios |
+| `core/.../categorias/` | Categorías, traspasos, inversión, totales y vistas |
+| `core/.../inversiones/` | Compras automáticas, detección de planes, valoración y CSV de Trade Republic |
+| `core/.../sincronizacion/` | Emparejamiento, cifrado y unión de cambios entre móviles |
+
+- `core/.../modelo/`, `Dinero`, `Persona`, `Decimales`, `Fechas`, los archivos de Gradle, `docs/`, `CLAUDE.md`, `README.md` y todo `app/` son del integrador. Si a un agente le falta algo ahí, lo pide en vez de tocarlo.
+- Cada paquete se prueba solo con JUnit y respuestas grabadas, sin red real.
+
 ## Estructura
 
 - `core/`: Kotlin puro. Modelos, reglas de dinero y categorías, valoración, lector del CSV de Trade Republic y clientes de Enable Banking y EODHD. Pruebas con JUnit y respuestas grabadas.
