@@ -1,22 +1,25 @@
-node_modules/
-.wrangler/
-dist/
-coverage/
-*.log
+# Gradle y Android Studio
+.gradle/
+build/
+.kotlin/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
 
-# Interfaz compilada (la genera `npm run build:web`, también al desplegar)
-public/app.js
-
-# Secretos locales: nunca se suben
-.dev.vars*
-!.dev.vars.example
-.env*
+# Claves y firmas: nunca se suben
+*.jks
+*.keystore
 *.pem
-
-# Datos reales que nunca deben entrar (exportaciones de Trade Republic, copias de D1, claves)
-*.csv
-!test/**/*.csv
-*.sqlite
-*.sqlite3
 *.key
 *.PEM
+.env*
+
+# Datos reales que nunca deben entrar (exportaciones de bancos y de la app)
+*.csv
+!core/src/test/**/*.csv
+*.sqlite
+*.sqlite3
+*.db

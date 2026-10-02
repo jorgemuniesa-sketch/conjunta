@@ -4,8 +4,6 @@ App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Tr
 
 La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
 
-> Hasta que se fusione la fase 1, el repo todavía tiene el Worker de Cloudflare del plan anterior (`src/`, `public/`, `web/`, `wrangler.jsonc`...). La fase 1 lo retira; no se sigue desarrollando.
-
 ## Reglas fijas
 
 - La interfaz está en español. El código es Kotlin, con pocas dependencias: AndroidX, Jetpack Compose, Room, WorkManager, Biometric, OkHttp, kotlinx.serialization y Nearby Connections. Cualquier otra se justifica en el PR.
@@ -25,7 +23,7 @@ La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, e
 - Se desarrolla desde el móvil (Claude Code en la nube) y desde varios PC. La APK que se instala es siempre la que publica GitHub Actions en *Releases* al fusionar a `main`, firmada con los secretos `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. Una APK compilada en local va firmada con otra clave y no se instala encima de la de *Releases*.
 - La lógica que no depende de Android va en el módulo `core` (Kotlin puro), para que sus pruebas corran en cualquier entorno sin el SDK de Android.
 
-## Estructura (desde la fase 1)
+## Estructura
 
 - `core/`: Kotlin puro. Modelos, reglas de dinero y categorías, valoración, lector del CSV de Trade Republic y clientes de Enable Banking y EODHD. Pruebas con JUnit y respuestas grabadas.
 - `app/`: la app Android. Interfaz en Compose, Room, WorkManager, almacén de secretos con Keystore, bloqueo con huella y sincronización con Nearby Connections.
@@ -36,4 +34,17 @@ La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, e
 - Fechas de negocio en `YYYY-MM-DD`, hora de Madrid.
 - `android:allowBackup="false"` y `FLAG_SECURE` en las pantallas con claves.
 - Los secretos (claves de Enable Banking de p1 y p2, clave de EODHD y sesiones de banco) van en un almacén cifrado aparte, nunca en Room.
-- Los comandos de Gradle se documentan aquí cuando la fase 1 cree el proyecto.
+- `applicationId` es `es.carteraconjunta.app` y no se cambia nunca: con otro, Android la trataría como otra app y no se instalaría encima.
+- `minSdk` 30 (Android 11). `versionCode` sale de `GITHUB_RUN_NUMBER` en CI; en local vale 1.
+- Versiones en `gradle/libs.versions.toml`. AGP 9 trae Kotlin integrado: no se aplica el plugin `org.jetbrains.kotlin.android`.
+- Gradle necesita JDK 17 o posterior en `JAVA_HOME`. En Windows, si falla con `Unable to establish loopback connection`, define `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\tmp\uds` (una carpeta corta que exista).
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `./gradlew :core:test` | Pruebas de `core`, sin SDK de Android |
+| `./gradlew :app:testDebugUnitTest` | Pruebas unitarias de la app |
+| `./gradlew :app:lintDebug` | Lint de Android |
+| `./gradlew :app:assembleDebug` | APK de prueba en `app/build/outputs/apk/debug/` |
+| `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` | Todo lo que ejecuta CI antes de fusionar |

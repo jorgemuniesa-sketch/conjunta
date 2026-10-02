@@ -9,8 +9,8 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 
 | Fase | Estado |
 | --- | --- |
-| Plan anterior (web en Cloudflare), fase 1 | Fusionada; la retira la fase 1 del plan nuevo |
-| 1 a 11 del plan Android | Pendientes |
+| 1 · Base de la app Android | Hecha |
+| 2 a 11 | Pendientes |
 
 ## Instalación
 
