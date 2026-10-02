@@ -4,18 +4,12 @@ import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.ParticipacionesE
 import es.carteraconjunta.app.datos.db.PlanE
-import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Fondo
-import es.carteraconjunta.core.modelo.Indice
-import es.carteraconjunta.core.modelo.OrigenParticipaciones
-import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.math.BigDecimal
-import java.time.LocalDate
 
 /**
  * Traduce entre las tablas de Room y el modelo de core. Cada escritura sella `actualizado_en` y `origen`
@@ -23,7 +17,9 @@ import java.time.LocalDate
  */
 class RepositorioCartera(private val db: BaseDatos, private val origen: () -> String, private val ahora: () -> Long) {
 
-    val fondos: Flow<List<Fondo>> = db.fondos().todos().map { filas -> filas.map(::aFondo) }
+    // Las filas se convierten con `Conversiones.kt`: una que no se entiende (un valor raro que llegó del otro móvil o de
+    // una copia) se salta en vez de cerrar la app.
+    val fondos: Flow<List<Fondo>> = db.fondos().todos().map { filas -> filas.map { it.aModelo() } }
 
     suspend fun guardarFondo(f: Fondo) = db.fondos().guardar(
         FondoE(f.isin, f.ticker, f.nombre, f.indice.id, f.ter?.toPlainString(), ahora(), origen()),
@@ -37,7 +33,7 @@ class RepositorioCartera(private val db: BaseDatos, private val origen: () -> St
         return true
     }
 
-    val planes: Flow<List<Plan>> = db.planes().todos().map { filas -> filas.map(::aPlan) }
+    val planes: Flow<List<Plan>> = db.planes().todos().map { filas -> filas.mapNotNull { it.aModelo() } }
 
     suspend fun guardarPlan(p: Plan) = db.planes().guardar(
         PlanE(
@@ -51,7 +47,7 @@ class RepositorioCartera(private val db: BaseDatos, private val origen: () -> St
         db.planes().guardar(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen()))
     }
 
-    val participaciones: Flow<List<Participaciones>> = db.participaciones().todas().map { filas -> filas.map(::aParticipaciones) }
+    val participaciones: Flow<List<Participaciones>> = db.participaciones().todas().map { filas -> filas.mapNotNull { it.aModelo() } }
 
     suspend fun guardarParticipaciones(p: Participaciones) = db.participaciones().guardar(
         ParticipacionesE(
@@ -64,16 +60,4 @@ class RepositorioCartera(private val db: BaseDatos, private val origen: () -> St
         val fila = db.participaciones().buscar(persona.id, isin) ?: return
         db.participaciones().guardar(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen()))
     }
-
-    private fun aFondo(e: FondoE) = Fondo(e.isin, e.ticker, e.name, Indice.deId(e.indexKey), e.ter?.let(::BigDecimal))
-
-    private fun aPlan(e: PlanE) = Plan(
-        e.id, Persona.deId(e.person), e.isin, Dinero(e.amountCents), e.weekday, LocalDate.parse(e.start),
-        e.end?.let(LocalDate::parse), OrigenPlan.entries.first { it.id == e.source },
-    )
-
-    private fun aParticipaciones(e: ParticipacionesE) = Participaciones(
-        Persona.deId(e.person), e.isin, BigDecimal(e.shares), BigDecimal(e.avgPrice), LocalDate.parse(e.asOf),
-        OrigenParticipaciones.entries.first { it.id == e.source },
-    )
 }

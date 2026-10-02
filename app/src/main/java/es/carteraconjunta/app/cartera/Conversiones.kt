@@ -39,12 +39,13 @@ import java.time.LocalDate
  * que llegó de otra versión de la app) se descartan en vez de romper la tarea entera.
  */
 
-internal fun FondoE.aModelo() = Fondo(isin, ticker, name, Indice.deId(indexKey), ter?.let(::BigDecimal))
+/** Un TER que no se entiende se queda sin TER: el ETF sigue saliendo. */
+internal fun FondoE.aModelo() =
+    Fondo(isin, ticker, name, Indice.deId(indexKey), ter?.let { runCatching { BigDecimal(it) }.getOrNull() })
 
-internal fun PrecioE.aModelo(): Precio? {
-    val fuente = FuentePrecio.entries.firstOrNull { it.id == source } ?: return null
-    return Precio(isin, LocalDate.parse(date), BigDecimal(price), fuente)
-}
+internal fun PrecioE.aModelo(): Precio? = runCatching {
+    Precio(isin, LocalDate.parse(date), BigDecimal(price), FuentePrecio.entries.first { it.id == source })
+}.getOrNull()
 
 internal fun Precio.aFila(ahora: Long, origen: String) =
     PrecioE(isin, fecha.toString(), precio.toPlainString(), fuente.id, ahora, origen)

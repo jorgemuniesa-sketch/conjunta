@@ -61,8 +61,10 @@ object Reparaciones {
             for (grupo in grupos.values) {
                 val reales = grupo.size / g
                 val f = grupo.first()
+                // Una fecha que no se entiende no para la reparación de los demás: ese grupo se deja como está.
+                val fecha = runCatching { LocalDate.parse(f.fecha) }.getOrNull() ?: continue
                 val buenos = (1..reales).map {
-                    NormalizarMovimientos.idPorHash(LocalDate.parse(f.fecha), Dinero(f.importe), f.descripcion, f.contraparte, it)
+                    NormalizarMovimientos.idPorHash(fecha, Dinero(f.importe), f.descripcion, f.contraparte, it)
                 }.toSet()
                 val conservar = grupo.filter { it.id in buenos }.map { it.id }.toSet()
                     .ifEmpty { grupo.map { it.id }.sorted().take(reales).toSet() }
