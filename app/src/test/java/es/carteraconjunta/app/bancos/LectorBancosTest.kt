@@ -145,6 +145,57 @@ class LectorBancosTest {
     }
 
     @Test
+    fun laCuentaQueConectoElOtroSinSesionAquiNoSeLeeNiEsUnFallo() = runTest {
+        conectada()
+        e.sesiones.borrar(id)
+        val peticiones = e.servidor.requestCount
+
+        // En el móvil de quien la conectó es un fallo: le falta su propia sesión.
+        val delQueConecto = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P1 })
+        val r = delQueConecto.leerTodas(null)!!
+        assertFalse(r.ok)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil"))
+
+        // En el móvil de la otra persona no hay nada que leer: la lee el otro y sus movimientos llegan por el buzón.
+        val anterior = dao.ultimaEjecucion()!!.startedAt
+        val delOtro = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P2 })
+        assertNull(delOtro.leerTodas(null))
+        assertEquals(anterior, dao.ultimaEjecucion()!!.startedAt)
+        assertEquals(peticiones, e.servidor.requestCount)
+    }
+
+    @Test
+    fun sinBuzonLaCuentaDelOtroSinSesionSiSeAvisa() = runTest {
+        conectada()
+        e.sesiones.borrar(id)
+        val sinBuzon = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P2 }, hayBuzon = { false })
+        val r = sinBuzon.leerTodas(null)!!
+        assertFalse(r.ok)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil"))
+    }
+
+    @Test
+    fun elMovilQueNoConectoLaCuentaNoLaDaPorCaducada() = runTest {
+        conectada()
+        val delOtro = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P2 })
+
+        // El banco rechaza la sesión que tiene este móvil: puede ser una copia antigua de la que ya renovó el otro.
+        e.responder(Respuestas.ERROR_CADUCADA, 401)
+        val r = delOtro.leerTodas(null)!!
+        assertTrue(r.ok)
+        assertEquals("activa", dao.cuenta(id)!!.status)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("la lee el otro móvil"))
+
+        // Y lo mismo si la copia de este móvil está vencida por fecha: ni pregunta al banco ni toca la cuenta.
+        val s = e.sesiones.leer(id)!!
+        e.sesiones.guardar(id, SesionCuenta(s.sessionId, Instant.parse("2026-10-01T00:00:00Z"), s.conectadaPor, s.uid, s.banco, s.pais))
+        val peticiones = e.servidor.requestCount
+        assertTrue(delOtro.leerTodas(null)!!.ok)
+        assertEquals(peticiones, e.servidor.requestCount)
+        assertEquals("activa", dao.cuenta(id)!!.status)
+    }
+
+    @Test
     fun sinClaveDeQuienConectoNoSeLee() = runTest {
         conectada()
         e.secretos.borrarClaveBanco(Persona.P1)

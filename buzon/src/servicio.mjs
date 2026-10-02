@@ -71,7 +71,7 @@ async function atender(request, almacen, opciones) {
       return borrar(almacen, id, resumen);
     }
     const hueco = deHueco[2];
-    if (request.method === "GET") return bajar(request, almacen, id, hueco, resumen, ahora);
+    if (request.method === "GET") return bajar(request, almacen, id, hueco, resumen, ahora, limites);
     if (request.method === "PUT") return subir(request, almacen, id, hueco, resumen, ahora, limites);
     return fallo(405, "metodo");
   } catch (e) {
@@ -80,10 +80,16 @@ async function atender(request, almacen, opciones) {
   }
 }
 
-function bajar(request, almacen, id, hueco, resumen, ahora) {
+function bajar(request, almacen, id, hueco, resumen, ahora, limites) {
   const buzon = almacen.buzon(id);
   if (!buzon) return fallo(404, "vacio");
   if (!iguales(buzon.token, resumen)) return fallo(401, "token");
+  // Un buzón caducado ya no existe aunque nadie lo haya borrado todavía: se borra ahora en vez de darle otros 90 días
+  // con unos bloques que nadie ha tocado en ese tiempo. Los móviles vuelven a subir los suyos.
+  if (ahora - buzon.visto > limites.caducidadMs) {
+    almacen.transaccion(() => almacen.borrarBuzon(id));
+    return fallo(404, "vacio");
+  }
   if (ahora - buzon.visto > UNA_HORA_MS) almacen.tocar(id, ahora);
 
   const guardado = almacen.hueco(id, hueco);
@@ -104,6 +110,9 @@ async function subir(request, almacen, id, hueco, resumen, ahora, limites) {
   // Antes de leer el cuerpo: quien no tiene el token de un buzón que existe no hace trabajar al servicio.
   const previo = almacen.buzon(id);
   if (previo && !iguales(previo.token, resumen)) return fallo(401, "token");
+
+  // Un buzón nuevo cuando ya no caben más se rechaza también antes de leer el cuerpo.
+  if (!previo && sinSitio(almacen, ahora, limites)) return fallo(507, "lleno");
 
   const anunciado = Number(request.headers.get("Content-Length") ?? "0");
   if (Number.isFinite(anunciado) && anunciado > limites.maxBytes) return fallo(413, "grande");
@@ -137,6 +146,13 @@ async function subir(request, almacen, id, hueco, resumen, ahora, limites) {
     status: 200,
     headers: { ...COMUNES, ...etiqueta(etag), "Content-Type": "application/json", "X-Buzon-Subido": String(ahora) },
   });
+}
+
+/** Si no cabe un buzón más, una vez quitados los que han caducado. */
+function sinSitio(almacen, ahora, limites) {
+  if (almacen.contarBuzones() < limites.maxBuzones) return false;
+  almacen.transaccion(() => almacen.borrarCaducados(ahora - limites.caducidadMs));
+  return almacen.contarBuzones() >= limites.maxBuzones;
 }
 
 function borrar(almacen, id, resumen) {

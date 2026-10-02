@@ -69,6 +69,25 @@ data class MarcaDeAgua(val porOrigen: Map<String, Long> = emptyMap()) {
         return MarcaDeAgua(nueva)
     }
 
+    /**
+     * Si esta marca llega al menos hasta donde llega [otra] en cada uno de sus orígenes. Quien preparó unos cambios
+     * contando con que el receptor ya tenía todo lo anterior a [otra] solo acierta si la marca del receptor la cubre.
+     */
+    fun cubre(otra: MarcaDeAgua): Boolean = otra.porOrigen.all { (origen, hasta) ->
+        val propia = porOrigen[origen]
+        propia != null && propia >= hasta
+    }
+
+    /**
+     * La misma marca [ms] milisegundos antes en cada origen (sin bajar de cero). Quien prepara un envío con ella manda
+     * también lo de ese rato anterior: cubre una fila que se selló antes pero se guardó después de otra ya enviada.
+     */
+    fun retrasada(ms: Long): MarcaDeAgua =
+        if (ms <= 0) this else MarcaDeAgua(porOrigen.mapValues { (_, hasta) -> if (hasta > ms) hasta - ms else 0L })
+
+    /** La misma marca con los orígenes en orden, para que dos marcas iguales se escriban igual. */
+    fun ordenada(): MarcaDeAgua = MarcaDeAgua(porOrigen.toSortedMap())
+
     /** Para guardarla en la app (por ejemplo, en una fila de Room o en preferencias). */
     fun aTexto(): String = Json.encodeToString(serializer(), this)
 

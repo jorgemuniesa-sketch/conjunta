@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.sincronizacion.Emparejados
+import es.carteraconjunta.app.sincronizacion.SincronizacionOcupada
+import es.carteraconjunta.app.sincronizacion.sincronizador
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.MarcaDeAgua
@@ -57,16 +59,23 @@ internal object CopiasApp {
      * que cambió después de la exportación), y recálculo de categorías y compras. Quién usa el móvil no se cambia.
      */
     suspend fun restaurar(app: AppConjunta, exportacion: Exportacion): Unit = withContext(Dispatchers.IO) {
-        Copias(app.db).restaurar(exportacion)
+        // Sin ninguna sincronización a la vez: una pasada a medias mezclaría lo de antes con lo restaurado y dejaría
+        // la marca de agua en un punto que no corresponde a ninguno de los dos.
+        app.sincronizador.enExclusiva(ESPERA_SINCRONIZACION_MS) {
+            Copias(app.db).restaurar(exportacion)
+            runCatching {
+                val emparejados = Emparejados(app.secretos)
+                emparejados.idOtro()?.let { emparejados.guardarMarca(it, MarcaDeAgua()) }
+            }
+        }
         Persona.entries.forEach { p ->
             exportacion.preferencias["nombre_${p.id}"]?.takeIf { it.isNotBlank() }?.let { app.preferencias.guardarNombre(p, it) }
         }
-        runCatching {
-            val emparejados = Emparejados(app.secretos)
-            emparejados.idOtro()?.let { emparejados.guardarMarca(it, MarcaDeAgua()) }
-        }
         app.alCambiarMovimientos()
     }
+
+    /** Lo que se espera a que termine una sincronización en marcha antes de restaurar. */
+    private const val ESPERA_SINCRONIZACION_MS = 30_000L
 
     fun nombreArchivo(): String = "cartera-conjunta-${AppConjunta.hoyMadrid()}.zip"
 }
@@ -86,6 +95,7 @@ internal fun PantallaCopias(app: AppConjunta) {
     val textoExportada = stringResource(R.string.copias_exportada)
     val textoNoExportada = stringResource(R.string.copias_no_exportada)
     val textoRestaurada = stringResource(R.string.copias_restaurada)
+    val textoOcupada = stringResource(R.string.copias_sincronizando)
 
     /** Trabajo en el ámbito de la app (termina aunque se cierre la pantalla); el resultado vuelve a la pantalla. */
     fun enSegundoPlano(trabajo: suspend () -> Resultado) {
@@ -156,6 +166,8 @@ internal fun PantallaCopias(app: AppConjunta) {
                             Resultado(textoRestaurada)
                         } catch (e: ExportacionNoValida) {
                             Resultado(e.message)
+                        } catch (e: SincronizacionOcupada) {
+                            Resultado(textoOcupada)
                         }
                     }
                 }) { Text(stringResource(R.string.copias_sustituir)) }

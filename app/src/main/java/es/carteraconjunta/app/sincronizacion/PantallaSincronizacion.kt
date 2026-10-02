@@ -44,6 +44,8 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Persona
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -79,6 +81,8 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val nearby = app.nearby
     val estado by nearby.estado.collectAsStateWithLifecycle()
     val ultima by app.sincronizador.ultima.collectAsStateWithLifecycle()
+    val buzon by app.sincronizador.buzon.collectAsStateWithLifecycle()
+    val hayBuzon = remember { app.buzon.configurado }
     // Se vuelve a leer al cambiar el estado: tras emparejar, la sección lo refleja sin salir de Ajustes.
     val emparejado = remember(estado) {
         try {
@@ -112,8 +116,15 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             )
             Text(textoEmparejado(app, emparejado), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         }
-        Text(stringResource(R.string.sinc_automatica), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(if (hayBuzon) R.string.sinc_automatica else R.string.sinc_automatica_sin_buzon), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(textoUltima(ultima), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (emparejado) {
+            Text(
+                textoBuzon(hayBuzon, buzon),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (hayBuzon && buzon.fallo != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         when (val e = estado) {
             EstadoNearby.Inactivo -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -122,6 +133,12 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
                 }
                 Button(onClick = { pulsar(Modo.SINCRONIZAR) }, enabled = emparejado) {
                     Text(stringResource(R.string.sinc_ahora))
+                }
+                if (hayBuzon && emparejado) {
+                    // Por internet y sin el otro móvil: lo mismo que la app hace sola al abrirse y tras cada cambio.
+                    TextButton(onClick = { comprobarBuzon(app) }, enabled = !buzon.enCurso) {
+                        Text(stringResource(R.string.sinc_buzon_comprobar))
+                    }
                 }
             }
             is EstadoNearby.Codigo -> {
@@ -190,11 +207,46 @@ private fun textoEmparejado(app: AppConjunta, emparejado: Boolean): String {
 private fun textoUltima(u: UltimaSincronizacion?): String {
     if (u == null) return stringResource(R.string.sinc_nunca)
     val cuando = FORMATO_FECHA.format(Instant.ofEpochMilli(u.cuando))
-    val via = stringResource(if (u.via == Via.NEARBY) R.string.sinc_via_nearby else R.string.sinc_via_wifi)
+    val via = stringResource(
+        when (u.via) {
+            Via.NEARBY -> R.string.sinc_via_nearby
+            Via.WIFI -> R.string.sinc_via_wifi
+            Via.BUZON -> R.string.sinc_via_buzon
+        },
+    )
     return if (u.ok) {
         stringResource(R.string.sinc_ultima_bien, cuando, via, u.enviados, u.recibidos)
     } else {
         stringResource(R.string.sinc_ultima_mal, cuando, via)
+    }
+}
+
+@Composable
+private fun textoBuzon(hayBuzon: Boolean, b: EstadoPasadaBuzon): String = when {
+    !hayBuzon -> stringResource(R.string.sinc_buzon_sin_configurar)
+    b.enCurso -> stringResource(R.string.sinc_buzon_en_curso)
+    b.fallo != null -> stringResource(
+        when (b.fallo) {
+            "Red" -> R.string.sinc_buzon_fallo_red
+            "VersionDistinta", "EsquemaDistinto" -> R.string.sinc_buzon_fallo_version
+            "Lleno", "DemasiadoGrande" -> R.string.sinc_buzon_fallo_sitio
+            else -> R.string.sinc_buzon_fallo_otro
+        },
+    )
+    b.ultimaBien > 0 -> stringResource(R.string.sinc_buzon_al_dia, FORMATO_FECHA.format(Instant.ofEpochMilli(b.ultimaBien)))
+    else -> stringResource(R.string.sinc_buzon_nunca)
+}
+
+/** Una pasada por el buzón pedida desde Ajustes. El resultado se ve en el estado del buzón, vaya bien o mal. */
+private fun comprobarBuzon(app: AppConjunta) {
+    app.ambito.launch {
+        try {
+            app.buzon.pasada()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Ya ha quedado en el estado del buzón, que es lo que enseña la pantalla.
+        }
     }
 }
 

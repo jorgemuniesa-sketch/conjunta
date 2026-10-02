@@ -19,13 +19,15 @@ import java.util.concurrent.ConcurrentHashMap
  * [DatosSincronizacion] sobre Room y el almacén de secretos. Lee y escribe las [TABLAS_SINCRONIZADAS] de forma
  * genérica con SQL, a partir de la forma real de cada tabla, y aplica lo recibido en una sola transacción.
  *
- * [alCambiar] se llama tras aplicar algún cambio (en la app, `alCambiarMovimientos`).
+ * [alCambiar] se llama tras aplicar algún cambio (en la app, `alCambiarMovimientos`) y [alRecibir], con la hora más
+ * alta de lo aplicado, para que lo que se cambie aquí después quede por encima.
  */
 class DatosRoom(
     private val db: RoomDatabase,
     private val secretos: Secretos,
     private val emparejados: Emparejados,
     private val idPropio: () -> String,
+    private val alRecibir: (Long) -> Unit = {},
     private val alCambiar: () -> Unit = {},
 ) : DatosSincronizacion {
 
@@ -122,6 +124,7 @@ class DatosRoom(
             }
         }
         emparejados.guardarMarca(idOtro, marca)
+        registros.maxOfOrNull { it.actualizadoEn }?.let(alRecibir)
         if (cambiados > 0) alCambiar()
     }
 

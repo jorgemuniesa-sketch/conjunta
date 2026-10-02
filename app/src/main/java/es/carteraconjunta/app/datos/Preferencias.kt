@@ -19,6 +19,11 @@ class Preferencias(context: Context) {
 
     val yo: Persona? get() = prefs.getString("yo", null)?.let(Persona::deId)
 
+    /** Lo último que guardó el reloj con el que se sellan los cambios (ver `RelojDeCambios`). No es un dato de nadie. */
+    var relojDeCambios: Long
+        get() = prefs.getLong("reloj_cambios", 0L)
+        set(valor) = prefs.edit { putLong("reloj_cambios", valor) }
+
     fun nombre(persona: Persona): String =
         prefs.getString("nombre_${persona.id}", null) ?: if (persona == Persona.P1) "Persona 1" else "Persona 2"
 

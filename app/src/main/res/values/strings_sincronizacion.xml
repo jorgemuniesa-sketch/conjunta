@@ -4,12 +4,24 @@
     <string name="sinc_emparejado_con">Emparejado con el móvil de %1$s.</string>
     <string name="sinc_emparejado_otro">Emparejado con el otro móvil.</string>
     <string name="sinc_sin_emparejar">Este móvil aún no está emparejado. Juntad los dos móviles y tocad Emparejar en los dos.</string>
-    <string name="sinc_automatica">En la wifi de casa los móviles se sincronizan solos cada dos horas. Estando juntos fuera de casa, usad Sincronizar ahora en los dos.</string>
+    <string name="sinc_automatica">Los cambios viajan solos por el buzón cifrado, con cualquier conexión a internet y sin tener que coincidir. Las claves y los permisos de los bancos solo pasan al otro móvil estando juntos: tocad Sincronizar ahora en los dos.</string>
     <string name="sinc_ultima_bien">Última sincronización: %1$s, por %2$s. Enviados: %3$d · Recibidos: %4$d.</string>
     <string name="sinc_ultima_mal">Última sincronización: %1$s, por %2$s. No se pudo completar.</string>
     <string name="sinc_nunca">Todavía no se ha sincronizado.</string>
     <string name="sinc_via_nearby">cercanía</string>
     <string name="sinc_via_wifi">la wifi de casa</string>
+    <string name="sinc_via_buzon">el buzón cifrado</string>
+
+    <string name="sinc_automatica_sin_buzon">Estando juntos, tocad Sincronizar ahora en los dos. En la wifi de casa los móviles también lo intentan solos cada cierto tiempo.</string>
+    <string name="sinc_buzon_comprobar">Comprobar el buzón</string>
+    <string name="sinc_buzon_sin_configurar">Buzón cifrado: esta versión de la app aún no lo tiene configurado. De momento se sincroniza estando juntos.</string>
+    <string name="sinc_buzon_nunca">Buzón cifrado: aún no se ha usado. La primera pasada se hace sola en cuanto hay conexión.</string>
+    <string name="sinc_buzon_en_curso">Buzón cifrado: comprobando…</string>
+    <string name="sinc_buzon_al_dia">Buzón cifrado: al día, comprobado el %1$s.</string>
+    <string name="sinc_buzon_fallo_red">Buzón cifrado: sin conexión en el último intento. Se reintenta solo.</string>
+    <string name="sinc_buzon_fallo_version">Buzón cifrado: los dos móviles tienen versiones distintas de la app. Instalad la última en los dos.</string>
+    <string name="sinc_buzon_fallo_sitio">Buzón cifrado: el servicio no tiene sitio para los datos. No se ha perdido nada; se sigue sincronizando estando juntos.</string>
+    <string name="sinc_buzon_fallo_otro">Buzón cifrado: el último intento falló. Se reintenta solo; si sigue así, volved a emparejar los móviles.</string>
 
     <string name="sinc_emparejar">Emparejar</string>
     <string name="sinc_volver_a_emparejar">Volver a emparejar</string>
