@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,8 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.PantallaAnalisis
+import es.carteraconjunta.app.buscador.PantallaBuscador
+import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
+import es.carteraconjunta.app.presupuestos.TarjetasPresupuesto
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.SelectorVista
@@ -55,30 +65,85 @@ import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Vista
+import java.time.YearMonth
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.time.YearMonth
 
-/** Lista de movimientos o editor de palabras clave. Siembra las reglas iniciales la primera vez. */
+/** Lo que se ve en la pestaña Movimientos: la lista del mes o una de las pantallas interiores a las que lleva. */
+private enum class Subpantalla { LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS }
+
+/**
+ * La lista del mes y, desde ella, el buscador, el análisis del mes, los presupuestos y las palabras clave. La vista, el
+ * mes y la posición de la lista se conservan al entrar en una pantalla interior y volver. Siembra las reglas iniciales
+ * la primera vez.
+ */
 @Composable
 internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
-    var enEditor by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { app.ambito.launch { app.movimientos.sembrarReglas() } }
-    if (enEditor) {
-        BackHandler { enEditor = false }
-        EditorPalabras(app, modifier, alVolver = { enEditor = false })
-    } else {
-        ListaMovimientos(app, modifier, alEditarPalabras = { enEditor = true })
-    }
-}
-
-@Composable
-private fun ListaMovimientos(app: AppConjunta, modifier: Modifier, alEditarPalabras: () -> Unit) {
-    val repo = app.movimientos
+    var subpantalla by rememberSaveable { mutableStateOf(Subpantalla.LISTA) }
     val mesActual = YearMonth.from(AppConjunta.hoyMadridFecha())
     var vista by rememberSaveable { mutableStateOf(Vista.TOTAL) }
     var mesTexto by rememberSaveable { mutableStateOf(mesActual.toString()) }
     val mes = YearMonth.parse(mesTexto)
+    val estadoLista = rememberLazyListState()
+    val volver = { subpantalla = Subpantalla.LISTA }
+
+    LaunchedEffect(Unit) { app.ambito.launch { app.movimientos.sembrarReglas() } }
+    when (subpantalla) {
+        Subpantalla.LISTA -> ListaMovimientos(
+            app = app,
+            modifier = modifier,
+            vista = vista,
+            mes = mes,
+            mesActual = mesActual,
+            estadoLista = estadoLista,
+            alCambiarVista = { vista = it },
+            alCambiarMes = { mesTexto = it.toString() },
+            alAbrir = { subpantalla = it },
+        )
+        Subpantalla.PALABRAS -> {
+            BackHandler(onBack = volver)
+            EditorPalabras(app, modifier, alVolver = volver)
+        }
+        // El buscador ya gestiona el botón atrás.
+        Subpantalla.BUSCADOR -> PantallaBuscador(app, alCerrar = volver, modifier = modifier)
+        Subpantalla.ANALISIS -> AnalisisDelMes(app, modifier, vista, mes, alCambiarVista = { vista = it }, alVolver = volver)
+        Subpantalla.PRESUPUESTOS -> PantallaPresupuestos(app, stringResource(R.string.movimientos_volver), volver, modifier)
+    }
+}
+
+/** El análisis del mes y de la vista que se estaban viendo en la lista. La vista se puede cambiar sin salir. */
+@Composable
+private fun AnalisisDelMes(
+    app: AppConjunta,
+    modifier: Modifier,
+    vista: Vista,
+    mes: YearMonth,
+    alCambiarVista: (Vista) -> Unit,
+    alVolver: () -> Unit,
+) {
+    BackHandler(onBack = alVolver)
+    Column(modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = Espacio.l)) {
+            BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
+            SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
+        }
+        PantallaAnalisis(app, vista, mes, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ListaMovimientos(
+    app: AppConjunta,
+    modifier: Modifier,
+    vista: Vista,
+    mes: YearMonth,
+    mesActual: YearMonth,
+    estadoLista: LazyListState,
+    alCambiarVista: (Vista) -> Unit,
+    alCambiarMes: (YearMonth) -> Unit,
+    alAbrir: (Subpantalla) -> Unit,
+) {
+    val repo = app.movimientos
 
     val hay by repo.hayMovimientos.collectAsStateWithLifecycle(true)
     val cuentas by repo.cuentas.collectAsStateWithLifecycle(emptyList())
@@ -102,7 +167,7 @@ private fun ListaMovimientos(app: AppConjunta, modifier: Modifier, alEditarPalab
                 stringResource(R.string.movimientos_vacio_titulo),
                 stringResource(R.string.movimientos_vacio_texto),
                 icono = R.drawable.ic_movimientos,
-                accion = stringResource(R.string.movimientos_palabras_clave) to alEditarPalabras,
+                accion = stringResource(R.string.movimientos_palabras_clave) to { alAbrir(Subpantalla.PALABRAS) },
             )
         }
         return
@@ -110,22 +175,47 @@ private fun ListaMovimientos(app: AppConjunta, modifier: Modifier, alEditarPalab
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
+        state = estadoLista,
         contentPadding = PaddingValues(horizontal = Espacio.l, vertical = Espacio.m),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
-        item { SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, { vista = it }) }
+        item { SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista) }
         item {
             NavegadorMes(
                 mes = mes,
                 hayAnterior = true,
                 haySiguiente = mes < mesActual,
-                alAnterior = { mesTexto = mes.minusMonths(1).toString() },
-                alSiguiente = { mesTexto = mes.plusMonths(1).toString() },
+                alAnterior = { alCambiarMes(mes.minusMonths(1)) },
+                alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
             )
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                BotonAccion(R.drawable.ic_buscar, stringResource(R.string.movimientos_buscar), Modifier.weight(1f)) {
+                    alAbrir(Subpantalla.BUSCADOR)
+                }
+                BotonAccion(R.drawable.ic_grafico, stringResource(R.string.movimientos_analisis), Modifier.weight(1f)) {
+                    alAbrir(Subpantalla.ANALISIS)
+                }
+            }
         }
         item { ResumenMes(totales) }
         item {
-            IngresosYGastos(porMes, mes) { elegido -> mesTexto = elegido.toString() }
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                CabeceraSeccion(
+                    stringResource(R.string.presupuestos_titulo),
+                    accion = {
+                        TextButton(onClick = { alAbrir(Subpantalla.PRESUPUESTOS) }) {
+                            Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.movimientos_editar_presupuestos), Modifier.padding(start = Espacio.s))
+                        }
+                    },
+                )
+                TarjetasPresupuesto(app, vista, mes)
+            }
+        }
+        item {
+            IngresosYGastos(porMes, mes, alCambiarMes)
         }
         if (totales.gastosPorCategoria.isNotEmpty()) {
             item { GastosPorCategoria(totales) }
@@ -137,7 +227,7 @@ private fun ListaMovimientos(app: AppConjunta, modifier: Modifier, alEditarPalab
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                TextButton(onClick = alEditarPalabras) {
+                TextButton(onClick = { alAbrir(Subpantalla.PALABRAS) }) {
                     Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.movimientos_palabras_clave), Modifier.padding(start = Espacio.s))
                 }
@@ -187,6 +277,15 @@ private fun ListaMovimientos(app: AppConjunta, modifier: Modifier, alEditarPalab
                 null
             },
         )
+    }
+}
+
+/** Botón ancho con icono que lleva a una pantalla interior. */
+@Composable
+private fun BotonAccion(@DrawableRes icono: Int, texto: String, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
+    FilledTonalButton(onClick = alPulsar, modifier = modifier) {
+        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(texto, Modifier.padding(start = Espacio.s), maxLines = 1)
     }
 }
 

@@ -23,6 +23,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -125,6 +126,15 @@ fun CabeceraSeccion(
             }
         }
         accion?.invoke()
+    }
+}
+
+/** Vuelta desde una pantalla interior de una pestaña: una flecha y el nombre de la pantalla a la que se vuelve. */
+@Composable
+fun BotonVolver(texto: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick = alVolver, modifier = modifier) {
+        Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(texto, Modifier.padding(start = Espacio.xs))
     }
 }
 

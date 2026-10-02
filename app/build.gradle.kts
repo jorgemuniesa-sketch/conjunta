@@ -94,6 +94,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Solo para las pruebas de pantallas: declara la actividad vacía en la que createComposeRule pinta. No va en la APK publicada.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     // Robolectric: pruebas de Room y de las migraciones en la JVM, sin emulador (también en CI).
@@ -103,4 +105,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.okhttp.mockwebserver)
+    // Pruebas de pantallas de Compose en la JVM con Robolectric (navegación entre pantallas).
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }

@@ -28,6 +28,8 @@
 
     <string name="ajustes_personas">Personas</string>
     <string name="ajustes_este_movil">Este móvil es de %1$s.</string>
+    <string name="ajustes_presupuestos_ayuda">Un límite de gasto al mes por categoría, para cada uno o para los dos. Cómo va cada límite se ve en Movimientos.</string>
+    <string name="ajustes_presupuestos_editar">Editar presupuestos</string>
     <string name="ajustes_bancos">Bancos (Enable Banking)</string>
     <string name="ajustes_bancos_ayuda">Cada uno importa el archivo .pem de su aplicación de Enable Banking. La clave se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
     <string name="ajustes_clave_de">Clave de %1$s</string>

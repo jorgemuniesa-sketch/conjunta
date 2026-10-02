@@ -193,7 +193,7 @@ Cada fase termina en un PR con pruebas y CI en verde. Al fusionarla, GitHub Acti
 
 ### Fase 9 · Inversiones automáticas de Trade Republic
 
-- **Tareas:** emparejar cada salida de inversión de Trade Republic con un plan y calcular sus participaciones según *Compras automáticas*. Detectar planes: salidas sin descripción del mismo importe que se repiten cada semana en el mismo día proponen un plan, y la persona solo elige el ETF. Marcar cualquier movimiento como inversión en un ETF tocándolo, para las compras sueltas. Importación opcional del CSV de Trade Republic que sustituye las estimaciones por las compras reales hasta su fecha.
+- **Tareas:** emparejar cada salida de inversión de Trade Republic con un plan y calcular sus participaciones según *Compras automáticas*. Detectar planes: salidas sin descripción del mismo importe que se repiten cada semana, el mismo día o en un día que cambia, proponen un plan, y la persona solo elige el ETF. Marcar cualquier movimiento como inversión en un ETF tocándolo, para las compras sueltas. Importación opcional del CSV de Trade Republic que sustituye las estimaciones por las compras reales hasta su fecha.
 - **Hecha cuando:** las pruebas cubren el emparejado (dos planes el mismo día, ejecución desplazada por festivo, plan terminado, salida sin plan), la detección de planes y que importar el CSV dos veces no duplica nada.
 
 ### Fase 10 · Panel, vistas y resumen mensual
@@ -205,6 +205,15 @@ Cada fase termina en un PR con pruebas y CI en verde. Al fusionarla, GitHub Acti
 
 - **Tareas:** notificaciones locales: permiso de banco que caduca en 14 y en 3 días, lectura fallida dos veces seguidas, móviles sin sincronizar en 7 días y resumen semanal del domingo. Exportación de todos los datos en JSON y CSV, sin claves ni sesiones, y restauración en un móvil nuevo. Revisión de que ningún secreto aparece en logs, exportaciones, capturas ni repo. Dependabot. `README` de mantenimiento.
 - **Hecha cuando:** llega un aviso de prueba, una exportación se restaura bien y la revisión no deja nada abierto.
+
+### Después de la fase 11 · Control de gastos mensual
+
+Añadidos sobre las once fases, todos en la pestaña Movimientos y con las reglas de *Totales*:
+
+- **Buscador:** texto (concepto, contraparte o importe), vista, periodo, cuentas, categorías, tipo, importe y orden, con los totales de lo filtrado, cambio de categoría y exportación a CSV de lo que se ve.
+- **Análisis del mes:** gastos, ingresos y ahorro frente al mes anterior y a la media de los 6 meses previos, ritmo de gasto con previsión a fin de mes, gastos por categoría, comercios donde más se gasta, evolución de 12 meses y suscripciones y recibos que se repiten cada mes.
+- **Presupuestos:** un límite de gasto al mes por vista y categoría, según *Presupuestos*. Se ven en Movimientos y se editan desde ahí o desde Ajustes.
+- **Planes de cualquier día:** planes semanales que Trade Republic ejecuta cada semana en un día distinto.
 
 ## Prompts para pegar en Claude Code
 
@@ -245,7 +254,7 @@ Todas las tablas que se editan a mano o se sincronizan llevan `updated_at` y `de
 | `people` | Las dos personas | `id` (p1, p2), `name` |
 | `funds` | Cada ETF que tenéis o planeáis | `isin`, `ticker` (Xetra, por ejemplo EUNL), `name`, `index_key` (sp500, world, europe, em, worldew, otro), `ter` |
 | `prices` | Precio de cierre de cada día | `isin`, `date`, `price`, `source` (eodhd o manual) |
-| `plans` | Planes semanales de Trade Republic | `id`, `person`, `isin`, `amount`, `weekday` (1 lunes a 7 domingo), `start`, `end`, `source` (manual o detectado) |
+| `plans` | Planes semanales de Trade Republic | `id`, `person`, `isin`, `amount`, `weekday` (1 lunes a 7 domingo; 0 si se ejecuta cada semana en un día distinto), `start`, `end`, `source` (manual o detectado) |
 | `purchases` | Compras de ETF deducidas de las salidas de inversión | `movement_id`, `person`, `isin` (vacío si está sin asignar), `plan_id`, `date`, `amount`, `price`, `price_date`, `shares`, `assigned_by` (plan, manual) |
 | `tr_trades` | Filas importadas del CSV de Trade Republic (opcional) | `transaction_id`, `person`, `date`, `category`, `type`, `isin`, `shares`, `price`, `amount`, `fee`, `tax`, `description`, `import_id` |
 | `imports` | Cada CSV importado | `id`, `person`, `filename`, `rows`, `first_date`, `last_date`, `imported_at` |
@@ -253,6 +262,7 @@ Todas las tablas que se editan a mano o se sincronizan llevan `updated_at` y `de
 | `accounts` | Cuentas enlazadas por Enable Banking | `id`, `bank`, `name`, `iban_last4`, `currency`, `owner` (p1, p2, conjunta), `connected_by` (p1, p2), `alias`, `balance`, `balance_date`, `consent_until`, `status`, `last_sync` |
 | `movements` | Movimientos de las cuentas | `account_id`, `id`, `date`, `amount` (con signo), `description`, `counterparty`, `source` (banco o csv), `category`, `category_source` (auto, regla, manual, traspaso), `pair_id` |
 | `category_rules` | Palabras clave que asignan categoría | `id`, `keyword`, `category`, `priority` |
+| `budgets` | Presupuestos mensuales de gasto (desde la versión 2 de la base de datos) | `id` (vista, categoría y mes de inicio), `scope` (p1, p2, conjunta, total), `category` (una categoría de gasto, o `todos` para el gasto total), `amount_cents`, `desde` (`YYYY-MM`) |
 | `snapshots` | Foto diaria del patrimonio | `date`, `portfolio_value`, `invested`, `p1_value`, `p2_value`, `cash`, `estimated` |
 | `sync_runs` | Registro de cada tarea automática | `id`, `kind` (precios, bancos, foto, avisos, sincronizar), `started_at`, `ok`, `note` |
 
@@ -264,13 +274,17 @@ Trade Republic no deja leer las participaciones por ninguna API legal, pero cada
 
 1. **Punto de partida.** Las participaciones de `holdings`: las que metéis a mano una vez (lo que teníais en la fecha del primer movimiento descargado) o las de un CSV. Si no hay, se parte de cero. `as_of` es la fecha de ese punto de partida.
 2. **Compras.** Cada movimiento de la cuenta de efectivo de Trade Republic de esa persona con categoría inversión y fecha posterior a `as_of` es una compra.
-3. **ETF de cada compra.** Si la persona lo asignó a mano, ese. Si no, el plan activo de esa persona (`start` ≤ fecha ≤ `end`) con el mismo importe (con un margen de medio céntimo) cuyo día de la semana sea el de la fecha del movimiento o uno de los 3 días anteriores, porque los festivos y la contabilización desplazan la fecha. Si varios planes encajan con varios movimientos del mismo día, se reparten por orden de plan, uno a cada uno. Si no encaja ninguno, la compra queda *sin asignar* y cuenta a coste.
+3. **ETF de cada compra.** Si la persona lo asignó a mano, ese. Si no, el plan activo de esa persona (`start` ≤ fecha ≤ `end`) con el mismo importe (con un margen de medio céntimo) cuyo día de la semana sea el de la fecha del movimiento o uno de los 3 días anteriores, porque los festivos y la contabilización desplazan la fecha. Si varios planes encajan con varios movimientos del mismo día, se reparten por orden de plan, uno a cada uno. A un plan de cualquier día (`weekday` 0) le toca como mucho una salida de su importe en cada semana, de lunes a domingo, si el plan estaba activo en esa fecha; con varios planes de cualquier día del mismo importe, las salidas de la semana se reparten por orden de plan, una a cada uno. Si no encaja ninguno, la compra queda *sin asignar* y cuenta a coste.
 4. **Precio de compra.** El cierre de Xetra de ese día; si no hay, el último anterior. Si no hay ninguno, la compra cuenta a coste y se recalcula cuando llegue un precio.
 5. **Participaciones.** Importe entre precio de compra, con 6 decimales. Las ejecuciones de los planes no llevan comisión.
 6. **Valor e invertido.** Valor: (participaciones de partida + compradas) por precio actual, más lo que cuente a coste. Invertido: participaciones de partida por su precio medio, más el importe de las compras.
 7. **Marcado.** Toda cifra que incluya compras deducidas se marca como estimada.
 
-Detección de planes: tres o más salidas de inversión sin asignar, del mismo importe y el mismo día de la semana en semanas seguidas, proponen un plan; la persona solo elige el ETF.
+Detección de planes: para cada importe hacen falta tres o más semanas seguidas (de lunes a domingo) con alguna salida de inversión sin asignar; la persona solo elige el ETF.
+
+- **Cuántos planes.** Lo más repetido de las salidas por semana (con empate, lo menor) y como mucho 5, para que una semana con movimientos de más no haga proponer planes que no existen.
+- **Día fijo.** Si al menos 3 de cada 4 salidas caen en días de la semana que se repiten semana tras semana, y esos días no son más que los planes por semana, se propone un plan por cada uno de esos días.
+- **Cualquier día.** Si el día cambia de una semana a otra, se propone un plan de cualquier día (`weekday` 0).
 
 Límites sin CSV: Enable Banking no da el concepto de los movimientos de Trade Republic, así que una compra suelta de un ETF no se distingue de un pago con tarjeta del mismo importe. Aparece como gasto hasta que la tocáis y la marcáis como inversión en un ETF. Las ventas y los dividendos tampoco se reconocen solos: entran como ingresos y se pueden reclasificar igual.
 
@@ -332,6 +346,17 @@ Cada cuenta tiene titular (persona 1, persona 2 o conjunta) y cada cifra se ve e
 - **Persona 1** y **Persona 2:** solo sus cuentas y su cartera.
 - **Conjunta:** solo la Ibercaja conjunta, entera, sin repartir entre las personas.
 - **Total:** todo junto. Los traspasos entre vuestras cuentas no cuentan, aunque sean entre una cuenta personal y la conjunta.
+
+### Presupuestos
+
+Un presupuesto es un límite de gasto al mes para una vista y una categoría de gasto, o para el gasto total del mes. No hay presupuestos de ingresos, traspasos ni inversión.
+
+- **Desde cuándo vale.** Un cambio vale desde el mes en que se hace; los meses anteriores conservan el límite que tenían. Para cada vista, categoría y mes vale el límite con `desde` más reciente que no sea posterior a ese mes. Quitar un presupuesto lo quita de todos los meses.
+- **Gastado.** Los gastos del mes de esa vista y categoría según *Totales*: sin traspasos ni inversión.
+- **Color.** Verde por debajo del 75 % del límite, ámbar del 75 % al 100 % y rojo por encima, comparando céntimos exactos.
+- **Ritmo diario.** Lo que queda entre los días que quedan del mes, hoy incluido.
+- **Previsión.** El gasto a fin de mes si se sigue al ritmo de lo que va de mes; si pasa del límite, la app avisa antes de que ocurra.
+- **Entre móviles.** El id sale de la vista, la categoría y el mes de inicio, así que el mismo presupuesto creado en los dos móviles es una sola fila.
 
 ## Riesgos, costes y mantenimiento
 

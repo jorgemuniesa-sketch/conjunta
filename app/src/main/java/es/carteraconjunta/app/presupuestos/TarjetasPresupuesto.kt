@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.EstadoPresupuesto
@@ -63,45 +62,43 @@ fun TarjetasPresupuesto(app: AppConjunta, vista: Vista, mes: YearMonth, modifier
 @Composable
 fun TarjetaPresupuesto(progreso: ProgresoPresupuesto, modifier: Modifier = Modifier) {
     val color = colorPresupuesto(progreso.estado)
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    nombreCategoria(progreso.categoria),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    stringResource(R.string.presupuestos_porcentaje, progreso.porcentaje),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = color,
-                )
-            }
-            LinearProgressIndicator(
-                progress = { (progreso.porcentaje / 100f).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+    Tarjeta(modifier, separacion = 6.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                nombreCategoria(progreso.categoria),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                stringResource(R.string.presupuestos_porcentaje, progreso.porcentaje),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
                 color = color,
-                trackColor = color.copy(alpha = 0.2f),
-                drawStopIndicator = {},
-                gapSize = 0.dp,
             )
+        }
+        LinearProgressIndicator(
+            progress = { (progreso.porcentaje / 100f).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+            color = color,
+            trackColor = color.copy(alpha = 0.2f),
+            drawStopIndicator = {},
+            gapSize = 0.dp,
+        )
+        Text(
+            stringResource(R.string.presupuestos_gastado_de, progreso.gastado.formatear(), progreso.limite.formatear()),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            textoRestante(progreso),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (progreso.pasado) color else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (progreso.seVaAPasar) {
             Text(
-                stringResource(R.string.presupuestos_gastado_de, progreso.gastado.formatear(), progreso.limite.formatear()),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                textoRestante(progreso),
+                stringResource(R.string.presupuestos_aviso_ritmo, progreso.proyeccion.formatear()),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (progreso.pasado) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colorPresupuesto(EstadoPresupuesto.AMBAR),
             )
-            if (progreso.seVaAPasar) {
-                Text(
-                    stringResource(R.string.presupuestos_aviso_ritmo, progreso.proyeccion.formatear()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colorPresupuesto(EstadoPresupuesto.AMBAR),
-                )
-            }
         }
     }
 }
