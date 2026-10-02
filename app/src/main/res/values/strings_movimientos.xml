@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="movimientos_conjunta">Conjunta</string>
+    <string name="movimientos_total">Total</string>
+    <string name="movimientos_mes_anterior">‹ Anterior</string>
+    <string name="movimientos_mes_siguiente">Siguiente ›</string>
+    <string name="movimientos_palabras_clave">Palabras clave</string>
+
+    <string name="movimientos_vacio_titulo">Aún no hay movimientos</string>
+    <string name="movimientos_vacio_texto">Cuando conectéis los bancos en Cuentas, los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto puedes revisarlas.</string>
+    <string name="movimientos_vacio_mes">No hay movimientos este mes en esta vista.</string>
+
+    <string name="movimientos_ingresos">Ingresos</string>
+    <string name="movimientos_gastos">Gastos</string>
+    <string name="movimientos_ahorro">Ahorro</string>
+    <string name="movimientos_invertido">Invertido</string>
+    <string name="movimientos_gastos_por_categoria">Gastos por categoría</string>
+
+    <string name="movimientos_sin_concepto">Sin concepto</string>
+    <string name="movimientos_sin_categoria">Sin categoría</string>
+    <string name="movimientos_traspaso">Traspaso, no cuenta</string>
+    <string name="movimientos_a_mano">%1$s · a mano</string>
+    <string name="movimientos_elegir_categoria">Categoría</string>
+    <string name="movimientos_volver_automatica">Volver a automática</string>
+
+    <string name="movimientos_volver">‹ Movimientos</string>
+    <string name="movimientos_palabras_ayuda">Si la descripción de un movimiento contiene una de estas palabras, sin contar mayúsculas ni tildes, se le pone esa categoría. Gana la categoría que va antes en la lista y, dentro de cada una, la palabra más larga. Tocar una palabra la borra.</string>
+    <string name="movimientos_sin_palabras">Sin palabras clave.</string>
+    <string name="movimientos_nueva_palabra">Nueva palabra para %1$s</string>
+    <string name="movimientos_palabra">Palabra o frase</string>
+    <string name="movimientos_palabra_vacia">Escribe una palabra.</string>
+    <string name="movimientos_palabra_ya_esta">Ya está en esta categoría.</string>
+    <string name="movimientos_palabra_en_otra">Ya está en %1$s. Bórrala de allí primero.</string>
+    <string name="movimientos_borrar_palabra">¿Borrar «%1$s» de %2$s?</string>
+    <string name="movimientos_borrar_palabra_texto">Los movimientos que la llevan se volverán a clasificar. Los cambiados a mano no se tocan.</string>
+</resources>
