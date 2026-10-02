@@ -28,7 +28,7 @@ class NormalizarMovimientosTest {
         val porDescripcion = movimientos.associateBy { it.descripcion }
         assertEquals(Dinero(-4567), porDescripcion.getValue("COMPRA TARJETA SUPERMERCADO INVENTADO").importe)
         assertEquals(Dinero(200000), porDescripcion.getValue("NOMINA SEPTIEMBRE").importe)
-        val soloId = movimientos.single { it.id == "tx:TX-SOLO-ID" }
+        val soloId = movimientos.single { it.importe == Dinero(-1230) }
         assertEquals(Dinero(-1230), soloId.importe)
         assertEquals(Dinero(5000), movimientos.last().importe)
     }
@@ -36,7 +36,7 @@ class NormalizarMovimientosTest {
     @Test
     fun `fecha de contabilizacion, si falta la de valor y si falta la de operacion`() {
         assertEquals(LocalDate.of(2026, 9, 28), movimientos.single { it.id == "er:ER-0001" }.fecha)
-        assertEquals(LocalDate.of(2026, 9, 25), movimientos.single { it.id == "tx:TX-SOLO-ID" }.fecha)
+        assertEquals(LocalDate.of(2026, 9, 25), movimientos.single { it.importe == Dinero(-1230) }.fecha)
         assertEquals(LocalDate.of(2026, 9, 24), movimientos.last().fecha)
     }
 
@@ -62,6 +62,16 @@ class NormalizarMovimientosTest {
     fun `entry_reference va antes que transaction_id`() {
         assertTrue(movimientos.any { it.id == "er:ER-0001" })
         assertTrue(movimientos.none { it.id == "tx:tx-volatil-1" })
+    }
+
+    @Test
+    fun `sin entry_reference no se usa el transaction_id, que cambia en cada lectura`() {
+        // Trade Republic: el transaction_id cambia al volver a pedir la lista; el identificador tiene que ser el mismo.
+        assertTrue(movimientos.none { it.id.startsWith("tx:") })
+        val soloId = movimientos.single { it.importe == Dinero(-1230) }
+        assertTrue(soloId.id.startsWith("h:"))
+        val otraVez = NormalizarMovimientos.normalizar("cuenta-1", descarga)
+        assertTrue(otraVez.any { it.id == soloId.id })
     }
 
     @Test

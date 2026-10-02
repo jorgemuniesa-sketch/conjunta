@@ -73,12 +73,12 @@ object NormalizarMovimientos {
     private fun limpiar(texto: String?): String? = texto?.replace(ESPACIOS, " ")?.trim()?.takeIf { it.isNotEmpty() }
 
     /**
-     * Orden: `entry_reference`, `transaction_id` y, si no hay ninguno, un hash.
+     * Orden: `entry_reference` y, si no viene, un hash. Nunca `transaction_id`.
      *
-     * El plan ponía `transaction_id` primero, pero la referencia de Enable Banking dice de `transaction_id` que
-     * "can not be used to uniquely identify transactions and may change if the list of transactions is retrieved
-     * again", y de `entry_reference` que es "unique and immutable for accounts with the same identification hashes".
-     * Por eso va primero `entry_reference`. No es único entre cuentas distintas: la clave es (cuenta, id).
+     * La referencia de Enable Banking dice de `transaction_id` que "can not be used to uniquely identify transactions
+     * and may change if the list of transactions is retrieved again" (con Trade Republic cambia en cada lectura y
+     * duplicaba los movimientos), y de `entry_reference` que es "unique and immutable for accounts with the same
+     * identification hashes". No es único entre cuentas distintas: la clave es (cuenta, id).
      *
      * El hash usa fecha, importe, descripción, contraparte y el número de repetición de esos mismos datos dentro
      * de la descarga, para que dos cafés iguales el mismo día sean dos movimientos. Los dos móviles calculan lo mismo.
@@ -92,7 +92,6 @@ object NormalizarMovimientos {
         repeticiones: MutableMap<String, Int>,
     ): String {
         t.entryReference?.trim()?.takeIf { it.isNotEmpty() }?.let { return "er:$it" }
-        t.transactionId?.trim()?.takeIf { it.isNotEmpty() }?.let { return "tx:$it" }
         val datos = listOf(fecha.toString(), importe.centimos.toString(), descripcion, contraparte.orEmpty())
             .joinToString(SEPARADOR)
         val n = repeticiones.merge(datos, 1, Int::plus)!!

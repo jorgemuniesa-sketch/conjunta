@@ -6,6 +6,7 @@ import es.carteraconjunta.app.bancos.ProgramacionBancos
 import es.carteraconjunta.app.cartera.Inversiones
 import es.carteraconjunta.app.cartera.ProgramacionCartera
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.datos.Reparaciones
 import es.carteraconjunta.app.datos.RepositorioPersonas
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.movimientos.Categorizacion
@@ -78,6 +79,9 @@ class AppConjunta : Application() {
     override fun onCreate() {
         super.onCreate()
         sembrarNombres()
+        ambito.launch {
+            if (Reparaciones.aplicar(this@AppConjunta, db, preferencias.origen, ahora())) alCambiarMovimientos()
+        }
         ProgramacionBancos.programar(this)
         ProgramacionCartera.programar(this)
         ProgramacionSincronizacion.programar(this)
