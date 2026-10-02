@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.PantallaCuentasInterior
+import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
 import es.carteraconjunta.app.movimientos.TarjetaEsteMes
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
@@ -80,15 +82,23 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
     var conEstimaciones by rememberSaveable { mutableStateOf(true) }
     var disposicion by remember { mutableStateOf(DisposicionInicio.deTexto(app.preferencias.disposicionInicio)) }
     var personalizando by rememberSaveable { mutableStateOf(false) }
+    var enCuentas by rememberSaveable { mutableStateOf(false) }
+    val desplazamiento = rememberScrollState()
     val hoy = remember { AppConjunta.hoyMadridFecha() }
 
     LaunchedEffect(Unit) { ProgramacionCartera.alAbrir(app) }
+
+    // La pantalla de cuentas (conectar, renovar, alias) es interior de Inicio: al volver, Inicio sigue donde estaba.
+    if (enCuentas) {
+        PantallaCuentasInterior(app, stringResource(R.string.inicio), alVolver = { enCuentas = false }, modifier = modifier)
+        return
+    }
 
     val valoracion = remember(datos, conEstimaciones) { Panel.valorar(datos, hoy, conEstimaciones) }
     val nombres = nombresVista { app.preferencias.nombre(it) }
 
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l, vertical = Espacio.m),
+        modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
         SelectorVista(vista, nombres, { vista = it })
@@ -115,6 +125,7 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
                             FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
                         }
                         TarjetaInicio.ESTE_MES -> TarjetaEsteMes(app, v, alAbrir = alAbrirMovimientos)
+                        TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(app, v, alGestionar = { enCuentas = true })
                         TarjetaInicio.EVOLUCION -> Evolucion(datos.fotos, v, nombres.getValue(v), hoy)
                         TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
                             if (sinDatosDeCartera) {
@@ -170,6 +181,7 @@ private fun nombreTarjeta(tarjeta: TarjetaInicio): String = stringResource(
     when (tarjeta) {
         TarjetaInicio.PATRIMONIO -> R.string.inicio_tarjeta_patrimonio
         TarjetaInicio.ESTE_MES -> R.string.inicio_tarjeta_este_mes
+        TarjetaInicio.CUENTAS -> R.string.inicio_tarjeta_cuentas
         TarjetaInicio.EVOLUCION -> R.string.inicio_tarjeta_evolucion
         TarjetaInicio.REPARTO -> R.string.inicio_tarjeta_reparto
         TarjetaInicio.GANANCIA -> R.string.inicio_tarjeta_ganancia

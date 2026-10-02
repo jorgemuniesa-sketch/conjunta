@@ -38,6 +38,11 @@
     <string name="bancos_url_no_segura">El banco devolvió una dirección que no es https y no se ha abierto. Vuelve a intentarlo más tarde.</string>
     <string name="bancos_vacio_titulo">Conecta vuestros bancos</string>
     <string name="bancos_saldo_total">Saldo en cuentas</string>
+    <string name="bancos_gestionar">Gestionar</string>
+    <string name="bancos_inicio_sin_cuentas">Aún no hay cuentas. Toca «Gestionar» para conectar un banco.</string>
+    <string name="bancos_inicio_sin_cuentas_vista">No hay cuentas en esta vista.</string>
+    <string name="bancos_inicio_renovar">Hay que renovar su permiso</string>
+    <string name="bancos_inicio_sin_saldo">Sin saldo</string>
     <plurals name="bancos_numero_cuentas">
         <item quantity="one">%1$d cuenta conectada</item>
         <item quantity="other">%1$d cuentas conectadas</item>

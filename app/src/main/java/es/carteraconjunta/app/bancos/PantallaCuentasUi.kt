@@ -77,11 +77,8 @@ internal fun ContenidoCuentas(app: AppConjunta, modifier: Modifier) {
     var editandoAlias by remember { mutableStateOf<CuentaE?>(null) }
     var pegandoVuelta by remember { mutableStateOf(false) }
 
-    // Al abrir la pestaña: lectura si la última tiene más de 3 horas, y la diaria por si aún no estaba programada.
-    LaunchedEffect(Unit) {
-        TrabajoBancos.leerSiHaceFalta(app)
-        TrabajoBancos.programarDiaria(app)
-    }
+    // Al abrir la pantalla: lectura si la última tiene más de 3 horas, y la diaria por si aún no estaba programada.
+    LaunchedEffect(Unit) { ProgramacionBancos.alAbrir(app) }
 
     val conClave = remember(conectar) {
         try {

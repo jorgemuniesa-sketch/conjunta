@@ -47,7 +47,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 | Cuándo | Quién | Qué hacer |
 | --- | --- | --- |
-| Cada 90 días | Cada uno | Renovar el permiso de su Trade Republic: *Cuentas* → *Reconectar* cuando la app avise |
+| Cada 90 días | Cada uno | Renovar el permiso de su Trade Republic: *Inicio* → *Cuentas* → *Gestionar* → *Reconectar* cuando la app avise |
 | Cada 180 días | jorge | Renovar el permiso de la Ibercaja conjunta igual. Los movimientos llegan al otro móvil por el buzón; la sesión nueva, solo si sincronizáis estando juntos (no es obligatorio) |
 | Cada mes | Uno de los dos | *Ajustes* → *Exportar datos* y guardar el archivo fuera del móvil |
 | Cada año (o al caducar) | jorge | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios* |
@@ -57,7 +57,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 1. En el panel de Enable Banking, el dueño de cada clave genera una clave nueva para su aplicación y descarga el `.pem`.
 2. En el móvil nuevo: instalar la APK, primer arranque, importar la clave nueva y emparejar con el otro móvil (o restaurar la última exportación).
-3. Volver a conectar los bancos de esa persona desde *Cuentas*.
+3. Volver a conectar los bancos de esa persona desde *Inicio* → *Cuentas* → *Gestionar*.
 
 ### Claves y direcciones
 

@@ -61,8 +61,14 @@ const val TIPO_EJECUCION = "bancos"
 /** Programa las lecturas automáticas. Se llama al arrancar la app. */
 object ProgramacionBancos {
     fun programar(app: AppConjunta) = TrabajoBancos.programar(app)
+
+    /** Al abrir la app ya desbloqueada: lectura si la última tiene más de 3 horas, y la diaria por si faltaba. */
+    fun alAbrir(app: AppConjunta) {
+        TrabajoBancos.leerSiHaceFalta(app)
+        TrabajoBancos.programarDiaria(app)
+    }
 }
 
-/** Pestaña Cuentas: cuentas conectadas, conectar banco, estado de cada permiso. */
+/** Pantalla de cuentas: cuentas conectadas, conectar banco, estado de cada permiso. Se abre desde Inicio o Ajustes. */
 @Composable
 fun PantallaCuentas(app: AppConjunta, modifier: Modifier = Modifier) = ContenidoCuentas(app, modifier)
