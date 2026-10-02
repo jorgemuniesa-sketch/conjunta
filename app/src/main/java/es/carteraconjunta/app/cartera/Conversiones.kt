@@ -50,10 +50,14 @@ internal fun PrecioE.aModelo(): Precio? = runCatching {
 internal fun Precio.aFila(ahora: Long, origen: String) =
     PrecioE(isin, fecha.toString(), precio.toPlainString(), fuente.id, ahora, origen)
 
+/**
+ * Un origen que no se conoce cuenta como plan dado de alta a mano, igual que al categorizar (RepositorioMovimientos):
+ * si las categorías contaran un plan que las compras descartan, sus salidas serían inversión sin compra de ese plan.
+ */
 internal fun PlanE.aModelo(): Plan? = runCatching {
     Plan(
         id, Persona.deId(person), isin, Dinero(amountCents), weekday, LocalDate.parse(start), end?.let(LocalDate::parse),
-        OrigenPlan.entries.first { it.id == source },
+        OrigenPlan.entries.firstOrNull { it.id == source } ?: OrigenPlan.MANUAL,
     )
 }.getOrNull()
 

@@ -16,6 +16,9 @@ class HistoricoPrecios(precios: Iterable<Precio>) {
     /** Cierre de ese día o, si no hay, el último anterior. null si no hay ninguno hasta esa fecha. */
     fun cierreEnOAntes(isin: String, fecha: LocalDate): Precio? = porIsin[isin]?.floorEntry(fecha)?.value
 
+    /** Cierre de ese mismo día, o null si ese día no hay. */
+    fun cierreEn(isin: String, fecha: LocalDate): Precio? = porIsin[isin]?.get(fecha)
+
     companion object {
         val VACIO = HistoricoPrecios(emptyList())
     }

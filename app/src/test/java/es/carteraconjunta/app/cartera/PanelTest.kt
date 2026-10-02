@@ -131,6 +131,53 @@ class PanelTest {
     }
 
     @Test
+    fun lasCifrasDicenElDiaDeLosPreciosYQueEtfVaAtrasado() {
+        val ayer = hoy.minusDays(1)
+        val partida = listOf(
+            Participaciones(Persona.P1, world, BigDecimal("10"), BigDecimal("80"), LocalDate.parse("2026-09-01"), OrigenParticipaciones.MANUAL),
+            Participaciones(Persona.P2, sp500, BigDecimal("2"), BigDecimal("400"), LocalDate.parse("2026-09-01"), OrigenParticipaciones.MANUAL),
+        )
+        // El cierre de hoy solo ha llegado para el World: los dos se valoran con el de ayer.
+        val d = DatosPanel(
+            partida = partida,
+            precios = listOf(
+                Precio(world, ayer, BigDecimal("100"), FuentePrecio.EODHD),
+                Precio(world, hoy, BigDecimal("110"), FuentePrecio.EODHD),
+                Precio(sp500, ayer, BigDecimal("500"), FuentePrecio.EODHD),
+            ),
+        )
+        val v = Panel.valorar(d, hoy, conEstimadas = true)
+        val total = Panel.cifras(v, d.cuentas, Vista.TOTAL, d.nombres)
+        assertEquals(ayer, total.fechaPrecios)
+        assertEquals(Dinero(100_000 + 100_000), total.valor)
+        assertTrue(total.preciosAtrasados.isEmpty())
+        assertTrue(total.etfs.none { it.precioAtrasado })
+        assertEquals(ayer, Panel.cifras(v, d.cuentas, Vista.P1, d.nombres).fechaPrecios)
+        assertNull(Panel.cifras(v, d.cuentas, Vista.CONJUNTA, d.nombres).fechaPrecios)
+
+        // El S&P lleva diez días sin precio: se valora con el día del World y se avisa de que va atrasado.
+        val viejo = d.copy(precios = d.precios.filter { it.isin == world } + Precio(sp500, hoy.minusDays(10), BigDecimal("500"), FuentePrecio.EODHD))
+        val atrasada = Panel.valorar(viejo, hoy, conEstimadas = true)
+        val cifras = Panel.cifras(atrasada, viejo.cuentas, Vista.TOTAL, viejo.nombres)
+        assertEquals(hoy, cifras.fechaPrecios)
+        assertEquals(Dinero(110_000 + 100_000), cifras.valor)
+        assertEquals(listOf(sp500), cifras.preciosAtrasados)
+        assertEquals(listOf(sp500), cifras.etfs.filter { it.precioAtrasado }.map { it.isin })
+        assertTrue(Panel.cifras(atrasada, viejo.cuentas, Vista.P1, viejo.nombres).preciosAtrasados.isEmpty())
+        assertEquals(listOf(sp500), Panel.cifras(atrasada, viejo.cuentas, Vista.P2, viejo.nombres).preciosAtrasados)
+    }
+
+    @Test
+    fun laFotoDelPanelSeHaceConElDiaDeMadridDelInstante() {
+        // Las 00:30 del 2 de octubre en Madrid.
+        val foto = Panel.foto(datos, Instant.parse("2026-10-01T22:30:00Z"))
+        assertEquals(LocalDate.parse("2026-10-02"), foto.fecha)
+        assertEquals(Dinero(118000), foto.valorCartera)
+        assertEquals(Dinero(330000), foto.efectivo)
+        assertTrue(foto.estimada)
+    }
+
+    @Test
     fun laSerieDelGraficoSaleDeLasFotosDeCadaVista() {
         val fotos = listOf(
             Foto(LocalDate.parse("2026-09-30"), Dinero(300), Dinero(250), Dinero(200), Dinero(100), Dinero(5000), true),
@@ -184,5 +231,20 @@ class PanelTest {
         assertEquals(Duration.ofHours(8).plusMinutes(30), Calendario.retrasoHasta(antes, LocalTime.of(18, 30)))
         val despues = ZonedDateTime.parse("2026-10-01T19:00:00+02:00[Europe/Madrid]")
         assertEquals(Duration.ofHours(23).plusMinutes(30), Calendario.retrasoHasta(despues, LocalTime.of(18, 30)))
+    }
+
+    @Test
+    fun laFotoDeLaNocheNoPasaDeMedianocheAunqueCambieLaHora() {
+        // La tarea se repite cada 24 horas de reloj: programada en invierno, en verano corre una hora más tarde, y
+        // programada en verano, en invierno una hora antes. En los dos casos sigue siendo el mismo día en Madrid.
+        for (programada in listOf("2026-01-15T12:00:00+01:00[Europe/Madrid]", "2026-07-15T12:00:00+02:00[Europe/Madrid]")) {
+            val ahora = ZonedDateTime.parse(programada)
+            val primera = ahora.plus(Calendario.retrasoHasta(ahora, Calendario.HORA_FOTO))
+            assertEquals(Calendario.HORA_FOTO, primera.toLocalTime())
+            for (dias in 0L..365L) {
+                val ejecucion = primera.toInstant().plus(Duration.ofDays(dias)).atZone(primera.zone)
+                assertTrue("$programada + $dias días: ${ejecucion.toLocalTime()}", ejecucion.hour in 21..23)
+            }
+        }
     }
 }

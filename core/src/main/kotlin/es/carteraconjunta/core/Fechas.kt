@@ -1,7 +1,9 @@
 package es.carteraconjunta.core
 
 import java.time.DateTimeException
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** Las fechas de negocio se guardan como `YYYY-MM-DD` (hora de Madrid) y se muestran como `dd/mm/aaaa`. */
@@ -23,6 +25,12 @@ object Fechas {
             null
         }
     }
+
+    /** Zona de las fechas de negocio. */
+    val MADRID: ZoneId = ZoneId.of("Europe/Madrid")
+
+    /** El día que es en Madrid en [instante], esté donde esté el móvil y tenga la zona horaria que tenga. */
+    fun deMadrid(instante: Instant): LocalDate = instante.atZone(MADRID).toLocalDate()
 
     /** Nombres de los días, 1 = lunes … 7 = domingo. */
     val DIAS = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")

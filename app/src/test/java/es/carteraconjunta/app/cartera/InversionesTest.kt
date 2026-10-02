@@ -3,6 +3,7 @@ package es.carteraconjunta.app.cartera
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.SP500
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.WORLD
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.plan
+import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.Precio
@@ -144,6 +145,52 @@ class InversionesTest {
         assertEquals(2500, propuesto.amountCents)
         assertEquals(4, propuesto.weekday)
         assertEquals(0, repo.recalcular().planesPropuestos)
+    }
+
+    @Test
+    fun elPlanPropuestoAntesDeOtroQueEmpiezaDespuesSeGuardaConSuFinYNoLeQuitaSusCompras() = runTest {
+        // p2 da de alta su plan de 25 € los jueves con inicio el 24 de septiembre; los tres jueves anteriores ya
+        // tenían la misma salida.
+        cartera.guardarPlan(plan("plan-p2", Persona.P2, WORLD.isin, 2500, 4, "2026-09-24"))
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha ->
+            base.movimiento("tr-p2", "s$i", fecha, -2500, categoria = "otros_gastos")
+        }
+        base.movimiento("tr-p2", "s3", "2026-09-24", -2500)
+        assertEquals(1, repo.recalcular().planesPropuestos)
+        val propuesto = dao.planesConBorrados().single { it.source == "detectado" }
+        assertEquals("2026-09-03", propuesto.start)
+        assertEquals("2026-09-23", propuesto.end)
+        assertEquals("plan-p2", dao.compra("p2", "s3")!!.planId)
+        // Con el plan propuesto ya guardado, la compra del plan dado de alta sigue siendo suya.
+        assertEquals(CambiosInversiones(0, 0, 0), repo.recalcular())
+        assertEquals("plan-p2", dao.compra("p2", "s3")!!.planId)
+    }
+
+    @Test
+    fun lasEjecucionesAnterioresAlPuntoDePartidaNoProponenOtroPlan() = runTest {
+        // El plan de los martes ya existe. Con el punto de partida en el 16 de septiembre, sus tres primeras salidas
+        // no tienen compra, pero siguen siendo ejecuciones suyas: no hay ningún plan que proponer.
+        base.movimiento("tr-p1", "m0", "2026-09-01", -5000)
+        base.movimiento("tr-p1", "m4", "2026-09-22", -5000)
+        cartera.guardarParticipaciones(
+            es.carteraconjunta.core.modelo.Participaciones(
+                Persona.P1, WORLD.isin, BigDecimal("3"), BigDecimal("90"), LocalDate.parse("2026-09-16"),
+                es.carteraconjunta.core.modelo.OrigenParticipaciones.CSV,
+            ),
+        )
+        assertEquals(0, repo.recalcular().planesPropuestos)
+        assertEquals(listOf("m4"), dao.leerCompras().map { it.movementId })
+        assertEquals("plan-world", dao.compra("p1", "m4")!!.planId)
+        assertEquals(0, base.contar("plans", "source = 'detectado'"))
+    }
+
+    @Test
+    fun unPlanConUnOrigenQueNoSeConoceSigueDandoSusCompras() = runTest {
+        // Las categorías cuentan ese plan (RepositorioMovimientos lo lee igual): las compras también.
+        dao.guardarPlanes(listOf(PlanE("plan-raro", "p1", SP500.isin, 2000, 3, "2026-09-01", null, "de-otra-version", 1, "pruebas")))
+        repo.recalcular()
+        assertEquals("plan-raro", dao.compra("p1", "m3")!!.planId)
+        assertEquals(SP500.isin, dao.compra("p1", "m3")!!.isin)
     }
 
     @Test

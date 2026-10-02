@@ -25,8 +25,12 @@ class TrabajoPrecios(context: Context, parametros: WorkerParameters) : Coroutine
     override suspend fun doWork(): Result {
         val app = applicationContext as? AppConjunta ?: return Result.failure()
         val r = app.pasadaPrecios.ejecutar(Instant.now())
-        // Las compras sin precio se recalculan cuando llega el cierre de su día.
-        if (r.guardados > 0) Inversiones.recalcular(app)
+        if (r.guardados > 0) {
+            // Las compras sin precio se recalculan cuando llega el cierre de su día, y la foto de hoy pasa a llevarlo:
+            // así el día tiene su cierre aunque la tarea de la noche se retrase hasta el día siguiente.
+            Inversiones.recalcular(app)
+            app.panel.hacerFoto()
+        }
         return if (r.reintentar && runAttemptCount < MAX_REINTENTOS) Result.retry() else Result.success()
     }
 
@@ -35,11 +39,15 @@ class TrabajoPrecios(context: Context, parametros: WorkerParameters) : Coroutine
     }
 }
 
-/** Foto diaria del patrimonio, por la noche. */
+/**
+ * Foto diaria del patrimonio, por la noche. La fecha la pone la propia foto con el día de Madrid del momento en que
+ * se hace: si Android retrasa la tarea hasta pasada la medianoche, es la primera foto del día nuevo (que las
+ * siguientes de ese día sustituyen), nunca una foto de ayer con los datos de hoy.
+ */
 class TrabajoFoto(context: Context, parametros: WorkerParameters) : CoroutineWorker(context, parametros) {
     override suspend fun doWork(): Result {
         val app = applicationContext as? AppConjunta ?: return Result.failure()
-        app.panel.hacerFoto(AppConjunta.hoyMadridFecha())
+        app.panel.hacerFoto()
         return Result.success()
     }
 }
@@ -49,8 +57,12 @@ object Calendario {
     /** Tras el cierre de Xetra (17:30) y la publicación del cierre en EODHD (ver CalendarioXetra.CIERRE_DISPONIBLE). */
     val HORA_PRECIOS: LocalTime = LocalTime.of(18, 30)
 
-    /** Por la noche, cuando ya han llegado los precios del día. */
-    val HORA_FOTO: LocalTime = LocalTime.of(23, 0)
+    /**
+     * Por la noche, cuando ya han llegado los precios del día. A las 22:00 y no más tarde: la tarea se repite cada 24
+     * horas de reloj, así que el cambio de hora la mueve una hora (a las 21:00 o a las 23:00). Programada a las 23:00
+     * en invierno, en verano corría a las 00:00 y la foto caía en el día siguiente.
+     */
+    val HORA_FOTO: LocalTime = LocalTime.of(22, 0)
 
     /** Tiempo hasta la próxima vez que el reloj de Madrid marque [hora] (hoy si aún no ha pasado, si no mañana). */
     fun retrasoHasta(ahora: ZonedDateTime, hora: LocalTime): Duration {
@@ -64,7 +76,10 @@ object Calendario {
 internal object Tareas {
     const val PRECIOS_DIARIOS = "cartera.precios.diario"
     const val PRECIOS_AL_ABRIR = "cartera.precios.al_abrir"
-    const val FOTO_DIARIA = "cartera.foto.diaria"
+    const val FOTO_DIARIA = "cartera.foto.noche"
+
+    /** La tarea de la foto de las versiones anteriores, programada a las 23:00: se quita para programar la de ahora. */
+    private const val FOTO_DIARIA_ANTERIOR = "cartera.foto.diaria"
 
     private val conRed = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -86,11 +101,15 @@ internal object Tareas {
         val foto = PeriodicWorkRequestBuilder<TrabajoFoto>(1, TimeUnit.DAYS)
             .setInitialDelay(Calendario.retrasoHasta(ahora, Calendario.HORA_FOTO))
             .build()
+        wm.cancelUniqueWork(FOTO_DIARIA_ANTERIOR)
         wm.enqueueUniquePeriodicWork(FOTO_DIARIA, ExistingPeriodicWorkPolicy.KEEP, foto)
     }
 
-    /** Al abrir la app: precios solo si falta algún cierre y queda cupo; foto de hoy si falta. */
-    suspend fun alAbrir(app: AppConjunta) = withContext(Dispatchers.IO) {
+    /**
+     * Al abrir la app: precios solo si falta algún cierre y queda cupo, y la foto de hoy, que se rehace con lo que
+     * haya cambiado desde la anterior (si no ha cambiado nada, no se escribe).
+     */
+    suspend fun alAbrir(app: AppConjunta): Unit = withContext(Dispatchers.IO) {
         val repo = app.precios
         val ahora = Instant.now()
         // Si las claves no se pueden descifrar, Ajustes ya lo avisa: aquí solo no se piden precios.
@@ -112,7 +131,6 @@ internal object Tareas {
                 )
             }
         }
-        val hoy = AppConjunta.hoyMadridFecha()
-        if (!app.panel.hayFoto(hoy)) app.panel.hacerFoto(hoy)
+        app.panel.hacerFoto()
     }
 }

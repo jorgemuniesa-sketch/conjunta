@@ -1,17 +1,20 @@
 package es.carteraconjunta.app.presupuestos
 
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.analisis.RepositorioAnalisis
+import es.carteraconjunta.app.analisis.analisis
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.PresupuestoE
 import es.carteraconjunta.app.movimientos.RepositorioMovimientos
 import es.carteraconjunta.app.movimientos.movimientos
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.Presupuesto
 import es.carteraconjunta.core.presupuestos.Presupuestos
 import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -22,18 +25,20 @@ import java.time.YearMonth
 /** Repositorio de presupuestos de la app, uno por proceso. */
 val AppConjunta.presupuestos: RepositorioPresupuestos
     get() = servicio("presupuestos.repo") {
-        RepositorioPresupuestos(db, { preferencias.origen }, ::ahora, movimientos)
+        RepositorioPresupuestos(db, { preferencias.origen }, ::ahora, movimientos, analisis)
     }
 
 /**
  * Presupuestos mensuales (`budgets`). Cada escritura sella `actualizado_en` y `origen`, y borrar es marcar, así que
- * viajan al otro móvil como las demás tablas. Lo gastado sale de los movimientos con core.categorias.
+ * viajan al otro móvil como las demás tablas. Lo gastado y la previsión de fin de mes salen del resumen del análisis
+ * ([RepositorioAnalisis.resumen]), para que las dos pantallas den las mismas cifras.
  */
 class RepositorioPresupuestos(
     private val db: BaseDatos,
     private val origen: () -> String,
     private val ahora: () -> Long,
     private val movimientos: RepositorioMovimientos,
+    private val analisis: RepositorioAnalisis,
 ) {
     private val dao get() = db.presupuestos()
 
@@ -44,10 +49,22 @@ class RepositorioPresupuestos(
     fun vigentes(vista: Vista, mes: YearMonth): Flow<List<Presupuesto>> =
         presupuestos.map { Presupuestos.vigentes(it, vista, mes) }
 
-    /** Cómo va cada presupuesto de [vista] en [mes]; se recalcula al cambiar movimientos, cuentas o presupuestos. */
+    /**
+     * Cómo va cada presupuesto de [vista] en [mes]; se recalcula al cambiar movimientos, cuentas o presupuestos. Si
+     * el resumen del análisis no se pudiera leer, vale el del mes solo: sin meses previos, la previsión sigue el
+     * ritmo del mes.
+     */
     fun progreso(vista: Vista, mes: YearMonth, hoy: () -> LocalDate = { AppConjunta.hoyMadridFecha() }): Flow<List<ProgresoPresupuesto>> =
         combine(presupuestos, movimientos.movimientosDelMes(mes), movimientos.cuentas) { lista, movs, cuentas ->
-            Presupuestos.progreso(lista, Totales.delMes(movs, cuentas, vista, mes), vista, hoy())
+            val dia = hoy()
+            val resumen = try {
+                analisis.resumen(vista, mes, dia)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Analisis.resumen(movs, cuentas, vista, mes)
+            }
+            Presupuestos.progreso(lista, resumen, vista, dia)
         }
 
     /**

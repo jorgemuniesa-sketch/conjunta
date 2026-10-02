@@ -11,6 +11,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.AnalisisMes
+import es.carteraconjunta.core.analisis.ResumenMes
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
@@ -64,11 +65,25 @@ class RepositorioAnalisis(
     /** Lee lo necesario (los 12 meses hasta [mes] y los 12 hasta hoy) y lo analiza. */
     suspend fun calcular(vista: Vista, mes: YearMonth): AnalisisMes = withContext(Dispatchers.IO) {
         val hoy = hoy()
+        Analisis.calcular(movimientosDeLaVentana(mes, hoy), cuentas(), vista, mes, hoy)
+    }
+
+    /**
+     * Solo el resumen de [mes] en [vista] (totales y medias de los meses previos), con [dia] como hoy: lee y calcula
+     * como [calcular], así que es el mismo resumen que pinta el análisis. Lo usan los presupuestos para que su
+     * previsión de fin de mes sea la de esa pantalla.
+     */
+    suspend fun resumen(vista: Vista, mes: YearMonth, dia: LocalDate): ResumenMes = withContext(Dispatchers.IO) {
+        Analisis.resumen(movimientosDeLaVentana(mes, dia), cuentas(), vista, mes)
+    }
+
+    /** Los movimientos de los 12 meses hasta [mes] y de los 12 hasta [hoy]. */
+    private fun movimientosDeLaVentana(mes: YearMonth, hoy: LocalDate): List<Movimiento> {
         val desdeMes = mes.minusMonths(VENTANA_MESES).atDay(1)
         val desdeHoy = hoy.minusMonths(VENTANA_MESES).withDayOfMonth(1)
         val desde = if (desdeMes.isBefore(desdeHoy)) desdeMes else desdeHoy
         val hasta = if (hoy.isAfter(mes.atEndOfMonth())) hoy else mes.atEndOfMonth()
-        Analisis.calcular(movimientos(desde, hasta), cuentas(), vista, mes, hoy)
+        return movimientos(desde, hasta)
     }
 
     private fun cuentas(): List<Cuenta> =

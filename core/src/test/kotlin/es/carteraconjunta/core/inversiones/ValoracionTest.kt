@@ -166,6 +166,108 @@ class ValoracionTest {
         assertTrue(v.estimada)
     }
 
+    // ---- El día de la valoración: todos los ETF con el cierre del mismo día ----
+
+    private val dosEtf = listOf(partida(WORLD, "10", "90", "2026-01-02"), partida(SP500, "2", "400", "2026-01-02", Persona.P2))
+
+    @Test
+    fun siElCierreDeHoySoloHaLlegadoParaUnEtfTodosSeValoranConElDelUltimoDiaComun() {
+        val historico = precios(
+            precio(WORLD, "2026-01-14", "90"), precio(WORLD, "2026-01-15", "92"), precio(WORLD, "2026-01-16", "95"),
+            precio(SP500, "2026-01-14", "400"), precio(SP500, "2026-01-15", "410"),
+        )
+        val v = Valoracion.valorar(fecha, dosEtf, emptyList(), historico)
+        assertEquals(d("2026-01-15"), v.fechaPrecios)
+        assertTrue(v.atrasados.isEmpty())
+        assertEquals(listOf(d("2026-01-15"), d("2026-01-15")), v.etfs.map { it.precio!!.fecha })
+        // 10 × 92 + 2 × 410, y no 10 × 95 (viernes) + 2 × 410 (jueves).
+        assertEquals(euros("920.00"), v.p1.valor)
+        assertEquals(euros("820.00"), v.p2.valor)
+        assertEquals(euros("1740.00"), v.valor)
+        // Cuando llega el que faltaba, la valoración pasa al día siguiente.
+        val completo = Valoracion.valorar(fecha, dosEtf, emptyList(), precios(precio(WORLD, "2026-01-16", "95"), precio(SP500, "2026-01-16", "420")))
+        assertEquals(d("2026-01-16"), completo.fechaPrecios)
+        assertEquals(euros("1790.00"), completo.valor)
+    }
+
+    @Test
+    fun elDiaComunSeBuscaHastaSieteDiasNaturalesAntesDelCierreMasReciente() {
+        // El S&P lleva justo una semana sin precio: el día común es el viernes 9.
+        val unaSemana = precios(precio(WORLD, "2026-01-09", "101"), precio(WORLD, "2026-01-16", "95"), precio(SP500, "2026-01-09", "400"))
+        val v = Valoracion.valorar(fecha, dosEtf, emptyList(), unaSemana)
+        assertEquals(d("2026-01-09"), v.fechaPrecios)
+        assertTrue(v.atrasados.isEmpty())
+        assertEquals(euros("1010.00"), v.p1.valor)
+        assertEquals(euros("800.00"), v.p2.valor)
+    }
+
+    @Test
+    fun sinDiaComunEnLaVentanaSeValoraConElMasRecienteYSeDiceQueEtfVaAtrasado() {
+        // El S&P lleva ocho días sin precio: no se arrastra a todos a un cierre de hace más de una semana.
+        val historico = precios(precio(WORLD, "2026-01-08", "100"), precio(WORLD, "2026-01-16", "95"), precio(SP500, "2026-01-08", "400"))
+        val v = Valoracion.valorar(fecha, dosEtf, emptyList(), historico)
+        assertEquals(d("2026-01-16"), v.fechaPrecios)
+        assertEquals(listOf(SP500), v.atrasados)
+        assertEquals(d("2026-01-16"), v.p1.etfs.single().precio!!.fecha)
+        assertEquals(d("2026-01-08"), v.p2.etfs.single().precio!!.fecha)
+        assertEquals(euros("950.00"), v.p1.valor)
+        assertEquals(euros("800.00"), v.p2.valor)
+
+        // Tampoco hay día común si los cierres de la semana no coinciden (uno puesto a mano en sábado).
+        val sinCoincidir = precios(precio(WORLD, "2026-01-15", "92"), precio(SP500, "2026-01-14", "410"), precio(SP500, "2026-01-17", "420"))
+        val sabado = Valoracion.valorar(d("2026-01-18"), dosEtf, emptyList(), sinCoincidir)
+        assertEquals(d("2026-01-17"), sabado.fechaPrecios)
+        assertEquals(listOf(WORLD), sabado.atrasados)
+        assertEquals(euros("1760.00"), sabado.valor)
+    }
+
+    @Test
+    fun unEtfSinParticipacionesOSinNingunPrecioNoRetrasaElDiaDeLaValoracion() {
+        val otro = "IE00B0M62Q58"
+        val historico = precios(precio(WORLD, "2026-01-16", "95"), precio(SP500, "2026-01-05", "400"))
+        val partidas = listOf(partida(WORLD, "10", "90", "2026-01-02"), partida(otro, "3", "20", "2026-01-02"))
+        // Del S&P solo hay una compra a coste (sin participaciones) y del otro ETF no hay ningún precio.
+        val v = Valoracion.valorar(fecha, partidas, listOf(compra("c3", "2026-01-12", "30.00", SP500, null)), historico)
+        assertEquals(d("2026-01-16"), v.fechaPrecios)
+        assertTrue(v.atrasados.isEmpty())
+        assertEquals(euros("950.00"), v.p1.etfs.single { it.isin == WORLD }.valor)
+        assertEquals(euros("30.00"), v.p1.etfs.single { it.isin == SP500 }.valor)
+        assertTrue(v.p1.etfs.single { it.isin == otro }.sinPrecio)
+        assertEquals(euros("60.00"), v.p1.etfs.single { it.isin == otro }.valor)
+
+        // Sin ningún precio no hay día de valoración y todo cuenta a coste.
+        val sinPrecios = Valoracion.valorar(fecha, partidas, emptyList(), HistoricoPrecios.VACIO)
+        assertNull(sinPrecios.fechaPrecios)
+        assertEquals(sinPrecios.invertido, sinPrecios.valor)
+        assertNull(Valoracion.valorar(fecha, emptyList(), emptyList(), historico).fechaPrecios)
+    }
+
+    @Test
+    fun elDiaDeLaValoracionEsElMismoParaLasDosPersonasYNoPasaDeLaFechaPedida() {
+        val historico = precios(
+            precio(WORLD, "2026-01-15", "92"), precio(WORLD, "2026-01-16", "95"), precio(WORLD, "2026-01-19", "97"),
+            precio(SP500, "2026-01-15", "410"), precio(SP500, "2026-01-19", "430"),
+        )
+        // p1 solo tiene World, que sí tiene cierre el 16; aun así va con el del 15, como el total.
+        val v = Valoracion.valorar(fecha, dosEtf, emptyList(), historico)
+        assertEquals(d("2026-01-15"), v.fechaPrecios)
+        assertEquals(euros("920.00"), v.vista(Vista.P1).valor)
+        assertEquals(v.p1, Valoracion.valorarPersona(Persona.P1, fecha, dosEtf, emptyList(), historico))
+        assertEquals(v.p1.valor + v.p2.valor, v.vista(Vista.TOTAL).valor)
+        // Los cierres del 19 son posteriores a la fecha pedida y no cuentan.
+        assertEquals(d("2026-01-19"), Valoracion.valorar(d("2026-01-19"), dosEtf, emptyList(), historico).fechaPrecios)
+    }
+
+    @Test
+    fun sinEstimacionesElDiaSaleSoloDeLosEtfDePartida() {
+        // El S&P solo se tiene por una compra deducida y su último cierre es del 15.
+        val compras = listOf(compra("c1", "2026-01-12", "50.00", SP500, "0.125000"))
+        val historico = precios(precio(WORLD, "2026-01-15", "92"), precio(WORLD, "2026-01-16", "95"), precio(SP500, "2026-01-15", "410"))
+        val partidas = listOf(partida(WORLD, "10", "90", "2026-01-02"))
+        assertEquals(d("2026-01-15"), Valoracion.valorar(fecha, partidas, compras, historico).fechaPrecios)
+        assertEquals(d("2026-01-16"), Valoracion.valorar(fecha, partidas, compras, historico, conEstimadas = false).fechaPrecios)
+    }
+
     @Test
     fun fotoDiaria() {
         val v = Valoracion.valorar(fecha, partidas, compras, historico)
