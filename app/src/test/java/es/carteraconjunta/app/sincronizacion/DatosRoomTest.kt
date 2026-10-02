@@ -1,0 +1,187 @@
+package es.carteraconjunta.app.sincronizacion
+
+import es.carteraconjunta.core.sincronizacion.MarcaDeAgua
+import es.carteraconjunta.core.sincronizacion.Registro
+import es.carteraconjunta.core.sincronizacion.Secreto
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class DatosRoomTest {
+
+    private val a = Movil("movil-a")
+    private val b = Movil("movil-b")
+
+    @After
+    fun cerrar() {
+        a.cerrar()
+        b.cerrar()
+    }
+
+    private fun llenar(m: Movil) {
+        for (tabla in TABLAS_SINCRONIZADAS) {
+            m.insertar(tabla, filaInventada(m, tabla, 1, 5_000, m.id))
+            m.insertar(tabla, filaInventada(m, tabla, 2, 6_000, m.id, borrado = true, conNulos = true))
+        }
+    }
+
+    @Test
+    fun todasLasTablasVanYVuelvenSinPerderNada() {
+        llenar(a)
+        val registros = a.datos.registrosDesde(MarcaDeAgua()).toList()
+        assertEquals(TABLAS_SINCRONIZADAS.toSet(), registros.map { it.tabla }.toSet())
+        assertEquals(TABLAS_SINCRONIZADAS.size * 2, registros.size)
+        assertEquals(TABLAS_SINCRONIZADAS.size, registros.count { it.borrado })
+
+        b.datos.aplicar(a.id, registros, emptyMap(), MarcaDeAgua().avanzar(registros))
+
+        for (tabla in TABLAS_SINCRONIZADAS) assertEquals(tabla, a.volcar(tabla), b.volcar(tabla))
+        for (r in registros) assertEquals(r, b.datos.leer(r.tabla, r.clave))
+        assertEquals(1, b.avisosDeCambio)
+    }
+
+    @Test
+    fun lasFotosYElRegistroDeTareasNoViajan() {
+        a.insertar("snapshots", mapOf("date" to "2026-09-30", "portfolio_value_cents" to 100L, "invested_cents" to 90L, "p1_value_cents" to 50L, "p2_value_cents" to 50L, "cash_cents" to 7L, "estimated" to true))
+        a.insertar("sync_runs", mapOf("kind" to "precios", "started_at" to 1L, "ok" to true, "note" to null))
+        assertTrue(a.datos.registrosDesde(MarcaDeAgua()).toList().isEmpty())
+        assertNull(a.datos.leer("snapshots", "2026-09-30"))
+    }
+
+    @Test
+    fun laClaveCompuestaEsInequivoca() {
+        val base = filaInventada(a, "movements", 1, 5_000, a.id)
+        a.insertar("movements", base + mapOf("account_id" to "a|b", "id" to "c"))
+        a.insertar("movements", base + mapOf("account_id" to "a", "id" to "b|c"))
+        val registros = a.datos.registrosDesde(MarcaDeAgua()).toList()
+        assertEquals(2, registros.map { it.clave }.toSet().size)
+
+        b.datos.aplicar(a.id, registros, emptyMap(), MarcaDeAgua())
+        assertEquals(a.volcar("movements"), b.volcar("movements"))
+        assertTrue(registros.any { it.clave == "[\"a|b\",\"c\"]" })
+    }
+
+    @Test
+    fun unBorradoMasRecienteGanaYUnCambioAntiguoNoPisa() {
+        b.insertar("plans", filaInventada(b, "plans", 1, 5_000, b.id))
+        val borrado = filaInventada(a, "plans", 1, 7_000, a.id, borrado = true)
+        a.insertar("plans", borrado)
+        b.datos.aplicar(a.id, a.datos.registrosDesde(MarcaDeAgua()).toList(), emptyMap(), MarcaDeAgua())
+        assertEquals(1L, b.volcar("plans").single()[COL_BORRADO])
+        assertEquals(7_000L, b.volcar("plans").single()[COL_ACTUALIZADO])
+
+        // Algo más antiguo que llega después no deshace el borrado (se comprueba dentro de la transacción).
+        val antiguo = a.datos.registrosDesde(MarcaDeAgua()).single().copy(actualizadoEn = 6_000, borrado = false)
+        b.datos.aplicar(a.id, listOf(antiguo), emptyMap(), MarcaDeAgua())
+        assertEquals(1L, b.volcar("plans").single()[COL_BORRADO])
+    }
+
+    @Test
+    fun unBorradoSinDatosCreaLaMarcaAunqueNoExistaLaFila() {
+        val r = Registro("category_rules", "regla-inventada", 9_000, a.id, true, JsonObject(emptyMap()))
+        b.datos.aplicar(a.id, listOf(r), emptyMap(), MarcaDeAgua())
+        val fila = b.volcar("category_rules").single()
+        assertEquals(1L, fila[COL_BORRADO])
+        assertEquals("regla-inventada", fila["id"])
+    }
+
+    @Test
+    fun registrosDesdeSoloDevuelveLoQueElOtroPuedeNoTener() {
+        a.insertar("funds", filaInventada(a, "funds", 1, 10, "movil-a"))
+        a.insertar("funds", filaInventada(a, "funds", 2, 20, "movil-a"))
+        a.insertar("funds", filaInventada(a, "funds", 3, 5, "movil-c"))
+        val desde = a.datos.registrosDesde(MarcaDeAgua(mapOf("movil-a" to 20L))).toList()
+        assertEquals(setOf(20L, 5L), desde.map { it.actualizadoEn }.toSet())
+    }
+
+    @Test
+    fun aplicarEsTodoONada() {
+        llenar(a)
+        val buenos = a.datos.registrosDesde(MarcaDeAgua()).toList()
+        val malo = buenos.first().copy(tabla = "tabla_de_otra_version")
+        val secreto = mapOf("eodhd.token" to Secreto("token-inventado", 1, a.id))
+        assertThrows(EsquemaDistinto::class.java) {
+            b.datos.aplicar(a.id, buenos + malo, secreto, MarcaDeAgua(mapOf(a.id to 99L)))
+        }
+        for (tabla in TABLAS_SINCRONIZADAS) assertTrue(b.volcar(tabla).isEmpty())
+        assertNull(b.secretos.leer("eodhd.token"))
+        assertEquals(MarcaDeAgua(), b.emparejados.marcaDeAgua(a.id))
+        assertEquals(0, b.avisosDeCambio)
+    }
+
+    @Test
+    fun unaColumnaDesconocidaNoSeGuarda() {
+        val r = Registro("people", "p1", 1, a.id, false, JsonObject(mapOf("name" to JsonPrimitive("Ana"), "apodo" to JsonPrimitive("x"))))
+        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(r), emptyMap(), MarcaDeAgua()) }
+        assertTrue(b.volcar("people").isEmpty())
+    }
+
+    @Test
+    fun secretosYMarcaDeAgua() {
+        a.secretos.guardar("eodhd.token", "token-inventado")
+        a.secretos.guardar("local.solo-aqui", "no-viaja")
+        val enviados = a.datos.secretos()
+        assertTrue("eodhd.token" in enviados)
+        assertFalse(enviados.keys.any { it.startsWith("local.") })
+
+        val marca = MarcaDeAgua(mapOf(a.id to 1234L))
+        b.datos.aplicar(a.id, emptyList(), enviados, marca)
+        assertEquals("token-inventado", b.secretos.leer("eodhd.token"))
+        assertEquals(marca, b.datos.marcaDeAgua(a.id))
+        // La marca va en el almacén con prefijo local: nunca viaja.
+        assertFalse(b.datos.secretos().keys.any { it.startsWith("local.") })
+
+        // Un borrado posterior también llega.
+        b.datos.aplicar(a.id, emptyList(), mapOf("eodhd.token" to Secreto("", 99_999, a.id, borrado = true)), marca)
+        assertNull(b.secretos.leer("eodhd.token"))
+    }
+
+    @Test
+    fun losSecretosSinOrigenSeEnvianComoDeEsteMovil() {
+        // Un secreto de antes de la fase 7 (sin origen) tiene que pasar la validación del otro lado.
+        val almacenViejo = Movil("movil-viejo", origenSecretos = "")
+        try {
+            almacenViejo.secretos.guardar("eodhd.token", "token-inventado")
+            val s = almacenViejo.datos.secretos().getValue("eodhd.token")
+            assertEquals("movil-viejo", s.origen)
+        } finally {
+            almacenViejo.cerrar()
+        }
+    }
+
+    @Test
+    fun dosCuentasConElMismoHashAcabanIgualEnLosDosMoviles() {
+        val cuentaA = filaInventada(a, "accounts", 1, 5_000, a.id) + mapOf("id" to "cuenta-a", "identification_hash" to "hash-inventado")
+        val cuentaB = filaInventada(b, "accounts", 2, 6_000, b.id) + mapOf("id" to "cuenta-b", "identification_hash" to "hash-inventado")
+        a.insertar("accounts", cuentaA)
+        b.insertar("accounts", cuentaB)
+        val deA = a.datos.registrosDesde(MarcaDeAgua()).toList()
+        val deB = b.datos.registrosDesde(MarcaDeAgua()).toList()
+        a.datos.aplicar(b.id, deB, emptyMap(), MarcaDeAgua())
+        b.datos.aplicar(a.id, deA, emptyMap(), MarcaDeAgua())
+        // Gana la más reciente (la de B) en los dos.
+        assertEquals(listOf("cuenta-b"), a.volcar("accounts").map { it["id"] })
+        assertEquals(a.volcar("accounts"), b.volcar("accounts"))
+    }
+
+    @Test
+    fun laClaveDeUnRegistroNoSeConfundeConOtraTabla() {
+        val d = DescripcionTabla.leer(a.sql, "holdings")
+        assertEquals(listOf("person", "isin"), d.clave)
+        assertEquals(listOf("p1", "IE00INVENTADO"), d.decodificarClave(d.codificarClave(listOf("p1", "IE00INVENTADO"))))
+        assertThrows(EsquemaDistinto::class.java) { d.decodificarClave("p1") }
+        assertNotEquals(d.codificarClave(listOf("a,b", "c")), d.codificarClave(listOf("a", "b,c")))
+    }
+}

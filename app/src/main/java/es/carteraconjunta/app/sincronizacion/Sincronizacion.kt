@@ -2,22 +2,49 @@ package es.carteraconjunta.app.sincronizacion
 
 import androidx.compose.runtime.Composable
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.work.WorkManager
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.db.EjecucionE
+import kotlinx.coroutines.launch
 
 /*
  * Puntos de enganche del módulo de sincronización (fase 7: emparejar y sincronizar los dos móviles).
  * Este paquete es del agente "app-sincronizacion".
  */
 
-/** Lectura y escritura genérica de las tablas que viajan entre móviles. */
+/**
+ * Lectura y escritura genérica de las tablas que viajan entre móviles. La conversión fila ↔ registro va con SQL
+ * crudo sobre la forma real de cada tabla (ver [DatosRoom]); aquí solo queda el registro en `sync_runs`.
+ */
 @Dao
-interface SincronizacionDao
+interface SincronizacionDao {
+    @Insert
+    fun registrar(ejecucion: EjecucionE)
+}
+
+/** Lo que el módulo comparte con el resto de la app durante la vida del proceso. */
+val AppConjunta.sincronizador: Sincronizador
+    get() = servicio("sincronizacion.sincronizador") {
+        val emparejados = Emparejados(secretos)
+        val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }) {
+            // Lo recibido puede traer movimientos, reglas o planes: se recalcula fuera del hilo de la sincronización.
+            ambito.launch { alCambiarMovimientos() }
+        }
+        Sincronizador(datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar)
+    }
 
 /** Programa la sincronización automática en la wifi. Se llama al arrancar la app. */
 object ProgramacionSincronizacion {
-    fun programar(app: AppConjunta) = Unit
+    fun programar(app: AppConjunta) {
+        // En las pruebas con Robolectric WorkManager no está inicializado; en el móvil lo inicializa androidx.startup.
+        if (!WorkManager.isInitialized()) return
+        TrabajoWifi.programar(app)
+    }
 }
 
 /** Sección de Ajustes: emparejar, sincronizar ahora y estado de la última sincronización. */
 @Composable
-fun SeccionSincronizacion(app: AppConjunta) = Unit
+fun SeccionSincronizacion(app: AppConjunta) {
+    PantallaSincronizacion(app)
+}
