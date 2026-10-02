@@ -73,6 +73,9 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
                 actualizadoEn = ahora(),
                 origen = origen(),
                 borrado = false,
+                // El alias y el titular siguen siendo los que eligió alguien, con la hora y el móvil de ese cambio.
+                ajustesEn = previa?.ajustesEn ?: 0,
+                ajustesOrigen = previa?.ajustesOrigen ?: "",
             ),
         )
         id
@@ -146,17 +149,28 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
         dao.guardarCuenta(previa.copy(status = estado.id, actualizadoEn = ahora(), origen = origen()))
     }
 
-    suspend fun cambiarAlias(cuentaId: String, alias: String?) {
-        val previa = dao.cuenta(cuentaId) ?: return
+    /*
+     * El alias y el titular los elige una persona y la misma fila la reescribe cada lectura del banco. Por eso llevan
+     * su propia hora y su propio móvil (`ajustes_en`, `ajustes_origen`) y la unión entre móviles los toma de quien los
+     * cambió más tarde: si el otro móvil lee el banco antes de recibir el cambio, su fila es más reciente pero no
+     * devuelve el alias anterior (ver `Union.unir` en core).
+     *
+     * No tocan `actualizado_en` ni `origen`, que son la hora y el móvil de lo que viene del banco: un cambio de alias
+     * hecho con un saldo antiguo no lo hace pasar por reciente. La fila viaja igual, por el sello de los ajustes.
+     * Leer y escribir van en una transacción para no pisar una lectura del banco que se guarde a la vez.
+     */
+
+    suspend fun cambiarAlias(cuentaId: String, alias: String?) = db.withTransaction {
+        val previa = dao.cuenta(cuentaId) ?: return@withTransaction
         val limpio = alias?.trim()?.take(MAX_ALIAS)?.takeIf { it.isNotEmpty() }
-        if (previa.alias == limpio) return
-        dao.guardarCuenta(previa.copy(alias = limpio, actualizadoEn = ahora(), origen = origen()))
+        if (previa.alias == limpio) return@withTransaction
+        dao.guardarCuenta(previa.copy(alias = limpio, ajustesEn = ahora(), ajustesOrigen = origen()))
     }
 
-    suspend fun cambiarTitular(cuentaId: String, titular: Titular) {
-        val previa = dao.cuenta(cuentaId) ?: return
-        if (previa.owner == titular.id) return
-        dao.guardarCuenta(previa.copy(owner = titular.id, actualizadoEn = ahora(), origen = origen()))
+    suspend fun cambiarTitular(cuentaId: String, titular: Titular) = db.withTransaction {
+        val previa = dao.cuenta(cuentaId) ?: return@withTransaction
+        if (previa.owner == titular.id) return@withTransaction
+        dao.guardarCuenta(previa.copy(owner = titular.id, ajustesEn = ahora(), ajustesOrigen = origen()))
     }
 
     suspend fun registrar(inicio: Long, ok: Boolean, nota: String) =

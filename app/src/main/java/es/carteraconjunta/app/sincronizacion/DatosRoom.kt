@@ -48,7 +48,7 @@ class DatosRoom(
         // Tabla a tabla, para no tener toda la base de datos en memoria a la vez ni un cursor abierto mientras se envía.
         for (tabla in TABLAS_SINCRONIZADAS) {
             val d = checkNotNull(descripcion(tabla))
-            val (donde, args) = filtro(marca)
+            val (donde, args) = filtro(marca, tabla)
             val lista = ArrayList<Registro>()
             sql.query(SimpleSQLiteQuery("SELECT * FROM `$tabla`$donde", args)).use { c ->
                 while (c.moveToNext()) lista += d.aRegistro(c, id)
@@ -60,8 +60,12 @@ class DatosRoom(
     /**
      * Lo que puede faltarle al otro según su marca: por cada origen que conoce, lo de su marca en adelante; de los
      * orígenes que no conoce, todo. Devuelve de más (nunca de menos): la sincronización vuelve a filtrar.
+     *
+     * En las tablas con campos que se unen aparte (el alias y el titular de `accounts`) una fila también viaja por el
+     * cambio de esos campos, que lleva su propia hora y su propio origen: se devuelven todas las que lo tienen y
+     * `Union.paraEnviar` decide. Son las cuentas, unas pocas filas.
      */
-    private fun filtro(marca: MarcaDeAgua): Pair<String, Array<Any?>> {
+    private fun filtro(marca: MarcaDeAgua, tabla: String): Pair<String, Array<Any?>> {
         if (marca.porOrigen.isEmpty()) return "" to emptyArray()
         // Dos móviles dan dos orígenes; una marca con muchos más no es de esta app.
         if (marca.porOrigen.size > MAXIMO_ORIGENES) throw EsquemaDistinto()
@@ -74,6 +78,7 @@ class DatosRoom(
             args += origen
             args += desde
         }
+        Union.APARTE[tabla]?.let { partes += "`${it.hora}` > 0" }
         return " WHERE " + partes.joinToString(" OR ") to args.toTypedArray()
     }
 
@@ -103,11 +108,15 @@ class DatosRoom(
      * Guarda en una transacción de Room los registros y, dentro de ella y al final, los secretos: si algo falla no
      * queda nada a medias. La marca de agua se guarda después de confirmar la transacción; si eso fallara, la próxima
      * vez el otro reenvía lo mismo y la unión no cambia nada.
+     *
+     * Cada registro se une con la fila que haya ([Union.unir]): casi siempre gana uno entero, y en `accounts` el alias y
+     * el titular se toman de quien los cambió más tarde y el resto de quien leyó el banco más tarde.
      */
     override fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua) {
         // Fechas de cambio imposibles (más de un día en el futuro) harían ganar una fila para siempre: se rechaza todo.
+        // Cuenta también la hora del alias y el titular de una cuenta, que ganan por su cuenta.
         val limite = System.currentTimeMillis() + UN_DIA_MS
-        if (registros.any { it.actualizadoEn !in 0..limite } || secretos.values.any { it.actualizadoEn !in 0..limite }) {
+        if (registros.any { it.actualizadoEn < 0 || it.horaMasAlta > limite } || secretos.values.any { it.actualizadoEn !in 0..limite }) {
             throw EsquemaDistinto()
         }
         var cambiados = 0
@@ -115,10 +124,11 @@ class DatosRoom(
             val base = sql
             for (r in registros) {
                 val d = descripcion(r.tabla) ?: throw EsquemaDistinto()
-                // Se vuelve a comprobar aquí: otra parte de la app pudo cambiar la fila desde que se unió.
+                // Se vuelve a unir aquí con lo que hay ahora: otra parte de la app pudo cambiar la fila desde que se unió.
                 val actual = leer(d, r.clave)
-                if (actual != null && !Union.gana(r, actual)) continue
-                if (escribir(base, d, r, existe = actual != null)) cambiados++
+                val unido = if (actual == null) r else Union.unir(actual, r)
+                if (unido == actual) continue
+                if (escribir(base, d, unido, existe = actual != null)) cambiados++
             }
             if (secretos.isNotEmpty()) {
                 this.secretos.aplicarCompartidos(
@@ -127,7 +137,7 @@ class DatosRoom(
             }
         }
         emparejados.guardarMarca(idOtro, marca)
-        registros.maxOfOrNull { it.actualizadoEn }?.let(alRecibir)
+        registros.maxOfOrNull { it.horaMasAlta }?.let(alRecibir)
         if (cambiados > 0) alCambiar()
     }
 

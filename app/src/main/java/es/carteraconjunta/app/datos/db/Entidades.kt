@@ -130,6 +130,13 @@ data class ParticipacionesE(
     val borrado: Boolean = false,
 )
 
+/**
+ * La fila lleva dos cosas que cambian por separado: lo que viene del banco (saldo, estado, última lectura), con
+ * `actualizado_en` y `origen`, y lo que elige una persona (`alias` y `owner`), con su propia hora y su propio móvil en
+ * `ajustes_en` y `ajustes_origen`. Así la unión entre móviles toma cada parte de quien la cambió más tarde: una lectura
+ * del banco no devuelve un alias anterior, ni un cambio de alias un saldo anterior. Con `ajustes_en` a 0 nadie ha
+ * cambiado el alias ni el titular aparte y siguen al resto de la fila.
+ */
 @Entity(
     tableName = "accounts",
     primaryKeys = ["id"],
@@ -156,6 +163,10 @@ data class CuentaE(
     @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
     val origen: String,
     val borrado: Boolean = false,
+    /** Hora (ms) del último cambio de `alias` o de `owner` hecho por una persona; 0 si nadie los ha cambiado. */
+    @ColumnInfo(name = "ajustes_en", defaultValue = "0") val ajustesEn: Long = 0,
+    /** Móvil que hizo ese cambio; vacío si nadie los ha cambiado. */
+    @ColumnInfo(name = "ajustes_origen", defaultValue = "''") val ajustesOrigen: String = "",
 )
 
 @Entity(
