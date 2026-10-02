@@ -81,7 +81,7 @@ class LectorBancosTest {
         conectada()
         val original = dao.movimientosDeCuenta(id).single { it.id == "er:ER-0001" }
         dao.guardarMovimientos(listOf(original.copy(category = "supermercado", categorySource = "manual")))
-        encolarLectura(Respuestas.MOVIMIENTOS_CORREGIDO)
+        encolarLectura(Respuestas.MOVIMIENTOS_P1_CORREGIDO, Respuestas.MOVIMIENTOS_P2, Respuestas.MOVIMIENTOS_P3)
 
         val r = e.lector.leerTodas(null)!!
         assertEquals(1, r.cambiados)
@@ -91,7 +91,149 @@ class LectorBancosTest {
         assertEquals("supermercado", corregido.category)
         assertEquals("manual", corregido.categorySource)
         assertEquals(6, dao.movimientosDeCuenta(id).size)
+        assertTrue(dao.movimientosDeCuenta(id).none { it.borrado })
         assertEquals(1, e.avisosDeCambio)
+    }
+
+    /** La ventana entera, con la compra de la ferretería contabilizada en [fecha]. */
+    private fun encolarConFerreteria(fecha: String) =
+        encolarLectura(Respuestas.movimientosConFerreteria(fecha), Respuestas.MOVIMIENTOS_P2, Respuestas.MOVIMIENTOS_P3)
+
+    private suspend fun ferreterias() = dao.movimientosDeCuenta(id).filter { it.amountCents == -2340L }
+
+    @Test
+    fun siElBancoCorrigeLaFechaElViejoSeDaDeBajaYElNuevoHeredaLaCategoriaPuestaAMano() = runTest {
+        conectada()
+        encolarConFerreteria("2026-09-29")
+        assertEquals(1, e.lector.leerTodas(null)!!.cambiados)
+        val viejo = ferreterias().single()
+        // Sin `entry_reference`: su identificador sale de la fecha, el importe y el texto.
+        assertTrue(viejo.id.startsWith("h:"))
+        dao.guardarMovimientos(listOf(viejo.copy(category = "hogar", categorySource = "manual")))
+        e.avisosDeCambio = 0
+
+        // El banco pasa la compra al día 30: llega con otro identificador y el del día 29 ya no viene.
+        e.t += dia
+        encolarConFerreteria("2026-09-30")
+        val r = e.lector.leerTodas(null)!!
+        assertTrue(r.ok)
+        assertEquals(2, r.cambiados)
+        assertEquals(1, e.avisosDeCambio)
+
+        val baja = ferreterias().single { it.borrado }
+        assertEquals(viejo.id, baja.id)
+        assertEquals("2026-09-29", baja.date)
+        assertEquals(Entorno.ORIGEN, baja.origen)
+        assertTrue(baja.actualizadoEn > viejo.actualizadoEn)
+        val nuevo = ferreterias().single { !it.borrado }
+        assertEquals("2026-09-30", nuevo.date)
+        assertEquals("COMPRA TARJETA FERRETERIA", nuevo.description)
+        assertEquals("hogar", nuevo.category)
+        assertEquals("manual", nuevo.categorySource)
+        // Solo se ha dado de baja ese: lo demás de la ventana sigue llegando.
+        assertEquals(listOf(viejo.id), dao.movimientosDeCuenta(id).filter { it.borrado }.map { it.id })
+
+        // Repetir la lectura no cambia nada.
+        val antes = dao.movimientosDeCuenta(id)
+        e.avisosDeCambio = 0
+        e.t += dia
+        encolarConFerreteria("2026-09-30")
+        assertEquals(0, e.lector.leerTodas(null)!!.cambiados)
+        assertEquals(antes, dao.movimientosDeCuenta(id))
+        assertEquals(0, e.avisosDeCambio)
+    }
+
+    @Test
+    fun mientrasLaLecturaNoSeaCompletaNoSeDaDeBajaNada() = runTest {
+        conectada()
+        encolarConFerreteria("2026-09-29")
+        e.lector.leerTodas(null)
+        e.t += dia
+
+        // Con tres peticiones solo caben el saldo y dos páginas: la lectura se corta antes de la tercera.
+        e.responder(Respuestas.SALDOS)
+        e.responder(Respuestas.movimientosConFerreteria("2026-09-30"))
+        e.responder(Respuestas.MOVIMIENTOS_P2)
+        assertFalse(e.lector.leerTodas(null, maxPeticiones = 3)!!.ok)
+        // La compra corregida ya ha llegado, pero sin la ventana entera no se sabe qué sobra: de momento hay dos.
+        assertEquals(2, ferreterias().size)
+        assertTrue(ferreterias().none { it.borrado })
+
+        // La siguiente pasada la lee entera y entonces sí se da de baja la antigua.
+        e.t += dia
+        encolarConFerreteria("2026-09-30")
+        assertTrue(e.lector.leerTodas(null)!!.ok)
+        assertEquals("2026-09-29", ferreterias().single { it.borrado }.date)
+        assertEquals("2026-09-30", ferreterias().single { !it.borrado }.date)
+    }
+
+    @Test
+    fun unaLecturaQueSeQuedaSinPaginasNoCuentaComoLeidaYLaSiguienteVuelveAPedirTodo() = runTest {
+        conectada()
+        val ultima = dao.cuenta(id)!!.lastSync!!
+        // Veinte días sin leer: toca recuperar 21.
+        e.t = ultima + 20 * dia
+        val peticiones = e.servidor.requestCount
+
+        // Solo caben el saldo y dos páginas. La tercera, que trae un recibo que aún no está guardado, se queda sin pedir.
+        e.responder(Respuestas.SALDOS)
+        e.responder(Respuestas.MOVIMIENTOS_P1)
+        e.responder(Respuestas.MOVIMIENTOS_P2)
+        val cortada = e.lector.leerTodas(null, maxPeticiones = 3)!!
+        assertEquals(0, cortada.leidas)
+        assertEquals(1, cortada.total)
+        assertFalse(cortada.ok)
+        assertEquals(3, e.servidor.requestCount - peticiones)
+        e.recibida()
+        assertEquals("2026-09-11", e.recibida().url.queryParameter("date_from"))
+        e.vaciar()
+        // No cuenta como leída: la última lectura no avanza, aunque el saldo y lo que llegó sí se guardan.
+        with(dao.cuenta(id)!!) {
+            assertEquals(ultima, lastSync)
+            assertEquals("activa", status)
+        }
+        with(dao.ultimaEjecucion()!!) {
+            assertFalse(ok)
+            assertTrue(note!!.contains("quedaron páginas sin leer"))
+        }
+        assertTrue(dao.movimientosDeCuenta(id).none { it.id == "er:ER-0002" })
+
+        // Al día siguiente se vuelve a pedir la ventana entera (ya son 22 días), desde la primera página.
+        e.t = ultima + 21 * dia
+        encolarLectura(Respuestas.MOVIMIENTOS_P1, Respuestas.MOVIMIENTOS_P2, Respuestas.MOVIMIENTOS_P3_CON_RECIBO)
+        val entera = e.lector.leerTodas(null)!!
+        assertEquals(1, entera.leidas)
+        assertTrue(entera.ok)
+        assertEquals(1, entera.cambiados)
+        e.recibida()
+        val primera = e.recibida()
+        assertEquals("2026-09-10", primera.url.queryParameter("date_from"))
+        assertNull(primera.url.queryParameter("continuation_key"))
+        assertTrue(dao.movimientosDeCuenta(id).any { it.id == "er:ER-0002" })
+        assertTrue(dao.cuenta(id)!!.lastSync!! > ultima)
+    }
+
+    @Test
+    fun unErrorAMediaLecturaNoGuardaNadaNiAvanzaLaUltimaLectura() = runTest {
+        conectada()
+        val ultima = dao.cuenta(id)!!.lastSync!!
+        val antes = dao.movimientosDeCuenta(id)
+        // El saldo y la primera página llegan; la segunda falla.
+        e.responder(Respuestas.SALDOS)
+        e.responder(Respuestas.movimientosConFerreteria("2026-09-29"))
+        e.responder(Respuestas.ERROR_LIMITE, 429)
+        val r = e.lector.leerTodas(null)!!
+        assertFalse(r.ok)
+        assertEquals(0, r.leidas)
+        assertEquals(ultima, dao.cuenta(id)!!.lastSync)
+        assertEquals(antes, dao.movimientosDeCuenta(id))
+
+        // La siguiente pasada lo pide todo otra vez y entonces sí entra.
+        e.t += dia
+        encolarConFerreteria("2026-09-29")
+        assertTrue(e.lector.leerTodas(null)!!.ok)
+        assertEquals(1, ferreterias().size)
+        assertTrue(dao.cuenta(id)!!.lastSync!! > ultima)
     }
 
     @Test
@@ -129,7 +271,7 @@ class LectorBancosTest {
         assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no permite más lecturas"))
 
         // La siguiente pasada la vuelve a leer.
-        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        encolarLectura()
         assertTrue(e.lector.leerTodas(null)!!.ok)
     }
 
@@ -139,7 +281,7 @@ class LectorBancosTest {
         e.responder(Respuestas.ERROR_CLAVE, 401)
         e.lector.leerTodas(null)
         assertEquals("error", dao.cuenta(id)!!.status)
-        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        encolarLectura()
         e.lector.leerTodas(null)
         assertEquals("activa", dao.cuenta(id)!!.status)
     }
@@ -257,7 +399,7 @@ class LectorBancosTest {
     @Test
     fun ibercajaPideLaIpQueNoTenemosYSeLeeComoDeFondo() = runTest {
         conectada()
-        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        encolarLectura()
         e.lector.leerTodas(CabecerasPsu(userAgent = "Agente inventado", acceptLanguage = "es-ES"))
         repeat(2) { assertNull(e.recibida().headers["Psu-User-Agent"]) }
     }

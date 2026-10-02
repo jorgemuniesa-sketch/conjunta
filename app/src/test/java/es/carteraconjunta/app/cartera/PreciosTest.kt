@@ -105,6 +105,57 @@ class PreciosTest {
     }
 
     @Test
+    fun unPrecioAManoNoImpideBajarLosCierresQueFaltan() = runTest {
+        cartera.guardarFondo(WORLD)
+        // Último cierre descargado: viernes 25 de septiembre. Alguien mete a mano el precio del miércoles 30.
+        repo.guardar(listOf(precio(WORLD.isin, "2026-09-25", "90"), precio(WORLD.isin, "2026-09-30", "97", FuentePrecio.MANUAL)))
+        assertEquals(LocalDate.parse("2026-09-25"), repo.ultimasFechas()[WORLD.isin])
+
+        val r = pasada.ejecutar(ahora)
+        assertEquals(1, r.llamadas)
+        // Llegan los cierres del 28, el 29, el 30 y el 1; el del 30 sustituye al precio a mano.
+        assertEquals(4, r.guardados)
+        val filas = base.db.cartera().leerPrecios()
+        assertEquals(listOf("2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01"), filas.map { it.date })
+        assertTrue(filas.all { it.source == "eodhd" })
+        assertEquals("100.5", filas.single { it.date == "2026-09-30" }.price)
+
+        // Repetir la pasada ya no pide nada.
+        assertEquals(0, pasada.ejecutar(ahora).llamadas)
+    }
+
+    @Test
+    fun elPrecioAManoDeHoyNoTapaElCierreDeAyerYLuegoLoSustituyeElDeHoy() = runTest {
+        cartera.guardarFondo(WORLD)
+        repo.guardar(listOf(precio(WORLD.isin, "2026-09-29", "90"), precio(WORLD.isin, "2026-10-01", "97", FuentePrecio.MANUAL)))
+        suspend fun fuentes() = base.db.cartera().leerPrecios().map { it.date to it.source }
+
+        // Jueves 1 a las 10:00 de Madrid: el último cierre publicado es el del miércoles 30, y se pide.
+        assertEquals(1, pasada.ejecutar(Instant.parse("2026-10-01T08:00:00Z")).llamadas)
+        assertEquals(listOf("2026-09-29" to "eodhd", "2026-09-30" to "eodhd", "2026-10-01" to "manual"), fuentes())
+
+        // Por la tarde ya está el cierre de hoy: sustituye al precio a mano.
+        assertEquals(1, pasada.ejecutar(ahora).llamadas)
+        assertEquals(listOf("2026-09-29" to "eodhd", "2026-09-30" to "eodhd", "2026-10-01" to "eodhd"), fuentes())
+        assertEquals(0, pasada.ejecutar(ahora.plusSeconds(60)).llamadas)
+        assertEquals(2, contador.hechas(PlanificadorPrecios.diaDelContador(ahora)))
+    }
+
+    @Test
+    fun unFondoQueSoloTienePreciosAManoSeCargaEntero() = runTest {
+        cartera.guardarFondo(WORLD)
+        repo.guardar(listOf(precio(WORLD.isin, "2026-10-01", "97", FuentePrecio.MANUAL)))
+        // Aunque el precio a mano sea de hoy, no hay ningún cierre descargado.
+        assertTrue(repo.ultimasFechas().isEmpty())
+
+        val r = pasada.ejecutar(ahora)
+        assertEquals(1, r.llamadas)
+        assertTrue(r.guardados > 200)
+        assertEquals("eodhd", base.db.cartera().preciosDe(WORLD.isin, listOf("2026-10-01")).single().source)
+        assertEquals(0, pasada.ejecutar(ahora).llamadas)
+    }
+
+    @Test
     fun noPasaDeDiezLlamadasAlDia() = runTest {
         repeat(12) { i -> cartera.guardarFondo(Fondo("XX00000000%02d".format(i), "T$i", "Fondo $i", WORLD.indice, null)) }
         val r = pasada.ejecutar(ahora)
