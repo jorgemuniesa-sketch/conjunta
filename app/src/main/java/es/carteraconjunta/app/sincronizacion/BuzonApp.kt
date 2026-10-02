@@ -1,0 +1,127 @@
+package es.carteraconjunta.app.sincronizacion
+
+import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.core.sincronizacion.ClienteBuzon
+import es.carteraconjunta.core.sincronizacion.ErrorBuzon
+import es.carteraconjunta.core.sincronizacion.ResultadoBuzon
+import es.carteraconjunta.core.sincronizacion.TransporteBuzon
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.TimeUnit
+
+/*
+ * Buzón cifrado en la app: por dónde se llega al servicio y cuándo se hace una pasada. Lo que cifra y decide está en
+ * core (`Buzon`); el servicio, en la carpeta `buzon/` del repositorio. Reglas en docs/PLAN.md, «Buzón cifrado».
+ */
+
+/**
+ * Dirección del servicio del buzón cifrado. No es secreta: sin el token, que sale de la clave de emparejamiento, el
+ * servicio no deja leer ni escribir. Vacía, la app no usa el buzón y sincroniza solo estando juntos.
+ */
+internal const val URL_BUZON = ""
+
+/** El buzón cifrado de esta app. [transporte] es null si la app no tiene la dirección del servicio. */
+class BuzonApp(private val app: AppConjunta, private val transporte: TransporteBuzon?) {
+
+    /** Si esta versión de la app tiene buzón al que ir. */
+    val configurado: Boolean get() = transporte != null
+
+    /**
+     * Una pasada por el buzón (ver [Sincronizador.porBuzon]). Bloquea: se llama desde un hilo de fondo. Devuelve null
+     * si no hay buzón o si el móvil no está emparejado.
+     */
+    fun pasada(): ResultadoBuzon? {
+        val servicio = transporte ?: return null
+        return app.sincronizador.porBuzon(servicio)
+    }
+}
+
+val AppConjunta.buzon: BuzonApp
+    get() = servicio("sincronizacion.buzon") {
+        BuzonApp(this, URL_BUZON.takeIf { it.isNotBlank() }?.let { ClienteBuzon(ClienteBuzon.httpPorDefecto(), it) })
+    }
+
+/** Una pasada por el buzón en segundo plano, cuando hay conexión. */
+class TrabajoBuzon(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val app = applicationContext as AppConjunta
+        if (!app.preferencias.configurada) return Result.success()
+        return try {
+            withContext(Dispatchers.IO) { app.buzon.pasada() }
+            Result.success()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ErrorBuzon.Red) {
+            // Se cortó la conexión a medias: se reintenta con espera creciente, unas pocas veces.
+            if (runAttemptCount < MAX_INTENTOS) Result.retry() else Result.success()
+        } catch (e: SincronizacionOcupada) {
+            // Hay una sincronización directa en marcha: después de ella puede haber algo que subir.
+            if (runAttemptCount < MAX_INTENTOS) Result.retry() else Result.success()
+        } catch (e: Exception) {
+            // Queda anotado en `sync_runs` y en Ajustes. No se reintenta en bucle: toca en la siguiente pasada.
+            Result.success()
+        }
+    }
+
+    companion object {
+        const val UNA = "sincronizacion.buzon"
+        const val PERIODICA = "sincronizacion.buzon.periodica"
+        const val PERIODO_HORAS = 6L
+        const val MAX_INTENTOS = 4
+
+        /** Espera tras el último cambio antes de subirlo: los cambios llegan a rachas (una lectura de bancos entera). */
+        const val ESPERA_TRAS_CAMBIOS_S = 20L
+
+        private val conRed = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        /**
+         * Pide una pasada dentro de [retrasoSegundos]. Una petición nueva sustituye a la que esté esperando, así que
+         * varias seguidas acaban en una sola pasada.
+         */
+        fun pedir(context: Context, retrasoSegundos: Long = 0) {
+            val pedido = OneTimeWorkRequestBuilder<TrabajoBuzon>()
+                .setConstraints(conRed)
+                .setInitialDelay(retrasoSegundos, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(UNA, ExistingWorkPolicy.REPLACE, pedido)
+        }
+
+        /** Una pasada cada [PERIODO_HORAS] horas aunque no se abra la app ni cambie nada en este móvil. */
+        fun programarPeriodica(context: Context) {
+            val pedido = PeriodicWorkRequestBuilder<TrabajoBuzon>(PERIODO_HORAS, TimeUnit.HOURS).setConstraints(conRed).build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODICA, ExistingPeriodicWorkPolicy.KEEP, pedido)
+        }
+
+        /**
+         * Pide una pasada poco después de cada cambio en las tablas que viajan (también al arrancar la app). Vive con
+         * el proceso. Cada cambio nuevo reinicia la espera, para no pedir una pasada por cada fila que se escribe.
+         */
+        fun vigilarCambios(app: AppConjunta) {
+            app.ambito.launch {
+                app.db.invalidationTracker.createFlow(*TABLAS_SINCRONIZADAS.toTypedArray()).collectLatest {
+                    delay(ESPERA_AGRUPAR_MS)
+                    pedir(app, ESPERA_TRAS_CAMBIOS_S)
+                }
+            }
+        }
+
+        private const val ESPERA_AGRUPAR_MS = 3_000L
+    }
+}

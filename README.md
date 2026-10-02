@@ -17,31 +17,24 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | 11 · Avisos, copias y seguridad | Hecha |
 | Diseño visual y gráficos | Hecho (v1.0.5x) |
 | Análisis mensual, presupuestos, buscador y planes de día variable | Hechos: buscador, análisis y presupuestos en Movimientos; presupuestos también en Ajustes |
-| Buzón cifrado para sincronizar por internet | Servicio hecho (`buzon/`); falta desplegarlo en Cloudflare y que la app lo use |
+| Buzón cifrado para sincronizar por internet | Servicio (`buzon/`) y app hechos; falta desplegar el servicio en Cloudflare y poner su dirección en la app (`URL_BUZON`) |
 
 ## Instalación y actualizaciones
 
-Cada fusión a `main` publica una APK firmada en *Releases* (`cartera-conjunta-1.0.N.apk`). Se instala encima de la anterior sin perder nada: desde el móvil (con acceso al repo), pasándola por Quick Share o con `adb install -r` desde un PC.
+Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directamente desde GitHub en cada móvil:
 
-### Seguir solo desde el móvil
+1. Abre en Chrome, con tu cuenta de GitHub iniciada (el repositorio es privado): `https://github.com/jorgemuniesa-sketch/conjunta/releases/latest`
+2. En *Assets*, toca `cartera-conjunta-1.0.N.apk` para descargarla.
+3. Abre la descarga y toca *Instalar* o *Actualizar*. Se instala encima de la anterior y no se pierde nada.
 
-1. Abre Claude (app o claude.ai) → pestaña **Code** → repositorio `jorgemuniesa-sketch/conjunta`, y pide la mejora. Claude trabaja en una rama, abre el PR y lo fusiona cuando el CI está en verde: no hace falta ningún PC, GitHub compila y prueba.
-2. Al fusionar, GitHub publica la APK nueva en *Releases* en unos 12 minutos.
-3. En el móvil, sin PC: abre en Chrome (con tu cuenta de GitHub iniciada, porque el repo es privado) `https://github.com/jorgemuniesa-sketch/conjunta/releases/latest` → *Assets* → `cartera-conjunta-1.0.N.apk` → *Descargar* → abre la descarga → *Actualizar*. Se instala encima y no se pierde nada.
-   - La primera vez Android pide permiso para instalar apps desde Chrome: *Ajustes* → *Permitir desde esta fuente*. Solo una vez.
-   - Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
-4. A tu pareja se la pasas por Quick Share.
-
-Prompt para empezar una sesión desde el móvil:
-
-```text
-Lee CLAUDE.md, docs/PLAN.md y la sección "Siguiente sesión" del README. Quiero: DESCRIBE_LA_MEJORA.
-Trabaja en una rama, abre el PR y fusiónalo cuando el CI esté en verde. No me pidas claves. Si tienes una duda, pregúntame.
-```
+- La primera vez Android pide permiso para instalar apps desde Chrome: *Ajustes* → *Permitir desde esta fuente*. Solo una vez.
+- Play Protect puede avisar de que es una app desconocida: es normal en una app propia que no está en la tienda.
+- Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
+- Para descargarla hay que tener acceso al repositorio. A quien no lo tenga se le invita en GitHub, en *Settings* → *Collaborators*.
 
 ## Siguiente sesión (pendiente a 2 de octubre de 2026)
 
-- **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, un par de minutos) y le dice a Claude la dirección `https://cartera-conjunta-buzon.….workers.dev`; Claude termina la parte de la app.
+- **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
 - **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo) y elegir el ETF de sus dos planes semanales de Trade Republic, que ahora se detectan como planes de cualquier día.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic.
 - **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar).
@@ -51,7 +44,7 @@ Trabaja en una rama, abre el PR y fusiónalo cuando el CI esté en verde. No me 
 | Cuándo | Quién | Qué hacer |
 | --- | --- | --- |
 | Cada 90 días | Cada uno | Renovar el permiso de su Trade Republic: *Cuentas* → *Reconectar* cuando la app avise |
-| Cada 180 días | jorge | Renovar el permiso de la Ibercaja conjunta igual, y sincronizar con el otro móvil |
+| Cada 180 días | jorge | Renovar el permiso de la Ibercaja conjunta igual. Los movimientos llegan al otro móvil por el buzón; la sesión nueva, solo si sincronizáis estando juntos (no es obligatorio) |
 | Cada mes | Uno de los dos | *Ajustes* → *Exportar datos* y guardar el archivo fuera del móvil |
 | Cada año (o al caducar) | jorge | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios* |
 | Cada mes | Claude o jorge | Revisar y fusionar el PR de Dependabot si CI está en verde |

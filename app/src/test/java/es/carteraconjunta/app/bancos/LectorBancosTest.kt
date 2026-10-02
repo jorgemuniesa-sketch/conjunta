@@ -145,6 +145,26 @@ class LectorBancosTest {
     }
 
     @Test
+    fun laCuentaQueConectoElOtroSinSesionAquiNoSeLeeNiEsUnFallo() = runTest {
+        conectada()
+        e.sesiones.borrar(id)
+        val peticiones = e.servidor.requestCount
+
+        // En el móvil de quien la conectó es un fallo: le falta su propia sesión.
+        val delQueConecto = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P1 })
+        val r = delQueConecto.leerTodas(null)!!
+        assertFalse(r.ok)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil"))
+
+        // En el móvil de la otra persona no hay nada que leer: la lee el otro y sus movimientos llegan por el buzón.
+        val anterior = dao.ultimaEjecucion()!!.startedAt
+        val delOtro = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P2 })
+        assertNull(delOtro.leerTodas(null))
+        assertEquals(anterior, dao.ultimaEjecucion()!!.startedAt)
+        assertEquals(peticiones, e.servidor.requestCount)
+    }
+
+    @Test
     fun sinClaveDeQuienConectoNoSeLee() = runTest {
         conectada()
         e.secretos.borrarClaveBanco(Persona.P1)

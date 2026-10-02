@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,6 +33,7 @@ import es.carteraconjunta.app.bancos.PantallaCuentas
 import es.carteraconjunta.app.cartera.PantallaCartera
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.movimientos.PantallaMovimientos
+import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.app.ui.componentes.LogoConjunta
 
 private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: Int) {
@@ -47,6 +49,8 @@ private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: I
 @Composable
 fun PantallaPrincipal(app: AppConjunta) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.INICIO) }
+    // Cada vez que se entra con la app desbloqueada, se mira el buzón cifrado por si el otro móvil dejó algo.
+    LaunchedEffect(Unit) { ProgramacionSincronizacion.alAbrir(app) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {

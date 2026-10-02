@@ -35,7 +35,9 @@ class ServicioBancos(private val app: AppConjunta) {
         app.secretos.claveBanco(persona)?.let { (appId, clave) -> ClienteEnableBanking(appId, clave) }
     }
 
-    private val lector by lazy { LectorBancos(repo, sesiones, clientes, app::ahora, alCambiarMovimientos = app::alCambiarMovimientos) }
+    private val lector by lazy {
+        LectorBancos(repo, sesiones, clientes, app::ahora, yo = { app.preferencias.yo }, alCambiarMovimientos = app::alCambiarMovimientos)
+    }
     val conexion by lazy { ConexionBancos(repo, sesiones, clientes, app::ahora, alCambiarMovimientos = app::alCambiarMovimientos) }
 
     /** Lecturas y conexiones de una en una, aunque las lancen a la vez WorkManager y la pantalla. */

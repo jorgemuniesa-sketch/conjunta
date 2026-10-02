@@ -23,6 +23,8 @@ class LectorBancos(
     private val clientes: (Persona) -> ClienteEnableBanking?,
     private val ahora: () -> Long,
     private val reloj: Clock = Clock.systemUTC(),
+    /** De quién es este móvil, para saber qué cuentas le toca leer al otro. null si aún no se sabe. */
+    private val yo: () -> Persona? = { null },
     private val alCambiarMovimientos: suspend () -> Unit = {},
 ) {
     class Resultado(val leidas: Int, val total: Int, val cambiados: Int, val ok: Boolean, val nota: String)
@@ -34,9 +36,13 @@ class LectorBancos(
     suspend fun leerTodas(presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES): Resultado? {
         val inicio = ahora()
         // Las que llevan más tiempo sin leerse, primero: si no caben todas, la siguiente pasada sigue por las demás.
-        val cuentas = repo.leerCuentas()
+        // Una cuenta que conectó la otra persona y cuya sesión no ha llegado a este móvil la lee el móvil de ella, y
+        // sus movimientos llegan por el buzón cifrado: aquí ni se intenta ni cuenta como fallo.
+        val quien = yo()
+        val (delOtroMovil, cuentas) = repo.leerCuentas()
             .filter { it.status != EstadoCuenta.CADUCADA.id }
             .sortedWith(compareBy(nullsFirst()) { it.lastSync })
+            .partition { quien != null && it.connectedBy != quien.id && sesiones.leer(it.id) == null }
         if (cuentas.isEmpty()) return null
 
         val usados = LinkedHashMap<Persona, ClienteEnableBanking?>()
@@ -111,6 +117,7 @@ class LectorBancos(
         if (aplazadas > 0) {
             avisos += "Se llegó al máximo de $maxPeticiones peticiones: $aplazadas cuentas quedan para la siguiente pasada"
         }
+        if (delOtroMovil.isNotEmpty()) avisos += "Cuentas que lee el otro móvil: ${delOtroMovil.size}."
         val nota = (listOf("Leídas $leidas de ${cuentas.size} cuentas; $cambiados movimientos nuevos o cambiados.") + avisos)
             .joinToString(" ")
         val ok = fallos == 0 && aplazadas == 0
