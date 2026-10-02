@@ -1,6 +1,6 @@
 # Cartera conjunta
 
-App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Sin servidor: cada móvil guarda sus datos en Room, lee los bancos con Enable Banking y los precios con EODHD, y los dos móviles se sincronizan entre sí sin internet.
+App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Sin servidor: cada móvil guarda sus datos en Room, lee los bancos con Enable Banking y los precios con EODHD, y los dos móviles se sincronizan entre sí sin internet (en la wifi de casa o con Nearby Connections). Todo lo posible es automático: las compras de ETF se deducen de las salidas de efectivo de Trade Republic y el CSV es opcional.
 
 La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
 
@@ -12,7 +12,7 @@ La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, e
 - Una fase por PR, siempre con pruebas. Nada se fusiona con CI en rojo.
 - Nunca pedir, mostrar, registrar en logs ni guardar en el repo claves, tokens, contraseñas, sesiones de banco ni el PIN de Trade Republic. Las claves solo entran por *Ajustes* de la app, se guardan cifradas con el Keystore y nunca salen del móvil salvo en el emparejamiento cifrado entre los dos móviles. Nunca van en el código, en la APK, en exportaciones ni en logs, ni siquiera de depuración.
 - Nunca usar pytr ni APIs privadas de Trade Republic, ni Yahoo Finance.
-- Sin servidor, nube, analítica ni informes de errores a terceros. La app no abre puertos ni acepta conexiones de internet; solo sale a Enable Banking y EODHD.
+- Sin servidor, nube, analítica ni informes de errores a terceros. La app solo sale a Enable Banking y EODHD, y solo acepta conexiones del otro móvil emparejado (red local o Nearby Connections), cifradas y autenticadas.
 - La app solo lee: nunca compra, vende ni mueve dinero.
 - Datos de prueba siempre inventados. Ningún dato real de los usuarios entra en el repo.
 - Todo cálculo de dinero sigue el apartado *Modelo de datos y reglas* de `docs/PLAN.md`: importes en céntimos como enteros, participaciones y precios con `BigDecimal`, nunca `Double`.

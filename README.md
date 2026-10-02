@@ -1,6 +1,6 @@
 # Cartera conjunta
 
-App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Sin servidor ni nube: cada móvil guarda sus datos, lee los bancos directamente y los dos móviles se sincronizan entre sí.
+App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Sin servidor ni nube: cada móvil guarda sus datos, lee los bancos directamente y los dos móviles se sincronizan solos en la wifi de casa.
 
 - Plan completo, pasos pendientes y reglas de cálculo: [`docs/PLAN.md`](docs/PLAN.md)
 - Reglas para quien programa (personas o Claude): [`CLAUDE.md`](CLAUDE.md)
