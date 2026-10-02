@@ -44,6 +44,7 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.cartera.DatosDePartida
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.OrigenPlan
@@ -300,12 +301,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             alCerrar = { pegandoPartida = false },
         ) { datos ->
             pegandoPartida = false
-            app.ambito.launch {
-                // Primero los ETF: las participaciones son de un ETF que tiene que existir.
-                datos.fondos.forEach { repo.guardarFondo(it) }
-                datos.participaciones.forEach { repo.guardarParticipaciones(it) }
-                app.alCambiarMovimientos()
-            }
+            app.ambito.launch { guardarPartida(app, datos) }
             aviso = app.getString(R.string.cartera_partida_importado, datos.fondos.size, datos.participaciones.size)
         }
     }
@@ -324,6 +320,8 @@ private val MOMENTO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(Z
 private suspend fun importarCsv(app: AppConjunta, contexto: Context, uri: Uri, persona: Persona): String {
     val archivo = withContext(Dispatchers.IO) { leerArchivo(contexto, uri) }
         ?: return app.getString(R.string.cartera_csv_ilegible)
+    // El archivo de datos de partida también vale aquí: es el botón que cualquiera prueba primero con un CSV.
+    if (DatosDePartida.loParece(archivo.second)) return importarPartida(app, archivo.second, persona)
     val resumen = try {
         withContext(Dispatchers.IO) { app.importadorCsv.importar(archivo.second, persona, archivo.first) }
     } catch (e: IllegalArgumentException) {
@@ -341,6 +339,33 @@ private suspend fun importarCsv(app: AppConjunta, contexto: Context, uri: Uri, p
         resumen.movimientosCompletados,
     )
 }
+
+/**
+ * Importa unos datos de partida que llegan por el botón del CSV. «yo» es la persona elegida para el CSV. Devuelve el
+ * texto para el usuario: lo importado o qué líneas no valen (los motivos no llevan los datos de la línea).
+ */
+private suspend fun importarPartida(app: AppConjunta, texto: String, persona: Persona): String {
+    val conocidos = app.db.cartera().fondos().mapTo(HashSet()) { it.isin }
+    return when (val lectura = DatosDePartida.leer(texto, persona, conocidos)) {
+        is DatosDePartida.Lectura.Valida -> {
+            guardarPartida(app, lectura.datos)
+            app.getString(R.string.cartera_partida_importado, lectura.datos.fondos.size, lectura.datos.participaciones.size)
+        }
+        is DatosDePartida.Lectura.Errores -> app.getString(R.string.cartera_partida_importar_error) + "\n\n" +
+            lectura.porLinea.take(MAXIMO_ERRORES).joinToString("\n") { (linea, motivo) ->
+                if (linea > 0) app.getString(R.string.cartera_partida_importar_linea, linea, motivo) else motivo
+            }
+    }
+}
+
+/** Guarda los datos de partida ya validados y recalcula. Primero los ETF: las participaciones son de uno que existe. */
+private suspend fun guardarPartida(app: AppConjunta, datos: DatosDePartida.Leidos) {
+    datos.fondos.forEach { app.cartera.guardarFondo(it) }
+    datos.participaciones.forEach { app.cartera.guardarParticipaciones(it) }
+    app.alCambiarMovimientos()
+}
+
+private const val MAXIMO_ERRORES = 6
 
 /** Una sección de la pestaña en su tarjeta, con icono y una acción (añadir, importar) arriba a la derecha. */
 @Composable

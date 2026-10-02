@@ -4,6 +4,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,6 +67,17 @@ class DatosDePartidaTest {
         val datos = valida("\uFEFFETF;$world;EUNL;MSCI World inventado;world;0,20\r\nPARTIDA;p1;$world;1;100;30/09/2026\r\n")
         assertEquals(1, datos.fondos.size)
         assertEquals(1, datos.participaciones.size)
+    }
+
+    @Test
+    fun reconoceSuArchivoYNoElCsvDeTradeRepublic() {
+        assertTrue(DatosDePartida.loParece("# comentario\n\nETF;$world;EUNL;MSCI World inventado;world;0,20"))
+        assertTrue(DatosDePartida.loParece("\uFEFFpartida;yo;$world;1;100;30/09/2026\r\n"))
+        assertFalse(DatosDePartida.loParece("datetime;date;category;type;name;symbol;shares;price;amount"))
+        assertFalse(DatosDePartida.loParece("datetime,date,category,type"))
+        assertFalse(DatosDePartida.loParece("ETF sin separador"))
+        assertFalse(DatosDePartida.loParece("# solo comentarios\n"))
+        assertFalse(DatosDePartida.loParece(""))
     }
 
     @Test
