@@ -23,7 +23,7 @@ class RepositorioPrecios(private val db: BaseDatos, private val origen: () -> St
     suspend fun fondos(): List<Fondo> = dao.fondos().map { it.aModelo() }
 
     suspend fun ultimasFechas(): Map<String, LocalDate> =
-        dao.ultimasFechas().associate { it.isin to LocalDate.parse(it.fecha) }
+        dao.ultimasFechas().mapNotNull { f -> runCatching { f.isin to LocalDate.parse(f.fecha) }.getOrNull() }.toMap()
 
     /**
      * Upsert por ISIN y fecha. Solo escribe lo que cambia, para no reenviar al otro móvil precios iguales. Un cierre
@@ -39,7 +39,8 @@ class RepositorioPrecios(private val db: BaseDatos, private val origen: () -> St
             val nuevos = lista.filter { p ->
                 val previo = previos[p.fecha.toString()]
                 previo == null || previo.borrado || previo.source != p.fuente.id ||
-                    previo.price.toBigDecimal().compareTo(p.precio) != 0
+                    // Un precio guardado que no se entiende cuenta como distinto: el nuevo lo sustituye.
+                    runCatching { previo.price.toBigDecimal().compareTo(p.precio) != 0 }.getOrDefault(true)
             }
             if (nuevos.isNotEmpty()) {
                 val t = ahora()

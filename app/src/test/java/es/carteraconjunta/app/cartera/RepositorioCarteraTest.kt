@@ -65,6 +65,41 @@ class RepositorioCarteraTest {
     }
 
     @Test
+    fun unaFilaQueNoSeEntiendeSeSaltaEnVezDeCerrarLaApp() = runTest {
+        repo.guardarFondo(world)
+        repo.guardarPlan(plan)
+        // Como llegarían de una copia tocada a mano o de otra versión de la app.
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO funds (isin, ticker, name, index_key, ter, actualizado_en, origen, borrado) " +
+                "VALUES ('IE00INVENTADO2', 'XXXX', 'ETF con TER raro', 'world', 'cero coma dos', 1, 'movil-b', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO plans (id, person, isin, amount_cents, weekday, start, `end`, source, actualizado_en, origen, borrado) " +
+                "VALUES ('plan-raro', 'p1', NULL, 5000, 2, 'ayer', NULL, 'manual', 1, 'movil-b', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO holdings (person, isin, shares, avg_price, as_of, source, actualizado_en, origen, borrado) " +
+                "VALUES ('p1', 'IE00B4L5Y983', 'muchas', '1', '2026-09-30', 'manual', 1, 'movil-b', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO prices (isin, date, price, source, actualizado_en, origen, borrado) " +
+                "VALUES ('IE00B4L5Y983', 'hoy', 'caro', 'eodhd', 1, 'movil-b', 0)",
+        )
+
+        // El ETF sale sin TER; el plan y las participaciones que no se entienden, no salen.
+        val fondos = repo.fondos.first()
+        assertEquals(2, fondos.size)
+        assertEquals(null, fondos.first { it.isin == "IE00INVENTADO2" }.ter)
+        assertEquals(listOf(plan), repo.planes.first())
+        assertTrue(repo.participaciones.first().isEmpty())
+        // Y los precios: ni la lista ni la última fecha de cada ETF fallan por la fila rara.
+        val precios = RepositorioPrecios(db, { "movil-a" }, { reloj++ })
+        assertTrue(precios.ultimasFechas().isEmpty())
+        assertTrue(db.cartera().leerPrecios().mapNotNull { it.aModelo() }.isEmpty())
+    }
+
+    @Test
     fun cadaEscrituraSellaOrigenYHora() = runTest {
         repo.guardarFondo(world)
         val fila = db.fondos().buscar(world.isin)!!
