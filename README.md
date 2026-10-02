@@ -36,7 +36,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 ## Siguiente sesión (pendiente a 2 de octubre de 2026)
 
 - **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
-- **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Participaciones de partida* → *Pegar los datos de partida*, con el texto que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que ahora se detectan como planes de cualquier día.
+- **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que ahora se detectan como planes de cualquier día.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic.
 - **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar) y si Trade Republic repite páginas con identificadores nuevos.
 - **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 3 y, hasta que los dos la tengan, no se pasan cambios por el buzón.

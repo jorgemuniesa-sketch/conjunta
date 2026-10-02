@@ -36,6 +36,19 @@ object DatosDePartida {
     const val MAXIMO_LINEAS = 200
 
     /**
+     * Si [texto] tiene la forma de unos datos de partida: su primera línea con contenido empieza por `ETF;` o por
+     * `PARTIDA;`. Sirve para reconocer el archivo cuando llega por el botón del CSV de Trade Republic, cuya primera
+     * línea es una cabecera con nombres de columnas.
+     */
+    fun loParece(texto: String): Boolean {
+        val primera = texto.lineSequence()
+            .map { it.trim().removePrefix("\uFEFF").trim() }
+            .firstOrNull { it.isNotEmpty() && !it.startsWith("#") } ?: return false
+        val inicio = primera.substringBefore(';').trim().uppercase()
+        return ';' in primera && (inicio == "ETF" || inicio == "PARTIDA")
+    }
+
+    /**
      * [yo] es quien usa este móvil (para la persona `yo`) y [isinConocidos], los ETF que ya están en la app: una
      * participación tiene que ser de uno de ellos o de un ETF del propio texto.
      */

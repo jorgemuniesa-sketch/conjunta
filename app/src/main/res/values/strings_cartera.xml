@@ -8,16 +8,16 @@
     <string name="cartera_sin_etf">ETF sin elegir</string>
     <string name="cartera_partida">Participaciones de partida</string>
     <string name="cartera_partida_ayuda">Lo que cada uno tenía antes del primer movimiento que descargue la app. Lo comprado después se calcula solo.</string>
-    <string name="cartera_partida_importar">Pegar los datos de partida</string>
+    <string name="cartera_partida_importar">Importar los datos de partida</string>
     <string name="cartera_partida_importar_titulo">Datos de partida</string>
-    <string name="cartera_partida_importar_ayuda">Pega aquí el texto con los ETF y las participaciones, una línea por dato:
-ETF;ISIN;ticker;nombre;índice;TER
-PARTIDA;persona;ISIN;participaciones;precio medio;fecha
-La persona es yo, p1 o p2. Si un ETF o unas participaciones ya existen, se sustituyen.</string>
+    <string name="cartera_partida_importar_archivo">Elegir el archivo</string>
+    <string name="cartera_partida_importar_ayuda">Se hace una sola vez: después, las compras se calculan solas con los movimientos del banco. Elige el archivo .csv o pega su texto, una línea por dato:\n\nETF;ISIN;ticker;nombre;índice;TER\nPARTIDA;persona;ISIN;participaciones;precio medio;fecha\n\nLa persona es yo, p1 o p2. Si un ETF o unas participaciones ya existen, se sustituyen.</string>
+    <string name="cartera_partida_importar_ilegible">No se puede leer ese archivo.</string>
     <string name="cartera_partida_importar_campo">Texto</string>
     <string name="cartera_partida_importar_listo">Listo para importar: %1$d ETF y %2$d participaciones.</string>
     <string name="cartera_partida_importar_linea">Línea %1$d: %2$s</string>
     <string name="cartera_partida_importar_boton">Importar</string>
+    <string name="cartera_partida_importar_error">No se ha importado nada: hay líneas que no valen.</string>
     <string name="cartera_partida_importado">Importados %1$d ETF y %2$d participaciones.</string>
     <string name="cartera_fondo_en_uso">No se puede borrar: hay planes o participaciones con este ETF.</string>
     <string name="cartera_fondo_primero">Primero añade el ETF.</string>
@@ -70,7 +70,7 @@ La persona es yo, p1 o p2. Si un ETF o unas participaciones ya existen, se susti
 
     <!-- CSV de Trade Republic (fase 9, opcional) -->
     <string name="cartera_csv">CSV de Trade Republic</string>
-    <string name="cartera_csv_ayuda">Opcional. Sustituye las participaciones estimadas por las reales hasta la fecha del CSV y completa el concepto de los movimientos.</string>
+    <string name="cartera_csv_ayuda">Opcional. Sustituye las participaciones estimadas por las reales hasta la fecha del CSV y completa el concepto de los movimientos. También vale aquí el archivo de datos de partida.</string>
     <string name="cartera_csv_importar">Importar CSV</string>
     <string name="cartera_csv_de_quien">¿De quién es el CSV?</string>
     <string name="cartera_csv_importando">Importando…</string>
