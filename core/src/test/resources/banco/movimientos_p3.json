@@ -1,0 +1,19 @@
+{
+  "transactions": [
+    {
+      "transaction_id": "TX-SOLO-ID",
+      "transaction_amount": {"currency": "EUR", "amount": "-12.30"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "value_date": "2026-09-25",
+      "transaction_date": "2026-09-24"
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "50"},
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "transaction_date": "2026-09-24"
+    }
+  ],
+  "continuation_key": null
+}

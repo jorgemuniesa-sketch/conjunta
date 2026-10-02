@@ -1,0 +1,13 @@
+{
+  "aspsps": [
+    {
+      "name": "Trade Republic",
+      "country": "DE",
+      "logo": "https://example.invalid/logo-tr/",
+      "psu_types": ["personal"],
+      "auth_methods": [],
+      "maximum_consent_validity": 7776000,
+      "beta": false
+    }
+  ]
+}

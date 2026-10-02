@@ -1,0 +1,8 @@
+{
+  "balances": [
+    {"name": "Disponible", "balance_amount": {"currency": "EUR", "amount": "3500.00"}, "balance_type": "ITAV", "reference_date": "2026-10-02"},
+    {"name": "Contable al cierre", "balance_amount": {"currency": "EUR", "amount": "1200.10"}, "balance_type": "CLBD", "reference_date": "2026-10-01"},
+    {"name": "Contable del día", "balance_amount": {"currency": "EUR", "amount": "1234.565"}, "balance_type": "ITBD", "last_change_date_time": "2026-10-01T23:30:00Z"},
+    {"name": "Esperado", "balance_amount": {"currency": "EUR", "amount": "1190.00"}, "balance_type": "XPCD"}
+  ]
+}

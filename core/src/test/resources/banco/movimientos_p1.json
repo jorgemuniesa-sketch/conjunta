@@ -1,0 +1,51 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "ER-0001",
+      "transaction_id": "tx-volatil-1",
+      "transaction_amount": {"currency": "EUR", "amount": "45.67"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-28",
+      "value_date": "2026-09-27",
+      "transaction_date": "2026-09-26",
+      "creditor": {"name": "SUPERMERCADO INVENTADO SL"},
+      "debtor": {"name": "Titular Inventado Uno"},
+      "remittance_information": ["COMPRA TARJETA", "  SUPERMERCADO   INVENTADO  "]
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "2000.00"},
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "creditor": {"name": "Titular Inventado Uno"},
+      "debtor": {"name": "EMPRESA FICTICIA SA"},
+      "remittance_information": ["NOMINA SEPTIEMBRE"]
+    },
+    {
+      "entry_reference": "ER-PENDIENTE",
+      "transaction_amount": {"currency": "EUR", "amount": "9.99"},
+      "credit_debit_indicator": "DBIT",
+      "status": "PDNG",
+      "transaction_date": "2026-10-01",
+      "remittance_information": ["PAGO PENDIENTE"]
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "1.50"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-29",
+      "creditor": {"name": "CAFETERIA DE PRUEBA"},
+      "remittance_information": ["CAFE"]
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "1.50"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-29",
+      "creditor": {"name": "CAFETERIA DE PRUEBA"},
+      "remittance_information": ["CAFE"]
+    }
+  ],
+  "continuation_key": "clave-pagina-2"
+}
