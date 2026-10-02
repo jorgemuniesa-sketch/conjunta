@@ -145,6 +145,9 @@ class ClienteEnableBanking(
      * `GET /accounts/{uid}/transactions` paginando con `continuation_key` hasta que no venga.
      * Una página puede llegar vacía y con clave: entonces se sigue (FAQ de Enable Banking).
      * Se corta en [maxPaginas] para no pasar del límite de peticiones por tarea.
+     *
+     * Trade Republic devuelve a veces la MISMA página una y otra vez con una clave nueva: se para en cuanto llega una
+     * página ya vista (o una clave repetida), y se da la lectura por completa. Sin esto cada movimiento salía 30 veces.
      */
     fun transacciones(
         uid: String,
@@ -156,6 +159,8 @@ class ClienteEnableBanking(
     ): LecturaTransacciones {
         require(maxPaginas >= 1)
         val todas = mutableListOf<TransaccionBanco>()
+        val paginasVistas = HashSet<List<TransaccionBanco>>()
+        val clavesVistas = HashSet<String>()
         var clave: String? = null
         var paginas = 0
         do {
@@ -167,8 +172,12 @@ class ClienteEnableBanking(
             }
             val pagina = get(url, TransaccionesJson.serializer(), psu)
             paginas++
+            if (pagina.transactions.isNotEmpty() && !paginasVistas.add(pagina.transactions)) {
+                clave = null
+                break
+            }
             todas += pagina.transactions
-            clave = pagina.continuationKey?.takeIf { it.isNotEmpty() }
+            clave = pagina.continuationKey?.takeIf { it.isNotEmpty() && clavesVistas.add(it) }
         } while (clave != null && paginas < maxPaginas)
         return LecturaTransacciones(todas, paginas, completa = clave == null)
     }

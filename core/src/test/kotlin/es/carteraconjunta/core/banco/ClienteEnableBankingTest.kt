@@ -155,6 +155,31 @@ class ClienteEnableBankingTest {
     }
 
     @Test
+    fun `para si el banco repite la misma pagina con otra clave, como Trade Republic`() {
+        fun pagina(clave: String) = """{"transactions":[
+            {"transaction_amount":{"currency":"EUR","amount":"30.00"},"credit_debit_indicator":"DBIT","status":"BOOK","booking_date":"2026-09-28"},
+            {"transaction_amount":{"currency":"EUR","amount":"30.00"},"credit_debit_indicator":"DBIT","status":"BOOK","booking_date":"2026-09-28"}
+            ],"continuation_key":"$clave"}"""
+        responder(pagina("k1"))
+        responder(pagina("k2"))
+        responder(pagina("k3"))
+        val lectura = cliente.transacciones("uid-tr", null, null)
+        assertEquals(2, lectura.transacciones.size)
+        assertEquals(2, lectura.peticiones)
+        assertTrue(lectura.completa)
+        assertEquals(2, NormalizarMovimientos.normalizar("tr", lectura.transacciones).map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun `para si el banco repite la clave de continuacion`() {
+        responder("""{"transactions":[],"continuation_key":"misma"}""")
+        responder("""{"transactions":[],"continuation_key":"misma"}""")
+        val lectura = cliente.transacciones("uid-1", null, null)
+        assertEquals(2, lectura.peticiones)
+        assertTrue(lectura.completa)
+    }
+
+    @Test
     fun `se corta en el maximo de paginas y lo dice`() {
         responder(Utiles.recurso("movimientos_p1.json"))
         responder(Utiles.recurso("movimientos_p2.json"))

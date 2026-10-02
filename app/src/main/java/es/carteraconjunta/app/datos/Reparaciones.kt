@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.room.withTransaction
 import es.carteraconjunta.app.datos.db.BaseDatos
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.banco.NormalizarMovimientos
+import java.time.LocalDate
 
 /**
  * Arreglos de datos que se ejecutan una sola vez al actualizar la app, cada uno con su marca en las preferencias.
@@ -21,8 +24,62 @@ object Reparaciones {
             cambios = quitarDuplicadosPorTransactionId(db, origen, ahora) || cambios
             prefs.edit { putBoolean(DUPLICADOS_TRANSACTION_ID, true) }
         }
+        if (!prefs.getBoolean(PAGINAS_REPETIDAS, false)) {
+            cambios = quitarDuplicadosPorPaginasRepetidas(db) || cambios
+            prefs.edit { putBoolean(PAGINAS_REPETIDAS, true) }
+        }
         return cambios
     }
+
+    private const val PAGINAS_REPETIDAS = "paginas_repetidas_v1"
+
+    /**
+     * Hasta la versión 1.0.47 Trade Republic devolvía la misma página una y otra vez y cada movimiento se guardaba
+     * 30 veces (el máximo de páginas por lectura), cada copia con un hash distinto. En una cuenta donde todos los
+     * grupos de movimientos idénticos tienen un tamaño múltiplo de un mismo número g ≥ 2, el número real de cada grupo
+     * es su tamaño entre g: se conservan los que tienen el identificador que daría una lectura correcta (repetición
+     * 1…real) y se borran del todo los demás, con las propuestas de plan y las compras sin ETF que salieron de ellos.
+     */
+    internal suspend fun quitarDuplicadosPorPaginasRepetidas(db: BaseDatos): Boolean = db.withTransaction {
+        val sql = db.openHelper.writableDatabase
+        class Fila(val cuenta: String, val id: String, val fecha: String, val importe: Long, val descripcion: String, val contraparte: String?)
+        val filas = sql.query(
+            "SELECT account_id, id, date, amount_cents, description, counterparty FROM movements " +
+                "WHERE source = 'banco' AND id LIKE 'h:%' AND borrado = 0",
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(Fila(c.getString(0), c.getString(1), c.getString(2), c.getLong(3), c.getString(4), if (c.isNull(5)) null else c.getString(5)))
+                }
+            }
+        }
+        var borrados = 0
+        for ((cuenta, deCuenta) in filas.groupBy { it.cuenta }) {
+            val grupos = deCuenta.groupBy { listOf(it.fecha, it.importe.toString(), it.descripcion, it.contraparte.orEmpty()) }
+            val g = grupos.values.map { it.size }.reduce(::mcd)
+            if (g < 2) continue
+            for (grupo in grupos.values) {
+                val reales = grupo.size / g
+                val f = grupo.first()
+                val buenos = (1..reales).map {
+                    NormalizarMovimientos.idPorHash(LocalDate.parse(f.fecha), Dinero(f.importe), f.descripcion, f.contraparte, it)
+                }.toSet()
+                val conservar = grupo.filter { it.id in buenos }.map { it.id }.toSet()
+                    .ifEmpty { grupo.map { it.id }.sorted().take(reales).toSet() }
+                for (fila in grupo) {
+                    if (fila.id in conservar) continue
+                    sql.execSQL("DELETE FROM movements WHERE account_id = ? AND id = ?", arrayOf<Any>(cuenta, fila.id))
+                    borrados++
+                }
+            }
+        }
+        if (borrados == 0) return@withTransaction false
+        sql.execSQL("DELETE FROM plans WHERE source = 'detectado' AND isin IS NULL")
+        sql.execSQL("DELETE FROM purchases WHERE isin IS NULL AND assigned_by = 'plan'")
+        true
+    }
+
+    private fun mcd(a: Int, b: Int): Int = if (b == 0) a else mcd(b, a % b)
 
     private const val DUPLICADOS_TRANSACTION_ID = "duplicados_transaction_id_v1"
 

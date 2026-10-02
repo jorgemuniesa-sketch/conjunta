@@ -3,6 +3,9 @@ package es.carteraconjunta.app.datos
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.datos.db.BaseDatos
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.banco.NormalizarMovimientos
+import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,5 +78,44 @@ class ReparacionesTest {
         movimiento("ibercaja", "er:1")
         assertFalse(Reparaciones.quitarDuplicadosPorTransactionId(db, "este", ahora))
         assertEquals(0, contar("SELECT COUNT(*) FROM movements WHERE borrado = 1"))
+    }
+
+    private fun movimientoHash(cuenta: String, fecha: String, centimos: Long, n: Int) = sql.execSQL(
+        "INSERT INTO movements (account_id, id, date, amount_cents, description, source, actualizado_en, origen, borrado) " +
+            "VALUES (?, ?, ?, ?, '', 'banco', 1, 'otro', 0)",
+        arrayOf<Any>(
+            cuenta,
+            NormalizarMovimientos.idPorHash(LocalDate.parse(fecha), Dinero(centimos), "", null, n),
+            fecha,
+            centimos,
+        ),
+    )
+
+    @Test
+    fun quitaLasCopiasDePaginasRepetidasYDejaLasReales() = runTest {
+        cuenta("tr")
+        cuenta("ibercaja")
+        (1..30).forEach { movimientoHash("tr", "2026-09-28", -3000, it) } // un movimiento real
+        (1..60).forEach { movimientoHash("tr", "2026-09-21", -3000, it) } // dos reales iguales
+        movimiento("ibercaja", "er:1")
+        movimiento("ibercaja", "er:2")
+
+        assertTrue(Reparaciones.quitarDuplicadosPorPaginasRepetidas(db))
+
+        assertEquals(1, contar("SELECT COUNT(*) FROM movements WHERE account_id = 'tr' AND date = '2026-09-28'"))
+        assertEquals(2, contar("SELECT COUNT(*) FROM movements WHERE account_id = 'tr' AND date = '2026-09-21'"))
+        assertEquals(2, contar("SELECT COUNT(*) FROM movements WHERE account_id = 'ibercaja'"))
+        val esperado = NormalizarMovimientos.idPorHash(LocalDate.parse("2026-09-28"), Dinero(-3000), "", null, 1)
+        assertEquals(1, contar("SELECT COUNT(*) FROM movements WHERE id = '$esperado'"))
+    }
+
+    @Test
+    fun sinPaginasRepetidasNoBorraNada() = runTest {
+        cuenta("tr")
+        movimientoHash("tr", "2026-09-28", -3000, 1)
+        movimientoHash("tr", "2026-09-28", -3000, 2)
+        movimientoHash("tr", "2026-09-21", -3000, 1)
+        assertFalse(Reparaciones.quitarDuplicadosPorPaginasRepetidas(db))
+        assertEquals(3, contar("SELECT COUNT(*) FROM movements"))
     }
 }
