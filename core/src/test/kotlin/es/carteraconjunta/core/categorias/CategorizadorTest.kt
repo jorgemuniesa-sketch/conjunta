@@ -158,14 +158,34 @@ class CategorizadorTest {
     }
 
     @Test
-    fun elTraspasoVaAntesQueLaInversion() {
-        // Orden del plan: una salida de TR con el importe de un plan que tiene su entrada en otra cuenta es traspaso.
-        val (s, _) = categorizar(
+    fun laEjecucionDeUnPlanNoSeEmparejaComoTraspaso() {
+        // El lunes se ejecuta el plan y el martes entra el mismo importe en la conjunta desde una cuenta que la app
+        // no ve: la salida sigue siendo inversión y la entrada es un ingreso.
+        val (s, e) = categorizar(
             mov("s", TR_P1, "2026-09-07", -5_000),
             mov("e", IBERCAJA, "2026-09-08", 5_000),
             planes = listOf(plan("plan-1", Persona.P1, 5_000)),
         )
-        assertEquals(Categoria.TRASPASO, s.categoria)
+        assertEquals(Categoria.INVERSION, s.categoria)
+        assertNull(s.parId)
+        assertEquals(Categoria.OTROS_INGRESOS, e.categoria)
+        assertNull(e.parId)
+    }
+
+    @Test
+    fun conLaEjecucionYUnTraspasoDelMismoImporteCadaUnoEsLoSuyo() {
+        // Dos salidas iguales de Trade Republic en la semana y una entrada en la conjunta: al plan le toca una sola
+        // (la primera por fecha) y la otra se empareja con la entrada.
+        val r = categorizar(
+            mov("a", TR_P1, "2026-09-07", -5_000),
+            mov("b", TR_P1, "2026-09-08", -5_000),
+            mov("e", IBERCAJA, "2026-09-08", 5_000),
+            planes = listOf(plan("plan-1", Persona.P1, 5_000)),
+        ).associateBy { it.id }
+        assertEquals(Categoria.INVERSION, r.getValue("a").categoria)
+        assertEquals(Categoria.TRASPASO, r.getValue("b").categoria)
+        assertEquals(Categoria.TRASPASO, r.getValue("e").categoria)
+        assertEquals(r.getValue("b").parId, r.getValue("e").parId)
     }
 
     // 3. Inversión
@@ -196,8 +216,37 @@ class CategorizadorTest {
         val futuro = plan("plan-f", Persona.P1, 5_000, inicio = "2026-09-08")
         val r = categorizar(mov("s", TR_P1, "2026-09-07", -5_000), planes = listOf(terminado, futuro)).single()
         assertEquals(Categoria.OTROS_GASTOS, r.categoria)
-        val elUltimoDia = categorizar(mov("s", TR_P1, "2026-09-06", -5_000), planes = listOf(terminado)).single()
+    }
+
+    @Test
+    fun laUltimaEjecucionCuentaAunqueElBancoLaApunteDespuesDelFin() {
+        // El plan (de los lunes) termina el lunes 7; el banco apunta esa ejecución el martes 8.
+        val plan = plan("plan-t", Persona.P1, 5_000, inicio = "2026-01-05", fin = "2026-09-07")
+        val elUltimoDia = categorizar(mov("s", TR_P1, "2026-09-07", -5_000), planes = listOf(plan)).single()
         assertEquals(Categoria.INVERSION, elUltimoDia.categoria)
+        val apuntadaTarde = categorizar(mov("s", TR_P1, "2026-09-08", -5_000), planes = listOf(plan)).single()
+        assertEquals(Categoria.INVERSION, apuntadaTarde.categoria)
+        val laSemanaSiguiente = categorizar(mov("s", TR_P1, "2026-09-14", -5_000), planes = listOf(plan)).single()
+        assertEquals(Categoria.OTROS_GASTOS, laSemanaSiguiente.categoria)
+    }
+
+    @Test
+    fun unaSalidaIgualFueraDeLosDiasDelPlanEsUnGasto() {
+        // El plan es de los lunes: una salida del mismo importe un viernes (más de 3 días después) no es su ejecución.
+        val r = categorizar(mov("s", TR_P1, "2026-09-11", -5_000), planes = listOf(plan("plan-1", Persona.P1, 5_000))).single()
+        assertEquals(Categoria.OTROS_GASTOS, r.categoria)
+    }
+
+    @Test
+    fun aCadaEjecucionDelPlanLeTocaUnaSolaSalida() {
+        // Lunes: la ejecución. Martes: un pago con tarjeta del mismo importe (Trade Republic no da el concepto).
+        val r = categorizar(
+            mov("a", TR_P1, "2026-09-07", -5_000),
+            mov("b", TR_P1, "2026-09-08", -5_000),
+            planes = listOf(plan("plan-1", Persona.P1, 5_000)),
+        ).associateBy { it.id }
+        assertEquals(Categoria.INVERSION, r.getValue("a").categoria)
+        assertEquals(Categoria.OTROS_GASTOS, r.getValue("b").categoria)
     }
 
     @Test
