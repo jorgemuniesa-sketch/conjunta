@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <!-- Avisos -->
+    <string name="avisos_seccion">Avisos</string>
+    <string name="avisos_explicacion">Te avisamos cuando el permiso de un banco caduca en 14 y en 3 días, si una cuenta deja de leerse, si la lectura de los bancos falla dos veces seguidas, si los móviles llevan 7 días sin sincronizarse y cada domingo con el resumen de la semana. En la pantalla de bloqueo los avisos no muestran bancos ni importes.</string>
+    <string name="avisos_activados">Avisos activados.</string>
+    <string name="avisos_desactivados">Avisos desactivados.</string>
+    <string name="avisos_activar">Activar avisos</string>
+    <string name="avisos_probar">Enviar aviso de prueba</string>
+    <string name="avisos_denegado">Android no deja enviar avisos a la app. Actívalos en los ajustes del móvil.</string>
+    <string name="avisos_abrir_ajustes">Abrir ajustes de avisos</string>
+    <string name="avisos_bateria">Para que las lecturas y los avisos no se retrasen, quita Cartera conjunta de la optimización de batería.</string>
+    <string name="avisos_bateria_abrir">Abrir ajustes de batería</string>
+
+    <string name="avisos_canal">Avisos</string>
+    <string name="avisos_canal_descripcion">Permisos de banco que caducan, lecturas fallidas, sincronización y resumen semanal</string>
+    <string name="avisos_publico">Tienes un aviso nuevo</string>
+
+    <string name="avisos_prueba_titulo">Aviso de prueba</string>
+    <string name="avisos_prueba_texto">Los avisos de Cartera conjunta funcionan.</string>
+
+    <string name="avisos_titulo_permiso">Permiso de banco a punto de caducar</string>
+    <string name="avisos_titulo_cuenta">Cuenta sin leer</string>
+    <string name="avisos_titulo_lecturas">La lectura de los bancos falla</string>
+    <string name="avisos_titulo_sincronizar">Móviles sin sincronizar</string>
+    <string name="avisos_titulo_resumen">Resumen de la semana</string>
+
+    <plurals name="avisos_permiso">
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. Renuévalo en Cuentas.</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. Renuévalo en Cuentas.</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. Renuévalo en Cuentas.</item>
+    </plurals>
+    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Vuelve a conectarla en Cuentas.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Revísala en Cuentas.</string>
+    <plurals name="avisos_lecturas">
+        <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida.</item>
+        <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
+        <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
+    </plurals>
+    <plurals name="avisos_sin_sincronizar">
+        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse.</item>
+        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Conectad los dos a la wifi de casa o usad Sincronizar ahora.</item>
+        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Conectad los dos a la wifi de casa o usad Sincronizar ahora.</item>
+    </plurals>
+    <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
+
+    <!-- Copias -->
+    <string name="copias_seccion">Copias de los datos</string>
+    <string name="copias_explicacion">Exportar datos guarda un archivo .zip con todos los datos de la app: un JSON para restaurarlos y CSV para abrirlos con una hoja de cálculo. Guárdalo en un sitio seguro: va sin cifrar y lleva tus movimientos y saldos.</string>
+    <string name="copias_sin_claves">La exportación no lleva claves, token ni sesiones de banco. Tras restaurar en un móvil nuevo, vuelve a importar las claves en Ajustes o recíbelas al emparejar con el otro móvil.</string>
+    <string name="copias_exportar">Exportar datos</string>
+    <string name="copias_restaurar">Restaurar desde una exportación</string>
+    <string name="copias_trabajando">Un momento…</string>
+    <string name="copias_exportada">Exportación guardada.</string>
+    <string name="copias_no_exportada">No se pudo guardar la exportación.</string>
+    <string name="copias_restaurada">Datos restaurados.</string>
+    <string name="copias_confirmar_titulo">¿Sustituir los datos?</string>
+    <string name="copias_confirmar_texto">Todos los datos de este móvil se sustituyen por los de la exportación del %1$s (%2$d movimientos y %3$d cuentas). Las claves no cambian.</string>
+    <string name="copias_sustituir">Sustituir</string>
+</resources>

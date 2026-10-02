@@ -26,6 +26,8 @@
     <!-- fin: sincronizacion -->
 
     <!-- inicio: avisos (fase 11) -->
+    <!-- Notificaciones locales (Android 13 o posterior lo pide en tiempo de ejecución al tocar Activar avisos). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- fin: avisos -->
 
     <!-- Sin copias en la nube de Google ni transferencia a otro móvil: los datos y las claves no salen del móvil. -->

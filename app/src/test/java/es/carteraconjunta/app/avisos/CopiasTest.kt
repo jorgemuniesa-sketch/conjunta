@@ -1,0 +1,274 @@
+package es.carteraconjunta.app.avisos
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.DIA
+import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.MIERCOLES
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.banco.ClavePrivada
+import es.carteraconjunta.core.seguridad.AlmacenSecretos
+import es.carteraconjunta.core.seguridad.CifradorAesGcm
+import es.carteraconjunta.core.seguridad.Secretos
+import es.carteraconjunta.core.seguridad.Soporte
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.KeyPairGenerator
+import java.util.Base64
+import java.util.zip.ZipInputStream
+import javax.crypto.KeyGenerator
+
+/** Exportar y restaurar: sin secretos, ida y vuelta sin perder nada y rechazo de archivos malos. Datos inventados. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class CopiasTest {
+    private val origen = DatosDePrueba()
+    private val destino = DatosDePrueba()
+
+    @After
+    fun cerrar() {
+        origen.close()
+        destino.close()
+    }
+
+    private fun sembrar(d: DatosDePrueba) {
+        d.insertar("people", mapOf("id" to "p1", "name" to "Ana Inventada", "actualizado_en" to 5L, "origen" to DatosDePrueba.ORIGEN, "borrado" to false))
+        d.cuenta("c1", banco = "Ibercaja", permisoHasta = MIERCOLES + 30 * DIA, alias = "Nómina; casa")
+        d.cuenta("c2", banco = "Trade Republic", titular = "conjunta", saldo = null, borrado = true)
+        d.movimiento("c1", "m1", "2026-10-01", -1_234, "supermercado", descripcion = "=HYPERLINK(\"http://ejemplo.invalid\")")
+        d.movimiento("c1", "m2", "2026-10-02", 250_000, "nomina", descripcion = "Nómina \"octubre\"\nlínea dos")
+        d.movimiento("c1", "m3", "2026-10-03", -500, borrado = true)
+        d.insertar(
+            "funds",
+            mapOf("isin" to "IE00B4L5Y983", "ticker" to "EUNL", "name" to "MSCI World inventado", "index_key" to "world", "ter" to "0.20", "actualizado_en" to 7L, "origen" to DatosDePrueba.ORIGEN, "borrado" to false),
+        )
+        d.insertar(
+            "prices",
+            mapOf("isin" to "IE00B4L5Y983", "date" to "2026-10-01", "price" to "101.2345", "source" to "eodhd", "actualizado_en" to 8L, "origen" to DatosDePrueba.ORIGEN, "borrado" to false),
+        )
+        d.insertar(
+            "holdings",
+            mapOf("person" to "p1", "isin" to "IE00B4L5Y983", "shares" to "12.5", "avg_price" to "80.10", "as_of" to "2026-01-01", "source" to "manual", "actualizado_en" to 9L, "origen" to DatosDePrueba.ORIGEN, "borrado" to false),
+        )
+        d.insertar(
+            "snapshots",
+            mapOf("date" to "2026-10-01", "portfolio_value_cents" to 1_000_000L, "invested_cents" to 900_000L, "p1_value_cents" to 1L, "p2_value_cents" to 2L, "cash_cents" to 3L, "estimated" to true),
+        )
+        d.ejecucion("bancos", MIERCOLES, ok = false, nota = "nota de error inventada")
+    }
+
+    private fun exportar(d: DatosDePrueba, preferencias: Map<String, String> = mapOf("yo" to "p1")): ByteArray =
+        ByteArrayOutputStream().also { Copias(d.db).exportar(it, preferencias, MIERCOLES) }.toByteArray()
+
+    private fun entradas(zip: ByteArray): Map<String, String> = buildMap {
+        ZipInputStream(ByteArrayInputStream(zip)).use { z ->
+            while (true) {
+                val e = z.nextEntry ?: break
+                put(e.name, z.readBytes().toString(Charsets.UTF_8))
+            }
+        }
+    }
+
+    private fun leer(bytes: ByteArray, d: DatosDePrueba = destino) = Copias(d.db).leer(ByteArrayInputStream(bytes), MIERCOLES)
+
+    /** Todas las filas de todas las tablas que viajan en la exportación. */
+    private fun volcado(d: DatosDePrueba): Map<String, List<List<Any?>>> =
+        Copias(d.db).tablas().associateWith { t ->
+            d.sql.query("SELECT * FROM `$t` ORDER BY 1, 2").use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add((0 until c.columnCount).map { i -> if (c.isNull(i)) null else c.getString(i) })
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun laExportacionNoLlevaNingunSecreto() {
+        // Secretos falsos en un almacén como el de la app (archivo cifrado) y en las preferencias de otros módulos.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val archivo = File(context.noBackupFilesDir, "secretos-prueba.bin")
+        val clave = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val secretos = Secretos(AlmacenSecretos(CifradorAesGcm({ clave }), Archivo(archivo), { "movil-a" }, { 1L })) { "2026-10-07" }
+        val rsa = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val pkcs8 = Base64.getEncoder().encodeToString(rsa.private.encoded)
+        secretos.guardarClaveBanco(Persona.P1, "0a1b2c3d-0000-4000-8000-0123456789ab", ClavePrivada.dePkcs8Base64(pkcs8))
+        secretos.guardarTokenEodhd("tokenEodhdInventadoXYZ123")
+        secretos.guardar("sesion.ibercaja", "sesion-inventada-5f2a9c")
+        secretos.guardar(AlmacenSecretos.LOCAL + "sinc.clave", "claveEmparejamientoInventadaQ1w2E3")
+        sembrar(origen)
+
+        val zip = exportar(origen)
+        val todo = entradas(zip).values.joinToString("\n") + String(zip, Charsets.ISO_8859_1)
+        for (secreto in listOf(pkcs8, pkcs8.take(40), "0a1b2c3d-0000-4000-8000-0123456789ab", "tokenEodhdInventadoXYZ123", "sesion-inventada-5f2a9c", "claveEmparejamientoInventadaQ1w2E3")) {
+            assertFalse("La exportación contiene un secreto", todo.contains(secreto))
+        }
+        // Y sí lleva los datos.
+        assertTrue(todo.contains("Ana Inventada"))
+        assertFalse(entradas(zip).getValue(Copias.DATOS).contains("nota de error inventada"))
+    }
+
+    @Test
+    fun jsonConTodasLasTablasYFilasBorradasYCsvLegibles() {
+        sembrar(origen)
+        val e = entradas(exportar(origen))
+        val json = Json.parseToJsonElement(e.getValue(Copias.DATOS)).jsonObject
+        assertEquals(Copias.FORMATO, (json["formato"] as JsonPrimitive).content)
+        val tablas = json.getValue("tablas").jsonObject
+        assertFalse(tablas.containsKey("sync_runs"))
+        assertTrue(tablas.keys.containsAll(listOf("accounts", "movements", "funds", "prices", "holdings", "snapshots", "people", "category_rules")))
+        assertEquals(3, (tablas.getValue("movements") as JsonObject).getValue("filas").jsonArray.size)
+        assertEquals(2, (tablas.getValue("accounts") as JsonObject).getValue("filas").jsonArray.size)
+
+        assertEquals(
+            setOf("csv/movimientos.csv", "csv/cuentas.csv", "csv/fondos.csv", "csv/planes.csv", "csv/compras.csv", "csv/participaciones.csv", "csv/precios.csv"),
+            e.keys - Copias.DATOS,
+        )
+        val csvMovimientos = e.getValue("csv/movimientos.csv")
+        assertEquals(0xFEFF, csvMovimientos[0].code)
+        val movimientos = csvMovimientos.drop(1).split("\r\n").filter { it.isNotEmpty() }
+        assertEquals("fecha;banco;cuenta;titular;importe;concepto;contraparte;categoria;origen_categoria;origen", movimientos[0])
+        // Sin el borrado, importe en euros con coma, y la fórmula neutralizada con un apóstrofo.
+        assertEquals(3, movimientos.size)
+        assertEquals("2026-10-01;Ibercaja;\"Nómina; casa\";p1;-12,34;\"'=HYPERLINK(\"\"http://ejemplo.invalid\"\")\";;supermercado;manual;banco", movimientos[1])
+        assertTrue(movimientos[2].contains(";2500,00;\"Nómina \"\"octubre\"\"\nlínea dos\";"))
+        assertTrue(e.getValue("csv/precios.csv").contains("IE00B4L5Y983;2026-10-01;101,2345;eodhd"))
+        assertTrue(e.getValue("csv/cuentas.csv").contains(";1234,56;"))
+        assertFalse(e.getValue("csv/cuentas.csv").contains("Trade Republic"))
+    }
+
+    @Test
+    fun idaYVueltaSinPerderNada() {
+        sembrar(origen)
+        // El destino tenía otros datos: se sustituyen todos.
+        destino.cuenta("vieja", banco = "Banco Viejo")
+        destino.movimiento("vieja", "x", "2025-01-01", -1)
+        destino.ejecucion("precios", MIERCOLES - DIA, ok = true)
+
+        val exportacion = leer(exportar(origen, mapOf("yo" to "p1", "nombre_p1" to "Ana Inventada")))
+        assertEquals(3, exportacion.filas("movements"))
+        assertEquals(2, exportacion.vivas("movements"))
+        assertEquals("Ana Inventada", exportacion.preferencias["nombre_p1"])
+        Copias(destino.db).restaurar(exportacion)
+
+        assertEquals(volcado(origen), volcado(destino))
+        assertEquals(0, destino.contar("accounts", "id = 'vieja'"))
+        // El registro de tareas de este móvil no se toca.
+        assertEquals(1, destino.contar("sync_runs"))
+
+        // Y exportar de nuevo da lo mismo.
+        val otra = entradas(exportar(destino)).getValue(Copias.DATOS)
+        assertEquals(entradas(exportar(origen)).getValue(Copias.DATOS), otra)
+    }
+
+    @Test
+    fun aceptaElJsonSuelto() {
+        sembrar(origen)
+        val json = entradas(exportar(origen)).getValue(Copias.DATOS).toByteArray()
+        Copias(destino.db).restaurar(leer(json))
+        assertEquals(volcado(origen), volcado(destino))
+    }
+
+    @Test
+    fun rechazaArchivosCorruptosSinTocarNada() {
+        sembrar(origen)
+        destino.cuenta("mia")
+        val antes = volcado(destino)
+        val bueno = exportar(origen)
+        val json = entradas(bueno).getValue(Copias.DATOS)
+        val malos = listOf(
+            ByteArray(0),
+            "esto no es json".toByteArray(),
+            byteArrayOf(0x50, 0x4B, 0x03, 0x04, 1, 2, 3),
+            bueno.copyOf(bueno.size / 2),
+            json.replace(Copias.FORMATO, "otra-cosa").toByteArray(),
+            json.replaceFirst("\"movements\"", "\"movimientos_raros\"").toByteArray(),
+            json.replace("\"amount_cents\"", "\"importe_raro\"").toByteArray(),
+            json.replace("-1234", "\"mil\"").toByteArray(),
+            json.substring(0, json.length - 10).toByteArray(),
+        )
+        for ((i, malo) in malos.withIndex()) {
+            try {
+                leer(malo)
+                fail("El archivo malo $i se aceptó")
+            } catch (e: ExportacionNoValida) {
+                assertTrue(e.message!!.isNotBlank())
+            }
+        }
+        assertEquals(antes, volcado(destino))
+    }
+
+    @Test
+    fun rechazaUnaVersionMasNueva() {
+        sembrar(origen)
+        val json = entradas(exportar(origen)).getValue(Copias.DATOS).replace("\"version\":1", "\"version\":2")
+        try {
+            leer(json.toByteArray())
+            fail()
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.MAS_NUEVA, e.message)
+        }
+    }
+
+    @Test
+    fun rechazaFechasDeCambioDelFuturo() {
+        sembrar(origen)
+        val futuro = MIERCOLES + 2 * DIA
+        origen.insertar("people", mapOf("id" to "p2", "name" to "Benito", "actualizado_en" to futuro, "origen" to DatosDePrueba.ORIGEN, "borrado" to false))
+        try {
+            leer(exportar(origen))
+            fail()
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.NO_VALIDA, e.message)
+        }
+    }
+
+    @Test
+    fun unFalloAlAplicarNoDejaNadaAMedias() {
+        sembrar(origen)
+        destino.cuenta("mia")
+        val antes = volcado(destino)
+        val json = entradas(exportar(origen)).getValue(Copias.DATOS)
+        // Dos movimientos con la misma clave: el segundo choca dentro de la transacción.
+        val duplicado = json.replace("\"m2\"", "\"m1\"").toByteArray()
+        val exportacion = leer(duplicado)
+        try {
+            Copias(destino.db).restaurar(exportacion)
+            fail()
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.NO_SE_PUDO, e.message)
+        }
+        assertEquals(antes, volcado(destino))
+    }
+
+    @Test
+    fun csvNeutralizaFormulas() {
+        assertEquals("'=1+1", CsvExportacion.celda("=1+1"))
+        assertEquals("'+34 600", CsvExportacion.celda("+34 600"))
+        assertEquals("'-2", CsvExportacion.celda("-2"))
+        assertEquals("'@SUMA(A1)", CsvExportacion.celda("@SUMA(A1)"))
+        assertEquals("'\tx", CsvExportacion.celda("\tx"))
+        assertEquals("normal", CsvExportacion.celda("normal"))
+        assertEquals("\"a;b\"", CsvExportacion.celda("a;b"))
+    }
+
+    private class Archivo(private val f: File) : Soporte {
+        override fun leer() = if (f.exists()) f.readBytes() else null
+        override fun escribir(datos: ByteArray) = f.writeBytes(datos)
+        override fun borrar() { f.delete() }
+    }
+}
