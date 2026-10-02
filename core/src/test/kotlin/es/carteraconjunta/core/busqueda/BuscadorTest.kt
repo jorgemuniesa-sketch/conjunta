@@ -1,0 +1,168 @@
+package es.carteraconjunta.core.busqueda
+
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.EstadoCuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenMovimiento
+import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+/** Datos inventados: ni las cuentas ni los conceptos son de nadie. */
+class BuscadorTest {
+
+    private val hoy = LocalDate.parse("2026-10-15")
+    private val cuentas = listOf(cuenta("conj", Titular.CONJUNTA), cuenta("p1", Titular.P1), cuenta("p2", Titular.P2))
+
+    private val movs = listOf(
+        mov("conj", "a", "2026-10-02", -4550, "MERCADONA VALÉNCIA", categoria = Categoria.SUPERMERCADO),
+        mov("conj", "b", "2026-10-02", 250000, "Nómina octubre", categoria = Categoria.NOMINA),
+        mov("p1", "c", "2026-10-10", -1250, "Bar Inventado", contraparte = "Café Ñandú"),
+        mov("p1", "d", "2026-09-20", -10000, "Traspaso a conjunta", categoria = Categoria.TRASPASO),
+        mov("p2", "e", "2026-10-05", -5000, "Plan de ahorro", categoria = Categoria.INVERSION),
+        mov("p2", "f", "2025-12-31", -999, "Netflix", categoria = Categoria.SUSCRIPCIONES),
+        mov("fantasma", "g", "2026-10-03", -100, "Cuenta borrada"),
+    )
+
+    private fun buscar(filtro: Filtro) = Buscador.filtrar(movs, cuentas, filtro, hoy).map { it.id }
+
+    @Test
+    fun porDefectoEsteMesEnTotalYDelMasReciente() {
+        assertEquals(listOf("c", "e", "a", "b"), buscar(Filtro()))
+    }
+
+    @Test
+    fun textoSinTildesNiMayusculasEnConceptoContraparteYCategoria() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(listOf("a"), buscar(todo.copy(texto = "valencia")))
+        assertEquals(listOf("c"), buscar(todo.copy(texto = "CAFE nandu")))
+        assertEquals(listOf("b"), buscar(todo.copy(texto = "nomina")))
+        assertEquals(listOf("f"), buscar(todo.copy(texto = "suscrip")))
+        assertEquals(emptyList<String>(), buscar(todo.copy(texto = "mercadona bar")))
+    }
+
+    @Test
+    fun textoBuscaElImporteSinSigno() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(listOf("a"), buscar(todo.copy(texto = "45,50")))
+        assertEquals(listOf("a"), buscar(todo.copy(texto = "45.5")))
+        assertEquals(listOf("a"), buscar(todo.copy(texto = "45")))
+        assertEquals(listOf("b"), buscar(todo.copy(texto = "2500")))
+        assertEquals(listOf("c"), buscar(todo.copy(texto = "-12,50")))
+    }
+
+    @Test
+    fun vistaYCuentas() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(listOf("c", "d"), buscar(todo.copy(vista = Vista.P1)))
+        assertEquals(listOf("a", "b"), buscar(todo.copy(vista = Vista.CONJUNTA)))
+        assertEquals(listOf("e", "f"), buscar(todo.copy(cuentas = setOf("p2"))))
+        // La cuenta elegida tiene que estar además en la vista.
+        assertEquals(emptyList<String>(), buscar(todo.copy(vista = Vista.P1, cuentas = setOf("p2"))))
+    }
+
+    @Test
+    fun categoriasConLasSinCategoriaComoOtros() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(listOf("c"), buscar(todo.copy(categorias = setOf(Categoria.OTROS_GASTOS))))
+        assertEquals(listOf("a", "f"), buscar(todo.copy(categorias = setOf(Categoria.SUPERMERCADO, Categoria.SUSCRIPCIONES))))
+    }
+
+    @Test
+    fun tipos() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(listOf("b"), buscar(todo.copy(tipos = setOf(TipoMovimiento.INGRESO))))
+        assertEquals(listOf("c", "a", "f"), buscar(todo.copy(tipos = setOf(TipoMovimiento.GASTO))))
+        assertEquals(listOf("d"), buscar(todo.copy(tipos = setOf(TipoMovimiento.TRASPASO))))
+        assertEquals(listOf("e"), buscar(todo.copy(tipos = setOf(TipoMovimiento.INVERSION))))
+    }
+
+    @Test
+    fun periodos() {
+        assertEquals(listOf("d"), buscar(Filtro(periodo = Periodo.MES_PASADO)))
+        assertEquals(listOf("c", "e", "a", "b", "d"), buscar(Filtro(periodo = Periodo.TRES_MESES)))
+        assertEquals(listOf("c", "e", "a", "b", "d"), buscar(Filtro(periodo = Periodo.ESTE_ANO)))
+        assertEquals(LocalDate.parse("2026-08-01") to LocalDate.parse("2026-10-31"), Periodo.TRES_MESES.rango(hoy))
+        assertEquals(LocalDate.parse("2026-12-31"), Periodo.ESTE_ANO.rango(hoy)!!.second)
+        assertNull(Periodo.TODO.rango(hoy))
+        val aMano = Filtro(periodo = Periodo.PERSONALIZADO, desde = LocalDate.parse("2025-12-01"), hasta = LocalDate.parse("2026-09-30"))
+        assertEquals(listOf("d", "f"), buscar(aMano))
+        assertEquals(listOf("c", "e", "a", "b"), buscar(aMano.copy(desde = LocalDate.parse("2026-10-01"), hasta = null)))
+    }
+
+    @Test
+    fun importeMinimoYMaximoSinSignoYAunqueEstenAlReves() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(listOf("e", "a"), buscar(todo.copy(minimo = Dinero(4000), maximo = Dinero(5000))))
+        assertEquals(listOf("e", "a"), buscar(todo.copy(minimo = Dinero(5000), maximo = Dinero(4000))))
+        assertEquals(listOf("b", "d"), buscar(todo.copy(minimo = Dinero(10000))))
+    }
+
+    @Test
+    fun ordenPorImporte() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(listOf("b", "d", "e", "a", "c", "f"), buscar(todo.copy(orden = Orden.IMPORTE_MAYOR)))
+        assertEquals(listOf("f", "c", "a", "e", "d", "b"), buscar(todo.copy(orden = Orden.IMPORTE_MENOR)))
+        assertEquals(listOf("f", "d", "a", "b", "e", "c"), buscar(todo.copy(orden = Orden.FECHA_ANTIGUA)))
+    }
+
+    @Test
+    fun totalesSinTraspasosYConInversionAparte() {
+        val lista = Buscador.filtrar(movs, cuentas, Filtro(periodo = Periodo.TODO), hoy)
+        val t = Buscador.totales(lista)
+        assertEquals(Dinero(250000), t.ingresos)
+        assertEquals(Dinero(4550 + 1250 + 999), t.gastos)
+        assertEquals(Dinero(5000), t.invertido)
+        assertEquals(Dinero(250000 - 4550 - 1250 - 999 - 5000), t.neto)
+        assertEquals(6, t.cantidad)
+    }
+
+    @Test
+    fun agruparPorDiaOEnUnSoloGrupo() {
+        val lista = Buscador.filtrar(movs, cuentas, Filtro(), hoy)
+        val dias = Buscador.agrupar(lista, Orden.FECHA_RECIENTE)
+        assertEquals(listOf("2026-10-10", "2026-10-05", "2026-10-02"), dias.map { it.fecha.toString() })
+        assertEquals(Dinero(250000 - 4550), dias.last().neto)
+        val unico = Buscador.agrupar(lista, Orden.IMPORTE_MAYOR)
+        assertEquals(1, unico.size)
+        assertNull(unico.single().fecha)
+        assertTrue(Buscador.agrupar(emptyList(), Orden.FECHA_RECIENTE).isEmpty())
+    }
+
+    @Test
+    fun filtrosExtraYLeerImporte() {
+        assertEquals(0, Filtro().filtrosExtra)
+        assertEquals(2, Filtro(texto = "x", minimo = Dinero(1)).filtrosExtra)
+        assertEquals(Dinero(123456), Buscador.leerImporte("1.234,56"))
+        assertEquals(Dinero(1250), Buscador.leerImporte("-12.5"))
+        assertNull(Buscador.leerImporte("doce"))
+        assertFalse(Buscador.coincide(movs[0], "1"))
+    }
+
+    private fun cuenta(id: String, titular: Titular) = Cuenta(
+        id = id, banco = "Banco Inventado", pais = "ES", nombre = "Cuenta $id", ibanUltimos4 = null, moneda = "EUR",
+        titular = titular, conectadaPor = Persona.P1, alias = null, saldo = null, fechaSaldo = null, permisoHasta = null,
+        estado = EstadoCuenta.ACTIVA, ultimaLectura = null, hashIdentificacion = "hash-$id",
+    )
+
+    private fun mov(
+        cuenta: String,
+        id: String,
+        fecha: String,
+        centimos: Long,
+        concepto: String,
+        contraparte: String? = null,
+        categoria: Categoria? = null,
+    ) = Movimiento(
+        cuentaId = cuenta, id = id, fecha = LocalDate.parse(fecha), importe = Dinero(centimos), descripcion = concepto,
+        contraparte = contraparte, origen = OrigenMovimiento.BANCO, categoria = categoria, origenCategoria = null, parId = null,
+    )
+}

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Buscador de movimientos: búsqueda, filtros, cambio de categoría y CSV. -->
+    <string name="buscador_titulo">Buscar movimientos</string>
+    <string name="buscador_cerrar">Cerrar</string>
+    <string name="buscador_campo">Concepto, contraparte o importe</string>
+    <string name="buscador_borrar_texto">Borrar</string>
+
+    <string name="buscador_conjunta">Conjunta</string>
+    <string name="buscador_total">Total</string>
+
+    <string name="buscador_este_mes">Este mes</string>
+    <string name="buscador_mes_pasado">Mes pasado</string>
+    <string name="buscador_tres_meses">3 meses</string>
+    <string name="buscador_este_ano">Este año</string>
+    <string name="buscador_todo">Todo</string>
+    <string name="buscador_personalizado">Elegir fechas</string>
+    <string name="buscador_rango">Del %1$s al %2$s</string>
+    <string name="buscador_sin_limite">sin límite</string>
+    <string name="buscador_aceptar">Aceptar</string>
+    <string name="buscador_cancelar">Cancelar</string>
+
+    <string name="buscador_filtros">Más filtros</string>
+    <string name="buscador_filtros_activos">Más filtros (%1$d)</string>
+    <string name="buscador_ocultar_filtros">Ocultar filtros</string>
+    <string name="buscador_quitar_filtros">Quitar filtros</string>
+    <string name="buscador_seccion_cuentas">Cuentas</string>
+    <string name="buscador_seccion_categorias">Categorías</string>
+    <string name="buscador_seccion_tipo">Tipo</string>
+    <string name="buscador_seccion_importe">Importe, sin signo</string>
+    <string name="buscador_seccion_orden">Ordenar por</string>
+    <string name="buscador_minimo">Mínimo (€)</string>
+    <string name="buscador_maximo">Máximo (€)</string>
+    <string name="buscador_importe_no_valido">No es un importe</string>
+
+    <string name="buscador_ingresos">Ingresos</string>
+    <string name="buscador_gastos">Gastos</string>
+    <string name="buscador_traspasos">Traspasos</string>
+    <string name="buscador_inversion">Inversión</string>
+    <string name="buscador_invertido">Invertido</string>
+    <string name="buscador_neto">Neto</string>
+
+    <string name="buscador_orden_reciente">Más recientes</string>
+    <string name="buscador_orden_antiguo">Más antiguos</string>
+    <string name="buscador_orden_mayor">Mayor importe</string>
+    <string name="buscador_orden_menor">Menor importe</string>
+
+    <plurals name="buscador_resultados">
+        <item quantity="one">%1$d movimiento</item>
+        <item quantity="many">%1$d movimientos</item>
+        <item quantity="other">%1$d movimientos</item>
+    </plurals>
+    <string name="buscador_cargando">Buscando…</string>
+    <string name="buscador_sin_resultados">Ningún movimiento cumple los filtros.</string>
+    <string name="buscador_resultados_por_importe">Ordenados por importe</string>
+
+    <string name="buscador_exportar">Exportar CSV</string>
+    <string name="buscador_exportado">CSV guardado.</string>
+    <string name="buscador_no_exportado">No se pudo guardar el CSV.</string>
+
+    <string name="buscador_cambiar_categoria">Cambiar categoría</string>
+    <string name="buscador_volver_automatica">Volver a la automática</string>
+    <string name="buscador_a_mano">%1$s (a mano)</string>
+    <string name="buscador_sin_categoria">Sin categoría</string>
+    <string name="buscador_sin_concepto">Sin concepto</string>
+</resources>
