@@ -61,7 +61,7 @@ interface ParticipacionesDao {
     suspend fun guardar(p: ParticipacionesE)
 }
 
-/** Último precio guardado de un ETF. */
+/** Último cierre de EODHD guardado de un ETF. */
 data class UltimaFecha(val isin: String, @ColumnInfo(name = "fecha") val fecha: String)
 
 /**
@@ -109,7 +109,11 @@ interface CarteraDao {
     @Query("SELECT * FROM prices WHERE isin = :isin AND date IN (:fechas)")
     suspend fun preciosDe(isin: String, fechas: List<String>): List<PrecioE>
 
-    @Query("SELECT isin, MAX(date) AS fecha FROM prices WHERE borrado = 0 GROUP BY isin")
+    /**
+     * Hasta qué día está descargado cada ETF: la fecha de su último cierre de EODHD. Los precios a mano no cuentan:
+     * si contaran, un precio a mano daría por descargados todos los cierres anteriores y no se pedirían nunca.
+     */
+    @Query("SELECT isin, MAX(date) AS fecha FROM prices WHERE borrado = 0 AND source = 'eodhd' GROUP BY isin")
     suspend fun ultimasFechas(): List<UltimaFecha>
 
     @Upsert
