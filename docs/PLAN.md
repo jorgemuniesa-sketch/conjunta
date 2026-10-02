@@ -375,7 +375,8 @@ Cada cuenta tiene titular (persona 1, persona 2 o conjunta) y cada cifra se ve e
 | 90 días | Cada uno | Renovar el permiso de su Trade Republic desde la app cuando avise |
 | 180 días | Quien conectó Ibercaja | Renovar el permiso desde la app cuando avise y sincronizar |
 | Si se pierde un móvil | El dueño de cada clave | En el panel de Enable Banking, generar una clave nueva para su aplicación, importarla en el móvil que queda y volver a conectar los bancos |
-| Año | Tú | Fusionar las actualizaciones de dependencias |
+| Año (o al caducar) | Tú | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios* |
+| Mes | Claude o tú | Fusionar el PR de Dependabot si CI está en verde |
 
 ### Fuentes consultadas
 
