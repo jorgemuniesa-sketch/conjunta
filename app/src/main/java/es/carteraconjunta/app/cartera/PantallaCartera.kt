@@ -95,6 +95,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var eligiendoPersonaCsv by remember { mutableStateOf(false) }
     var personaCsv by remember { mutableStateOf<Persona?>(null) }
     var importando by remember { mutableStateOf(false) }
+    var pegandoPartida by remember { mutableStateOf(false) }
     val contexto = LocalContext.current
     val selectorCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val persona = personaCsv
@@ -179,6 +180,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            TextButton(onClick = { pegandoPartida = true }) { Text(stringResource(R.string.cartera_partida_importar)) }
             partidas.forEach { h ->
                 Separador()
                 Fila(
@@ -289,6 +291,23 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                 { app.ambito.launch { repo.borrarParticipaciones(h.persona, h.isin); app.alCambiarMovimientos() }; editandoPartida = null }
             },
         )
+    }
+
+    if (pegandoPartida) {
+        DialogoDatosDePartida(
+            yo = app.preferencias.yo,
+            isinConocidos = fondos.mapTo(HashSet()) { it.isin },
+            alCerrar = { pegandoPartida = false },
+        ) { datos ->
+            pegandoPartida = false
+            app.ambito.launch {
+                // Primero los ETF: las participaciones son de un ETF que tiene que existir.
+                datos.fondos.forEach { repo.guardarFondo(it) }
+                datos.participaciones.forEach { repo.guardarParticipaciones(it) }
+                app.alCambiarMovimientos()
+            }
+            aviso = app.getString(R.string.cartera_partida_importado, datos.fondos.size, datos.participaciones.size)
+        }
     }
 
     aviso?.let { Aviso(it) { aviso = null } }

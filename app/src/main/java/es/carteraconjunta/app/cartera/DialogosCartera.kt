@@ -14,6 +14,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +32,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.cartera.DatosDePartida
 import es.carteraconjunta.core.cartera.FormularioFondo
 import es.carteraconjunta.core.cartera.FormularioParticipaciones
 import es.carteraconjunta.core.cartera.FormularioPlan
@@ -163,6 +165,65 @@ fun DialogoPartida(
         Campo(stringResource(R.string.cartera_a_fecha), fecha, errores["fecha"]) { fecha = it.take(10) }
     }
 }
+
+/**
+ * Los ETF y las participaciones de partida de una vez, pegando un texto (ver [DatosDePartida]). Mientras se escribe
+ * dice cuántos datos hay listos o qué línea no vale; solo deja importar cuando todo el texto vale.
+ */
+@Composable
+fun DialogoDatosDePartida(
+    yo: Persona?,
+    isinConocidos: Set<String>,
+    alCerrar: () -> Unit,
+    alImportar: (DatosDePartida.Leidos) -> Unit,
+) {
+    var texto by remember { mutableStateOf("") }
+    val lectura = remember(texto, yo, isinConocidos) {
+        if (texto.isBlank()) null else DatosDePartida.leer(texto, yo, isinConocidos)
+    }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text(stringResource(R.string.cartera_partida_importar_titulo)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.cartera_partida_importar_ayuda), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = texto,
+                    onValueChange = { texto = it.take(MAXIMO_TEXTO_PARTIDA) },
+                    label = { Text(stringResource(R.string.cartera_partida_importar_campo)) },
+                    minLines = 4,
+                    maxLines = 10,
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                when (lectura) {
+                    null -> Unit
+                    is DatosDePartida.Lectura.Valida -> Text(
+                        stringResource(R.string.cartera_partida_importar_listo, lectura.datos.fondos.size, lectura.datos.participaciones.size),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    is DatosDePartida.Lectura.Errores -> lectura.porLinea.take(MAXIMO_ERRORES_PARTIDA).forEach { (linea, motivo) ->
+                        Text(
+                            if (linea > 0) stringResource(R.string.cartera_partida_importar_linea, linea, motivo) else motivo,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = lectura is DatosDePartida.Lectura.Valida,
+                onClick = { (lectura as? DatosDePartida.Lectura.Valida)?.let { alImportar(it.datos) } },
+            ) { Text(stringResource(R.string.cartera_partida_importar_boton)) }
+        },
+        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
+    )
+}
+
+private const val MAXIMO_TEXTO_PARTIDA = 20_000
+private const val MAXIMO_ERRORES_PARTIDA = 6
 
 @Composable
 private fun Formulario(
