@@ -139,12 +139,39 @@ class PantallaBuscadorTest {
         assertEquals(Vista.TOTAL, app.preferencias.vista.value)
     }
 
-    private fun movimiento(id: String, centimos: Long, descripcion: String, categoria: String) {
+    @Test
+    fun alCambiarDeVistaUnaCuentaElegidaQueNoEsDeEsaVistaDejaDeFiltrar() {
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES ('de-ana', 'Broker Inventado', 'ES', 'Cuenta de Ana', NULL, " +
+                "'EUR', 'p1', 'p1', NULL, NULL, NULL, NULL, 'activa', NULL, 'hash-de-ana', NULL, 1, 'movil-a', 0)",
+        )
+        movimiento("m3", -5000, "PLAN INVENTADO", "inversion", cuenta = "de-ana")
+        pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
+        esperar("PLAN INVENTADO")
+
+        // En el total se elige la cuenta de Ana: solo salen sus movimientos.
+        pantalla.onNodeWithText("Más filtros").performClick()
+        chip("Cuenta de Ana").performClick()
+        pantalla.onNodeWithText("Ocultar filtros").performClick()
+        esperarQueNoEste("SUPER INVENTADO")
+        esperar("PLAN INVENTADO")
+
+        // En la vista conjunta esa cuenta no está ni entre los filtros: no deja la lista vacía sin que se vea por qué.
+        chip("Conjunta").performClick()
+        esperar("SUPER INVENTADO")
+        esperarQueNoEste("PLAN INVENTADO")
+        esperar("Más filtros")
+    }
+
+    private fun movimiento(id: String, centimos: Long, descripcion: String, categoria: String, cuenta: String = "conjunta") {
         app.db.openHelper.writableDatabase.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', ?, ?, ?, ?, NULL, 'banco', ?, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, " +
                 "'auto', NULL, 1, 'movil-a', 0)",
-            arrayOf<Any>(id, AppConjunta.hoyMadrid(), centimos, descripcion, categoria),
+            arrayOf<Any>(cuenta, id, AppConjunta.hoyMadrid(), centimos, descripcion, categoria),
         )
     }
 
