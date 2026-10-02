@@ -1,6 +1,6 @@
 # Cartera conjunta
 
-App web privada para seguir nuestro dinero conjunto: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos y avisos al móvil. Vive en Cloudflare (plan gratuito) y solo entramos nosotros dos.
+App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Sin servidor ni nube: cada móvil guarda sus datos, lee los bancos directamente y los dos móviles se sincronizan entre sí.
 
 - Plan completo, pasos pendientes y reglas de cálculo: [`docs/PLAN.md`](docs/PLAN.md)
 - Reglas para quien programa (personas o Claude): [`CLAUDE.md`](CLAUDE.md)
@@ -9,22 +9,9 @@ App web privada para seguir nuestro dinero conjunto: cartera de ETF, cuentas de 
 
 | Fase | Estado |
 | --- | --- |
-| 1 · Base del proyecto | En curso |
-| 2 a 11 | Pendientes |
+| Plan anterior (web en Cloudflare), fase 1 | Fusionada; la retira la fase 1 del plan nuevo |
+| 1 a 11 del plan Android | Pendientes |
 
-## Desarrollo en local
+## Instalación
 
-Necesitas Node 22.
-
-```sh
-npm ci
-npx wrangler d1 migrations apply DB --local
-npm run dev        # http://localhost:8787
-npm run check      # lo mismo que CI
-```
-
-En local no hacen falta claves: la app funciona con una D1 local vacía y las pruebas usan datos inventados.
-
-## Despliegue
-
-Cada fusión a `main` la publica Cloudflare con `npm run deploy`, que crea la base `cartera` si no existe, aplica las migraciones y despliega el Worker `cartera-conjunta`. Las claves solo existen como secretos del Worker en Cloudflare.
+Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga desde el móvil y se instala encima de la anterior.
