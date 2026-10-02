@@ -247,13 +247,14 @@ class RevisionAvisosTest {
         assertEquals(2, revisar().size)
         assertEquals(2, publicados.single().size)
 
-        // A los cinco días la segunda cuenta entra en los 14: solo ella es nueva, pero la notificación de permisos
+        // A los seis días la segunda cuenta ya está en los 14: solo ella es nueva, pero la notificación de permisos
         // sustituye a la anterior y lleva también la primera, que sigue pendiente. La de la cuenta con error no cambia.
-        ahora += 5 * DIA
+        // Seis días y no cinco para caer en martes: el lunes saldría además el resumen de la semana, que es otro aviso.
+        ahora += 6 * DIA
         val nuevo = revisar().single() as Aviso.PermisoCaduca
         assertEquals("Conjunta", nuevo.cuenta)
         val permisos = publicados.last().map { it as Aviso.PermisoCaduca }
-        assertEquals(listOf("Nómina" to 7, "Conjunta" to 13), permisos.map { it.cuenta to it.dias })
+        assertEquals(listOf("Nómina" to 6, "Conjunta" to 12), permisos.map { it.cuenta to it.dias })
 
         // Sin nada nuevo no se vuelve a publicar.
         assertEquals(emptyList<Aviso>(), revisar())
