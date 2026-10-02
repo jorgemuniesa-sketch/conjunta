@@ -51,11 +51,14 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
+import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
@@ -67,25 +70,48 @@ import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Vista
 import java.time.YearMonth
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /** Lo que se ve en la pestaña Movimientos: la lista del mes o una de las pantallas interiores a las que lleva. */
 private enum class Subpantalla { LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS }
 
 /**
+ * El mes en la vista, vivo: se vuelve a calcular al cambiar los movimientos o las cuentas. null mientras llega la
+ * primera lectura. Al cambiar de vista o de mes se deja de esperar el cálculo anterior, así que uno antiguo nunca pisa
+ * a uno nuevo; mientras llega el nuevo se sigue viendo el que había, en vez de un «no hay movimientos» que no es verdad.
+ */
+@Composable
+private fun recordarMes(app: AppConjunta, vista: Vista, mes: YearMonth): MesEnVista? {
+    val repo = app.movimientos
+    val calculo = LocalCalculo.current
+    val flujo = remember(repo, vista, mes, calculo) {
+        combine(repo.movimientosDelMes(mes), repo.cuentas) { delMes, cuentas -> calcularMes(delMes, cuentas, vista, mes) }
+            .flowOn(calculo)
+    }
+    val leido by flujo.collectAsStateWithLifecycle(null)
+    return leido
+}
+
+/**
  * La lista del mes nada más entrar y, desde ella, el buscador, el análisis del mes (con los presupuestos y los
- * gráficos) y las palabras clave. La vista, el mes y la posición de la lista se conservan al entrar en una pantalla
- * interior y volver. Siembra las reglas iniciales la primera vez.
+ * gráficos) y las palabras clave. El mes y la posición de la lista se conservan al entrar en una pantalla interior y
+ * volver; la vista es la de toda la app. Siembra las reglas iniciales la primera vez.
  */
 @Composable
 internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
     var subpantalla by rememberSaveable { mutableStateOf(Subpantalla.LISTA) }
     val mesActual = YearMonth.from(AppConjunta.hoyMadridFecha())
-    var vista by rememberSaveable { mutableStateOf(Vista.TOTAL) }
+    // La vista es la de toda la app: la que se elija aquí es la de Inicio y el buscador, y se recuerda.
+    val vista = vistaElegida(app)
+    val alCambiarVista = { nueva: Vista -> app.preferencias.elegirVista(nueva) }
     var mesTexto by rememberSaveable { mutableStateOf(mesActual.toString()) }
     val mes = YearMonth.parse(mesTexto)
     val estadoLista = rememberLazyListState()
     val volver = { subpantalla = Subpantalla.LISTA }
+    // Se recuerda aquí, por encima de las pantallas interiores: al volver de una, la lista ya tiene sus datos y sigue
+    // donde estaba en vez de volver arriba.
+    val delMes = recordarMes(app, vista, mes)
 
     LaunchedEffect(Unit) { app.ambito.launch { app.movimientos.sembrarReglas() } }
     when (subpantalla) {
@@ -95,8 +121,9 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
             vista = vista,
             mes = mes,
             mesActual = mesActual,
+            delMes = delMes,
             estadoLista = estadoLista,
-            alCambiarVista = { vista = it },
+            alCambiarVista = alCambiarVista,
             alCambiarMes = { mesTexto = it.toString() },
             alAbrir = { subpantalla = it },
         )
@@ -112,7 +139,8 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
             vista = vista,
             mes = mes,
             mesActual = mesActual,
-            alCambiarVista = { vista = it },
+            delMes = delMes,
+            alCambiarVista = alCambiarVista,
             alCambiarMes = { mesTexto = it.toString() },
             alEditarPresupuestos = { subpantalla = Subpantalla.PRESUPUESTOS },
             alVolver = volver,
@@ -131,6 +159,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
 /**
  * El análisis del mes y de la vista que se estaban viendo en la lista, con los presupuestos, los gastos por categoría
  * y los ingresos y gastos de los últimos 12 meses por delante. La vista y el mes se pueden cambiar sin salir.
+ * [delMes] es lo ya calculado para la lista (null si aún no ha llegado).
  */
 @Composable
 private fun AnalisisDelMes(
@@ -139,6 +168,7 @@ private fun AnalisisDelMes(
     vista: Vista,
     mes: YearMonth,
     mesActual: YearMonth,
+    delMes: MesEnVista?,
     alCambiarVista: (Vista) -> Unit,
     alCambiarMes: (YearMonth) -> Unit,
     alEditarPresupuestos: () -> Unit,
@@ -146,15 +176,17 @@ private fun AnalisisDelMes(
 ) {
     BackHandler(onBack = alVolver)
     val repo = app.movimientos
-    val cuentas by repo.cuentas.collectAsStateWithLifecycle(emptyList())
-    val delMesFlujo = remember(mes) { repo.movimientosDelMes(mes) }
-    val delMes by delMesFlujo.collectAsStateWithLifecycle(emptyList())
+    val calculo = LocalCalculo.current
     // Los últimos 12 meses para el gráfico de ingresos y gastos: una lectura por mes, con lo que ya da el repositorio.
+    // Los totales de cada mes se calculan fuera del hilo de la pantalla; null mientras llegan los primeros.
     val meses = remember(mesActual) { Meses.ultimos(mesActual, 12) }
-    val anualFlujo = remember(meses) { combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() } }
-    val anual by anualFlujo.collectAsStateWithLifecycle(emptyList())
-    val totales = remember(delMes, cuentas, vista, mes) { Totales.delMes(delMes, cuentas, vista, mes) }
-    val porMes = remember(anual, cuentas, vista, meses) { Meses.alinear(Totales.porMes(anual, cuentas, vista), meses) }
+    val porMesFlujo = remember(repo, meses, vista, calculo) {
+        val anual = combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() }
+        combine(anual, repo.cuentas) { movimientos, cuentas -> Meses.alinear(Totales.porMes(movimientos, cuentas, vista), meses) }
+            .flowOn(calculo)
+    }
+    val porMes by porMesFlujo.collectAsStateWithLifecycle(null)
+    val totales = delMes?.totales
 
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = Espacio.l)) {
@@ -174,8 +206,8 @@ private fun AnalisisDelMes(
                 )
                 TarjetasPresupuesto(app, vista, mes)
             }
-            if (totales.gastosPorCategoria.isNotEmpty()) GastosPorCategoria(totales)
-            IngresosYGastos(porMes, mes, alCambiarMes)
+            if (totales != null && totales.gastosPorCategoria.isNotEmpty()) GastosPorCategoria(totales)
+            porMes?.let { IngresosYGastos(it, mes, alCambiarMes) }
         }
     }
 }
@@ -187,6 +219,7 @@ private fun ListaMovimientos(
     vista: Vista,
     mes: YearMonth,
     mesActual: YearMonth,
+    delMes: MesEnVista?,
     estadoLista: LazyListState,
     alCambiarVista: (Vista) -> Unit,
     alCambiarMes: (YearMonth) -> Unit,
@@ -195,15 +228,8 @@ private fun ListaMovimientos(
     val repo = app.movimientos
 
     val hay by repo.hayMovimientos.collectAsStateWithLifecycle(true)
-    val cuentas by repo.cuentas.collectAsStateWithLifecycle(emptyList())
-    val delMesFlujo = remember(mes) { repo.movimientosDelMes(mes) }
-    val delMes by delMesFlujo.collectAsStateWithLifecycle(emptyList())
     var tocado by remember { mutableStateOf<Movimiento?>(null) }
-
-    val cuentasPorId = remember(cuentas) { cuentas.associateBy { it.id } }
-    val deLaVista = remember(delMes, cuentas, vista) { Totales.deLaVista(delMes, cuentas, vista) }
-    val totales = remember(delMes, cuentas, vista, mes) { Totales.delMes(delMes, cuentas, vista, mes) }
-    val porDia = remember(deLaVista) { deLaVista.groupBy { it.fecha }.toSortedMap(compareByDescending { it }).toList() }
+    val nombres = nombresVista { app.preferencias.nombre(it) }
 
     if (!hay) {
         Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
@@ -217,13 +243,34 @@ private fun ListaMovimientos(
         return
     }
 
+    if (delMes == null) {
+        // Aún no ha llegado la primera lectura: se dice que está cargando en vez de «no hay movimientos este mes», que
+        // todavía no se sabe. Sin la lista, para que su posición guardada siga valiendo cuando lleguen los movimientos.
+        Column(
+            modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m),
+            verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        ) {
+            SelectorVista(vista, nombres, alCambiarVista)
+            NavegadorMes(
+                mes = mes,
+                hayAnterior = true,
+                haySiguiente = mes < mesActual,
+                alAnterior = { alCambiarMes(mes.minusMonths(1)) },
+                alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
+            )
+            AccionesLista(alAbrir)
+            Cargando()
+        }
+        return
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = estadoLista,
         contentPadding = PaddingValues(horizontal = Espacio.l, vertical = Espacio.m),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
-        item { SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista) }
+        item { SelectorVista(vista, nombres, alCambiarVista) }
         item {
             NavegadorMes(
                 mes = mes,
@@ -233,22 +280,13 @@ private fun ListaMovimientos(
                 alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
             )
         }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                BotonAccion(R.drawable.ic_buscar, stringResource(R.string.movimientos_buscar), Modifier.weight(1f)) {
-                    alAbrir(Subpantalla.BUSCADOR)
-                }
-                BotonAccion(R.drawable.ic_grafico, stringResource(R.string.movimientos_analisis), Modifier.weight(1f)) {
-                    alAbrir(Subpantalla.ANALISIS)
-                }
-            }
-        }
+        item { AccionesLista(alAbrir) }
         // Las cifras del mes en una línea: el desglose, los presupuestos y los gráficos están en Análisis.
-        item { ResumenCompacto(totales) { alAbrir(Subpantalla.ANALISIS) } }
+        item { ResumenCompacto(delMes.totales) { alAbrir(Subpantalla.ANALISIS) } }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.diseno_movimientos_del_mes, deLaVista.size),
+                    stringResource(R.string.diseno_movimientos_del_mes, delMes.cantidad),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
@@ -258,10 +296,10 @@ private fun ListaMovimientos(
                 }
             }
         }
-        if (deLaVista.isEmpty()) {
+        if (delMes.cantidad == 0) {
             item { TextoSuave(stringResource(R.string.movimientos_vacio_mes)) }
         }
-        items(porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
+        items(delMes.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Text(
                     Formato.dia(fecha),
@@ -272,7 +310,7 @@ private fun ListaMovimientos(
                 Tarjeta(relleno = 0.dp, separacion = 0.dp) {
                     movimientos.forEachIndexed { i, m ->
                         if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        FilaMovimiento(m, cuentasPorId[m.cuentaId]) { tocado = m }
+                        FilaMovimiento(m, delMes.cuentasPorId[m.cuentaId]) { tocado = m }
                     }
                 }
             }
@@ -302,6 +340,19 @@ private fun ListaMovimientos(
                 null
             },
         )
+    }
+}
+
+/** Los dos botones de la lista: el buscador y el análisis del mes. */
+@Composable
+private fun AccionesLista(alAbrir: (Subpantalla) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        BotonAccion(R.drawable.ic_buscar, stringResource(R.string.movimientos_buscar), Modifier.weight(1f)) {
+            alAbrir(Subpantalla.BUSCADOR)
+        }
+        BotonAccion(R.drawable.ic_grafico, stringResource(R.string.movimientos_analisis), Modifier.weight(1f)) {
+            alAbrir(Subpantalla.ANALISIS)
+        }
     }
 }
 

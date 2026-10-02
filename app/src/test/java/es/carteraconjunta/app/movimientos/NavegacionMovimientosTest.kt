@@ -83,6 +83,32 @@ class NavegacionMovimientosTest {
     }
 
     @Test
+    fun alVolverDelAnalisisLaListaYaTieneSusMovimientos() {
+        abrir()
+        esperar("SUPER INVENTADO")
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
+        pantalla.onNodeWithText("Movimientos").performClick()
+        // Lo del mes se recuerda por encima de las pantallas interiores: al volver no hay que esperar a que se lea y se
+        // calcule otra vez, así que la lista no pasa por «Cargando…» ni pierde su sitio.
+        assertEquals(1, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun enUnaVistaSinMovimientosSeDiceQueNoHayYEnOtraSalen() {
+        abrir()
+        esperar("SUPER INVENTADO")
+        // La cuenta inventada es conjunta: en la vista de Ana no hay movimientos este mes.
+        pantalla.onNodeWithText("Ana").performClick()
+        esperar("No hay movimientos este mes en esta vista.")
+        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Conjunta").performClick()
+        esperar("SUPER INVENTADO")
+        assertEquals(0, pantalla.onAllNodesWithText("No hay movimientos este mes en esta vista.").fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun losPresupuestosSeEditanDesdeElAnalisisYSeVuelveAEl() {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()

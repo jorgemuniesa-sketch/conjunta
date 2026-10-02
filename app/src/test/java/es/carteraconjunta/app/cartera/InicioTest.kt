@@ -108,7 +108,25 @@ class InicioTest {
         esperar("Personalizar Inicio")
     }
 
-    /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */
+    @Test
+    fun alCambiarDeVistaTodoLoSuyoYaEstaCalculado() {
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Patrimonio · Total")
+        esperar("Gastos")
+        esperar("Banco Inventado")
+
+        pantalla.onNodeWithText("Conjunta").performClick()
+        esperar("Patrimonio · Conjunta")
+        // Las cifras de las cuatro vistas se calculan a la vez, fuera del hilo de la pantalla: al llegar a otra vista no
+        // hay nada cargando ni cifras a cero, y sus tarjetas ya tienen lo suyo.
+        assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Gastos").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Banco Inventado").fetchSemanticsNodes().size)
+        // La vista conjunta no tiene cartera: se dice eso, y no que aún no hay ETF.
+        assertEquals(1, pantalla.onAllNodesWithText("La cuenta conjunta no tiene ETF.").fetchSemanticsNodes().size)
+    }
+
+    /** Espera a que haya en pantalla un texto: los datos llegan de Room y los cálculos se hacen fuera del hilo principal. */
     private fun esperar(texto: String) {
         pantalla.waitUntil(timeoutMillis = 10_000) {
             pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty()

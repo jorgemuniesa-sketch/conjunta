@@ -12,7 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,15 +41,22 @@ import es.carteraconjunta.core.modelo.Vista
  */
 
 /**
- * Tarjeta de Inicio con las cuentas de [vista]: nombre, saldo y, si hay que renovar su permiso, el aviso. [alGestionar]
- * abre la pantalla de cuentas.
+ * Las cuentas vivas para la tarjeta de Inicio; null mientras llega la primera lectura. Inicio las recuerda una sola vez
+ * para las cuatro vistas: al cambiar de vista ya están ahí.
  */
 @Composable
-fun TarjetaCuentasInicio(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alGestionar: () -> Unit) {
-    val todas by app.bancos.repo.cuentas.collectAsStateWithLifecycle(emptyList())
+fun recordarCuentasDeInicio(app: AppConjunta): State<List<CuentaE>?> =
+    app.bancos.repo.cuentas.collectAsStateWithLifecycle(null)
+
+/**
+ * Tarjeta de Inicio con las cuentas de [vista]: nombre, saldo y, si hay que renovar su permiso, el aviso. [todas] son
+ * las de [recordarCuentasDeInicio] (null si aún se están leyendo). [alGestionar] abre la pantalla de cuentas.
+ */
+@Composable
+fun TarjetaCuentasInicio(todas: List<CuentaE>?, vista: Vista, modifier: Modifier = Modifier, alGestionar: () -> Unit) {
     val ahora = remember { System.currentTimeMillis() }
     val cuentas = remember(todas, vista) {
-        todas.filter { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) ?: false }
+        todas.orEmpty().filter { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) ?: false }
     }
     Tarjeta(modifier, separacion = Espacio.s) {
         CabeceraSeccion(
@@ -57,7 +64,8 @@ fun TarjetaCuentasInicio(app: AppConjunta, vista: Vista, modifier: Modifier = Mo
             icono = R.drawable.ic_cuentas,
             accion = { TextButton(onClick = alGestionar) { Text(stringResource(R.string.bancos_gestionar)) } },
         )
-        if (cuentas.isEmpty()) {
+        // Mientras se leen las cuentas no se dice que no hay: todavía no se sabe.
+        if (todas != null && cuentas.isEmpty()) {
             Text(
                 stringResource(if (todas.isEmpty()) R.string.bancos_inicio_sin_cuentas else R.string.bancos_inicio_sin_cuentas_vista),
                 style = MaterialTheme.typography.bodyMedium,

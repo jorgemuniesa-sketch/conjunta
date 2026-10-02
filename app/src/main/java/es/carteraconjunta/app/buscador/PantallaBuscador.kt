@@ -21,12 +21,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,44 +42,87 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.movimientos
+import es.carteraconjunta.app.ui.componentes.LocalCalculo
+import es.carteraconjunta.app.ui.componentes.vistaElegida
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.busqueda.Buscador
 import es.carteraconjunta.core.busqueda.CsvMovimientos
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
+import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+
+/** Lo leído de la base de datos para un periodo (null = sin límite por ese lado). */
+private class Leido(val desde: LocalDate?, val hasta: LocalDate?, val movimientos: List<Movimiento>, val cuentas: List<Cuenta>)
 
 /**
  * Buscador de movimientos: texto (concepto, contraparte o importe, sin tildes ni mayúsculas), vista, periodo y, en
  * «Más filtros», cuentas, tipo, categorías, importe y orden. Arriba, los totales de lo filtrado; debajo, la lista por
  * días. Tocar un movimiento permite cambiar su categoría; «Exportar CSV» guarda exactamente lo que se ve.
+ *
+ * La vista es la de toda la app. El resto del filtro es de esta pantalla y se conserva al girar el móvil y al ir a
+ * otra pestaña y volver. Al escribir se espera un momento desde la última tecla antes de buscar.
  */
 @Composable
 fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = alCerrar)
     val repo = app.buscador
     val hoy = AppConjunta.hoyMadridFecha()
-    var filtro by remember { mutableStateOf(Filtro()) }
-    var minimoTexto by remember { mutableStateOf("") }
-    var maximoTexto by remember { mutableStateOf("") }
+    val vista = vistaElegida(app)
+    var elegido by rememberSaveable(stateSaver = GuardaFiltro) { mutableStateOf(Filtro()) }
+    val filtro = elegido.copy(vista = vista)
+    var minimoTexto by rememberSaveable { mutableStateOf("") }
+    var maximoTexto by rememberSaveable { mutableStateOf("") }
     var verFiltros by rememberSaveable { mutableStateOf(false) }
-    var pidiendoFechas by remember { mutableStateOf(false) }
+    var pidiendoFechas by rememberSaveable { mutableStateOf(false) }
     var tocado by remember { mutableStateOf<Movimiento?>(null) }
 
     val (desde, hasta) = filtro.fechas(hoy)
-    val flujo = remember(desde, hasta) { repo.movimientos(desde, hasta) }
-    val leidos by flujo.collectAsStateWithLifecycle(null)
-    val cuentas by repo.cuentas.collectAsStateWithLifecycle(emptyList())
-    val cuentasPorId = remember(cuentas) { cuentas.associateBy { it.id } }
-    val resultado = remember(leidos, cuentas, filtro) { leidos?.let { Buscador.filtrar(it, cuentas, filtro, hoy) } }
-    val totales = remember(resultado) { Buscador.totales(resultado.orEmpty()) }
-    val grupos = remember(resultado, filtro.orden) { Buscador.agrupar(resultado.orEmpty(), filtro.orden) }
+    // Lo leído lleva el periodo para el que se leyó: al cambiar de periodo no se busca en lo del anterior.
+    val flujo = remember(repo, desde, hasta) {
+        combine(repo.movimientos(desde, hasta), repo.cuentas) { movimientos, cuentas -> Leido(desde, hasta, movimientos, cuentas) }
+    }
+    val leido by flujo.collectAsStateWithLifecycle(null)
+    val cuentas = leido?.cuentas.orEmpty()
+    val calculo = LocalCalculo.current
+    // La búsqueda se hace fuera del hilo de la pantalla. null mientras llega la primera, que no es lo mismo que «ningún
+    // movimiento». Cada cambio del filtro o de lo leído cancela la que estuviera en marcha: una antigua nunca pisa a
+    // una nueva, y mientras llega la nueva se sigue viendo la que había.
+    val busqueda by produceState<Busqueda?>(null, leido, filtro, hoy, calculo) {
+        val datos = leido ?: return@produceState
+        if (datos.desde != desde || datos.hasta != hasta) return@produceState
+        val anterior = value
+        // Al escribir no se busca con cada tecla: se espera a que pasen unos 250 ms sin ninguna otra.
+        if (anterior != null && filtro.texto.isNotBlank() && filtro.texto != anterior.filtro.texto) delay(ESPERA_AL_ESCRIBIR_MS)
+        value = withContext(calculo) { buscar(datos.movimientos, datos.cuentas, filtro, hoy) }
+    }
 
-    val exportar = rememberExportarCsv(app) { CsvMovimientos.generar(resultado.orEmpty()) { id -> cuentasPorId[id]?.let(::nombreCuenta) ?: id } }
+    // Una cuenta elegida que no es de la vista no sale entre los filtros y dejaría la lista vacía sin que se vea por
+    // qué (la vista se puede cambiar aquí o en otra pestaña): deja de filtrar.
+    LaunchedEffect(vista, cuentas) {
+        if (cuentas.isEmpty()) return@LaunchedEffect
+        val deLaVista = cuentas.filter { vista.incluye(it.titular) }.mapTo(HashSet()) { it.id }
+        if (!deLaVista.containsAll(elegido.cuentas)) {
+            elegido = elegido.copy(cuentas = elegido.cuentas.filterTo(HashSet()) { it in deLaVista })
+        }
+    }
 
+    val exportar = rememberExportarCsv(app) {
+        // Si la pantalla se acaba de volver a crear (el selector de archivos estaba encima), se espera a la búsqueda.
+        val ultima = snapshotFlow { busqueda }.filterNotNull().first()
+        CsvMovimientos.generar(ultima.resultado) { id -> ultima.cuentasPorId[id]?.let(::nombreCuenta) ?: id }
+    }
+
+    val hecha = busqueda
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = alCerrar) { Text(stringResource(R.string.buscador_cerrar)) }
@@ -83,17 +131,17 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { exportar("movimientos-$hoy.csv") }, enabled = !resultado.isNullOrEmpty()) {
+            TextButton(onClick = { exportar("movimientos-$hoy.csv") }, enabled = hecha != null && hecha.resultado.isNotEmpty()) {
                 Text(stringResource(R.string.buscador_exportar))
             }
         }
         OutlinedTextField(
             value = filtro.texto,
-            onValueChange = { filtro = filtro.copy(texto = it) },
+            onValueChange = { elegido = elegido.copy(texto = it) },
             placeholder = { Text(stringResource(R.string.buscador_campo)) },
             singleLine = true,
             trailingIcon = if (filtro.texto.isNotEmpty()) {
-                { TextButton(onClick = { filtro = filtro.copy(texto = "") }) { Text(stringResource(R.string.buscador_borrar_texto)) } }
+                { TextButton(onClick = { elegido = elegido.copy(texto = "") }) { Text(stringResource(R.string.buscador_borrar_texto)) } }
             } else {
                 null
             },
@@ -105,13 +153,13 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { ChipsVista(app, filtro.vista) { filtro = filtro.copy(vista = it) } }
+            item { ChipsVista(app, filtro.vista) { app.preferencias.elegirVista(it) } }
             item {
-                ChipsPeriodo(filtro, alElegirPeriodo = { filtro = filtro.copy(periodo = it) }, alPedirFechas = { pidiendoFechas = true })
+                ChipsPeriodo(filtro, alElegirPeriodo = { elegido = elegido.copy(periodo = it) }, alPedirFechas = { pidiendoFechas = true })
             }
             item {
                 BotonesFiltros(filtro.filtrosExtra, verFiltros, alAlternar = { verFiltros = !verFiltros }) {
-                    filtro = Filtro(vista = filtro.vista, periodo = filtro.periodo, desde = filtro.desde, hasta = filtro.hasta, orden = filtro.orden)
+                    elegido = Filtro(periodo = elegido.periodo, desde = elegido.desde, hasta = elegido.hasta, orden = elegido.orden)
                     minimoTexto = ""
                     maximoTexto = ""
                 }
@@ -123,27 +171,31 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
                         cuentas = cuentas.filter { filtro.vista.incluye(it.titular) },
                         minimoTexto = minimoTexto,
                         maximoTexto = maximoTexto,
-                        alCambiar = { filtro = it },
+                        alCambiar = { elegido = it },
                         alEscribirMinimo = {
                             minimoTexto = it
-                            filtro = filtro.copy(minimo = Buscador.leerImporte(it))
+                            elegido = elegido.copy(minimo = Buscador.leerImporte(it))
                         },
                         alEscribirMaximo = {
                             maximoTexto = it
-                            filtro = filtro.copy(maximo = Buscador.leerImporte(it))
+                            elegido = elegido.copy(maximo = Buscador.leerImporte(it))
                         },
                     )
                 }
             }
-            item { TarjetaTotales(totales) }
-            when {
-                resultado == null -> item { TextoSuave(stringResource(R.string.buscador_cargando)) }
-                resultado.isEmpty() -> item { TextoSuave(stringResource(R.string.buscador_sin_resultados)) }
-            }
-            grupos.forEach { grupo ->
-                item(key = "dia-${grupo.fecha}") { CabeceraGrupo(grupo.fecha, grupo.neto) }
-                items(grupo.movimientos, key = { "${it.cuentaId}\u0000${it.id}" }) { m ->
-                    FilaResultado(m, cuentasPorId[m.cuentaId], conFecha = grupo.fecha == null) { tocado = m }
+            if (hecha == null) {
+                item { TextoSuave(stringResource(R.string.buscador_cargando)) }
+            } else {
+                item { TarjetaTotales(hecha.totales) }
+                if (hecha.resultado.isEmpty()) {
+                    item { TextoSuave(stringResource(R.string.buscador_sin_resultados)) }
+                }
+                hecha.grupos.forEach { grupo ->
+                    val fecha = grupo.fecha
+                    item(key = "dia-$fecha") { CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO) }
+                    items(grupo.movimientos, key = { "${it.cuentaId}\u0000${it.id}" }) { m ->
+                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], conFecha = fecha == null) { tocado = m }
+                    }
                 }
             }
         }
@@ -152,7 +204,7 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
     if (pidiendoFechas) {
         DialogoFechas(filtro.desde, filtro.hasta, alCerrar = { pidiendoFechas = false }) { d, h ->
             pidiendoFechas = false
-            filtro = filtro.copy(periodo = Periodo.PERSONALIZADO, desde = d, hasta = h)
+            elegido = elegido.copy(periodo = Periodo.PERSONALIZADO, desde = d, hasta = h)
         }
     }
 
@@ -182,6 +234,15 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
     }
 }
 
+/** Lo que se espera desde la última tecla antes de buscar. */
+private const val ESPERA_AL_ESCRIBIR_MS = 250L
+
+/** Guarda el filtro del buscador entre recreaciones de la pantalla. */
+internal val GuardaFiltro: Saver<Filtro, Any> = listSaver<Filtro, String>(
+    save = { filtroATextos(it) },
+    restore = { filtroDeTextos(it) },
+)
+
 @Composable
 private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Unit, alQuitar: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -201,18 +262,20 @@ private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Un
 
 /**
  * Pide dónde guardar el CSV (sin permisos: el usuario elige el archivo) y escribe lo que devuelva [generar] en ese
- * momento. Devuelve la función que abre el selector con un nombre de archivo propuesto.
+ * momento. El CSV se monta y se escribe fuera del hilo de la pantalla. Devuelve la función que abre el selector con un
+ * nombre de archivo propuesto.
  */
 @Composable
-private fun rememberExportarCsv(app: AppConjunta, generar: () -> String): (String) -> Unit {
+private fun rememberExportarCsv(app: AppConjunta, generar: suspend () -> String): (String) -> Unit {
     val context = LocalContext.current
     val alcance = rememberCoroutineScope()
+    val calculo = LocalCalculo.current
     val textoBien = stringResource(R.string.buscador_exportado)
     val textoMal = stringResource(R.string.buscador_no_exportado)
     val lanzador = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val csv = generar()
         alcance.launch {
+            val csv = withContext(calculo) { generar() }
             val bien = withContext(Dispatchers.IO) {
                 runCatching {
                     app.contentResolver.openOutputStream(uri, "wt")?.use { it.write(csv.toByteArray(Charsets.UTF_8)) } != null
