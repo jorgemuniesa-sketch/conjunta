@@ -1,0 +1,66 @@
+name: Caché para desarrollar sin conexión
+
+# Empaqueta lo que Gradle descarga (dependencias, el SDK de Android que usa la app, el JDK y la distribución de Gradle)
+# y lo deja como borrador en Releases. Sirve para compilar y probar la app en un entorno sin acceso a Maven
+# (Claude Code en la nube): se descarga el paquete y se trabaja con `./gradlew --offline`.
+# Solo se ejecuta al empujar una rama `herramientas/...`; no toca la app ni lleva secretos.
+on:
+  push:
+    branches: ['herramientas/**']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 17
+      # Sin la caché de GitHub: todo lo que haga falta tiene que descargarse aquí para que entre en el paquete.
+      - name: Todo lo que ejecuta CI, para que se descargue todo
+        run: |
+          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
+          ./gradlew --stop
+      - name: Empaquetar
+        run: |
+          set -x
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ls "$sdk/platforms" "$sdk/build-tools"
+          plataforma="android-$(grep -oP 'compileSdk = \K[0-9]+' app/build.gradle.kts)"
+          mkdir -p "$RUNNER_TEMP/paquete" && cd "$RUNNER_TEMP/paquete"
+          mkdir -p gradle-home sdk/platforms sdk/build-tools m2 jdk
+          cp -a "$HOME/.gradle/caches/modules-2" gradle-home/modules-2
+          find gradle-home/modules-2 -name '*.lock' -delete
+          rm -f gradle-home/modules-2/gc.properties
+          cp -a "$HOME/.gradle/wrapper" gradle-home/wrapper
+          find gradle-home/wrapper -name '*.zip' -delete
+          [ -d "$HOME/.m2/repository" ] && cp -a "$HOME/.m2/repository" m2/repository
+          cp -a "$sdk/platforms/$plataforma" sdk/platforms/
+          for v in $(ls "$sdk/build-tools" | sort -V | tail -n 3); do cp -a "$sdk/build-tools/$v" sdk/build-tools/; done
+          [ -d "$sdk/licenses" ] && cp -a "$sdk/licenses" sdk/licenses
+          cp -a "$JAVA_HOME/." jdk/
+          du -sh gradle-home/modules-2 gradle-home/wrapper m2 sdk jdk
+          cd "$RUNNER_TEMP"
+          tar -cf - -C paquete . | gzip -1 | split -b 1800m - cache-dev.tar.gz.parte-
+          ls -la cache-dev.tar.gz.parte-*
+      - name: Dejarlo como borrador en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release delete herramientas-cache --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          gh release create herramientas-cache cache-dev.tar.gz.parte-* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "Caché para desarrollar sin conexión (no es la app)" \
+            --notes "Dependencias de la compilación, empaquetadas por .github/workflows/cache-dev.yml. No es la app: la app está en las versiones v1.0.N."
