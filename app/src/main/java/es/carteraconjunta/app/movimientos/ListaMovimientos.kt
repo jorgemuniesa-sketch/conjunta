@@ -73,9 +73,9 @@ import kotlinx.coroutines.launch
 private enum class Subpantalla { LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS }
 
 /**
- * La lista del mes y, desde ella, el buscador, el análisis del mes, los presupuestos y las palabras clave. La vista, el
- * mes y la posición de la lista se conservan al entrar en una pantalla interior y volver. Siembra las reglas iniciales
- * la primera vez.
+ * La lista del mes nada más entrar y, desde ella, el buscador, el análisis del mes (con los presupuestos y los
+ * gráficos) y las palabras clave. La vista, el mes y la posición de la lista se conservan al entrar en una pantalla
+ * interior y volver. Siembra las reglas iniciales la primera vez.
  */
 @Composable
 internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
@@ -106,28 +106,77 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
         }
         // El buscador ya gestiona el botón atrás.
         Subpantalla.BUSCADOR -> PantallaBuscador(app, alCerrar = volver, modifier = modifier)
-        Subpantalla.ANALISIS -> AnalisisDelMes(app, modifier, vista, mes, alCambiarVista = { vista = it }, alVolver = volver)
-        Subpantalla.PRESUPUESTOS -> PantallaPresupuestos(app, stringResource(R.string.movimientos_volver), volver, modifier, vista)
+        Subpantalla.ANALISIS -> AnalisisDelMes(
+            app = app,
+            modifier = modifier,
+            vista = vista,
+            mes = mes,
+            mesActual = mesActual,
+            alCambiarVista = { vista = it },
+            alCambiarMes = { mesTexto = it.toString() },
+            alEditarPresupuestos = { subpantalla = Subpantalla.PRESUPUESTOS },
+            alVolver = volver,
+        )
+        // A los presupuestos se llega desde el análisis, y allí se vuelve.
+        Subpantalla.PRESUPUESTOS -> PantallaPresupuestos(
+            app,
+            stringResource(R.string.movimientos_analisis),
+            alVolver = { subpantalla = Subpantalla.ANALISIS },
+            modifier = modifier,
+            vistaInicial = vista,
+        )
     }
 }
 
-/** El análisis del mes y de la vista que se estaban viendo en la lista. La vista se puede cambiar sin salir. */
+/**
+ * El análisis del mes y de la vista que se estaban viendo en la lista, con los presupuestos, los gastos por categoría
+ * y los ingresos y gastos de los últimos 12 meses por delante. La vista y el mes se pueden cambiar sin salir.
+ */
 @Composable
 private fun AnalisisDelMes(
     app: AppConjunta,
     modifier: Modifier,
     vista: Vista,
     mes: YearMonth,
+    mesActual: YearMonth,
     alCambiarVista: (Vista) -> Unit,
+    alCambiarMes: (YearMonth) -> Unit,
+    alEditarPresupuestos: () -> Unit,
     alVolver: () -> Unit,
 ) {
     BackHandler(onBack = alVolver)
+    val repo = app.movimientos
+    val cuentas by repo.cuentas.collectAsStateWithLifecycle(emptyList())
+    val delMesFlujo = remember(mes) { repo.movimientosDelMes(mes) }
+    val delMes by delMesFlujo.collectAsStateWithLifecycle(emptyList())
+    // Los últimos 12 meses para el gráfico de ingresos y gastos: una lectura por mes, con lo que ya da el repositorio.
+    val meses = remember(mesActual) { Meses.ultimos(mesActual, 12) }
+    val anualFlujo = remember(meses) { combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() } }
+    val anual by anualFlujo.collectAsStateWithLifecycle(emptyList())
+    val totales = remember(delMes, cuentas, vista, mes) { Totales.delMes(delMes, cuentas, vista, mes) }
+    val porMes = remember(anual, cuentas, vista, meses) { Meses.alinear(Totales.porMes(anual, cuentas, vista), meses) }
+
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = Espacio.l)) {
             BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
             SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
         }
-        PantallaAnalisis(app, vista, mes, Modifier.weight(1f))
+        PantallaAnalisis(app, vista, mes, Modifier.weight(1f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                CabeceraSeccion(
+                    stringResource(R.string.presupuestos_titulo),
+                    accion = {
+                        TextButton(onClick = alEditarPresupuestos) {
+                            Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.movimientos_editar_presupuestos), Modifier.padding(start = Espacio.s))
+                        }
+                    },
+                )
+                TarjetasPresupuesto(app, vista, mes)
+            }
+            if (totales.gastosPorCategoria.isNotEmpty()) GastosPorCategoria(totales)
+            IngresosYGastos(porMes, mes, alCambiarMes)
+        }
     }
 }
 
@@ -149,16 +198,11 @@ private fun ListaMovimientos(
     val cuentas by repo.cuentas.collectAsStateWithLifecycle(emptyList())
     val delMesFlujo = remember(mes) { repo.movimientosDelMes(mes) }
     val delMes by delMesFlujo.collectAsStateWithLifecycle(emptyList())
-    // Los últimos 12 meses para el gráfico de ingresos y gastos: una lectura por mes, con lo que ya da el repositorio.
-    val meses = remember(mesActual) { Meses.ultimos(mesActual, 12) }
-    val anualFlujo = remember(meses) { combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() } }
-    val anual by anualFlujo.collectAsStateWithLifecycle(emptyList())
     var tocado by remember { mutableStateOf<Movimiento?>(null) }
 
     val cuentasPorId = remember(cuentas) { cuentas.associateBy { it.id } }
     val deLaVista = remember(delMes, cuentas, vista) { Totales.deLaVista(delMes, cuentas, vista) }
     val totales = remember(delMes, cuentas, vista, mes) { Totales.delMes(delMes, cuentas, vista, mes) }
-    val porMes = remember(anual, cuentas, vista, meses) { Meses.alinear(Totales.porMes(anual, cuentas, vista), meses) }
     val porDia = remember(deLaVista) { deLaVista.groupBy { it.fecha }.toSortedMap(compareByDescending { it }).toList() }
 
     if (!hay) {
@@ -199,27 +243,8 @@ private fun ListaMovimientos(
                 }
             }
         }
-        item { ResumenMes(totales) }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                CabeceraSeccion(
-                    stringResource(R.string.presupuestos_titulo),
-                    accion = {
-                        TextButton(onClick = { alAbrir(Subpantalla.PRESUPUESTOS) }) {
-                            Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.movimientos_editar_presupuestos), Modifier.padding(start = Espacio.s))
-                        }
-                    },
-                )
-                TarjetasPresupuesto(app, vista, mes)
-            }
-        }
-        item {
-            IngresosYGastos(porMes, mes, alCambiarMes)
-        }
-        if (totales.gastosPorCategoria.isNotEmpty()) {
-            item { GastosPorCategoria(totales) }
-        }
+        // Las cifras del mes en una línea: el desglose, los presupuestos y los gráficos están en Análisis.
+        item { ResumenCompacto(totales) { alAbrir(Subpantalla.ANALISIS) } }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(

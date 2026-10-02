@@ -75,10 +75,17 @@ private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
 
 /**
  * Todo el análisis del mes en una columna desplazable: resumen, ritmo de gasto, categorías, comercios, evolución
- * del año y suscripciones. Lista para usar como pestaña o como pantalla desde el resumen mensual.
+ * del año y suscripciones. Lista para usar como pestaña o como pantalla desde el resumen mensual. [antes] deja a
+ * quien la usa poner tarjetas propias debajo del título (en Movimientos, los presupuestos y sus gráficos).
  */
 @Composable
-fun PantallaAnalisis(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Modifier = Modifier) {
+fun PantallaAnalisis(
+    app: AppConjunta,
+    vista: Vista,
+    mes: YearMonth,
+    modifier: Modifier = Modifier,
+    antes: (@Composable () -> Unit)? = null,
+) {
     val analisis = recordarAnalisis(app, vista, mes).value
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -88,6 +95,7 @@ fun PantallaAnalisis(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: M
             stringResource(R.string.analisis_titulo_pantalla, FormatoAnalisis.mes(mes)),
             style = MaterialTheme.typography.headlineSmall,
         )
+        antes?.invoke()
         if (analisis == null) {
             CargandoAnalisis()
         } else {

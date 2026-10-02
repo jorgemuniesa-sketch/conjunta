@@ -12,6 +12,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -21,8 +22,8 @@ import org.robolectric.annotation.Config
 import java.time.YearMonth
 
 /**
- * La pestaña Movimientos lleva al buscador, al análisis del mes y a los presupuestos, y de cada uno se vuelve a la
- * lista. Datos inventados.
+ * La pestaña Movimientos enseña la lista nada más entrar y lleva al buscador y al análisis del mes, donde están los
+ * presupuestos y los gráficos. De cada pantalla se vuelve a la anterior. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h1600dp")
@@ -70,21 +71,37 @@ class NavegacionMovimientosTest {
     }
 
     @Test
-    fun losPresupuestosSeEditanDesdeLaListaYVuelve() {
+    fun laListaSaleNadaMasEntrarYLosGraficosEstanEnElAnalisis() {
         abrir()
+        esperar("SUPER INVENTADO")
+        // En la lista ya no están los presupuestos ni los gráficos: están en Análisis.
+        assertEquals(0, pantalla.onAllNodesWithText("Presupuestos").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Gastos por categoría").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Presupuestos")
+        esperar("Gastos por categoría")
+    }
+
+    @Test
+    fun losPresupuestosSeEditanDesdeElAnalisisYSeVuelveAEl() {
+        abrir()
+        pantalla.onNodeWithText("Análisis").performClick()
         esperar("No hay presupuestos en esta vista.")
         pantalla.onNodeWithText("Editar").performClick()
         esperar("Gasto total del mes")
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
         pantalla.onNodeWithText("Movimientos").performClick()
         esperar("Buscar")
     }
 
     @Test
-    fun elPresupuestoDeLaVistaYDelMesSeVeEnLaLista() {
+    fun elPresupuestoDeLaVistaYDelMesSeVeEnElAnalisis() {
         runBlocking {
             app.presupuestos.guardar(Vista.TOTAL, null, Dinero(50_000), YearMonth.from(AppConjunta.hoyMadridFecha()))
         }
         abrir()
+        pantalla.onNodeWithText("Análisis").performClick()
         esperar("Gasto total del mes")
     }
 
