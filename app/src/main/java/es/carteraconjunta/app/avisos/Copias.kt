@@ -1,0 +1,290 @@
+package es.carteraconjunta.app.avisos
+
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+/** El archivo no es una exportación válida de esta app. El texto es fijo y no cita datos. */
+class ExportacionNoValida(motivo: String) : Exception(motivo)
+
+/** Una tabla tal cual: nombres de columna y filas con un valor por columna (texto, número o null). */
+class TablaExportada(val columnas: List<String>, val filas: List<List<JsonElement>>)
+
+/** Una exportación leída y validada, lista para restaurar. */
+class Exportacion(
+    val exportadaEn: Long,
+    val esquema: Int,
+    /** Preferencias sin secretos (quién usa el móvil y los nombres). */
+    val preferencias: Map<String, String>,
+    val tablas: Map<String, TablaExportada>,
+) {
+    fun filas(tabla: String): Int = tablas[tabla]?.filas?.size ?: 0
+
+    /** Filas sin la marca de borrado (para decir cuántos movimientos o cuentas trae). */
+    fun vivas(tabla: String): Int {
+        val t = tablas[tabla] ?: return 0
+        val i = t.columnas.indexOf("borrado").takeIf { it >= 0 } ?: return t.filas.size
+        return t.filas.count { (it[i] as? JsonPrimitive)?.longOrNull == 0L }
+    }
+}
+
+/**
+ * Exportar y restaurar todos los datos de Room. El archivo es un ZIP con `datos.json` (todas las tablas de datos, todas
+ * las filas, borradas incluidas, para restaurar) y CSV legibles en `csv/`. Solo lee Room y las preferencias que le
+ * pasan: nunca el almacén de secretos, así que no puede llevar claves, token, sesiones de banco ni la clave de
+ * emparejamiento. `sync_runs` tampoco va: es el registro de tareas de este móvil, no datos, y sus notas pueden llevar
+ * textos de error de los bancos.
+ */
+class Copias(private val db: RoomDatabase) {
+
+    private val sql: SupportSQLiteDatabase get() = db.openHelper.writableDatabase
+
+    fun exportar(salida: OutputStream, preferencias: Map<String, String>, ahora: Long) {
+        // Todo se lee en una transacción para que el JSON y los CSV sean una foto coherente aunque otra tarea escriba.
+        val entradas = LinkedHashMap<String, String>()
+        db.runInTransaction {
+            val json = JsonObject(
+                mapOf(
+                    "formato" to JsonPrimitive(FORMATO),
+                    "version" to JsonPrimitive(VERSION),
+                    "esquema" to JsonPrimitive(sql.version),
+                    "exportada_en" to JsonPrimitive(ahora),
+                    "preferencias" to JsonObject(preferencias.mapValues { JsonPrimitive(it.value) }),
+                    "tablas" to JsonObject(tablas().associateWith { volcar(it) }),
+                ),
+            )
+            entradas[DATOS] = json.toString()
+            for (csv in CsvExportacion.TODOS) entradas[CARPETA_CSV + csv.archivo] = CsvExportacion.generar(sql, csv)
+        }
+        ZipOutputStream(salida).use { zip ->
+            for ((nombre, contenido) in entradas) {
+                zip.putNextEntry(ZipEntry(nombre))
+                zip.write(contenido.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /** Lee un ZIP de [exportar] (o su `datos.json` suelto) y comprueba versión y estructura sin tocar nada. */
+    fun leer(entrada: InputStream, ahora: Long): Exportacion {
+        val texto = try {
+            leerDatos(BufferedInputStream(entrada))
+        } catch (e: java.io.IOException) {
+            throw ExportacionNoValida(NO_VALIDA)
+        }
+        val raiz = try {
+            Json.parseToJsonElement(texto) as? JsonObject
+        } catch (e: Exception) {
+            null
+        } ?: throw ExportacionNoValida(NO_VALIDA)
+        val formato = (raiz["formato"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (formato != FORMATO) throw ExportacionNoValida(NO_VALIDA)
+        val version = (raiz["version"] as? JsonPrimitive)?.intOrNull ?: throw ExportacionNoValida(NO_VALIDA)
+        val esquema = (raiz["esquema"] as? JsonPrimitive)?.intOrNull ?: throw ExportacionNoValida(NO_VALIDA)
+        if (version > VERSION || esquema > sql.version) throw ExportacionNoValida(MAS_NUEVA)
+        if (version < 1 || esquema < 1) throw ExportacionNoValida(NO_VALIDA)
+        val exportadaEn = (raiz["exportada_en"] as? JsonPrimitive)?.longOrNull ?: throw ExportacionNoValida(NO_VALIDA)
+        val preferenciasJson = raiz["preferencias"] as? JsonObject ?: throw ExportacionNoValida(NO_VALIDA)
+        val preferencias = preferenciasJson.mapValues { (_, v) ->
+            (v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw ExportacionNoValida(NO_VALIDA)
+        }
+        val tablasJson = raiz["tablas"] as? JsonObject ?: throw ExportacionNoValida(NO_VALIDA)
+        // Mismo conjunto de tablas que esta base de datos: un archivo al que le falta una tabla está cortado o es de
+        // otra versión, y restaurarlo borraría esa tabla entera. (Con una versión nueva del esquema, aquí se migraría.)
+        if (tablasJson.keys != tablas().toSet() || esquema != sql.version) throw ExportacionNoValida(OTRA_VERSION)
+        val tablas = tablasJson.mapValues { (nombre, t) -> validarTabla(nombre, t, ahora + UN_DIA_MS) }
+        return Exportacion(exportadaEn, esquema, preferencias, tablas)
+    }
+
+    /** Sustituye todos los datos de Room por los de [exportacion], en una sola transacción: o todo o nada. */
+    fun restaurar(exportacion: Exportacion) {
+        try {
+            db.runInTransaction {
+                val base = sql
+                for ((nombre, tabla) in exportacion.tablas) {
+                    base.delete(nombre, null, null)
+                    for (fila in tabla.filas) {
+                        val v = ContentValues()
+                        tabla.columnas.forEachIndexed { i, columna -> poner(v, columna, fila[i]) }
+                        base.insert(nombre, SQLiteDatabase.CONFLICT_ABORT, v)
+                    }
+                }
+            }
+        } catch (e: android.database.SQLException) {
+            throw ExportacionNoValida(NO_SE_PUDO)
+        }
+    }
+
+    /** Tablas de datos de la app, sin las internas de SQLite, Android y Room. */
+    internal fun tablas(): List<String> =
+        sql.query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+        ).use { c ->
+            buildList { while (c.moveToNext()) c.getString(0).takeIf { it !in EXCLUIDAS }?.let(::add) }
+        }
+
+    private class Columna(val tipo: String, val noNula: Boolean)
+
+    private fun columnas(tabla: String): Map<String, Columna> =
+        sql.query("PRAGMA table_info(`$tabla`)").use { c ->
+            val iNombre = c.getColumnIndexOrThrow("name")
+            val iTipo = c.getColumnIndexOrThrow("type")
+            val iNoNula = c.getColumnIndexOrThrow("notnull")
+            val iPk = c.getColumnIndexOrThrow("pk")
+            buildMap {
+                while (c.moveToNext()) {
+                    val noNula = c.getInt(iNoNula) != 0 || c.getInt(iPk) > 0
+                    put(c.getString(iNombre), Columna(c.getString(iTipo).uppercase(), noNula))
+                }
+            }
+        }
+
+    private fun volcar(tabla: String): JsonObject {
+        val filas = ArrayList<JsonElement>()
+        var columnas = emptyList<String>()
+        sql.query(SimpleSQLiteQuery("SELECT * FROM `$tabla`")).use { c ->
+            columnas = c.columnNames.toList()
+            while (c.moveToNext()) filas.add(JsonArray(columnas.indices.map { valorJson(c, it) }))
+        }
+        return JsonObject(mapOf("columnas" to JsonArray(columnas.map(::JsonPrimitive)), "filas" to JsonArray(filas)))
+    }
+
+    /**
+     * Mismas columnas que la tabla de esta base de datos y cada valor del tipo de su columna (entero, texto, null solo
+     * donde se admite). Un `actualizado_en` de más de un día en el futuro se rechaza: ganaría siempre en la unión con el
+     * otro móvil.
+     */
+    private fun validarTabla(nombre: String, t: JsonElement, maximoActualizado: Long): TablaExportada {
+        val obj = t as? JsonObject ?: throw ExportacionNoValida(NO_VALIDA)
+        val columnas = (obj["columnas"] as? JsonArray ?: throw ExportacionNoValida(NO_VALIDA)).map {
+            (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw ExportacionNoValida(NO_VALIDA)
+        }
+        val existentes = columnas(nombre)
+        if (columnas.toSet().size != columnas.size || columnas.toSet() != existentes.keys) {
+            throw ExportacionNoValida(OTRA_VERSION)
+        }
+        val formas = columnas.map { existentes.getValue(it) }
+        val iActualizado = columnas.indexOf(COL_ACTUALIZADO)
+        val filas = (obj["filas"] as? JsonArray ?: throw ExportacionNoValida(NO_VALIDA)).map { f ->
+            val fila = f as? JsonArray ?: throw ExportacionNoValida(NO_VALIDA)
+            if (fila.size != columnas.size) throw ExportacionNoValida(NO_VALIDA)
+            fila.forEachIndexed { i, v -> if (!valido(v, formas[i])) throw ExportacionNoValida(NO_VALIDA) }
+            if (iActualizado >= 0 && ((fila[iActualizado] as JsonPrimitive).longOrNull ?: 0L) > maximoActualizado) {
+                throw ExportacionNoValida(NO_VALIDA)
+            }
+            fila
+        }
+        return TablaExportada(columnas, filas)
+    }
+
+    private fun valido(v: JsonElement, columna: Columna): Boolean = when {
+        v is JsonNull -> !columna.noNula
+        v !is JsonPrimitive -> false
+        columna.tipo.contains("INT") -> !v.isString && v.longOrNull != null
+        columna.tipo.contains("TEXT") || columna.tipo.contains("CHAR") -> v.isString
+        columna.tipo.contains("REAL") -> !v.isString && v.doubleOrNull != null
+        else -> true
+    }
+
+    /** `datos.json` del ZIP, o el archivo entero si es un JSON suelto. Con tope de tamaño por entrada. */
+    private fun leerDatos(entrada: BufferedInputStream): String {
+        entrada.mark(4)
+        val firma = ByteArray(2)
+        val n = entrada.read(firma)
+        entrada.reset()
+        if (n == 2 && firma[0] == 'P'.code.toByte() && firma[1] == 'K'.code.toByte()) {
+            // Se lee el ZIP entero y tienen que estar todas sus entradas: así un archivo cortado o dañado (CRC de cada
+            // entrada) se rechaza aunque `datos.json` esté completo.
+            var datos: String? = null
+            val vistas = HashSet<String>()
+            ZipInputStream(entrada).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    val contenido = leerConTope(zip)
+                    vistas += e.name
+                    if (e.name == DATOS) datos = contenido
+                }
+            }
+            if (!vistas.containsAll(ENTRADAS)) throw ExportacionNoValida(NO_VALIDA)
+            return datos ?: throw ExportacionNoValida(NO_VALIDA)
+        }
+        return leerConTope(entrada)
+    }
+
+    private fun leerConTope(entrada: InputStream): String {
+        val salida = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = entrada.read(buffer)
+            if (n < 0) break
+            total += n
+            if (total > TAMANO_MAXIMO) throw ExportacionNoValida(NO_VALIDA)
+            salida.write(buffer, 0, n)
+        }
+        return salida.toString(Charsets.UTF_8.name())
+    }
+
+    companion object {
+        const val FORMATO = "cartera-conjunta-exportacion"
+        const val VERSION = 1
+        const val DATOS = "datos.json"
+        const val TIPO_MIME = "application/zip"
+        private const val CARPETA_CSV = "csv/"
+        private val ENTRADAS = listOf(DATOS) + CsvExportacion.TODOS.map { CARPETA_CSV + it.archivo }
+        private const val TAMANO_MAXIMO = 200L * 1024 * 1024
+        private const val UN_DIA_MS = 24L * 60 * 60 * 1000
+        private const val COL_ACTUALIZADO = "actualizado_en"
+
+        /** Internas de Android y Room, y el registro de tareas de este móvil. */
+        private val EXCLUIDAS = setOf("android_metadata", "room_master_table", "sync_runs")
+
+        // Textos fijos de error (se muestran tal cual en Ajustes).
+        const val NO_VALIDA = "El archivo no es una exportación de Cartera conjunta o está dañado."
+        const val MAS_NUEVA = "La exportación es de una versión más nueva de la app: actualízala antes de restaurar."
+        const val OTRA_VERSION = "La exportación no encaja con esta versión de la app."
+        const val NO_SE_PUDO = "No se pudo restaurar la exportación. Los datos de este móvil no han cambiado."
+    }
+}
+
+private fun valorJson(c: Cursor, i: Int): JsonElement = when (c.getType(i)) {
+    Cursor.FIELD_TYPE_NULL -> JsonNull
+    Cursor.FIELD_TYPE_INTEGER -> JsonPrimitive(c.getLong(i))
+    Cursor.FIELD_TYPE_FLOAT -> JsonPrimitive(c.getDouble(i))
+    Cursor.FIELD_TYPE_STRING -> JsonPrimitive(c.getString(i))
+    // Ninguna tabla guarda binarios.
+    else -> throw IllegalStateException("Columna binaria no prevista")
+}
+
+private fun poner(v: ContentValues, columna: String, valor: JsonElement) {
+    if (valor is JsonNull) {
+        v.putNull(columna)
+        return
+    }
+    val p = valor as JsonPrimitive
+    when {
+        p.isString -> v.put(columna, p.content)
+        p.longOrNull != null -> v.put(columna, p.longOrNull)
+        p.doubleOrNull != null -> v.put(columna, p.doubleOrNull)
+        else -> throw ExportacionNoValida(Copias.NO_VALIDA)
+    }
+}
