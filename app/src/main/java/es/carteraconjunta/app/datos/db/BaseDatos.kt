@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
         ImportacionE::class, ParticipacionesE::class, CuentaE::class, MovimientoE::class, ReglaE::class,
+        PlanDescartadoE::class,
         FotoE::class, EjecucionE::class,
     ],
 )

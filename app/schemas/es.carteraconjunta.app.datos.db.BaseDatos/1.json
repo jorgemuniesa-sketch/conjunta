@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "241b9fc60eb42c775a6baeacf04ba22d",
+    "identityHash": "afad562e4e83313ef8c20f40939c980d",
     "entities": [
       {
         "tableName": "people",
@@ -615,7 +615,7 @@
       },
       {
         "tableName": "accounts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `bank` TEXT NOT NULL, `country` TEXT NOT NULL, `name` TEXT NOT NULL, `iban_last4` TEXT, `currency` TEXT NOT NULL, `owner` TEXT NOT NULL, `connected_by` TEXT NOT NULL, `alias` TEXT, `balance_cents` INTEGER, `balance_date` TEXT, `consent_until` INTEGER, `status` TEXT NOT NULL, `last_sync` INTEGER, `identification_hash` TEXT NOT NULL, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `bank` TEXT NOT NULL, `country` TEXT NOT NULL, `name` TEXT NOT NULL, `iban_last4` TEXT, `currency` TEXT NOT NULL, `owner` TEXT NOT NULL, `connected_by` TEXT NOT NULL, `alias` TEXT, `balance_cents` INTEGER, `balance_date` TEXT, `consent_until` INTEGER, `status` TEXT NOT NULL, `last_sync` INTEGER, `identification_hash` TEXT NOT NULL, `psu_headers` TEXT, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -700,6 +700,11 @@
             "columnName": "identification_hash",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "psuHeaders",
+            "columnName": "psu_headers",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "actualizadoEn",
@@ -900,6 +905,48 @@
         }
       },
       {
+        "tableName": "plan_rejections",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `person` TEXT NOT NULL, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "person",
+            "columnName": "person",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actualizadoEn",
+            "columnName": "actualizado_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origen",
+            "columnName": "origen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "borrado",
+            "columnName": "borrado",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
         "tableName": "snapshots",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`date` TEXT NOT NULL, `portfolio_value_cents` INTEGER NOT NULL, `invested_cents` INTEGER NOT NULL, `p1_value_cents` INTEGER NOT NULL, `p2_value_cents` INTEGER NOT NULL, `cash_cents` INTEGER NOT NULL, `estimated` INTEGER NOT NULL, PRIMARY KEY(`date`))",
         "fields": [
@@ -997,7 +1044,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '241b9fc60eb42c775a6baeacf04ba22d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'afad562e4e83313ef8c20f40939c980d')"
     ]
   }
 }

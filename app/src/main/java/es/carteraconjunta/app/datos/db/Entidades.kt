@@ -146,6 +146,8 @@ data class CuentaE(
     val status: String,
     @ColumnInfo(name = "last_sync") val lastSync: Long?,
     @ColumnInfo(name = "identification_hash") val identificationHash: String,
+    /** Cabeceras PSU que exige el banco para lecturas con el usuario delante (JSON, de `GET /aspsps`). */
+    @ColumnInfo(name = "psu_headers") val psuHeaders: String?,
     @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
     val origen: String,
     val borrado: Boolean = false,
@@ -167,6 +169,16 @@ data class MovimientoE(
     val category: String?,
     @ColumnInfo(name = "category_source") val categorySource: String?,
     @ColumnInfo(name = "pair_id") val pairId: String?,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/** Planes detectados que alguien descartó, para no volver a proponerlos (mismo id determinista). */
+@Entity(tableName = "plan_rejections", primaryKeys = ["id"])
+data class PlanDescartadoE(
+    val id: String,
+    val person: String,
     @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
     val origen: String,
     val borrado: Boolean = false,
