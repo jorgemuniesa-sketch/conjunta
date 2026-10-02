@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,6 +47,7 @@ import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -83,17 +86,16 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val ultima by app.sincronizador.ultima.collectAsStateWithLifecycle()
     val buzon by app.sincronizador.buzon.collectAsStateWithLifecycle()
     val hayBuzon = remember { app.buzon.configurado }
-    // Se vuelve a leer al cambiar el estado: tras emparejar, la sección lo refleja sin salir de Ajustes.
-    val emparejado = remember(estado) {
-        try {
-            app.sincronizador.emparejados.emparejado
-        } catch (e: Exception) {
-            false
-        }
-    }
+    val emparejamientos by app.sincronizador.emparejamientos.collectAsStateWithLifecycle()
+    // Se vuelve a leer al cambiar el estado: tras emparejar o desemparejar, la sección lo refleja sin salir de Ajustes.
+    val emparejado = remember(estado, emparejamientos) { app.emparejado() }
     var explicandoPara by remember { mutableStateOf<Modo?>(null) }
     var pidiendoPara by remember { mutableStateOf<Modo?>(null) }
     var sinPermiso by remember { mutableStateOf(false) }
+    var confirmandoDesemparejar by remember { mutableStateOf(false) }
+    var desemparejando by remember { mutableStateOf(false) }
+    var noSePudoDesemparejar by remember { mutableStateOf(false) }
+    val ambitoPantalla = rememberCoroutineScope()
 
     val pedirPermisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { resultado ->
         val modo = pidiendoPara ?: return@rememberLauncherForActivityResult
@@ -171,6 +173,44 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             }
         }
         if (sinPermiso) Text(stringResource(R.string.sinc_permiso_denegado), color = MaterialTheme.colorScheme.error)
+        if (emparejado && estado == EstadoNearby.Inactivo) {
+            // Aparte de los botones de cada día: no se toca por error, y antes de hacer nada pide confirmación.
+            TextButton(
+                onClick = {
+                    noSePudoDesemparejar = false
+                    confirmandoDesemparejar = true
+                },
+                enabled = !desemparejando,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(if (desemparejando) R.string.sinc_desemparejando else R.string.sinc_desemparejar))
+            }
+        }
+        if (noSePudoDesemparejar) {
+            Text(stringResource(R.string.sinc_desemparejar_no_se_pudo), color = MaterialTheme.colorScheme.error)
+        }
+    }
+
+    if (confirmandoDesemparejar) {
+        AlertDialog(
+            onDismissRequest = { confirmandoDesemparejar = false },
+            title = { Text(stringResource(R.string.sinc_desemparejar_titulo)) },
+            text = { Text(stringResource(R.string.sinc_desemparejar_texto)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmandoDesemparejar = false
+                    desemparejando = true
+                    ambitoPantalla.launch {
+                        // El trabajo va en el ámbito de la app: termina aunque se salga de Ajustes a medias.
+                        noSePudoDesemparejar = !app.ambito.async { desemparejar(app) }.await()
+                        desemparejando = false
+                    }
+                }) { Text(stringResource(R.string.sinc_desemparejar_confirmar)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmandoDesemparejar = false }) { Text(stringResource(R.string.sinc_cancelar)) }
+            },
+        )
     }
 
     explicandoPara?.let { modo ->
@@ -235,6 +275,17 @@ private fun textoBuzon(hayBuzon: Boolean, b: EstadoPasadaBuzon): String = when {
     )
     b.ultimaBien > 0 -> stringResource(R.string.sinc_buzon_al_dia, FORMATO_FECHA.format(Instant.ofEpochMilli(b.ultimaBien)))
     else -> stringResource(R.string.sinc_buzon_nunca)
+}
+
+/**
+ * Desempareja este móvil y cancela sus tareas de sincronización. Bloquea: desde un hilo de fondo. Devuelve false si no
+ * se pudo (casi siempre, una sincronización en marcha que no terminó a tiempo); entonces no ha cambiado nada.
+ */
+private fun desemparejar(app: AppConjunta): Boolean = try {
+    ProgramacionSincronizacion.desemparejar(app)
+    true
+} catch (e: Exception) {
+    false
 }
 
 /** Una pasada por el buzón pedida desde Ajustes. El resultado se ve en el estado del buzón, vaya bien o mal. */

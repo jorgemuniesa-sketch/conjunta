@@ -49,6 +49,13 @@ class Emparejados(private val secretos: Secretos) {
     fun guardarMarca(idOtro: String, marca: MarcaDeAgua) = secretos.guardar(MARCA + idOtro, marca.aTexto())
 
     /**
+     * Desempareja: borra quién es el otro móvil, la clave de emparejamiento, la marca de agua de lo recibido y lo
+     * recordado del buzón. De la clave no queda ni el valor: su sitio en el almacén cifrado pasa a estar vacío. Las
+     * claves de los bancos, la de EODHD y las sesiones no son del emparejamiento y no se tocan.
+     */
+    fun olvidar() = secretos.borrarPrefijo(PREFIJO)
+
+    /**
      * Lo que este móvil recuerda del buzón cifrado entre una pasada y la siguiente. Vale para un emparejamiento: tras
      * volver a emparejar el buzón es otro y la pasada lo descarta sola.
      */
@@ -61,10 +68,12 @@ class Emparejados(private val secretos: Secretos) {
     }
 
     private companion object {
-        const val OTRO = AlmacenSecretos.LOCAL + "sinc.otro"
-        const val CLAVE = AlmacenSecretos.LOCAL + "sinc.clave"
-        const val MARCA = AlmacenSecretos.LOCAL + "sinc.marca."
-        const val BUZON = AlmacenSecretos.LOCAL + "sinc.buzon"
+        /** Todo lo del emparejamiento empieza así: es lo que borra [olvidar]. */
+        const val PREFIJO = AlmacenSecretos.LOCAL + "sinc."
+        const val OTRO = PREFIJO + "otro"
+        const val CLAVE = PREFIJO + "clave"
+        const val MARCA = PREFIJO + "marca."
+        const val BUZON = PREFIJO + "buzon"
     }
 }
 
@@ -121,4 +130,7 @@ class EstadoSincronizacion(context: Context) {
         putInt("recibidos", u.recibidos)
         if (u.ok) putLong("ultima_bien", u.cuando)
     }
+
+    /** Al desemparejar: ni última sincronización ni estado del buzón, como antes de emparejar. */
+    fun olvidar() = prefs.edit { clear() }
 }

@@ -5,6 +5,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,6 +62,66 @@ class PiezasSincronizacionTest {
         assertTrue(SincronizacionWifi.esLocal(InetAddress.getByName("fe80::1")))
         assertFalse(SincronizacionWifi.esLocal(InetAddress.getByName("8.8.8.8")))
         assertFalse(SincronizacionWifi.esLocal(null))
+    }
+
+    @Test
+    fun enCadaTurnoSeBuscanHastaLaMismaHoraYQuienLlegaTardeNoBusca() {
+        val periodo = TrabajoWifi.PERIODO_MS
+        val ventana = SincronizacionWifi.VENTANA_MS
+        val turno = 10 * periodo
+        // Empiece cada móvil cuando empiece, los dos buscan hasta la misma hora.
+        assertEquals(turno + ventana, TrabajoWifi.finDelTurno(turno))
+        assertEquals(turno + ventana, TrabajoWifi.finDelTurno(turno + 45_000))
+        assertEquals(turno + ventana, TrabajoWifi.finDelTurno(turno + ventana - TrabajoWifi.MINIMO_UTIL_MS))
+        // Si Android la retrasa (móvil en reposo), ya no merece la pena: el otro no estaría.
+        assertNull(TrabajoWifi.finDelTurno(turno + ventana - TrabajoWifi.MINIMO_UTIL_MS + 1))
+        assertNull(TrabajoWifi.finDelTurno(turno + ventana + 1))
+        assertNull(TrabajoWifi.finDelTurno(turno + periodo / 2))
+        assertNull(TrabajoWifi.finDelTurno(turno + periodo - 1))
+        // Y el turno siguiente vuelve a empezar.
+        assertEquals(turno + periodo + ventana, TrabajoWifi.finDelTurno(TrabajoWifi.proximoTurno(turno + 5)))
+    }
+
+    @Test
+    fun laPresenciaEsOtroNombreQueSoloSabeCalcularElOtroMovil() {
+        val clave = java.util.Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() })
+        val otra = java.util.Base64.getEncoder().encodeToString(ByteArray(32) { 7 })
+        val presencia = SincronizacionWifi.nombrePresencia("movil-a", clave, 100)
+        assertEquals(presencia, SincronizacionWifi.nombrePresencia("movil-a", clave, 100))
+        // No es el nombre con el que el mismo móvil anunciaría su puerto, ni el de otro móvil, turno o clave.
+        assertNotEquals(presencia, SincronizacionWifi.nombreServicio("movil-a", clave, 100))
+        assertNotEquals(presencia, SincronizacionWifi.nombrePresencia("movil-b", clave, 100))
+        assertNotEquals(presencia, SincronizacionWifi.nombrePresencia("movil-a", clave, 101))
+        assertNotEquals(presencia, SincronizacionWifi.nombrePresencia("movil-a", otra, 100))
+        assertFalse(presencia.contains("movil"))
+        assertTrue(presencia.length <= 63)
+        // Si Android lo anuncia con un número detrás por haber otro igual en la red, se reconoce igual.
+        assertEquals(presencia, SincronizacionWifi.sinSufijo("$presencia (2)"))
+        assertEquals(presencia, SincronizacionWifi.sinSufijo(presencia))
+        assertNotEquals(presencia, SincronizacionWifi.sinSufijo("$presencia (dos)"))
+    }
+
+    @Test
+    fun alConectarSePrefiereLaIpv4DeLaRedLocal() {
+        fun ip(texto: String) = InetAddress.getByName(texto)
+        val v4 = ip("192.168.1.20")
+        val v6 = ip("fe80::1")
+        val pista = "192.168.1.33".toByteArray()
+        // Una IPv4 privada de las que da la red, antes que nada.
+        assertEquals(v4, SincronizacionWifi.elegirDireccion(listOf(v6, v4), pista))
+        // Si la red solo da la IPv6 del móvil, la IPv4 que él escribió en su anuncio (ahí escucha el puerto).
+        assertEquals(ip("192.168.1.33"), SincronizacionWifi.elegirDireccion(listOf(v6), pista))
+        // Sin pista, lo que haya, si es de la red local.
+        assertEquals(v6, SincronizacionWifi.elegirDireccion(listOf(v6), null))
+        assertNull(SincronizacionWifi.elegirDireccion(listOf(ip("8.8.8.8")), null))
+        assertNull(SincronizacionWifi.elegirDireccion(emptyList(), null))
+
+        // La pista solo vale si es una IPv4 privada escrita con números: nunca un nombre ni una dirección de internet.
+        for (mala in listOf("8.8.8.8", "ejemplo.invalid", "192.168.1", "192.168.1.256", "192.168.1.20.5", "192.168..20", "192.168.1.2x", "", "0192.168.001.020")) {
+            assertNull(mala, SincronizacionWifi.direccionEscrita(mala.toByteArray()))
+        }
+        assertNull(SincronizacionWifi.direccionEscrita(null))
+        assertEquals(ip("10.0.0.5"), SincronizacionWifi.direccionEscrita("10.0.0.5".toByteArray()))
     }
 
     @Test
