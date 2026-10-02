@@ -16,7 +16,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | 8 a 10 · Categorías, inversiones automáticas, panel y resumen | Hechas |
 | 11 · Avisos, copias y seguridad | Hecha |
 | Diseño visual y gráficos | Hecho (v1.0.5x) |
-| Análisis mensual, presupuestos, buscador y planes de día variable | Fusionados; falta ponerlos en las pantallas (ver abajo) |
+| Análisis mensual, presupuestos, buscador y planes de día variable | Hechos: buscador, análisis y presupuestos en Movimientos; presupuestos también en Ajustes |
 
 ## Instalación y actualizaciones
 
@@ -40,8 +40,6 @@ Trabaja en una rama, abre el PR y fusiónalo cuando el CI esté en verde. No me 
 
 ## Siguiente sesión (pendiente a 2 de octubre de 2026)
 
-- **Conectar las funciones nuevas a las pantallas** (ya están en `main`, pero son composables sueltos que aún no se ven): `analisis/PantallaAnalisis` y `presupuestos/TarjetasPresupuesto` en Movimientos, `buscador/PantallaBuscador` desde Movimientos y `presupuestos/EditorPresupuestos` en Ajustes. Cada paquete documenta sus composables en su PR (#25, #27 y #29).
-- **`docs/PLAN.md`**: añadir que `weekday` admite 0 = cualquier día (PR #26) y la tabla `budgets` de presupuestos (Room v2).
 - **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo) y elegir el ETF de sus dos planes semanales de Trade Republic, que ahora se detectan como planes de cualquier día.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic.
 - **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar).

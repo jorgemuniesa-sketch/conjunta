@@ -1,0 +1,102 @@
+package es.carteraconjunta.app.movimientos
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.presupuestos.presupuestos
+import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Vista
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.YearMonth
+
+/**
+ * La pestaña Movimientos lleva al buscador, al análisis del mes y a los presupuestos, y de cada uno se vuelve a la
+ * lista. Datos inventados.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h1600dp")
+class NavegacionMovimientosTest {
+
+    @get:Rule
+    val pantalla = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+
+    @Before
+    fun datos() {
+        app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES ('conjunta', 'Banco Inventado', 'ES', 'Cuenta inventada', NULL, " +
+                "'EUR', 'conjunta', 'p1', NULL, NULL, NULL, NULL, 'activa', NULL, 'hash-conjunta', NULL, 1, 'movil-a', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', 'm1', ?, -1250, " +
+                "'SUPER INVENTADO', NULL, 'banco', 'supermercado', 'auto', NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(AppConjunta.hoyMadrid()),
+        )
+    }
+
+    @Test
+    fun elBuscadorSeAbreDesdeLaListaYSeCierra() {
+        abrir()
+        pantalla.onNodeWithText("Buscar").performClick()
+        esperar("Buscar movimientos")
+        pantalla.onNodeWithText("Cerrar").performClick()
+        esperar("Análisis")
+    }
+
+    @Test
+    fun elAnalisisSeAbreDesdeLaListaYVuelve() {
+        abrir()
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+    }
+
+    @Test
+    fun losPresupuestosSeEditanDesdeLaListaYVuelve() {
+        abrir()
+        esperar("No hay presupuestos en esta vista.")
+        pantalla.onNodeWithText("Editar").performClick()
+        esperar("Gasto total del mes")
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+    }
+
+    @Test
+    fun elPresupuestoDeLaVistaYDelMesSeVeEnLaLista() {
+        runBlocking {
+            app.presupuestos.guardar(Vista.TOTAL, null, Dinero(50_000), YearMonth.from(AppConjunta.hoyMadridFecha()))
+        }
+        abrir()
+        esperar("Gasto total del mes")
+    }
+
+    private fun abrir() {
+        pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("Buscar")
+    }
+
+    /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */
+    private fun esperar(texto: String, subcadena: Boolean = false) {
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+}

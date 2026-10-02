@@ -3,6 +3,9 @@
     <string name="movimientos_mes_anterior">Mes anterior</string>
     <string name="movimientos_mes_siguiente">Mes siguiente</string>
     <string name="movimientos_palabras_clave">Palabras clave</string>
+    <string name="movimientos_buscar">Buscar</string>
+    <string name="movimientos_analisis">Análisis</string>
+    <string name="movimientos_editar_presupuestos">Editar</string>
 
     <string name="movimientos_vacio_titulo">Aún no hay movimientos</string>
     <string name="movimientos_vacio_texto">Cuando conectéis los bancos en Cuentas, los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto puedes revisarlas.</string>
