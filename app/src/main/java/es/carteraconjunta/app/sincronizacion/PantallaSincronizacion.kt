@@ -1,0 +1,196 @@
+package es.carteraconjunta.app.sincronizacion
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.R
+import es.carteraconjunta.core.Persona
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Permisos que Nearby Connections pide en tiempo de ejecución en cada versión de Android (ver el manifiesto). */
+fun permisosNearby(sdk: Int): List<String> = buildList {
+    // Android 11 y 12 piden ubicación para buscar por Bluetooth; desde Android 12 hay que pedir la aproximada con la precisa.
+    if (sdk <= 31) {
+        add(Manifest.permission.ACCESS_FINE_LOCATION)
+        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    if (sdk >= 31) {
+        add("android.permission.BLUETOOTH_SCAN")
+        add("android.permission.BLUETOOTH_ADVERTISE")
+        add("android.permission.BLUETOOTH_CONNECT")
+    }
+    if (sdk >= 33) add("android.permission.NEARBY_WIFI_DEVICES")
+    // Desde Android 17 también la red local: la usa Nearby por wifi y la sincronización automática de casa.
+    if (sdk >= 37) add(SincronizacionWifi.PERMISO_RED_LOCAL)
+}
+
+private fun permisosQueFaltan(context: Context): List<String> =
+    permisosNearby(Build.VERSION.SDK_INT).filter {
+        ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+    }
+
+private val FORMATO_FECHA = DateTimeFormatter.ofPattern("d 'de' MMMM, HH:mm", Locale.forLanguageTag("es-ES"))
+    .withZone(AppConjunta.MADRID)
+
+@Composable
+internal fun PantallaSincronizacion(app: AppConjunta) {
+    val context = LocalContext.current
+    val nearby = app.nearby
+    val estado by nearby.estado.collectAsStateWithLifecycle()
+    val ultima by app.sincronizador.ultima.collectAsStateWithLifecycle()
+    // Se vuelve a leer al cambiar el estado: tras emparejar, la sección lo refleja sin salir de Ajustes.
+    val emparejado = remember(estado) {
+        try {
+            app.sincronizador.emparejados.emparejado
+        } catch (e: Exception) {
+            false
+        }
+    }
+    var explicandoPara by remember { mutableStateOf<Modo?>(null) }
+    var pidiendoPara by remember { mutableStateOf<Modo?>(null) }
+    var sinPermiso by remember { mutableStateOf(false) }
+
+    val pedirPermisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { resultado ->
+        val modo = pidiendoPara ?: return@rememberLauncherForActivityResult
+        pidiendoPara = null
+        if (resultado.values.all { it } && permisosQueFaltan(context).isEmpty()) nearby.empezar(modo) else sinPermiso = true
+    }
+
+    fun pulsar(modo: Modo) {
+        sinPermiso = false
+        if (permisosQueFaltan(context).isEmpty()) nearby.empezar(modo) else explicandoPara = modo
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.sinc_titulo), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(textoEmparejado(app, emparejado))
+        Text(stringResource(R.string.sinc_automatica), style = MaterialTheme.typography.bodyMedium)
+        Text(textoUltima(ultima), style = MaterialTheme.typography.bodyMedium)
+
+        when (val e = estado) {
+            EstadoNearby.Inactivo -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pulsar(Modo.EMPAREJAR) }) {
+                    Text(stringResource(if (emparejado) R.string.sinc_volver_a_emparejar else R.string.sinc_emparejar))
+                }
+                Button(onClick = { pulsar(Modo.SINCRONIZAR) }, enabled = emparejado) {
+                    Text(stringResource(R.string.sinc_ahora))
+                }
+            }
+            is EstadoNearby.Codigo -> {
+                Text(stringResource(R.string.sinc_codigo_titulo))
+                Text(e.codigo, style = MaterialTheme.typography.displaySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { nearby.responder(true) }) { Text(stringResource(R.string.sinc_coincide)) }
+                    OutlinedButton(onClick = { nearby.responder(false) }) { Text(stringResource(R.string.sinc_no_coincide)) }
+                }
+            }
+            is EstadoNearby.Hecho, is EstadoNearby.Fallo -> {
+                Text(textoFinal(e), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = nearby::aceptarAviso) { Text(stringResource(R.string.sinc_vale)) }
+            }
+            else -> {
+                Text(textoEnCurso(e))
+                TextButton(onClick = nearby::cancelar) { Text(stringResource(R.string.sinc_cancelar)) }
+            }
+        }
+        if (sinPermiso) Text(stringResource(R.string.sinc_permiso_denegado), color = MaterialTheme.colorScheme.error)
+    }
+
+    explicandoPara?.let { modo ->
+        AlertDialog(
+            onDismissRequest = { explicandoPara = null },
+            title = { Text(stringResource(R.string.sinc_permiso_titulo)) },
+            text = { Text(stringResource(R.string.sinc_permiso_texto)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    explicandoPara = null
+                    pidiendoPara = modo
+                    pedirPermisos.launch(permisosQueFaltan(context).toTypedArray())
+                }) { Text(stringResource(R.string.sinc_permiso_continuar)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { explicandoPara = null }) { Text(stringResource(R.string.sinc_cancelar)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun textoEmparejado(app: AppConjunta, emparejado: Boolean): String {
+    if (!emparejado) return stringResource(R.string.sinc_sin_emparejar)
+    val otra = app.preferencias.yo?.let { yo -> Persona.entries.firstOrNull { it != yo } }
+    return if (otra != null) {
+        stringResource(R.string.sinc_emparejado_con, app.preferencias.nombre(otra))
+    } else {
+        stringResource(R.string.sinc_emparejado_otro)
+    }
+}
+
+@Composable
+private fun textoUltima(u: UltimaSincronizacion?): String {
+    if (u == null) return stringResource(R.string.sinc_nunca)
+    val cuando = FORMATO_FECHA.format(Instant.ofEpochMilli(u.cuando))
+    val via = stringResource(if (u.via == Via.NEARBY) R.string.sinc_via_nearby else R.string.sinc_via_wifi)
+    return if (u.ok) {
+        stringResource(R.string.sinc_ultima_bien, cuando, via, u.enviados, u.recibidos)
+    } else {
+        stringResource(R.string.sinc_ultima_mal, cuando, via)
+    }
+}
+
+@Composable
+private fun textoEnCurso(e: EstadoNearby): String = stringResource(
+    when (e) {
+        is EstadoNearby.Buscando -> if (e.modo == Modo.EMPAREJAR) R.string.sinc_buscando_emparejar else R.string.sinc_buscando_sincronizar
+        EstadoNearby.EsperandoAlOtro -> R.string.sinc_esperando_otro
+        EstadoNearby.Sincronizando -> R.string.sinc_sincronizando
+        else -> R.string.sinc_conectando
+    },
+)
+
+@Composable
+private fun textoFinal(e: EstadoNearby): String = when (e) {
+    is EstadoNearby.Hecho -> stringResource(
+        if (e.modo == Modo.EMPAREJAR) R.string.sinc_hecho_emparejar else R.string.sinc_hecho_sincronizar,
+        e.enviados,
+        e.recibidos,
+    )
+    is EstadoNearby.Fallo -> stringResource(
+        when (e.motivo) {
+            MotivoFallo.NO_ENCONTRADO -> R.string.sinc_fallo_no_encontrado
+            MotivoFallo.NEARBY -> R.string.sinc_fallo_nearby
+            MotivoFallo.NO_COINCIDE -> R.string.sinc_fallo_no_coincide
+            MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro
+            MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado
+            MotivoFallo.VERSION -> R.string.sinc_fallo_version
+            MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado
+            MotivoFallo.CONEXION -> R.string.sinc_fallo_conexion
+        },
+    )
+    else -> ""
+}

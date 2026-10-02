@@ -1,0 +1,186 @@
+package es.carteraconjunta.app.sincronizacion
+
+import android.content.ContentValues
+import android.database.Cursor
+import androidx.sqlite.db.SupportSQLiteDatabase
+import es.carteraconjunta.core.sincronizacion.IdMovil
+import es.carteraconjunta.core.sincronizacion.Registro
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
+
+/**
+ * Tablas que viajan entre los dos móviles. `snapshots` y `sync_runs` no viajan: cada móvil calcula y registra lo suyo.
+ */
+val TABLAS_SINCRONIZADAS = listOf(
+    "people", "funds", "prices", "plans", "plan_rejections", "purchases", "tr_trades", "imports", "holdings",
+    "accounts", "movements", "category_rules",
+)
+
+/** Columnas de unión que tiene toda tabla que viaja (ver `datos/db/Entidades.kt`). */
+internal const val COL_ACTUALIZADO = "actualizado_en"
+internal const val COL_ORIGEN = "origen"
+internal const val COL_BORRADO = "borrado"
+private val COLUMNAS_UNION = setOf(COL_ACTUALIZADO, COL_ORIGEN, COL_BORRADO)
+
+/**
+ * Lo que llega del otro móvil no encaja con esta base de datos (tabla o columna desconocida, clave rota): casi
+ * siempre porque los dos móviles tienen versiones distintas de la app. No se guarda nada y la marca no avanza, así
+ * que tras actualizar se repite. El texto es fijo y no cita datos.
+ */
+class EsquemaDistinto : Exception("Los dos móviles tienen versiones distintas de la app: instala la misma en los dos")
+
+internal class Columna(val nombre: String, val tipo: String, val noNula: Boolean)
+
+/**
+ * Forma de una tabla leída de SQLite (`PRAGMA table_info` e `index_list`), así la conversión es genérica y sigue
+ * valiendo cuando el integrador añade columnas.
+ */
+internal class DescripcionTabla(
+    val nombre: String,
+    /** Columnas de la clave primaria, en su orden. */
+    val clave: List<String>,
+    /** El resto, sin las columnas de unión. */
+    val datos: List<Columna>,
+    /** Índices únicos que no son la clave primaria (por ejemplo `accounts.identification_hash`). */
+    val unicos: List<List<String>>,
+) {
+    private val nombresDatos = datos.mapTo(HashSet()) { it.nombre }
+
+    fun tieneColumna(nombre: String) = nombre in nombresDatos
+
+    /** Clave del [Registro]: el valor si la clave es de una columna; si son varias, un array JSON (inequívoco). */
+    fun codificarClave(valores: List<String>): String =
+        if (valores.size == 1) valores[0] else JsonArray(valores.map(::JsonPrimitive)).toString()
+
+    fun decodificarClave(clave: String): List<String> {
+        if (this.clave.size == 1) return listOf(clave)
+        val partes = try {
+            Json.parseToJsonElement(clave) as? JsonArray
+        } catch (e: Exception) {
+            null
+        } ?: throw EsquemaDistinto()
+        val valores = partes.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw EsquemaDistinto() }
+        if (valores.size != this.clave.size) throw EsquemaDistinto()
+        return valores
+    }
+
+    /** `pk1 = ? AND pk2 = ?` */
+    val dondeClave: String = clave.joinToString(" AND ") { "`$it` = ?" }
+
+    companion object {
+        fun leer(db: SupportSQLiteDatabase, tabla: String): DescripcionTabla {
+            val clave = ArrayList<Pair<Int, String>>()
+            val columnas = ArrayList<Columna>()
+            val todas = HashSet<String>()
+            db.query("PRAGMA table_info(`$tabla`)").use { c ->
+                val iNombre = c.getColumnIndexOrThrow("name")
+                val iTipo = c.getColumnIndexOrThrow("type")
+                val iNoNula = c.getColumnIndexOrThrow("notnull")
+                val iPk = c.getColumnIndexOrThrow("pk")
+                while (c.moveToNext()) {
+                    val nombre = c.getString(iNombre)
+                    todas += nombre
+                    val pk = c.getInt(iPk)
+                    when {
+                        pk > 0 -> clave += pk to nombre
+                        nombre !in COLUMNAS_UNION -> columnas += Columna(nombre, c.getString(iTipo).uppercase(), c.getInt(iNoNula) != 0)
+                    }
+                }
+            }
+            check(clave.isNotEmpty() && todas.containsAll(COLUMNAS_UNION)) { "La tabla $tabla no se puede sincronizar" }
+            val unicos = ArrayList<List<String>>()
+            val indices = ArrayList<String>()
+            db.query("PRAGMA index_list(`$tabla`)").use { c ->
+                val iNombre = c.getColumnIndexOrThrow("name")
+                val iUnico = c.getColumnIndexOrThrow("unique")
+                val iOrigen = c.getColumnIndex("origin")
+                while (c.moveToNext()) {
+                    val esPk = iOrigen >= 0 && c.getString(iOrigen) == "pk"
+                    if (c.getInt(iUnico) != 0 && !esPk) indices += c.getString(iNombre)
+                }
+            }
+            for (indice in indices) {
+                db.query("PRAGMA index_info(`$indice`)").use { c ->
+                    val iNombre = c.getColumnIndexOrThrow("name")
+                    val cols = ArrayList<String>()
+                    while (c.moveToNext()) cols += c.getString(iNombre)
+                    if (cols.isNotEmpty() && cols != clave.sortedBy { it.first }.map { it.second }) unicos += cols
+                }
+            }
+            return DescripcionTabla(tabla, clave.sortedBy { it.first }.map { it.second }, columnas, unicos)
+        }
+    }
+}
+
+/** Convierte la fila actual de [c] (un `SELECT *` de la tabla) en un [Registro]. */
+internal fun DescripcionTabla.aRegistro(c: Cursor, idPropio: String): Registro {
+    val valoresClave = clave.map { c.getString(c.getColumnIndexOrThrow(it)) }
+    val datos = LinkedHashMap<String, JsonElement>()
+    for (col in this.datos) datos[col.nombre] = valorJson(c, c.getColumnIndexOrThrow(col.nombre))
+    val origen = c.getString(c.getColumnIndexOrThrow(COL_ORIGEN))
+    return Registro(
+        tabla = nombre,
+        clave = codificarClave(valoresClave),
+        actualizadoEn = c.getLong(c.getColumnIndexOrThrow(COL_ACTUALIZADO)),
+        // Una fila sin origen válido (no debería haberla) se envía como de este móvil: el otro rechazaría el registro.
+        origen = origen?.takeIf(IdMovil::valido) ?: idPropio,
+        borrado = c.getInt(c.getColumnIndexOrThrow(COL_BORRADO)) != 0,
+        datos = JsonObject(datos),
+    )
+}
+
+private fun valorJson(c: Cursor, i: Int): JsonElement = when (c.getType(i)) {
+    Cursor.FIELD_TYPE_NULL -> JsonNull
+    Cursor.FIELD_TYPE_INTEGER -> JsonPrimitive(c.getLong(i))
+    Cursor.FIELD_TYPE_FLOAT -> JsonPrimitive(c.getDouble(i))
+    Cursor.FIELD_TYPE_STRING -> JsonPrimitive(c.getString(i))
+    // Ninguna tabla que viaja guarda binarios.
+    else -> throw EsquemaDistinto()
+}
+
+/**
+ * Valores de una fila para escribir [registro]: columnas de datos que trae más las de unión. Una columna desconocida
+ * es de otra versión de la app y para la sincronización entera, para no perder nada.
+ */
+internal fun DescripcionTabla.valores(registro: Registro): ContentValues {
+    val v = ContentValues()
+    for ((nombre, valor) in registro.datos) {
+        if (!tieneColumna(nombre)) throw EsquemaDistinto()
+        poner(v, nombre, valor)
+    }
+    decodificarClave(registro.clave).forEachIndexed { i, valor -> v.put(clave[i], valor) }
+    v.put(COL_ACTUALIZADO, registro.actualizadoEn)
+    v.put(COL_ORIGEN, registro.origen)
+    v.put(COL_BORRADO, if (registro.borrado) 1 else 0)
+    return v
+}
+
+/** Para insertar una fila nueva: las columnas obligatorias que el registro no trae (un borrado sin datos) van a cero. */
+internal fun DescripcionTabla.completar(v: ContentValues) {
+    for (col in datos) {
+        if (v.containsKey(col.nombre) || !col.noNula) continue
+        if (col.tipo.contains("INT")) v.put(col.nombre, 0L) else v.put(col.nombre, "")
+    }
+}
+
+private fun poner(v: ContentValues, nombre: String, valor: JsonElement) {
+    if (valor is JsonNull) {
+        v.putNull(nombre)
+        return
+    }
+    val p = valor as? JsonPrimitive ?: throw EsquemaDistinto()
+    when {
+        p.isString -> v.put(nombre, p.content)
+        p.longOrNull != null -> v.put(nombre, p.longOrNull)
+        p.booleanOrNull != null -> v.put(nombre, if (p.booleanOrNull == true) 1L else 0L)
+        p.doubleOrNull != null -> v.put(nombre, p.doubleOrNull)
+        else -> throw EsquemaDistinto()
+    }
+}

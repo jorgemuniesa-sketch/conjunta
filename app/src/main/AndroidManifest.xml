@@ -7,6 +7,22 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- inicio: sincronizacion (permisos de Nearby Connections y de la wifi de casa; solo los cambia ese módulo) -->
+    <!-- Nearby Connections, según developers.google.com/nearby/connections/android/get-started. Los que tienen
+         maxSdkVersion solo existen en versiones antiguas; los nuevos no hacen nada en las que no los conocen. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" android:maxSdkVersion="31" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" android:maxSdkVersion="31" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <!-- Ubicación hasta Android 12 (la aproximada se pide con la precisa desde Android 12). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="31" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="31" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
+    <!-- Red local (Android 17, targetSdk 37): Nearby por wifi y la sincronización automática en la wifi de casa
+         (NsdManager y el socket entre los dos móviles). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- fin: sincronizacion -->
 
     <!-- inicio: avisos (fase 11) -->
