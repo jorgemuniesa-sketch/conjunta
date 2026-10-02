@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +36,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -123,6 +125,7 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
     }
 
     val hecha = busqueda
+    val foco = LocalFocusManager.current
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = alCerrar) { Text(stringResource(R.string.buscador_cerrar)) }
@@ -146,6 +149,8 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
                 null
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            // La búsqueda ya se hace sola al escribir: la tecla de buscar del teclado lo cierra para dejar ver la lista.
+            keyboardActions = KeyboardActions(onSearch = { foco.clearFocus() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
         LazyColumn(
