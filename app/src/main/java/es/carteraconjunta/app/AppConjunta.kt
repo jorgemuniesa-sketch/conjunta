@@ -1,6 +1,7 @@
 package es.carteraconjunta.app
 
 import android.app.Application
+import es.carteraconjunta.app.avisos.ProgramacionAvisos
 import es.carteraconjunta.app.bancos.ProgramacionBancos
 import es.carteraconjunta.app.cartera.Inversiones
 import es.carteraconjunta.app.cartera.ProgramacionCartera
@@ -76,6 +77,7 @@ class AppConjunta : Application() {
         ProgramacionBancos.programar(this)
         ProgramacionCartera.programar(this)
         ProgramacionSincronizacion.programar(this)
+        ProgramacionAvisos.programar(this)
     }
 
     companion object {

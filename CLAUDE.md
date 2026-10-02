@@ -43,6 +43,7 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 | `movimientos/` | 8 y 10 | Pestaña Movimientos, categorías, palabras clave, resumen mensual por vista |
 | `cartera/` | 4, 9 y 10 | Pestañas Inicio (panel) y Cartera, precios, compras automáticas, planes detectados, CSV, fotos |
 | `sincronizacion/` | 7 | Emparejar, transporte por Nearby y por la wifi de casa, sincronización automática |
+| `avisos/` | 11 | Notificaciones locales, exportar y restaurar los datos |
 
 - Cada módulo tiene en su paquete un archivo de enganches (`Bancos.kt`, `Movimientos.kt`, `cartera/Enganches.kt`, `sincronizacion/Sincronizacion.kt`) con su DAO, su pantalla, su `programar` y, si toca, su `recalcular`. Los rellena el agente del módulo sin cambiar las firmas.
 - Sus textos van en `res/values/strings_<modulo>.xml`; sus pruebas, en `app/src/test/.../<modulo>/`. En el manifiesto, solo dentro de su bloque `<!-- inicio: modulo -->`.
