@@ -1,29 +1,143 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.db.CuentaE
+import es.carteraconjunta.app.datos.db.MovimientoE
+import es.carteraconjunta.app.datos.db.PlanE
+import es.carteraconjunta.app.datos.db.ReglaE
+import es.carteraconjunta.core.modelo.Movimiento
+import kotlinx.coroutines.flow.Flow
 
 /*
  * Puntos de enganche del módulo de movimientos (fases 8 y 10: categorías, traspasos y resumen mensual).
  * Este paquete es del agente "app-movimientos".
  */
 
+val AppConjunta.movimientos: RepositorioMovimientos
+    get() = servicio("movimientos.repo") { RepositorioMovimientos(db, { preferencias.origen }, ::ahora) }
+
 /** Consultas y cambios de categoría de movimientos y de category_rules. */
 @Dao
-interface MovimientosDao
+interface MovimientosDao {
+
+    // ---- Movimientos (solo se escriben category, category_source y pair_id) ----
+
+    @Query("SELECT * FROM movements WHERE borrado = 0")
+    suspend fun movimientos(): List<MovimientoE>
+
+    /** Movimientos vivos entre dos fechas `YYYY-MM-DD`, ambas incluidas, del más reciente al más antiguo. */
+    @Query("SELECT * FROM movements WHERE borrado = 0 AND date BETWEEN :desde AND :hasta ORDER BY date DESC, account_id, id")
+    fun delPeriodo(desde: String, hasta: String): Flow<List<MovimientoE>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM movements WHERE borrado = 0)")
+    fun hayMovimientos(): Flow<Boolean>
+
+    @Query("SELECT * FROM movements WHERE account_id = :cuentaId AND id = :id")
+    suspend fun buscarMovimiento(cuentaId: String, id: String): MovimientoE?
+
+    @Query(
+        "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId, " +
+            "actualizado_en = :ahora, origen = :origen WHERE account_id = :cuentaId AND id = :id",
+    )
+    suspend fun ponerCategoria(
+        cuentaId: String,
+        id: String,
+        categoria: String?,
+        origenCategoria: String?,
+        parId: String?,
+        ahora: Long,
+        origen: String,
+    ): Int
+
+    /** Como [ponerCategoria], pero sin tocar nunca un cambio manual (por si llegó mientras se calculaba). */
+    @Query(
+        "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId, " +
+            "actualizado_en = :ahora, origen = :origen WHERE account_id = :cuentaId AND id = :id " +
+            "AND (category_source IS NULL OR category_source != 'manual')",
+    )
+    suspend fun ponerCategoriaAutomatica(
+        cuentaId: String,
+        id: String,
+        categoria: String?,
+        origenCategoria: String?,
+        parId: String?,
+        ahora: Long,
+        origen: String,
+    ): Int
+
+    @Query(
+        "UPDATE movements SET category = NULL, category_source = NULL, pair_id = NULL, actualizado_en = :ahora, " +
+            "origen = :origen WHERE account_id = :cuentaId AND id = :id AND category_source = 'manual'",
+    )
+    suspend fun quitarManual(cuentaId: String, id: String, ahora: Long, origen: String): Int
+
+    /** Todas las categorías recalculadas en una sola transacción: rápido aunque sean miles. */
+    @Transaction
+    suspend fun ponerCategoriasAutomaticas(cambios: List<Movimiento>, ahora: Long, origen: String) {
+        cambios.forEach { m ->
+            ponerCategoriaAutomatica(m.cuentaId, m.id, m.categoria?.id, m.origenCategoria?.id, m.parId, ahora, origen)
+        }
+    }
+
+    // ---- Lo que se lee de otros módulos ----
+
+    @Query("SELECT * FROM accounts WHERE borrado = 0")
+    suspend fun cuentas(): List<CuentaE>
+
+    @Query("SELECT * FROM accounts WHERE borrado = 0 ORDER BY owner, bank, name")
+    fun cuentasVivas(): Flow<List<CuentaE>>
+
+    @Query("SELECT * FROM plans WHERE borrado = 0")
+    suspend fun planes(): List<PlanE>
+
+    // ---- Palabras clave ----
+
+    @Query("SELECT * FROM category_rules WHERE borrado = 0")
+    suspend fun reglas(): List<ReglaE>
+
+    @Query("SELECT * FROM category_rules WHERE borrado = 0 ORDER BY priority DESC, keyword")
+    fun reglasVivas(): Flow<List<ReglaE>>
+
+    @Query("SELECT * FROM category_rules WHERE id = :id")
+    suspend fun buscarRegla(id: String): ReglaE?
+
+    /** Ids de todas las reglas, también las borradas. */
+    @Query("SELECT id FROM category_rules")
+    suspend fun idsReglas(): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertarSiFaltan(reglas: List<ReglaE>): List<Long>
+
+    @Upsert
+    suspend fun guardarRegla(regla: ReglaE)
+
+    /** Inserta las reglas cuyo id no está (ni vivo ni borrado). Devuelve cuántas insertó. */
+    @Transaction
+    suspend fun sembrar(reglas: List<ReglaE>): Int {
+        val hay = idsReglas().toHashSet()
+        val faltan = reglas.filter { it.id !in hay }
+        if (faltan.isEmpty()) return 0
+        return insertarSiFaltan(faltan).count { it != -1L }
+    }
+}
 
 /** Recategoriza todos los movimientos con core.categorias. Lo llama AppConjunta.alCambiarMovimientos. */
 object Categorizacion {
-    suspend fun recalcular(app: AppConjunta) = Unit
+    suspend fun recalcular(app: AppConjunta) {
+        app.movimientos.recalcular()
+    }
 }
 
 /** Pestaña Movimientos: lista por mes y vista, cambio de categoría, palabras clave y resumen mensual. */
 @Composable
 fun PantallaMovimientos(app: AppConjunta, modifier: Modifier = Modifier) {
-    Text("Movimientos: próximamente", modifier.padding(24.dp))
+    ContenidoMovimientos(app, modifier)
 }
