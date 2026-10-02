@@ -116,7 +116,7 @@ class Sincronizador(
         try {
             _buzon.value = _buzon.value.copy(enCurso = true)
             val resultado = try {
-                Buzon(datos, idPropio(), transporte, emparejados.estadoBuzon).pasada(idOtro, clave)
+                Buzon(datos, idPropio(), transporte, emparejados.estadoBuzon, esquema = datos.versionEsquema).pasada(idOtro, clave)
             } catch (e: Exception) {
                 val tipo = tipoDeFallo(e)
                 estado?.guardarBuzon(ahora(), tipo)

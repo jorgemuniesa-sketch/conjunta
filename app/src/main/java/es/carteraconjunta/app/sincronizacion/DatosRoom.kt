@@ -35,6 +35,9 @@ class DatosRoom(
 
     private val sql: SupportSQLiteDatabase get() = db.openHelper.writableDatabase
 
+    /** Versión de la base de datos: los dos móviles solo se pasan cambios por el buzón si tienen la misma. */
+    val versionEsquema: Int get() = sql.version
+
     private fun descripcion(tabla: String): DescripcionTabla? {
         if (tabla !in TABLAS_SINCRONIZADAS) return null
         return descripciones.getOrPut(tabla) { DescripcionTabla.leer(sql, tabla) }

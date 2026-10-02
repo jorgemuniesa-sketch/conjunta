@@ -361,6 +361,34 @@ class BuzonTest {
     }
 
     @Test
+    fun conVersionesDistintasDeLaBaseDeDatosNoSeAplicaNadaHastaActualizar() {
+        val viejaA = Buzon(a, idA, servicio, estadoA, solapeMs = 0, esquema = 2)
+        val nuevaB = Buzon(b, idB, servicio, estadoB, solapeMs = 0, esquema = 3)
+        a.poner(r("purchases", "m1", 100, idA))
+        b.poner(r("purchases", "[\"p2\",\"m1\"]", 200, idB))
+        viejaA.pasada(idB, clave)
+
+        // B ya actualizó y A no: ninguno aplica lo del otro, pero los dos siguen dejando su bloque.
+        val enB = fallaCon<ErrorSincronizacion.VersionDistinta> { nuevaB.pasada(idA, clave) }
+        assertEquals(3, enB.local)
+        assertEquals(2, enB.remota)
+        fallaCon<ErrorSincronizacion.VersionDistinta> { viejaA.pasada(idB, clave) }
+        assertEquals(1, a.registros.size)
+        assertEquals(1, b.registros.size)
+        assertEquals(MarcaDeAgua(), a.marcaDeAgua(idB))
+        assertEquals(MarcaDeAgua(), b.marcaDeAgua(idA))
+
+        // Cuando A actualiza (y su base de datos migra), todo llega en los dos sentidos.
+        val nuevaA = Buzon(a, idA, servicio, estadoA, solapeMs = 0, esquema = 3)
+        repeat(3) {
+            nuevaA.pasada(idB, clave)
+            nuevaB.pasada(idA, clave)
+        }
+        assertEquals(a.registros, b.registros)
+        assertEquals(2, a.registros.size)
+    }
+
+    @Test
     fun conSolapeLlegaLoQueSeSelloAntesDeLaMarcaYSeGuardoDespues() {
         val conSolapeA = Buzon(a, idA, servicio, estadoA)
         val conSolapeB = Buzon(b, idB, servicio, estadoB)

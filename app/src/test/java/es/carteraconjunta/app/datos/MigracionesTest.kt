@@ -1,0 +1,106 @@
+package es.carteraconjunta.app.datos
+
+import android.content.Context
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import es.carteraconjunta.app.datos.db.BaseDatos
+import es.carteraconjunta.app.datos.db.CompraE
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Las migraciones de la base de datos, desde los esquemas guardados en `app/schemas`. Datos inventados.
+ *
+ * Cada migración se prueba dos veces: contra el esquema exportado de la versión nueva y abriendo la base como la abre
+ * la app, que es donde Room comprueba que las tablas migradas son las que esperan las entidades.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class MigracionesTest {
+
+    private val contexto = ApplicationProvider.getApplicationContext<Context>()
+
+    @get:Rule
+    val migraciones = MigrationTestHelper(
+        instrumentation = InstrumentationRegistry.getInstrumentation(),
+        file = contexto.getDatabasePath(NOMBRE),
+        driver = AndroidSQLiteDriver(),
+        databaseClass = BaseDatos::class,
+    )
+
+    private fun compra(movimiento: String, persona: String, asignada: String = "plan", borrado: Int = 0) =
+        "INSERT INTO purchases (movement_id, person, isin, plan_id, date, amount_cents, price, price_date, shares, " +
+            "assigned_by, actualizado_en, origen, borrado) VALUES ('$movimiento', '$persona', 'IE00INVENTADO1', " +
+            "'plan-inventado', '2026-09-08', 5000, '100', '2026-09-08', '0.500000', '$asignada', 10, 'movil-a', $borrado)"
+
+    private fun crearVersion2() {
+        migraciones.createDatabase(2).apply {
+            execSQL(compra("h:mismo-dia-mismo-importe", "p1"))
+            execSQL(compra("er:REF-2", "p2", asignada = "manual"))
+            execSQL(compra("er:REF-3", "p1", borrado = 1))
+            // Una fila que no es de ninguna persona (la dejaría un móvil con la versión anterior al recibir de uno nuevo).
+            execSQL(compra("[\"p1\",\"er:REF-9\"]", ""))
+            execSQL("INSERT INTO people (id, name, actualizado_en, origen, borrado) VALUES ('p1', 'Ana Inventada', 1, 'movil-a', 0)")
+            close()
+        }
+    }
+
+    @Test
+    fun deLaVersion2ALa3ElEsquemaEsElExportado() {
+        crearVersion2()
+        val conexion = migraciones.runMigrationsAndValidate(3, listOf(BaseDatos.MIGRACION_2_3))
+        conexion.prepare("SELECT COUNT(*) FROM purchases").use {
+            assertTrue(it.step())
+            assertEquals(3L, it.getLong(0))
+        }
+        conexion.prepare("SELECT name FROM people WHERE id = 'p1'").use {
+            assertTrue(it.step())
+            assertEquals("Ana Inventada", it.getText(0))
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun laAppAbreUnaBaseDeLaVersion2YConservaLasCompras() = runTest {
+        crearVersion2()
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.cartera()
+            assertEquals(3, db.openHelper.writableDatabase.version)
+            val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
+            assertEquals("plan-inventado", deP1.planId)
+            assertEquals("0.500000", deP1.shares)
+            assertEquals("manual", dao.compra("p2", "er:REF-2")!!.assignedBy)
+            assertTrue(dao.compra("p1", "er:REF-3")!!.borrado)
+            assertEquals(2, dao.leerCompras().size)
+            assertNull(dao.compra("", "[\"p1\",\"er:REF-9\"]"))
+
+            // Con la clave nueva, la misma inversión el mismo día en la cuenta de la otra persona tiene su propia compra.
+            dao.guardarCompras(listOf(deP1.copy(person = "p2", planId = "plan-de-p2", actualizadoEn = 20)))
+            assertEquals("plan-inventado", dao.compra("p1", "h:mismo-dia-mismo-importe")!!.planId)
+            assertEquals("plan-de-p2", dao.compra("p2", "h:mismo-dia-mismo-importe")!!.planId)
+            assertEquals(3, dao.leerCompras().size)
+            assertEquals(listOf<CompraE>(), dao.leerCompras().filter { it.person !in setOf("p1", "p2") })
+        } finally {
+            db.close()
+        }
+    }
+
+    private companion object {
+        const val NOMBRE = "prueba-migraciones.db"
+    }
+}

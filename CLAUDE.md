@@ -73,6 +73,7 @@ Lo compartido (`core/.../modelo/`, `core/.../seguridad/`, `Dinero`, `Persona`, `
 - Los secretos (claves de Enable Banking de p1 y p2, clave de EODHD y sesiones de banco) van en un almacén cifrado aparte, nunca en Room.
 - `applicationId` es `es.carteraconjunta.app` y no se cambia nunca: con otro, Android la trataría como otra app y no se instalaría encima.
 - `minSdk` 30 (Android 11). `versionCode` sale de `GITHUB_RUN_NUMBER` en CI; en local vale 1.
+- Cambiar una tabla es subir la versión de `BaseDatos`, añadir la migración a `MIGRACIONES`, guardar el esquema nuevo en `app/schemas/` (lo escribe la compilación) y probarla en `MigracionesTest`, también abriendo la base como la abre la app. Los dos móviles tienen que actualizar: con versiones distintas de la base de datos no se pasan cambios. Una exportación de una versión anterior se restaura si sus tablas y columnas encajan con las de ahora.
 - Versiones en `gradle/libs.versions.toml`. AGP 9 trae Kotlin integrado: no se aplica el plugin `org.jetbrains.kotlin.android`.
 - Gradle necesita JDK 17 o posterior en `JAVA_HOME`. En Windows, si falla con `Unable to establish loopback connection`, define `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\tmp\uds` (una carpeta corta que exista).
 

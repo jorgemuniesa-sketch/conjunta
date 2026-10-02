@@ -108,9 +108,13 @@ class Copias(private val db: RoomDatabase) {
             (v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw ExportacionNoValida(NO_VALIDA)
         }
         val tablasJson = raiz["tablas"] as? JsonObject ?: throw ExportacionNoValida(NO_VALIDA)
-        // Mismo conjunto de tablas que esta base de datos: un archivo al que le falta una tabla está cortado o es de
-        // otra versión, y restaurarlo borraría esa tabla entera. (Con una versión nueva del esquema, aquí se migraría.)
-        if (tablasJson.keys != tablas().toSet() || esquema != sql.version) throw ExportacionNoValida(OTRA_VERSION)
+        // Del mismo esquema, tiene que traer justo las tablas de esta base de datos: un archivo al que le falta una
+        // está cortado, y restaurarlo la borraría entera. De un esquema anterior puede faltarle alguna (la que se
+        // añadió después, que queda vacía) pero no traer ninguna que aquí no exista. Las columnas de cada tabla que
+        // trae se comprueban igual: si no son las de ahora, no encaja.
+        val propias = tablas().toSet()
+        val encaja = tablasJson.keys == propias || (esquema < sql.version && propias.containsAll(tablasJson.keys))
+        if (!encaja) throw ExportacionNoValida(OTRA_VERSION)
         val tablas = tablasJson.mapValues { (nombre, t) -> validarTabla(nombre, t, ahora + UN_DIA_MS) }
         return Exportacion(exportadaEn, esquema, preferencias, tablas)
     }
@@ -120,6 +124,9 @@ class Copias(private val db: RoomDatabase) {
         try {
             db.runInTransaction {
                 val base = sql
+                // Las tablas que la exportación no trae (es de un esquema anterior) se quedan vacías: restaurar
+                // sustituye todos los datos, no los mezcla con los que hubiera.
+                for (nombre in tablas()) if (nombre !in exportacion.tablas) base.delete(nombre, null, null)
                 for ((nombre, tabla) in exportacion.tablas) {
                     base.delete(nombre, null, null)
                     for (fila in tabla.filas) {

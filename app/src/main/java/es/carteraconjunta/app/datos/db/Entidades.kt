@@ -61,7 +61,12 @@ data class PlanE(
     val borrado: Boolean = false,
 )
 
-@Entity(tableName = "purchases", primaryKeys = ["movement_id"], indices = [Index("person"), Index("isin")])
+/**
+ * La clave lleva a la persona además del movimiento: el identificador de un movimiento solo es único dentro de su
+ * cuenta, y dos personas que invierten lo mismo el mismo día en Trade Republic (que no da concepto) tienen movimientos
+ * con el mismo identificador. Con la clave anterior, la compra de una pisaba a la de la otra.
+ */
+@Entity(tableName = "purchases", primaryKeys = ["person", "movement_id"], indices = [Index("person"), Index("isin")])
 data class CompraE(
     @ColumnInfo(name = "movement_id") val movementId: String,
     val person: String,
