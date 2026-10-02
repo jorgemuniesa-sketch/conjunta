@@ -11,6 +11,12 @@ class Preferencias(context: Context) {
 
     val configurada: Boolean get() = yo != null
 
+    /** Identificador de este móvil para la unión de cambios entre los dos móviles. Se crea una vez. */
+    val origen: String
+        get() = prefs.getString("origen", null) ?: java.util.UUID.randomUUID().toString().also { nuevo ->
+            prefs.edit(commit = true) { putString("origen", nuevo) }
+        }
+
     val yo: Persona? get() = prefs.getString("yo", null)?.let(Persona::deId)
 
     fun nombre(persona: Persona): String =
