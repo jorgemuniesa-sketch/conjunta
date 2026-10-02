@@ -70,14 +70,10 @@
     <string name="cartera_csv_importacion">%1$s · %2$s · filas: %3$d</string>
 
     <!-- Pestaña Inicio: panel (fase 10) -->
-    <string name="panel_conjunta">Conjunta</string>
-    <string name="panel_total">Total</string>
     <string name="panel_patrimonio">Patrimonio</string>
     <string name="panel_cartera">Cartera</string>
     <string name="panel_cuentas">Cuentas</string>
     <string name="panel_invertido">Invertido</string>
-    <string name="panel_ganancia">Ganancia o pérdida</string>
-    <string name="panel_rentabilidad">Rentabilidad</string>
     <string name="panel_con_estimaciones">Con estimaciones</string>
     <string name="panel_estimado">≈ Cifras estimadas: incluyen compras deducidas de Trade Republic.</string>
     <string name="panel_por_etf">Por ETF</string>
@@ -85,9 +81,6 @@
     <string name="panel_sin_etf">Aún no hay ETF en esta vista.</string>
     <string name="panel_etf_detalle">%1$s part. · invertido %2$s</string>
     <string name="panel_a_coste">sin precio: a coste</string>
-    <string name="panel_estimada">≈ estimado</string>
     <string name="panel_sin_asignar">Compras sin ETF asignado (a coste)</string>
     <string name="panel_evolucion">Evolución de la cartera</string>
-    <string name="panel_sin_fotos">El gráfico aparece cuando haya fotos de al menos dos días.</string>
-    <string name="panel_grafico">Gráfico del valor de la cartera desde el %1$s hasta el %2$s</string>
 </resources>

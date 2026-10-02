@@ -1,0 +1,162 @@
+package es.carteraconjunta.app.ui.graficos
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import es.carteraconjunta.core.Dinero
+import java.time.LocalDate
+
+/** Una línea del gráfico: un valor en céntimos por cada fecha. Con [conArea], relleno degradado debajo. */
+@Immutable
+data class Linea(
+    val nombre: String,
+    val valores: List<Long>,
+    val color: Color,
+    val conArea: Boolean = true,
+    val discontinua: Boolean = false,
+)
+
+/**
+ * Gráfico de evolución: líneas con área degradada, rejilla con importes cortos a la derecha y una guía vertical en el
+ * día elegido ([seleccion]). Tocar o arrastrar elige el día más cercano. Aparece dibujándose de izquierda a derecha.
+ */
+@Composable
+fun GraficoLineas(
+    fechas: List<LocalDate>,
+    lineas: List<Linea>,
+    seleccion: Int?,
+    alSeleccionar: (Int) -> Unit,
+    descripcion: String,
+    modifier: Modifier = Modifier,
+    altura: Dp = 200.dp,
+) {
+    val posiciones = remember(fechas) { Escalas.posiciones(fechas) }
+    val escala = remember(lineas) { Escalas.de(lineas.flatMap { it.valores }, objetivo = 3) }
+    val medidor = rememberTextMeasurer()
+    val estiloEje = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val rejilla = MaterialTheme.colorScheme.outlineVariant
+    val guia = MaterialTheme.colorScheme.onSurfaceVariant
+    val fondo = MaterialTheme.colorScheme.surface
+    val progreso = remember(fechas, lineas) { Animatable(0f) }
+    LaunchedEffect(progreso) { progreso.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+
+    val elegirActual by rememberUpdatedState(alSeleccionar)
+    // Los importes del eje se miden una vez, no en cada fotograma.
+    val medidas = remember(escala, estiloEje) { escala.marcas.map { medidor.measure(Formato.compacto(Dinero(it)), estiloEje) } }
+    val margen = remember(medidas) { (medidas.maxOfOrNull { it.size.width } ?: 0) + 24f }
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(altura)
+            .semantics { contentDescription = descripcion }
+            .pointerInput(posiciones, margen) {
+                detectTapGestures { o -> elegir(o.x, size.width.toFloat(), margen, posiciones, elegirActual) }
+            }
+            .pointerInput(posiciones, margen) {
+                detectHorizontalDragGestures(
+                    onDragStart = { o -> elegir(o.x, size.width.toFloat(), margen, posiciones, elegirActual) },
+                ) { cambio, _ ->
+                    cambio.consume()
+                    elegir(cambio.position.x, size.width.toFloat(), margen, posiciones, elegirActual)
+                }
+            },
+    ) {
+        if (posiciones.isEmpty()) return@Canvas
+        val margenDerecho = margen
+        val arriba = 8.dp.toPx()
+        val abajo = size.height - 4.dp.toPx()
+        val anchoPlano = size.width - margenDerecho
+        fun x(i: Int) = posiciones[i] * anchoPlano
+        fun y(v: Long) = arriba + (1f - escala.fraccion(v)) * (abajo - arriba)
+
+        // Rejilla discontinua con sus importes.
+        val trazos = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+        escala.marcas.forEachIndexed { i, marca ->
+            val yy = y(marca)
+            drawLine(rejilla, Offset(0f, yy), Offset(anchoPlano, yy), strokeWidth = 1.dp.toPx(), pathEffect = trazos)
+            val medida = medidas[i]
+            drawText(medida, topLeft = Offset(size.width - medida.size.width, yy - medida.size.height / 2f))
+        }
+
+        clipRect(right = anchoPlano * progreso.value + 2.dp.toPx()) {
+            lineas.forEach { linea -> dibujarLinea(linea, ::x, ::y, abajo) }
+        }
+
+        val elegido = seleccion?.takeIf { it in posiciones.indices }
+        if (elegido != null) {
+            val xx = x(elegido)
+            drawLine(guia.copy(alpha = 0.6f), Offset(xx, arriba), Offset(xx, abajo), strokeWidth = 1.dp.toPx())
+            lineas.forEach { l -> l.valores.getOrNull(elegido)?.let { punto(Offset(xx, y(it)), l.color, fondo) } }
+        } else if (progreso.value >= 1f) {
+            val ultimo = posiciones.lastIndex
+            lineas.firstOrNull()?.valores?.getOrNull(ultimo)?.let { punto(Offset(x(ultimo), y(it)), lineas.first().color, fondo) }
+        }
+    }
+}
+
+private fun DrawScope.dibujarLinea(linea: Linea, x: (Int) -> Float, y: (Long) -> Float, abajo: Float) {
+    if (linea.valores.isEmpty()) return
+    val camino = Path()
+    linea.valores.forEachIndexed { i, v -> if (i == 0) camino.moveTo(x(i), y(v)) else camino.lineTo(x(i), y(v)) }
+    if (linea.conArea && linea.valores.size > 1) {
+        val area = Path().apply {
+            addPath(camino)
+            lineTo(x(linea.valores.lastIndex), abajo)
+            lineTo(x(0), abajo)
+            close()
+        }
+        drawPath(area, Brush.verticalGradient(listOf(linea.color.copy(alpha = 0.30f), linea.color.copy(alpha = 0.02f)), endY = abajo))
+    }
+    drawPath(
+        camino,
+        linea.color,
+        style = Stroke(
+            width = 2.5.dp.toPx(),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+            pathEffect = if (linea.discontinua) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())) else null,
+        ),
+    )
+}
+
+private fun DrawScope.punto(centro: Offset, color: Color, fondo: Color) {
+    drawCircle(color.copy(alpha = 0.22f), radius = 10.dp.toPx(), center = centro)
+    drawCircle(fondo, radius = 5.5.dp.toPx(), center = centro)
+    drawCircle(color, radius = 4.dp.toPx(), center = centro)
+}
+
+private fun elegir(x: Float, anchoTotal: Float, margen: Float, posiciones: List<Float>, alSeleccionar: (Int) -> Unit) {
+    if (posiciones.isEmpty()) return
+    val plano = (anchoTotal - margen).coerceAtLeast(1f)
+    alSeleccionar(Escalas.masCercano(posiciones, (x / plano).coerceIn(0f, 1f)))
+}
