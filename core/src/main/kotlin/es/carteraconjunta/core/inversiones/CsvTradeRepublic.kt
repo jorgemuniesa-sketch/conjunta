@@ -17,7 +17,10 @@ data class OperacionCsv(
     val transactionId: String,
     val persona: Persona,
     val fecha: LocalDate,
-    /** `datetime` tal cual, solo para ordenar las operaciones del mismo día. */
+    /**
+     * `datetime` tal cual viene en el archivo. No entra en ningún cálculo: `tr_trades` no lo guarda, así que las filas
+     * de un CSV anterior vuelven sin hora (ver [CsvTradeRepublic.ORDEN]).
+     */
     val momento: String,
     /** `category`: TRADING, CASH, CORPORATE_ACTION… */
     val categoria: String,
@@ -79,6 +82,19 @@ object CsvTradeRepublic {
 
     /** Decimales del precio medio (HALF_UP), como las participaciones. */
     const val DECIMALES_PRECIO_MEDIO = 6
+
+    /**
+     * Orden en que se aplican las operaciones para calcular participaciones y precio medio: por fecha y, dentro del
+     * mismo día, las compras antes que las ventas y después el `transaction_id`. Solo usa datos que se guardan en
+     * `tr_trades`, para que el resultado dependa del conjunto de filas y no de en cuántos archivos ni en qué orden
+     * llegaron.
+     *
+     * La hora de la fila no entra: `tr_trades` no la guarda, y con ella las filas de un CSV anterior (sin hora)
+     * se ordenaban distinto que las del archivo que se está importando (con hora), así que un segundo CSV cambiaba
+     * el precio medio de lo ya importado. Las compras van primero porque así una venta del mismo día nunca se
+     * encuentra sin participaciones que vender: las participaciones que quedan son siempre compras menos ventas.
+     */
+    val ORDEN: Comparator<OperacionCsv> = compareBy({ it.fecha }, { if (it.esCompra) 0 else 1 }, { it.transactionId })
 
     fun leer(texto: String, persona: Persona): LecturaCsv {
         val limpio = texto.removePrefix("﻿")
@@ -154,7 +170,8 @@ object CsvTradeRepublic {
     }
 
     /**
-     * Participaciones de partida por ETF: compras menos ventas, en orden. El coste de lo que queda incluye las
+     * Participaciones de partida por ETF: compras menos ventas, en el orden de [ORDEN]. El resultado solo depende
+     * del conjunto de operaciones, no del orden de la lista. El coste de lo que queda incluye las
      * comisiones de las compras; una venta se lleva la parte proporcional del coste (precio medio). `as_of` es la
      * fecha de la última operación de la persona, la misma para todos sus ETF. Se devuelven también los ETF que han
      * quedado a cero, con precio medio 0, para que el punto de partida conserve su fecha.
@@ -164,7 +181,7 @@ object CsvTradeRepublic {
         val asOf = suyas.maxOfOrNull { it.fecha } ?: return emptyList()
         val porIsin = suyas
             .filter { (it.esCompra || it.esVenta) && it.isin != null && it.participaciones != null }
-            .sortedWith(compareBy({ it.fecha }, { it.momento }, { it.transactionId }))
+            .sortedWith(ORDEN)
             .groupBy { it.isin!! }
             .toSortedMap()
         return porIsin.map { (isin, ops) ->

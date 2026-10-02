@@ -145,6 +145,85 @@ class CsvTradeRepublicTest {
         assertEquals(d("2026-02-09"), holding.aFecha)
     }
 
+    private val cabeceraCorta = "datetime,date,category,type,symbol,shares,amount,fee,transaction_id"
+
+    /*
+     * Cuatro operaciones inventadas del mismo ETF. El lunes 9 hay una venta a las 09:00 y una compra a las 15:00, y
+     * el identificador de la venta es mayor que el de la compra: por hora iría antes la venta y por identificador,
+     * la compra.
+     *   Compra 10 por 1.000 € + 1 €; el día 9, compra 2 por 240 € y venta de 4; compra 1 por 130 €.
+     *   Con las compras del día antes que las ventas: 12 con coste 1.241 € → la venta se lleva 1.241 × 4 / 12 →
+     *   quedan 8 con coste 827,333… → 9 con coste 957,333… → 106,370370 €.
+     */
+    private val compraInicial = "2026-03-02T10:00:00.000000Z,2026-03-02,TRADING,BUY,$WORLD,10,-1000.00,-1.00,t-0100"
+    private val ventaManana = "2026-03-09T09:00:00.000000Z,2026-03-09,TRADING,SELL,$WORLD,-4,440.00,,t-0900"
+    private val compraTarde = "2026-03-09T15:00:00.000000Z,2026-03-09,TRADING,BUY,$WORLD,2,-240.00,,t-0200"
+    private val compraFinal = "2026-03-16T07:30:00.000000Z,2026-03-16,TRADING,BUY,$WORLD,1,-130.00,,t-0300"
+
+    private fun archivo(vararg filas: String) = (listOf(cabeceraCorta) + filas).joinToString("\n")
+
+    /** Como vuelven de `tr_trades`: sin hora, sin nombre y sin contraparte. */
+    private fun guardadas(operaciones: List<OperacionCsv>) =
+        operaciones.map { it.copy(momento = it.fecha.toString(), nombre = null, contraparte = null) }
+
+    /** Importa los archivos uno tras otro, guardando las filas nuevas de cada uno, y devuelve el último resultado. */
+    private fun importarSeguidos(vararg archivos: String): ImportacionCsv {
+        var guardado = emptyList<OperacionCsv>()
+        lateinit var ultimo: ImportacionCsv
+        for (texto in archivos) {
+            ultimo = CsvTradeRepublic.importar(texto, Persona.P1, guardado)
+            guardado = guardado + guardadas(ultimo.nuevas)
+        }
+        return ultimo
+    }
+
+    @Test
+    fun elMismoContenidoEnUnArchivoOEnDosDaLasMismasParticipaciones() {
+        val todo = archivo(compraInicial, ventaManana, compraTarde, compraFinal)
+        val uno = importarSeguidos(todo)
+        val esperado = Participaciones(Persona.P1, WORLD, BigDecimal("9"), BigDecimal("106.370370"), d("2026-03-16"), OrigenParticipaciones.CSV)
+        assertEquals(listOf(esperado), uno.participaciones)
+
+        // Dos exportaciones que se solapan en el día 9, importadas en los dos órdenes.
+        val primero = archivo(compraInicial, ventaManana, compraTarde)
+        val segundo = archivo(ventaManana, compraTarde, compraFinal)
+        assertEquals(uno.participaciones, importarSeguidos(primero, segundo).participaciones)
+        assertEquals(uno.participaciones, importarSeguidos(segundo, primero).participaciones)
+
+        // Una exportación hecha a mediodía del día 9 (sin la compra de la tarde) y otra posterior.
+        val aMediodia = archivo(compraInicial, ventaManana)
+        assertEquals(uno.participaciones, importarSeguidos(aMediodia, segundo).participaciones)
+        assertEquals(uno.participaciones, importarSeguidos(segundo, aMediodia).participaciones)
+
+        // Y con el archivo completo otra vez encima, o con sus filas en otro orden.
+        assertEquals(uno.participaciones, importarSeguidos(primero, segundo, todo).participaciones)
+        assertEquals(uno.participaciones, importarSeguidos(archivo(compraFinal, compraTarde, ventaManana, compraInicial)).participaciones)
+    }
+
+    @Test
+    fun lasParticipacionesNoDependenDelOrdenDeLaListaNiDeLaHora() {
+        val operaciones = CsvTradeRepublic.leer(archivo(compraInicial, ventaManana, compraTarde, compraFinal), Persona.P1).operaciones
+        val esperadas = CsvTradeRepublic.participaciones(Persona.P1, operaciones)
+        assertEquals(esperadas, CsvTradeRepublic.participaciones(Persona.P1, operaciones.reversed()))
+        assertEquals(esperadas, CsvTradeRepublic.participaciones(Persona.P1, guardadas(operaciones).shuffled(java.util.Random(7))))
+        // Mitad con hora (del archivo) y mitad sin ella (de la base de datos): lo mismo.
+        assertEquals(esperadas, CsvTradeRepublic.participaciones(Persona.P1, guardadas(operaciones.take(2)) + operaciones.drop(2)))
+    }
+
+    @Test
+    fun unaVentaYUnaCompraElMismoDiaNoDejanParticipacionesDeMas() {
+        // Compra por la mañana y venta de todo por la tarde, con el identificador de la venta por delante.
+        val csv = archivo(
+            "2026-03-09T15:00:00.000000Z,2026-03-09,TRADING,SELL,$WORLD,-3,330.00,,a-venta",
+            "2026-03-09T09:00:00.000000Z,2026-03-09,TRADING,BUY,$WORLD,3,-300.00,,b-compra",
+        )
+        val importacion = CsvTradeRepublic.importar(csv, Persona.P1, emptyList())
+        assertEquals(0, BigDecimal.ZERO.compareTo(importacion.participaciones.single().participaciones))
+        // Recalculado solo con lo guardado (sin hora) sigue a cero: antes quedaban las 3 de la compra.
+        val recalculado = CsvTradeRepublic.participaciones(Persona.P1, guardadas(importacion.nuevas)).single()
+        assertEquals(0, BigDecimal.ZERO.compareTo(recalculado.participaciones))
+    }
+
     @Test
     fun filasIlegiblesSeIgnoranYSinColumnasObligatoriasFalla() {
         val csv = "date,category,type,amount,transaction_id\n" +

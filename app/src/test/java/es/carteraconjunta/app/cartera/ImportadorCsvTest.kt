@@ -86,6 +86,46 @@ class ImportadorCsvTest {
         assertEquals("", base.descripcion("tr-p2", "x1"))
     }
 
+    /*
+     * Cuatro operaciones inventadas del mismo ETF. El día 9 hay una venta por la mañana y una compra por la tarde, y
+     * el identificador de la venta es mayor que el de la compra. `tr_trades` no guarda la hora: el resultado no puede
+     * depender de ella. Con las compras del día antes que las ventas quedan 9 participaciones a 106,370370 €.
+     */
+    private val cabecera = "datetime,date,category,type,symbol,shares,amount,fee,transaction_id"
+    private val compraInicial = "2026-03-02T10:00:00.000000Z,2026-03-02,TRADING,BUY,IE00B4L5Y983,10,-1000.00,-1.00,t-0100"
+    private val ventaManana = "2026-03-09T09:00:00.000000Z,2026-03-09,TRADING,SELL,IE00B4L5Y983,-4,440.00,,t-0900"
+    private val compraTarde = "2026-03-09T15:00:00.000000Z,2026-03-09,TRADING,BUY,IE00B4L5Y983,2,-240.00,,t-0200"
+    private val compraFinal = "2026-03-16T07:30:00.000000Z,2026-03-16,TRADING,BUY,IE00B4L5Y983,1,-130.00,,t-0300"
+
+    private fun archivo(vararg filas: String) = (listOf(cabecera) + filas).joinToString("\n")
+
+    private suspend fun partida(b: BaseDePrueba) = b.db.cartera().participaciones().mapNotNull { it.aModelo() }
+
+    @Test
+    fun elMismoContenidoEnUnArchivoOEnDosDejaLasMismasParticipaciones() = runTest {
+        importador.importar(archivo(compraInicial, ventaManana, compraTarde, compraFinal), Persona.P1, "todo.csv")
+        val enUno = partida(base)
+        with(enUno.single()) {
+            assertEquals(WORLD.isin, isin)
+            assertEquals(0, BigDecimal("9").compareTo(participaciones))
+            assertEquals(0, BigDecimal("106.370370").compareTo(precioMedio))
+            assertEquals(LocalDate.parse("2026-03-16"), aFecha)
+        }
+
+        // Dos exportaciones que se solapan en el día 9, importadas en los dos órdenes, y una hecha a mediodía del 9.
+        val primero = archivo(compraInicial, ventaManana, compraTarde)
+        val segundo = archivo(ventaManana, compraTarde, compraFinal)
+        val aMediodia = archivo(compraInicial, ventaManana)
+        for (archivos in listOf(listOf(primero, segundo), listOf(segundo, primero), listOf(aMediodia, segundo))) {
+            BaseDePrueba().use { otra ->
+                val otro = ImportadorCsv(otra.db, otra.origen, otra.ahora)
+                archivos.forEachIndexed { i, texto -> otro.importar(texto, Persona.P1, "parte-$i.csv") }
+                assertEquals(enUno, partida(otra))
+                assertEquals(4, otra.contar("tr_trades"))
+            }
+        }
+    }
+
     @Test
     fun unArchivoQueNoEsDeTradeRepublicSeRechaza() = runTest {
         val error = runCatching { importador.importar("fecha;importe\n2026-01-01;3", Persona.P1, "otro.csv") }.exceptionOrNull()
