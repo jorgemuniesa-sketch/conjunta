@@ -7,6 +7,7 @@ import es.carteraconjunta.core.banco.CabecerasPsu
 import es.carteraconjunta.core.banco.ClienteEnableBanking
 import es.carteraconjunta.core.banco.ErrorBanco
 import es.carteraconjunta.core.seguridad.SecretosIlegibles
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -69,6 +70,12 @@ class ServicioBancos(private val app: AppConjunta) {
                 EstadoConexion.Fallo(e.message.orEmpty())
             } catch (e: SecretosIlegibles) {
                 EstadoConexion.Fallo(e.message.orEmpty())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Cualquier otro fallo: sin esto la pantalla se quedaría en «conectando» para siempre. Sin el mensaje
+                // original, que podría citar datos de la respuesta del banco.
+                EstadoConexion.Fallo("No se pudo terminar la conexión. Vuelve a intentarlo.")
             }
         }
     }

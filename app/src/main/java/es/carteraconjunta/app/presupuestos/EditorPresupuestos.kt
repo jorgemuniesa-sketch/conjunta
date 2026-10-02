@@ -47,10 +47,11 @@ private data class Edicion(val categoria: Categoria?, val actual: Dinero?)
  * Madrid); los meses anteriores conservan el límite que tenían.
  */
 @Composable
-fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier) {
+fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier, vistaInicial: Vista = Vista.CONJUNTA) {
     val repo = app.presupuestos
     val mes = remember { YearMonth.from(AppConjunta.hoyMadridFecha()) }
-    var vista by rememberSaveable { mutableStateOf(Vista.CONJUNTA) }
+    // Se abre en la vista desde la que se llega: quien mira los presupuestos de «Total» edita los de «Total».
+    var vista by rememberSaveable { mutableStateOf(vistaInicial) }
     val flujo = remember(repo, vista, mes) { repo.vigentes(vista, mes) }
     val vigentes by flujo.collectAsStateWithLifecycle(emptyList())
     var editando by remember { mutableStateOf<Edicion?>(null) }

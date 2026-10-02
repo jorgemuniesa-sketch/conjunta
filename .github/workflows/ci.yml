@@ -40,6 +40,10 @@ jobs:
         run: ./gradlew :app:lintDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       - name: Compilación de la APK
         run: ./gradlew :app:assembleDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      # La versión que se publica pasa por R8, que puede fallar donde la de pruebas no: mejor verlo antes de fusionar.
+      # Aquí va sin firmar; la firmada solo se compila al publicar.
+      - name: Compilación de la versión que se publica
+        run: ./gradlew :app:assembleRelease --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       # Los errores de compilación, de pruebas y de lint, como anotaciones del PR: se leen sin descargar el log.
       - name: Resumen del fallo
         if: failure()

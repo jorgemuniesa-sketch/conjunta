@@ -3,6 +3,7 @@ package es.carteraconjunta.app.ui
 import android.app.Activity
 import android.content.ClipboardManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,7 +76,8 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
     DisposableEffect(Unit) {
         val ventana = (context as Activity).window
         ventana.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { ventana.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+        // En Android 11 y 12 la ventana va protegida siempre (ver MainActivity): ahí no se quita al salir.
+        onDispose { if (Build.VERSION.SDK_INT >= 33) ventana.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 
     var version by remember { mutableIntStateOf(0) }

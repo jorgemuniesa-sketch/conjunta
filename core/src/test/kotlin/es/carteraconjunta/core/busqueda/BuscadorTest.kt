@@ -57,6 +57,18 @@ class BuscadorTest {
         assertEquals(listOf("a"), buscar(todo.copy(texto = "45")))
         assertEquals(listOf("b"), buscar(todo.copy(texto = "2500")))
         assertEquals(listOf("c"), buscar(todo.copy(texto = "-12,50")))
+        // Con punto de miles, como se escribe aquí.
+        assertEquals(listOf("b"), buscar(todo.copy(texto = "2.500")))
+        assertEquals(listOf("b"), buscar(todo.copy(texto = "2.500,00")))
+    }
+
+    @Test
+    fun unNumeroDisparatadoNoEsUnImporteNiCierraLaApp() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        assertEquals(emptyList<String>(), buscar(todo.copy(texto = "99999999999999999999,50")))
+        assertEquals(emptyList<String>(), buscar(todo.copy(texto = "123456789012345678901234567890")))
+        assertNull(Buscador.leerImporte("99999999999999999999,50"))
+        assertNull(Buscador.leerImporte("123456789012345678901234567890"))
     }
 
     @Test
@@ -143,6 +155,10 @@ class BuscadorTest {
         assertEquals(2, Filtro(texto = "x", minimo = Dinero(1)).filtrosExtra)
         assertEquals(Dinero(123456), Buscador.leerImporte("1.234,56"))
         assertEquals(Dinero(1250), Buscador.leerImporte("-12.5"))
+        // «1.000» son mil euros, no uno.
+        assertEquals(Dinero(100_000), Buscador.leerImporte("1.000"))
+        assertEquals(Dinero(100_000), Buscador.leerImporte("1.000 €"))
+        assertEquals(Dinero(1_050), Buscador.leerImporte("10.50"))
         assertNull(Buscador.leerImporte("doce"))
         assertFalse(Buscador.coincide(movs[0], "1"))
     }

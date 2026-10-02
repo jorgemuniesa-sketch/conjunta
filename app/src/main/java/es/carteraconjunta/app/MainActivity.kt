@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
@@ -31,8 +32,13 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // La miniatura de "Recientes" no muestra saldos: se ve la app en blanco hasta desbloquearla.
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        // La miniatura de "Recientes" no muestra saldos: se ve la app en blanco hasta desbloquearla. Android 11 y 12
+        // no tienen esa opción: ahí se protege la ventana entera, que además impide las capturas de pantalla.
+        if (Build.VERSION.SDK_INT >= 33) {
+            setRecentsScreenshotEnabled(false)
+        } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         enableEdgeToEdge()
         setContent {
             TemaConjunta {

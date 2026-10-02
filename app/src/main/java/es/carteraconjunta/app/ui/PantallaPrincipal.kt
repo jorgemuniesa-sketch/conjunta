@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
@@ -21,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +51,10 @@ private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: I
 @Composable
 fun PantallaPrincipal(app: AppConjunta) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.INICIO) }
+    // Cada pestaña conserva lo que tenía (la vista, el mes, la pantalla interior) al ir a otra y volver.
+    val estados = rememberSaveableStateHolder()
+    // El botón atrás del móvil vuelve a Inicio desde cualquier otra pestaña; desde Inicio sale de la app.
+    BackHandler(enabled = pestana != Pestana.INICIO) { pestana = Pestana.INICIO }
     // Cada vez que se entra con la app desbloqueada, se mira el buzón cifrado por si el otro móvil dejó algo.
     LaunchedEffect(Unit) { ProgramacionSincronizacion.alAbrir(app) }
     Scaffold(
@@ -87,12 +93,14 @@ fun PantallaPrincipal(app: AppConjunta) {
     ) { relleno ->
         val modificador = Modifier.padding(relleno)
         Crossfade(targetState = pestana, animationSpec = tween(220), label = "pestana") { actual ->
-            when (actual) {
-                Pestana.INICIO -> PantallaPanel(app, modificador)
-                Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
-                Pestana.CARTERA -> PantallaCartera(app, modificador)
-                Pestana.CUENTAS -> PantallaCuentas(app, modificador)
-                Pestana.AJUSTES -> PantallaAjustes(app, modificador)
+            estados.SaveableStateProvider(actual.name) {
+                when (actual) {
+                    Pestana.INICIO -> PantallaPanel(app, modificador)
+                    Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
+                    Pestana.CARTERA -> PantallaCartera(app, modificador)
+                    Pestana.CUENTAS -> PantallaCuentas(app, modificador)
+                    Pestana.AJUSTES -> PantallaAjustes(app, modificador)
+                }
             }
         }
     }

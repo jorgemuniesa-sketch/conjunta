@@ -76,8 +76,10 @@ object Buscador {
     }
 
     private fun esElImporte(m: Movimiento, palabra: String): Boolean {
-        val valor = Decimales.parsear(palabra.removePrefix("-").removePrefix("+"))?.abs() ?: return false
+        val valor = numero(palabra.removePrefix("-").removePrefix("+"))?.abs() ?: return false
         if (valor.scale() > 2) return false
+        // Con más cifras de las que tiene ningún importe no es un importe (y convertirlo a céntimos daría un error).
+        if (valor.precision() - valor.scale() > MAXIMO_CIFRAS) return false
         val centimos = absoluto(m)
         return if (valor.scale() <= 0) {
             centimos / 100 == valor.toBigInteger().toLong()
@@ -108,7 +110,22 @@ object Buscador {
 
     /** Céntimos de un importe escrito por el usuario (`12,50`, `1.234`); null si no es un número válido. */
     fun leerImporte(texto: String): Dinero? {
-        val valor: BigDecimal = Decimales.parsear(texto)?.abs() ?: return null
+        val valor: BigDecimal = numero(texto)?.abs() ?: return null
+        if (valor.precision() - valor.scale() > MAXIMO_CIFRAS) return null
         return runCatching { Dinero.deEuros(valor) }.getOrNull()
     }
+
+    /**
+     * El número que alguien escribe en el buscador. Un punto seguido de justo tres cifras es de miles, como se escribe
+     * aquí: `1.000` son mil euros, no uno. En lo demás, las reglas de [Decimales.parsear] (`12.5` son doce y medio).
+     */
+    private fun numero(texto: String): BigDecimal? {
+        val t = texto.trim().replace(" ", "").replace("€", "")
+        return if (MILES.matches(t)) BigDecimal(t.replace(".", "")) else Decimales.parsear(t)
+    }
+
+    private val MILES = Regex("-?\\d{1,3}\\.\\d{3}")
+
+    /** Cifras enteras que admite un importe escrito: de sobra para cualquier cuenta y lejos del tope de un `Long`. */
+    private const val MAXIMO_CIFRAS = 12
 }

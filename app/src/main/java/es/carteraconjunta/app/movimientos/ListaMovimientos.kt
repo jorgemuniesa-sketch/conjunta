@@ -107,7 +107,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
         // El buscador ya gestiona el botón atrás.
         Subpantalla.BUSCADOR -> PantallaBuscador(app, alCerrar = volver, modifier = modifier)
         Subpantalla.ANALISIS -> AnalisisDelMes(app, modifier, vista, mes, alCambiarVista = { vista = it }, alVolver = volver)
-        Subpantalla.PRESUPUESTOS -> PantallaPresupuestos(app, stringResource(R.string.movimientos_volver), volver, modifier)
+        Subpantalla.PRESUPUESTOS -> PantallaPresupuestos(app, stringResource(R.string.movimientos_volver), volver, modifier, vista)
     }
 }
 
