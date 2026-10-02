@@ -118,18 +118,15 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
 
     val nombres = nombresVista { app.preferencias.nombre(it) }
     val alElegirVista = { nueva: Vista -> app.preferencias.elegirVista(nueva) }
-    val listo = estado
+    // Inicio sale entero de una vez, cuando ya están las cifras, las del mes y las cuentas: así no se mueve nada debajo
+    // del dedo mientras van llegando.
+    val listo = estado.takeIf { totalesDelMes != null && cuentas != null }
 
     if (listo == null) {
         // Aún no hay nada calculado: se dice que está cargando en vez de pintar ceros y «aún no hay ETF», que no es
-        // verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el contenido.
-        Column(
-            modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m),
-            verticalArrangement = Arrangement.spacedBy(Espacio.l),
-        ) {
-            SelectorVista(vista, nombres, alElegirVista)
-            Cargando()
-        }
+        // verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el contenido,
+        // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
+        Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { Cargando() }
     } else {
         Column(
             modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),

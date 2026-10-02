@@ -151,7 +151,6 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
             stringResource(R.string.movimientos_analisis),
             alVolver = { subpantalla = Subpantalla.ANALISIS },
             modifier = modifier,
-            vistaInicial = vista,
         )
     }
 }
@@ -245,22 +244,9 @@ private fun ListaMovimientos(
 
     if (delMes == null) {
         // Aún no ha llegado la primera lectura: se dice que está cargando en vez de «no hay movimientos este mes», que
-        // todavía no se sabe. Sin la lista, para que su posición guardada siga valiendo cuando lleguen los movimientos.
-        Column(
-            modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m),
-            verticalArrangement = Arrangement.spacedBy(Espacio.l),
-        ) {
-            SelectorVista(vista, nombres, alCambiarVista)
-            NavegadorMes(
-                mes = mes,
-                hayAnterior = true,
-                haySiguiente = mes < mesActual,
-                alAnterior = { alCambiarMes(mes.minusMonths(1)) },
-                alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
-            )
-            AccionesLista(alAbrir)
-            Cargando()
-        }
+        // todavía no se sabe. Sin la lista, para que su posición guardada siga valiendo cuando lleguen los movimientos,
+        // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
+        Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { Cargando() }
         return
     }
 

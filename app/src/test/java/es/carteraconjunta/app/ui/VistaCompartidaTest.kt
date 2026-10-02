@@ -99,6 +99,16 @@ class VistaCompartidaTest {
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Análisis de ", subcadena = true)
         chip("Ana").assertIsSelected()
+
+        // Los presupuestos se editan en esa misma vista, y la que se elija allí es la de toda la app.
+        pantalla.onNodeWithText("Editar").performClick()
+        esperar("Gasto total del mes")
+        chip("Ana").assertIsSelected()
+        chip("Benito").performClick()
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
+        chip("Benito").assertIsSelected()
+        assertEquals(Vista.P2, app.preferencias.vista.value)
     }
 
     /** El botón de una vista en el selector. Su nombre puede salir también en otros textos de la pantalla. */
