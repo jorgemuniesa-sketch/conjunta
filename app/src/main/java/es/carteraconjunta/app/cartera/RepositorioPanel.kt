@@ -9,10 +9,19 @@ import es.carteraconjunta.core.modelo.Precio
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.time.Instant
 import java.time.LocalDate
 
-/** Lecturas del panel y foto diaria (tabla `snapshots`, que no viaja: cada móvil hace la suya). */
-class RepositorioPanel(private val db: BaseDatos, private val ahora: () -> Long) {
+/**
+ * Lecturas del panel y foto diaria (tabla `snapshots`, que no viaja: cada móvil hace la suya). [reloj] es la hora de
+ * verdad del móvil, de la que sale la fecha de la foto; no vale [ahora], la hora con la que se sellan los cambios, que
+ * puede ir adelantada.
+ */
+class RepositorioPanel(
+    private val db: BaseDatos,
+    private val ahora: () -> Long,
+    private val reloj: () -> Instant = { Instant.now() },
+) {
 
     private val dao get() = db.cartera()
 
@@ -42,15 +51,21 @@ class RepositorioPanel(private val db: BaseDatos, private val ahora: () -> Long)
     suspend fun hayFoto(fecha: LocalDate): Boolean = dao.foto(fecha.toString()) != null
 
     /**
-     * Foto de [fecha] con los datos de ahora. Repetirla el mismo día la sustituye, sin duplicar. Sin cartera ni
-     * cuentas todavía no se hace (null), para que el gráfico no empiece con ceros.
+     * Foto de hoy con los datos de ahora. La fecha es la de Madrid en el momento de hacerla, no una calculada antes
+     * por quien la pide: una tarea que se retrasa hasta pasada la medianoche, o un móvil en otra zona horaria, no
+     * puede guardarla con la fecha de ayer ni con la de mañana. Repetirla el mismo día la sustituye, sin duplicar, y
+     * si no ha cambiado nada no se escribe. Sin cartera ni cuentas todavía no se hace (null), para que el gráfico no
+     * empiece con ceros.
      */
-    suspend fun hacerFoto(fecha: LocalDate): Foto? {
+    suspend fun hacerFoto(): Foto? {
         val datos = leerDatos()
         if (datos.partida.isEmpty() && datos.compras.isEmpty() && datos.cuentas.isEmpty()) return null
-        val foto = Panel.foto(datos, fecha)
-        dao.guardarFoto(foto.aFila())
-        dao.registrar(EjecucionE(kind = TIPO_FOTO, startedAt = ahora(), ok = true, note = null))
+        val foto = Panel.foto(datos, reloj())
+        val fila = foto.aFila()
+        if (dao.foto(fila.date) != fila) {
+            dao.guardarFoto(fila)
+            dao.registrar(EjecucionE(kind = TIPO_FOTO, startedAt = ahora(), ok = true, note = null))
+        }
         return foto
     }
 
