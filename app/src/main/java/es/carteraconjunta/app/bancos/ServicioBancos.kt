@@ -1,0 +1,87 @@
+package es.carteraconjunta.app.bancos
+
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.banco.CabecerasPsu
+import es.carteraconjunta.core.banco.ClienteEnableBanking
+import es.carteraconjunta.core.banco.ErrorBanco
+import es.carteraconjunta.core.seguridad.SecretosIlegibles
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.Locale
+
+/** El módulo de bancos de este proceso: repositorio, sesiones, lecturas y conexión. */
+val AppConjunta.bancos: ServicioBancos
+    get() = servicio("bancos.servicio") { ServicioBancos(this) }
+
+/** Estado de la vuelta del banco, para la pantalla de [VueltaBancoActivity]. */
+sealed interface EstadoConexion {
+    data object Inactiva : EstadoConexion
+    data object EnCurso : EstadoConexion
+    class Hecha(val resultado: ConexionBancos.Resultado) : EstadoConexion
+    class Fallo(val mensaje: String) : EstadoConexion
+}
+
+class ServicioBancos(private val app: AppConjunta) {
+
+    val repo = RepositorioBancos(app.db, { app.preferencias.origen }, app::ahora)
+    val sesiones by lazy { SesionesBanco(app.secretos) }
+
+    /** Un cliente por persona y pasada, firmado con la clave de quien conectó el banco. */
+    private val clientes: (Persona) -> ClienteEnableBanking? = { persona ->
+        app.secretos.claveBanco(persona)?.let { (appId, clave) -> ClienteEnableBanking(appId, clave) }
+    }
+
+    private val lector by lazy { LectorBancos(repo, sesiones, clientes, app::ahora, alCambiarMovimientos = app::alCambiarMovimientos) }
+    val conexion by lazy { ConexionBancos(repo, sesiones, clientes, app::ahora, alCambiarMovimientos = app::alCambiarMovimientos) }
+
+    /** Lecturas y conexiones de una en una, aunque las lancen a la vez WorkManager y la pantalla. */
+    private val turno = Mutex()
+
+    private val _estadoConexion = MutableStateFlow<EstadoConexion>(EstadoConexion.Inactiva)
+    val estadoConexion: StateFlow<EstadoConexion> = _estadoConexion
+
+    suspend fun leerTodas(presencia: CabecerasPsu?): LectorBancos.Resultado? = turno.withLock {
+        try {
+            lector.leerTodas(presencia)
+        } catch (e: SecretosIlegibles) {
+            repo.registrar(app.ahora(), false, e.message.orEmpty())
+            null
+        }
+    }
+
+    /** Procesa la vuelta del banco en segundo plano: sigue aunque se cierre la pantalla. */
+    fun completarConexion(url: String) {
+        _estadoConexion.value = EstadoConexion.EnCurso
+        app.ambito.launch {
+            _estadoConexion.value = try {
+                turno.withLock { EstadoConexion.Hecha(conexion.completar(url, cabecerasPresencia())) }
+            } catch (e: ErrorBanco) {
+                repo.registrar(app.ahora(), false, "No se pudo conectar el banco: ${e.message}")
+                EstadoConexion.Fallo(e.message.orEmpty())
+            } catch (e: SinClaveBanco) {
+                EstadoConexion.Fallo(e.message.orEmpty())
+            } catch (e: SecretosIlegibles) {
+                EstadoConexion.Fallo(e.message.orEmpty())
+            }
+        }
+    }
+
+    fun olvidarConexion() {
+        _estadoConexion.value = EstadoConexion.Inactiva
+    }
+
+    companion object {
+        /**
+         * Cabeceras de lectura con el usuario delante. La IP pública no se conoce y no se pregunta a ningún servicio
+         * externo: si el banco la exige, [CabecerasPsu.paraBanco] no manda ninguna y la lectura cuenta como de fondo.
+         */
+        fun cabecerasPresencia(): CabecerasPsu = CabecerasPsu(
+            userAgent = System.getProperty("http.agent")?.takeIf { it.isNotBlank() } ?: "CarteraConjunta (Android)",
+            acceptLanguage = Locale.getDefault().toLanguageTag(),
+        )
+    }
+}

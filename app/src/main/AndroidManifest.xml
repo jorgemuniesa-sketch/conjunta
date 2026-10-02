@@ -35,6 +35,21 @@
         </activity>
 
         <!-- inicio: bancos (actividad que recibe la vuelta del banco; solo la cambia ese módulo) -->
+        <!-- carteraconjunta://vuelta es ConexionBancos.ESQUEMA_VUELTA (la página de vuelta reenvía aquí): si cambia una, hay que cambiar la otra. -->
+        <activity
+            android:name=".bancos.VueltaBancoActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="vuelta"
+                    android:scheme="carteraconjunta" />
+            </intent-filter>
+        </activity>
         <!-- fin: bancos -->
     </application>
 </manifest>

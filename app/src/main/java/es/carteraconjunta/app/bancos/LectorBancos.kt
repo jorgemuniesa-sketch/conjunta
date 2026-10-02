@@ -1,0 +1,141 @@
+package es.carteraconjunta.app.bancos
+
+import es.carteraconjunta.app.datos.db.CuentaE
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.banco.CabecerasPsu
+import es.carteraconjunta.core.banco.ClienteEnableBanking
+import es.carteraconjunta.core.banco.ErrorBanco
+import es.carteraconjunta.core.banco.LectorCuenta
+import es.carteraconjunta.core.modelo.EstadoCuenta
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.Clock
+import java.time.Duration
+
+/**
+ * Una pasada de lectura de todas las cuentas: saldo y movimientos recientes de cada una, con la sesión de quien la
+ * conectó. Se puede repetir sin duplicar nada (los movimientos se guardan por su id estable) y recupera los días que
+ * se haya saltado. No pasa de [maxPeticiones] peticiones a Enable Banking: lo que no cabe queda para la siguiente.
+ */
+class LectorBancos(
+    private val repo: RepositorioBancos,
+    private val sesiones: SesionesBanco,
+    private val clientes: (Persona) -> ClienteEnableBanking?,
+    private val ahora: () -> Long,
+    private val reloj: Clock = Clock.systemUTC(),
+    private val alCambiarMovimientos: suspend () -> Unit = {},
+) {
+    class Resultado(val leidas: Int, val total: Int, val cambiados: Int, val ok: Boolean, val nota: String)
+
+    /**
+     * [presencia] solo con el usuario delante (al abrir la app o tocar *Actualizar*). Devuelve null si no hay
+     * cuentas que leer; si las hay, deja la pasada en `sync_runs`.
+     */
+    suspend fun leerTodas(presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES): Resultado? {
+        val inicio = ahora()
+        // Las que llevan más tiempo sin leerse, primero: si no caben todas, la siguiente pasada sigue por las demás.
+        val cuentas = repo.leerCuentas()
+            .filter { it.status != EstadoCuenta.CADUCADA.id }
+            .sortedWith(compareBy(nullsFirst()) { it.lastSync })
+        if (cuentas.isEmpty()) return null
+
+        val usados = LinkedHashMap<Persona, ClienteEnableBanking?>()
+        fun peticiones() = usados.values.sumOf { it?.peticiones ?: 0 }
+        val avisos = mutableListOf<String>()
+        var leidas = 0
+        var cambiados = 0
+        var fallos = 0
+        var aplazadas = 0
+
+        for (c in cuentas) {
+            val nombre = nombreCuenta(c)
+            val sesion = sesiones.leer(c.id)
+            if (sesion == null) {
+                avisos += "$nombre: no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla"
+                fallos++
+                continue
+            }
+            if (!sesion.validaHasta.isAfter(reloj.instant())) {
+                repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                avisos += "$nombre: el permiso ha caducado; hay que volver a conectarla"
+                fallos++
+                continue
+            }
+            val cliente = usados.getOrPut(sesion.conectadaPor) { clientes(sesion.conectadaPor) }
+            if (cliente == null) {
+                val quien = if (sesion.conectadaPor == Persona.P1) "la persona 1" else "la persona 2"
+                avisos += "$nombre: falta en Ajustes la clave de Enable Banking de $quien"
+                fallos++
+                continue
+            }
+            val requeridas = RepositorioBancos.cabeceras(c)
+            val conCabeceras = presencia?.paraBanco(requeridas).orEmpty().isNotEmpty()
+            // Una petición para el saldo, otra de más si el banco rechaza las cabeceras, y el resto para páginas.
+            val paginas = maxPeticiones - peticiones() - 1 - (if (conCabeceras) 1 else 0)
+            if (paginas < 1) {
+                aplazadas++
+                continue
+            }
+            try {
+                val lectura = withContext(Dispatchers.IO) {
+                    LectorCuenta(cliente, reloj).leer(
+                        cuentaId = c.id,
+                        uid = sesion.uid,
+                        dias = diasALeer(c.lastSync),
+                        moneda = c.currency,
+                        presencia = presencia,
+                        cabecerasRequeridas = requeridas,
+                        maxPaginas = minOf(paginas, ClienteEnableBanking.MAX_PAGINAS),
+                    )
+                }
+                cambiados += repo.guardarLectura(c.id, lectura)
+                leidas++
+                if (!lectura.completa) avisos += "$nombre: quedaron páginas sin leer; se piden en la siguiente pasada"
+            } catch (e: ErrorBanco.SesionCaducada) {
+                repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                avisos += "$nombre: ${e.message}"
+                fallos++
+            } catch (e: ErrorBanco.LimiteBanco) {
+                // Se queda activa: la siguiente pasada lo vuelve a intentar.
+                avisos += "$nombre: ${e.message}"
+                fallos++
+            } catch (e: ErrorBanco.AplicacionNoValida) {
+                repo.marcarEstado(c.id, EstadoCuenta.ERROR)
+                avisos += "$nombre: ${e.message}"
+                fallos++
+            } catch (e: ErrorBanco) {
+                avisos += "$nombre: ${e.message}"
+                fallos++
+            }
+        }
+        if (aplazadas > 0) {
+            avisos += "Se llegó al máximo de $maxPeticiones peticiones: $aplazadas cuentas quedan para la siguiente pasada"
+        }
+        val nota = (listOf("Leídas $leidas de ${cuentas.size} cuentas; $cambiados movimientos nuevos o cambiados.") + avisos)
+            .joinToString(" ")
+        val ok = fallos == 0 && aplazadas == 0
+        repo.registrar(inicio, ok, nota)
+        if (cambiados > 0) alCambiarMovimientos()
+        return Resultado(leidas, cuentas.size, cambiados, ok, nota)
+    }
+
+    /** Los últimos 10 días o, si hace más que no se lee la cuenta, desde la última lectura (hasta 90 días). */
+    internal fun diasALeer(ultimaLectura: Long?): Int {
+        if (ultimaLectura == null) return DIAS_LECTURA
+        val transcurridos = Duration.ofMillis((ahora() - ultimaLectura).coerceAtLeast(0)).toDays().toInt() + 1
+        return transcurridos.coerceIn(DIAS_LECTURA, DIAS_MAXIMOS)
+    }
+
+    companion object {
+        /** Peticiones externas como mucho por pasada (CLAUDE.md). */
+        const val MAX_PETICIONES = 50
+        const val DIAS_LECTURA = 10
+
+        /** Lo que suelen dar los bancos pasada la primera hora tras autorizar. */
+        const val DIAS_MAXIMOS = 90
+
+        /** Nombre para notas y avisos: el alias o el banco, con las últimas cifras de la cuenta. Nunca el IBAN entero. */
+        fun nombreCuenta(c: CuentaE): String =
+            (c.alias ?: c.bank) + (c.ibanLast4?.let { " ···$it" } ?: "")
+    }
+}
