@@ -227,4 +227,44 @@ class SincronizacionTest {
         assertEquals(0, rb.getOrThrow().enviados)
         assertEquals(MarcaDeAgua(), a.marcas[idB])
     }
+
+    /**
+     * A cambia el alias y el titular de una cuenta y B, antes de recibirlo, lee el banco. Sincronizan directamente,
+     * iniciando uno u otro: los dos acaban con el alias nuevo y el saldo más reciente.
+     */
+    private fun elAliasNoVuelveAtras(iniciaA: Boolean) {
+        val cuenta = cuentaInventada(t = 100, origen = idB, saldo = 1_000)
+        b.poner(cuenta)
+        sincronizar(iniciaA).first.getOrThrow()
+        a.poner(cuenta.conAjustes("Casa", "p1", en = 200, origen = idA))
+        val leida = cuenta.leidaDelBanco(t = 300, origen = idB, saldo = 2_000)
+        b.poner(leida)
+
+        val (ra, rb) = sincronizar(iniciaA)
+        ra.getOrThrow()
+        rb.getOrThrow()
+        val esperada = leida.conAjustes("Casa", "p1", en = 200, origen = idA)
+        assertEquals(esperada, a.leer("accounts", cuenta.clave))
+        assertEquals(esperada, b.leer("accounts", cuenta.clave))
+
+        // Otra vez, y empezando el otro: no cambia nada.
+        val (ra2, rb2) = sincronizar(!iniciaA)
+        assertEquals(0, ra2.getOrThrow().cambiados)
+        assertEquals(0, rb2.getOrThrow().cambiados)
+        assertIguales()
+
+        // B vuelve a leer el banco con la fila ya unida: conserva el alias y A recibe el saldo.
+        val otra = esperada.leidaDelBanco(t = 400, origen = idB, saldo = 3_000)
+        b.poner(otra)
+        sincronizar(iniciaA).first.getOrThrow()
+        assertEquals(otra, a.leer("accounts", cuenta.clave))
+        assertEquals("Casa", a.leer("accounts", cuenta.clave)!!.texto("alias"))
+        assertIguales()
+    }
+
+    @Test
+    fun elAliasNoVuelveAtrasPorUnaLecturaDelBancoEnElOtroSiIniciaQuienLoCambio() = elAliasNoVuelveAtras(iniciaA = true)
+
+    @Test
+    fun elAliasNoVuelveAtrasPorUnaLecturaDelBancoEnElOtroSiIniciaQuienLeyoElBanco() = elAliasNoVuelveAtras(iniciaA = false)
 }

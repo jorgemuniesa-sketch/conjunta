@@ -118,6 +118,8 @@ class ControladorNearby(private val app: AppConjunta) {
                         coincide
                     }
                     c.canal.esperaMs = ConexionNearby.ESPERA_MS
+                    // Ya hay con quién hablar: quedan programadas las tareas automáticas del buzón y de la wifi.
+                    ProgramacionSincronizacion.reprogramar(app)
                 }
                 // Justo después de emparejar, por el mismo canal: así llegan las claves de los bancos y de EODHD.
                 _estado.value = EstadoNearby.Sincronizando

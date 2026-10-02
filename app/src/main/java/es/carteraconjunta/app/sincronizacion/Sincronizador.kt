@@ -46,6 +46,11 @@ class Sincronizador(
     /** Cómo va el buzón cifrado, para Ajustes. */
     val buzon: StateFlow<EstadoPasadaBuzon> = _buzon
 
+    private val _emparejamientos = MutableStateFlow(0)
+
+    /** Cambia cada vez que este móvil se empareja o se desempareja, para que Ajustes vuelva a mirar si lo está. */
+    val emparejamientos: StateFlow<Int> = _emparejamientos
+
     /**
      * Empareja con el móvil del otro lado de [canal]. [decidir] recibe el código de 6 cifras y devuelve si la persona
      * dice que coincide con el de la otra pantalla (puede bloquear hasta que conteste). Si coincide y el otro también
@@ -64,12 +69,38 @@ class Sincronizador(
             emparejamiento.cancelar()
             throw ErrorSincronizacion.Cancelado()
         }
-        return emparejamiento.confirmar().also(emparejados::guardar)
+        return emparejamiento.confirmar().also {
+            emparejados.guardar(it)
+            _emparejamientos.value += 1
+        }
+    }
+
+    /**
+     * Desempareja este móvil: olvida al otro, la clave de emparejamiento, lo que llevaba recibido de él y lo recordado
+     * del buzón, y deja la última sincronización como antes de emparejar. Desde aquí ya no pasa cambios con el otro
+     * móvil, ni directamente ni por el buzón, hasta que se vuelvan a emparejar estando juntos.
+     *
+     * No borra nada más: los datos de las tablas, las claves de los bancos, la de EODHD y las sesiones se quedan como
+     * están (en los dos móviles). Si hay una sincronización en marcha espera [esperaMs] y, si no termina, lanza
+     * [SincronizacionOcupada] sin haber cambiado nada.
+     */
+    fun desemparejar(esperaMs: Long = 0) {
+        enExclusiva(esperaMs) {
+            emparejados.olvidar()
+            estado?.olvidar()
+            _ultima.value = null
+            _buzon.value = EstadoPasadaBuzon(false, 0L, null)
+            _emparejamientos.value += 1
+        }
     }
 
     /**
      * Una sincronización completa con el móvil emparejado. Si ya hay otra en marcha, espera [esperaMs] y si no
      * termina lanza [SincronizacionOcupada]. [maximoMensaje] lo fija el transporte (igual en los dos móviles).
+     *
+     * [alAutenticar] se llama en cuanto el otro lado demuestra ser el móvil emparejado, antes de pasar nada. Con
+     * [anotarSinAutenticar] a false, un intento que no llega a ese punto no queda como sincronización fallida: en la
+     * wifi puede llamar a la puerta cualquiera de la red, y eso no es un fallo con el otro móvil.
      */
     fun sincronizar(
         canal: Canal,
@@ -77,17 +108,28 @@ class Sincronizador(
         via: Via,
         maximoMensaje: Int = Limites.MAXIMO_MENSAJE,
         esperaMs: Long = 0,
+        alAutenticar: () -> Unit = {},
+        anotarSinAutenticar: Boolean = true,
     ): ResultadoSincronizacion {
         if (!enCurso.tryAcquire(esperaMs, TimeUnit.MILLISECONDS)) throw SincronizacionOcupada()
         try {
-            val sincronizacion = Sincronizacion(datos, idPropio(), maximoMensaje)
+            var autenticado = false
+            val sincronizacion = Sincronizacion(
+                datos, idPropio(), maximoMensaje,
+                alAutenticar = {
+                    autenticado = true
+                    alAutenticar()
+                },
+            )
             val resultado = try {
                 when (rol) {
                     Rol.INICIADOR -> sincronizacion.comoIniciador(canal, emparejados::claveDe)
                     Rol.RESPONDEDOR -> sincronizacion.comoRespondedor(canal, emparejados::claveDe)
                 }
             } catch (e: Exception) {
-                anotar(UltimaSincronizacion(ahora(), via, false, 0, 0), "fallo: ${tipoDeFallo(e)}")
+                if (autenticado || anotarSinAutenticar) {
+                    anotar(UltimaSincronizacion(ahora(), via, false, 0, 0), "fallo: ${tipoDeFallo(e)}")
+                }
                 throw e
             }
             anotar(
