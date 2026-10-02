@@ -1,0 +1,9 @@
+[
+  {"date": "2026-09-25", "open": 101.10, "high": 101.50, "low": 100.80, "close": 101.2400, "adjusted_close": 101.2400, "volume": 51234},
+  {"date": "2026-09-28", "open": 101.30, "high": 102.00, "low": 101.00, "close": 101.8650, "adjusted_close": 99.1234, "volume": 48211},
+  {"date": "2026-09-29", "open": 101.90, "high": 102.40, "low": 101.70, "close": 102.1, "adjusted_close": 99.4, "volume": 39001},
+  {"date": "2026-09-30", "open": null, "high": null, "low": null, "close": null, "adjusted_close": null, "volume": 0},
+  {"date": "2026-10-01", "open": 102.00, "high": 102.20, "low": 100.90, "close": 0.1234567890123456789, "adjusted_close": 0.12, "volume": 12},
+  {"date": "2026-10-02", "open": 101.00, "high": 101.60, "low": 100.95, "close": 101.3399, "adjusted_close": 98.7, "volume": 45120},
+  {"date": "2026-10-02", "open": 101.00, "high": 101.60, "low": 100.95, "close": 101.3399, "adjusted_close": 98.7, "volume": 45120}
+]
