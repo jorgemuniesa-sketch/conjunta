@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -77,6 +78,35 @@ internal fun ResumenMes(t: TotalesMes) {
                 Modifier.weight(1f),
             )
         }
+    }
+}
+
+/**
+ * Ingresos, gastos y ahorro del mes en una sola línea, encima de la lista. Tocarla abre el análisis, donde están el
+ * desglose, los presupuestos y los gráficos.
+ */
+@Composable
+internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
+    val c = Conjunta.colores
+    Tarjeta(alTocar = alAbrir, relleno = Espacio.m, separacion = Espacio.xs) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Cifra(stringResource(R.string.movimientos_ingresos), "+" + t.ingresos.formatear(), c.positivo, Modifier.weight(1f))
+            Cifra(stringResource(R.string.movimientos_gastos), "-" + t.gastos.formatear(), c.negativo, Modifier.weight(1f))
+            Cifra(
+                stringResource(R.string.movimientos_ahorro),
+                conSigno(t.ahorro),
+                if (t.ahorro.esNegativo) c.negativo else MaterialTheme.colorScheme.primary,
+                Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Cifra(etiqueta: String, valor: String, color: Color, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

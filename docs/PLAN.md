@@ -218,11 +218,11 @@ Cada fase termina en un PR con pruebas y CI en verde. Al fusionarla, GitHub Acti
 
 ### Después de la fase 11 · Control de gastos mensual
 
-Añadidos sobre las once fases, todos en la pestaña Movimientos y con las reglas de *Totales*:
+Añadidos sobre las once fases, todos en la pestaña Movimientos y con las reglas de *Totales*. La pestaña enseña la lista del mes nada más entrar, con los ingresos, los gastos y el ahorro en una línea; los presupuestos y los gráficos están en el análisis del mes:
 
 - **Buscador:** texto (concepto, contraparte o importe), vista, periodo, cuentas, categorías, tipo, importe y orden, con los totales de lo filtrado, cambio de categoría y exportación a CSV de lo que se ve.
 - **Análisis del mes:** gastos, ingresos y ahorro frente al mes anterior y a la media de los 6 meses previos, ritmo de gasto con previsión a fin de mes, gastos por categoría, comercios donde más se gasta, evolución de 12 meses y suscripciones y recibos que se repiten cada mes.
-- **Presupuestos:** un límite de gasto al mes por vista y categoría, según *Presupuestos*. Se ven en Movimientos y se editan desde ahí o desde Ajustes.
+- **Presupuestos:** un límite de gasto al mes por vista y categoría, según *Presupuestos*. Se ven en el análisis del mes y se editan desde ahí o desde Ajustes.
 - **Planes de cualquier día:** planes semanales que Trade Republic ejecuta cada semana en un día distinto.
 
 ### Después de la fase 11 · Buzón cifrado
