@@ -237,6 +237,7 @@ Decidido por el dueño tras la revisión de la app:
 
 - **Inicio a tu gusto:** Inicio está hecho de tarjetas (patrimonio, este mes, evolución, reparto, ganancia por ETF y detalle por ETF). Cada persona elige en su móvil cuáles salen y en qué orden desde *Personalizar Inicio*; se guarda en las preferencias de ese móvil y no viaja al otro. Una tarjeta que la app añada después entra visible detrás de la que la precede de fábrica.
 - **Este mes en Inicio:** ingresos, gastos, ahorro e invertido del mes en curso de la vista elegida, con las reglas de *Totales*, y el presupuesto del gasto total de esa vista si lo hay. Lleva a Movimientos.
+- **Rentabilidad anual:** además de la ganancia sobre lo aportado, la tarjeta del patrimonio da la rentabilidad que cuenta cuándo entró cada euro (TIR, en `core/.../inversiones/Tir.kt`). Las participaciones de partida cuentan por lo que valían en su fecha, no por lo que costaron, y las compras por su importe. Se busca la rentabilidad diaria con la que esas aportaciones suman el valor de hoy, con `BigDecimal`. Con un año de datos o más se da al año; con menos, la acumulada desde la primera aportación, sin anualizar; con menos de una semana, o sin precio en la fecha de una partida, no se da.
 
 ## Prompts para pegar en Claude Code
 
