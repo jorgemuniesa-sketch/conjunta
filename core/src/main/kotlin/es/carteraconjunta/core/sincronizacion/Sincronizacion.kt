@@ -1,0 +1,221 @@
+package es.carteraconjunta.core.sincronizacion
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.security.SecureRandom
+
+/**
+ * Lo que la sincronización necesita de los datos locales. La app lo implementa sobre Room y el almacén de secretos.
+ * Se llama siempre desde el hilo de la sincronización.
+ */
+interface DatosSincronizacion {
+    /**
+     * Registros que el otro móvil quizá no tenga según [marca]. Puede devolver de más (por ejemplo, todo lo que tenga
+     * `updated_at` mayor o igual que el menor valor de la marca, más lo de orígenes que no estén en ella): la
+     * sincronización filtra con [MarcaDeAgua.necesita]. Nunca de menos.
+     */
+    fun registrosDesde(marca: MarcaDeAgua): Sequence<Registro>
+
+    /** Versión local de una fila, o null si no existe. */
+    fun leer(tabla: String, clave: String): Registro?
+
+    /** Lo recibido hasta ahora de [idOtro]; vacía la primera vez. */
+    fun marcaDeAgua(idOtro: String): MarcaDeAgua
+
+    /** Todos los secretos que se comparten, por nombre. */
+    fun secretos(): Map<String, Secreto>
+
+    /**
+     * Guarda de una vez, en una sola transacción, los [registros] que cambian, los [secretos] que cambian (los que
+     * vienen con [Secreto.borrado] se borran) y la nueva [marca] de [idOtro]. Si falla, no debe quedar nada a medias:
+     * la siguiente sincronización lo repite.
+     */
+    fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua)
+}
+
+/** Resumen de una sincronización, para `sync_runs` y la pantalla. No incluye contenido. */
+data class ResultadoSincronizacion(
+    val idOtro: String,
+    val enviados: Int,
+    val recibidos: Int,
+    val cambiados: Int,
+    val secretosCambiados: Int,
+)
+
+/** Mensajes dentro de la sesión cifrada. */
+@Serializable
+internal sealed class MensajeSesion {
+    @Serializable
+    @SerialName("inicio")
+    data class Inicio(val marca: MarcaDeAgua) : MensajeSesion()
+
+    @Serializable
+    @SerialName("lote")
+    data class Lote(val registros: List<Registro>) : MensajeSesion()
+
+    /** Cierra el envío de cambios. Los secretos van en este apartado aparte, nunca mezclados con los registros. */
+    @Serializable
+    @SerialName("fin")
+    data class Fin(val total: Int, val secretos: Map<String, Secreto>) : MensajeSesion() {
+        override fun toString() = "Fin(total=$total, secretos=${secretos.size})"
+    }
+
+    @Serializable
+    @SerialName("confirmacion")
+    data class Confirmacion(val recibidos: Int) : MensajeSesion()
+}
+
+/**
+ * Una sincronización completa entre los dos móviles, en el orden:
+ *
+ * 1. Saludo y autenticación mutua ([SesionCifrada]).
+ * 2. Cada uno envía su [MarcaDeAgua]: lo que ya ha recibido del otro.
+ * 3. El iniciador envía sus cambios en lotes y luego sus secretos; el respondedor los aplica.
+ * 4. El respondedor envía los suyos (ya con lo recibido aplicado) y el iniciador los aplica.
+ * 5. Confirmación: cada uno dice cuántos registros recibió y el otro lo comprueba.
+ *
+ * Todo es idempotente: si la conexión se corta a medias, la siguiente sincronización repite lo que falte sin duplicar.
+ */
+class Sincronizacion(
+    private val datos: DatosSincronizacion,
+    private val idPropio: String,
+    private val maximoMensaje: Int = Limites.MAXIMO_MENSAJE,
+    private val aleatorio: SecureRandom = SecureRandom(),
+) {
+    init {
+        require(IdMovil.valido(idPropio)) { "Identificador de móvil no válido" }
+        require(maximoMensaje >= Limites.MINIMO_MENSAJE) { "El máximo de mensaje es demasiado pequeño" }
+    }
+
+    /** Sincroniza como quien abre la conexión. [claveDe] da la clave de emparejamiento de un móvil, o null. */
+    fun comoIniciador(canal: Canal, claveDe: (String) -> ClaveEmparejamiento?): ResultadoSincronizacion =
+        sincronizar(SesionCifrada.conectar(canal, idPropio, claveDe, maximoMensaje, aleatorio), Rol.INICIADOR)
+
+    /** Sincroniza como quien acepta la conexión. */
+    fun comoRespondedor(canal: Canal, claveDe: (String) -> ClaveEmparejamiento?): ResultadoSincronizacion =
+        sincronizar(SesionCifrada.aceptar(canal, idPropio, claveDe, maximoMensaje, aleatorio), Rol.RESPONDEDOR)
+
+    internal fun sincronizar(sesion: SesionCifrada, rol: Rol): ResultadoSincronizacion {
+        val otro = sesion.idOtro
+        val miMarca = datos.marcaDeAgua(otro)
+        val suMarca: MarcaDeAgua
+        if (rol == Rol.INICIADOR) {
+            enviar(sesion, MensajeSesion.Inicio(miMarca))
+            suMarca = recibir<MensajeSesion.Inicio>(sesion).marca
+        } else {
+            suMarca = recibir<MensajeSesion.Inicio>(sesion).marca
+            enviar(sesion, MensajeSesion.Inicio(miMarca))
+        }
+
+        val enviados: Int
+        val aplicado: Aplicado
+        if (rol == Rol.INICIADOR) {
+            enviados = enviarCambios(sesion, suMarca, otro)
+            aplicado = aplicar(otro, miMarca, recibirCambios(sesion))
+        } else {
+            aplicado = aplicar(otro, miMarca, recibirCambios(sesion))
+            enviados = enviarCambios(sesion, suMarca, otro)
+        }
+
+        // Confirmación: el otro tiene que haber recibido exactamente lo que enviamos.
+        val confirmados: Int
+        if (rol == Rol.INICIADOR) {
+            enviar(sesion, MensajeSesion.Confirmacion(aplicado.recibidos))
+            confirmados = recibir<MensajeSesion.Confirmacion>(sesion).recibidos
+        } else {
+            confirmados = recibir<MensajeSesion.Confirmacion>(sesion).recibidos
+            enviar(sesion, MensajeSesion.Confirmacion(aplicado.recibidos))
+        }
+        if (confirmados != enviados) throw ErrorSincronizacion.ProtocoloInvalido("el otro móvil no recibió todos los cambios")
+        return ResultadoSincronizacion(otro, enviados, aplicado.recibidos, aplicado.cambiados, aplicado.secretosCambiados)
+    }
+
+    private class Recibido(val registros: List<Registro>, val secretos: Map<String, Secreto>)
+
+    private class Aplicado(val recibidos: Int, val cambiados: Int, val secretosCambiados: Int)
+
+    private fun enviarCambios(sesion: SesionCifrada, suMarca: MarcaDeAgua, otro: String): Int {
+        // Margen para el envoltorio del lote: {"tipo":"lote","registros":[...]} y las comas.
+        val limite = maximoMensaje - 64
+        val lote = ArrayList<Registro>()
+        var tamano = 0
+        var total = 0
+        for (r in Union.paraEnviar(datos.registrosDesde(suMarca), suMarca, otro)) {
+            val bytes = json.encodeToString(Registro.serializer(), r).toByteArray(Charsets.UTF_8).size + 1
+            if (bytes > limite) throw ErrorSincronizacion.MensajeDemasiadoGrande(bytes.toLong(), limite)
+            if (tamano + bytes > limite) {
+                enviar(sesion, MensajeSesion.Lote(lote.toList()))
+                lote.clear()
+                tamano = 0
+            }
+            lote += r
+            tamano += bytes
+            total++
+        }
+        if (lote.isNotEmpty()) enviar(sesion, MensajeSesion.Lote(lote))
+        enviar(sesion, MensajeSesion.Fin(total, datos.secretos()))
+        return total
+    }
+
+    private fun recibirCambios(sesion: SesionCifrada): Recibido {
+        val registros = ArrayList<Registro>()
+        while (true) {
+            when (val m = recibirMensaje(sesion)) {
+                is MensajeSesion.Lote -> {
+                    m.registros.forEach { it.validar() }
+                    registros += m.registros
+                    if (registros.size > Limites.MAXIMO_REGISTROS) {
+                        throw ErrorSincronizacion.ProtocoloInvalido("demasiados registros en una sincronización")
+                    }
+                }
+                is MensajeSesion.Fin -> {
+                    if (m.total != registros.size) throw ErrorSincronizacion.ProtocoloInvalido("faltan registros")
+                    validarSecretos(m.secretos)
+                    return Recibido(registros, m.secretos)
+                }
+                else -> throw ErrorSincronizacion.ProtocoloInvalido("se esperaban cambios")
+            }
+        }
+    }
+
+    private fun aplicar(otro: String, miMarca: MarcaDeAgua, recibido: Recibido): Aplicado {
+        val cambios = Union.aplicar(recibido.registros, datos::leer)
+        val secretos = Union.unirSecretos(datos.secretos(), recibido.secretos)
+        datos.aplicar(otro, cambios, secretos, miMarca.avanzar(recibido.registros))
+        return Aplicado(recibido.registros.size, cambios.size, secretos.size)
+    }
+
+    private fun validarSecretos(secretos: Map<String, Secreto>) {
+        if (secretos.size > MAXIMO_SECRETOS) throw ErrorSincronizacion.ProtocoloInvalido("demasiados secretos")
+        for ((nombre, s) in secretos) {
+            if (nombre.isEmpty() || nombre.length > 128 || s.valor.length > 64 * 1024 || !IdMovil.valido(s.origen)) {
+                throw ErrorSincronizacion.ProtocoloInvalido("secreto con nombre, tamaño u origen no válidos")
+            }
+        }
+    }
+
+    private fun enviar(sesion: SesionCifrada, mensaje: MensajeSesion) {
+        sesion.enviar(json.encodeToString(MensajeSesion.serializer(), mensaje).toByteArray(Charsets.UTF_8))
+    }
+
+    private inline fun <reified T : MensajeSesion> recibir(sesion: SesionCifrada): T =
+        recibirMensaje(sesion) as? T ?: throw ErrorSincronizacion.ProtocoloInvalido("mensaje inesperado")
+
+    private fun recibirMensaje(sesion: SesionCifrada): MensajeSesion {
+        val bytes = sesion.recibir()
+        // Sin la causa: el error de JSON podría citar parte del mensaje descifrado, y ahí viajan secretos.
+        return try {
+            json.decodeFromString(MensajeSesion.serializer(), bytes.toString(Charsets.UTF_8))
+        } catch (e: Exception) {
+            throw ErrorSincronizacion.ProtocoloInvalido("mensaje cifrado ilegible")
+        }
+    }
+
+    override fun toString() = "Sincronizacion(idPropio=$idPropio)"
+
+    private companion object {
+        const val MAXIMO_SECRETOS = 1000
+        val json = Json { classDiscriminator = "tipo" }
+    }
+}
