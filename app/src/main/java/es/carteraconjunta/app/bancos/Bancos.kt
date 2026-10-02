@@ -41,6 +41,16 @@ interface BancosDao {
     @Query("SELECT * FROM movements WHERE account_id = :cuentaId ORDER BY date, id")
     suspend fun movimientosDeCuenta(cuentaId: String): List<MovimientoE>
 
+    /**
+     * Movimientos vivos de la cuenta que vinieron del banco, con fecha entre [desde] y [hasta] (`YYYY-MM-DD`, las dos
+     * incluidas): los que una lectura completa de esa ventana puede dar de baja si el banco ya no los devuelve.
+     */
+    @Query(
+        "SELECT * FROM movements WHERE account_id = :cuentaId AND borrado = 0 AND source = 'banco' " +
+            "AND date BETWEEN :desde AND :hasta",
+    )
+    suspend fun movimientosDelBancoEntre(cuentaId: String, desde: String, hasta: String): List<MovimientoE>
+
     @Upsert
     suspend fun guardarMovimientos(movimientos: List<MovimientoE>)
 

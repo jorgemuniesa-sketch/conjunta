@@ -70,12 +70,21 @@ internal object Respuestas {
         ]}
     """.trimIndent()
 
-    /** Primera página: un movimiento con `entry_reference`, una nómina, uno pendiente y dos cafés iguales. */
-    val MOVIMIENTOS_P1 = movimientos(
-        """
+    private val ER_0001 = """
         {"entry_reference": "ER-0001", "transaction_amount": {"currency": "EUR", "amount": "45.67"},
          "credit_debit_indicator": "DBIT", "status": "BOOK", "booking_date": "2026-09-28",
-         "creditor": {"name": "SUPERMERCADO INVENTADO SL"}, "remittance_information": ["COMPRA TARJETA SUPERMERCADO"]},
+         "creditor": {"name": "SUPERMERCADO INVENTADO SL"}, "remittance_information": ["COMPRA TARJETA SUPERMERCADO"]}
+    """
+
+    /** ER-0001 corregido por el banco: otro importe y otro concepto. */
+    private val ER_0001_CORREGIDO = """
+        {"entry_reference": "ER-0001", "transaction_amount": {"currency": "EUR", "amount": "45.70"},
+         "credit_debit_indicator": "DBIT", "status": "BOOK", "booking_date": "2026-09-28",
+         "creditor": {"name": "SUPERMERCADO INVENTADO SL"}, "remittance_information": ["COMPRA TARJETA SUPER CORREGIDA"]}
+    """
+
+    /** Una nómina, un movimiento pendiente y dos cafés iguales, todos sin `entry_reference`. */
+    private val RESTO_P1 = """
         {"transaction_amount": {"currency": "EUR", "amount": "2000.00"}, "credit_debit_indicator": "CRDT",
          "status": "BOOK", "booking_date": "2026-09-30", "debtor": {"name": "EMPRESA FICTICIA SA"},
          "remittance_information": ["NOMINA SEPTIEMBRE"]},
@@ -87,9 +96,10 @@ internal object Respuestas {
         {"transaction_amount": {"currency": "EUR", "amount": "1.50"}, "credit_debit_indicator": "DBIT",
          "status": "BOOK", "booking_date": "2026-09-29", "creditor": {"name": "CAFETERIA DE PRUEBA"},
          "remittance_information": ["CAFE"]}
-        """,
-        continuacion = "clave-pagina-2",
-    )
+    """
+
+    /** Primera página: un movimiento con `entry_reference`, una nómina, uno pendiente y dos cafés iguales. */
+    val MOVIMIENTOS_P1 = movimientos("$ER_0001, $RESTO_P1", continuacion = "clave-pagina-2")
 
     /** Página vacía que aún trae clave: hay que seguir. */
     val MOVIMIENTOS_P2 = movimientos("", continuacion = "clave-pagina-3")
@@ -103,12 +113,33 @@ internal object Respuestas {
         """,
     )
 
-    /** ER-0001 corregido por el banco: otro importe y otro concepto. */
-    val MOVIMIENTOS_CORREGIDO = movimientos(
+    /** La primera página con ER-0001 corregido. Va seguida de las otras dos, como cualquier lectura de la ventana. */
+    val MOVIMIENTOS_P1_CORREGIDO = movimientos("$ER_0001_CORREGIDO, $RESTO_P1", continuacion = "clave-pagina-2")
+
+    /**
+     * La primera página con una compra más, sin `entry_reference`, contabilizada en la [fecha] que diga el banco:
+     * si el banco la corrige, el movimiento vuelve con otro identificador.
+     */
+    fun movimientosConFerreteria(fecha: String) = movimientos(
         """
-        {"entry_reference": "ER-0001", "transaction_amount": {"currency": "EUR", "amount": "45.70"},
-         "credit_debit_indicator": "DBIT", "status": "BOOK", "booking_date": "2026-09-28",
-         "creditor": {"name": "SUPERMERCADO INVENTADO SL"}, "remittance_information": ["COMPRA TARJETA SUPER CORREGIDA"]}
+        $ER_0001, $RESTO_P1,
+        {"transaction_amount": {"currency": "EUR", "amount": "23.40"}, "credit_debit_indicator": "DBIT",
+         "status": "BOOK", "booking_date": "$fecha", "creditor": {"name": "FERRETERIA INVENTADA"},
+         "remittance_information": ["COMPRA TARJETA FERRETERIA"]}
+        """,
+        continuacion = "clave-pagina-2",
+    )
+
+    /** La tercera página con un movimiento que aún no estaba: es lo que se pierde si la lectura se corta antes. */
+    val MOVIMIENTOS_P3_CON_RECIBO = movimientos(
+        """
+        {"transaction_id": "TX-SOLO-ID", "transaction_amount": {"currency": "EUR", "amount": "12.30"},
+         "credit_debit_indicator": "DBIT", "status": "BOOK", "value_date": "2026-09-25"},
+        {"transaction_amount": {"currency": "EUR", "amount": "50"}, "credit_debit_indicator": "CRDT",
+         "status": "BOOK", "transaction_date": "2026-09-24"},
+        {"entry_reference": "ER-0002", "transaction_amount": {"currency": "EUR", "amount": "61.20"},
+         "credit_debit_indicator": "DBIT", "status": "BOOK", "booking_date": "2026-09-23",
+         "creditor": {"name": "ELECTRICA INVENTADA SA"}, "remittance_information": ["RECIBO LUZ"]}
         """,
     )
 

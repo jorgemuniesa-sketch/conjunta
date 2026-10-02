@@ -1,0 +1,30 @@
+{
+  "transactions": [
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "23.40"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "creditor": {"name": "FERRETERIA INVENTADA"},
+      "remittance_information": ["COMPRA TARJETA FERRETERIA"]
+    },
+    {
+      "entry_reference": "ER-0100",
+      "transaction_amount": {"currency": "EUR", "amount": "60.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "creditor": {"name": "GASOLINERA DE PRUEBA"},
+      "remittance_information": ["GASOLINA"]
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "1.50"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "creditor": {"name": "CAFETERIA DE PRUEBA"},
+      "remittance_information": ["CAFE"]
+    }
+  ],
+  "continuation_key": null
+}
