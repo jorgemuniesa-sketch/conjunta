@@ -8,6 +8,7 @@ import es.carteraconjunta.core.banco.ErrorBanco
 import es.carteraconjunta.core.banco.LectorCuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Duration
@@ -57,76 +58,82 @@ class LectorBancos(
         var fallos = 0
         var aplazadas = 0
 
-        for (c in cuentas) {
-            val nombre = nombreCuenta(c)
-            val sesion = sesiones.leer(c.id)
-            if (sesion == null) {
-                avisos += "$nombre: no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla"
-                fallos++
-                continue
-            }
-            if (!sesion.validaHasta.isAfter(reloj.instant())) {
-                // El estado de la cuenta viaja al otro móvil. Si la conectó la otra persona, la sesión de este móvil
-                // puede ser una copia antigua (ella ya la renovó en el suyo): aquí no se da la cuenta por caducada.
-                if (ajena(c)) {
-                    avisos += "$nombre: la copia del permiso en este móvil ha caducado; la lee el otro móvil"
+        try {
+            for (c in cuentas) {
+                val nombre = nombreCuenta(c)
+                val sesion = sesiones.leer(c.id)
+                if (sesion == null) {
+                    avisos += "$nombre: no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla"
+                    fallos++
                     continue
                 }
-                repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
-                avisos += "$nombre: el permiso ha caducado; hay que volver a conectarla"
-                fallos++
-                continue
-            }
-            val cliente = usados.getOrPut(sesion.conectadaPor) { clientes(sesion.conectadaPor) }
-            if (cliente == null) {
-                val quien = if (sesion.conectadaPor == Persona.P1) "la persona 1" else "la persona 2"
-                avisos += "$nombre: falta en Ajustes la clave de Enable Banking de $quien"
-                fallos++
-                continue
-            }
-            val requeridas = RepositorioBancos.cabeceras(c)
-            val conCabeceras = presencia?.paraBanco(requeridas).orEmpty().isNotEmpty()
-            // Una petición para el saldo, otra de más si el banco rechaza las cabeceras, y el resto para páginas.
-            val paginas = maxPeticiones - peticiones() - 1 - (if (conCabeceras) 1 else 0)
-            if (paginas < 1) {
-                aplazadas++
-                continue
-            }
-            try {
-                val lectura = withContext(Dispatchers.IO) {
-                    LectorCuenta(cliente, reloj).leer(
-                        cuentaId = c.id,
-                        uid = sesion.uid,
-                        dias = diasALeer(c.lastSync),
-                        moneda = c.currency,
-                        presencia = presencia,
-                        cabecerasRequeridas = requeridas,
-                        maxPaginas = minOf(paginas, ClienteEnableBanking.MAX_PAGINAS),
-                    )
-                }
-                cambiados += repo.guardarLectura(c.id, lectura)
-                leidas++
-                if (!lectura.completa) avisos += "$nombre: quedaron páginas sin leer; se piden en la siguiente pasada"
-            } catch (e: ErrorBanco.SesionCaducada) {
-                if (ajena(c)) {
-                    avisos += "$nombre: la copia del permiso en este móvil ya no vale; la lee el otro móvil"
-                } else {
+                if (!sesion.validaHasta.isAfter(reloj.instant())) {
+                    // El estado de la cuenta viaja al otro móvil. Si la conectó la otra persona, la sesión de este móvil
+                    // puede ser una copia antigua (ella ya la renovó en el suyo): aquí no se da la cuenta por caducada.
+                    if (ajena(c)) {
+                        avisos += "$nombre: la copia del permiso en este móvil ha caducado; la lee el otro móvil"
+                        continue
+                    }
                     repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                    avisos += "$nombre: el permiso ha caducado; hay que volver a conectarla"
+                    fallos++
+                    continue
+                }
+                val cliente = usados.getOrPut(sesion.conectadaPor) { clientes(sesion.conectadaPor) }
+                if (cliente == null) {
+                    val quien = if (sesion.conectadaPor == Persona.P1) "la persona 1" else "la persona 2"
+                    avisos += "$nombre: falta en Ajustes la clave de Enable Banking de $quien"
+                    fallos++
+                    continue
+                }
+                val requeridas = RepositorioBancos.cabeceras(c)
+                val conCabeceras = presencia?.paraBanco(requeridas).orEmpty().isNotEmpty()
+                // Una petición para el saldo, otra de más si el banco rechaza las cabeceras, y el resto para páginas.
+                val paginas = maxPeticiones - peticiones() - 1 - (if (conCabeceras) 1 else 0)
+                if (paginas < 1) {
+                    aplazadas++
+                    continue
+                }
+                try {
+                    val lectura = withContext(Dispatchers.IO) {
+                        LectorCuenta(cliente, reloj).leer(
+                            cuentaId = c.id,
+                            uid = sesion.uid,
+                            dias = diasALeer(c.lastSync),
+                            moneda = c.currency,
+                            presencia = presencia,
+                            cabecerasRequeridas = requeridas,
+                            maxPaginas = minOf(paginas, ClienteEnableBanking.MAX_PAGINAS),
+                        )
+                    }
+                    cambiados += repo.guardarLectura(c.id, lectura)
+                    leidas++
+                    if (!lectura.completa) avisos += "$nombre: quedaron páginas sin leer; se piden en la siguiente pasada"
+                } catch (e: ErrorBanco.SesionCaducada) {
+                    if (ajena(c)) {
+                        avisos += "$nombre: la copia del permiso en este móvil ya no vale; la lee el otro móvil"
+                    } else {
+                        repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                        avisos += "$nombre: ${e.message}"
+                        fallos++
+                    }
+                } catch (e: ErrorBanco.LimiteBanco) {
+                    // Se queda activa: la siguiente pasada lo vuelve a intentar.
+                    avisos += "$nombre: ${e.message}"
+                    fallos++
+                } catch (e: ErrorBanco.AplicacionNoValida) {
+                    repo.marcarEstado(c.id, EstadoCuenta.ERROR)
+                    avisos += "$nombre: ${e.message}"
+                    fallos++
+                } catch (e: ErrorBanco) {
                     avisos += "$nombre: ${e.message}"
                     fallos++
                 }
-            } catch (e: ErrorBanco.LimiteBanco) {
-                // Se queda activa: la siguiente pasada lo vuelve a intentar.
-                avisos += "$nombre: ${e.message}"
-                fallos++
-            } catch (e: ErrorBanco.AplicacionNoValida) {
-                repo.marcarEstado(c.id, EstadoCuenta.ERROR)
-                avisos += "$nombre: ${e.message}"
-                fallos++
-            } catch (e: ErrorBanco) {
-                avisos += "$nombre: ${e.message}"
-                fallos++
             }
+        } finally {
+            // También si la pasada se corta a medias (se cancela o falla algo inesperado): lo ya guardado no se queda
+            // sin categoría ni sin sus compras hasta la siguiente lectura.
+            if (cambiados > 0) withContext(NonCancellable) { alCambiarMovimientos() }
         }
         if (aplazadas > 0) {
             avisos += "Se llegó al máximo de $maxPeticiones peticiones: $aplazadas cuentas quedan para la siguiente pasada"
@@ -136,7 +143,6 @@ class LectorBancos(
             .joinToString(" ")
         val ok = fallos == 0 && aplazadas == 0
         repo.registrar(inicio, ok, nota)
-        if (cambiados > 0) alCambiarMovimientos()
         return Resultado(leidas, cuentas.size, cambiados, ok, nota)
     }
 

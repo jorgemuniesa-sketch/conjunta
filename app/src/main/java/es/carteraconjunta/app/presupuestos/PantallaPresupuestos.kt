@@ -12,13 +12,21 @@ import androidx.compose.ui.Modifier
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.core.modelo.Vista
 
 /**
  * El editor de presupuestos como pantalla interior de una pestaña (Movimientos o Ajustes), con la vuelta arriba y el
- * botón atrás del móvil. [volverA] es el nombre de la pantalla a la que se vuelve.
+ * botón atrás del móvil. [volverA] es el nombre de la pantalla a la que se vuelve y [vistaInicial], la vista con la
+ * que se abre (la que se estaba mirando).
  */
 @Composable
-fun PantallaPresupuestos(app: AppConjunta, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
+fun PantallaPresupuestos(
+    app: AppConjunta,
+    volverA: String,
+    alVolver: () -> Unit,
+    modifier: Modifier = Modifier,
+    vistaInicial: Vista = Vista.CONJUNTA,
+) {
     BackHandler(onBack = alVolver)
     Column(
         modifier
@@ -28,6 +36,6 @@ fun PantallaPresupuestos(app: AppConjunta, volverA: String, alVolver: () -> Unit
         verticalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
         BotonVolver(volverA, alVolver)
-        EditorPresupuestos(app)
+        EditorPresupuestos(app, vistaInicial = vistaInicial)
     }
 }
