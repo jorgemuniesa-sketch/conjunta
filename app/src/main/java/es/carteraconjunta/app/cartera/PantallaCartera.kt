@@ -4,16 +4,20 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,12 +30,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -60,6 +69,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     val precios by app.panel.precios.collectAsStateWithLifecycle(emptyList())
     val compras by app.panel.compras.collectAsStateWithLifecycle(emptyList())
     val importaciones by app.db.cartera().importaciones().collectAsStateWithLifecycle(emptyList())
+    val fotos by app.panel.fotos.collectAsStateWithLifecycle(emptyList())
     val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
     val planes = todosLosPlanes - detectados.toSet()
     val estadoPrecios = remember(fondos, precios) { EstadoPrecios.de(fondos.map { it.isin }, precios, Instant.now()) }
@@ -99,16 +109,19 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     val nombreFondo = { isin: String? -> fondos.firstOrNull { it.isin == isin }?.nombre ?: isin.orEmpty() }
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l, vertical = Espacio.m),
+        verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
-        Bloque(stringResource(R.string.cartera_fondos), stringResource(R.string.anadir), { nuevoFondo = true }) {
+        AportadoVsValor(fotos, remember { AppConjunta.hoyMadridFecha() })
+
+        Bloque(stringResource(R.string.cartera_fondos), R.drawable.ic_cat_inversion, stringResource(R.string.anadir), { nuevoFondo = true }) {
             if (fondos.isEmpty()) Vacio(stringResource(R.string.cartera_sin_fondos))
-            fondos.forEach { f ->
+            fondos.forEachIndexed { i, f ->
                 val estado = estadoPrecios[f.isin]
                 val ultimo = estado?.ultimo
                 val textoPrecio = if (ultimo == null) stringResource(R.string.cartera_sin_precio)
                 else stringResource(R.string.cartera_ultimo_precio, Decimales.formatear(ultimo.precio), Fechas.corta(ultimo.fecha))
+                if (i > 0) Separador()
                 Fila(
                     titulo = f.nombre,
                     detalle = listOfNotNull(f.isin, f.ticker, f.ter?.let { Decimales.formatear(it) + " % TER" }).joinToString(" · ") +
@@ -118,7 +131,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                     accion = stringResource(R.string.cartera_precio_a_mano) to { precioDe = f },
                 )
             }
-            lecturaPrecios?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            lecturaPrecios?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
 
         PlanesDetectados(
@@ -135,11 +148,13 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
 
         Bloque(
             stringResource(R.string.cartera_planes),
+            R.drawable.ic_calendario,
             stringResource(R.string.anadir),
             { if (fondos.isEmpty()) aviso = textoFondoPrimero(app) else nuevoPlan = true },
         ) {
             if (planes.isEmpty()) Vacio(stringResource(R.string.cartera_sin_planes))
-            planes.forEach { p ->
+            planes.forEachIndexed { i, p ->
+                if (i > 0) Separador()
                 val cuando = buildString {
                     append(p.importe.formatear()).append(" los ").append(Fechas.DIAS[p.diaSemana - 1])
                     append(" desde el ").append(Fechas.corta(p.inicio))
@@ -155,11 +170,17 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
 
         Bloque(
             stringResource(R.string.cartera_partida),
+            R.drawable.ic_persona,
             stringResource(R.string.anadir),
             { if (fondos.isEmpty()) aviso = textoFondoPrimero(app) else nuevaPartida = true },
         ) {
-            Text(stringResource(R.string.cartera_partida_ayuda), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.cartera_partida_ayuda),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             partidas.forEach { h ->
+                Separador()
                 Fila(
                     titulo = "${nombre(h.persona)} · ${nombreFondo(h.isin)}",
                     detalle = "${Decimales.formatear(h.participaciones)} part. a ${Decimales.formatear(h.precioMedio)} € · ${Fechas.corta(h.aFecha)}",
@@ -177,10 +198,11 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
 
         Bloque(
             stringResource(R.string.cartera_csv),
+            R.drawable.ic_archivo,
             stringResource(if (importando) R.string.cartera_csv_importando else R.string.cartera_csv_importar),
             { if (!importando) eligiendoPersonaCsv = true },
         ) {
-            Text(stringResource(R.string.cartera_csv_ayuda), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.cartera_csv_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             importaciones.forEach { i ->
                 val quien = runCatching { nombre(Persona.deId(i.person)) }.getOrDefault(i.person)
                 Text(
@@ -301,16 +323,22 @@ private suspend fun importarCsv(app: AppConjunta, contexto: Context, uri: Uri, p
     )
 }
 
+/** Una sección de la pestaña en su tarjeta, con icono y una acción (añadir, importar) arriba a la derecha. */
 @Composable
-private fun Bloque(titulo: String, accion: String, alAccion: () -> Unit, contenido: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-            TextButton(onClick = alAccion) { Text(accion) }
-        }
+private fun Bloque(titulo: String, @DrawableRes icono: Int, accion: String, alAccion: () -> Unit, contenido: @Composable () -> Unit) {
+    Tarjeta(separacion = Espacio.s) {
+        CabeceraSeccion(titulo, icono = icono, accion = {
+            TextButton(onClick = alAccion) {
+                Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(accion, Modifier.padding(start = Espacio.xs))
+            }
+        })
         contenido()
     }
 }
+
+@Composable
+internal fun Separador() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
 @Composable
 private fun Fila(
@@ -320,13 +348,19 @@ private fun Fila(
     aviso: String? = null,
     accion: Pair<String, () -> Unit>? = null,
 ) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = alTocar)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall)
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-            accion?.let { (texto, alPulsar) -> TextButton(onClick = alPulsar) { Text(texto) } }
-        }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = alTocar)
+            .heightIn(min = 48.dp)
+            .padding(vertical = Espacio.s, horizontal = Espacio.xs),
+        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+    ) {
+        Text(titulo, style = MaterialTheme.typography.titleSmall)
+        Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        accion?.let { (texto, alPulsar) -> TextButton(onClick = alPulsar) { Text(texto) } }
     }
 }
 

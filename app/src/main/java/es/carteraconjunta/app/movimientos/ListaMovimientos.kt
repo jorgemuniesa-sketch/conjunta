@@ -2,20 +2,20 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,23 +29,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.nombresVista
+import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.Fechas
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.categorias.Totales
-import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Vista
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
@@ -74,52 +84,83 @@ private fun ListaMovimientos(app: AppConjunta, modifier: Modifier, alEditarPalab
     val cuentas by repo.cuentas.collectAsStateWithLifecycle(emptyList())
     val delMesFlujo = remember(mes) { repo.movimientosDelMes(mes) }
     val delMes by delMesFlujo.collectAsStateWithLifecycle(emptyList())
+    // Los últimos 12 meses para el gráfico de ingresos y gastos: una lectura por mes, con lo que ya da el repositorio.
+    val meses = remember(mesActual) { Meses.ultimos(mesActual, 12) }
+    val anualFlujo = remember(meses) { combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() } }
+    val anual by anualFlujo.collectAsStateWithLifecycle(emptyList())
     var tocado by remember { mutableStateOf<Movimiento?>(null) }
 
     val cuentasPorId = remember(cuentas) { cuentas.associateBy { it.id } }
     val deLaVista = remember(delMes, cuentas, vista) { Totales.deLaVista(delMes, cuentas, vista) }
     val totales = remember(delMes, cuentas, vista, mes) { Totales.delMes(delMes, cuentas, vista, mes) }
+    val porMes = remember(anual, cuentas, vista, meses) { Meses.alinear(Totales.porMes(anual, cuentas, vista), meses) }
+    val porDia = remember(deLaVista) { deLaVista.groupBy { it.fecha }.toSortedMap(compareByDescending { it }).toList() }
 
     if (!hay) {
-        Vacio(modifier, alEditarPalabras)
+        Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+            EstadoVacio(
+                stringResource(R.string.movimientos_vacio_titulo),
+                stringResource(R.string.movimientos_vacio_texto),
+                icono = R.drawable.ic_movimientos,
+                accion = stringResource(R.string.movimientos_palabras_clave) to alEditarPalabras,
+            )
+        }
         return
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = Espacio.l, vertical = Espacio.m),
+        verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
+        item { SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, { vista = it }) }
         item {
-            SelectorVista(app, vista) { vista = it }
+            NavegadorMes(
+                mes = mes,
+                hayAnterior = true,
+                haySiguiente = mes < mesActual,
+                alAnterior = { mesTexto = mes.minusMonths(1).toString() },
+                alSiguiente = { mesTexto = mes.plusMonths(1).toString() },
+            )
+        }
+        item { ResumenMes(totales) }
+        item {
+            IngresosYGastos(porMes, mes) { elegido -> mesTexto = elegido.toString() }
+        }
+        if (totales.gastosPorCategoria.isNotEmpty()) {
+            item { GastosPorCategoria(totales) }
         }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { mesTexto = mes.minusMonths(1).toString() }) {
-                    Text(stringResource(R.string.movimientos_mes_anterior))
-                }
                 Text(
-                    nombreMes(mes),
+                    stringResource(R.string.diseno_movimientos_del_mes, deLaVista.size),
                     style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                TextButton(onClick = { mesTexto = mes.plusMonths(1).toString() }, enabled = mes < mesActual) {
-                    Text(stringResource(R.string.movimientos_mes_siguiente))
+                TextButton(onClick = alEditarPalabras) {
+                    Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.movimientos_palabras_clave), Modifier.padding(start = Espacio.s))
                 }
-            }
-        }
-        item { Resumen(totales) }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = alEditarPalabras) { Text(stringResource(R.string.movimientos_palabras_clave)) }
             }
         }
         if (deLaVista.isEmpty()) {
             item { TextoSuave(stringResource(R.string.movimientos_vacio_mes)) }
         }
-        items(deLaVista, key = { "${it.cuentaId}\u0000${it.id}" }) { m ->
-            FilaMovimiento(m, cuentasPorId[m.cuentaId]) { tocado = m }
+        items(porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Text(
+                    Formato.dia(fecha),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = Espacio.xs),
+                )
+                Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+                    movimientos.forEachIndexed { i, m ->
+                        if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        FilaMovimiento(m, cuentasPorId[m.cuentaId]) { tocado = m }
+                    }
+                }
+            }
         }
     }
 
@@ -150,53 +191,20 @@ private fun ListaMovimientos(app: AppConjunta, modifier: Modifier, alEditarPalab
 }
 
 @Composable
-private fun SelectorVista(app: AppConjunta, actual: Vista, alElegir: (Vista) -> Unit) {
-    val nombres = mapOf(
-        Vista.P1 to app.preferencias.nombre(Persona.P1),
-        Vista.P2 to app.preferencias.nombre(Persona.P2),
-        Vista.CONJUNTA to stringResource(R.string.movimientos_conjunta),
-        Vista.TOTAL to stringResource(R.string.movimientos_total),
-    )
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Vista.entries.forEach { v ->
-            FilterChip(selected = actual == v, onClick = { alElegir(v) }, label = { Text(nombres.getValue(v)) })
+private fun NavegadorMes(mes: YearMonth, hayAnterior: Boolean, haySiguiente: Boolean, alAnterior: () -> Unit, alSiguiente: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = alAnterior, enabled = hayAnterior) {
+            Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.movimientos_mes_anterior))
         }
-    }
-}
-
-@Composable
-private fun Resumen(t: TotalesMes) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Cifra(stringResource(R.string.movimientos_ingresos), t.ingresos.formatear(), colorImporte(t.ingresos))
-            Cifra(stringResource(R.string.movimientos_gastos), t.gastos.formatear(), null)
-            Cifra(stringResource(R.string.movimientos_ahorro), t.ahorro.formatear(), colorImporte(t.ahorro), destacada = true)
-            Cifra(stringResource(R.string.movimientos_invertido), t.invertido.formatear(), null)
-            if (t.gastosPorCategoria.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.movimientos_gastos_por_categoria),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                t.gastosPorCategoria.entries.sortedByDescending { it.value }.forEach { (categoria, importe) ->
-                    Cifra(categoria.nombre, importe.formatear(), null, suave = true)
-                }
-            }
+        Text(
+            nombreMes(mes),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        IconButton(onClick = alSiguiente, enabled = haySiguiente) {
+            Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = stringResource(R.string.movimientos_mes_siguiente))
         }
-    }
-}
-
-@Composable
-private fun Cifra(etiqueta: String, valor: String, color: Color?, destacada: Boolean = false, suave: Boolean = false) {
-    val estilo = when {
-        destacada -> MaterialTheme.typography.titleMedium
-        suave -> MaterialTheme.typography.bodySmall
-        else -> MaterialTheme.typography.bodyLarge
-    }
-    Row(Modifier.fillMaxWidth()) {
-        Text(etiqueta, style = estilo, modifier = Modifier.weight(1f))
-        Text(valor, style = estilo, color = color ?: Color.Unspecified)
     }
 }
 
@@ -211,29 +219,26 @@ private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, alTocar: () -> Unit) 
         m.origenCategoria == OrigenCategoria.MANUAL -> stringResource(R.string.movimientos_a_mano, actual.nombre)
         else -> actual.nombre
     }
-    val detalle = listOfNotNull(Fechas.corta(m.fecha), cuenta?.let(::nombreCuenta), categoria).joinToString(" · ")
-    Card(Modifier.fillMaxWidth().clickable(onClick = alTocar)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(concepto, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                conSigno(m.importe),
-                style = MaterialTheme.typography.titleSmall,
-                color = if (esTraspaso) MaterialTheme.colorScheme.onSurfaceVariant else colorImporte(m.importe) ?: Color.Unspecified,
-                modifier = Modifier.padding(start = 12.dp),
-            )
+    val detalle = listOfNotNull(cuenta?.let(::nombreCuenta), categoria).joinToString(" · ")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = alTocar)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = Espacio.l, vertical = Espacio.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        IconoCategoria(actual)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(concepto, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
-    }
-}
-
-@Composable
-private fun Vacio(modifier: Modifier, alEditarPalabras: () -> Unit) {
-    Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.movimientos_vacio_titulo), style = MaterialTheme.typography.titleLarge)
-        TextoSuave(stringResource(R.string.movimientos_vacio_texto))
-        TextButton(onClick = alEditarPalabras) { Text(stringResource(R.string.movimientos_palabras_clave)) }
+        Text(
+            conSigno(m.importe),
+            style = MaterialTheme.typography.titleSmall,
+            color = if (esTraspaso) MaterialTheme.colorScheme.onSurfaceVariant else colorImporte(m.importe) ?: Color.Unspecified,
+        )
     }
 }
 
@@ -247,28 +252,16 @@ internal fun TextoSuave(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** Verde si entra dinero, el color de error si sale; null (color normal) si es cero. */
+/** Verde si entra dinero, coral si sale; null (color normal) si es cero. El signo va siempre en el texto. */
 @Composable
-private fun colorImporte(importe: Dinero): Color? {
-    val oscuro = isSystemInDarkTheme()
-    return when {
-        importe.centimos > 0 -> if (oscuro) VERDE_OSCURO else VERDE
-        importe.centimos < 0 -> MaterialTheme.colorScheme.error
-        else -> null
-    }
+internal fun colorImporte(importe: Dinero): Color? = when {
+    importe.centimos > 0 -> Conjunta.colores.positivo
+    importe.centimos < 0 -> Conjunta.colores.negativo
+    else -> null
 }
 
-private val VERDE = Color(0xFF2E7D32)
-private val VERDE_OSCURO = Color(0xFF81C784)
-
-private val MESES = listOf(
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-)
-
 /** `Octubre de 2026`. */
-internal fun nombreMes(mes: YearMonth): String =
-    MESES[mes.monthValue - 1].replaceFirstChar { it.uppercaseChar() } + " de " + mes.year
+internal fun nombreMes(mes: YearMonth): String = Formato.mesLargo(mes).replaceFirstChar { it.uppercaseChar() }
 
 /** `+1.234,56 €` si entra dinero, `-12,00 €` si sale. */
 internal fun conSigno(importe: Dinero): String = (if (importe.centimos > 0) "+" else "") + importe.formatear()

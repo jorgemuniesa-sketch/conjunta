@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -28,12 +32,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
@@ -52,30 +60,36 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = alVolver) { Text(stringResource(R.string.movimientos_volver)) }
+                TextButton(onClick = alVolver) {
+                    Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.movimientos_volver), Modifier.padding(start = Espacio.xs))
+                }
                 TextoSuave(stringResource(R.string.movimientos_palabras_ayuda))
             }
         }
         items(RepositorioMovimientos.CATEGORIAS_CON_PALABRAS, key = { it.id }) { categoria ->
             val palabras = porCategoria[categoria].orEmpty().sortedBy { it.palabra }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Tarjeta(relleno = Espacio.m, separacion = Espacio.s) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconoCategoria(categoria, tamano = 36.dp)
                     Text(
                         categoria.nombre,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f).padding(start = Espacio.m),
                     )
-                    TextButton(onClick = { anadirEn = categoria }) { Text(stringResource(R.string.anadir)) }
+                    TextButton(onClick = { anadirEn = categoria }) {
+                        Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.anadir), Modifier.padding(start = Espacio.xs))
+                    }
                 }
                 if (palabras.isEmpty()) TextoSuave(stringResource(R.string.movimientos_sin_palabras))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     palabras.forEach { regla ->
-                        AssistChip(onClick = { borrando = regla }, label = { Text(regla.palabra) })
+                        AssistChip(onClick = { borrando = regla }, label = { Text(regla.palabra) }, shape = CircleShape)
                     }
                 }
             }
@@ -174,11 +188,13 @@ internal fun DialogoCategoria(
                         Modifier
                             .fillMaxWidth()
                             .selectable(selected = c == marcada, onClick = { alElegir(c) }, role = Role.RadioButton)
+                            .heightIn(min = 48.dp)
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = c == marcada, onClick = null)
-                        Text(c.nombre, modifier = Modifier.padding(start = 8.dp))
+                        IconoCategoria(c, Modifier.padding(start = Espacio.m), tamano = 28.dp)
+                        Text(c.nombre, modifier = Modifier.padding(start = Espacio.m))
                     }
                 }
             }

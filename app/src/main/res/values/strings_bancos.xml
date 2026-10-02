@@ -36,6 +36,13 @@
     <string name="bancos_conectar_sin_clave">%1$s no tiene clave en este móvil</string>
     <string name="bancos_conectar_ir">Ir al banco</string>
     <string name="bancos_conectando">Abriendo el banco…</string>
+    <string name="bancos_url_no_segura">El banco devolvió una dirección que no es https y no se ha abierto. Vuelve a intentarlo más tarde.</string>
+    <string name="bancos_vacio_titulo">Conecta vuestros bancos</string>
+    <string name="bancos_saldo_total">Saldo en cuentas</string>
+    <plurals name="bancos_numero_cuentas">
+        <item quantity="one">%1$d cuenta conectada</item>
+        <item quantity="other">%1$d cuentas conectadas</item>
+    </plurals>
     <string name="bancos_sin_navegador">No hay ningún navegador para abrir el banco.</string>
     <string name="bancos_pegar_vuelta">Pegar la dirección de vuelta</string>
     <string name="bancos_pegar_vuelta_ayuda">Si al terminar en el banco el navegador no vuelve solo a la app, copia la dirección completa de la página en la que se quedó (la que lleva code= y state=) y pégala aquí.</string>
@@ -44,6 +51,7 @@
     <!-- Vuelta del banco -->
     <string name="bancos_vuelta_titulo">Conexión con el banco</string>
     <string name="bancos_vuelta_en_curso">Guardando las cuentas y descargando el historial. Puede tardar un poco; no cierres la app.</string>
+    <string name="bancos_vuelta_no_pendiente">No hay ninguna conexión pendiente.</string>
     <string name="bancos_vuelta_nada">No hay ninguna conexión en marcha.</string>
     <string name="bancos_vuelta_fallo">No se pudo conectar: %1$s</string>
     <plurals name="bancos_vuelta_conectadas">
