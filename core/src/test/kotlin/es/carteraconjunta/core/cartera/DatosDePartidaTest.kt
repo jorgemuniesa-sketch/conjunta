@@ -62,6 +62,13 @@ class DatosDePartidaTest {
     }
 
     @Test
+    fun aceptaUnArchivoConMarcaDeInicioYFinalesDeLineaDeWindows() {
+        val datos = valida("\uFEFFETF;$world;EUNL;MSCI World inventado;world;0,20\r\nPARTIDA;p1;$world;1;100;30/09/2026\r\n")
+        assertEquals(1, datos.fondos.size)
+        assertEquals(1, datos.participaciones.size)
+    }
+
+    @Test
     fun yoEsQuienUsaElMovil() {
         val texto = "PARTIDA;yo;$world;1;100;30/09/2026"
         assertEquals(Persona.P2, valida(texto, yo = Persona.P2, conocidos = setOf(world)).participaciones.single().persona)

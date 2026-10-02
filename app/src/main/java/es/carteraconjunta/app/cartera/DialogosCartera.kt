@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,8 +25,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -41,6 +45,9 @@ import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
 
@@ -167,8 +174,8 @@ fun DialogoPartida(
 }
 
 /**
- * Los ETF y las participaciones de partida de una vez, pegando un texto (ver [DatosDePartida]). Mientras se escribe
- * dice cuántos datos hay listos o qué línea no vale; solo deja importar cuando todo el texto vale.
+ * Los ETF y las participaciones de partida de una vez, desde un archivo o pegando su texto (ver [DatosDePartida]).
+ * Enseña lo que trae y dice cuántos datos hay listos o qué línea no vale; solo deja importar cuando todo vale.
  */
 @Composable
 fun DialogoDatosDePartida(
@@ -178,8 +185,20 @@ fun DialogoDatosDePartida(
     alImportar: (DatosDePartida.Leidos) -> Unit,
 ) {
     var texto by remember { mutableStateOf("") }
+    var ilegible by remember { mutableStateOf(false) }
     val lectura = remember(texto, yo, isinConocidos) {
         if (texto.isBlank()) null else DatosDePartida.leer(texto, yo, isinConocidos)
+    }
+    val contexto = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    // El archivo elegido solo rellena el cuadro de texto: lo que se importa es lo que se ve.
+    val selector = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        alcance.launch {
+            val leido = withContext(Dispatchers.IO) { leerArchivo(contexto, uri) }?.second
+            ilegible = leido == null
+            if (leido != null) texto = leido.take(MAXIMO_TEXTO_PARTIDA)
+        }
     }
     AlertDialog(
         onDismissRequest = alCerrar,
@@ -187,9 +206,20 @@ fun DialogoDatosDePartida(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.cartera_partida_importar_ayuda), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { selector.launch(TIPOS_CSV) }) { Text(stringResource(R.string.cartera_partida_importar_archivo)) }
+                if (ilegible) {
+                    Text(
+                        stringResource(R.string.cartera_partida_importar_ilegible),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 OutlinedTextField(
                     value = texto,
-                    onValueChange = { texto = it.take(MAXIMO_TEXTO_PARTIDA) },
+                    onValueChange = {
+                        texto = it.take(MAXIMO_TEXTO_PARTIDA)
+                        ilegible = false
+                    },
                     label = { Text(stringResource(R.string.cartera_partida_importar_campo)) },
                     minLines = 4,
                     maxLines = 10,
