@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.BuildInfo
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.avisos.SeccionAvisos
+import es.carteraconjunta.app.avisos.SeccionCopias
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.app.sincronizacion.SeccionSincronizacion
 import es.carteraconjunta.core.Fechas
@@ -122,6 +124,10 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
             }
 
             SeccionSincronizacion(app)
+
+            SeccionAvisos(app)
+
+            SeccionCopias(app)
 
             Seccion(stringResource(R.string.ajustes_bancos)) {
                 Text(stringResource(R.string.ajustes_bancos_ayuda), style = MaterialTheme.typography.bodyMedium)
