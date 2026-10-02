@@ -1,0 +1,103 @@
+package es.carteraconjunta.app.cartera
+
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.core.Persona
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * La pestaña Inicio: la tarjeta del mes lleva a Movimientos, y cada persona elige qué tarjetas salen y en qué orden.
+ * Datos inventados.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h2400dp")
+class InicioTest {
+
+    @get:Rule
+    val pantalla = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+
+    @Before
+    fun datos() {
+        app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES ('conjunta', 'Banco Inventado', 'ES', 'Cuenta inventada', NULL, " +
+                "'EUR', 'conjunta', 'p1', NULL, 150000, NULL, NULL, 'activa', NULL, 'hash-conjunta', NULL, 1, 'movil-a', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', 'm1', ?, -1250, " +
+                "'SUPER INVENTADO', NULL, 'banco', 'supermercado', 'auto', NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(AppConjunta.hoyMadrid()),
+        )
+    }
+
+    @Test
+    fun laTarjetaDelMesSaleEnInicioYLlevaAMovimientos() {
+        var abiertos = 0
+        pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirMovimientos = { abiertos++ }) } }
+        esperar("Este mes")
+        esperar("Gastos")
+        pantalla.onNodeWithText("Ver movimientos").performScrollTo().performClick()
+        assertEquals(1, abiertos)
+    }
+
+    @Test
+    fun unaTarjetaOcultaDejaDeSalirYSeRecuerdaEnElMovil() {
+        assertNull(app.preferencias.disposicionInicio)
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Este mes")
+
+        pantalla.onNodeWithText("Personalizar Inicio").performScrollTo().performClick()
+        esperar("Restablecer")
+        pantalla.onNode(hasContentDescription("Este mes") and isToggleable()).performClick()
+        pantalla.onNodeWithText("Hecho").performClick()
+
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().isEmpty()
+        }
+        assertEquals("patrimonio,-este_mes,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+    }
+
+    @Test
+    fun elOrdenElegidoSeGuardaYRestablecerVuelveAlDeFabrica() {
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Personalizar Inicio")
+        pantalla.onNodeWithText("Personalizar Inicio").performScrollTo().performClick()
+        esperar("Restablecer")
+
+        pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
+        assertEquals("este_mes,patrimonio,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
+        assertEquals("este_mes,patrimonio,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
+
+        pantalla.onNodeWithText("Restablecer").performClick()
+        assertEquals("patrimonio,este_mes,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+    }
+
+    /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */
+    private fun esperar(texto: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+}

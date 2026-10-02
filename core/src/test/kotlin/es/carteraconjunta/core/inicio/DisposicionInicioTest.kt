@@ -1,0 +1,73 @@
+package es.carteraconjunta.core.inicio
+
+import es.carteraconjunta.core.inicio.TarjetaInicio.DETALLE
+import es.carteraconjunta.core.inicio.TarjetaInicio.ESTE_MES
+import es.carteraconjunta.core.inicio.TarjetaInicio.EVOLUCION
+import es.carteraconjunta.core.inicio.TarjetaInicio.GANANCIA
+import es.carteraconjunta.core.inicio.TarjetaInicio.PATRIMONIO
+import es.carteraconjunta.core.inicio.TarjetaInicio.REPARTO
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DisposicionInicioTest {
+
+    private val fabrica = DisposicionInicio.POR_DEFECTO
+
+    @Test
+    fun deFabricaSalenTodasEnSuOrden() {
+        assertEquals(TarjetaInicio.entries, fabrica.visibles)
+        assertEquals(fabrica, DisposicionInicio.deTexto(null))
+        assertEquals(fabrica, DisposicionInicio.deTexto("  "))
+    }
+
+    @Test
+    fun ocultarQuitaLaTarjetaPeroLeGuardaElSitio() {
+        val sinEvolucion = fabrica.mostrar(EVOLUCION, false)
+        assertFalse(sinEvolucion.estaVisible(EVOLUCION))
+        assertEquals(listOf(PATRIMONIO, ESTE_MES, REPARTO, GANANCIA, DETALLE), sinEvolucion.visibles)
+        assertEquals(fabrica.orden, sinEvolucion.orden)
+        assertEquals(fabrica, sinEvolucion.mostrar(EVOLUCION, true))
+        // Ocultar dos veces o mostrar la que ya se ve no cambia nada.
+        assertEquals(sinEvolucion, sinEvolucion.mostrar(EVOLUCION, false))
+        assertEquals(fabrica, fabrica.mostrar(REPARTO, true))
+    }
+
+    @Test
+    fun subirYBajarCambianConLaVecinaYNoSeSalenDeLaLista() {
+        val arriba = fabrica.subir(ESTE_MES)
+        assertEquals(listOf(ESTE_MES, PATRIMONIO, EVOLUCION, REPARTO, GANANCIA, DETALLE), arriba.orden)
+        assertFalse(arriba.puedeSubir(ESTE_MES))
+        assertEquals(arriba, arriba.subir(ESTE_MES))
+        assertEquals(fabrica, arriba.bajar(ESTE_MES))
+
+        assertFalse(fabrica.puedeBajar(DETALLE))
+        assertEquals(fabrica, fabrica.bajar(DETALLE))
+        assertTrue(fabrica.puedeBajar(PATRIMONIO))
+        assertEquals(listOf(PATRIMONIO, ESTE_MES, EVOLUCION, REPARTO, DETALLE, GANANCIA), fabrica.subir(DETALLE).orden)
+    }
+
+    @Test
+    fun seGuardaComoTextoYVuelveIgual() {
+        val mia = fabrica.subir(ESTE_MES).mostrar(GANANCIA, false).bajar(PATRIMONIO).mostrar(DETALLE, false)
+        assertEquals("este_mes,evolucion,patrimonio,reparto,-ganancia,-detalle", mia.aTexto())
+        assertEquals(mia, DisposicionInicio.deTexto(mia.aTexto()))
+        assertEquals(fabrica, DisposicionInicio.deTexto(fabrica.aTexto()))
+    }
+
+    @Test
+    fun unTextoRaroNoFallaYLasTarjetasNuevasEntranEnSuSitio() {
+        // Ids que ya no existen, repetidos y con espacios.
+        val leida = DisposicionInicio.deTexto(" detalle , tarjeta_antigua,-patrimonio,detalle,,-")
+        assertEquals(DETALLE, leida.orden.first())
+        assertEquals(setOf(PATRIMONIO), leida.ocultas)
+        assertEquals(TarjetaInicio.entries.toSet(), leida.orden.toSet())
+
+        // Guardado cuando solo había tres tarjetas: las que llegaron después entran detrás de su anterior de fábrica.
+        val antigua = DisposicionInicio.deTexto("reparto,patrimonio,-evolucion")
+        assertEquals(listOf(REPARTO, GANANCIA, DETALLE, PATRIMONIO, ESTE_MES, EVOLUCION), antigua.orden)
+        assertEquals(setOf(EVOLUCION), antigua.ocultas)
+        assertTrue(antigua.estaVisible(ESTE_MES))
+    }
+}

@@ -54,6 +54,20 @@
     <string name="ajustes_ilegibles_borrar">Borrar las claves guardadas</string>
 
     <string name="inicio">Inicio</string>
+    <string name="inicio_este_mes">Este mes</string>
+    <string name="inicio_ver_movimientos">Ver movimientos</string>
+    <string name="inicio_personalizar">Personalizar Inicio</string>
+    <string name="inicio_personalizar_ayuda">Elige qué tarjetas salen en Inicio y en qué orden. Se guarda en este móvil.</string>
+    <string name="inicio_personalizar_hecho">Hecho</string>
+    <string name="inicio_personalizar_restablecer">Restablecer</string>
+    <string name="inicio_subir">Subir %1$s</string>
+    <string name="inicio_bajar">Bajar %1$s</string>
+    <string name="inicio_tarjeta_patrimonio">Patrimonio</string>
+    <string name="inicio_tarjeta_este_mes">Este mes</string>
+    <string name="inicio_tarjeta_evolucion">Evolución</string>
+    <string name="inicio_tarjeta_reparto">Reparto de la cartera</string>
+    <string name="inicio_tarjeta_ganancia">Ganancia por ETF</string>
+    <string name="inicio_tarjeta_detalle">Detalle por ETF</string>
     <string name="cartera">Cartera</string>
     <string name="movimientos">Movimientos</string>
     <string name="cuentas">Cuentas</string>

@@ -12,15 +12,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +35,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.movimientos.TarjetaEsteMes
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
@@ -48,17 +59,25 @@ import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.inicio.DisposicionInicio
+import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.Vista
 import java.time.LocalDate
 
-/** Pestaña Inicio: patrimonio de la vista elegida, su evolución, el reparto de la cartera y la ganancia por ETF. */
+/**
+ * Pestaña Inicio: de la vista elegida, el patrimonio, el mes en curso, la evolución, el reparto de la cartera y la
+ * ganancia por ETF. Cada persona elige en su móvil qué tarjetas salen y en qué orden ([DisposicionInicio]).
+ * [alAbrirMovimientos] lleva a la pestaña Movimientos desde la tarjeta del mes.
+ */
 @Composable
-internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier) {
+internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) {
     val datos by app.panel.datos.collectAsStateWithLifecycle(DatosPanel())
     val fondos by app.cartera.fondos.collectAsStateWithLifecycle(emptyList())
     var vista by rememberSaveable { mutableStateOf(Vista.TOTAL) }
     var conEstimaciones by rememberSaveable { mutableStateOf(true) }
+    var disposicion by remember { mutableStateOf(DisposicionInicio.deTexto(app.preferencias.disposicionInicio)) }
+    var personalizando by rememberSaveable { mutableStateOf(false) }
     val hoy = remember { AppConjunta.hoyMadridFecha() }
 
     LaunchedEffect(Unit) { ProgramacionCartera.alAbrir(app) }
@@ -78,24 +97,140 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier) {
             label = "vista",
         ) { v ->
             val cifras = remember(valoracion, datos.cuentas, v) { Panel.cifras(valoracion, datos.cuentas, v, datos.nombres) }
+            val visibles = disposicion.visibles
+            // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista conjunta no
+            // tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de ellas que se vea.
+            val sinDatosDeCartera = !cifras.conCartera || (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO)
+            val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                Resumen(cifras, nombres.getValue(v))
-                FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
-                Evolucion(datos.fotos, v, nombres.getValue(v), hoy)
-                if (!cifras.conCartera) {
-                    Tarjeta { EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera), compacto = true) }
-                } else if (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO) {
-                    Tarjeta {
-                        EstadoVacio(stringResource(R.string.panel_sin_etf), stringResource(R.string.diseno_sin_etf_texto), compacto = true)
+                visibles.forEach { tarjeta ->
+                    when (tarjeta) {
+                        TarjetaInicio.PATRIMONIO -> {
+                            Resumen(cifras, nombres.getValue(v))
+                            FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
+                        }
+                        TarjetaInicio.ESTE_MES -> TarjetaEsteMes(app, v, alAbrir = alAbrirMovimientos)
+                        TarjetaInicio.EVOLUCION -> Evolucion(datos.fotos, v, nombres.getValue(v), hoy)
+                        TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
+                            if (sinDatosDeCartera) {
+                                if (tarjeta == primeraDeCartera) SinCartera(cifras.conCartera)
+                            } else if (tarjeta == TarjetaInicio.REPARTO) {
+                                RepartoCartera(cifras, fondos)
+                            } else if (tarjeta == TarjetaInicio.GANANCIA) {
+                                GananciaPorEtf(cifras)
+                            } else {
+                                DetalleEtf(cifras)
+                            }
+                        }
                     }
-                } else {
-                    RepartoCartera(cifras, fondos)
-                    GananciaPorEtf(cifras)
-                    DetalleEtf(cifras)
                 }
             }
         }
+
+        TextButton(onClick = { personalizando = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.inicio_personalizar), Modifier.padding(start = Espacio.s))
+        }
     }
+
+    if (personalizando) {
+        DialogoPersonalizarInicio(
+            disposicion = disposicion,
+            alCambiar = {
+                disposicion = it
+                app.preferencias.disposicionInicio = it.aTexto()
+            },
+            alCerrar = { personalizando = false },
+        )
+    }
+}
+
+private val TARJETAS_DE_CARTERA = setOf(TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE)
+
+/** Aviso en lugar de las tarjetas de la cartera: la vista conjunta no tiene cartera, o aún no hay ningún ETF. */
+@Composable
+private fun SinCartera(conCartera: Boolean) {
+    Tarjeta {
+        if (conCartera) {
+            EstadoVacio(stringResource(R.string.panel_sin_etf), stringResource(R.string.diseno_sin_etf_texto), compacto = true)
+        } else {
+            EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera), compacto = true)
+        }
+    }
+}
+
+/** Nombre de cada tarjeta de Inicio, para elegirlas. */
+@Composable
+private fun nombreTarjeta(tarjeta: TarjetaInicio): String = stringResource(
+    when (tarjeta) {
+        TarjetaInicio.PATRIMONIO -> R.string.inicio_tarjeta_patrimonio
+        TarjetaInicio.ESTE_MES -> R.string.inicio_tarjeta_este_mes
+        TarjetaInicio.EVOLUCION -> R.string.inicio_tarjeta_evolucion
+        TarjetaInicio.REPARTO -> R.string.inicio_tarjeta_reparto
+        TarjetaInicio.GANANCIA -> R.string.inicio_tarjeta_ganancia
+        TarjetaInicio.DETALLE -> R.string.inicio_tarjeta_detalle
+    },
+)
+
+/**
+ * Elegir qué tarjetas salen en Inicio y en qué orden: un interruptor para mostrar u ocultar cada una y dos flechas
+ * para subirla o bajarla. Cada cambio se aplica y se guarda al momento.
+ */
+@Composable
+private fun DialogoPersonalizarInicio(
+    disposicion: DisposicionInicio,
+    alCambiar: (DisposicionInicio) -> Unit,
+    alCerrar: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text(stringResource(R.string.inicio_personalizar)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.inicio_personalizar_ayuda),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = Espacio.s),
+                )
+                disposicion.orden.forEach { tarjeta ->
+                    val nombre = nombreTarjeta(tarjeta)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(
+                            checked = disposicion.estaVisible(tarjeta),
+                            onCheckedChange = { alCambiar(disposicion.mostrar(tarjeta, it)) },
+                            modifier = Modifier.semantics { contentDescription = nombre },
+                        )
+                        Text(
+                            nombre,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f).padding(horizontal = Espacio.m),
+                        )
+                        IconButton(onClick = { alCambiar(disposicion.subir(tarjeta)) }, enabled = disposicion.puedeSubir(tarjeta)) {
+                            Icon(
+                                painterResource(R.drawable.ic_chevron_izquierda),
+                                contentDescription = stringResource(R.string.inicio_subir, nombre),
+                                modifier = Modifier.rotate(90f),
+                            )
+                        }
+                        IconButton(onClick = { alCambiar(disposicion.bajar(tarjeta)) }, enabled = disposicion.puedeBajar(tarjeta)) {
+                            Icon(
+                                painterResource(R.drawable.ic_chevron_derecha),
+                                contentDescription = stringResource(R.string.inicio_bajar, nombre),
+                                modifier = Modifier.rotate(90f),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.inicio_personalizar_hecho)) } },
+        dismissButton = {
+            TextButton(onClick = { alCambiar(DisposicionInicio.POR_DEFECTO) }) {
+                Text(stringResource(R.string.inicio_personalizar_restablecer))
+            }
+        },
+    )
 }
 
 /** Tarjeta verde con el patrimonio, lo que hay en cuentas y en cartera, y la ganancia. */
