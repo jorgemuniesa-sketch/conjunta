@@ -11,6 +11,11 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.FuentePrecio
+import es.carteraconjunta.core.modelo.OrigenParticipaciones
+import es.carteraconjunta.core.modelo.Participaciones
+import es.carteraconjunta.core.modelo.Precio
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -19,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.math.BigDecimal
 
 /**
  * La pestaña Inicio: la tarjeta del mes lleva a Movimientos, y cada persona elige qué tarjetas salen y en qué orden.
@@ -126,10 +132,38 @@ class InicioTest {
         assertEquals(1, pantalla.onAllNodesWithText("La cuenta conjunta no tiene ETF.").fetchSemanticsNodes().size)
     }
 
+    @Test
+    fun laRentabilidadAnualSaleEnLaTarjetaDelPatrimonioCuandoEstaCalculada() {
+        // p1: 10 participaciones que valían 100 € hace un año y hoy valen 110 €.
+        val hoy = AppConjunta.hoyMadridFecha()
+        val isin = BaseDePrueba.WORLD.isin
+        runBlocking {
+            app.cartera.guardarFondo(BaseDePrueba.WORLD)
+            app.cartera.guardarParticipaciones(
+                Participaciones(Persona.P1, isin, BigDecimal("10"), BigDecimal("80"), hoy.minusDays(365), OrigenParticipaciones.MANUAL),
+            )
+            app.precios.guardar(
+                listOf(
+                    Precio(isin, hoy.minusDays(365), BigDecimal("100"), FuentePrecio.EODHD),
+                    Precio(isin, hoy, BigDecimal("110"), FuentePrecio.EODHD),
+                ),
+            )
+        }
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+
+        // La rentabilidad se calcula después de las cifras, fuera del hilo de la pantalla, y llega a su sitio.
+        esperar("Patrimonio · Total")
+        esperar("Rentabilidad anual (TIR): +", subcadena = true)
+        // En la vista conjunta no hay cartera, así que tampoco rentabilidad ni su hueco.
+        pantalla.onNodeWithText("Conjunta").performClick()
+        esperar("Patrimonio · Conjunta")
+        assertEquals(0, pantalla.onAllNodesWithText("Rentabilidad anual", substring = true).fetchSemanticsNodes().size)
+    }
+
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y los cálculos se hacen fuera del hilo principal. */
-    private fun esperar(texto: String) {
+    private fun esperar(texto: String, subcadena: Boolean = false) {
         pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty()
+            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

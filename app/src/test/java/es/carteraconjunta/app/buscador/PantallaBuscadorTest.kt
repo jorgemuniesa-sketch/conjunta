@@ -1,9 +1,11 @@
 package es.carteraconjunta.app.buscador
 
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +72,30 @@ class PantallaBuscadorTest {
     }
 
     @Test
+    fun alEscribirNoSeBuscaHastaQuePasaUnMomentoDesdeLaUltimaTecla() {
+        pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
+        esperar("SUPER INVENTADO")
+
+        // Con el reloj de la pantalla parado, la espera desde la última tecla no pasa sola.
+        pantalla.mainClock.autoAdvance = false
+        pantalla.onNode(hasSetTextAction()).performTextInput("farm")
+        pantalla.mainClock.advanceTimeBy(100)
+        pantalla.onNode(hasSetTextAction()).performTextInput("acia")
+        // 200 ms después de la última tecla (y 300 desde la primera) aún no se ha buscado: sigue lo que había. La pausa
+        // real da tiempo a que llegara una búsqueda hecha antes de tiempo, que se hace en otro hilo.
+        pantalla.mainClock.advanceTimeBy(200)
+        Thread.sleep(300)
+        assertEquals(1, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("2 movimientos").fetchSemanticsNodes().size)
+
+        // Pasados los 250 ms se busca, y solo queda lo que cumple el texto entero.
+        pantalla.mainClock.advanceTimeBy(100)
+        pantalla.mainClock.autoAdvance = true
+        esperarQueNoEste("SUPER INVENTADO")
+        esperar("1 movimiento")
+    }
+
+    @Test
     fun sinResultadosSeDiceQueNingunoCumpleLosFiltros() {
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
         esperar("SUPER INVENTADO")
@@ -80,6 +106,23 @@ class PantallaBuscadorTest {
         esperar("Ningún movimiento cumple los filtros.")
         esperarQueNoEste("SUPER INVENTADO")
         esperar("0 movimientos")
+    }
+
+    @Test
+    fun elFiltroSeConservaCuandoAndroidVuelveACrearLaPantalla() {
+        val recreacion = StateRestorationTester(pantalla)
+        recreacion.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
+        esperar("SUPER INVENTADO")
+        pantalla.onNode(hasSetTextAction()).performTextInput("farmacia")
+        esperarQueNoEste("SUPER INVENTADO")
+
+        // Como al girar el móvil: la pantalla se vuelve a crear con lo que guardó.
+        recreacion.emulateSavedInstanceStateRestore()
+
+        pantalla.onNode(hasSetTextAction()).assertTextContains("farmacia")
+        esperar("FARMACIA INVENTADA")
+        esperar("1 movimiento")
+        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
     }
 
     @Test

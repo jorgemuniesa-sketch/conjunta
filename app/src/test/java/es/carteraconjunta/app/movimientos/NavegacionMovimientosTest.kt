@@ -1,9 +1,13 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.presupuestos.presupuestos
@@ -106,6 +110,33 @@ class NavegacionMovimientosTest {
         pantalla.onNodeWithText("Conjunta").performClick()
         esperar("SUPER INVENTADO")
         assertEquals(0, pantalla.onAllNodesWithText("No hay movimientos este mes en esta vista.").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun laListaSigueDondeEstabaCuandoAndroidVuelveACrearLaPantalla() {
+        // Un día con muchos movimientos, para que la lista no quepa en la pantalla.
+        val sql = app.db.openHelper.writableDatabase
+        for (i in 1..60) {
+            sql.execSQL(
+                "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                    "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', ?, ?, -100, ?, NULL, 'banco', " +
+                    "'compras', 'auto', NULL, 1, 'movil-a', 0)",
+                arrayOf<Any>("n$i", AppConjunta.hoyMadrid(), "COMPRA INVENTADA $i"),
+            )
+        }
+        val recreacion = StateRestorationTester(pantalla)
+        recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("COMPRA INVENTADA 1")
+        pantalla.onNodeWithText("COMPRA INVENTADA 60").performScrollTo()
+        pantalla.onNodeWithText("COMPRA INVENTADA 60").assertIsDisplayed()
+        pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
+
+        // Como al girar el móvil o al volver de otra pestaña: los movimientos se vuelven a leer, y la lista no se pinta
+        // hasta tenerlos, así que su posición guardada sigue valiendo.
+        recreacion.emulateSavedInstanceStateRestore()
+        esperar("COMPRA INVENTADA 60")
+        pantalla.onNodeWithText("COMPRA INVENTADA 60").assertIsDisplayed()
+        pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
     }
 
     @Test
