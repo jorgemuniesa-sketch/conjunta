@@ -1,0 +1,230 @@
+package es.carteraconjunta.core.sincronizacion
+
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Los datos de un móvil, en memoria. */
+class DatosEnMemoria : DatosSincronizacion {
+    val registros = linkedMapOf<Pair<String, String>, Registro>()
+    val secretos = linkedMapOf<String, Secreto>()
+    val marcas = mutableMapOf<String, MarcaDeAgua>()
+
+    fun poner(vararg rs: Registro) = rs.forEach { registros[it.tabla to it.clave] = it }
+
+    override fun registrosDesde(marca: MarcaDeAgua) = registros.values.toList().asSequence()
+    override fun leer(tabla: String, clave: String) = registros[tabla to clave]
+    override fun marcaDeAgua(idOtro: String) = marcas[idOtro] ?: MarcaDeAgua()
+    override fun secretos(): Map<String, Secreto> = secretos.toMap()
+    override fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua) {
+        poner(*registros.toTypedArray())
+        this.secretos.putAll(secretos)
+        marcas[idOtro] = marca
+    }
+}
+
+class SincronizacionTest {
+
+    private val idA = "movil-a"
+    private val idB = "movil-b"
+    private val clave = ClaveEmparejamiento.de(ByteArray(32) { (it * 7).toByte() })
+    private val a = DatosEnMemoria()
+    private val b = DatosEnMemoria()
+
+    private fun r(tabla: String, clave: String, t: Long, origen: String, borrado: Boolean = false, valor: String = "") =
+        Registro(tabla, clave, t, origen, borrado, buildJsonObject { put("valor", valor) })
+
+    private fun sincronizar(
+        iniciaA: Boolean = true,
+        maximo: Int = Limites.MAXIMO_MENSAJE,
+        canales: Pair<CanalEnMemoria, CanalEnMemoria> = CanalEnMemoria.par(),
+        clavesB: (String) -> ClaveEmparejamiento? = { if (it == idA) clave else null },
+    ): Pair<Result<ResultadoSincronizacion>, Result<ResultadoSincronizacion>> {
+        val sa = Sincronizacion(a, idA, maximo)
+        val sb = Sincronizacion(b, idB, maximo)
+        val clavesA: (String) -> ClaveEmparejamiento? = { if (it == idB) clave else null }
+        return if (iniciaA) {
+            enParalelo(canales, { sa.comoIniciador(it, clavesA) }, { sb.comoRespondedor(it, clavesB) })
+        } else {
+            enParalelo(canales, { sb.comoIniciador(it, clavesB) }, { sa.comoRespondedor(it, clavesA) })
+                .let { (rb, ra) -> ra to rb }
+        }
+    }
+
+    private fun assertIguales() {
+        assertEquals(a.registros, b.registros)
+        assertEquals(a.secretos, b.secretos)
+    }
+
+    @Test
+    fun cambiosCruzadosLleganALosDos() {
+        a.poner(r("plans", "p1", 100, idA, valor = "50 EUR"), r("accounts", "c1", 100, idA, valor = "alias A"))
+        b.poner(r("plans", "p2", 200, idB, valor = "25 EUR"), r("accounts", "c1", 150, idB, valor = "alias B"))
+        val (ra, rb) = sincronizar()
+        assertIguales()
+        assertEquals(3, a.registros.size)
+        assertEquals("alias B", a.leer("accounts", "c1")!!.datos["valor"].toString().trim('"'))
+        assertEquals(2, ra.getOrThrow().enviados)
+        assertEquals(2, rb.getOrThrow().recibidos)
+        assertEquals(1, rb.getOrThrow().cambiados) // c1 de A pierde ante el de B.
+        assertEquals(2, ra.getOrThrow().cambiados)
+    }
+
+    @Test
+    fun losBorradosViajanComoMarcas() {
+        val plan = r("plans", "p1", 100, idA, valor = "50 EUR")
+        a.poner(plan)
+        b.poner(plan)
+        a.poner(r("plans", "p1", 300, idA, borrado = true))
+        b.poner(r("plans", "p1", 200, idB, valor = "editado antes del borrado"))
+        sincronizar()
+        assertIguales()
+        assertTrue(b.leer("plans", "p1")!!.borrado)
+    }
+
+    @Test
+    fun enEmpateGanaElOrigenMenorEnLosDos() {
+        a.poner(r("rules", "r1", 500, idA, valor = "de A"))
+        b.poner(r("rules", "r1", 500, idB, valor = "de B"))
+        sincronizar()
+        assertIguales()
+        assertEquals(idA, b.leer("rules", "r1")!!.origen) // "movil-a" < "movil-b"
+    }
+
+    @Test
+    fun sincronizarDosVecesNoCambiaNada() {
+        a.poner(r("plans", "p1", 100, idA), r("plans", "p2", 101, idA))
+        b.poner(r("plans", "p3", 102, idB))
+        a.secretos["eodhd.token"] = Secreto("token-inventado", 10, idA)
+        sincronizar()
+        val antesA = a.registros.toMap()
+        val (ra, rb) = sincronizar(iniciaA = false)
+        assertIguales()
+        assertEquals(antesA, a.registros)
+        assertEquals(0, ra.getOrThrow().cambiados)
+        assertEquals(0, rb.getOrThrow().cambiados)
+        assertEquals(0, ra.getOrThrow().secretosCambiados)
+        assertEquals(0, rb.getOrThrow().secretosCambiados)
+        // Con la marca de agua solo se reenvía lo que cae justo en ella, no todo.
+        assertTrue(ra.getOrThrow().enviados <= 1)
+    }
+
+    @Test
+    fun elOrdenNoImporta() {
+        val inicialA = listOf(r("plans", "p1", 10, idA, valor = "a"), r("plans", "p2", 20, idA, valor = "a"))
+        val inicialB = listOf(r("plans", "p1", 15, idB, valor = "b"), r("plans", "p3", 5, idB, valor = "b"))
+        a.poner(*inicialA.toTypedArray()); b.poner(*inicialB.toTypedArray())
+        sincronizar(iniciaA = true)
+        val resultado1 = a.registros.toMap()
+
+        val a2 = DatosEnMemoria().apply { poner(*inicialA.toTypedArray()) }
+        val b2 = DatosEnMemoria().apply { poner(*inicialB.toTypedArray()) }
+        enParalelo(
+            CanalEnMemoria.par(),
+            { Sincronizacion(b2, idB).comoIniciador(it) { clave } },
+            { Sincronizacion(a2, idA).comoRespondedor(it) { clave } },
+        ).first.getOrThrow()
+        assertEquals(resultado1, a2.registros)
+        assertEquals(resultado1, b2.registros)
+    }
+
+    @Test
+    fun soloSeEnviaLoNuevoDesdeLaUltimaVez() {
+        a.poner(r("plans", "p1", 100, idA))
+        sincronizar()
+        a.poner(r("plans", "p2", 200, idA))
+        b.poner(r("plans", "p9", 300, idB))
+        val (ra, _) = sincronizar()
+        assertIguales()
+        assertEquals(2, ra.getOrThrow().enviados) // p1 (en la marca) y p2; nunca p9, que es de B.
+        assertEquals(1, ra.getOrThrow().recibidos)
+    }
+
+    @Test
+    fun muchosCambiosViajanEnVariosLotes() {
+        repeat(300) { a.poner(r("movements", "m$it", 1000L + it, idA, valor = "movimiento inventado número $it ".repeat(4))) }
+        val canales = CanalEnMemoria.par()
+        val (ra, _) = sincronizar(maximo = Limites.MINIMO_MENSAJE, canales = canales)
+        assertEquals(300, ra.getOrThrow().enviados)
+        assertIguales()
+        // Saludo, respuesta, inicio, varios lotes, fin y confirmación.
+        assertTrue(canales.first.enviados.size > 6)
+    }
+
+    @Test
+    fun losSecretosLleganCifradosYNoSeVen() {
+        val clavePrivada = "MIIE-clave-privada-inventada-para-pruebas"
+        a.secretos["eb.p1.pkcs8"] = Secreto(clavePrivada, 100, idA)
+        b.secretos["eodhd.token"] = Secreto("token-eodhd-inventado", 50, idB)
+        b.secretos["eb.p1.pkcs8"] = Secreto("version-vieja", 10, idB)
+        val canales = CanalEnMemoria.par()
+        val (ra, rb) = sincronizar(canales = canales)
+        assertIguales()
+        assertEquals(clavePrivada, b.secretos.getValue("eb.p1.pkcs8").valor)
+        assertEquals("token-eodhd-inventado", a.secretos.getValue("eodhd.token").valor)
+        assertEquals(1, rb.getOrThrow().secretosCambiados)
+        assertEquals(1, ra.getOrThrow().secretosCambiados)
+
+        val textos = listOf(
+            b.secretos.toString(),
+            b.secretos.getValue("eb.p1.pkcs8").toString(),
+            MensajeSesion.Fin(0, b.secretos).toString(),
+            ra.getOrThrow().toString(),
+            rb.getOrThrow().toString(),
+        )
+        for (t in textos) assertFalse(t, t.contains(clavePrivada) || t.contains("token-eodhd-inventado"))
+        val transporte = (canales.first.enviados + canales.second.enviados).joinToString("") { String(it, Charsets.ISO_8859_1) }
+        assertFalse(transporte.contains(clavePrivada))
+        assertFalse(transporte.contains("eb.p1"))
+    }
+
+    @Test
+    fun unSecretoBorradoSeBorraEnElOtro() {
+        a.secretos["sesion.ibercaja"] = Secreto("", 200, idA, borrado = true)
+        b.secretos["sesion.ibercaja"] = Secreto("sesion-inventada", 100, idB)
+        sincronizar()
+        assertTrue(b.secretos.getValue("sesion.ibercaja").borrado)
+    }
+
+    @Test
+    fun unMovilNoEmparejadoNoRecibeNada() {
+        a.poner(r("plans", "p1", 100, idA))
+        a.secretos["eodhd.token"] = Secreto("token-inventado", 10, idA)
+        val (ra, rb) = sincronizar(clavesB = { null })
+        assertTrue(ra.exceptionOrNull() is ErrorSincronizacion.OtroMovilDesconocido)
+        assertTrue(rb.exceptionOrNull() is ErrorSincronizacion.OtroMovilDesconocido)
+        assertTrue(b.registros.isEmpty())
+        assertTrue(b.secretos.isEmpty())
+    }
+
+    @Test
+    fun unLoteManipuladoNoSeAplica() {
+        a.poner(r("plans", "p1", 100, idA))
+        // Mensajes de A a B: 0 saludo, 1 respuesta, 2 inicio, 3 lote.
+        val canales = CanalEnMemoria.par(deAaB = { i, d -> listOf(if (i == 3) d.also { it[12] = (it[12] + 1).toByte() } else d) })
+        val (_, rb) = sincronizar(canales = canales)
+        assertTrue(rb.exceptionOrNull() is ErrorSincronizacion.MensajeManipulado)
+        assertTrue(b.registros.isEmpty())
+        assertTrue(b.marcas.isEmpty())
+    }
+
+    @Test
+    fun unLoteRepetidoNoSeAplica() {
+        a.poner(r("plans", "p1", 100, idA))
+        val canales = CanalEnMemoria.par(deAaB = { i, d -> if (i == 3) listOf(d, d.copyOf()) else listOf(d) })
+        val (_, rb) = sincronizar(canales = canales)
+        assertTrue(rb.exceptionOrNull() is ErrorSincronizacion.MensajeManipulado)
+        assertTrue(b.registros.isEmpty())
+    }
+
+    @Test
+    fun datosVaciosNoRompenNada() {
+        val (ra, rb) = sincronizar()
+        assertEquals(0, ra.getOrThrow().enviados)
+        assertEquals(0, rb.getOrThrow().enviados)
+        assertEquals(MarcaDeAgua(), a.marcas[idB])
+    }
+}
