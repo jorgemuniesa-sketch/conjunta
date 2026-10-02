@@ -39,6 +39,13 @@ const UNA_HORA_MS = 60 * 60 * 1000;
  * @returns {Promise<Response>}
  */
 export async function manejar(request, almacen, opciones = {}) {
+  const respuesta = await atender(request, almacen, opciones);
+  // Cloudflare no deja a medias el cuerpo de una petición ya respondida: lo que no se haya leído se lee y se tira.
+  await vaciar(request);
+  return respuesta;
+}
+
+async function atender(request, almacen, opciones) {
   const limites = { ...LIMITES, ...opciones.limites };
   const ahora = (opciones.ahora ?? Date.now)();
   try {
@@ -206,8 +213,23 @@ function aleatorioHex(n) {
   return hex(crypto.getRandomValues(new Uint8Array(n)));
 }
 
+/** Lee y tira lo que quede del cuerpo de la petición. Nunca falla. */
+async function vaciar(request) {
+  try {
+    if (!request.body || request.bodyUsed) return;
+    const lector = request.body.getReader();
+    for (;;) {
+      const { done } = await lector.read();
+      if (done) return;
+    }
+  } catch {
+    // El cliente cortó o el cuerpo ya estaba leído: no hay nada más que hacer.
+  }
+}
+
 /**
- * Lee el cuerpo sin fiarse de `Content-Length`: corta en cuanto pasa de [maximo] y devuelve null.
+ * Lee el cuerpo sin fiarse de `Content-Length`. Si pasa de [maximo] deja de guardarlo, termina de leerlo para no
+ * dejarlo a medias y devuelve null: nunca tiene en memoria más de [maximo] bytes.
  *
  * @param {Request} request
  * @param {number} maximo
@@ -217,18 +239,16 @@ async function leerCuerpo(request, maximo) {
   if (!request.body) return new Uint8Array(0);
   const lector = request.body.getReader();
   /** @type {Uint8Array[]} */
-  const partes = [];
+  let partes = [];
   let total = 0;
   for (;;) {
     const { done, value } = await lector.read();
     if (done) break;
     total += value.byteLength;
-    if (total > maximo) {
-      await lector.cancel().catch(() => {});
-      return null;
-    }
-    partes.push(value);
+    if (total > maximo) partes = [];
+    else partes.push(value);
   }
+  if (total > maximo) return null;
   const todo = new Uint8Array(total);
   let posicion = 0;
   for (const parte of partes) {
