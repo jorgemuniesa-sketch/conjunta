@@ -42,7 +42,6 @@ object Categorizador {
         planes: List<Plan>,
         reglas: List<ReglaCategoria>,
     ): List<Movimiento> {
-        val cuentasPorId = cuentas.associateBy { it.id }
         val inversiones = inversiones(movimientos, cuentas, planes)
         val pares = Traspasos.emparejar(
             movimientos.filter { it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones },

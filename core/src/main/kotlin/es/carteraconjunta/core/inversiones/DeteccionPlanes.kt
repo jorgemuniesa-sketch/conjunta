@@ -26,10 +26,14 @@ object DeteccionPlanes {
 
     /**
      * Salidas candidatas de la cuenta de Trade Republic de la persona:
-     * - inversiones cuya compra está sin asignar (ni plan ni ETF, y no asignada a mano), o
+     * - inversiones a las que no les toca ningún plan y que nadie ha asignado a mano, o
      * - salidas sin descripción ni contraparte de cualquier otra categoría (normalmente otros gastos), porque el
      *   categorizador solo marca como inversión las ejecuciones de un plan que ya existe (ver *Categorías* en docs/PLAN.md).
      * Nunca traspasos ni movimientos con la categoría puesta a mano en otra cosa.
+     *
+     * Las inversiones se reparten entre los planes igual que en las compras ([ComprasAutomaticas.repartir]), también
+     * las anteriores al punto de partida, que no tienen compra: la ejecución de un plan que ya existe nunca propone
+     * otro plan.
      *
      * Cuántos planes se proponen sale de la moda (lo más repetido), no del máximo, para que una semana con salidas
      * duplicadas no proponga planes de más. Los identificadores son deterministas, así que los dos móviles proponen
@@ -43,23 +47,33 @@ object DeteccionPlanes {
         planes: Iterable<Plan>,
     ): List<Plan> {
         val ids = ComprasAutomaticas.cuentasTradeRepublic(persona, cuentas).map { it.id }.toSet()
+        val susPlanes = planes.filter { it.persona == persona }
         val comprasPersona = compras.filter { it.persona == persona }
         val compraDe = comprasPersona.associateBy { it.movimientoId }
-        val candidatas = movimientos.filter { it.cuentaId in ids && esCandidata(it, compraDe[it.id]) }
-        // Un plan con compras ya se llevó sus salidas, que dejan de ser candidatas: no se descuenta otra vez.
-        val conCompras = comprasPersona.mapNotNull { it.planId }.toSet()
-        val planesLibres = planes.filter { it.persona == persona && it.id !in conCompras }
+        val suyos = movimientos.filter { it.cuentaId in ids }
+        val aMano = comprasPersona.filter { it.asignadaPor == AsignacionCompra.MANUAL }.map { it.movimientoId }.toSet()
+        val reparto = ComprasAutomaticas.repartir(
+            suyos.filter { it.categoria == Categoria.INVERSION && it.importe.esNegativo && it.id !in aMano },
+            susPlanes,
+        ) { it.id }
+        val candidatas = suyos.filter { esCandidata(it, compraDe[it.id], it.id in reparto) }
+        // Un plan que ya se llevó salidas no se descuenta otra vez: esas salidas han dejado de ser candidatas.
+        val conSalidas = comprasPersona.mapNotNull { it.planId }.toSet() + reparto.values.map { it.id }
+        val planesLibres = susPlanes.filter { it.id !in conSalidas }
 
         return candidatas
             .groupBy { -it.importe }
             .toSortedMap()
-            .flatMap { (importe, grupo) -> proponerImporte(persona, importe, grupo.map { it.fecha }, planesLibres) }
+            .flatMap { (importe, grupo) ->
+                proponerImporte(persona, importe, grupo.map { it.fecha }, planesLibres, susPlanes.filter { it.importe == importe })
+            }
     }
 
-    private fun esCandidata(mov: Movimiento, compra: Compra?): Boolean {
+    private fun esCandidata(mov: Movimiento, compra: Compra?, conPlan: Boolean): Boolean {
         if (!mov.importe.esNegativo || mov.parId != null || mov.categoria == Categoria.TRASPASO) return false
         return if (mov.categoria == Categoria.INVERSION) {
-            compra == null || (compra.isin == null && compra.planId == null && compra.asignadaPor == AsignacionCompra.PLAN)
+            !conPlan &&
+                (compra == null || (compra.isin == null && compra.planId == null && compra.asignadaPor == AsignacionCompra.PLAN))
         } else {
             mov.descripcion.isBlank() && mov.contraparte.isNullOrBlank() && mov.origenCategoria != OrigenCategoria.MANUAL
         }
@@ -69,8 +83,17 @@ object DeteccionPlanes {
      * Las salidas de un importe. Hacen falta [MINIMO_SEMANAS] semanas ISO seguidas con alguna salida. Son de día
      * fijo si al menos 3 de cada 4 caen en días de la semana con su propia racha semanal y esos días no pasan de
      * los planes de cada semana; si no, el día varía y se proponen planes de cualquier día.
+     *
+     * [libres] son los planes de la persona que no se han llevado ninguna salida y [delImporte], todos sus planes
+     * de este importe.
      */
-    private fun proponerImporte(persona: Persona, importe: Dinero, fechas: List<LocalDate>, planes: List<Plan>): List<Plan> {
+    private fun proponerImporte(
+        persona: Persona,
+        importe: Dinero,
+        fechas: List<LocalDate>,
+        libres: List<Plan>,
+        delImporte: List<Plan>,
+    ): List<Plan> {
         val porSemana = fechas.groupBy { ComprasAutomaticas.lunesDe(it) }
         val semanas = primeraRacha(porSemana.keys.sorted()) ?: return emptyList()
         val planesPorSemana = moda(semanas.map { porSemana.getValue(it).size })
@@ -79,44 +102,47 @@ object DeteccionPlanes {
         val explicadas = fechas.count { it.dayOfWeek.value in diasFijos }
         val fijo = diasFijos.isNotEmpty() && diasFijos.size <= planesPorSemana && explicadas * 4 >= fechas.size * 3
         return if (fijo) {
-            diasFijos.flatMap { proponerDiaFijo(persona, importe, it, porDia.getValue(it), planes) }.take(MAXIMO_PLANES)
+            diasFijos.flatMap { proponerDiaFijo(persona, importe, it, porDia.getValue(it), libres, delImporte) }.take(MAXIMO_PLANES)
         } else {
-            proponerDiaVariable(persona, importe, semanas, porSemana, planesPorSemana, planes)
+            proponerDiaVariable(persona, importe, semanas, porSemana, planesPorSemana, libres, delImporte)
         }
     }
 
     /**
      * Si cada semana hay varias salidas iguales el mismo día (dos planes del mismo importe y día), se propone un
      * plan por cada una: el plan i-ésimo sale de las fechas con al menos i salidas, hasta la moda de salidas por
-     * fecha. Los planes que ya existen con ese importe y ese día (o cualquier día), y no habían terminado antes
-     * de la racha, cuentan como ya propuestos.
+     * fecha. Los planes libres con ese importe y ese día (o cualquier día) que estaban activos al empezar la racha
+     * cuentan como ya propuestos.
      */
     private fun proponerDiaFijo(
         persona: Persona,
         importe: Dinero,
         diaSemana: Int,
         fechas: List<LocalDate>,
-        planes: List<Plan>,
+        libres: List<Plan>,
+        delImporte: List<Plan>,
     ): List<Plan> {
         val porFecha = fechas.groupingBy { it }.eachCount()
         val racha = primeraRacha(porFecha.keys.sorted()) ?: return emptyList()
         val maximo = moda(racha.map { porFecha.getValue(it) })
+        val mismoDia = { plan: Plan -> plan.diaSemana == diaSemana || !plan.diaFijo }
         val propuestas = mutableListOf<Plan>()
         for (i in 1..maximo) {
             val rachaI = primeraRacha(porFecha.filterValues { it >= i }.keys.sorted()) ?: continue
-            val existentes = planes.count {
-                it.importe == importe && (it.diaSemana == diaSemana || !it.diaFijo) && sigueEn(it, rachaI.first())
-            }
+            val inicio = rachaI.first()
+            val existentes = libres.count { it.importe == importe && mismoDia(it) && it.activoEn(inicio) }
             if (existentes >= i) continue
-            propuestas += propuesta(persona, importe, diaSemana, rachaI.first(), i)
+            val fin = finAntesDelSiguiente(delImporte.filter(mismoDia), inicio)
+            if (fin != null && rachaI.count { !it.isAfter(fin) } < MINIMO_SEMANAS) continue
+            propuestas += propuesta(persona, importe, diaSemana, inicio, fin, i)
         }
         return propuestas
     }
 
     /**
      * Planes sin día fijo: tantos como la moda de salidas por semana de la racha. El i-ésimo empieza en la primera
-     * salida de la primera semana de la racha con al menos i salidas. Los planes de cualquier día que ya existen
-     * con ese importe y no habían terminado antes de la racha cuentan como ya propuestos.
+     * salida de la primera semana de la racha con al menos i salidas. Los planes libres de cualquier día con ese
+     * importe que estaban activos en la primera semana de la racha cuentan como ya propuestos.
      */
     private fun proponerDiaVariable(
         persona: Persona,
@@ -124,25 +150,41 @@ object DeteccionPlanes {
         semanas: List<LocalDate>,
         porSemana: Map<LocalDate, List<LocalDate>>,
         planesPorSemana: Int,
-        planes: List<Plan>,
+        libres: List<Plan>,
+        delImporte: List<Plan>,
     ): List<Plan> {
-        val existentes = planes.count { it.importe == importe && !it.diaFijo && sigueEn(it, semanas.first()) }
-        return ((existentes + 1)..planesPorSemana).map { i ->
+        val primera = semanas.first()
+        val existentes = libres.count {
+            it.importe == importe && !it.diaFijo && !it.inicio.isAfter(primera.plusDays(6)) && (it.fin == null || !it.fin.isBefore(primera))
+        }
+        return ((existentes + 1)..planesPorSemana).mapNotNull { i ->
             val semana = semanas.first { porSemana.getValue(it).size >= i }
-            propuesta(persona, importe, Plan.CUALQUIER_DIA, porSemana.getValue(semana).min(), i)
+            val inicio = porSemana.getValue(semana).min()
+            val fin = finAntesDelSiguiente(delImporte, inicio)
+            if (fin != null && semanas.count { !porSemana.getValue(it).min().isAfter(fin) } < MINIMO_SEMANAS) {
+                null
+            } else {
+                propuesta(persona, importe, Plan.CUALQUIER_DIA, inicio, fin, i)
+            }
         }
     }
 
-    private fun sigueEn(plan: Plan, fecha: LocalDate) = plan.fin == null || !plan.fin.isBefore(fecha)
+    /**
+     * Fin de un plan propuesto que empieza en [inicio]: la víspera del primero de [planes] que empieza después, o
+     * null si no hay ninguno. Así el plan propuesto cubre solo las salidas anteriores al plan que ya existe y no se
+     * lleva las suyas (un plan dado de alta con una fecha de inicio posterior a sus primeras ejecuciones).
+     */
+    private fun finAntesDelSiguiente(planes: List<Plan>, inicio: LocalDate): LocalDate? =
+        planes.filter { it.inicio.isAfter(inicio) }.minOfOrNull { it.inicio }?.minusDays(1)
 
-    private fun propuesta(persona: Persona, importe: Dinero, diaSemana: Int, inicio: LocalDate, i: Int) = Plan(
+    private fun propuesta(persona: Persona, importe: Dinero, diaSemana: Int, inicio: LocalDate, fin: LocalDate?, i: Int) = Plan(
         id = "detectado-${persona.id}-${importe.centimos}-$diaSemana-$inicio-$i",
         persona = persona,
         isin = null,
         importe = importe,
         diaSemana = diaSemana,
         inicio = inicio,
-        fin = null,
+        fin = fin,
         origen = OrigenPlan.DETECTADO,
     )
 
