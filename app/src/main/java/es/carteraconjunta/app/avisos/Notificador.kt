@@ -9,31 +9,62 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.core.Fechas
 
 /**
- * Notificaciones locales del módulo. Todas son privadas: en la pantalla de bloqueo solo se ve una versión pública
- * genérica, sin bancos ni importes. Tocarlas abre la app, que pide huella o PIN.
+ * Notificaciones locales del módulo. De fábrica son discretas: con el móvil bloqueado solo se ve una versión pública
+ * genérica («Cartera conjunta: tienes un aviso»), sin bancos, cuentas ni importes, y el detalle al desbloquear. Con el
+ * ajuste [Preferencias.avisosConDetalle] encendido se ven enteras también en la pantalla de bloqueo. Tocarlas abre la
+ * app, que pide huella o PIN.
+ *
+ * Hay un canal por modo porque Android no deja cambiar la visibilidad de un canal ya creado: [CANAL] oculta el detalle
+ * aunque el móvil enseñe el contenido de las notificaciones de las demás apps, y [CANAL_DETALLE] solo existe mientras
+ * el ajuste está encendido.
  */
 class Notificador(private val context: Context) {
 
     private val gestor = NotificationManagerCompat.from(context)
+    private val preferencias = Preferencias(context)
 
+    /** Crea el canal del modo elegido en Ajustes. Se puede llamar las veces que haga falta. */
     fun crearCanal() {
-        val nombre = context.getString(R.string.avisos_canal)
-        val canal = NotificationChannel(CANAL, nombre, NotificationManager.IMPORTANCE_DEFAULT)
-        canal.description = context.getString(R.string.avisos_canal_descripcion)
-        canal.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-        gestor.createNotificationChannel(canal)
+        gestor.createNotificationChannel(
+            canal(CANAL, R.string.avisos_canal, R.string.avisos_canal_descripcion, Notification.VISIBILITY_PRIVATE),
+        )
+        if (preferencias.avisosConDetalle) {
+            val descripcion = R.string.avisos_canal_detalle_descripcion
+            gestor.createNotificationChannel(canal(CANAL_DETALLE, R.string.avisos_canal_detalle, descripcion, Notification.VISIBILITY_PUBLIC))
+        } else {
+            // Al apagar el ajuste, Android retira con el canal los avisos que seguían a la vista con su detalle.
+            gestor.deleteNotificationChannel(CANAL_DETALLE)
+        }
     }
 
-    /** Si Android deja publicar avisos: permiso concedido (Android 13 o posterior) y avisos de la app activados. */
-    fun puedeAvisar(): Boolean = permisoConcedido() && gestor.areNotificationsEnabled()
+    private fun canal(id: String, @StringRes nombre: Int, @StringRes descripcion: Int, visibilidad: Int): NotificationChannel {
+        val nuevo = NotificationChannel(id, context.getString(nombre), NotificationManager.IMPORTANCE_DEFAULT)
+        nuevo.description = context.getString(descripcion)
+        nuevo.lockscreenVisibility = visibilidad
+        return nuevo
+    }
+
+    private fun canalEnUso(): String = if (preferencias.avisosConDetalle) CANAL_DETALLE else CANAL
+
+    /** Si el usuario ha bloqueado la categoría de avisos en los ajustes del móvil: Android no enseñaría nada. */
+    private fun canalBloqueado(): Boolean =
+        gestor.getNotificationChannel(canalEnUso())?.importance == NotificationManager.IMPORTANCE_NONE
+
+    /**
+     * Si Android deja publicar avisos: permiso concedido (Android 13 o posterior), avisos de la app activados y la
+     * categoría de avisos sin bloquear.
+     */
+    fun puedeAvisar(): Boolean = permisoConcedido() && gestor.areNotificationsEnabled() && !canalBloqueado()
 
     fun permisoConcedido(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -46,13 +77,18 @@ class Notificador(private val context: Context) {
         }
     }
 
+    /** Quita de la barra las notificaciones de [tipos]: lo que avisaban ya está resuelto. Si no estaban, no pasa nada. */
+    fun retirar(tipos: List<TipoAviso>) {
+        for (tipo in tipos) gestor.cancel(tipo.idNotificacion)
+    }
+
     /** Aviso de prueba desde Ajustes. Devuelve false si Android no deja publicarlo. */
     fun prueba(): Boolean =
         publicar(TipoAviso.PRUEBA, context.getString(R.string.avisos_prueba_titulo), context.getString(R.string.avisos_prueba_texto))
 
     private fun publicar(tipo: TipoAviso, titulo: String, texto: String): Boolean {
         crearCanal()
-        if (!gestor.areNotificationsEnabled()) return false
+        if (!gestor.areNotificationsEnabled() || canalBloqueado()) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != CONCEDIDO
         ) {
@@ -62,26 +98,35 @@ class Notificador(private val context: Context) {
         return true
     }
 
+    /**
+     * La notificación de un aviso. Suena también cuando sustituye a otra del mismo tipo que sigue en la barra: solo se
+     * publica lo nuevo, y el aviso de los 3 días no debe llegar en silencio porque el de los 14 siga sin leer.
+     */
     internal fun construir(titulo: String, texto: String): Notification {
-        val publica = NotificationCompat.Builder(context, CANAL)
-            .setSmallIcon(R.drawable.ic_cartera)
-            .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(context.getString(R.string.avisos_publico))
-            .setContentIntent(abrirApp())
-            .setAutoCancel(true)
-            .build()
-        return NotificationCompat.Builder(context, CANAL)
+        val conDetalle = preferencias.avisosConDetalle
+        val aviso = NotificationCompat.Builder(context, if (conDetalle) CANAL_DETALLE else CANAL)
             .setSmallIcon(R.drawable.ic_cartera)
             .setContentTitle(titulo)
             .setContentText(texto.lineSequence().first())
             .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publica)
             .setContentIntent(abrirApp())
             .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .build()
+        if (conDetalle) {
+            aviso.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        } else {
+            aviso.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publica())
+        }
+        return aviso.build()
     }
+
+    /** Lo que se ve con el móvil bloqueado en el modo discreto: el nombre de la app y que hay un aviso, nada más. */
+    private fun publica(): Notification = NotificationCompat.Builder(context, CANAL)
+        .setSmallIcon(R.drawable.ic_cartera)
+        .setContentTitle(context.getString(R.string.app_name))
+        .setContentText(context.getString(R.string.avisos_publico))
+        .setContentIntent(abrirApp())
+        .setAutoCancel(true)
+        .build()
 
     /** Abre la app como desde el icono: si ya estaba abierta vuelve a ella, y el bloqueo pide huella o PIN. */
     private fun abrirApp(): PendingIntent {
@@ -124,7 +169,11 @@ class Notificador(private val context: Context) {
     }
 
     companion object {
+        /** Canal discreto, el de fábrica: con el móvil bloqueado no enseña el detalle. */
         const val CANAL = "avisos"
+
+        /** Canal de los avisos que se ven enteros con el móvil bloqueado (ajuste encendido). */
+        const val CANAL_DETALLE = "avisos_detalle"
         private const val CONCEDIDO = PackageManager.PERMISSION_GRANTED
     }
 }

@@ -2,7 +2,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Avisos -->
     <string name="avisos_seccion">Avisos</string>
-    <string name="avisos_explicacion">Te avisamos cuando el permiso de un banco caduca en 14 y en 3 días, si una cuenta deja de leerse, si la lectura de los bancos falla dos veces seguidas, si los móviles llevan 7 días sin sincronizarse y cada domingo con el resumen de la semana. En la pantalla de bloqueo los avisos no muestran bancos ni importes.</string>
+    <string name="avisos_explicacion">Te avisamos cuando el permiso de un banco caduca en 14 y en 3 días, si una cuenta deja de leerse, si la lectura de los bancos falla dos veces seguidas, si los móviles llevan 7 días sin sincronizarse y cada domingo con el resumen de la semana.</string>
+    <string name="avisos_detalle_bloqueado">Mostrar el detalle con el móvil bloqueado</string>
+    <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Cartera conjunta: tienes un aviso»; el banco, la cuenta y los importes aparecen al desbloquear.</string>
     <string name="avisos_activados">Avisos activados.</string>
     <string name="avisos_desactivados">Avisos desactivados.</string>
     <string name="avisos_activar">Activar avisos</string>
@@ -14,7 +16,9 @@
 
     <string name="avisos_canal">Avisos</string>
     <string name="avisos_canal_descripcion">Permisos de banco que caducan, lecturas fallidas, sincronización y resumen semanal</string>
-    <string name="avisos_publico">Tienes un aviso nuevo</string>
+    <string name="avisos_canal_detalle">Avisos con detalle</string>
+    <string name="avisos_canal_detalle_descripcion">Los mismos avisos, con el banco, la cuenta y los importes a la vista con el móvil bloqueado</string>
+    <string name="avisos_publico">Tienes un aviso</string>
 
     <string name="avisos_prueba_titulo">Aviso de prueba</string>
     <string name="avisos_prueba_texto">Los avisos de Cartera conjunta funcionan.</string>
@@ -26,21 +30,21 @@
     <string name="avisos_titulo_resumen">Resumen de la semana</string>
 
     <plurals name="avisos_permiso">
-        <item quantity="one">El permiso de %1$s caduca en %2$d día. Renuévalo en Inicio, en Cuentas.</item>
-        <item quantity="many">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio, en Cuentas.</item>
-        <item quantity="other">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio, en Cuentas.</item>
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. Renuévalo en Inicio → Cuentas → Gestionar.</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio → Cuentas → Gestionar.</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio → Cuentas → Gestionar.</item>
     </plurals>
-    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Vuelve a conectarla en Inicio, en Cuentas.</string>
-    <string name="avisos_cuenta_error">%1$s da error al leerse. Revísala en Inicio, en Cuentas.</string>
+    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Vuelve a conectarla en Inicio → Cuentas → Gestionar.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Revísala en Inicio → Cuentas → Gestionar.</string>
     <plurals name="avisos_lecturas">
-        <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida.</item>
+        <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abre la app para reintentarlo.</item>
         <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
         <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
     </plurals>
     <plurals name="avisos_sin_sincronizar">
-        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse.</item>
-        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Conectad los dos a la wifi de casa o usad Sincronizar ahora.</item>
-        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Conectad los dos a la wifi de casa o usad Sincronizar ahora.</item>
+        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abre la app en los dos; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
     </plurals>
     <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
 

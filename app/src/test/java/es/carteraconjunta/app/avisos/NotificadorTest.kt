@@ -3,14 +3,17 @@ package es.carteraconjunta.app.avisos
 import android.Manifest
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.MainActivity
+import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.core.Dinero
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +22,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** Las notificaciones: privadas, con versión pública genérica, y abren la app. Datos inventados. */
+/**
+ * Las notificaciones: discretas con el móvil bloqueado salvo que se encienda el ajuste, se retiran al resolverse lo
+ * avisado y abren la app. Datos inventados.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class NotificadorTest {
@@ -28,6 +34,14 @@ class NotificadorTest {
     private val gestor = app.getSystemService(NotificationManager::class.java)
 
     private fun conPermiso() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun textoGrande(n: Notification) = n.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString()
+
+    private val avisosDeCuentas: List<Aviso> = listOf(
+        Aviso.PermisoCaduca("permiso3:c1:1", "Ibercaja (Cuenta nómina)", 3),
+        Aviso.PermisoCaduca("permiso14:c2:1", "Trade Republic (Efectivo)", 12),
+        Aviso.CuentaConError("error:c3", "Banco Inventado"),
+    )
 
     @Test
     fun sinPermisoNoSePublicaNada() {
@@ -71,23 +85,93 @@ class NotificadorTest {
     @Test
     fun avisosDeCuentasNoMuestranBancoEnLaPantallaDeBloqueo() {
         conPermiso()
-        notificador.publicar(
-            listOf(
-                Aviso.PermisoCaduca("permiso3:c1:1", "Ibercaja (Cuenta nómina)", 3),
-                Aviso.PermisoCaduca("permiso14:c2:1", "Trade Republic (Efectivo)", 12),
-                Aviso.CuentaConError("error:c3", "Banco Inventado"),
-            ),
-        )
+        assertFalse(Preferencias(app).avisosConDetalle)
+        notificador.publicar(avisosDeCuentas)
         val todas = shadowOf(gestor).allNotifications
         // Una notificación por tipo, con una línea por aviso.
         assertEquals(2, todas.size)
-        val permisos = todas.single { it.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("Ibercaja") }
-        assertTrue(permisos.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("Trade Republic"))
+        val permisos = todas.single { textoGrande(it).contains("Ibercaja") }
+        assertTrue(textoGrande(permisos).contains("Trade Republic"))
         for (n in todas) {
+            assertEquals(Notificador.CANAL, n.channelId)
             assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
-            val publica = checkNotNull(n.publicVersion).extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString()
-            assertFalse(publica.contains("Ibercaja") || publica.contains("Trade Republic") || publica.contains("Banco"))
+            // Con el móvil bloqueado: «Cartera conjunta: tienes un aviso», y nada más.
+            val publica = checkNotNull(n.publicVersion).extras
+            assertEquals("Cartera conjunta", publica.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
+            assertEquals("Tienes un aviso", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+            assertNull(publica.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT))
         }
+        // El canal obliga a ocultar el detalle aunque el móvil enseñe el contenido de las demás notificaciones.
+        assertEquals(Notification.VISIBILITY_PRIVATE, gestor.getNotificationChannel(Notificador.CANAL).lockscreenVisibility)
+        assertNull(gestor.getNotificationChannel(Notificador.CANAL_DETALLE))
+    }
+
+    @Test
+    fun conElAjusteEncendidoLosAvisosSeVenEnterosConElMovilBloqueado() {
+        conPermiso()
+        Preferencias(app).avisosConDetalle = true
+        notificador.publicar(avisosDeCuentas)
+        val todas = shadowOf(gestor).allNotifications
+        assertEquals(2, todas.size)
+        for (n in todas) {
+            assertEquals(Notificador.CANAL_DETALLE, n.channelId)
+            assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility)
+            assertNull(n.publicVersion)
+        }
+        val permisos = todas.single { textoGrande(it).contains("Ibercaja") }
+        assertTrue(textoGrande(permisos).contains("Trade Republic"))
+        assertEquals(Notification.VISIBILITY_PUBLIC, gestor.getNotificationChannel(Notificador.CANAL_DETALLE).lockscreenVisibility)
+    }
+
+    @Test
+    fun alApagarElAjusteSeQuitaElCanalConDetalleYLosAvisosVuelvenASerDiscretos() {
+        conPermiso()
+        Preferencias(app).avisosConDetalle = true
+        notificador.crearCanal()
+        assertNotNull(gestor.getNotificationChannel(Notificador.CANAL_DETALLE))
+
+        Preferencias(app).avisosConDetalle = false
+        notificador.crearCanal()
+        assertNull(gestor.getNotificationChannel(Notificador.CANAL_DETALLE))
+        assertNotNull(gestor.getNotificationChannel(Notificador.CANAL))
+        val n = notificador.construir("Cuenta sin leer", "Banco Inventado da error al leerse.")
+        assertEquals(Notificador.CANAL, n.channelId)
+        assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
+        assertNotNull(n.publicVersion)
+    }
+
+    @Test
+    fun retirarQuitaSoloLaNotificacionDeSuTipo() {
+        conPermiso()
+        notificador.publicar(avisosDeCuentas)
+        assertEquals(2, shadowOf(gestor).allNotifications.size)
+
+        // El permiso se renovó: su notificación se va; la de la cuenta con error sigue.
+        notificador.retirar(listOf(TipoAviso.PERMISO, TipoAviso.SINCRONIZAR))
+        val queda = shadowOf(gestor).allNotifications.single()
+        assertTrue(textoGrande(queda).contains("Banco Inventado"))
+        notificador.retirar(listOf(TipoAviso.CUENTA))
+        assertEquals(0, shadowOf(gestor).allNotifications.size)
+    }
+
+    @Test
+    fun unAvisoNuevoSuenaAunqueSustituyaAOtroDelMismoTipo() {
+        conPermiso()
+        notificador.publicar(listOf(Aviso.PermisoCaduca("permiso14:c1:1", "Nómina", 14)))
+        notificador.publicar(listOf(Aviso.PermisoCaduca("permiso3:c1:1", "Nómina", 3)))
+        val n = shadowOf(gestor).allNotifications.single()
+        assertTrue(textoGrande(n).contains("3 días"))
+        assertEquals(0, n.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+    }
+
+    @Test
+    fun conLaCategoriaDeAvisosBloqueadaEnElMovilNoSeDaNadaPorPublicado() {
+        conPermiso()
+        // Como si el usuario hubiera bloqueado la categoría en los ajustes del móvil: la app no puede desbloquearla.
+        gestor.createNotificationChannel(NotificationChannel(Notificador.CANAL, "Avisos", NotificationManager.IMPORTANCE_NONE))
+        assertFalse(notificador.puedeAvisar())
+        assertFalse(notificador.prueba())
+        assertEquals(0, shadowOf(gestor).allNotifications.size)
     }
 
     @Test
@@ -109,10 +193,16 @@ class NotificadorTest {
             notificador.texto(Aviso.CuentaCaducada("k", "Nómina")),
             notificador.texto(Aviso.LecturasFallidas("k", 3)),
             notificador.texto(Aviso.SinSincronizar("k", 9)),
+            notificador.texto(Aviso.CuentaConError("k", "Nómina")),
         )
-        assertEquals("El permiso de Nómina caduca en 1 día. Renuévalo en Inicio, en Cuentas.", r[0])
+        assertEquals("El permiso de Nómina caduca en 1 día. Renuévalo en Inicio → Cuentas → Gestionar.", r[0])
         assertTrue(r[1].contains("ha caducado"))
         assertTrue(r[2].contains("3 veces"))
         assertTrue(r[3].contains("9 días"))
+        // Los avisos de cuentas dicen dónde se arregla: las cuentas ya no tienen pestaña.
+        for (deCuenta in listOf(r[0], r[1], r[4])) assertTrue(deCuenta.endsWith("en Inicio → Cuentas → Gestionar."))
+        // La app habla de tú, también en el aviso que es cosa de los dos.
+        assertTrue(r[3].contains("Abre la app en los dos"))
+        assertFalse(r[3].contains("Conectad") || r[3].contains("usad"))
     }
 }
