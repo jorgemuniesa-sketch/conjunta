@@ -1,5 +1,9 @@
 package es.carteraconjunta.app.cartera
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,18 +35,40 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-/** Fondos, planes semanales y participaciones de partida, editables desde el móvil. */
+/**
+ * Fondos con su último precio, planes (también los detectados), participaciones de partida, compras deducidas e
+ * importación opcional del CSV de Trade Republic.
+ */
 @Composable
 fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     val repo = app.cartera
     val fondos by repo.fondos.collectAsStateWithLifecycle(emptyList())
-    val planes by repo.planes.collectAsStateWithLifecycle(emptyList())
+    val todosLosPlanes by repo.planes.collectAsStateWithLifecycle(emptyList())
     val partidas by repo.participaciones.collectAsStateWithLifecycle(emptyList())
+    val precios by app.panel.precios.collectAsStateWithLifecycle(emptyList())
+    val compras by app.panel.compras.collectAsStateWithLifecycle(emptyList())
+    val importaciones by app.db.cartera().importaciones().collectAsStateWithLifecycle(emptyList())
+    val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
+    val planes = todosLosPlanes - detectados.toSet()
+    val estadoPrecios = remember(fondos, precios) { EstadoPrecios.de(fondos.map { it.isin }, precios, Instant.now()) }
+    var lecturaPrecios by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(precios) {
+        lecturaPrecios = app.db.cartera().ultimaEjecucion(PasadaPrecios.TIPO)?.let { e ->
+            app.getString(R.string.cartera_lectura_precios, MOMENTO.format(Instant.ofEpochMilli(e.startedAt)), e.note.orEmpty())
+        }
+    }
     val alcance = rememberCoroutineScope()
     val nombre = { p: Persona -> app.preferencias.nombre(p) }
 
@@ -51,6 +79,22 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var editandoPartida by remember { mutableStateOf<Participaciones?>(null) }
     var nuevaPartida by remember { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
+    var precioDe by remember { mutableStateOf<Fondo?>(null) }
+    var etfDePlan by remember { mutableStateOf<Plan?>(null) }
+    var etfDeCompra by remember { mutableStateOf<Compra?>(null) }
+    var eligiendoPersonaCsv by remember { mutableStateOf(false) }
+    var personaCsv by remember { mutableStateOf<Persona?>(null) }
+    var importando by remember { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    val selectorCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val persona = personaCsv
+        if (uri == null || persona == null) return@rememberLauncherForActivityResult
+        importando = true
+        alcance.launch {
+            aviso = importarCsv(app, contexto, uri, persona)
+            importando = false
+        }
+    }
     val textoFondoEnUso = stringResource(R.string.cartera_fondo_en_uso)
     val nombreFondo = { isin: String? -> fondos.firstOrNull { it.isin == isin }?.nombre ?: isin.orEmpty() }
 
@@ -61,13 +105,33 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         Bloque(stringResource(R.string.cartera_fondos), stringResource(R.string.anadir), { nuevoFondo = true }) {
             if (fondos.isEmpty()) Vacio(stringResource(R.string.cartera_sin_fondos))
             fondos.forEach { f ->
+                val estado = estadoPrecios[f.isin]
+                val ultimo = estado?.ultimo
+                val textoPrecio = if (ultimo == null) stringResource(R.string.cartera_sin_precio)
+                else stringResource(R.string.cartera_ultimo_precio, Decimales.formatear(ultimo.precio), Fechas.corta(ultimo.fecha))
                 Fila(
                     titulo = f.nombre,
-                    detalle = listOfNotNull(f.isin, f.ticker, f.ter?.let { Decimales.formatear(it) + " % TER" }).joinToString(" · "),
+                    detalle = listOfNotNull(f.isin, f.ticker, f.ter?.let { Decimales.formatear(it) + " % TER" }).joinToString(" · ") +
+                        "\n" + textoPrecio,
                     alTocar = { editandoFondo = f },
+                    aviso = stringResource(R.string.cartera_precio_antiguo).takeIf { estado?.antiguo == true },
+                    accion = stringResource(R.string.cartera_precio_a_mano) to { precioDe = f },
                 )
             }
+            lecturaPrecios?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
+
+        PlanesDetectados(
+            planes = detectados,
+            nombre = nombre,
+            alElegirEtf = { if (fondos.isEmpty()) aviso = textoFondoPrimero(app) else etfDePlan = it },
+            alDescartar = { p ->
+                app.ambito.launch {
+                    app.inversiones.descartarPlan(p.id)
+                    app.alCambiarMovimientos()
+                }
+            },
+        )
 
         Bloque(
             stringResource(R.string.cartera_planes),
@@ -103,6 +167,67 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                 )
             }
         }
+
+        ComprasDeducidas(
+            compras = compras,
+            nombre = nombre,
+            nombreFondo = { nombreFondo(it) },
+            alAsignar = { if (fondos.isEmpty()) aviso = textoFondoPrimero(app) else etfDeCompra = it },
+        )
+
+        Bloque(
+            stringResource(R.string.cartera_csv),
+            stringResource(if (importando) R.string.cartera_csv_importando else R.string.cartera_csv_importar),
+            { if (!importando) eligiendoPersonaCsv = true },
+        ) {
+            Text(stringResource(R.string.cartera_csv_ayuda), style = MaterialTheme.typography.bodySmall)
+            importaciones.forEach { i ->
+                val quien = runCatching { nombre(Persona.deId(i.person)) }.getOrDefault(i.person)
+                Text(
+                    stringResource(R.string.cartera_csv_importacion, i.filename, quien, i.rows),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    precioDe?.let { f ->
+        DialogoPrecioManual(f, AppConjunta.hoyMadridFecha(), alCerrar = { precioDe = null }) { precio ->
+            precioDe = null
+            app.ambito.launch {
+                app.precios.guardar(listOf(precio))
+                Inversiones.recalcular(app)
+            }
+        }
+    }
+
+    etfDePlan?.let { p ->
+        DialogoElegirEtf(stringResource(R.string.cartera_elegir_etf_titulo), fondos, alCerrar = { etfDePlan = null }) { f ->
+            etfDePlan = null
+            app.ambito.launch {
+                app.inversiones.aceptarPlan(p.id, f.isin)
+                app.alCambiarMovimientos()
+            }
+        }
+    }
+
+    etfDeCompra?.let { c ->
+        DialogoElegirEtf(stringResource(R.string.cartera_asignar_titulo, Fechas.corta(c.fecha)), fondos, alCerrar = { etfDeCompra = null }) { f ->
+            etfDeCompra = null
+            app.ambito.launch {
+                app.inversiones.asignarCompra(c.movimientoId, f.isin)
+                Inversiones.recalcular(app)
+            }
+        }
+    }
+
+    if (eligiendoPersonaCsv) {
+        DialogoPersonaCsv(nombre, alCerrar = { eligiendoPersonaCsv = false }) { p ->
+            eligiendoPersonaCsv = false
+            personaCsv = p
+            selectorCsv.launch(TIPOS_CSV)
+        }
     }
 
     if (nuevoFondo || editandoFondo != null) {
@@ -126,8 +251,8 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             nombre = nombre,
             hoy = AppConjunta.hoyMadridFecha(),
             alCerrar = { nuevoPlan = false; editandoPlan = null },
-            alGuardar = { p -> alcance.launch { repo.guardarPlan(p) }; nuevoPlan = false; editandoPlan = null },
-            alBorrar = editandoPlan?.let { p -> { alcance.launch { repo.borrarPlan(p.id) }; editandoPlan = null } },
+            alGuardar = { p -> app.ambito.launch { repo.guardarPlan(p); app.alCambiarMovimientos() }; nuevoPlan = false; editandoPlan = null },
+            alBorrar = editandoPlan?.let { p -> { app.ambito.launch { repo.borrarPlan(p.id); app.alCambiarMovimientos() }; editandoPlan = null } },
         )
     }
 
@@ -137,9 +262,9 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             fondos = fondos,
             nombre = nombre,
             alCerrar = { nuevaPartida = false; editandoPartida = null },
-            alGuardar = { h -> alcance.launch { repo.guardarParticipaciones(h) }; nuevaPartida = false; editandoPartida = null },
+            alGuardar = { h -> app.ambito.launch { repo.guardarParticipaciones(h); app.alCambiarMovimientos() }; nuevaPartida = false; editandoPartida = null },
             alBorrar = editandoPartida?.let { h ->
-                { alcance.launch { repo.borrarParticipaciones(h.persona, h.isin) }; editandoPartida = null }
+                { app.ambito.launch { repo.borrarParticipaciones(h.persona, h.isin); app.alCambiarMovimientos() }; editandoPartida = null }
             },
         )
     }
@@ -148,6 +273,33 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
 }
 
 private fun textoFondoPrimero(app: AppConjunta) = app.getString(R.string.cartera_fondo_primero)
+
+private val MOMENTO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Europe/Madrid"))
+
+/**
+ * Importa el CSV elegido y, si va bien, recalcula categorías y compras. Devuelve el texto para el usuario: el
+ * resumen o el motivo del error, que nunca lleva datos de las filas.
+ */
+private suspend fun importarCsv(app: AppConjunta, contexto: Context, uri: Uri, persona: Persona): String {
+    val archivo = withContext(Dispatchers.IO) { leerArchivo(contexto, uri) }
+        ?: return app.getString(R.string.cartera_csv_ilegible)
+    val resumen = try {
+        withContext(Dispatchers.IO) { app.importadorCsv.importar(archivo.second, persona, archivo.first) }
+    } catch (e: IllegalArgumentException) {
+        // Los mensajes del lector del CSV no llevan datos de las filas.
+        return app.getString(R.string.cartera_csv_error, e.message.orEmpty())
+    } catch (e: RuntimeException) {
+        // Cualquier otro fallo: solo el tipo, por si su mensaje llevara datos.
+        return app.getString(R.string.cartera_csv_error, e.javaClass.simpleName)
+    }
+    app.ambito.launch { app.alCambiarMovimientos() }
+    return app.getString(R.string.cartera_csv_hecho) + "\n\n" + app.getString(
+        R.string.cartera_csv_resumen,
+        resumen.nuevas, resumen.repetidas, resumen.ignoradas, resumen.etf,
+        resumen.asOf?.let(Fechas::corta) ?: app.getString(R.string.cartera_csv_sin_fecha),
+        resumen.movimientosCompletados,
+    )
+}
 
 @Composable
 private fun Bloque(titulo: String, accion: String, alAccion: () -> Unit, contenido: @Composable () -> Unit) {
@@ -161,11 +313,19 @@ private fun Bloque(titulo: String, accion: String, alAccion: () -> Unit, conteni
 }
 
 @Composable
-private fun Fila(titulo: String, detalle: String, alTocar: () -> Unit) {
+private fun Fila(
+    titulo: String,
+    detalle: String,
+    alTocar: () -> Unit,
+    aviso: String? = null,
+    accion: Pair<String, () -> Unit>? = null,
+) {
     Card(Modifier.fillMaxWidth().clickable(onClick = alTocar)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall)
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            accion?.let { (texto, alPulsar) -> TextButton(onClick = alPulsar) { Text(texto) } }
         }
     }
 }

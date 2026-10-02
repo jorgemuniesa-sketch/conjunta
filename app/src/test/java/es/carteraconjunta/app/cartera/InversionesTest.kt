@@ -1,0 +1,160 @@
+package es.carteraconjunta.app.cartera
+
+import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.SP500
+import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.WORLD
+import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.plan
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.FuentePrecio
+import es.carteraconjunta.core.modelo.Precio
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.math.BigDecimal
+import java.time.LocalDate
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class InversionesTest {
+
+    private val base = BaseDePrueba()
+    private val repo = RepositorioInversiones(base.db, base.origen, base.ahora)
+    private val cartera = RepositorioCartera(base.db, base.origen, base.ahora)
+    private val precios = RepositorioPrecios(base.db, base.origen, base.ahora)
+    private val dao = base.db.cartera()
+
+    @Before
+    fun preparar() = runTest {
+        cartera.guardarFondo(WORLD)
+        cartera.guardarFondo(SP500)
+        base.cuenta("tr-p1", "p1")
+        base.cuenta("tr-p2", "p2")
+        // Plan inventado: 50 € de MSCI World los martes.
+        cartera.guardarPlan(plan("plan-world", Persona.P1, WORLD.isin, 5000, 2, "2026-09-01"))
+        precios.guardar(
+            listOf(
+                Precio(WORLD.isin, LocalDate.parse("2026-09-08"), BigDecimal("100"), FuentePrecio.EODHD),
+                Precio(WORLD.isin, LocalDate.parse("2026-09-15"), BigDecimal("125"), FuentePrecio.EODHD),
+            ),
+        )
+        base.movimiento("tr-p1", "m1", "2026-09-08", -5000)
+        base.movimiento("tr-p1", "m2", "2026-09-15", -5000)
+        base.movimiento("tr-p1", "m3", "2026-09-16", -2000)
+    }
+
+    @After
+    fun cerrar() = base.close()
+
+    @Test
+    fun deduceLasComprasConElPlanYElCierreDelDia() = runTest {
+        val cambios = repo.recalcular()
+        assertEquals(3, cambios.comprasEscritas)
+        val compras = dao.leerCompras().associateBy { it.movementId }
+        assertEquals(WORLD.isin, compras.getValue("m1").isin)
+        assertEquals("0.500000", compras.getValue("m1").shares)
+        assertEquals("0.400000", compras.getValue("m2").shares)
+        assertEquals("plan-world", compras.getValue("m2").planId)
+        assertNull(compras.getValue("m3").isin)
+        assertNull(compras.getValue("m3").shares)
+        assertEquals("movil-a", compras.getValue("m1").origen)
+    }
+
+    @Test
+    fun recalcularDosVecesNoEscribeNada() = runTest {
+        repo.recalcular()
+        val sellos = dao.leerCompras().associate { it.movementId to it.actualizadoEn }
+        assertEquals(CambiosInversiones(0, 0, 0), repo.recalcular())
+        assertEquals(sellos, dao.leerCompras().associate { it.movementId to it.actualizadoEn })
+        assertEquals(3, base.contar("purchases"))
+    }
+
+    @Test
+    fun laAsignacionAManoSeConservaYTomaPrecioCuandoLlega() = runTest {
+        repo.recalcular()
+        repo.asignarCompra("m3", SP500.isin)
+        repo.recalcular()
+        var m3 = dao.compra("m3")!!
+        assertEquals(SP500.isin, m3.isin)
+        assertEquals("manual", m3.assignedBy)
+        assertNull(m3.shares)
+
+        precios.guardar(listOf(Precio(SP500.isin, LocalDate.parse("2026-09-16"), BigDecimal("400"), FuentePrecio.EODHD)))
+        repo.recalcular()
+        m3 = dao.compra("m3")!!
+        assertEquals("manual", m3.assignedBy)
+        assertEquals("0.050000", m3.shares)
+    }
+
+    @Test
+    fun unaCompraQueDejaDeSerInversionSeBorra() = runTest {
+        repo.recalcular()
+        base.movimiento("tr-p1", "m3", "2026-09-16", -2000, categoria = "otros_gastos", descripcion = "Tienda inventada")
+        val cambios = repo.recalcular()
+        assertEquals(1, cambios.comprasBorradas)
+        assertTrue(dao.compra("m3")!!.borrado)
+        assertEquals(2, dao.leerCompras().size)
+    }
+
+    @Test
+    fun comprasAnterioresAlPuntoDePartidaNoCuentan() = runTest {
+        repo.recalcular()
+        cartera.guardarParticipaciones(
+            es.carteraconjunta.core.modelo.Participaciones(
+                Persona.P1, WORLD.isin, BigDecimal("3"), BigDecimal("90"), LocalDate.parse("2026-09-10"),
+                es.carteraconjunta.core.modelo.OrigenParticipaciones.CSV,
+            ),
+        )
+        repo.recalcular()
+        assertEquals(setOf("m2", "m3"), dao.leerCompras().map { it.movementId }.toSet())
+    }
+
+    @Test
+    fun proponeUnPlanDetectadoUnaSolaVez() = runTest {
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha ->
+            base.movimiento("tr-p2", "s$i", fecha, -2500, categoria = "otros_gastos")
+        }
+        assertEquals(1, repo.recalcular().planesPropuestos)
+        val propuesto = dao.planesConBorrados().single { it.source == "detectado" }
+        assertEquals("p2", propuesto.person)
+        assertNull(propuesto.isin)
+        assertEquals(2500, propuesto.amountCents)
+        assertEquals(4, propuesto.weekday)
+        assertEquals(0, repo.recalcular().planesPropuestos)
+    }
+
+    @Test
+    fun unPlanDescartadoNoSeVuelveAProponer() = runTest {
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha ->
+            base.movimiento("tr-p2", "s$i", fecha, -2500, categoria = "otros_gastos")
+        }
+        repo.recalcular()
+        val id = dao.planesConBorrados().single { it.source == "detectado" }.id
+        repo.descartarPlan(id)
+        assertEquals(1, base.contar("plan_rejections", "id = '$id'"))
+        assertTrue(base.db.planes().buscar(id)!!.borrado)
+        assertEquals(0, repo.recalcular().planesPropuestos)
+        assertEquals(1, base.contar("plans", "source = 'detectado'"))
+    }
+
+    @Test
+    fun elegirElEtfConvierteElPlanDetectadoEnActivo() = runTest {
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha ->
+            base.movimiento("tr-p2", "s$i", fecha, -2500, categoria = "inversion")
+        }
+        repo.recalcular()
+        val id = dao.planesConBorrados().single { it.source == "detectado" }.id
+        repo.aceptarPlan(id, WORLD.isin)
+        assertEquals(WORLD.isin, base.db.planes().buscar(id)!!.isin)
+        repo.recalcular()
+        // Las salidas de ese plan ya son compras de MSCI World.
+        val deP2 = dao.leerCompras().filter { it.person == "p2" }
+        assertEquals(3, deP2.size)
+        assertTrue(deP2.all { it.isin == WORLD.isin && it.planId == id })
+    }
+}

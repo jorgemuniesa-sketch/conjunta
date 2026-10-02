@@ -1,0 +1,155 @@
+package es.carteraconjunta.app.cartera
+
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.AsignacionCompra
+import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.EstadoCuenta
+import es.carteraconjunta.core.modelo.Foto
+import es.carteraconjunta.core.modelo.FuentePrecio
+import es.carteraconjunta.core.modelo.OrigenParticipaciones
+import es.carteraconjunta.core.modelo.Participaciones
+import es.carteraconjunta.core.modelo.Precio
+import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.math.BigDecimal
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
+
+/** Lógica de presentación del panel, sin Android. Cifras inventadas y hechas a mano. */
+class PanelTest {
+
+    private val hoy = LocalDate.parse("2026-10-01")
+    private val world = "IE00B4L5Y983"
+    private val sp500 = "IE00B5BMR087"
+
+    private fun cuenta(id: String, titular: Titular, saldo: Long) = Cuenta(
+        id, if (titular == Titular.CONJUNTA) "Ibercaja" else "Trade Republic", "ES", "Cuenta", null, "EUR", titular,
+        Persona.P1, null, Dinero(saldo), hoy, null, EstadoCuenta.ACTIVA, null, "hash-$id",
+    )
+
+    /**
+     * p1: 10 World de partida a 80 € (invertido 800) y una compra de 50 € a 100 € (0,5 part.). Precio hoy 110 €.
+     * Valor p1 = 10,5 × 110 = 1.155 €; invertido = 850 €.
+     * p2: compra sin asignar de 25 € (a coste).
+     */
+    private val datos = DatosPanel(
+        partida = listOf(Participaciones(Persona.P1, world, BigDecimal("10"), BigDecimal("80"), LocalDate.parse("2026-09-01"), OrigenParticipaciones.MANUAL)),
+        compras = listOf(
+            Compra("m1", Persona.P1, world, "plan", LocalDate.parse("2026-09-08"), Dinero(5000), BigDecimal("100"), LocalDate.parse("2026-09-08"), BigDecimal("0.500000"), AsignacionCompra.PLAN),
+            Compra("m2", Persona.P2, null, null, LocalDate.parse("2026-09-09"), Dinero(2500), null, null, null, AsignacionCompra.PLAN),
+        ),
+        precios = listOf(Precio(world, LocalDate.parse("2026-09-30"), BigDecimal("110"), FuentePrecio.EODHD)),
+        cuentas = listOf(cuenta("tr1", Titular.P1, 10000), cuenta("tr2", Titular.P2, 20000), cuenta("ib", Titular.CONJUNTA, 300000)),
+        nombres = mapOf(world to "MSCI World"),
+    )
+
+    @Test
+    fun lasCuatroVistasCuadranConElEjemploHechoAMano() {
+        val v = Panel.valorar(datos, hoy, conEstimadas = true)
+        val p1 = Panel.cifras(v, datos.cuentas, Vista.P1, datos.nombres)
+        assertEquals(Dinero(115500), p1.valor)
+        assertEquals(Dinero(85000), p1.invertido)
+        assertEquals(Dinero(30500), p1.ganancia)
+        assertEquals(BigDecimal("35.88"), p1.rentabilidad)
+        assertEquals(Dinero(125500), p1.patrimonio)
+        assertTrue(p1.estimada)
+        assertEquals(listOf("MSCI World"), p1.etfs.map { it.nombre })
+
+        val p2 = Panel.cifras(v, datos.cuentas, Vista.P2, datos.nombres)
+        assertEquals(Dinero(2500), p2.valor)
+        assertEquals(Dinero(2500), p2.sinAsignar)
+        assertEquals(Dinero(22500), p2.patrimonio)
+
+        val conjunta = Panel.cifras(v, datos.cuentas, Vista.CONJUNTA, datos.nombres)
+        assertFalse(conjunta.conCartera)
+        assertEquals(Dinero(300000), conjunta.patrimonio)
+        assertTrue(conjunta.etfs.isEmpty())
+
+        val total = Panel.cifras(v, datos.cuentas, Vista.TOTAL, datos.nombres)
+        assertEquals(Dinero(118000), total.valor)
+        assertEquals(Dinero(118000 + 330000), total.patrimonio)
+        assertEquals(Dinero(330000), total.efectivo)
+    }
+
+    @Test
+    fun sinEstimacionesSoloCuentanLasParticipacionesDePartida() {
+        val v = Panel.valorar(datos, hoy, conEstimadas = false)
+        val total = Panel.cifras(v, datos.cuentas, Vista.TOTAL, datos.nombres)
+        assertEquals(Dinero(110000), total.valor)
+        assertEquals(Dinero(80000), total.invertido)
+        assertFalse(total.estimada)
+    }
+
+    @Test
+    fun unFondoSinPrecioCuentaACoste() {
+        val sinPrecio = datos.copy(precios = emptyList())
+        val p1 = Panel.cifras(Panel.valorar(sinPrecio, hoy, true), sinPrecio.cuentas, Vista.P1, sinPrecio.nombres)
+        assertTrue(p1.etfs.single().sinPrecio)
+        assertEquals(p1.invertido, p1.valor)
+    }
+
+    @Test
+    fun laSerieDelGraficoSaleDeLasFotosDeCadaVista() {
+        val fotos = listOf(
+            Foto(LocalDate.parse("2026-09-30"), Dinero(300), Dinero(250), Dinero(200), Dinero(100), Dinero(5000), true),
+            Foto(LocalDate.parse("2026-09-29"), Dinero(100), Dinero(90), Dinero(60), Dinero(40), Dinero(5000), false),
+        )
+        assertEquals(listOf(Dinero(100), Dinero(300)), Panel.serie(fotos, Vista.TOTAL).map { it.second })
+        assertEquals(listOf(Dinero(60), Dinero(200)), Panel.serie(fotos, Vista.P1).map { it.second })
+        assertEquals(listOf(Dinero(40), Dinero(100)), Panel.serie(fotos, Vista.P2).map { it.second })
+        assertTrue(Panel.serie(fotos, Vista.CONJUNTA).isEmpty())
+    }
+
+    @Test
+    fun puntosDelGraficoEnFracciones() {
+        val serie = listOf(
+            LocalDate.parse("2026-09-01") to Dinero(100),
+            LocalDate.parse("2026-09-03") to Dinero(300),
+            LocalDate.parse("2026-09-05") to Dinero(200),
+        )
+        assertEquals(listOf(0f to 0f, 0.5f to 1f, 1f to 0.5f), Panel.puntos(serie))
+        assertEquals(listOf(0.5f to 0.5f), Panel.puntos(listOf(LocalDate.parse("2026-09-01") to Dinero(7))))
+    }
+
+    @Test
+    fun formatoDeRentabilidadYGanancia() {
+        assertEquals("+35,88 %", Panel.porcentaje(BigDecimal("35.88")))
+        assertEquals("-0,50 %", Panel.porcentaje(BigDecimal("-0.50")))
+        assertEquals("0,00 %", Panel.porcentaje(BigDecimal("0.00")))
+        assertEquals("—", Panel.porcentaje(null))
+        assertEquals("+12,30 €", Panel.conSigno(Dinero(1230)))
+        assertEquals("-1,00 €", Panel.conSigno(Dinero(-100)))
+    }
+
+    @Test
+    fun avisoDePrecioAntiguoConMasDeTresDiasDeNegociacion() {
+        // Jueves 1 de octubre de 2026 a las 19:00 de Madrid: el último cierre disponible es el de ese día.
+        val ahora = Instant.parse("2026-10-01T17:00:00Z")
+        val precios = listOf(
+            Precio(world, LocalDate.parse("2026-09-28"), BigDecimal("1"), FuentePrecio.EODHD), // faltan 3 cierres
+            Precio(sp500, LocalDate.parse("2026-09-25"), BigDecimal("1"), FuentePrecio.MANUAL), // faltan 4
+        )
+        val estados = EstadoPrecios.de(listOf(world, sp500, "XX0000000000"), precios, ahora)
+        assertFalse(estados.getValue(world).antiguo)
+        assertTrue(estados.getValue(sp500).antiguo)
+        assertTrue(estados.getValue("XX0000000000").antiguo)
+        assertEquals(LocalDate.parse("2026-09-28"), estados.getValue(world).ultimo?.fecha)
+    }
+
+    @Test
+    fun lasTareasDiariasSeProgramanALaHoraDeMadrid() {
+        val antes = ZonedDateTime.parse("2026-10-01T10:00:00+02:00[Europe/Madrid]")
+        assertEquals(Duration.ofHours(8).plusMinutes(30), Calendario.retrasoHasta(antes, LocalTime.of(18, 30)))
+        val despues = ZonedDateTime.parse("2026-10-01T19:00:00+02:00[Europe/Madrid]")
+        assertEquals(Duration.ofHours(23).plusMinutes(30), Calendario.retrasoHasta(despues, LocalTime.of(18, 30)))
+    }
+}
