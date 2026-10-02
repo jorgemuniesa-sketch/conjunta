@@ -117,7 +117,7 @@ interface CarteraDao {
 
     // --- Compras deducidas ---
 
-    @Query("SELECT * FROM purchases WHERE borrado = 0 ORDER BY date DESC, movement_id")
+    @Query("SELECT * FROM purchases WHERE borrado = 0 ORDER BY date DESC, movement_id, person")
     fun compras(): Flow<List<CompraE>>
 
     @Query("SELECT * FROM purchases WHERE borrado = 0")
@@ -127,8 +127,8 @@ interface CarteraDao {
     @Query("SELECT * FROM purchases WHERE person = :persona")
     suspend fun comprasConBorradas(persona: String): List<CompraE>
 
-    @Query("SELECT * FROM purchases WHERE movement_id = :movimiento")
-    suspend fun compra(movimiento: String): CompraE?
+    @Query("SELECT * FROM purchases WHERE person = :persona AND movement_id = :movimiento")
+    suspend fun compra(persona: String, movimiento: String): CompraE?
 
     @Upsert
     suspend fun guardarCompras(compras: List<CompraE>)

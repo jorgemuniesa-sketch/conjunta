@@ -27,8 +27,28 @@ private const val CREAR_BUDGETS =
         "`amount_cents` INTEGER NOT NULL, `desde` TEXT NOT NULL, `actualizado_en` INTEGER NOT NULL, " +
         "`origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))"
 
+/**
+ * Versión 3: la clave de `purchases` pasa de (`movement_id`) a (`person`, `movement_id`). SQLite no cambia la clave de
+ * una tabla: se crea con la clave nueva, se copian las filas y sustituye a la antigua. Solo se copian las de una
+ * persona conocida: una fila con otra cosa en `person` no es de esta app.
+ */
+private val CAMBIAR_CLAVE_COMPRAS = listOf(
+    "CREATE TABLE IF NOT EXISTS `purchases_nueva` (`movement_id` TEXT NOT NULL, `person` TEXT NOT NULL, `isin` TEXT, " +
+        "`plan_id` TEXT, `date` TEXT NOT NULL, `amount_cents` INTEGER NOT NULL, `price` TEXT, `price_date` TEXT, " +
+        "`shares` TEXT, `assigned_by` TEXT NOT NULL, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, " +
+        "`borrado` INTEGER NOT NULL, PRIMARY KEY(`person`, `movement_id`))",
+    "INSERT INTO `purchases_nueva` (`movement_id`, `person`, `isin`, `plan_id`, `date`, `amount_cents`, `price`, " +
+        "`price_date`, `shares`, `assigned_by`, `actualizado_en`, `origen`, `borrado`) " +
+        "SELECT `movement_id`, `person`, `isin`, `plan_id`, `date`, `amount_cents`, `price`, `price_date`, `shares`, " +
+        "`assigned_by`, `actualizado_en`, `origen`, `borrado` FROM `purchases` WHERE `person` IN ('p1', 'p2')",
+    "DROP TABLE `purchases`",
+    "ALTER TABLE `purchases_nueva` RENAME TO `purchases`",
+    "CREATE INDEX IF NOT EXISTS `index_purchases_person` ON `purchases` (`person`)",
+    "CREATE INDEX IF NOT EXISTS `index_purchases_isin` ON `purchases` (`isin`)",
+)
+
 @Database(
-    version = 2,
+    version = 3,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -61,8 +81,14 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = connection.execSQL(CREAR_BUDGETS)
         }
 
-        /** Las migraciones de cada versión nueva se añaden aquí y se prueban en MigracionesTest. */
-        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2)
+        /** Versión 3: la clave de `purchases` lleva también a la persona. Las filas se conservan. */
+        val MIGRACION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) = CAMBIAR_CLAVE_COMPRAS.forEach { db.execSQL(it) }
+            override fun migrate(connection: SQLiteConnection) = CAMBIAR_CLAVE_COMPRAS.forEach { connection.execSQL(it) }
+        }
+
+        /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
+        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3)
 
         fun crear(context: Context): BaseDatos =
             Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)

@@ -107,8 +107,8 @@ class RepositorioInversiones(private val db: BaseDatos, private val origen: () -
      * Asigna a mano el ETF de una compra (asignada por `MANUAL`). El precio y las participaciones los pone el
      * siguiente [recalcular], que conserva la asignación.
      */
-    suspend fun asignarCompra(movimientoId: String, isin: String) {
-        val fila = dao.compra(movimientoId) ?: return
+    suspend fun asignarCompra(persona: Persona, movimientoId: String, isin: String) {
+        val fila = dao.compra(persona.id, movimientoId) ?: return
         dao.guardarCompras(
             listOf(
                 fila.copy(

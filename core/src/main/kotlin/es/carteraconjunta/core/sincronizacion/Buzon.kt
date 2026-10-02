@@ -202,6 +202,8 @@ internal object Compresion {
  * - [base]: la marca del otro con la que se preparó este bloque. [registros] es todo lo que al otro le faltaba según
  *   [base], así que solo puede darlo por recibido entero si su marca de ahora cubre [base].
  * - [registros]: los cambios. Nunca claves ni sesiones: los secretos no pasan por el buzón.
+ * - [esquema]: la versión de la base de datos de quien lo envía. Con versiones distintas una misma fila puede tener
+ *   otra clave u otras columnas, así que el bloque solo se aplica si coincide con la de quien lo recibe.
  */
 @Serializable
 internal data class PaqueteBuzon(
@@ -210,6 +212,7 @@ internal data class PaqueteBuzon(
     val marca: MarcaDeAgua,
     val base: MarcaDeAgua,
     val registros: List<Registro>,
+    val esquema: Int = 0,
 ) {
     fun aBytes(): ByteArray = JSON.encodeToString(serializer(), this).toByteArray(Charsets.UTF_8)
 
@@ -329,6 +332,8 @@ class Buzon(
     private val aleatorio: SecureRandom = SecureRandom(),
     /** Ver [LimitesBuzon.SOLAPE_MS]. */
     private val solapeMs: Long = LimitesBuzon.SOLAPE_MS,
+    /** Versión de la base de datos de este móvil: solo se aplican bloques hechos con la misma. */
+    private val esquema: Int = 0,
 ) {
     init {
         require(IdMovil.valido(idPropio)) { "Identificador de móvil no válido" }
@@ -352,6 +357,8 @@ class Buzon(
             is Bajada.Nuevo -> {
                 try {
                     val paquete = abrir(claves, bajada.sobre)
+                    // Uno de los dos móviles aún no ha actualizado la app: no se aplica nada hasta que lo haga.
+                    if (paquete.esquema != esquema) throw ErrorSincronizacion.VersionDistinta(esquema, paquete.esquema)
                     val miMarca = datos.marcaDeAgua(idOtro)
                     val cambios = Union.aplicar(paquete.registros, datos::leer)
                     // El bloque trae todo lo que faltaba a partir de `base`. Si la marca de este móvil no llega a
@@ -383,7 +390,7 @@ class Buzon(
         if (registros.size > Limites.MAXIMO_REGISTROS) {
             throw ErrorSincronizacion.ProtocoloInvalido("demasiados registros para un bloque del buzón")
         }
-        val contenido = PaqueteBuzon(idPropio, idOtro, datos.marcaDeAgua(idOtro).ordenada(), base, registros).aBytes()
+        val contenido = PaqueteBuzon(idPropio, idOtro, datos.marcaDeAgua(idOtro).ordenada(), base, registros, esquema).aBytes()
         if (contenido.size > LimitesBuzon.MAXIMO_DESCOMPRIMIDO) throw ErrorBuzon.DemasiadoGrande(contenido.size.toLong())
         val huella = hex(Cripto.sha256(contenido))
         // Si el bloque del otro sigue igual, el buzón no se ha vaciado y el propio sigue ahí. Si no, el buzón pudo

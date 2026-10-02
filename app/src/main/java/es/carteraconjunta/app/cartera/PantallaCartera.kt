@@ -238,7 +238,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         DialogoElegirEtf(stringResource(R.string.cartera_asignar_titulo, Fechas.corta(c.fecha)), fondos, alCerrar = { etfDeCompra = null }) { f ->
             etfDeCompra = null
             app.ambito.launch {
-                app.inversiones.asignarCompra(c.movimientoId, f.isin)
+                app.inversiones.asignarCompra(c.persona, c.movimientoId, f.isin)
                 Inversiones.recalcular(app)
             }
         }

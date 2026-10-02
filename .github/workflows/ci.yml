@@ -44,6 +44,15 @@ jobs:
       # Aquí va sin firmar; la firmada solo se compila al publicar.
       - name: Compilación de la versión que se publica
         run: ./gradlew :app:assembleRelease --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      # TEMPORAL (se quita antes de fusionar): la huella del esquema 3 que calcula Room, para guardarla en app/schemas.
+      - name: Huella del esquema nuevo
+        if: always()
+        run: |
+          for f in $(find app -name 3.json -not -path "*/node_modules/*"); do
+            echo "::notice title=esquema $f::$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]))['database'];print(d['version'], d['identityHash'])" "$f")"
+          done
+          impl=$(find app/build/generated -name "BaseDatos_Impl.*" | head -1)
+          echo "::notice title=impl $impl::$(grep -oE '"[0-9a-f]{32}"' "$impl" | sort -u | tr '\n' ' ')"
       # Los errores de compilación, de pruebas y de lint, como anotaciones del PR: se leen sin descargar el log.
       - name: Resumen del fallo
         if: failure()

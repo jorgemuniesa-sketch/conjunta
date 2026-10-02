@@ -77,18 +77,36 @@ class InversionesTest {
     @Test
     fun laAsignacionAManoSeConservaYTomaPrecioCuandoLlega() = runTest {
         repo.recalcular()
-        repo.asignarCompra("m3", SP500.isin)
+        repo.asignarCompra(Persona.P1, "m3", SP500.isin)
         repo.recalcular()
-        var m3 = dao.compra("m3")!!
+        var m3 = dao.compra("p1", "m3")!!
         assertEquals(SP500.isin, m3.isin)
         assertEquals("manual", m3.assignedBy)
         assertNull(m3.shares)
 
         precios.guardar(listOf(Precio(SP500.isin, LocalDate.parse("2026-09-16"), BigDecimal("400"), FuentePrecio.EODHD)))
         repo.recalcular()
-        m3 = dao.compra("m3")!!
+        m3 = dao.compra("p1", "m3")!!
         assertEquals("manual", m3.assignedBy)
         assertEquals("0.050000", m3.shares)
+    }
+
+    @Test
+    fun dosPersonasConElMismoMovimientoTienenCadaUnaSuCompra() = runTest {
+        // Trade Republic no da concepto: la misma inversión el mismo día tiene el mismo identificador en las dos cuentas.
+        cartera.guardarPlan(plan("plan-world-p2", Persona.P2, WORLD.isin, 5000, 2, "2026-09-01"))
+        base.movimiento("tr-p2", "m1", "2026-09-08", -5000)
+        repo.recalcular()
+
+        assertEquals("plan-world", dao.compra("p1", "m1")!!.planId)
+        assertEquals("plan-world-p2", dao.compra("p2", "m1")!!.planId)
+        assertEquals(4, base.contar("purchases", "borrado = 0"))
+
+        // Antes la de una pisaba a la de la otra en cada recálculo, sin parar. Ahora el segundo no escribe nada.
+        val otra = repo.recalcular()
+        assertEquals(0, otra.comprasEscritas)
+        assertEquals(0, otra.comprasBorradas)
+        assertEquals(4, base.contar("purchases", "borrado = 0"))
     }
 
     @Test
@@ -97,7 +115,7 @@ class InversionesTest {
         base.movimiento("tr-p1", "m3", "2026-09-16", -2000, categoria = "otros_gastos", descripcion = "Tienda inventada")
         val cambios = repo.recalcular()
         assertEquals(1, cambios.comprasBorradas)
-        assertTrue(dao.compra("m3")!!.borrado)
+        assertTrue(dao.compra("p1", "m3")!!.borrado)
         assertEquals(2, dao.leerCompras().size)
     }
 

@@ -213,6 +213,43 @@ class CopiasTest {
     }
 
     @Test
+    fun unaExportacionDeUnEsquemaAnteriorSeRestauraSiSusTablasEncajan() {
+        sembrar(origen)
+        destino.cuenta("vieja", banco = "Banco Viejo")
+        val esquema = origen.db.openHelper.writableDatabase.version
+        val json = entradas(exportar(origen)).getValue(Copias.DATOS)
+        assertTrue(json.contains("\"esquema\":$esquema"))
+
+        // Como la de la versión anterior de la app, con las mismas tablas y columnas (el cambio fue solo de clave).
+        val anterior = json.replace("\"esquema\":$esquema", "\"esquema\":${esquema - 1}")
+        Copias(destino.db).restaurar(leer(anterior.toByteArray()))
+        assertEquals(volcado(origen), volcado(destino))
+
+        // Y a una a la que le falta una tabla que entonces no existía: esa tabla queda vacía.
+        destino.insertar(
+            "budgets",
+            mapOf(
+                "id" to "total::2026-09", "scope" to "total", "category" to "", "amount_cents" to 100_000L, "desde" to "2026-09",
+                "actualizado_en" to 5L, "origen" to DatosDePrueba.ORIGEN, "borrado" to false,
+            ),
+        )
+        val raiz = Json.parseToJsonElement(anterior).jsonObject
+        val sinPresupuestos = JsonObject(raiz + ("tablas" to JsonObject(raiz.getValue("tablas").jsonObject - "budgets")))
+        Copias(destino.db).restaurar(leer(sinPresupuestos.toString().toByteArray()))
+        assertEquals(0, destino.contar("budgets"))
+        assertEquals(volcado(origen).filterKeys { it != "budgets" }, volcado(destino).filterKeys { it != "budgets" })
+
+        // Del esquema de ahora, en cambio, tienen que estar todas.
+        val actualSinTabla = JsonObject(Json.parseToJsonElement(json).jsonObject + ("tablas" to JsonObject(raiz.getValue("tablas").jsonObject - "budgets")))
+        try {
+            leer(actualSinTabla.toString().toByteArray())
+            fail()
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.OTRA_VERSION, e.message)
+        }
+    }
+
+    @Test
     fun rechazaUnaVersionMasNueva() {
         sembrar(origen)
         val json = entradas(exportar(origen)).getValue(Copias.DATOS).replace("\"version\":1", "\"version\":2")
