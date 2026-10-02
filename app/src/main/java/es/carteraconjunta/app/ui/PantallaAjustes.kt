@@ -1,12 +1,16 @@
 package es.carteraconjunta.app.ui
 
 import android.app.Activity
+import android.content.ClipboardManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,7 +33,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,6 +48,9 @@ import es.carteraconjunta.app.avisos.SeccionAvisos
 import es.carteraconjunta.app.avisos.SeccionCopias
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.app.sincronizacion.SeccionSincronizacion
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClaveNoValida
@@ -105,11 +113,11 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
             modifier = modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = Espacio.l, vertical = Espacio.m),
+            verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
             if (estados == null) {
-                Seccion(stringResource(R.string.ajustes_ilegibles_titulo)) {
+                Seccion(stringResource(R.string.ajustes_ilegibles_titulo), R.drawable.ic_error_circulo) {
                     Text(stringResource(R.string.ajustes_ilegibles_texto))
                     Button(onClick = { secretos.borrarTodo(); version++ }) {
                         Text(stringResource(R.string.ajustes_ilegibles_borrar))
@@ -118,7 +126,7 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
                 return@Column
             }
 
-            Seccion(stringResource(R.string.ajustes_personas)) {
+            Seccion(stringResource(R.string.ajustes_personas), R.drawable.ic_persona) {
                 Text(stringResource(R.string.ajustes_este_movil, preferencias.yo?.let(preferencias::nombre).orEmpty()))
                 Persona.entries.forEach { p -> CampoNombre(preferencias, p, app::guardarNombre) }
             }
@@ -129,8 +137,12 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
 
             SeccionCopias(app)
 
-            Seccion(stringResource(R.string.ajustes_bancos)) {
-                Text(stringResource(R.string.ajustes_bancos_ayuda), style = MaterialTheme.typography.bodyMedium)
+            Seccion(stringResource(R.string.ajustes_bancos), R.drawable.ic_llave) {
+                Text(
+                    stringResource(R.string.ajustes_bancos_ayuda),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Persona.entries.forEach { persona ->
                     TarjetaClave(
                         titulo = stringResource(R.string.ajustes_clave_de, preferencias.nombre(persona)),
@@ -142,7 +154,7 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
                 }
             }
 
-            Seccion(stringResource(R.string.ajustes_precios)) {
+            Seccion(stringResource(R.string.ajustes_precios), R.drawable.ic_grafico) {
                 CampoEodhd(estados.eodhd, alGuardar = { token ->
                     try {
                         secretos.guardarTokenEodhd(token); version++; null
@@ -152,7 +164,7 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
                 }, alBorrar = { borrando = { secretos.borrarTokenEodhd(); version++ } })
             }
 
-            Seccion(stringResource(R.string.ajustes_acerca)) {
+            Seccion(stringResource(R.string.ajustes_acerca), R.drawable.ic_info) {
                 Text(stringResource(R.string.inicio_version, BuildInfo.versionName(context)))
             }
         }
@@ -165,6 +177,8 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
                 try {
                     importacion = Importacion(persona, ClavePrivada.dePem(texto), "")
                     pegandoPara = null
+                    // La clave no se queda en el portapapeles, donde otras apps o el teclado podrían leerla.
+                    limpiarPortapapeles(context)
                     null
                 } catch (e: ClaveNoValida) {
                     e.message
@@ -208,9 +222,9 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
 private class Estados(val bancos: Map<Persona, EstadoClave>, val eodhd: EstadoClave)
 
 @Composable
-private fun Seccion(titulo: String, contenido: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(titulo, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+private fun Seccion(titulo: String, @DrawableRes icono: Int, contenido: @Composable () -> Unit) {
+    Tarjeta {
+        CabeceraSeccion(titulo, icono = icono)
         contenido()
     }
 }
@@ -232,15 +246,29 @@ private fun CampoNombre(preferencias: Preferencias, persona: Persona, alGuardar:
 
 @Composable
 private fun TarjetaClave(titulo: String, estado: EstadoClave, alImportar: () -> Unit, alPegar: () -> Unit, alBorrar: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall)
-            Text(textoEstado(estado), style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = alImportar) { Text(stringResource(R.string.ajustes_importar)) }
-                OutlinedButton(onClick = alPegar) { Text(stringResource(R.string.ajustes_pegar)) }
-                if (estado.presente) TextButton(onClick = alBorrar) { Text(stringResource(R.string.borrar)) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f))
+            .padding(Espacio.m),
+        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(
+                if (estado.presente) R.drawable.ic_check_circulo else R.drawable.ic_llave,
+                if (estado.presente) Conjunta.colores.positivo else MaterialTheme.colorScheme.outline,
+                tamano = 36.dp,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(titulo, style = MaterialTheme.typography.titleSmall)
+                Text(textoEstado(estado), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Button(onClick = alImportar) { Text(stringResource(R.string.ajustes_importar)) }
+            OutlinedButton(onClick = alPegar) { Text(stringResource(R.string.ajustes_pegar)) }
+            if (estado.presente) TextButton(onClick = alBorrar) { Text(stringResource(R.string.borrar)) }
         }
     }
 }
@@ -342,6 +370,15 @@ private fun leerTexto(context: android.content.Context, uri: Uri): String? =
         }
         if (leidos > TAMANO_MAXIMO_PEM) null else buffer.decodeToString(0, leidos)
     }
+
+/** Vacía el portapapeles (API 28+; la app pide 30 como mínimo). Si el sistema no deja, no pasa nada. */
+private fun limpiarPortapapeles(context: android.content.Context) {
+    try {
+        context.getSystemService(ClipboardManager::class.java)?.clearPrimaryClip()
+    } catch (e: SecurityException) {
+        // Sin foco o sin permiso para tocar el portapapeles: se queda como estaba.
+    }
+}
 
 private fun nombreArchivo(context: android.content.Context, uri: Uri): String? =
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->

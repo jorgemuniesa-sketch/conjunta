@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="movimientos_conjunta">Conjunta</string>
-    <string name="movimientos_total">Total</string>
-    <string name="movimientos_mes_anterior">‹ Anterior</string>
-    <string name="movimientos_mes_siguiente">Siguiente ›</string>
+    <string name="movimientos_mes_anterior">Mes anterior</string>
+    <string name="movimientos_mes_siguiente">Mes siguiente</string>
     <string name="movimientos_palabras_clave">Palabras clave</string>
 
     <string name="movimientos_vacio_titulo">Aún no hay movimientos</string>
@@ -23,7 +21,7 @@
     <string name="movimientos_elegir_categoria">Categoría</string>
     <string name="movimientos_volver_automatica">Volver a automática</string>
 
-    <string name="movimientos_volver">‹ Movimientos</string>
+    <string name="movimientos_volver">Movimientos</string>
     <string name="movimientos_palabras_ayuda">Si la descripción de un movimiento contiene una de estas palabras, sin contar mayúsculas ni tildes, se le pone esa categoría. Gana la categoría que va antes en la lista y, dentro de cada una, la palabra más larga. Tocar una palabra la borra.</string>
     <string name="movimientos_sin_palabras">Sin palabras clave.</string>
     <string name="movimientos_nueva_palabra">Nueva palabra para %1$s</string>

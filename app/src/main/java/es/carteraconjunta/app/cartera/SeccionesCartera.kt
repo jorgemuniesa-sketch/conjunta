@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -28,6 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -52,12 +54,13 @@ internal fun PlanesDetectados(
     alDescartar: (Plan) -> Unit,
 ) {
     if (planes.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Titulo(stringResource(R.string.cartera_detectados))
-        Text(stringResource(R.string.cartera_detectados_ayuda), style = MaterialTheme.typography.bodySmall)
+    Tarjeta(separacion = Espacio.s) {
+        CabeceraSeccion(stringResource(R.string.cartera_detectados), icono = R.drawable.ic_info)
+        Text(stringResource(R.string.cartera_detectados_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         planes.forEach { p ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Separador()
+            run {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
                     Text(
                         "${Fechas.DIAS[p.diaSemana - 1]} · ${Fechas.corta(p.inicio)}",
@@ -83,14 +86,15 @@ internal fun ComprasDeducidas(
     alAsignar: (Compra) -> Unit,
 ) {
     var todas by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Titulo(stringResource(R.string.cartera_compras))
-        Text(stringResource(R.string.cartera_compras_ayuda), style = MaterialTheme.typography.bodySmall)
+    Tarjeta(separacion = Espacio.s) {
+        CabeceraSeccion(stringResource(R.string.cartera_compras), icono = R.drawable.ic_cat_inversion)
+        Text(stringResource(R.string.cartera_compras_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (compras.isEmpty()) Text(stringResource(R.string.cartera_sin_compras), style = MaterialTheme.typography.bodyMedium)
         val visibles = if (todas) compras else compras.take(VISIBLES)
         visibles.forEach { c ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Separador()
+            run {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val etf = c.isin?.let(nombreFondo) ?: stringResource(R.string.cartera_sin_asignar)
                     Row {
                         Text("${Fechas.corta(c.fecha)} · ${nombre(c.persona)} · $etf", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de los componentes comunes y los gráficos (ui/componentes y ui/graficos). -->
+<resources>
+    <string name="diseno_vista_conjunta">Conjunta</string>
+    <string name="diseno_vista_total">Total</string>
+
+    <string name="diseno_sube">Sube %1$s</string>
+    <string name="diseno_baja">Baja %1$s</string>
+    <string name="diseno_igual">Sin cambios, %1$s</string>
+    <string name="diseno_estimado">≈ Estimado</string>
+    <string name="diseno_estimado_descripcion">Cifra estimada: incluye compras deducidas de Trade Republic</string>
+
+    <string name="diseno_sin_datos_titulo">Aún no hay datos suficientes</string>
+    <string name="diseno_sin_datos_periodo">El gráfico aparece cuando hay fotos diarias de al menos dos días en el periodo elegido. Prueba con «Todo».</string>
+    <string name="diseno_ultimo_dato">Último dato · %1$s</string>
+    <string name="diseno_desde">desde el %1$s</string>
+    <string name="diseno_grafico_estimado">≈ Algunos días incluyen participaciones estimadas.</string>
+    <string name="diseno_grafico_resumen">%1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Máximo %7$s y mínimo %8$s. Toca el gráfico para ver el valor de un día.</string>
+    <string name="diseno_valor">Valor</string>
+    <string name="diseno_otros">Otros</string>
+
+    <!-- Inicio -->
+    <string name="diseno_patrimonio_de">Patrimonio · %1$s</string>
+    <string name="diseno_sobre_invertido">sobre %1$s invertidos</string>
+    <string name="diseno_evolucion_patrimonio">Evolución del patrimonio</string>
+    <string name="diseno_conjunta_sin_cartera">En la vista conjunta solo cuentan los saldos de la cuenta compartida: los ETF son de cada uno.</string>
+    <string name="diseno_sin_etf_texto">Añade los ETF y los planes en la pestaña Cartera; las compras se deducen solas de las salidas de Trade Republic.</string>
+    <string name="diseno_reparto">Reparto de la cartera</string>
+    <string name="diseno_por_etf">Por ETF</string>
+    <string name="diseno_por_indice">Por índice</string>
+    <string name="diseno_sin_asignar">Sin ETF asignado</string>
+    <string name="diseno_donut_resumen">Reparto de la cartera %1$s: %2$s.</string>
+    <string name="diseno_ganancia_por_etf">Ganancia o pérdida por ETF</string>
+    <string name="diseno_ganancia_por_etf_ayuda">A la derecha lo que gana, a la izquierda lo que pierde</string>
+    <string name="diseno_indice_sp500">S&amp;P 500</string>
+    <string name="diseno_indice_world">MSCI World</string>
+    <string name="diseno_indice_europa">Europa</string>
+    <string name="diseno_indice_emergentes">Emergentes</string>
+    <string name="diseno_indice_world_ew">World equiponderado</string>
+    <string name="diseno_indice_otro">Otro índice</string>
+
+    <!-- Cartera -->
+    <string name="diseno_aportado">Aportado</string>
+    <string name="diseno_aportado_vs_valor">Aportado y valor</string>
+    <string name="diseno_aportado_vs_valor_ayuda">Lo invertido hasta cada día frente a lo que valía la cartera</string>
+
+    <!-- Movimientos -->
+    <string name="diseno_movimientos_del_mes">Movimientos (%1$d)</string>
+    <string name="diseno_tasa_ahorro">%1$s de los ingresos</string>
+    <string name="diseno_ingresos_gastos">Ingresos y gastos</string>
+    <string name="diseno_ingresos_gastos_ayuda">Últimos 12 meses · toca un mes para verlo</string>
+    <plurals name="diseno_medias">
+        <item quantity="one">Media del único mes con datos: %1$s de ingresos y %2$s de gastos</item>
+        <item quantity="other">Media de %3$d meses con datos: %1$s de ingresos y %2$s de gastos</item>
+    </plurals>
+    <string name="diseno_barras_resumen">Ingresos y gastos de los últimos 12 meses. %1$s.</string>
+    <string name="diseno_categorias_resumen">Gastos del mes por categoría: %1$s.</string>
+</resources>

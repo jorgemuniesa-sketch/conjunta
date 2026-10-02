@@ -1,13 +1,17 @@
 package es.carteraconjunta.app.bancos
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,7 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,6 +33,10 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -64,56 +75,99 @@ internal fun TarjetaCuenta(
     val dias = cuenta.consentUntil?.let { FormatoCuentas.diasRestantes(it, ahora) }
     val renovar = caducada || cuenta.status == EstadoCuenta.ERROR.id || (dias != null && dias <= FormatoCuentas.DIAS_AVISO)
     val conectadaPor = runCatching { nombre(Persona.deId(cuenta.connectedBy)) }.getOrDefault(cuenta.connectedBy)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(cuenta.alias ?: cuenta.name, style = MaterialTheme.typography.titleMedium)
-            val banco = cuenta.ibanLast4?.let { stringResource(R.string.bancos_iban, cuenta.bank, it) } ?: cuenta.bank
-            Text(stringResource(R.string.bancos_conectada_por, banco, conectadaPor), style = MaterialTheme.typography.bodySmall)
-            Text(
-                if (cuenta.balanceCents != null) {
-                    stringResource(
-                        R.string.bancos_saldo,
-                        Dinero(cuenta.balanceCents).formatear(),
-                        cuenta.balanceDate?.let(Fechas::corta).orEmpty(),
-                    )
-                } else {
-                    stringResource(R.string.bancos_sin_saldo)
-                },
-                style = MaterialTheme.typography.titleSmall,
+    val esBroker = cuenta.bank.contains("Trade Republic", ignoreCase = true)
+    Tarjeta(separacion = Espacio.s) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            // Iconos genéricos: un edificio para los bancos y una gráfica para el bróker, sin logos de marcas.
+            IconoCirculo(
+                if (esBroker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas,
+                if (esBroker) Conjunta.colores.serie(1) else MaterialTheme.colorScheme.primary,
+                tamano = 44.dp,
             )
-            Text(stringResource(R.string.bancos_titular), style = MaterialTheme.typography.labelMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Titular.entries.forEach { t ->
-                    FilterChip(
-                        selected = cuenta.owner == t.id,
-                        onClick = { alCambiarTitular(t) },
-                        label = { Text(nombreTitular(t, nombre)) },
-                    )
-                }
-            }
-            val colorPermiso = if (renovar) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-            when {
-                caducada -> Text(stringResource(R.string.bancos_permiso_caducado), color = colorPermiso)
-                cuenta.consentUntil != null && dias != null -> Text(
-                    pluralStringResource(R.plurals.bancos_permiso_hasta, dias, FormatoCuentas.fecha(cuenta.consentUntil), dias),
-                    color = colorPermiso,
-                    style = MaterialTheme.typography.bodyMedium,
+            Column(Modifier.weight(1f)) {
+                Text(cuenta.alias ?: cuenta.name, style = MaterialTheme.typography.titleMedium)
+                val banco = cuenta.ibanLast4?.let { stringResource(R.string.bancos_iban, cuenta.bank, it) } ?: cuenta.bank
+                Text(
+                    stringResource(R.string.bancos_conectada_por, banco, conectadaPor),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                else -> Text(stringResource(R.string.bancos_permiso_sin_fecha), style = MaterialTheme.typography.bodyMedium)
-            }
-            if (cuenta.status == EstadoCuenta.ERROR.id) {
-                Text(stringResource(R.string.bancos_estado_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            Text(
-                cuenta.lastSync?.let { stringResource(R.string.bancos_ultima_lectura, FormatoCuentas.fechaHora(it)) }
-                    ?: stringResource(R.string.bancos_nunca_leida),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = alEditarAlias) { Text(stringResource(R.string.bancos_cambiar_alias)) }
-                if (renovar) TextButton(onClick = alReconectar) { Text(stringResource(R.string.bancos_reconectar)) }
             }
         }
+        if (cuenta.balanceCents != null) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Text(Dinero(cuenta.balanceCents).formatear(), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    cuenta.balanceDate?.let(Fechas::corta).orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 3.dp),
+                )
+            }
+        } else {
+            Text(stringResource(R.string.bancos_sin_saldo), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(stringResource(R.string.bancos_titular), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Titular.entries.forEach { t ->
+                FilterChip(
+                    selected = cuenta.owner == t.id,
+                    onClick = { alCambiarTitular(t) },
+                    label = { Text(nombreTitular(t, nombre)) },
+                )
+            }
+        }
+        val textoPermiso = when {
+            caducada -> stringResource(R.string.bancos_permiso_caducado)
+            cuenta.consentUntil != null && dias != null ->
+                pluralStringResource(R.plurals.bancos_permiso_hasta, dias, FormatoCuentas.fecha(cuenta.consentUntil), dias)
+            else -> stringResource(R.string.bancos_permiso_sin_fecha)
+        }
+        EstadoPermiso(textoPermiso, renovar)
+        if (cuenta.status == EstadoCuenta.ERROR.id) {
+            Text(stringResource(R.string.bancos_estado_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(
+            cuenta.lastSync?.let { stringResource(R.string.bancos_ultima_lectura, FormatoCuentas.fechaHora(it)) }
+                ?: stringResource(R.string.bancos_nunca_leida),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            TextButton(onClick = alEditarAlias) {
+                Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.bancos_cambiar_alias), Modifier.padding(start = Espacio.s))
+            }
+            if (renovar) {
+                FilledTonalButton(onClick = alReconectar) {
+                    Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.bancos_reconectar), Modifier.padding(start = Espacio.s))
+                }
+            }
+        }
+    }
+}
+
+/** El plazo del permiso del banco, con un icono: en rojo si hay que renovarlo. */
+@Composable
+private fun EstadoPermiso(texto: String, renovar: Boolean) {
+    val color = if (renovar) MaterialTheme.colorScheme.error else Conjunta.colores.positivo
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .background(color.copy(alpha = 0.10f))
+            .padding(horizontal = Espacio.m, vertical = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Icon(
+            painterResource(if (renovar) R.drawable.ic_error_circulo else R.drawable.ic_check_circulo),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.bodySmall, color = if (renovar) color else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -138,7 +192,7 @@ internal fun DialogoConectar(
                 }
                 Text(stringResource(R.string.bancos_conectar_quien), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.bancos_conectar_quien_ayuda), style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Persona.entries.forEach { p ->
                         FilterChip(
                             selected = persona == p,
@@ -152,7 +206,7 @@ internal fun DialogoConectar(
                     Text(stringResource(R.string.bancos_conectar_sin_clave, nombre(p)), style = MaterialTheme.typography.bodySmall)
                 }
                 Text(stringResource(R.string.bancos_conectar_banco), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BancoConocido.entries.forEach { b ->
                         FilterChip(selected = banco == b, onClick = { banco = b }, label = { Text(b.nombre) })
                     }

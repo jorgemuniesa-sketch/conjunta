@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Solo para la ventana mientras arranca; la interfaz usa el tema de Compose. -->
-    <style name="Tema.Conjunta" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Solo para la ventana mientras arranca; la interfaz usa el tema de Compose (ui/Tema.kt). -->
+    <style name="Tema.Conjunta" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_ventana</item>
+    </style>
 </resources>

@@ -6,9 +6,20 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +38,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Persona
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -86,14 +102,21 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
         if (permisosQueFaltan(context).isEmpty()) nearby.empezar(modo) else explicandoPara = modo
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.sinc_titulo), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        Text(textoEmparejado(app, emparejado))
-        Text(stringResource(R.string.sinc_automatica), style = MaterialTheme.typography.bodyMedium)
-        Text(textoUltima(ultima), style = MaterialTheme.typography.bodyMedium)
+    Tarjeta {
+        CabeceraSeccion(stringResource(R.string.sinc_titulo), icono = R.drawable.ic_sincronizar)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(
+                if (emparejado) R.drawable.ic_check_circulo else R.drawable.ic_info,
+                if (emparejado) Conjunta.colores.positivo else MaterialTheme.colorScheme.outline,
+                tamano = 36.dp,
+            )
+            Text(textoEmparejado(app, emparejado), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        }
+        Text(stringResource(R.string.sinc_automatica), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(textoUltima(ultima), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         when (val e = estado) {
-            EstadoNearby.Inactivo -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EstadoNearby.Inactivo -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pulsar(Modo.EMPAREJAR) }) {
                     Text(stringResource(if (emparejado) R.string.sinc_volver_a_emparejar else R.string.sinc_emparejar))
                 }
@@ -103,7 +126,19 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             }
             is EstadoNearby.Codigo -> {
                 Text(stringResource(R.string.sinc_codigo_titulo))
-                Text(e.codigo, style = MaterialTheme.typography.displaySmall)
+                // El código grande y espaciado, en su recuadro, para compararlo de un vistazo con el del otro móvil.
+                Text(
+                    e.codigo.toList().joinToString(" "),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(vertical = Espacio.l)
+                        .semantics { contentDescription = e.codigo },
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { nearby.responder(true) }) { Text(stringResource(R.string.sinc_coincide)) }
                     OutlinedButton(onClick = { nearby.responder(false) }) { Text(stringResource(R.string.sinc_no_coincide)) }
