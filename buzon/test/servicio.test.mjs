@@ -52,6 +52,7 @@ test("un móvil sube su bloque y el otro lo baja tal cual", { skip: sinMotor }, 
   const bajada = await pedir("GET", `/v1/buzones/${id}/a`, { token });
   assert.equal(bajada.status, 200);
   assert.equal(bajada.headers.get("ETag"), etag);
+  assert.equal(bajada.headers.get("X-Buzon-Etiqueta"), etag.slice(1, -1));
   assert.equal(bajada.headers.get("Cache-Control"), "no-store");
   assert.ok(Number(bajada.headers.get("X-Buzon-Subido")) > 0);
   assert.deepEqual(await bytes(bajada), bloque);
@@ -70,6 +71,11 @@ test("si nada ha cambiado, bajar con la etiqueta no trae el bloque", { skip: sin
   const igual = await pedir("GET", `/v1/buzones/${id}/b`, { token, cabeceras: { "If-None-Match": etag } });
   assert.equal(igual.status, 304);
   assert.equal((await bytes(igual)).byteLength, 0);
+  // También si la red ha marcado la etiqueta como débil o le ha quitado las comillas.
+  for (const forma of [`W/${etag}`, etag.slice(1, -1)]) {
+    const r = await pedir("GET", `/v1/buzones/${id}/b`, { token, cabeceras: { "If-None-Match": forma } });
+    assert.equal(r.status, 304);
+  }
 
   // Subir otra vez sustituye el bloque y cambia la etiqueta, aunque el contenido sea el mismo.
   const segunda = await pedir("PUT", `/v1/buzones/${id}/b`, { token, cuerpo: relleno(200, 2) });

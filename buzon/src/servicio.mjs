@@ -81,8 +81,8 @@ function bajar(request, almacen, id, hueco, resumen, ahora) {
 
   const guardado = almacen.hueco(id, hueco);
   if (!guardado) return fallo(404, "vacio");
-  const cabeceras = { ...COMUNES, ETag: `"${guardado.etag}"`, "X-Buzon-Subido": String(guardado.subido) };
-  if (request.headers.get("If-None-Match") === `"${guardado.etag}"`) {
+  const cabeceras = { ...COMUNES, ...etiqueta(guardado.etag), "X-Buzon-Subido": String(guardado.subido) };
+  if (sinComillas(request.headers.get("If-None-Match")) === guardado.etag) {
     return new Response(null, { status: 304, headers: cabeceras });
   }
   const cuerpo = unir(almacen.trozos(id, hueco), guardado.bytes);
@@ -128,7 +128,7 @@ async function subir(request, almacen, id, hueco, resumen, ahora, limites) {
   if (rechazo) return rechazo;
   return new Response(JSON.stringify({ etag }), {
     status: 200,
-    headers: { ...COMUNES, "Content-Type": "application/json", ETag: `"${etag}"`, "X-Buzon-Subido": String(ahora) },
+    headers: { ...COMUNES, ...etiqueta(etag), "Content-Type": "application/json", "X-Buzon-Subido": String(ahora) },
   });
 }
 
@@ -145,6 +145,20 @@ function borrar(almacen, id, resumen) {
 // ---- Piezas ----
 
 const COMUNES = Object.freeze({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+
+/**
+ * La etiqueta del bloque, dos veces: en `ETag`, que es donde se espera, y en una cabecera propia, por si algo entre el
+ * servicio y el móvil toca la primera (hay redes que la convierten en «débil», con `W/` delante).
+ */
+function etiqueta(etag) {
+  return { ETag: `"${etag}"`, "X-Buzon-Etiqueta": etag };
+}
+
+/** El valor de `If-None-Match` sin comillas ni marca de débil, o null. */
+function sinComillas(valor) {
+  if (!valor) return null;
+  return valor.trim().replace(/^W\//, "").replace(/^"|"$/g, "");
+}
 
 /** Trozos de 1 MiB: SQLite en Durable Objects no admite valores de más de 2 MB. */
 export const TROZO_BYTES = 1024 * 1024;
