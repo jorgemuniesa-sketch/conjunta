@@ -14,6 +14,7 @@ import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.seguridad.PoliticaBloqueo
 import es.carteraconjunta.core.seguridad.Secretos
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,8 +36,11 @@ class AppConjunta : Application() {
     val db by lazy { BaseDatos.crear(this) }
     val personas by lazy { RepositorioPersonas(db, { preferencias.origen }, ::ahora) }
 
-    /** Trabajo que debe terminar aunque se cierre la pantalla que lo lanzó. */
-    val ambito = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Trabajo que debe terminar aunque se cierre la pantalla que lo lanzó. Un fallo inesperado ahí (por ejemplo, una
+     * clave dañada que llega del otro móvil) no cierra la app: se descarta sin registrar nada de su contenido.
+     */
+    val ambito = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
 
     /** Vive con el proceso: si Android lo cierra, la app vuelve a pedir huella o PIN. */
     val bloqueo = PoliticaBloqueo()

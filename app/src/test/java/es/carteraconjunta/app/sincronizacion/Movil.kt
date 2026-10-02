@@ -97,6 +97,7 @@ fun filaInventada(movil: Movil, tabla: String, n: Int, actualizadoEn: Long, orig
         fila[col.nombre] = when {
             conNulos && !col.noNula -> null
             col.tipo.contains("INT") -> (n * 1000L + i) * if (i % 2 == 0) 1 else -1
+            col.nombre in COLUMNAS_DECIMALES -> "$n.456789"
             else -> "${col.nombre} ñ «$n» 123.456789"
         }
     }

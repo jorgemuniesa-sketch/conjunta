@@ -79,7 +79,7 @@ class ConexionBancos(
      * Lanza [ErrorBanco] si no se puede crear la sesión; los fallos del historial van en los avisos.
      */
     suspend fun completar(url: String, presencia: CabecerasPsu?, maxPeticiones: Int = LectorBancos.MAX_PETICIONES): Resultado {
-        val pendiente = sesiones.pendiente() ?: return Resultado.SinPendiente
+        val pendiente = sesiones.pendiente(ahora()) ?: return Resultado.SinPendiente
         val code = when (val vuelta = VueltaBanco.leer(url.trim(), pendiente.state)) {
             is VueltaBanco.Autorizada -> vuelta.code
             is VueltaBanco.Cancelada -> {

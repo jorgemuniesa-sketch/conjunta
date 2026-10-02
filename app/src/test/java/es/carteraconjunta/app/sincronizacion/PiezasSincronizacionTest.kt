@@ -42,10 +42,14 @@ class PiezasSincronizacionTest {
     }
 
     @Test
-    fun elNombreAnunciadoNoEsElIdPeroEsEstable() {
-        val nombre = SincronizacionWifi.nombreServicio("movil-a")
-        assertEquals(nombre, SincronizacionWifi.nombreServicio("movil-a"))
-        assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-b"))
+    fun elNombreAnunciadoNoEsElIdYCambiaConElTurnoYLaClave() {
+        val clave = java.util.Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() })
+        val otra = java.util.Base64.getEncoder().encodeToString(ByteArray(32) { 7 })
+        val nombre = SincronizacionWifi.nombreServicio("movil-a", clave, 100)
+        assertEquals(nombre, SincronizacionWifi.nombreServicio("movil-a", clave, 100))
+        assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-b", clave, 100))
+        assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-a", clave, 101))
+        assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-a", otra, 100))
         assertFalse(nombre.contains("movil"))
         assertTrue(nombre.length <= 63)
     }

@@ -152,8 +152,8 @@ private fun valorJson(c: Cursor, i: Int): JsonElement = when (c.getType(i)) {
 internal fun DescripcionTabla.valores(registro: Registro): ContentValues {
     val v = ContentValues()
     for ((nombre, valor) in registro.datos) {
-        if (!tieneColumna(nombre)) throw EsquemaDistinto()
-        poner(v, nombre, valor)
+        val columna = datos.firstOrNull { it.nombre == nombre } ?: throw EsquemaDistinto()
+        poner(v, columna, valor)
     }
     decodificarClave(registro.clave).forEachIndexed { i, valor -> v.put(clave[i], valor) }
     v.put(COL_ACTUALIZADO, registro.actualizadoEn)
@@ -170,17 +170,39 @@ internal fun DescripcionTabla.completar(v: ContentValues) {
     }
 }
 
-private fun poner(v: ContentValues, nombre: String, valor: JsonElement) {
+/** Texto más largo que se acepta del otro móvil en una celda (conceptos, alias, JSON de cabeceras). */
+internal const val MAXIMO_TEXTO = 4096
+
+internal val COLUMNAS_DECIMALES = setOf("price", "shares", "avg_price", "ter")
+private val DECIMAL = Regex("""-?\d{1,15}(\.\d{1,12})?""")
+
+/**
+ * Cada valor tiene que encajar con el tipo de su columna: texto en las de texto (con un tope de longitud) y enteros en
+ * las enteras. Un valor que no encaja viene de una versión con fallos o de un móvil manipulado: se rechaza todo.
+ */
+private fun poner(v: ContentValues, columna: Columna, valor: JsonElement) {
+    val nombre = columna.nombre
     if (valor is JsonNull) {
+        if (columna.noNula) throw EsquemaDistinto()
         v.putNull(nombre)
         return
     }
     val p = valor as? JsonPrimitive ?: throw EsquemaDistinto()
+    val tipo = columna.tipo.uppercase()
     when {
-        p.isString -> v.put(nombre, p.content)
-        p.longOrNull != null -> v.put(nombre, p.longOrNull)
-        p.booleanOrNull != null -> v.put(nombre, if (p.booleanOrNull == true) 1L else 0L)
-        p.doubleOrNull != null -> v.put(nombre, p.doubleOrNull)
+        tipo.contains("INT") -> {
+            val n = p.longOrNull ?: p.booleanOrNull?.let { if (it) 1L else 0L } ?: throw EsquemaDistinto()
+            if (p.isString) throw EsquemaDistinto()
+            v.put(nombre, n)
+        }
+        tipo.contains("TEXT") || tipo.contains("CHAR") -> {
+            if (!p.isString || p.content.length > MAXIMO_TEXTO) throw EsquemaDistinto()
+            // Participaciones, precios y TER se guardan como texto decimal: nada de exponentes ni números gigantes.
+            if (nombre in COLUMNAS_DECIMALES && !DECIMAL.matches(p.content)) throw EsquemaDistinto()
+            v.put(nombre, p.content)
+        }
+        tipo.contains("REAL") || tipo.contains("FLOA") || tipo.contains("DOUB") ->
+            v.put(nombre, p.doubleOrNull ?: throw EsquemaDistinto())
         else -> throw EsquemaDistinto()
     }
 }
