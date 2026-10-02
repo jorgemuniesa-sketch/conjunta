@@ -51,7 +51,7 @@ data class LecturaCsv(
     val operaciones: List<OperacionCsv>,
     /** Filas con el mismo `transaction_id` que otra del mismo archivo. */
     val repetidas: Int,
-    /** Filas sin fecha o importe legibles. */
+    /** Filas sin fecha o importe legibles, o sin categoría o tipo. */
     val ignoradas: Int,
 )
 
@@ -116,7 +116,9 @@ object CsvTradeRepublic {
 
             val fecha = fecha(valor("date"), valor("datetime"))
             val importe = numero("amount")
-            if (fecha == null || importe == null) {
+            val categoria = valor("category")
+            val tipo = valor("type")
+            if (fecha == null || importe == null || categoria == null || tipo == null) {
                 ignoradas++
                 continue
             }
@@ -131,8 +133,8 @@ object CsvTradeRepublic {
                 persona = persona,
                 fecha = fecha,
                 momento = valor("datetime") ?: fecha.toString(),
-                categoria = valor("category")!!.uppercase(),
-                tipo = valor("type")!!.uppercase(),
+                categoria = categoria.uppercase(),
+                tipo = tipo.uppercase(),
                 isin = simbolo?.takeIf { Isin.esValido(it) && valor("asset_class")?.uppercase() != "CRYPTO" },
                 nombre = valor("name"),
                 participaciones = numero("shares"),

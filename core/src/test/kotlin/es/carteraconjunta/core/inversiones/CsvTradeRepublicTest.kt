@@ -234,6 +234,12 @@ class CsvTradeRepublicTest {
         assertEquals(2, lectura.ignoradas)
         assertEquals(listOf("x3"), lectura.operaciones.map { it.transactionId })
 
+        // Una fila sin categoría o sin tipo se ignora como las demás ilegibles: antes tumbaba toda la importación.
+        val sinTipo = csv + "2026-02-03,CASH,,-7.00,x4\n" + "2026-02-03,,CARD_TRANSACTION,-7.00,x5\n"
+        val conHuecos = CsvTradeRepublic.importar(sinTipo, Persona.P1, emptyList())
+        assertEquals(4, conHuecos.ignoradas)
+        assertEquals(listOf("x3"), conHuecos.nuevas.map { it.transactionId })
+
         val error = assertThrows(IllegalArgumentException::class.java) {
             CsvTradeRepublic.leer("date,category,type\n2026-02-02,CASH,X\n", Persona.P1)
         }
