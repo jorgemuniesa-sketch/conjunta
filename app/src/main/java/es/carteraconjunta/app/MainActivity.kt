@@ -1,6 +1,7 @@
 package es.carteraconjunta.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
@@ -30,6 +31,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // La miniatura de "Recientes" no muestra saldos: se ve la app en blanco hasta desbloquearla.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
         setContent {
             TemaConjunta {

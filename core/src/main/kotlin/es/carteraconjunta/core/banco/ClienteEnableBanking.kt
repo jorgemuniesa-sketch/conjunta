@@ -194,7 +194,10 @@ class ClienteEnableBanking(
         peticiones++
         try {
             http.newCall(peticion).execute().use { r ->
-                val cuerpo = r.body.string()
+                // Una respuesta desmesurada no se lee entera: ni la de un banco ni la de un intermediario roto.
+                val fuente = r.body.source()
+                if (fuente.request(MAXIMO_RESPUESTA + 1)) throw ErrorBanco.RespuestaNoValida("tamaño")
+                val cuerpo = fuente.buffer.readUtf8()
                 if (r.isSuccessful) return cuerpo
                 val error = try {
                     JSON.decodeFromString(ErrorJson.serializer(), cuerpo)
@@ -203,7 +206,7 @@ class ClienteEnableBanking(
                 } catch (e: IllegalArgumentException) {
                     null
                 }
-                throw ErrorBanco.deRespuesta(r.code, error?.error)
+                throw ErrorBanco.deRespuesta(r.code, error?.error?.take(64))
             }
         } catch (e: IOException) {
             throw ErrorBanco.ErrorRed(e.javaClass.simpleName)
@@ -233,6 +236,11 @@ class ClienteEnableBanking(
     override fun toString() = "ClienteEnableBanking(oculto)"
 
     companion object {
+
+        /** Tamaño máximo de una respuesta de Enable Banking (una página de movimientos ocupa mucho menos). */
+
+        const val MAXIMO_RESPUESTA = 8L * 1024 * 1024
+
         const val BASE_URL = "https://api.enablebanking.com"
 
         /** Margen por debajo de 50 peticiones por tarea, dejando sitio a saldos y precios. */

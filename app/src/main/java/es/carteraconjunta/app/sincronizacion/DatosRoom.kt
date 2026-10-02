@@ -58,6 +58,8 @@ class DatosRoom(
      */
     private fun filtro(marca: MarcaDeAgua): Pair<String, Array<Any?>> {
         if (marca.porOrigen.isEmpty()) return "" to emptyArray()
+        // Dos móviles dan dos orígenes; una marca con muchos más no es de esta app.
+        if (marca.porOrigen.size > MAXIMO_ORIGENES) throw EsquemaDistinto()
         val partes = ArrayList<String>()
         val args = ArrayList<Any?>()
         partes += "`$COL_ORIGEN` NOT IN (" + marca.porOrigen.keys.joinToString(",") { "?" } + ")"
@@ -98,6 +100,11 @@ class DatosRoom(
      * vez el otro reenvía lo mismo y la unión no cambia nada.
      */
     override fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua) {
+        // Fechas de cambio imposibles (más de un día en el futuro) harían ganar una fila para siempre: se rechaza todo.
+        val limite = System.currentTimeMillis() + UN_DIA_MS
+        if (registros.any { it.actualizadoEn !in 0..limite } || secretos.values.any { it.actualizadoEn !in 0..limite }) {
+            throw EsquemaDistinto()
+        }
         var cambiados = 0
         db.runInTransaction {
             val base = sql
@@ -159,3 +166,6 @@ class DatosRoom(
         const val CONFLICTO_ABORTAR = SQLiteDatabase.CONFLICT_ABORT
     }
 }
+
+private const val UN_DIA_MS = 24 * 60 * 60_000L
+private const val MAXIMO_ORIGENES = 16

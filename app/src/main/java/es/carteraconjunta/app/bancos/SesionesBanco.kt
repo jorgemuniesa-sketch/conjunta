@@ -88,9 +88,13 @@ class SesionesBanco(private val secretos: Secretos) {
         secretos.guardar(PENDIENTE, json.toString())
     }
 
-    fun pendiente(): AutorizacionPendiente? {
+    /**
+     * La autorización en curso. Con [ahora], caduca a la hora (un `state` viejo no se acepta) y entonces se borra;
+     * sin él solo se consulta.
+     */
+    fun pendiente(ahora: Long? = null): AutorizacionPendiente? {
         val texto = secretos.leer(PENDIENTE) ?: return null
-        return try {
+        val leida = try {
             val o = JSONObject(texto)
             AutorizacionPendiente(
                 state = o.getString("state"),
@@ -105,6 +109,11 @@ class SesionesBanco(private val secretos: Secretos) {
         } catch (e: IllegalArgumentException) {
             null
         }
+        if (leida == null || (ahora != null && ahora - leida.creadaEn !in 0..VALIDEZ_PENDIENTE_MS)) {
+            borrarPendiente()
+            return null
+        }
+        return leida
     }
 
     fun borrarPendiente() = secretos.guardar(PENDIENTE, null)
@@ -113,6 +122,9 @@ class SesionesBanco(private val secretos: Secretos) {
 
     companion object {
         const val PREFIJO = "sesion."
+        /** Lo que dura una autorización a medias: de sobra para entrar en el banco y volver. */
+        const val VALIDEZ_PENDIENTE_MS = 60 * 60_000L
+
         const val PENDIENTE = "local.bancos.pendiente"
 
         fun clave(cuentaId: String) = PREFIJO + cuentaId

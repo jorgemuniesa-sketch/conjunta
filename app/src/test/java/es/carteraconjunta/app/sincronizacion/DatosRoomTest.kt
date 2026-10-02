@@ -184,4 +184,22 @@ class DatosRoomTest {
         assertThrows(EsquemaDistinto::class.java) { d.decodificarClave("p1") }
         assertNotEquals(d.codificarClave(listOf("a,b", "c")), d.codificarClave(listOf("a", "b,c")))
     }
+
+    @Test
+    fun rechazaDecimalesConExponenteYTiposCambiados() {
+        val base = filaInventada(a, "prices", 1, 5_000, a.id)
+        a.insertar("prices", base)
+        val bueno = a.datos.registrosDesde(MarcaDeAgua()).first { it.tabla == "prices" }
+        val gigante = bueno.copy(datos = JsonObject(bueno.datos + ("price" to JsonPrimitive("1E+999999999"))))
+        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(gigante), emptyMap(), MarcaDeAgua()) }
+        val textoEnEntero = Registro("people", "p1", 1, a.id, false, JsonObject(mapOf("name" to JsonPrimitive(7))))
+        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(textoEnEntero), emptyMap(), MarcaDeAgua()) }
+    }
+
+    @Test
+    fun rechazaFechasDeCambioEnElFuturo() {
+        val futuro = Registro("people", "p1", Long.MAX_VALUE, a.id, false, JsonObject(mapOf("name" to JsonPrimitive("Ana"))))
+        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        assertNull(b.datos.leer("people", "p1"))
+    }
 }

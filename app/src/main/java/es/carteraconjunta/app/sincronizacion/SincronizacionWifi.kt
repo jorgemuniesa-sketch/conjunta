@@ -13,6 +13,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.sincronizacion.CanalDeFlujos
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.Rol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,7 +26,9 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
-import java.security.MessageDigest
+import java.util.Base64
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import java.util.concurrent.Executors
 
 /**
@@ -34,7 +37,8 @@ import java.util.concurrent.Executors
  * conecten los dos a la vez. La [SesionCifrada][es.carteraconjunta.core.sincronizacion.SesionCifrada] autentica: solo
  * habla con el móvil emparejado. Si en [ventanaMs] no aparece el otro, termina sin error.
  *
- * El nombre anunciado es un resumen del id del móvil, así que en la red no se ve ni el id ni de quién es.
+ * El nombre anunciado es un HMAC del id con la clave de emparejamiento y el turno: en la red no se ve ni el id ni de
+ * quién es, y cambia en cada turno.
  */
 internal class SincronizacionWifi(private val app: AppConjunta, private val ventanaMs: Long = VENTANA_MS) {
 
@@ -44,17 +48,18 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         val idOtro = sincronizador.emparejados.idOtro()
         if (idOtro == null || !sincronizador.emparejados.emparejado || !permisoRedLocal(app)) return@withContext false
         val wifi = RedWifi.actual(app) ?: return@withContext false
+        val clave = sincronizador.emparejados.claveDe(idOtro)?.aBase64() ?: return@withContext false
         val idPropio = app.preferencias.origen
-        if (idPropio < idOtro) conectar(wifi, idOtro) else escuchar(wifi, idPropio)
+        if (idPropio < idOtro) conectar(wifi, idOtro, clave) else escuchar(wifi, idPropio, clave)
     }
 
-    private suspend fun escuchar(wifi: RedWifi, idPropio: String): Boolean {
+    private suspend fun escuchar(wifi: RedWifi, idPropio: String, clave: String): Boolean {
         val nsd = app.getSystemService(NsdManager::class.java) ?: return false
         // Solo en la dirección de la wifi, puerto elegido por el sistema y una conexión en cola.
         val servidor = ServerSocket(0, 1, wifi.direccion)
         val alCancelar = currentCoroutineContext().job.invokeOnCompletion { servidor.close() }
         val info = NsdServiceInfo().apply {
-            serviceName = nombreServicio(idPropio)
+            serviceName = nombreServicio(idPropio, clave, turnoActual())
             serviceType = TIPO_SERVICIO
             port = servidor.localPort
             if (Build.VERSION.SDK_INT >= 33) network = wifi.red
@@ -68,9 +73,11 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registro)
         try {
             val fin = System.currentTimeMillis() + ventanaMs
-            repeat(MAXIMO_INTENTOS) {
+            // Hasta que acabe la ventana: una conexión ajena (un escáner de red, alguien que abre y cierra) no
+            // corta la espera del móvil emparejado.
+            while (System.currentTimeMillis() < fin) {
                 val queda = fin - System.currentTimeMillis()
-                if (queda <= 0) return false
+                if (queda <= 0) break
                 servidor.soTimeout = queda.toInt()
                 val socket = try {
                     servidor.accept()
@@ -83,8 +90,11 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
                     try {
                         app.sincronizador.sincronizar(CanalDeFlujos(it.getInputStream(), it.getOutputStream()), Rol.RESPONDEDOR, Via.WIFI)
                         return true
-                    } catch (e: ErrorSincronizacion) {
-                        // No era el móvil emparejado (o habló otro protocolo): se sigue esperando al bueno.
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // No era el móvil emparejado, habló otro protocolo, cortó o se quedó callado: se sigue
+                        // esperando al bueno. Ni el error ni lo recibido se guardan.
                     }
                 }
             }
@@ -100,14 +110,16 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         }
     }
 
-    private suspend fun conectar(wifi: RedWifi, idOtro: String): Boolean {
+    private suspend fun conectar(wifi: RedWifi, idOtro: String, clave: String): Boolean {
         val nsd = app.getSystemService(NsdManager::class.java) ?: return false
-        val buscado = nombreServicio(idOtro)
+        // El turno vecino también vale, por si los relojes de los dos móviles no coinciden al segundo.
+        val turno = turnoActual()
+        val buscados = (turno - 1..turno + 1).map { nombreServicio(idOtro, clave, it) }.toSet()
         val encontrado = CompletableDeferred<InetSocketAddress>()
         val hilo = Executors.newSingleThreadExecutor()
         val busqueda = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) {
-                if (info.serviceName != buscado || encontrado.isCompleted) return
+                if (info.serviceName !in buscados || encontrado.isCompleted) return
                 resolver(nsd, info) { direccion -> encontrado.complete(direccion) }
             }
 
@@ -173,11 +185,18 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         const val TIPO_SERVICIO = "_cconjunta._tcp"
         private const val CONEXION_MS = 5_000
         private const val LECTURA_MS = 20_000
-        private const val MAXIMO_INTENTOS = 5
 
-        /** Nombre NSD de un móvil: resumen de su id, el mismo en los dos móviles y sin revelar el id. */
-        fun nombreServicio(idMovil: String): String {
-            val resumen = MessageDigest.getInstance("SHA-256").digest("cartera-conjunta nsd v1|$idMovil".toByteArray())
+        /** Turno de sincronización en curso: el mismo número en los dos móviles durante cada periodo de la tarea. */
+        fun turnoActual(ahora: Long = System.currentTimeMillis()): Long = ahora / TrabajoWifi.PERIODO_MS
+
+        /**
+         * Nombre NSD de un móvil en un turno: HMAC con la clave de emparejamiento. Solo el móvil emparejado lo sabe
+         * calcular, no revela el id y cambia en cada turno, así que no sirve para seguir al móvil de red en red.
+         */
+        fun nombreServicio(idMovil: String, claveBase64: String, turno: Long): String {
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(Base64.getDecoder().decode(claveBase64), "HmacSHA256"))
+            val resumen = mac.doFinal("cartera-conjunta nsd v2|$idMovil|$turno".toByteArray())
             return "cc-" + resumen.take(8).joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
         }
 
