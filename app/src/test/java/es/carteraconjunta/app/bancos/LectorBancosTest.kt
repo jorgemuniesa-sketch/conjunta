@@ -1,0 +1,234 @@
+package es.carteraconjunta.app.bancos
+
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.banco.CabecerasPsu
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZonedDateTime
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LectorBancosTest {
+
+    private val e = Entorno()
+    private val dao = e.db.bancos()
+    private val id = RepositorioBancos.idDeHash(Respuestas.HASH_IBERCAJA)
+    private val dia = Duration.ofDays(1).toMillis()
+
+    @After
+    fun cerrar() = e.close()
+
+    private suspend fun conectada() {
+        e.conClave(Persona.P1)
+        e.conectarIbercaja()
+        e.avisosDeCambio = 0
+        e.t += dia
+    }
+
+    private fun encolarLectura(vararg paginas: String = arrayOf(Respuestas.MOVIMIENTOS_P1, Respuestas.MOVIMIENTOS_P2, Respuestas.MOVIMIENTOS_P3)) {
+        e.responder(Respuestas.SALDOS)
+        paginas.forEach { e.responder(it) }
+    }
+
+    @Test
+    fun sinCuentasNoLeeNiRegistra() = runTest {
+        assertNull(e.lector.leerTodas(null))
+        assertNull(dao.ultimaEjecucion())
+    }
+
+    @Test
+    fun leeLosUltimosDiezDiasPaginandoSinDuplicar() = runTest {
+        conectada()
+        val lecturaAnterior = dao.cuenta(id)!!.lastSync!!
+        encolarLectura()
+        val r = e.lector.leerTodas(null)!!
+        assertEquals(1, r.leidas)
+        assertEquals(0, r.cambiados)
+        assertTrue(r.ok)
+
+        val saldo = e.recibida()
+        assertEquals("/accounts/${Respuestas.UID_IBERCAJA}/balances", saldo.url.encodedPath)
+        val primera = e.recibida()
+        assertEquals("2026-09-22", primera.url.queryParameter("date_from"))
+        assertEquals("2026-10-02", primera.url.queryParameter("date_to"))
+        assertNull(primera.headers["Psu-User-Agent"])
+        assertEquals("clave-pagina-2", e.recibida().url.queryParameter("continuation_key"))
+        assertEquals("clave-pagina-3", e.recibida().url.queryParameter("continuation_key"))
+
+        assertEquals(6, dao.movimientosDeCuenta(id).size)
+        assertTrue(dao.cuenta(id)!!.lastSync!! >= lecturaAnterior + dia)
+        // Sin movimientos nuevos no se recalculan categorías ni compras.
+        assertEquals(0, e.avisosDeCambio)
+        val ejecucion = dao.ultimaEjecucion()!!
+        assertEquals("bancos", ejecucion.kind)
+        assertTrue(ejecucion.ok)
+        assertTrue(ejecucion.note!!.startsWith("Leídas 1 de 1 cuentas"))
+    }
+
+    @Test
+    fun unMovimientoCorregidoSeActualizaConservandoLaCategoria() = runTest {
+        conectada()
+        val original = dao.movimientosDeCuenta(id).single { it.id == "er:ER-0001" }
+        dao.guardarMovimientos(listOf(original.copy(category = "supermercado", categorySource = "manual")))
+        encolarLectura(Respuestas.MOVIMIENTOS_CORREGIDO)
+
+        val r = e.lector.leerTodas(null)!!
+        assertEquals(1, r.cambiados)
+        val corregido = dao.movimientosDeCuenta(id).single { it.id == "er:ER-0001" }
+        assertEquals(-4570L, corregido.amountCents)
+        assertEquals("COMPRA TARJETA SUPER CORREGIDA", corregido.description)
+        assertEquals("supermercado", corregido.category)
+        assertEquals("manual", corregido.categorySource)
+        assertEquals(6, dao.movimientosDeCuenta(id).size)
+        assertEquals(1, e.avisosDeCambio)
+    }
+
+    @Test
+    fun sesionCaducadaMarcaLaCuentaYNoSeVuelveALeer() = runTest {
+        conectada()
+        e.responder(Respuestas.ERROR_CADUCADA, 401)
+        val r = e.lector.leerTodas(null)!!
+        assertFalse(r.ok)
+        assertEquals("caducada", dao.cuenta(id)!!.status)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("volver a conectar"))
+
+        val peticiones = e.servidor.requestCount
+        assertNull(e.lector.leerTodas(null))
+        assertEquals(peticiones, e.servidor.requestCount)
+    }
+
+    @Test
+    fun permisoVencidoPorFechaSeMarcaSinPreguntarAlBanco() = runTest {
+        conectada()
+        val s = e.sesiones.leer(id)!!
+        e.sesiones.guardar(id, SesionCuenta(s.sessionId, Instant.parse("2026-10-01T00:00:00Z"), s.conectadaPor, s.uid, s.banco, s.pais))
+        val peticiones = e.servidor.requestCount
+        e.lector.leerTodas(null)
+        assertEquals(peticiones, e.servidor.requestCount)
+        assertEquals("caducada", dao.cuenta(id)!!.status)
+    }
+
+    @Test
+    fun limiteDelBancoSeDejaParaLaSiguientePasada() = runTest {
+        conectada()
+        e.responder(Respuestas.ERROR_LIMITE, 429)
+        val r = e.lector.leerTodas(null)!!
+        assertFalse(r.ok)
+        assertEquals("activa", dao.cuenta(id)!!.status)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no permite más lecturas"))
+
+        // La siguiente pasada la vuelve a leer.
+        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        assertTrue(e.lector.leerTodas(null)!!.ok)
+    }
+
+    @Test
+    fun claveRechazadaMarcaErrorYUnaLecturaBuenaLoQuita() = runTest {
+        conectada()
+        e.responder(Respuestas.ERROR_CLAVE, 401)
+        e.lector.leerTodas(null)
+        assertEquals("error", dao.cuenta(id)!!.status)
+        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        e.lector.leerTodas(null)
+        assertEquals("activa", dao.cuenta(id)!!.status)
+    }
+
+    @Test
+    fun sinClaveDeQuienConectoNoSeLee() = runTest {
+        conectada()
+        e.secretos.borrarClaveBanco(Persona.P1)
+        val peticiones = e.servidor.requestCount
+        val r = e.lector.leerTodas(null)!!
+        assertFalse(r.ok)
+        assertEquals(peticiones, e.servidor.requestCount)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("falta en Ajustes"))
+    }
+
+    @Test
+    fun noPasaDelMaximoDePeticionesYLoQueFaltaQuedaParaDespues() = runTest {
+        e.conClave(Persona.P1)
+        e.responder(Respuestas.ASPSPS_ES)
+        e.responder(Respuestas.AUTH)
+        e.conexion.iniciar(Persona.P1, BancoConocido.IBERCAJA)
+        e.responder(Respuestas.SESION_DOS_CUENTAS)
+        repeat(2) { encolarLectura(Respuestas.MOVIMIENTOS_P3) }
+        e.conexion.completar("carteraconjunta://vuelta?code=c&state=${e.sesiones.pendiente()!!.state}", null)
+        assertEquals(2, dao.leerCuentas().size)
+        e.t += dia
+        e.vaciar()
+        val antes = e.servidor.requestCount
+        // La primera cuenta: saldo y una página sin continuación. Con 3 peticiones como mucho, la segunda no cabe.
+        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        val r = e.lector.leerTodas(null, maxPeticiones = 3)!!
+        assertEquals(1, r.leidas)
+        assertEquals(2, r.total)
+        assertFalse(r.ok)
+        assertEquals(2, e.servidor.requestCount - antes)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("quedan para la siguiente pasada"))
+
+        // La siguiente pasada empieza por la que se quedó sin leer.
+        e.vaciar()
+        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        e.lector.leerTodas(null, maxPeticiones = 3)
+        assertEquals("/accounts/uid-dos/balances", e.recibida().url.encodedPath)
+    }
+
+    @Test
+    fun conElUsuarioDelanteMandaLasCabecerasSiElBancoNoPideLaIp() = runTest {
+        e.conClave(Persona.P2)
+        e.responder(Respuestas.ASPSPS_ES)
+        e.responder(Respuestas.ASPSPS_DE)
+        e.responder(Respuestas.AUTH)
+        e.conexion.iniciar(Persona.P2, BancoConocido.TRADE_REPUBLIC)
+        e.responder(Respuestas.SESION_TR)
+        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        e.conexion.completar("carteraconjunta://vuelta?code=c&state=${e.sesiones.pendiente()!!.state}", null)
+        assertEquals("p2", dao.cuenta(RepositorioBancos.idDeHash(Respuestas.HASH_TR))!!.owner)
+        e.vaciar()
+
+        e.t += dia
+        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        e.lector.leerTodas(CabecerasPsu(userAgent = "Agente inventado", acceptLanguage = "es-ES"))
+        repeat(2) { assertEquals("Agente inventado", e.recibida().headers["Psu-User-Agent"]) }
+    }
+
+    @Test
+    fun ibercajaPideLaIpQueNoTenemosYSeLeeComoDeFondo() = runTest {
+        conectada()
+        encolarLectura(Respuestas.MOVIMIENTOS_P3)
+        e.lector.leerTodas(CabecerasPsu(userAgent = "Agente inventado", acceptLanguage = "es-ES"))
+        repeat(2) { assertNull(e.recibida().headers["Psu-User-Agent"]) }
+    }
+
+    @Test
+    fun recuperaLosDiasPerdidos() = runTest {
+        conectada()
+        val ultima = dao.cuenta(id)!!.lastSync!!
+        e.t = ultima + 20 * dia
+        assertEquals(21, e.lector.diasALeer(ultima))
+        assertEquals(LectorBancos.DIAS_LECTURA, e.lector.diasALeer(e.t - dia))
+        assertEquals(LectorBancos.DIAS_LECTURA, e.lector.diasALeer(null))
+        assertEquals(LectorBancos.DIAS_MAXIMOS, e.lector.diasALeer(ultima - 400 * dia))
+    }
+
+    @Test
+    fun laLecturaDiariaVaALaHoraDeCadaMovil() {
+        val madrid = es.carteraconjunta.app.AppConjunta.MADRID
+        val antes = ZonedDateTime.of(2026, 10, 2, 7, 30, 0, 0, madrid)
+        assertEquals(Duration.ofMinutes(30), TrabajoBancos.esperaHasta(LocalTime.of(8, 0), antes))
+        val despues = ZonedDateTime.of(2026, 10, 2, 9, 0, 0, 0, madrid)
+        assertEquals(Duration.ofHours(23), TrabajoBancos.esperaHasta(LocalTime.of(8, 0), despues))
+        assertEquals(Duration.ofHours(10), TrabajoBancos.esperaHasta(TrabajoBancos.HORA_P2, despues))
+    }
+}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pestaña Cuentas -->
+    <string name="bancos_actualizar">Actualizar</string>
+    <string name="bancos_conectar">Conectar banco</string>
+    <string name="bancos_leyendo">Leyendo los bancos…</string>
+    <string name="bancos_esperando_red">Se leerán los bancos en cuanto haya conexión.</string>
+    <string name="bancos_ultima_pasada">Última lectura: %1$s</string>
+    <string name="bancos_sin_cuentas">Aún no hay cuentas. Toca «Conectar banco»: cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.</string>
+    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Impórtala en Ajustes → Bancos → Importar .pem, con el archivo .pem de tu aplicación de Enable Banking y su ID. La clave del otro llega a este móvil al sincronizar.</string>
+    <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisa Ajustes → Bancos.</string>
+    <string name="bancos_conectada_por">%1$s · conectada por %2$s</string>
+    <string name="bancos_iban">%1$s ···%2$s</string>
+    <string name="bancos_saldo">%1$s a %2$s</string>
+    <string name="bancos_sin_saldo">Sin saldo todavía</string>
+    <string name="bancos_titular">Titular</string>
+    <string name="bancos_conjunta">Conjunta</string>
+    <string name="bancos_permiso_caducado">Permiso caducado o revocado: vuelve a conectarla.</string>
+    <string name="bancos_estado_error">La última lectura falló por la clave o la aplicación de Enable Banking: revísalas en Ajustes.</string>
+    <plurals name="bancos_permiso_hasta">
+        <item quantity="one">Permiso hasta el %1$s (queda %2$d día)</item>
+        <item quantity="other">Permiso hasta el %1$s (quedan %2$d días)</item>
+    </plurals>
+    <string name="bancos_permiso_sin_fecha">Permiso sin fecha de caducidad conocida</string>
+    <string name="bancos_ultima_lectura">Leída el %1$s</string>
+    <string name="bancos_nunca_leida">Aún sin leer</string>
+    <string name="bancos_alias">Alias</string>
+    <string name="bancos_cambiar_alias">Cambiar alias</string>
+    <string name="bancos_reconectar">Reconectar</string>
+
+    <!-- Diálogo de conexión -->
+    <string name="bancos_conectar_quien">¿Quién conecta?</string>
+    <string name="bancos_conectar_quien_ayuda">Se usa la clave de Enable Banking de esa persona. Cada uno conecta sus cuentas.</string>
+    <string name="bancos_conectar_banco">Banco</string>
+    <string name="bancos_conectar_ayuda">Se abrirá el navegador para entrar en el banco. Al terminar, el banco vuelve a la app y se descarga todo el historial.</string>
+    <string name="bancos_conectar_sin_clave">%1$s no tiene clave en este móvil</string>
+    <string name="bancos_conectar_ir">Ir al banco</string>
+    <string name="bancos_conectando">Abriendo el banco…</string>
+    <string name="bancos_sin_navegador">No hay ningún navegador para abrir el banco.</string>
+    <string name="bancos_pegar_vuelta">Pegar la dirección de vuelta</string>
+    <string name="bancos_pegar_vuelta_ayuda">Si al terminar en el banco el navegador no vuelve solo a la app, copia la dirección completa de la página en la que se quedó (la que lleva code= y state=) y pégala aquí.</string>
+    <string name="bancos_pegar_vuelta_campo">Dirección completa</string>
+
+    <!-- Vuelta del banco -->
+    <string name="bancos_vuelta_titulo">Conexión con el banco</string>
+    <string name="bancos_vuelta_en_curso">Guardando las cuentas y descargando el historial. Puede tardar un poco; no cierres la app.</string>
+    <string name="bancos_vuelta_nada">No hay ninguna conexión en marcha.</string>
+    <string name="bancos_vuelta_fallo">No se pudo conectar: %1$s</string>
+    <plurals name="bancos_vuelta_conectadas">
+        <item quantity="one">%1$s conectado: %2$d cuenta.</item>
+        <item quantity="other">%1$s conectado: %2$d cuentas.</item>
+    </plurals>
+    <plurals name="bancos_vuelta_movimientos">
+        <item quantity="one">%1$d movimiento descargado.</item>
+        <item quantity="other">%1$d movimientos descargados.</item>
+    </plurals>
+    <plurals name="bancos_vuelta_sin_acceso">
+        <item quantity="one">%1$d cuenta no da acceso y no se leerá.</item>
+        <item quantity="other">%1$d cuentas no dan acceso y no se leerán.</item>
+    </plurals>
+    <string name="bancos_vuelta_cancelada">El banco no autorizó la conexión. %1$s</string>
+    <string name="bancos_vuelta_state">Esta vuelta no corresponde a ninguna conexión empezada en este móvil y se ha ignorado.</string>
+    <string name="bancos_vuelta_sin_pendiente">No hay ninguna conexión empezada en este móvil. Vuelve a tocar «Conectar banco».</string>
+    <string name="bancos_vuelta_volver">Volver a la app</string>
+</resources>
