@@ -1,17 +1,18 @@
 # Plan de la app Cartera conjunta
 
-Versión del 2 de octubre de 2026. Repositorio: `jorgemuniesa-sketch/conjunta`. Sustituye al plan del 1 de octubre, que era una web en Cloudflare.
+Versión del 2 de octubre de 2026. Repositorio: `jorgemuniesa-sketch/conjunta`. Sustituye al plan del 1 de octubre, que era una web en Cloudflare. El mismo 2 de octubre se añadió el buzón cifrado para sincronizar los móviles por internet.
 
 ## Resumen
 
-La app será una **APK de Android** solo para vosotros dos. No hay servidor, ni base de datos en la nube, ni nada a lo que se pueda entrar desde internet: cada móvil guarda sus datos y habla directamente con los bancos y con la fuente de precios. Las claves de los bancos se meten desde la propia app, así que cambiarlas nunca obliga a tocar el código.
+La app será una **APK de Android** solo para vosotros dos. No hay base de datos en la nube ni nada a lo que se pueda entrar desde internet: cada móvil guarda sus datos y habla directamente con los bancos y con la fuente de precios. Lo único que hay en internet es un buzón cifrado por el que los dos móviles se pasan los cambios: guarda bloques que solo vuestros móviles pueden descifrar. Las claves de los bancos se meten desde la propia app, así que cambiarlas nunca obliga a tocar el código.
 
 **Decisiones tomadas**
 
 - **App nativa de Android en Kotlin.** Los dos usáis Android. Se instala descargando la APK desde GitHub, sin Play Store.
-- **Todo en el móvil.** Sin servidor ni nube. La app solo sale a internet para hablar con Enable Banking y EODHD. Solo acepta conexiones del otro móvil emparejado, dentro de la wifi de casa o por Bluetooth, nunca desde internet.
+- **Todo en el móvil.** Los datos legibles solo están en los móviles. La app solo sale a internet para hablar con Enable Banking, con EODHD y con el buzón cifrado. Solo acepta conexiones del otro móvil emparejado, dentro de la wifi de casa o por Bluetooth, nunca desde internet.
+- **Buzón cifrado para sincronizar.** Cada móvil sube sus cambios cifrados a un buzón en internet y baja los del otro cuando tiene conexión, sin tener que coincidir ni estar juntos. El buzón no tiene la clave y no puede leer nada (ver *Buzón cifrado*).
 - **Claves en Ajustes.** Cada uno importa su clave de Enable Banking desde la app. Se guarda cifrada con el almacén seguro de Android (Keystore) y nunca está en el código, en GitHub ni en la APK.
-- **Las claves de los dos en los dos móviles.** Así cada móvil lee todas las cuentas sin depender del otro. Lo poco que no viene del banco (planes, cambios a mano, permisos renovados) se sincroniza solo cuando los dos móviles están en la wifi de casa, o con el botón *Sincronizar* si estáis juntos fuera.
+- **Las claves de los dos en los dos móviles.** Así cada móvil lee todas las cuentas sin depender del otro. Las claves y las sesiones de los bancos solo pasan de un móvil a otro al emparejarlos o al sincronizar estando juntos; nunca por el buzón. Los datos (movimientos, planes, cambios a mano) sí viajan por el buzón, cifrados.
 - **Lo más automático posible.** Las participaciones de los ETF se estiman solas a partir de las salidas de efectivo de Trade Republic; el CSV queda como opción para corregirlas.
 - **Cuatro vistas:** persona 1 (sus cuentas), persona 2 (las suyas), conjunta (la Ibercaja, sin repartir) y total.
 - **Huella o PIN** para abrir la app.
@@ -31,7 +32,7 @@ La app será una **APK de Android** solo para vosotros dos. No hay servidor, ni 
 - Saldos y movimientos de las tres cuentas, una vez al día en segundo plano y cuando abrís la app.
 - Participaciones de los ETF: cada ejecución de un plan saca dinero de la cuenta de efectivo de Trade Republic, la app la empareja con el plan y calcula las participaciones con el cierre de ese día. También detecta salidas que se repiten cada semana y propone el plan.
 - Categorías de ingresos y gastos, traspasos entre vuestras cuentas e inversión.
-- Sincronización entre los dos móviles en la wifi de casa.
+- Sincronización entre los dos móviles por el buzón cifrado, estén donde estén.
 - Avisos en el móvil: permiso de un banco a punto de caducar, lectura fallida y resumen semanal.
 
 **Qué no puede ser automático**
@@ -50,7 +51,9 @@ flowchart LR
   subgraph M2["Móvil persona 2"]
     A2["App<br/>datos locales + claves cifradas"]
   end
-  A1 <-->|"Sincronizar: wifi de casa o<br/>Bluetooth estando juntos, sin internet"| A2
+  A1 <-->|"Emparejar y claves: wifi de casa o<br/>Bluetooth estando juntos, sin internet"| A2
+  A1 <-->|"cambios cifrados"| B["Buzón cifrado<br/>Cloudflare Worker"]
+  A2 <-->|"cambios cifrados"| B
   A1 --> EB["Enable Banking<br/>una app por persona"]
   A2 --> EB
   EB --> I["Ibercaja conjunta<br/>180 días"]
@@ -69,8 +72,9 @@ flowchart LR
 | Room (SQLite dentro de la app) | Movimientos, cartera y fotos diarias. Es un archivo privado de la app, no un servidor | — |
 | Android Keystore | Clave AES que cifra las claves de los bancos, la de EODHD y las sesiones | — |
 | WorkManager | Tareas en segundo plano | Android puede retrasarlas un rato para ahorrar batería |
-| Wifi de casa (descubrimiento local y conexión cifrada) | Sincronización automática entre los dos móviles | Los dos en la misma wifi |
-| Nearby Connections (Google Play Services) | Botón *Sincronizar* estando juntos fuera de casa | Los móviles tienen que estar cerca |
+| Buzón cifrado (Cloudflare Worker con Durable Object, carpeta `buzon/`) | Sincronización automática de los datos entre los dos móviles, sin coincidir | Gratis: 100.000 peticiones al día en el plan gratuito; se usan unas decenas |
+| Nearby Connections (Google Play Services) | Emparejar los móviles y pasar las claves estando juntos | Los móviles tienen que estar cerca |
+| Wifi de casa (descubrimiento local y conexión cifrada) | Sincronización directa, también de claves y sesiones, cuando los dos coinciden en casa | Los dos en la misma wifi y despiertos a la vez |
 | Enable Banking | Saldos y movimientos | Gratis en modo restringido, solo cuentas del titular de la aplicación |
 | EODHD | Precio de cierre de cada ETF en Xetra | 20 llamadas al día en el plan gratuito |
 | GitHub y GitHub Actions | Código, pruebas, compilación y publicación de la APK | Gratis con repo privado (2.000 minutos al mes) |
@@ -83,16 +87,18 @@ flowchart LR
 | Bancos y precios, móvil de la persona 2 | Una vez al día, por la tarde | Lo mismo |
 | Al abrir la app | Si la última lectura tiene más de 3 horas, o al tocar *Actualizar* | Lo mismo, con vosotros delante |
 | Foto y avisos | Una vez al día, por la noche, en cada móvil | Valor del día, permisos a punto de caducar y resumen del domingo |
-| Sincronizar | Cada pocas horas, si el móvil está en una wifi | Busca al otro móvil en la misma red y, si lo encuentra, intercambian cambios |
+| Buzón cifrado | Al abrir la app, poco después de cada cambio y cada pocas horas, con cualquier conexión | Baja el bloque del otro móvil, lo une a los datos y sube el propio si ha cambiado |
+| Sincronizar en casa | Cada pocas horas, si el móvil está en una wifi | Busca al otro móvil en la misma red y, si lo encuentra, intercambian cambios, claves y sesiones |
 
 Los bancos suelen permitir unas cuatro lecturas al día cuando no estás delante. Con un móvil por la mañana y otro por la tarde se hacen dos por cuenta. Si Enable Banking permite indicar que estás delante al abrir la app, esas lecturas no cuentan para ese límite; se comprueba en la fase 6. Cada tarea se puede repetir sin duplicar nada y recupera los días que se haya saltado.
 
 ### Por qué así
 
-- **Sin servidor.** No hay nada que mantener, pagar ni proteger en internet. Cada móvil tiene una copia completa, así que cada uno es la copia de seguridad del otro.
+- **Sin datos legibles fuera de los móviles.** No hay base de datos que proteger en internet. Cada móvil tiene una copia completa, así que cada uno es la copia de seguridad del otro.
+- **Buzón cifrado y no conexión directa.** Para hablarse directamente (wifi, Bluetooth o cualquier conexión entre móviles) los dos tienen que estar despiertos a la vez, y Android aplaza el trabajo en segundo plano cuando el móvil está en reposo: en la práctica había que tocar *Sincronizar* en los dos a la vez. Con el buzón cada móvil sube y baja cuando puede. El servicio es mínimo, no tiene la clave y, si desaparece, no se pierde nada: solo está de paso lo que ya tienen los móviles.
 - **Kotlin nativo y no web.** El Keystore, la huella, las tareas en segundo plano y la sincronización cercana son de Android y se usan directamente.
 - **Claves en Ajustes y no en el código.** Si estuvieran en el código acabarían en GitHub y dentro de la APK, y cada cambio de clave obligaría a compilar de nuevo.
-- **Las claves de los dos en los dos móviles.** Cada móvil lee las tres cuentas por su cuenta y la sincronización solo lleva lo que se hace a mano.
+- **Las claves de los dos en los dos móviles.** Tras emparejar, cada móvil puede leer las tres cuentas. Si a un móvil le falta la sesión de una cuenta que conectó el otro (por ejemplo, tras renovar un permiso), no pasa nada: esa cuenta la lee el otro móvil y sus movimientos llegan por el buzón.
 
 ### El riesgo que asumís
 
@@ -142,6 +148,10 @@ La clave de firma de la APK la genera Claude en tu PC sin mostrarla: la sube com
 ### Cuando se fusione la fase 11
 
 10. **Deja que la app trabaje en segundo plano.** Acepta los avisos y, si el móvil lo pide, quita la app de la optimización de batería para que las lecturas diarias no se retrasen.
+
+### Para el buzón cifrado
+
+11. **Pon el buzón en tu Cloudflare.** Con una cuenta gratuita de Cloudflare (dash.cloudflare.com): *Workers & Pages* → *Create application* → *Import a repository* → tu cuenta de GitHub → repositorio `conjunta`. Nombre del proyecto: `cartera-conjunta-buzon`, igual que en `buzon/wrangler.jsonc`. Directorio raíz (*Root directory*): `buzon`. El resto, como viene. Toca *Save and Deploy* y apunta la dirección que te da, del tipo `https://cartera-conjunta-buzon.<tu-subdominio>.workers.dev`. No hay que copiar ninguna clave: esa dirección no es secreta y se la dices a Claude para que la app la use.
 
 Los PR de cada fase los abre Claude, que los fusiona cuando CI está en verde.
 
@@ -214,6 +224,12 @@ Añadidos sobre las once fases, todos en la pestaña Movimientos y con las regla
 - **Análisis del mes:** gastos, ingresos y ahorro frente al mes anterior y a la media de los 6 meses previos, ritmo de gasto con previsión a fin de mes, gastos por categoría, comercios donde más se gasta, evolución de 12 meses y suscripciones y recibos que se repiten cada mes.
 - **Presupuestos:** un límite de gasto al mes por vista y categoría, según *Presupuestos*. Se ven en Movimientos y se editan desde ahí o desde Ajustes.
 - **Planes de cualquier día:** planes semanales que Trade Republic ejecuta cada semana en un día distinto.
+
+### Después de la fase 11 · Buzón cifrado
+
+- **Servicio** (`buzon/`): un Cloudflare Worker con un Durable Object que guarda, por cada pareja de móviles, dos bloques cifrados. Sin dependencias; pruebas en memoria y en el motor de Cloudflare.
+- **App:** claves del buzón derivadas del emparejamiento, cifrado y pasada según *Buzón cifrado*; pasadas automáticas, estado en *Ajustes* → *Sincronizar* y las cuentas que conectó el otro móvil sin sesión local dejan de contar como lectura fallida.
+- **Hecho cuando:** las pruebas cubren el cifrado (bloque alterado, de otro buzón o devuelto al remitente), la pasada completa entre dos móviles simulados sin coincidir, y dos móviles reales se ponen al día sin tocar nada.
 
 ## Prompts para pegar en Claude Code
 
@@ -358,6 +374,18 @@ Un presupuesto es un límite de gasto al mes para una vista y una categoría de 
 - **Previsión.** El gasto a fin de mes si se sigue al ritmo de lo que va de mes; si pasa del límite, la app avisa antes de que ocurra.
 - **Entre móviles.** El id sale de la vista, la categoría y el mes de inicio, así que el mismo presupuesto creado en los dos móviles es una sola fila.
 
+### Buzón cifrado
+
+Los dos móviles se pasan los cambios por un buzón en internet sin tener que coincidir. El servicio no tiene la clave: guarda dos bloques cifrados por pareja de móviles, uno de cada móvil, y cada subida sustituye a la anterior.
+
+- **Claves.** De la clave de emparejamiento y de los identificadores de los dos móviles se derivan con HKDF-SHA256 tres valores independientes: el identificador del buzón, el token que se enseña al servicio y la clave de cifrado. La clave de emparejamiento y la de cifrado nunca salen de los móviles. Al volver a emparejar cambia todo y el buzón anterior caduca solo.
+- **Cifrado.** Cada bloque va comprimido y cifrado con AES-256-GCM, con un nonce aleatorio. Los datos autenticados llevan el buzón, quién lo envía y para quién: un bloque alterado, de otro buzón o devuelto a quien lo envió se rechaza entero.
+- **Qué lleva un bloque.** La marca de agua de quien lo envía (lo que ya ha recibido del otro), la marca del otro con la que se preparó y los registros que al otro le faltan según esa marca. Nunca lleva claves de banco, la de EODHD ni sesiones: esas solo viajan de móvil a móvil al emparejar o al sincronizar estando juntos.
+- **Pasada.** Bajar el bloque del otro si ha cambiado, unir sus registros con la regla de siempre (gana el cambio más reciente) y subir el propio si ha cambiado. La marca propia solo avanza si ya cubría la marca con la que el otro preparó el bloque; si no, los registros se unen igual y el otro prepara el siguiente bloque con la marca nueva. Repetir una pasada o recibir un bloque antiguo no cambia nada.
+- **Cuándo.** Al abrir la app, poco después de cada cambio y cada pocas horas en segundo plano, con cualquier conexión a internet.
+- **Bancos.** Cada móvil lee las cuentas de las que tiene sesión. Las que conectó el otro y no tienen sesión en este móvil llegan por el buzón y no cuentan como lectura fallida.
+- **Servicio.** Solo acepta a quien enseña el token del buzón y guarda de él un resumen, no el token. Bloques de hasta 8 MB, 8 buzones a la vez y borrado de los buzones sin uso en 90 días. No escribe logs. Lo que ve: cuándo se conecta cada móvil, desde qué dirección y cuánto ocupa cada bloque.
+
 ## Riesgos, costes y mantenimiento
 
 ### Costes
@@ -365,6 +393,7 @@ Un presupuesto es un límite de gasto al mes para una vista y una categoría de 
 | Concepto | Coste |
 | --- | --- |
 | Enable Banking | 0 € en modo restringido, para cuentas propias |
+| Buzón cifrado en Cloudflare | 0 € en el plan gratuito de Workers (100.000 peticiones al día; se usan unas decenas) |
 | EODHD | 0 € con 20 llamadas al día |
 | GitHub y Actions | 0 € con repo privado |
 | Claude | El plan que ya tienes |
@@ -372,6 +401,8 @@ Un presupuesto es un límite de gasto al mes para una vista y una categoría de 
 ### Riesgos y cómo se cubren
 
 - **La clave privada vive en los móviles.** Ver *El riesgo que asumís*.
+- **El buzón está en internet.** Quien entrara en el servicio o en la cuenta de Cloudflare solo vería bloques cifrados: la clave no sale de los móviles y las claves de los bancos no pasan por el buzón. Si alguien lo llenara o lo borrara, los móviles dejarían de ponerse al día hasta arreglarlo, pero no se pierde nada: cada móvil conserva todos sus datos y la sincronización estando juntos sigue funcionando.
+- **La dirección del buzón va en la app.** No es secreta: sin el token, que sale de la clave de emparejamiento, el servicio no deja leer ni escribir.
 - **Trade Republic da poco por Enable Banking.** Solo la cuenta de efectivo, y cada movimiento llega con fecha, importe y dirección, sin concepto. Las compras de los planes se deducen solas; los pagos con tarjeta de Trade Republic quedan como *otros gastos* salvo que los recategoricéis o importéis el CSV.
 - **Trade Republic puede no aparecer para España.** Enable Banking lo anunció como *Trade Republic (DE)*. La fase 5 consulta la lista real; si no estuviera, la app sigue con Ibercaja y las participaciones de Trade Republic se meten a mano o con el CSV.
 - **La vuelta del banco a la app.** No está comprobado qué direcciones de vuelta acepta Enable Banking. Lo comprueba la fase 5; en el peor caso hace falta una página estática mínima, sin datos, que reenvía a la app.
@@ -402,6 +433,8 @@ Un presupuesto es un límite de gasto al mes para una vista y una categoría de 
 | Si se pierde un móvil | El dueño de cada clave | En el panel de Enable Banking, generar una clave nueva para su aplicación, importarla en el móvil que queda y volver a conectar los bancos |
 | Año (o al caducar) | Tú | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios* |
 | Mes | Claude o tú | Fusionar el PR de Dependabot si CI está en verde |
+| Cuando cambie `buzon/` | Nadie | Cloudflare vuelve a desplegar el buzón solo al fusionar a `main` |
+| Tras renovar un permiso o cambiar una clave | Los dos, si queréis | *Sincronizar* estando juntos para que el otro móvil también tenga la sesión o la clave nueva; no es obligatorio |
 
 ### Fuentes consultadas
 
