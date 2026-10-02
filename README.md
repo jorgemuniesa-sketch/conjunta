@@ -1,6 +1,6 @@
 # Cartera conjunta
 
-App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Sin servidor ni nube: cada móvil guarda sus datos, lee los bancos directamente y los dos móviles se sincronizan solos en la wifi de casa.
+App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Cada móvil guarda sus datos y lee los bancos directamente. Los dos móviles se pasan los cambios por un buzón cifrado en internet que no puede leer nada.
 
 - Plan completo, pasos pendientes y reglas de cálculo: [`docs/PLAN.md`](docs/PLAN.md)
 - Reglas para quien programa (personas o Claude): [`CLAUDE.md`](CLAUDE.md)
@@ -17,6 +17,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | 11 · Avisos, copias y seguridad | Hecha |
 | Diseño visual y gráficos | Hecho (v1.0.5x) |
 | Análisis mensual, presupuestos, buscador y planes de día variable | Hechos: buscador, análisis y presupuestos en Movimientos; presupuestos también en Ajustes |
+| Buzón cifrado para sincronizar por internet | Servicio hecho (`buzon/`); falta desplegarlo en Cloudflare y que la app lo use |
 
 ## Instalación y actualizaciones
 
@@ -40,6 +41,7 @@ Trabaja en una rama, abre el PR y fusiónalo cuando el CI esté en verde. No me 
 
 ## Siguiente sesión (pendiente a 2 de octubre de 2026)
 
+- **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, un par de minutos) y le dice a Claude la dirección `https://cartera-conjunta-buzon.….workers.dev`; Claude termina la parte de la app.
 - **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo) y elegir el ETF de sus dos planes semanales de Trade Republic, que ahora se detectan como planes de cualquier día.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic.
 - **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar).
@@ -64,5 +66,6 @@ Trabaja en una rama, abre el PR y fusiónalo cuando el CI esté en verde. No me 
 
 - **Firma de la APK:** copia en `Documents\conjunta-firma` del PC de jorge y como secretos `ANDROID_KEYSTORE_*` de GitHub Actions. Sin ella no se puede publicar una actualización que se instale encima: guardarla en un gestor de contraseñas o un USB.
 - **Enable Banking:** una aplicación por persona en modo *Production* restringido, con las *Redirect URLs* `https://localhost/vuelta` y `https://jorgemuniesa-sketch.github.io/conjunta-legal/vuelta.html`.
+- **Buzón cifrado:** Cloudflare Worker `cartera-conjunta-buzon` en la cuenta de Cloudflare de jorge, desplegado desde la carpeta `buzon/` de este repo. Solo guarda bloques cifrados; su dirección no es secreta.
 - **Páginas públicas** (privacidad, condiciones y vuelta del banco): repositorio público [`conjunta-legal`](https://github.com/jorgemuniesa-sketch/conjunta-legal), servido con GitHub Pages. No contiene datos.
 - **Ninguna clave va nunca en el código, en GitHub ni por chat**: el `.pem` y el token se importan en *Ajustes* y viajan al otro móvil solo por el emparejamiento cifrado.
