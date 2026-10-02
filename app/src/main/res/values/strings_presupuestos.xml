@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="presupuestos_titulo">Presupuestos</string>
+    <string name="presupuestos_total">Gasto total del mes</string>
+    <string name="presupuestos_vacio">No hay presupuestos en esta vista.</string>
+    <string name="presupuestos_gastado_de">%1$s de %2$s</string>
+    <string name="presupuestos_porcentaje">%1$d %%</string>
+    <string name="presupuestos_quedan_ritmo">Quedan %1$s: %2$s al día</string>
+    <string name="presupuestos_quedan">Quedan %1$s</string>
+    <string name="presupuestos_pasado">Te has pasado en %1$s</string>
+    <string name="presupuestos_aviso_ritmo">A este ritmo acabarás el mes en %1$s</string>
+    <string name="presupuestos_editor_ayuda">Pon un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
+    <string name="presupuestos_vista_conjunta">Conjunta</string>
+    <string name="presupuestos_vista_total">Total</string>
+    <string name="presupuestos_sin_limite">Sin límite</string>
+    <string name="presupuestos_al_mes">%1$s al mes</string>
+    <string name="presupuestos_suma_categorias">Las categorías suman %1$s al mes</string>
+    <string name="presupuestos_dialogo_titulo">Límite de %1$s</string>
+    <string name="presupuestos_importe">Euros al mes</string>
+    <string name="presupuestos_importe_no_valido">Escribe un importe mayor que cero, con hasta dos decimales</string>
+    <string name="presupuestos_guardar">Guardar</string>
+    <string name="presupuestos_quitar">Quitar límite</string>
+    <string name="presupuestos_cancelar">Cancelar</string>
+</resources>

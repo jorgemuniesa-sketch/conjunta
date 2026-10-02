@@ -216,3 +216,20 @@ data class EjecucionE(
     val ok: Boolean,
     val note: String?,
 )
+
+/**
+ * Presupuesto mensual de una categoría en una vista (`p1`, `p2`, `conjunta` o `total`). `category` es el id de una
+ * [es.carteraconjunta.core.modelo.Categoria] o `todos` para el gasto total del mes. Vale desde el mes `desde`
+ * (`YYYY-MM`) hasta el siguiente presupuesto de la misma vista y categoría. Viaja entre móviles.
+ */
+@Entity(tableName = "budgets", primaryKeys = ["id"])
+data class PresupuestoE(
+    val id: String,
+    val scope: String,
+    val category: String,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    val desde: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
