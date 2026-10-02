@@ -4,7 +4,6 @@ import android.app.Activity
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -19,14 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.BuildInfo
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.Preferencias
@@ -48,7 +45,6 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClaveNoValida
 import es.carteraconjunta.core.banco.ClavePrivada
 import es.carteraconjunta.core.seguridad.EstadoClave
-import es.carteraconjunta.core.seguridad.Secretos
 import es.carteraconjunta.core.seguridad.SecretosIlegibles
 
 private const val TAMANO_MAXIMO_PEM = 64 * 1024
@@ -56,11 +52,11 @@ private const val TAMANO_MAXIMO_PEM = 64 * 1024
 /** Datos de una importación a medias: falta el ID de la aplicación o confirmar. Nunca se guarda en el estado guardable. */
 private class Importacion(val persona: Persona, val clave: ClavePrivada, val appId: String)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PantallaAjustes(preferencias: Preferencias, secretos: Secretos, alVolver: () -> Unit) {
+fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    BackHandler(onBack = alVolver)
+    val preferencias = app.preferencias
+    val secretos = app.secretos
 
     // Nada de capturas de pantalla ni miniaturas en la lista de apps recientes mientras se ven las claves.
     DisposableEffect(Unit) {
@@ -101,18 +97,10 @@ fun PantallaAjustes(preferencias: Preferencias, secretos: Secretos, alVolver: ()
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ajustes)) },
-                navigationIcon = { TextButton(onClick = alVolver) { Text(stringResource(R.string.volver)) } },
-            )
-        },
-    ) { relleno ->
+    run {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
-                .padding(relleno)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -129,7 +117,7 @@ fun PantallaAjustes(preferencias: Preferencias, secretos: Secretos, alVolver: ()
 
             Seccion(stringResource(R.string.ajustes_personas)) {
                 Text(stringResource(R.string.ajustes_este_movil, preferencias.yo?.let(preferencias::nombre).orEmpty()))
-                Persona.entries.forEach { p -> CampoNombre(preferencias, p) }
+                Persona.entries.forEach { p -> CampoNombre(preferencias, p, app::guardarNombre) }
             }
 
             Seccion(stringResource(R.string.ajustes_bancos)) {
@@ -219,13 +207,13 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CampoNombre(preferencias: Preferencias, persona: Persona) {
+private fun CampoNombre(preferencias: Preferencias, persona: Persona, alGuardar: (Persona, String) -> Unit) {
     var nombre by remember { mutableStateOf(preferencias.nombre(persona)) }
     OutlinedTextField(
         value = nombre,
         onValueChange = {
             nombre = it.take(40)
-            if (nombre.isNotBlank()) preferencias.guardarNombre(persona, nombre)
+            if (nombre.isNotBlank()) alGuardar(persona, nombre)
         },
         label = { Text(stringResource(if (persona == Persona.P1) R.string.persona_1 else R.string.persona_2)) },
         singleLine = true,

@@ -284,7 +284,7 @@ Sirve para tener cifras exactas. Trade Republic no publica el formato, pero se c
 - Importe con signo: positivo si entra dinero (`CRDT`), negativo si sale (`DBIT`).
 - Fecha: la de contabilización; si falta, la de valor; si falta, la de la operación.
 - Descripción: el concepto unido en una línea. Contraparte: el acreedor si sale dinero y el deudor si entra.
-- Identificador estable: el `transaction_id` del banco, o `entry_reference`, o un hash de fecha, importe, descripción, contraparte y número de repetición dentro de la descarga, para que dos cafés iguales el mismo día no se fusionen. Los dos móviles calculan el mismo identificador para el mismo movimiento, así que la sincronización no duplica.
+- Identificador estable: el `entry_reference` del banco (Enable Banking lo garantiza inmutable para la misma cuenta y no recomienda usar `transaction_id` como referencia única), o `transaction_id`, o un hash de fecha, importe, descripción, contraparte y número de repetición dentro de la descarga, para que dos cafés iguales el mismo día no se fusionen. Los dos móviles calculan el mismo identificador para el mismo movimiento, así que la sincronización no duplica.
 - Cada lectura vuelve a pedir los últimos 10 días y sustituye lo que haya cambiado, porque los bancos corrigen movimientos recientes. Un cambio de categoría hecho a mano se conserva.
 
 En Trade Republic, Enable Banking solo da fecha, importe y dirección de cada movimiento. Si se importa el CSV, completa el concepto y la contraparte (ver *CSV de Trade Republic*).

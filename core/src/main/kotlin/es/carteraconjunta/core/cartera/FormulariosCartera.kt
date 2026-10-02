@@ -1,0 +1,84 @@
+package es.carteraconjunta.core.cartera
+
+import es.carteraconjunta.core.Decimales
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.Indice
+import es.carteraconjunta.core.modelo.OrigenParticipaciones
+import es.carteraconjunta.core.modelo.OrigenPlan
+import es.carteraconjunta.core.modelo.Participaciones
+import es.carteraconjunta.core.modelo.Plan
+import java.math.BigDecimal
+
+/**
+ * Validación de lo que se escribe en las pantallas de la cartera. Cada formulario devuelve
+ * el objeto listo para guardar o los errores por campo, con mensajes para mostrar tal cual.
+ */
+sealed interface Resultado<out T> {
+    data class Valido<T>(val valor: T) : Resultado<T>
+    data class Errores(val porCampo: Map<String, String>) : Resultado<Nothing>
+}
+
+private class Recogedor {
+    val errores = linkedMapOf<String, String>()
+    fun error(campo: String, mensaje: String): Nothing? { errores.putIfAbsent(campo, mensaje); return null }
+}
+
+private val TICKER = Regex("[A-Z0-9]{1,12}")
+
+object FormularioFondo {
+    fun validar(isin: String, ticker: String, nombre: String, indice: Indice, ter: String): Resultado<Fondo> {
+        val r = Recogedor()
+        val isinOk = Isin.normalizar(isin).takeIf { Isin.esValido(it) }
+            ?: r.error("isin", "ISIN no válido: son 12 caracteres y el último es de control")
+        val tickerOk = ticker.trim().uppercase().removeSuffix(".XETRA").takeIf { TICKER.matches(it) }
+            ?: r.error("ticker", "Ticker de Xetra no válido, por ejemplo EUNL")
+        val nombreOk = nombre.trim().takeIf { it.isNotEmpty() && it.length <= 80 }
+            ?: r.error("nombre", "Escribe un nombre")
+        val terOk: BigDecimal? = if (ter.isBlank()) null else Decimales.parsear(ter)
+            ?.takeIf { it.signum() >= 0 && it < BigDecimal(5) }
+            ?: r.error("ter", "TER no válido: un porcentaje como 0,20")
+        if (r.errores.isNotEmpty()) return Resultado.Errores(r.errores)
+        return Resultado.Valido(Fondo(isinOk!!, tickerOk!!, nombreOk!!, indice, terOk))
+    }
+}
+
+object FormularioPlan {
+    fun validar(
+        id: String,
+        persona: Persona,
+        isin: String?,
+        importe: String,
+        diaSemana: Int,
+        inicio: String,
+        fin: String,
+        origen: OrigenPlan = OrigenPlan.MANUAL,
+    ): Resultado<Plan> {
+        val r = Recogedor()
+        if (isin == null) r.error("isin", "Elige el ETF")
+        val importeOk = Decimales.parsear(importe)?.takeIf { it.signum() > 0 && it.scale() <= 2 }?.let(Dinero::deEuros)
+            ?: r.error("importe", "Importe no válido, por ejemplo 50 o 25,50")
+        if (diaSemana !in 1..7) r.error("dia", "Elige el día")
+        val inicioOk = Fechas.parsearCorta(inicio) ?: r.error("inicio", "Fecha no válida (dd/mm/aaaa)")
+        val finOk = if (fin.isBlank()) null else Fechas.parsearCorta(fin) ?: r.error("fin", "Fecha no válida (dd/mm/aaaa)")
+        if (inicioOk != null && finOk != null && finOk.isBefore(inicioOk)) r.error("fin", "Termina antes de empezar")
+        if (r.errores.isNotEmpty()) return Resultado.Errores(r.errores)
+        return Resultado.Valido(Plan(id, persona, isin, importeOk!!, diaSemana, inicioOk!!, finOk, origen))
+    }
+}
+
+object FormularioParticipaciones {
+    fun validar(persona: Persona, isin: String?, participaciones: String, precioMedio: String, aFecha: String): Resultado<Participaciones> {
+        val r = Recogedor()
+        if (isin == null) r.error("isin", "Elige el ETF")
+        val partOk = Decimales.parsear(participaciones)?.takeIf { it.signum() > 0 }
+            ?: r.error("participaciones", "Número de participaciones no válido")
+        val precioOk = Decimales.parsear(precioMedio)?.takeIf { it.signum() > 0 }
+            ?: r.error("precio", "Precio medio no válido")
+        val fechaOk = Fechas.parsearCorta(aFecha) ?: r.error("fecha", "Fecha no válida (dd/mm/aaaa)")
+        if (r.errores.isNotEmpty()) return Resultado.Errores(r.errores)
+        return Resultado.Valido(Participaciones(persona, isin!!, partOk!!, precioOk!!, fechaOk!!, OrigenParticipaciones.MANUAL))
+    }
+}

@@ -8,7 +8,6 @@
     <string name="persona_1">Persona 1</string>
     <string name="persona_2">Persona 2</string>
     <string name="ajustes">Ajustes</string>
-    <string name="volver">Volver</string>
     <string name="guardar">Guardar</string>
     <string name="borrar">Borrar</string>
     <string name="cancelar">Cancelar</string>
@@ -53,4 +52,33 @@
     <string name="ajustes_ilegibles_titulo">No se pueden leer las claves</string>
     <string name="ajustes_ilegibles_texto">Las claves guardadas ya no se pueden descifrar en este móvil. Hay que borrarlas y volver a importarlas.</string>
     <string name="ajustes_ilegibles_borrar">Borrar las claves guardadas</string>
+
+    <string name="inicio">Inicio</string>
+    <string name="cartera">Cartera</string>
+    <string name="anadir">Añadir</string>
+    <string name="cartera_fondos">ETF</string>
+    <string name="cartera_sin_fondos">Aún no hay ETF. Añade los que tenéis o pensáis comprar.</string>
+    <string name="cartera_planes">Planes semanales</string>
+    <string name="cartera_sin_planes">Sin planes. La app también los detectará sola cuando lea Trade Republic.</string>
+    <string name="cartera_sin_etf">ETF sin elegir</string>
+    <string name="cartera_partida">Participaciones de partida</string>
+    <string name="cartera_partida_ayuda">Lo que cada uno tenía antes del primer movimiento que descargue la app. Lo comprado después se calcula solo.</string>
+    <string name="cartera_fondo_en_uso">No se puede borrar: hay planes o participaciones con este ETF.</string>
+    <string name="cartera_fondo_primero">Primero añade el ETF.</string>
+    <string name="cartera_nuevo_fondo">Nuevo ETF</string>
+    <string name="cartera_editar_fondo">Editar ETF</string>
+    <string name="cartera_ticker">Ticker de Xetra (p. ej. EUNL)</string>
+    <string name="cartera_nombre">Nombre</string>
+    <string name="cartera_indice">Índice</string>
+    <string name="cartera_ter" formatted="false">TER en % (opcional)</string>
+    <string name="cartera_nuevo_plan">Nuevo plan</string>
+    <string name="cartera_editar_plan">Editar plan</string>
+    <string name="cartera_etf">ETF</string>
+    <string name="cartera_importe">Importe en €</string>
+    <string name="cartera_dia">Día de la semana</string>
+    <string name="cartera_inicio">Desde (dd/mm/aaaa)</string>
+    <string name="cartera_fin">Hasta (opcional)</string>
+    <string name="cartera_participaciones">Participaciones</string>
+    <string name="cartera_precio_medio">Precio medio en €</string>
+    <string name="cartera_a_fecha">A fecha de (dd/mm/aaaa)</string>
 </resources>

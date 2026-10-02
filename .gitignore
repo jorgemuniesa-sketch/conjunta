@@ -23,3 +23,6 @@ captures/
 *.sqlite
 *.sqlite3
 *.db
+
+# Worktrees de los agentes de Claude Code
+.claude/worktrees/

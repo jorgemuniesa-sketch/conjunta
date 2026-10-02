@@ -55,8 +55,9 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    // Los esquemas exportados de Room van en los assets de debug para que MigrationTestHelper los lea en las pruebas.
     sourceSets {
-        getByName("test").assets.directories.add("$projectDir/schemas")
+        getByName("debug").assets.directories.add("$projectDir/schemas")
     }
 
     lint {

@@ -16,10 +16,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import es.carteraconjunta.app.ui.PantallaAjustes
 import es.carteraconjunta.app.ui.PantallaBloqueo
-import es.carteraconjunta.app.ui.PantallaInicio
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
+import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.TemaConjunta
 
 class MainActivity : FragmentActivity() {
@@ -35,7 +34,6 @@ class MainActivity : FragmentActivity() {
         setContent {
             TemaConjunta {
                 var configurada by rememberSaveable { mutableStateOf(app.preferencias.configurada) }
-                var enAjustes by rememberSaveable { mutableStateOf(false) }
                 when {
                     bloqueada -> PantallaBloqueo(
                         sinBloqueoEnElMovil = sinBloqueoEnElMovil,
@@ -44,18 +42,10 @@ class MainActivity : FragmentActivity() {
                     )
                     !configurada -> PantallaPrimerArranque { yo, n1, n2 ->
                         app.preferencias.guardarPrimerArranque(yo, n1, n2)
+                        app.sembrarNombres()
                         configurada = true
                     }
-                    enAjustes -> PantallaAjustes(
-                        preferencias = app.preferencias,
-                        secretos = app.secretos,
-                        alVolver = { enAjustes = false },
-                    )
-                    else -> PantallaInicio(
-                        version = BuildInfo.versionName(this),
-                        nombre = app.preferencias.yo?.let(app.preferencias::nombre).orEmpty(),
-                        alAbrirAjustes = { enAjustes = true },
-                    )
+                    else -> PantallaPrincipal(app)
                 }
             }
         }

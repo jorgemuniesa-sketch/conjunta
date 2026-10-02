@@ -1,0 +1,206 @@
+package es.carteraconjunta.app.datos.db
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+
+/*
+ * Tablas de Room (ver *Tablas* en docs/PLAN.md). Tipos simples a propósito: importes en céntimos (Long),
+ * participaciones y precios como texto decimal (BigDecimal), fechas `YYYY-MM-DD` y marcas de tiempo en ms.
+ *
+ * Las tablas que viajan entre móviles llevan `actualizado_en` (ms), `origen` (id del móvil que hizo el
+ * último cambio) y `borrado` (marca en vez de borrar la fila), para la unión de la fase 7.
+ */
+
+@Entity(tableName = "people", primaryKeys = ["id"])
+data class PersonaE(
+    val id: String,
+    val name: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "funds", primaryKeys = ["isin"])
+data class FondoE(
+    val isin: String,
+    val ticker: String,
+    val name: String,
+    @ColumnInfo(name = "index_key") val indexKey: String,
+    /** Tanto por ciento como texto decimal, o null. */
+    val ter: String?,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "prices", primaryKeys = ["isin", "date"])
+data class PrecioE(
+    val isin: String,
+    val date: String,
+    val price: String,
+    val source: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "plans", primaryKeys = ["id"], indices = [Index("person")])
+data class PlanE(
+    val id: String,
+    val person: String,
+    /** null en un plan detectado al que aún no se le ha elegido ETF. */
+    val isin: String?,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    val weekday: Int,
+    val start: String,
+    val end: String?,
+    val source: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "purchases", primaryKeys = ["movement_id"], indices = [Index("person"), Index("isin")])
+data class CompraE(
+    @ColumnInfo(name = "movement_id") val movementId: String,
+    val person: String,
+    val isin: String?,
+    @ColumnInfo(name = "plan_id") val planId: String?,
+    val date: String,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    val price: String?,
+    @ColumnInfo(name = "price_date") val priceDate: String?,
+    val shares: String?,
+    @ColumnInfo(name = "assigned_by") val assignedBy: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "tr_trades", primaryKeys = ["transaction_id"], indices = [Index("person"), Index("import_id")])
+data class FilaTrE(
+    @ColumnInfo(name = "transaction_id") val transactionId: String,
+    val person: String,
+    val date: String,
+    val category: String,
+    val type: String,
+    val isin: String?,
+    val shares: String?,
+    val price: String?,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    @ColumnInfo(name = "fee_cents") val feeCents: Long,
+    @ColumnInfo(name = "tax_cents") val taxCents: Long,
+    val description: String?,
+    @ColumnInfo(name = "import_id") val importId: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "imports", primaryKeys = ["id"])
+data class ImportacionE(
+    val id: String,
+    val person: String,
+    val filename: String,
+    val rows: Int,
+    @ColumnInfo(name = "first_date") val firstDate: String?,
+    @ColumnInfo(name = "last_date") val lastDate: String?,
+    @ColumnInfo(name = "imported_at") val importedAt: Long,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "holdings", primaryKeys = ["person", "isin"])
+data class ParticipacionesE(
+    val person: String,
+    val isin: String,
+    val shares: String,
+    @ColumnInfo(name = "avg_price") val avgPrice: String,
+    @ColumnInfo(name = "as_of") val asOf: String,
+    val source: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(
+    tableName = "accounts",
+    primaryKeys = ["id"],
+    indices = [Index(value = ["identification_hash"], unique = true)],
+)
+data class CuentaE(
+    val id: String,
+    val bank: String,
+    val country: String,
+    val name: String,
+    @ColumnInfo(name = "iban_last4") val ibanLast4: String?,
+    val currency: String,
+    val owner: String,
+    @ColumnInfo(name = "connected_by") val connectedBy: String,
+    val alias: String?,
+    @ColumnInfo(name = "balance_cents") val balanceCents: Long?,
+    @ColumnInfo(name = "balance_date") val balanceDate: String?,
+    @ColumnInfo(name = "consent_until") val consentUntil: Long?,
+    val status: String,
+    @ColumnInfo(name = "last_sync") val lastSync: Long?,
+    @ColumnInfo(name = "identification_hash") val identificationHash: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(
+    tableName = "movements",
+    primaryKeys = ["account_id", "id"],
+    indices = [Index("date"), Index("pair_id")],
+)
+data class MovimientoE(
+    @ColumnInfo(name = "account_id") val accountId: String,
+    val id: String,
+    val date: String,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    val description: String,
+    val counterparty: String?,
+    val source: String,
+    val category: String?,
+    @ColumnInfo(name = "category_source") val categorySource: String?,
+    @ColumnInfo(name = "pair_id") val pairId: String?,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+@Entity(tableName = "category_rules", primaryKeys = ["id"])
+data class ReglaE(
+    val id: String,
+    val keyword: String,
+    val category: String,
+    val priority: Int,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/** Foto diaria: la calcula cada móvil, no viaja. */
+@Entity(tableName = "snapshots", primaryKeys = ["date"])
+data class FotoE(
+    val date: String,
+    @ColumnInfo(name = "portfolio_value_cents") val portfolioValueCents: Long,
+    @ColumnInfo(name = "invested_cents") val investedCents: Long,
+    @ColumnInfo(name = "p1_value_cents") val p1ValueCents: Long,
+    @ColumnInfo(name = "p2_value_cents") val p2ValueCents: Long,
+    @ColumnInfo(name = "cash_cents") val cashCents: Long,
+    val estimated: Boolean,
+)
+
+/** Registro de cada tarea automática de este móvil; no viaja. */
+@Entity(tableName = "sync_runs")
+data class EjecucionE(
+    @androidx.room.PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val kind: String,
+    @ColumnInfo(name = "started_at") val startedAt: Long,
+    val ok: Boolean,
+    val note: String?,
+)

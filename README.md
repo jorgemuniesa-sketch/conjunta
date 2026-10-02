@@ -11,7 +11,8 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | --- | --- |
 | 1 · Base de la app Android | Hecha |
 | 2 · Primer arranque, bloqueo y Ajustes | Hecha |
-| 3 a 11 | Pendientes |
+| 3 · Datos locales y cartera | Hecha |
+| 4 a 11 | En curso (lógica en `core` hecha en paralelo; falta conectarla a la app) |
 
 ## Instalación
 
