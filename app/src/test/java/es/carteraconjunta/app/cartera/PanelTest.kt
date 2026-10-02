@@ -15,6 +15,7 @@ import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
@@ -51,6 +52,38 @@ class PanelTest {
         cuentas = listOf(cuenta("tr1", Titular.P1, 10000), cuenta("tr2", Titular.P2, 20000), cuenta("ib", Titular.CONJUNTA, 300000)),
         nombres = mapOf(world to "MSCI World"),
     )
+
+    @Test
+    fun laRentabilidadAnualCuentaCuandoEntroCadaEuroYNoExisteEnLaConjunta() {
+        val haceUnAno = hoy.minusDays(365)
+        // p1: 10 participaciones que valían 1.000 € hace un año y otras 10 compradas hoy por 1.100 €. Hoy valen 2.200 €:
+        // lo de hace un año ha ganado un 10 % y lo de hoy aún nada.
+        val d = DatosPanel(
+            partida = listOf(Participaciones(Persona.P1, world, BigDecimal("10"), BigDecimal("80"), haceUnAno, OrigenParticipaciones.MANUAL)),
+            compras = listOf(
+                Compra("m1", Persona.P1, world, "plan", hoy, Dinero(110_000), BigDecimal("110"), hoy, BigDecimal("10"), AsignacionCompra.PLAN),
+            ),
+            precios = listOf(
+                Precio(world, haceUnAno, BigDecimal("100"), FuentePrecio.EODHD),
+                Precio(world, hoy, BigDecimal("110"), FuentePrecio.EODHD),
+            ),
+        )
+        val v = Panel.valorar(d, hoy, conEstimadas = true)
+        assertEquals(Dinero(220_000), v.p1.valor)
+        val deP1 = Panel.rentabilidadAnual(d, v, Vista.P1, hoy, conEstimadas = true)!!
+        assertEquals(BigDecimal("10.00"), deP1.anual)
+        assertEquals(haceUnAno, deP1.desde)
+        assertEquals(deP1, Panel.rentabilidadAnual(d, v, Vista.TOTAL, hoy, conEstimadas = true))
+        assertNull(Panel.rentabilidadAnual(d, v, Vista.CONJUNTA, hoy, conEstimadas = true))
+        assertNull(Panel.rentabilidadAnual(d, v, Vista.P2, hoy, conEstimadas = true))
+
+        // Sin estimaciones solo cuenta la partida: 1.000 € que hoy valen 1.100 €.
+        val sinEstimadas = Panel.valorar(d, hoy, conEstimadas = false)
+        assertEquals(BigDecimal("10.00"), Panel.rentabilidadAnual(d, sinEstimadas, Vista.P1, hoy, conEstimadas = false)!!.anual)
+
+        // Con el ejemplo de arriba no hay precio en la fecha de la partida: no se puede calcular.
+        assertNull(Panel.rentabilidadAnual(datos, Panel.valorar(datos, hoy, true), Vista.P1, hoy, conEstimadas = true))
+    }
 
     @Test
     fun lasCuatroVistasCuadranConElEjemploHechoAMano() {

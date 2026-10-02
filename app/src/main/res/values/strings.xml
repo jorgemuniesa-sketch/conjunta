@@ -62,6 +62,8 @@
     <string name="inicio_personalizar_restablecer">Restablecer</string>
     <string name="inicio_subir">Subir %1$s</string>
     <string name="inicio_bajar">Bajar %1$s</string>
+    <string name="inicio_tir_anual">Rentabilidad anual (TIR): %1$s</string>
+    <string name="inicio_tir_periodo">Desde el %1$s: %2$s. Aún sin anualizar: hay menos de un año de datos.</string>
     <string name="inicio_tarjeta_patrimonio">Patrimonio</string>
     <string name="inicio_tarjeta_este_mes">Este mes</string>
     <string name="inicio_tarjeta_evolucion">Evolución</string>

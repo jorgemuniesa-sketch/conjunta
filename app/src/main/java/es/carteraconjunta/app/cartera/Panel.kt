@@ -1,10 +1,13 @@
 package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.inversiones.Cifras
 import es.carteraconjunta.core.inversiones.FotoDiaria
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
+import es.carteraconjunta.core.inversiones.RentabilidadCartera
+import es.carteraconjunta.core.inversiones.Tir
 import es.carteraconjunta.core.inversiones.Valoracion
 import es.carteraconjunta.core.inversiones.ValoracionEtf
 import es.carteraconjunta.core.inversiones.ValoracionTotal
@@ -100,6 +103,28 @@ object Panel {
             sinAsignar = sinAsignar,
             conCartera = vista != Vista.CONJUNTA,
         )
+    }
+
+    /**
+     * Rentabilidad de la cartera de la vista contando cuándo entró cada euro (ver [Tir]). null en la vista conjunta,
+     * que no tiene cartera, y cuando no hay base para calcularla. Sin estimaciones solo cuenta la partida, como el valor.
+     */
+    fun rentabilidadAnual(
+        datos: DatosPanel,
+        valoracion: ValoracionTotal,
+        vista: Vista,
+        hoy: LocalDate,
+        conEstimadas: Boolean,
+    ): RentabilidadCartera? {
+        val personas = when (vista) {
+            Vista.P1 -> setOf(Persona.P1)
+            Vista.P2 -> setOf(Persona.P2)
+            Vista.TOTAL -> setOf(Persona.P1, Persona.P2)
+            Vista.CONJUNTA -> return null
+        }
+        val compras = if (conEstimadas) datos.compras else emptyList()
+        val aportaciones = Tir.aportaciones(personas, datos.partida, compras, HistoricoPrecios(datos.precios), hoy) ?: return null
+        return Tir.calcular(aportaciones, valoracion.vista(vista).valor, hoy)
     }
 
     /** Valor de la cartera de la vista en cada foto. La conjunta no tiene cartera: serie vacía. */

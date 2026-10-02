@@ -59,8 +59,10 @@ import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.inicio.DisposicionInicio
 import es.carteraconjunta.core.inicio.TarjetaInicio
+import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.Vista
 import java.time.LocalDate
@@ -97,6 +99,9 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
             label = "vista",
         ) { v ->
             val cifras = remember(valoracion, datos.cuentas, v) { Panel.cifras(valoracion, datos.cuentas, v, datos.nombres) }
+            val tir = remember(datos, valoracion, v, hoy, conEstimaciones) {
+                Panel.rentabilidadAnual(datos, valoracion, v, hoy, conEstimaciones)
+            }
             val visibles = disposicion.visibles
             // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista conjunta no
             // tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de ellas que se vea.
@@ -106,7 +111,7 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
                 visibles.forEach { tarjeta ->
                     when (tarjeta) {
                         TarjetaInicio.PATRIMONIO -> {
-                            Resumen(cifras, nombres.getValue(v))
+                            Resumen(cifras, nombres.getValue(v), tir)
                             FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
                         }
                         TarjetaInicio.ESTE_MES -> TarjetaEsteMes(app, v, alAbrir = alAbrirMovimientos)
@@ -233,9 +238,12 @@ private fun DialogoPersonalizarInicio(
     )
 }
 
-/** Tarjeta verde con el patrimonio, lo que hay en cuentas y en cartera, y la ganancia. */
+/**
+ * Tarjeta verde con el patrimonio, lo que hay en cuentas y en cartera, la ganancia sobre lo aportado y, si hay base,
+ * la rentabilidad que cuenta cuándo entró cada euro: al año con un año de datos o más, y acumulada si hay menos.
+ */
 @Composable
-private fun Resumen(cifras: CifrasPanel, nombreVista: String) {
+private fun Resumen(cifras: CifrasPanel, nombreVista: String, tir: RentabilidadCartera?) {
     TarjetaDestacada {
         Text(
             stringResource(R.string.diseno_patrimonio_de, nombreVista),
@@ -257,6 +265,18 @@ private fun Resumen(cifras: CifrasPanel, nombreVista: String) {
                 ChipVariacion(cifras.ganancia, cifras.rentabilidad, sobreDestacado = true)
                 Text(
                     stringResource(R.string.diseno_sobre_invertido, cifras.invertido.formatear()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                )
+            }
+            if (tir != null) {
+                val anual = tir.anual
+                Text(
+                    if (anual != null) {
+                        stringResource(R.string.inicio_tir_anual, Panel.porcentaje(anual))
+                    } else {
+                        stringResource(R.string.inicio_tir_periodo, Fechas.corta(tir.desde), Panel.porcentaje(tir.periodo))
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.85f),
                 )
