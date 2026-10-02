@@ -35,8 +35,27 @@ Varios agentes pueden trabajar a la vez, cada uno en su worktree y su rama, y so
 | `core/.../inversiones/` | Compras automáticas, detección de planes, valoración y CSV de Trade Republic |
 | `core/.../sincronizacion/` | Emparejamiento, cifrado y unión de cambios entre móviles |
 
-- `core/.../modelo/`, `Dinero`, `Persona`, `Decimales`, `Fechas`, los archivos de Gradle, `docs/`, `CLAUDE.md`, `README.md` y todo `app/` son del integrador. Si a un agente le falta algo ahí, lo pide en vez de tocarlo.
-- Cada paquete se prueba solo con JUnit y respuestas grabadas, sin red real.
+En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconjunta/app/`:
+
+| Paquete de `app` | Fases | Contenido |
+| --- | --- | --- |
+| `bancos/` | 5 y 6 | Pestaña Cuentas, conexión, vuelta del banco, sesiones, lecturas automáticas |
+| `movimientos/` | 8 y 10 | Pestaña Movimientos, categorías, palabras clave, resumen mensual por vista |
+| `cartera/` | 4, 9 y 10 | Pestañas Inicio (panel) y Cartera, precios, compras automáticas, planes detectados, CSV, fotos |
+| `sincronizacion/` | 7 | Emparejar, transporte por Nearby y por la wifi de casa, sincronización automática |
+
+- Cada módulo tiene en su paquete un archivo de enganches (`Bancos.kt`, `Movimientos.kt`, `cartera/Enganches.kt`, `sincronizacion/Sincronizacion.kt`) con su DAO, su pantalla, su `programar` y, si toca, su `recalcular`. Los rellena el agente del módulo sin cambiar las firmas.
+- Sus textos van en `res/values/strings_<modulo>.xml`; sus pruebas, en `app/src/test/.../<modulo>/`. En el manifiesto, solo dentro de su bloque `<!-- inicio: modulo -->`.
+- Repositorios y clientes se crean con `app.servicio("modulo.algo") { ... }` desde su paquete.
+- Cada módulo escribe solo sus tablas: `bancos` en `accounts` y en `movements` (lo que viene del banco); `movimientos` en `movements.category*`/`pair_id` y en `category_rules`; `cartera` en `funds`, `prices`, `plans`, `plan_rejections`, `purchases`, `holdings`, `tr_trades`, `imports` y `snapshots`; `sincronizacion` aplica lo que llega del otro móvil a cualquier tabla. Leer, todos pueden leer todo.
+- Tras cambiar movimientos (lectura de bancos, CSV o sincronización) se llama a `app.alCambiarMovimientos()`.
+- Cada escritura en una tabla que viaja sella `actualizado_en` con la hora y `origen` con `app.preferencias.origen`; borrar es poner `borrado = 1`.
+
+Lo compartido (`core/.../modelo/`, `core/.../seguridad/`, `Dinero`, `Persona`, `Decimales`, `Fechas`, `AppConjunta`, `MainActivity`, `ui/`, `datos/`, el esquema de Room y sus entidades, los archivos de Gradle, `strings.xml`, `docs/`, `CLAUDE.md` y `README.md`) es del integrador. Si a un agente le falta algo ahí, lo pide en vez de tocarlo.
+
+- Cada paquete se prueba con JUnit y respuestas grabadas, sin red real. Room se prueba con Robolectric.
+- En Windows, `JAVA_TOOL_OPTIONS` necesita además `-Djava.io.tmpdir=C:\tmp\robo -Dmaven.repo.local=C:\m2repo` para Robolectric (la ruta del usuario tiene un espacio).
+- Antes de cada commit, comprobar que no hay archivos vacíos ni sueltos que no sean del trabajo (`git status`).
 
 ## Estructura
 

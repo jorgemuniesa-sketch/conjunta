@@ -1,6 +1,13 @@
 package es.carteraconjunta.app.datos.db
 
 import android.content.Context
+import es.carteraconjunta.app.bancos.BancosDao
+import es.carteraconjunta.app.cartera.CarteraDao
+import es.carteraconjunta.app.cartera.FondosDao
+import es.carteraconjunta.app.cartera.ParticipacionesDao
+import es.carteraconjunta.app.cartera.PlanesDao
+import es.carteraconjunta.app.movimientos.MovimientosDao
+import es.carteraconjunta.app.sincronizacion.SincronizacionDao
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
@@ -21,9 +28,15 @@ import kotlinx.coroutines.flow.Flow
 )
 abstract class BaseDatos : RoomDatabase() {
     abstract fun personas(): PersonasDao
+
+    // Un DAO por módulo; cada uno es del agente de ese paquete (ver CLAUDE.md).
     abstract fun fondos(): FondosDao
     abstract fun planes(): PlanesDao
     abstract fun participaciones(): ParticipacionesDao
+    abstract fun cartera(): CarteraDao
+    abstract fun bancos(): BancosDao
+    abstract fun movimientos(): MovimientosDao
+    abstract fun sincronizacion(): SincronizacionDao
 
     companion object {
         const val NOMBRE = "cartera.db"
@@ -48,46 +61,4 @@ interface PersonasDao {
 
     @Upsert
     suspend fun guardar(persona: PersonaE)
-}
-
-@Dao
-interface FondosDao {
-    @Query("SELECT * FROM funds WHERE borrado = 0 ORDER BY name COLLATE NOCASE")
-    fun todos(): Flow<List<FondoE>>
-
-    @Query("SELECT * FROM funds WHERE isin = :isin")
-    suspend fun buscar(isin: String): FondoE?
-
-    @Upsert
-    suspend fun guardar(fondo: FondoE)
-
-    @Query("SELECT COUNT(*) FROM plans WHERE isin = :isin AND borrado = 0")
-    suspend fun planesQueLoUsan(isin: String): Int
-
-    @Query("SELECT COUNT(*) FROM holdings WHERE isin = :isin AND borrado = 0")
-    suspend fun participacionesQueLoUsan(isin: String): Int
-}
-
-@Dao
-interface PlanesDao {
-    @Query("SELECT * FROM plans WHERE borrado = 0 ORDER BY person, weekday, amount_cents DESC")
-    fun todos(): Flow<List<PlanE>>
-
-    @Query("SELECT * FROM plans WHERE id = :id")
-    suspend fun buscar(id: String): PlanE?
-
-    @Upsert
-    suspend fun guardar(plan: PlanE)
-}
-
-@Dao
-interface ParticipacionesDao {
-    @Query("SELECT * FROM holdings WHERE borrado = 0 ORDER BY person, isin")
-    fun todas(): Flow<List<ParticipacionesE>>
-
-    @Query("SELECT * FROM holdings WHERE person = :persona AND isin = :isin")
-    suspend fun buscar(persona: String, isin: String): ParticipacionesE?
-
-    @Upsert
-    suspend fun guardar(p: ParticipacionesE)
 }

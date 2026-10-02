@@ -1,9 +1,8 @@
-package es.carteraconjunta.app.datos
+package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.ParticipacionesE
-import es.carteraconjunta.app.datos.db.PersonaE
 import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
@@ -23,19 +22,6 @@ import java.time.LocalDate
  * para la unión entre móviles, y los borrados son marcas.
  */
 class RepositorioCartera(private val db: BaseDatos, private val origen: () -> String, private val ahora: () -> Long) {
-
-    val personas: Flow<Map<Persona, String>> = db.personas().todas().map { filas ->
-        filas.associate { Persona.deId(it.id) to it.name }
-    }
-
-    suspend fun guardarNombre(persona: Persona, nombre: String) =
-        db.personas().guardar(PersonaE(persona.id, nombre.trim(), ahora(), origen()))
-
-    /** Primera vez tras la fase 2: los nombres estaban en las preferencias. */
-    suspend fun sembrarNombres(nombres: Map<Persona, String>) {
-        if (db.personas().leer().isNotEmpty()) return
-        nombres.forEach { (p, n) -> guardarNombre(p, n) }
-    }
 
     val fondos: Flow<List<Fondo>> = db.fondos().todos().map { filas -> filas.map(::aFondo) }
 

@@ -1,6 +1,15 @@
 package es.carteraconjunta.core.seguridad
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
 
 /** Dónde se guarda el bloque cifrado: un archivo privado de la app en el móvil, memoria en las pruebas. */
 interface Soporte {
@@ -10,34 +19,68 @@ interface Soporte {
 }
 
 /**
- * Secretos de la app (claves de Enable Banking, de EODHD y sesiones de banco), cifrados como un solo bloque.
- * Nunca se guardan en Room ni salen en logs: [toString] no muestra contenido.
+ * Un secreto con lo que necesita la unión entre móviles: cuándo cambió, en qué móvil y si se borró.
+ * [toString] no muestra el valor.
  */
-class AlmacenSecretos(private val cifrador: Cifrador, private val soporte: Soporte) {
+class EntradaSecreto(val valor: String, val actualizadoEn: Long, val origen: String, val borrado: Boolean) {
+    override fun toString() = "EntradaSecreto(oculto, actualizadoEn=$actualizadoEn, origen=$origen, borrado=$borrado)"
+    override fun equals(other: Any?) = other is EntradaSecreto && other.valor == valor &&
+        other.actualizadoEn == actualizadoEn && other.origen == origen && other.borrado == borrado
+    override fun hashCode() = listOf(valor, actualizadoEn, origen, borrado).hashCode()
+}
 
-    private var cache: Map<String, String>? = null
+/**
+ * Secretos de la app (claves de Enable Banking, de EODHD, sesiones de banco y datos del emparejamiento), cifrados
+ * como un solo bloque. Nunca se guardan en Room ni salen en logs: [toString] no muestra contenido.
+ *
+ * Borrar deja una marca para que el borrado llegue al otro móvil. Las claves que empiezan por [LOCAL] son solo de
+ * este móvil (clave de emparejamiento, marcas de agua) y nunca se comparten.
+ */
+class AlmacenSecretos(
+    private val cifrador: Cifrador,
+    private val soporte: Soporte,
+    private val origen: () -> String = { "" },
+    private val ahora: () -> Long = System::currentTimeMillis,
+) {
+
+    private var cache: Map<String, EntradaSecreto>? = null
 
     @Synchronized
-    fun leer(clave: String): String? = cargar()[clave]
+    fun leer(clave: String): String? = cargar()[clave]?.takeUnless { it.borrado }?.valor
 
     @Synchronized
     fun guardar(valores: Map<String, String?>) {
         val nuevo = cargar().toMutableMap()
-        for ((k, v) in valores) if (v == null) nuevo.remove(k) else nuevo[k] = v
+        val t = ahora()
+        val o = origen()
+        for ((k, v) in valores) {
+            nuevo[k] = if (v == null) EntradaSecreto("", t, o, borrado = true) else EntradaSecreto(v, t, o, borrado = false)
+        }
         persistir(nuevo)
     }
 
     fun guardar(clave: String, valor: String?) = guardar(mapOf(clave to valor))
 
     @Synchronized
-    fun borrarSiEmpiezaPor(prefijo: String) = persistir(cargar().filterKeys { !it.startsWith(prefijo) })
+    fun borrarSiEmpiezaPor(prefijo: String) =
+        guardar(cargar().filter { (k, e) -> k.startsWith(prefijo) && !e.borrado }.mapValues { null })
 
     @Synchronized
-    fun claves(): Set<String> = cargar().keys
+    fun claves(): Set<String> = cargar().filterValues { !it.borrado }.keys
 
-    private fun cargar(): Map<String, String> {
+    /** Lo que se comparte con el otro móvil, borrados incluidos. */
+    @Synchronized
+    fun compartidos(): Map<String, EntradaSecreto> = cargar().filterKeys { !it.startsWith(LOCAL) }
+
+    /** Guarda tal cual lo que llega del otro móvil (ya unido). Ignora claves locales. */
+    @Synchronized
+    fun aplicarCompartidos(entradas: Map<String, EntradaSecreto>) {
+        persistir(cargar() + entradas.filterKeys { !it.startsWith(LOCAL) })
+    }
+
+    private fun cargar(): Map<String, EntradaSecreto> {
         cache?.let { return it }
-        val bloque = soporte.leer() ?: return emptyMap<String, String>().also { cache = it }
+        val bloque = soporte.leer() ?: return emptyMap<String, EntradaSecreto>().also { cache = it }
         val texto = try {
             cifrador.descifrar(bloque).decodeToString()
         } catch (e: Exception) {
@@ -45,12 +88,36 @@ class AlmacenSecretos(private val cifrador: Cifrador, private val soporte: Sopor
             // los secretos hay que volver a importarlos.
             throw SecretosIlegibles()
         }
-        return json.decodeFromString<Map<String, String>>(texto).also { cache = it }
+        return Json.parseToJsonElement(texto).jsonObject.mapValues { (_, v) -> leerEntrada(v) }.also { cache = it }
     }
 
-    private fun persistir(mapa: Map<String, String>) {
-        if (mapa.isEmpty()) soporte.borrar()
-        else soporte.escribir(cifrador.cifrar(json.encodeToString(mapa).encodeToByteArray()))
+    /** Admite el formato de la fase 2 (solo el valor) para no perder lo ya importado. */
+    private fun leerEntrada(e: JsonElement): EntradaSecreto =
+        if (e is JsonPrimitive) {
+            EntradaSecreto(e.content, 0, "", false)
+        } else {
+            val o = e.jsonObject
+            EntradaSecreto(
+                o.getValue("v").jsonPrimitive.content,
+                o.getValue("t").jsonPrimitive.long,
+                o.getValue("o").jsonPrimitive.content,
+                o.getValue("b").jsonPrimitive.boolean,
+            )
+        }
+
+    private fun persistir(mapa: Map<String, EntradaSecreto>) {
+        if (mapa.isEmpty()) {
+            soporte.borrar()
+        } else {
+            val json = JsonObject(
+                mapa.mapValues { (_, e) ->
+                    buildJsonObject {
+                        put("v", e.valor); put("t", e.actualizadoEn); put("o", e.origen); put("b", e.borrado)
+                    }
+                },
+            )
+            soporte.escribir(cifrador.cifrar(json.toString().encodeToByteArray()))
+        }
         cache = mapa
     }
 
@@ -63,8 +130,9 @@ class AlmacenSecretos(private val cifrador: Cifrador, private val soporte: Sopor
 
     override fun toString() = "AlmacenSecretos(oculto)"
 
-    private companion object {
-        val json = Json
+    companion object {
+        /** Prefijo de los secretos que nunca salen de este móvil. */
+        const val LOCAL = "local."
     }
 }
 

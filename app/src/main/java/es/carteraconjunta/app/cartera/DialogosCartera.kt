@@ -1,4 +1,4 @@
-package es.carteraconjunta.app.ui
+package es.carteraconjunta.app.cartera
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
