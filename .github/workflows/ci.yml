@@ -52,7 +52,7 @@ jobs:
             echo "::notice title=esquema $f::$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]))['database'];print(d['version'], d['identityHash'])" "$f")"
           done
           impl=$(find app/build/generated -name "BaseDatos_Impl.*" | head -1)
-          echo "::notice title=impl $impl::$(grep -oE '"[0-9a-f]{32}"' "$impl" | sort -u | tr '\n' ' ')"
+          echo "::notice title=impl $impl::$(grep -oE '"[0-9a-f]{32}"' "$impl" | tr '\n' ' ')"
       # Los errores de compilación, de pruebas y de lint, como anotaciones del PR: se leen sin descargar el log.
       - name: Resumen del fallo
         if: failure()
