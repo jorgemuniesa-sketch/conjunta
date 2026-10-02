@@ -1,9 +1,0 @@
-# Solo para `npm run dev` con datos de prueba. Copia este archivo a .dev.vars (ignorado por git).
-# Los valores reales viven únicamente como secretos del Worker en Cloudflare.
-# Nunca pegues aquí ni en el chat claves reales.
-#
-# EODHD_API_KEY=
-# EB_P1_APP_ID=
-# EB_P1_KEY=
-# EB_P2_APP_ID=
-# EB_P2_KEY=
