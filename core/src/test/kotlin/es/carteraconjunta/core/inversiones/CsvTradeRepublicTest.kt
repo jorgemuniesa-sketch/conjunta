@@ -1,0 +1,164 @@
+package es.carteraconjunta.core.inversiones
+
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.Datos.CUENTAS
+import es.carteraconjunta.core.inversiones.Datos.SP500
+import es.carteraconjunta.core.inversiones.Datos.WORLD
+import es.carteraconjunta.core.inversiones.Datos.d
+import es.carteraconjunta.core.inversiones.Datos.euros
+import es.carteraconjunta.core.inversiones.Datos.mov
+import es.carteraconjunta.core.modelo.OrigenParticipaciones
+import es.carteraconjunta.core.modelo.Participaciones
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.math.BigDecimal
+
+class CsvTradeRepublicTest {
+
+    private fun recurso(nombre: String): String =
+        checkNotNull(javaClass.getResource("/inversiones/$nombre")) { "Falta $nombre" }.readText()
+
+    private val coma = recurso("tr_coma.csv")
+    private val puntoYComa = recurso("tr_punto_y_coma.csv")
+
+    /*
+     * Muestra inventada (tr_coma.csv):
+     *   World: compra 10 por 1.000 € + 1 € de comisión; compra 0,5 por 50 €; venta de 2,5.
+     *          Coste 1.051 € para 10,5 → la venta se lleva 1.051 × 2,5 / 10,5 = 250,238… → quedan 8 a 100,095238 €.
+     *   S&P:   compra 0,2 por 100 € → 0,2 a 500 €.
+     *   La fila t-0003 está repetida. Última operación: 22/01/2026.
+     */
+    private val esperadas = listOf(
+        Participaciones(Persona.P1, WORLD, BigDecimal("8"), BigDecimal("100.095238"), d("2026-01-22"), OrigenParticipaciones.CSV),
+        Participaciones(Persona.P1, SP500, BigDecimal("0.2"), BigDecimal("500.000000"), d("2026-01-22"), OrigenParticipaciones.CSV),
+    ).sortedBy { it.isin }
+
+    @Test
+    fun leeElCsvConComas() {
+        val lectura = CsvTradeRepublic.leer(coma, Persona.P1)
+        assertEquals(7, lectura.operaciones.size)
+        assertEquals(1, lectura.repetidas)
+        assertEquals(0, lectura.ignoradas)
+        val compra = lectura.operaciones.first { it.transactionId == "t-0002" }
+        assertEquals(WORLD, compra.isin)
+        assertEquals(euros("-1000.00"), compra.importe)
+        assertEquals(euros("-1.00"), compra.comision)
+        assertEquals(euros("-1001.00"), compra.efectivo)
+        assertTrue(compra.esCompra)
+        // Campo entre comillas con una coma dentro.
+        assertEquals("Panaderia Inventada, S.L.", lectura.operaciones.first { it.transactionId == "t-0006" }.contraparte)
+        assertEquals(esperadas, CsvTradeRepublic.participaciones(Persona.P1, lectura.operaciones))
+    }
+
+    @Test
+    fun leeElCsvConPuntoYComaIgual() {
+        assertEquals(CsvTradeRepublic.leer(coma, Persona.P1), CsvTradeRepublic.leer(puntoYComa, Persona.P1))
+    }
+
+    @Test
+    fun importarDosVecesNoDuplica() {
+        val primera = CsvTradeRepublic.importar(coma, Persona.P1, emptyList())
+        assertEquals(7, primera.nuevas.size)
+        assertEquals(1, primera.repetidas)
+        assertEquals(esperadas, primera.participaciones)
+        assertEquals(d("2026-01-22"), primera.asOf)
+        assertEquals(d("2026-01-02"), primera.primeraFecha)
+        assertEquals(d("2026-01-22"), primera.ultimaFecha)
+
+        val segunda = CsvTradeRepublic.importar(coma, Persona.P1, primera.nuevas)
+        assertTrue(segunda.nuevas.isEmpty())
+        assertEquals(8, segunda.repetidas)
+        assertEquals(primera.participaciones, segunda.participaciones)
+
+        // La variante con punto y coma trae las mismas operaciones: tampoco añade nada.
+        assertTrue(CsvTradeRepublic.importar(puntoYComa, Persona.P1, primera.nuevas).nuevas.isEmpty())
+    }
+
+    @Test
+    fun lasOperacionesDeLaOtraPersonaNoSeMezclan() {
+        val deP2 = CsvTradeRepublic.importar(coma, Persona.P2, emptyList()).nuevas
+        val p1 = CsvTradeRepublic.importar(coma, Persona.P1, deP2)
+        assertEquals(7, p1.nuevas.size)
+        assertEquals(esperadas, p1.participaciones)
+    }
+
+    @Test
+    fun filasDeEfectivoConComisionesEImpuestos() {
+        val filas = CsvTradeRepublic.importar(coma, Persona.P1, emptyList()).efectivo
+        assertEquals(
+            listOf("1000.00", "-1001.00", "-50.00", "271.00", "-100.00", "-12.50", "0.30").map { euros(it) },
+            filas.map { it.importe },
+        )
+        val tarjeta = filas.first { it.fecha == d("2026-01-21") }
+        assertEquals("Panaderia Inventada, S.L.", tarjeta.descripcion)
+        assertEquals("Savings plan execution", filas.first { it.fecha == d("2026-01-12") }.descripcion)
+    }
+
+    @Test
+    fun completaLosMovimientosSinConceptoSinTocarLosDemas() {
+        val filas = CsvTradeRepublic.importar(coma, Persona.P1, emptyList()).efectivo
+        val movimientos = listOf(
+            mov("m1", "2026-01-12", "-50.00"),
+            mov("m2", "2026-01-21", "-12.50", categoria = null),
+            mov("m3", "2026-01-21", "-12.50", categoria = null),
+            mov("m4", "2026-01-02", "1000.00", categoria = null, descripcion = "Del banco"),
+        )
+        val completados = CsvTradeRepublic.completarMovimientos(movimientos, filas)
+        assertEquals("Savings plan execution", completados[0].descripcion)
+        assertEquals("Panaderia Inventada, S.L.", completados[1].descripcion)
+        assertEquals("Panaderia Inventada, S.L.", completados[1].contraparte)
+        // Solo hay una fila de -12,50 ese día: el segundo movimiento se queda como estaba.
+        assertEquals("", completados[2].descripcion)
+        assertEquals("Del banco", completados[3].descripcion)
+        assertEquals(completados, CsvTradeRepublic.completarMovimientos(completados, filas))
+    }
+
+    @Test
+    fun lasComprasDeducidasHastaLaFechaDelCsvDejanDeContar() {
+        val partida = CsvTradeRepublic.importar(coma, Persona.P1, emptyList()).participaciones
+        val movimientos = listOf(mov("antes", "2026-01-19", "-50.00"), mov("despues", "2026-01-26", "-50.00"))
+        val compras = ComprasAutomaticas.deducir(Persona.P1, CUENTAS, movimientos, partida, emptyList(), HistoricoPrecios.VACIO)
+        assertEquals(listOf("despues"), compras.map { it.movimientoId })
+    }
+
+    @Test
+    fun filasSinIdentificadorTampocoSeDuplican() {
+        val csv = "date,category,type,symbol,shares,amount,transaction_id\n" +
+            "2026-02-02,TRADING,BUY,$WORLD,1,-100.00,\n" +
+            "2026-02-02,TRADING,BUY,$WORLD,1,-100.00,\n"
+        val primera = CsvTradeRepublic.importar(csv, Persona.P1, emptyList())
+        assertEquals(2, primera.nuevas.size)
+        assertEquals(BigDecimal("2"), primera.participaciones.single().participaciones)
+        assertTrue(CsvTradeRepublic.importar(csv, Persona.P1, primera.nuevas).nuevas.isEmpty())
+    }
+
+    @Test
+    fun ventaDeTodoDejaElEtfACero() {
+        val csv = "date;category;type;symbol;shares;amount;fee;transaction_id\r\n" +
+            "2026-02-02;TRADING;BUY;$WORLD;1.5;-150.00;-1.00;a\r\n" +
+            "2026-02-09;TRADING;SELL;$WORLD;-1.5;160.00;-1.00;b\r\n"
+        val holding = CsvTradeRepublic.importar(csv, Persona.P1, emptyList()).participaciones.single()
+        assertEquals(0, BigDecimal.ZERO.compareTo(holding.participaciones))
+        assertEquals(0, BigDecimal.ZERO.compareTo(holding.precioMedio))
+        assertEquals(d("2026-02-09"), holding.aFecha)
+    }
+
+    @Test
+    fun filasIlegiblesSeIgnoranYSinColumnasObligatoriasFalla() {
+        val csv = "date,category,type,amount,transaction_id\n" +
+            "no-es-fecha,CASH,CARD_TRANSACTION,-5.00,x1\n" +
+            "2026-02-02,CASH,CARD_TRANSACTION,abc,x2\n" +
+            "2026-02-02,CASH,CARD_TRANSACTION,-5.00,x3\n"
+        val lectura = CsvTradeRepublic.leer(csv, Persona.P1)
+        assertEquals(2, lectura.ignoradas)
+        assertEquals(listOf("x3"), lectura.operaciones.map { it.transactionId })
+
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            CsvTradeRepublic.leer("date,category,type\n2026-02-02,CASH,X\n", Persona.P1)
+        }
+        assertTrue(error.message!!.contains("amount"))
+        assertThrows(IllegalArgumentException::class.java) { CsvTradeRepublic.leer("", Persona.P1) }
+    }
+}

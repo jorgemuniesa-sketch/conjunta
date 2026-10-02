@@ -1,0 +1,9 @@
+"datetime";"date";"account_type";"category";"type";"asset_class";"name";"symbol";"shares";"price";"amount";"fee";"tax";"currency";"original_amount";"original_currency";"fx_rate";"description";"transaction_id";"value_date";"counterparty_name";"counterparty_iban";"payment_reference"
+2026-01-02T09:15:00.000000Z;2026-01-02;DEFAULT;CASH;CUSTOMER_INBOUND;;;;;;1000.00;;;EUR;;;;Ingreso de ejemplo;t-0001;2026-01-02;Persona Inventada;;
+2026-01-05T10:00:00.000000Z;2026-01-05;DEFAULT;TRADING;BUY;FUND;iShares Core MSCI World;IE00B4L5Y983;10.0;100.000000;-1000.00;-1.00;;EUR;;;;Compra de ejemplo;t-0002;2026-01-07;;;
+2026-01-12T07:30:00.000000Z;2026-01-12;DEFAULT;TRADING;BUY;FUND;iShares Core MSCI World;IE00B4L5Y983;0.5000000000;100.000000;-50.00;;;EUR;;;;Savings plan execution;t-0003;2026-01-14;;;
+2026-01-19T11:45:00.000000Z;2026-01-19;DEFAULT;TRADING;SELL;FUND;iShares Core MSCI World;IE00B4L5Y983;-2.5;110.000000;275.00;-1.00;-3.00;EUR;;;;Venta de ejemplo;t-0004;2026-01-21;;;
+2026-01-20T07:30:00.000000Z;2026-01-20;DEFAULT;TRADING;BUY;FUND;iShares Core S&P 500;IE00B5BMR087;0.2;500.000000;-100.00;;;EUR;;;;Savings plan execution;t-0005;2026-01-22;;;
+2026-01-21T18:02:00.000000Z;2026-01-21;DEFAULT;CASH;CARD_TRANSACTION;;;;;;-12.50;;;EUR;;;;;t-0006;2026-01-21;Panaderia Inventada, S.L.;;
+2026-01-22T06:00:00.000000Z;2026-01-22;DEFAULT;CASH;DIVIDEND;FUND;iShares Core S&P 500;IE00B5BMR087;0.2;;0.30;;;EUR;;;;Dividendo de ejemplo;t-0007;2026-01-22;;;
+2026-01-12T07:30:00.000000Z;2026-01-12;DEFAULT;TRADING;BUY;FUND;iShares Core MSCI World;IE00B4L5Y983;0.5000000000;100.000000;-50.00;;;EUR;;;;Savings plan execution;t-0003;2026-01-14;;;
