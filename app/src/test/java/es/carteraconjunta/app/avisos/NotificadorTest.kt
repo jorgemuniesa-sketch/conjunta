@@ -110,7 +110,7 @@ class NotificadorTest {
             notificador.texto(Aviso.LecturasFallidas("k", 3)),
             notificador.texto(Aviso.SinSincronizar("k", 9)),
         )
-        assertEquals("El permiso de Nómina caduca en 1 día. Renuévalo en Cuentas.", r[0])
+        assertEquals("El permiso de Nómina caduca en 1 día. Renuévalo en Inicio, en Cuentas.", r[0])
         assertTrue(r[1].contains("ha caducado"))
         assertTrue(r[2].contains("3 veces"))
         assertTrue(r[3].contains("9 días"))
