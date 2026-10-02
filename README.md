@@ -14,11 +14,36 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | 5 y 6 · Conexión y lectura automática de los bancos | Hechas; Ibercaja probada con el banco real |
 | 7 · Emparejar y sincronizar los dos móviles | Hecha; falta probarla con los dos móviles reales |
 | 8 a 10 · Categorías, inversiones automáticas, panel y resumen | Hechas |
-| 11 · Avisos, copias y seguridad | En curso |
+| 11 · Avisos, copias y seguridad | Hecha |
+| Diseño visual y gráficos | Hecho (v1.0.5x) |
+| Más funciones de control de gastos | En PR, pendientes de revisar (ver abajo) |
 
 ## Instalación y actualizaciones
 
 Cada fusión a `main` publica una APK firmada en *Releases* (`cartera-conjunta-1.0.N.apk`). Se instala encima de la anterior sin perder nada: desde el móvil (con acceso al repo), pasándola por Quick Share o con `adb install -r` desde un PC.
+
+### Seguir solo desde el móvil
+
+1. Abre Claude (app o claude.ai) → pestaña **Code** → repositorio `jorgemuniesa-sketch/conjunta`, y pide la mejora. Claude trabaja en una rama, abre el PR y lo fusiona cuando el CI está en verde: no hace falta ningún PC, GitHub compila y prueba.
+2. Al fusionar, GitHub publica la APK nueva en *Releases* en unos 12 minutos.
+3. En el móvil: app de **GitHub** (o el navegador con tu cuenta iniciada) → `conjunta` → *Releases* → la última → descarga `cartera-conjunta-1.0.N.apk` → ábrela e instálala encima. No se pierde nada.
+4. A tu pareja se la pasas por Quick Share.
+
+Prompt para empezar una sesión desde el móvil:
+
+```text
+Lee CLAUDE.md, docs/PLAN.md y la sección "Siguiente sesión" del README. Quiero: DESCRIBE_LA_MEJORA.
+Trabaja en una rama, abre el PR y fusiónalo cuando el CI esté en verde. No me pidas claves. Si tienes una duda, pregúntame.
+```
+
+## Siguiente sesión (pendiente a 2 de octubre de 2026)
+
+- **PR abiertos de funciones nuevas** (los hicieron agentes en paralelo; revisar, poner al día con `main` y fusionar con CI en verde): análisis mensual de gastos (comparativas, proyección, top comercios, suscripciones), presupuestos por categoría (sube Room a la versión 2 con migración), planes semanales de día variable (`diaSemana = 0`) y buscador de movimientos. Ver la lista en GitHub → *Pull requests*.
+- **Antes de fusionar el de planes de día variable**: `Fechas.DIAS[dia - 1]` revienta con `diaSemana = 0` en `cartera/DialogosCartera.kt` (selector de día al editar un plan) y en las listas de planes de `cartera/`. Usar un nombre de día que admita 0 ("cualquier día").
+- **Conectar las funciones nuevas a las pantallas** (son composables sueltos): análisis y presupuestos en Movimientos, buscador desde Movimientos, editor de presupuestos en Ajustes.
+- **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo) y elegir el ETF de sus dos planes semanales de Trade Republic.
+- **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic.
+- **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar).
 
 ## Mantenimiento
 
