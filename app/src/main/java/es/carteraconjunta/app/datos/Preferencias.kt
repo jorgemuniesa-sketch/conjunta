@@ -19,6 +19,11 @@ class Preferencias(context: Context) {
 
     val yo: Persona? get() = prefs.getString("yo", null)?.let(Persona::deId)
 
+    /** Qué tarjetas salen en Inicio y en qué orden (ver `DisposicionInicio`). Es de este móvil: no viaja al otro. */
+    var disposicionInicio: String?
+        get() = prefs.getString("inicio_tarjetas", null)
+        set(valor) = prefs.edit { putString("inicio_tarjetas", valor) }
+
     /** Lo último que guardó el reloj con el que se sellan los cambios (ver `RelojDeCambios`). No es un dato de nadie. */
     var relojDeCambios: Long
         get() = prefs.getLong("reloj_cambios", 0L)

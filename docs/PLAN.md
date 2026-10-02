@@ -231,6 +231,13 @@ Añadidos sobre las once fases, todos en la pestaña Movimientos y con las regla
 - **App:** claves del buzón derivadas del emparejamiento, cifrado y pasada según *Buzón cifrado*; pasadas automáticas, estado en *Ajustes* → *Sincronizar* y las cuentas que conectó el otro móvil sin sesión local dejan de contar como lectura fallida.
 - **Hecho cuando:** las pruebas cubren el cifrado (bloque alterado, de otro buzón o devuelto al remitente), la pasada completa entre dos móviles simulados sin coincidir, y dos móviles reales se ponen al día sin tocar nada.
 
+### Después de la fase 11 · Inicio a medida
+
+Decidido por el dueño tras la revisión de la app:
+
+- **Inicio a tu gusto:** Inicio está hecho de tarjetas (patrimonio, este mes, evolución, reparto, ganancia por ETF y detalle por ETF). Cada persona elige en su móvil cuáles salen y en qué orden desde *Personalizar Inicio*; se guarda en las preferencias de ese móvil y no viaja al otro. Una tarjeta que la app añada después entra visible detrás de la que la precede de fábrica.
+- **Este mes en Inicio:** ingresos, gastos, ahorro e invertido del mes en curso de la vista elegida, con las reglas de *Totales*, y el presupuesto del gasto total de esa vista si lo hay. Lleva a Movimientos.
+
 ## Prompts para pegar en Claude Code
 
 Cada sesión empieza en el repo `conjunta`, desde el móvil o desde cualquier PC. Lo que va en mayúsculas lo cambias tú.
