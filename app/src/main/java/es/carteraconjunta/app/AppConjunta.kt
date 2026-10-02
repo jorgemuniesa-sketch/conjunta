@@ -1,10 +1,15 @@
 package es.carteraconjunta.app
 
 import android.app.Application
+import es.carteraconjunta.app.bancos.ProgramacionBancos
+import es.carteraconjunta.app.cartera.Inversiones
+import es.carteraconjunta.app.cartera.ProgramacionCartera
 import es.carteraconjunta.app.datos.Preferencias
-import es.carteraconjunta.app.datos.RepositorioCartera
+import es.carteraconjunta.app.datos.RepositorioPersonas
 import es.carteraconjunta.app.datos.db.BaseDatos
+import es.carteraconjunta.app.movimientos.Categorizacion
 import es.carteraconjunta.app.seguridad.AlmacenAndroid
+import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.seguridad.PoliticaBloqueo
 import es.carteraconjunta.core.seguridad.Secretos
@@ -12,15 +17,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 
+/**
+ * Lo que comparte toda la app. Cada módulo (bancos, movimientos, cartera, sincronizacion) crea sus propios
+ * repositorios con [servicio] desde su paquete, para no tener que tocar este archivo.
+ */
 class AppConjunta : Application() {
 
     val preferencias by lazy { Preferencias(this) }
-    val secretos by lazy { Secretos(AlmacenAndroid.crear(this)) { hoyMadrid() } }
+    val secretos by lazy { Secretos(AlmacenAndroid.crear(this, { preferencias.origen }, ::ahora)) { hoyMadrid() } }
     val db by lazy { BaseDatos.crear(this) }
-    val cartera by lazy { RepositorioCartera(db, { preferencias.origen }, System::currentTimeMillis) }
+    val personas by lazy { RepositorioPersonas(db, { preferencias.origen }, ::ahora) }
 
     /** Trabajo que debe terminar aunque se cierre la pantalla que lo lanzó. */
     val ambito = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -28,24 +40,46 @@ class AppConjunta : Application() {
     /** Vive con el proceso: si Android lo cierra, la app vuelve a pedir huella o PIN. */
     val bloqueo = PoliticaBloqueo()
 
+    private val servicios = ConcurrentHashMap<String, Any>()
+
+    /** Un objeto por clave durante la vida del proceso. Ejemplo: `app.servicio("bancos.repo") { RepositorioBancos(app) }`. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> servicio(clave: String, crear: () -> T): T = servicios.getOrPut(clave, crear) as T
+
+    fun ahora(): Long = System.currentTimeMillis()
+
     /** Los nombres se escriben en las preferencias (lectura inmediata) y en Room (viajan al otro móvil). */
     fun guardarNombre(persona: Persona, nombre: String) {
         preferencias.guardarNombre(persona, nombre)
-        ambito.launch { cartera.guardarNombre(persona, nombre) }
+        ambito.launch { personas.guardarNombre(persona, nombre) }
     }
 
     fun sembrarNombres() {
         if (!preferencias.configurada) return
-        ambito.launch { cartera.sembrarNombres(Persona.entries.associateWith(preferencias::nombre)) }
+        ambito.launch { personas.sembrarNombres(Persona.entries.associateWith(preferencias::nombre)) }
+    }
+
+    private val recalculando = Mutex()
+
+    /**
+     * Tras leer bancos, importar un CSV o sincronizar: recategoriza y vuelve a deducir las compras de ETF, en ese
+     * orden y de uno en uno. Lo llaman los módulos de bancos, cartera y sincronizacion.
+     */
+    suspend fun alCambiarMovimientos() = recalculando.withLock {
+        Categorizacion.recalcular(this)
+        Inversiones.recalcular(this)
     }
 
     override fun onCreate() {
         super.onCreate()
         sembrarNombres()
+        ProgramacionBancos.programar(this)
+        ProgramacionCartera.programar(this)
+        ProgramacionSincronizacion.programar(this)
     }
 
     companion object {
-        private val MADRID: ZoneId = ZoneId.of("Europe/Madrid")
+        val MADRID: ZoneId = ZoneId.of("Europe/Madrid")
         fun hoyMadrid(): String = LocalDate.now(MADRID).toString()
         fun hoyMadridFecha(): LocalDate = LocalDate.now(MADRID)
     }

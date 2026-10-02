@@ -22,9 +22,9 @@ object AlmacenAndroid {
 
     private const val ALIAS = "conjunta_secretos"
 
-    fun crear(context: Context): AlmacenSecretos {
+    fun crear(context: Context, origen: () -> String, ahora: () -> Long): AlmacenSecretos {
         val archivo = File(context.noBackupFilesDir, "secretos.bin")
-        return AlmacenSecretos(CifradorAesGcm(::claveKeystore, ivPropio = false), SoporteArchivo(archivo))
+        return AlmacenSecretos(CifradorAesGcm(::claveKeystore, ivPropio = false), SoporteArchivo(archivo), origen, ahora)
     }
 
     @Synchronized

@@ -19,12 +19,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import es.carteraconjunta.app.AppConjunta
-import es.carteraconjunta.app.BuildInfo
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.PantallaCuentas
+import es.carteraconjunta.app.cartera.PantallaCartera
+import es.carteraconjunta.app.cartera.PantallaPanel
+import es.carteraconjunta.app.movimientos.PantallaMovimientos
 
 private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: Int) {
     INICIO(R.string.inicio, R.drawable.ic_inicio),
+    MOVIMIENTOS(R.string.movimientos, R.drawable.ic_movimientos),
     CARTERA(R.string.cartera, R.drawable.ic_cartera),
+    CUENTAS(R.string.cuentas, R.drawable.ic_cuentas),
     AJUSTES(R.string.ajustes, R.drawable.ic_ajustes),
 }
 
@@ -54,12 +59,10 @@ fun PantallaPrincipal(app: AppConjunta) {
     ) { relleno ->
         val modificador = Modifier.padding(relleno)
         when (pestana) {
-            Pestana.INICIO -> PantallaInicio(
-                version = BuildInfo.versionName(app),
-                nombre = app.preferencias.yo?.let(app.preferencias::nombre).orEmpty(),
-                modifier = modificador,
-            )
+            Pestana.INICIO -> PantallaPanel(app, modificador)
+            Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
             Pestana.CARTERA -> PantallaCartera(app, modificador)
+            Pestana.CUENTAS -> PantallaCuentas(app, modificador)
             Pestana.AJUSTES -> PantallaAjustes(app, modificador)
         }
     }

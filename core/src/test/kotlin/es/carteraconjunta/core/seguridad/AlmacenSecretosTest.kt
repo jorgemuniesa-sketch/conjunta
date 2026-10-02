@@ -57,11 +57,40 @@ class AlmacenSecretosTest {
     }
 
     @Test
-    fun borrarElUltimoSecretoBorraElArchivo() {
-        val a = almacen()
+    fun borrarDejaUnaMarcaQueViajaAlOtroMovil() {
+        val a = AlmacenSecretos(CifradorAesGcm({ claveAes }), soporte, { "movil-a" }, { 42L })
         a.guardar("a", "uno")
         a.guardar("a", null)
-        assertNull(soporte.datos)
+        assertNull(a.leer("a"))
+        assertTrue(a.claves().isEmpty())
+        val marca = a.compartidos().getValue("a")
+        assertTrue(marca.borrado)
+        assertEquals("movil-a", marca.origen)
+        assertEquals(42L, marca.actualizadoEn)
+    }
+
+    @Test
+    fun losSecretosLocalesNoSeComparten() {
+        val a = almacen()
+        a.guardar(mapOf("eodhd.token" to "x", AlmacenSecretos.LOCAL + "emparejamiento" to "y"))
+        assertEquals(setOf("eodhd.token"), a.compartidos().keys)
+        a.aplicarCompartidos(mapOf(AlmacenSecretos.LOCAL + "emparejamiento" to EntradaSecreto("otra", 9, "b", false)))
+        assertEquals("y", a.leer(AlmacenSecretos.LOCAL + "emparejamiento"))
+    }
+
+    @Test
+    fun aplicaLoQueLlegaDelOtroMovil() {
+        val a = almacen()
+        a.aplicarCompartidos(mapOf("eodhd.token" to EntradaSecreto("del-otro", 7, "movil-b", false)))
+        assertEquals("del-otro", almacen().leer("eodhd.token"))
+    }
+
+    @Test
+    fun leeElFormatoDeLaFase2() {
+        val viejo = """{"eodhd.token":"antiguo"}""".encodeToByteArray()
+        soporte.datos = CifradorAesGcm({ claveAes }).cifrar(viejo)
+        assertEquals("antiguo", almacen().leer("eodhd.token"))
+        assertEquals(0L, almacen().compartidos().getValue("eodhd.token").actualizadoEn)
     }
 
     @Test

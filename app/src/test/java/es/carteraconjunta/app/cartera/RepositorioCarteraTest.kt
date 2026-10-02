@@ -1,4 +1,4 @@
-package es.carteraconjunta.app.datos
+package es.carteraconjunta.app.cartera
 
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
@@ -90,13 +90,6 @@ class RepositorioCarteraTest {
         repo.borrarPlan(plan.id)
         assertTrue(repo.borrarFondo(world.isin))
         assertTrue(repo.fondos.first().isEmpty())
-    }
-
-    @Test
-    fun nombresSeSiembranUnaSolaVez() = runTest {
-        repo.sembrarNombres(mapOf(Persona.P1 to "Ana", Persona.P2 to "Luis"))
-        repo.sembrarNombres(mapOf(Persona.P1 to "Otro", Persona.P2 to "Otra"))
-        assertEquals(mapOf(Persona.P1 to "Ana", Persona.P2 to "Luis"), repo.personas.first())
     }
 
     @Test

@@ -45,6 +45,25 @@ class Secretos(private val almacen: AlmacenSecretos, private val hoy: () -> Stri
 
     fun tokenEodhd(): String? = almacen.leer("eodhd.token")
 
+    /**
+     * Acceso genérico para los módulos de la app (sesiones de banco con prefijo `sesion.`, datos del emparejamiento
+     * con prefijo [AlmacenSecretos.LOCAL]). Ningún valor se muestra ni se registra.
+     */
+    fun leer(clave: String): String? = almacen.leer(clave)
+
+    fun guardar(clave: String, valor: String?) = almacen.guardar(clave, valor)
+
+    fun guardar(valores: Map<String, String?>) = almacen.guardar(valores)
+
+    fun claves(): Set<String> = almacen.claves()
+
+    fun borrarPrefijo(prefijo: String) = almacen.borrarSiEmpiezaPor(prefijo)
+
+    /** Para la sincronización: lo que viaja al otro móvil y cómo guardar lo que llega. */
+    fun compartidos(): Map<String, EntradaSecreto> = almacen.compartidos()
+
+    fun aplicarCompartidos(entradas: Map<String, EntradaSecreto>) = almacen.aplicarCompartidos(entradas)
+
     /** Tras [SecretosIlegibles]: descarta todo para poder volver a importar. */
     fun borrarTodo() = almacen.borrarTodo()
 

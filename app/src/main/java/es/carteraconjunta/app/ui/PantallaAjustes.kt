@@ -40,6 +40,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.BuildInfo
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.sincronizacion.SeccionSincronizacion
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClaveNoValida
@@ -119,6 +120,8 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.ajustes_este_movil, preferencias.yo?.let(preferencias::nombre).orEmpty()))
                 Persona.entries.forEach { p -> CampoNombre(preferencias, p, app::guardarNombre) }
             }
+
+            SeccionSincronizacion(app)
 
             Seccion(stringResource(R.string.ajustes_bancos)) {
                 Text(stringResource(R.string.ajustes_bancos_ayuda), style = MaterialTheme.typography.bodyMedium)
