@@ -60,7 +60,7 @@ internal fun PlanesDetectados(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "${Fechas.DIAS[p.diaSemana - 1]} · ${Fechas.corta(p.inicio)}",
+                        "${es.carteraconjunta.core.cartera.FormularioPlan.nombreDia(p.diaSemana)} · ${Fechas.corta(p.inicio)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

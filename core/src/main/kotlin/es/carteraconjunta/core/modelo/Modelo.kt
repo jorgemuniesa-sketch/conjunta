@@ -63,18 +63,29 @@ data class Plan(
     val persona: Persona,
     val isin: String?,
     val importe: Dinero,
-    /** 1 = lunes … 7 = domingo (ISO). */
+    /**
+     * 1 = lunes … 7 = domingo (ISO), o [CUALQUIER_DIA] si Trade Republic lo ejecuta cada semana en un día distinto:
+     * entonces le toca como mucho una salida por semana ISO (lunes a domingo).
+     */
     val diaSemana: Int,
     val inicio: LocalDate,
     val fin: LocalDate?,
     val origen: OrigenPlan,
 ) {
     init {
-        require(diaSemana in 1..7) { "Día de la semana fuera de rango: $diaSemana" }
+        require(diaSemana in CUALQUIER_DIA..7) { "Día de la semana fuera de rango: $diaSemana" }
         require(fin == null || !fin.isBefore(inicio)) { "El plan termina antes de empezar" }
     }
 
+    /** Si tiene un día de la semana fijo (1..7) y no [CUALQUIER_DIA]. */
+    val diaFijo: Boolean get() = diaSemana != CUALQUIER_DIA
+
     fun activoEn(fecha: LocalDate) = !fecha.isBefore(inicio) && (fin == null || !fecha.isAfter(fin))
+
+    companion object {
+        /** Plan semanal sin día fijo. */
+        const val CUALQUIER_DIA = 0
+    }
 }
 
 enum class OrigenParticipaciones(val id: String) { CSV("csv"), MANUAL("manual") }

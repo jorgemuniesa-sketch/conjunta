@@ -141,7 +141,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             if (planes.isEmpty()) Vacio(stringResource(R.string.cartera_sin_planes))
             planes.forEach { p ->
                 val cuando = buildString {
-                    append(p.importe.formatear()).append(" los ").append(Fechas.DIAS[p.diaSemana - 1])
+                    append(p.importe.formatear()).append(" ").append(es.carteraconjunta.core.cartera.FormularioPlan.cuando(p.diaSemana))
                     append(" desde el ").append(Fechas.corta(p.inicio))
                     p.fin?.let { append(" hasta el ").append(Fechas.corta(it)) }
                 }

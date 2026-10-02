@@ -52,6 +52,21 @@ class FormulariosCarteraTest {
     }
 
     @Test
+    fun planDeCualquierDia() {
+        val r = FormularioPlan.validar("p", Persona.P1, "IE00B4L5Y983", "30", 0, "1/10/2026", "") as Resultado.Valido
+        assertEquals(0, r.valor.diaSemana)
+        assertEquals(8, FormularioPlan.OPCIONES_DIA.size)
+        assertEquals(7, FormularioPlan.indiceDia(0))
+        assertEquals(0, FormularioPlan.diaDeIndice(7))
+        assertEquals(2, FormularioPlan.diaDeIndice(FormularioPlan.indiceDia(2)))
+        assertEquals("cualquier día", FormularioPlan.nombreDia(0))
+        assertEquals("martes", FormularioPlan.nombreDia(2))
+        assertEquals("los martes", FormularioPlan.cuando(2))
+        assertEquals("una vez por semana", FormularioPlan.cuando(0))
+        assertTrue(FormularioPlan.validar("p", Persona.P1, "IE00B4L5Y983", "30", -1, "1/10/2026", "") is Resultado.Errores)
+    }
+
+    @Test
     fun participacionesValidas() {
         val r = FormularioParticipaciones.validar(Persona.P2, "IE00B4L5Y983", "12,345678", "98,76", "30/09/2026")
         val p = (r as Resultado.Valido).valor
