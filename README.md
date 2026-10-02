@@ -18,6 +18,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Diseño visual y gráficos | Hecho (v1.0.5x) |
 | Análisis mensual, presupuestos, buscador y planes de día variable | Hechos: buscador, análisis y presupuestos en Movimientos; presupuestos también en Ajustes |
 | Buzón cifrado para sincronizar por internet | Servicio (`buzon/`) y app hechos; falta desplegar el servicio en Cloudflare y poner su dirección en la app (`URL_BUZON`) |
+| Revisión de la app (seguridad, buzón, fiabilidad, cálculos, diseño y presentación) | Hecha. Arreglado lo urgente: las compras de las dos personas ya no se pisan (base de datos versión 3), el buzón endurecido y varios cierres de la app. Queda la lista de abajo |
 
 ## Instalación y actualizaciones
 
@@ -37,7 +38,10 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
 - **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo) y elegir el ETF de sus dos planes semanales de Trade Republic, que ahora se detectan como planes de cualquier día.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic.
-- **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar).
+- **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar) y si Trade Republic repite páginas con identificadores nuevos.
+- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 3 y, hasta que los dos la tengan, no se pasan cambios por el buzón.
+- **De la revisión, por arreglar** (por orden): el emparejado de traspasos puede quedarse con la ejecución de un plan cuando coinciden importes; categorías y compras no coinciden en cuándo un plan está activo (primera y última ejecución); el alias o el titular de una cuenta puede volver atrás si el otro móvil lee el banco antes de recibir el cambio; el valor de la cartera mezcla cierres de días distintos; duplicados si el banco corrige una fecha; una lectura que se queda sin páginas cuenta como leída; la sincronización sola por wifi casi nunca se ejecuta; falta un botón para desemparejar; cálculos en el hilo de la pantalla.
+- **Decisiones de jorge** (cambian lo que se ve): qué enseñan las notificaciones con el móvil bloqueado, qué responde Inicio, qué rentabilidad se enseña, la lista de Movimientos arriba, una sola vista recordada en toda la app, cuatro pestañas en vez de cinco.
 
 ## Mantenimiento
 
