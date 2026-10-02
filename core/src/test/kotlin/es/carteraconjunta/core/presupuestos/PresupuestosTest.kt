@@ -1,6 +1,8 @@
 package es.carteraconjunta.core.presupuestos
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.Analisis
+import es.carteraconjunta.core.analisis.D
 import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
@@ -30,17 +32,74 @@ class PresupuestosTest {
     @Test
     fun calculaGastadoRestanteYPorcentaje() {
         // 10 de septiembre (30 días): 150 € de 400 € gastados.
-        val p = Presupuestos.calcular(presupuesto(Categoria.SUPERMERCADO, 400), Dinero(15_000), septiembre, LocalDate.of(2026, 9, 10))
+        val p = Presupuestos.calcular(presupuesto(Categoria.SUPERMERCADO, 400), Dinero(15_000), septiembre, LocalDate.of(2026, 9, 10), null)
         assertEquals(Dinero(25_000), p.restante)
         assertEquals(37, p.porcentaje)
         assertEquals(EstadoPresupuesto.VERDE, p.estado)
         assertEquals(21, p.diasRestantes)
         // 250 € entre 21 días: 11,90 € al día (redondeo hacia abajo, para no pasarse).
         assertEquals(Dinero(1_190), p.ritmoDiario)
-        // 150 € en 10 días son 450 € en 30: se va a pasar.
+        // Sin meses previos, la previsión sigue el ritmo del mes: 150 € en 10 días son 450 € en 30. Se va a pasar.
         assertEquals(Dinero(45_000), p.proyeccion)
         assertTrue(p.seVaAPasar)
         assertFalse(p.pasado)
+    }
+
+    @Test
+    fun conMesesPreviosLaPrevisionSumaLaMediaDeLosDiasQueFaltan() {
+        val dia10 = LocalDate.of(2026, 9, 10)
+        // 150 € gastados y una media de 300 € al mes: 150 + 300 × 20/30 = 350 €. No se pasa de 400 €.
+        val p = Presupuestos.calcular(presupuesto(Categoria.SUPERMERCADO, 400), Dinero(15_000), septiembre, dia10, Dinero(30_000))
+        assertEquals(Dinero(35_000), p.proyeccion)
+        assertFalse(p.seVaAPasar)
+        // Con una media de 450 € al mes serían 150 + 300 = 450 €: sí se pasa.
+        val alta = Presupuestos.calcular(presupuesto(Categoria.SUPERMERCADO, 400), Dinero(15_000), septiembre, dia10, Dinero(45_000))
+        assertEquals(Dinero(45_000), alta.proyeccion)
+        assertTrue(alta.seVaAPasar)
+        // Una media de cero no es histórico: vuelve al ritmo del mes.
+        val cero = Presupuestos.calcular(presupuesto(Categoria.SUPERMERCADO, 400), Dinero(15_000), septiembre, dia10, Dinero.CERO)
+        assertEquals(Dinero(45_000), cero.proyeccion)
+        // El último día del mes ya no queda nada por prever.
+        val ultimo = Presupuestos.calcular(presupuesto(Categoria.SUPERMERCADO, 400), Dinero(15_000), septiembre, LocalDate.of(2026, 9, 30), Dinero(30_000))
+        assertEquals(Dinero(15_000), ultimo.proyeccion)
+        assertEquals(1, ultimo.diasRestantes)
+    }
+
+    @Test
+    fun laPrevisionEsLaMismaQueLaDelAnalisisDelMes() {
+        // Agosto: 600 € de gasto, 450 de supermercado. Septiembre, a día 10: 100 €, 60 de supermercado y 40 de restaurantes.
+        val movimientos = listOf(
+            D.mov("2026-08-03", -45_000, Categoria.SUPERMERCADO),
+            D.mov("2026-08-20", -15_000, Categoria.HOGAR),
+            D.mov("2026-09-01", -6_000, Categoria.SUPERMERCADO),
+            D.mov("2026-09-05", -4_000, Categoria.RESTAURANTES),
+        )
+        val hoy = LocalDate.of(2026, 9, 10)
+        val analisis = Analisis.calcular(movimientos, D.CUENTAS, Vista.TOTAL, septiembre, hoy)
+        val lista = listOf(
+            presupuesto(null, 400, vista = Vista.TOTAL),
+            presupuesto(Categoria.SUPERMERCADO, 300, vista = Vista.TOTAL),
+            presupuesto(Categoria.RESTAURANTES, 50, vista = Vista.TOTAL),
+            presupuesto(Categoria.SALUD, 20, vista = Vista.TOTAL),
+        )
+        val (total, supermercado, restaurantes, salud) = Presupuestos.progreso(lista, analisis.resumen, Vista.TOTAL, hoy)
+
+        // Gasto total: 100 € + 600 € × 20/30 = 500 €, la cifra que enseña el análisis. Al ritmo del mes serían 300 €.
+        assertEquals(Dinero(10_000), total.gastado)
+        assertEquals(Dinero(50_000), total.proyeccion)
+        assertEquals(analisis.acumulado.proyeccion!!.estimada, total.proyeccion)
+        assertTrue(total.seVaAPasar)
+        // Supermercado, con su propia media: 60 € + 450 € × 20/30 = 360 €.
+        assertEquals(Dinero(36_000), supermercado.proyeccion)
+        assertTrue(supermercado.seVaAPasar)
+        // Restaurantes no tuvo gasto en agosto: sin media, al ritmo del mes (40 € en 10 días son 120 €).
+        assertEquals(Dinero(12_000), restaurantes.proyeccion)
+        assertTrue(restaurantes.seVaAPasar)
+        assertEquals(Dinero.CERO, salud.proyeccion)
+        assertFalse(salud.seVaAPasar)
+
+        // El resumen solo, como lo piden los presupuestos, es el mismo del análisis.
+        assertEquals(analisis.resumen, Analisis.resumen(movimientos, D.CUENTAS, Vista.TOTAL, septiembre))
     }
 
     @Test
@@ -56,7 +115,7 @@ class PresupuestosTest {
 
     @Test
     fun alPasarseElRestanteEsNegativoYNoQuedaRitmo() {
-        val p = Presupuestos.calcular(presupuesto(Categoria.RESTAURANTES, 100), Dinero(12_345), septiembre, LocalDate.of(2026, 9, 20))
+        val p = Presupuestos.calcular(presupuesto(Categoria.RESTAURANTES, 100), Dinero(12_345), septiembre, LocalDate.of(2026, 9, 20), null)
         assertEquals(Dinero(-2_345), p.restante)
         assertEquals(123, p.porcentaje)
         assertEquals(Dinero.CERO, p.ritmoDiario)
@@ -67,15 +126,18 @@ class PresupuestosTest {
 
     @Test
     fun unMesPasadoEstaCerradoYUnoFuturoTieneTodosSusDias() {
-        val pasado = Presupuestos.calcular(presupuesto(Categoria.OTROS_GASTOS, 300), Dinero(10_000), septiembre, LocalDate.of(2026, 10, 2))
+        val pasado = Presupuestos.calcular(presupuesto(Categoria.OTROS_GASTOS, 300), Dinero(10_000), septiembre, LocalDate.of(2026, 10, 2), Dinero(90_000))
         assertEquals(0, pasado.diasRestantes)
         assertEquals(Dinero(10_000), pasado.proyeccion)
         assertEquals(Dinero.CERO, pasado.ritmoDiario)
         assertFalse(pasado.seVaAPasar)
 
-        val futuro = Presupuestos.calcular(presupuesto(Categoria.OTROS_GASTOS, 300), Dinero.CERO, septiembre, LocalDate.of(2026, 8, 15))
+        val futuro = Presupuestos.calcular(presupuesto(Categoria.OTROS_GASTOS, 300), Dinero.CERO, septiembre, LocalDate.of(2026, 8, 15), Dinero(90_000))
         assertEquals(30, futuro.diasRestantes)
         assertEquals(Dinero(1_000), futuro.ritmoDiario)
+        // De un mes que no ha empezado no hay previsión: vale lo gastado.
+        assertEquals(Dinero.CERO, futuro.proyeccion)
+        assertFalse(futuro.seVaAPasar)
     }
 
     @Test
@@ -99,7 +161,8 @@ class PresupuestosTest {
     fun elProgresoUsaLosGastosDeLaCategoriaYElTotal() {
         val lista = listOf(presupuesto(null, 1_000), presupuesto(Categoria.SUPERMERCADO, 400), presupuesto(Categoria.SALUD, 50))
         val t = totales(septiembre, mapOf(Categoria.SUPERMERCADO to 30_000L, Categoria.HOGAR to 50_000L))
-        val progreso = Presupuestos.progreso(lista, t, Vista.CONJUNTA, LocalDate.of(2026, 9, 30))
+        val resumen = Analisis.resumen(mapOf(septiembre to t), septiembre, septiembre)
+        val progreso = Presupuestos.progreso(lista, resumen, Vista.CONJUNTA, LocalDate.of(2026, 9, 30))
         assertEquals(listOf(Dinero(80_000), Dinero(30_000), Dinero.CERO), progreso.map { it.gastado })
         assertEquals(listOf(EstadoPresupuesto.AMBAR, EstadoPresupuesto.AMBAR, EstadoPresupuesto.VERDE), progreso.map { it.estado })
         assertEquals(Dinero(45_000), Presupuestos.sumaPorCategorias(lista))

@@ -142,6 +142,54 @@ class AnalisisTest {
     }
 
     @Test
+    fun laPrevisionDeFinDeMesSigueElRitmoSinHistoricoYSumaLaMediaSiLoHay() {
+        val dia10 = LocalDate.parse("2026-09-10")
+        // 100 € en 10 días de 30: al ritmo del mes, 300 €.
+        val sinHistorico = Prevision.finDeMes(Dinero(10_000), sep, dia10, null)!!
+        assertEquals(Dinero(30_000), sinHistorico.ritmo)
+        assertNull(sinHistorico.ajustada)
+        assertEquals(Dinero(30_000), sinHistorico.estimada)
+        assertEquals(10, sinHistorico.diasTranscurridos)
+        assertEquals(30, sinHistorico.diasMes)
+        // Con 600 € de media: 100 € + 600 € × 20/30 = 500 €.
+        assertEquals(Dinero(50_000), Prevision.finDeMes(Dinero(10_000), sep, dia10, Dinero(60_000))!!.estimada)
+        // Una media de cero no es histórico.
+        assertEquals(Dinero(30_000), Prevision.finDeMes(Dinero(10_000), sep, dia10, Dinero.CERO)!!.estimada)
+        // Redondeo al céntimo con las mitades hacia arriba: 0,01 € × 30/4 = 0,075 → 0,08 €.
+        assertEquals(Dinero(8), Prevision.finDeMes(Dinero(1), sep, LocalDate.parse("2026-09-04"), null)!!.estimada)
+
+        // El último día y en un mes cerrado, lo gastado; en uno que no ha empezado no hay previsión.
+        assertEquals(Dinero(10_000), Prevision.finDeMes(Dinero(10_000), sep, LocalDate.parse("2026-09-30"), Dinero(60_000))!!.estimada)
+        assertEquals(Dinero(10_000), Prevision.finDeMes(Dinero(10_000), sep, LocalDate.parse("2026-10-01"), Dinero(60_000))!!.estimada)
+        assertNull(Prevision.finDeMes(Dinero.CERO, sep, LocalDate.parse("2026-08-31"), Dinero(60_000)))
+        assertEquals(0, Prevision.diasTranscurridos(sep, LocalDate.parse("2026-08-31")))
+        assertEquals(1, Prevision.diasTranscurridos(sep, LocalDate.parse("2026-09-01")))
+        assertEquals(30, Prevision.diasTranscurridos(sep, LocalDate.parse("2026-09-30")))
+        assertEquals(30, Prevision.diasTranscurridos(sep, LocalDate.parse("2027-01-01")))
+    }
+
+    @Test
+    fun laMediaDeGastoDeUnaCategoriaSaleDeLosMismosMesesQueLaDelTotal() {
+        val movs = listOf(
+            D.mov("2026-07-10", -30_000, Categoria.SUPERMERCADO),
+            D.mov("2026-08-10", -10_000, Categoria.SUPERMERCADO),
+            D.mov("2026-08-12", -20_000, Categoria.HOGAR),
+            D.mov("2026-09-02", -5_000, Categoria.SALUD),
+        )
+        val r = Analisis.resumen(movs, D.CUENTAS, Vista.TOTAL, sep)
+        assertEquals(2, r.mesesMedia)
+        assertEquals(Dinero(30_000), r.mediaDeGasto(null))
+        assertEquals(Dinero(20_000), r.mediaDeGasto(Categoria.SUPERMERCADO))
+        assertEquals(Dinero(10_000), r.mediaDeGasto(Categoria.HOGAR))
+        // Sin gasto en los meses previos la media es cero; sin meses previos no hay media.
+        assertEquals(Dinero.CERO, r.mediaDeGasto(Categoria.SALUD))
+        assertEquals(Dinero.CERO, r.mediaDeGasto(Categoria.SEGUROS))
+        val julio = Analisis.resumen(movs, D.CUENTAS, Vista.TOTAL, YearMonth.of(2026, 7))
+        assertNull(julio.mediaDeGasto(null))
+        assertNull(julio.mediaDeGasto(Categoria.SUPERMERCADO))
+    }
+
+    @Test
     fun topComerciosAgrupaPorComercioAunqueCambieLaReferencia() {
         val gastos = listOf(
             D.mov("2026-09-01", -5_000, Categoria.SUPERMERCADO, "COMPRA TARJ. 1234 MERCADONA VALENCIA"),

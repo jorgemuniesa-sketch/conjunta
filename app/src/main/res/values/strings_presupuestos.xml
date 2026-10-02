@@ -8,7 +8,7 @@
     <string name="presupuestos_quedan_ritmo">Quedan %1$s: %2$s al día</string>
     <string name="presupuestos_quedan">Quedan %1$s</string>
     <string name="presupuestos_pasado">Te has pasado en %1$s</string>
-    <string name="presupuestos_aviso_ritmo">A este ritmo acabarás el mes en %1$s</string>
+    <string name="presupuestos_aviso_ritmo">Previsión a fin de mes: %1$s</string>
     <string name="presupuestos_editor_ayuda">Pon un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
     <string name="presupuestos_vista_conjunta">Conjunta</string>
     <string name="presupuestos_vista_total">Total</string>
