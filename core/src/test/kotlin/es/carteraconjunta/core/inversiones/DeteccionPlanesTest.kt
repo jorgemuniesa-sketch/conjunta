@@ -63,10 +63,12 @@ class DeteccionPlanesTest {
     }
 
     @Test
-    fun importesODiasDistintosNoCuentan() {
-        val movimientos = lunes(0) + lunes(1, importe = "-40.01") + lunes(2) +
-            mov("martes", "2026-01-13", "-40.00", categoria = Categoria.OTROS_GASTOS)
-        assertTrue(proponer(movimientos).isEmpty())
+    fun importesDistintosNoCuentanYDiasDistintosProponenUnPlanDeCualquierDia() {
+        assertTrue(proponer(lunes(0) + lunes(1, importe = "-40.01") + lunes(2)).isEmpty())
+        val movimientos = lunes(0) + lunes(2) + mov("martes", "2026-01-13", "-40.00", categoria = Categoria.OTROS_GASTOS)
+        val plan = proponer(movimientos).single()
+        assertEquals(Plan.CUALQUIER_DIA, plan.diaSemana)
+        assertEquals("detectado-p1-4000-0-2026-01-05-1", plan.id)
     }
 
     @Test

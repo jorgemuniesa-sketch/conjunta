@@ -21,6 +21,7 @@
     <string name="cartera_etf">ETF</string>
     <string name="cartera_importe">Importe en €</string>
     <string name="cartera_dia">Día de la semana</string>
+    <string name="cartera_cualquier_dia">cualquier día</string>
     <string name="cartera_inicio">Desde (dd/mm/aaaa)</string>
     <string name="cartera_fin">Hasta (opcional)</string>
     <string name="cartera_participaciones">Participaciones</string>

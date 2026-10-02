@@ -13,12 +13,16 @@ import es.carteraconjunta.core.modelo.Plan
 import java.time.LocalDate
 
 /**
- * Propone planes semanales a partir de salidas de Trade Republic que se repiten: 3 o más del mismo importe,
- * el mismo día de la semana y en semanas seguidas. La persona solo tiene que elegir el ETF.
+ * Propone planes semanales a partir de salidas de Trade Republic que se repiten: 3 o más del mismo importe en
+ * semanas seguidas. Si caen siempre el mismo día de la semana, el plan lleva ese día; si Trade Republic las
+ * ejecuta cada semana en un día distinto, el plan es de [Plan.CUALQUIER_DIA]. La persona solo tiene que elegir el ETF.
  */
 object DeteccionPlanes {
 
     const val MINIMO_SEMANAS = 3
+
+    /** Tope de planes propuestos por importe: más sería un error de datos, como movimientos duplicados. */
+    const val MAXIMO_PLANES = 5
 
     /**
      * Salidas candidatas de la cuenta de Trade Republic de la persona:
@@ -27,7 +31,9 @@ object DeteccionPlanes {
      *   categorizador solo marca como inversión las ejecuciones de un plan que ya existe (ver *Categorías* en docs/PLAN.md).
      * Nunca traspasos ni movimientos con la categoría puesta a mano en otra cosa.
      *
-     * Los identificadores de las propuestas son deterministas, así que los dos móviles proponen el mismo plan.
+     * Cuántos planes se proponen sale de la moda (lo más repetido), no del máximo, para que una semana con salidas
+     * duplicadas no proponga planes de más. Los identificadores son deterministas, así que los dos móviles proponen
+     * el mismo plan.
      */
     fun proponer(
         persona: Persona,
@@ -37,17 +43,17 @@ object DeteccionPlanes {
         planes: Iterable<Plan>,
     ): List<Plan> {
         val ids = ComprasAutomaticas.cuentasTradeRepublic(persona, cuentas).map { it.id }.toSet()
-        val compraDe = compras.filter { it.persona == persona }.associateBy { it.movimientoId }
+        val comprasPersona = compras.filter { it.persona == persona }
+        val compraDe = comprasPersona.associateBy { it.movimientoId }
         val candidatas = movimientos.filter { it.cuentaId in ids && esCandidata(it, compraDe[it.id]) }
-        val planesPersona = planes.filter { it.persona == persona }
+        // Un plan con compras ya se llevó sus salidas, que dejan de ser candidatas: no se descuenta otra vez.
+        val conCompras = comprasPersona.mapNotNull { it.planId }.toSet()
+        val planesLibres = planes.filter { it.persona == persona && it.id !in conCompras }
 
         return candidatas
-            .groupBy { -it.importe to it.fecha.dayOfWeek.value }
-            .toSortedMap(compareBy<Pair<Dinero, Int>>({ it.first }, { it.second }))
-            .flatMap { (clave, grupo) ->
-                val (importe, diaSemana) = clave
-                proponerGrupo(persona, importe, diaSemana, grupo.map { it.fecha }, planesPersona)
-            }
+            .groupBy { -it.importe }
+            .toSortedMap()
+            .flatMap { (importe, grupo) -> proponerImporte(persona, importe, grupo.map { it.fecha }, planesLibres) }
     }
 
     private fun esCandidata(mov: Movimiento, compra: Compra?): Boolean {
@@ -60,11 +66,32 @@ object DeteccionPlanes {
     }
 
     /**
-     * Si cada semana hay varias salidas iguales (dos planes del mismo importe y día), se propone un plan por cada
-     * una: el plan i-ésimo sale de las fechas con al menos i salidas. Los planes que ya existen con ese importe y
-     * día de la semana, y no habían terminado antes de la racha, cuentan como ya propuestos.
+     * Las salidas de un importe. Hacen falta [MINIMO_SEMANAS] semanas ISO seguidas con alguna salida. Son de día
+     * fijo si al menos 3 de cada 4 caen en días de la semana con su propia racha semanal y esos días no pasan de
+     * los planes de cada semana; si no, el día varía y se proponen planes de cualquier día.
      */
-    private fun proponerGrupo(
+    private fun proponerImporte(persona: Persona, importe: Dinero, fechas: List<LocalDate>, planes: List<Plan>): List<Plan> {
+        val porSemana = fechas.groupBy { ComprasAutomaticas.lunesDe(it) }
+        val semanas = primeraRacha(porSemana.keys.sorted()) ?: return emptyList()
+        val planesPorSemana = moda(semanas.map { porSemana.getValue(it).size })
+        val porDia = fechas.groupBy { it.dayOfWeek.value }
+        val diasFijos = porDia.filterValues { primeraRacha(it.distinct().sorted()) != null }.keys.sorted()
+        val explicadas = fechas.count { it.dayOfWeek.value in diasFijos }
+        val fijo = diasFijos.isNotEmpty() && diasFijos.size <= planesPorSemana && explicadas * 4 >= fechas.size * 3
+        return if (fijo) {
+            diasFijos.flatMap { proponerDiaFijo(persona, importe, it, porDia.getValue(it), planes) }.take(MAXIMO_PLANES)
+        } else {
+            proponerDiaVariable(persona, importe, semanas, porSemana, planesPorSemana, planes)
+        }
+    }
+
+    /**
+     * Si cada semana hay varias salidas iguales el mismo día (dos planes del mismo importe y día), se propone un
+     * plan por cada una: el plan i-ésimo sale de las fechas con al menos i salidas, hasta la moda de salidas por
+     * fecha. Los planes que ya existen con ese importe y ese día (o cualquier día), y no habían terminado antes
+     * de la racha, cuentan como ya propuestos.
+     */
+    private fun proponerDiaFijo(
         persona: Persona,
         importe: Dinero,
         diaSemana: Int,
@@ -72,26 +99,58 @@ object DeteccionPlanes {
         planes: List<Plan>,
     ): List<Plan> {
         val porFecha = fechas.groupingBy { it }.eachCount()
-        val maximo = porFecha.values.maxOrNull() ?: return emptyList()
+        val racha = primeraRacha(porFecha.keys.sorted()) ?: return emptyList()
+        val maximo = moda(racha.map { porFecha.getValue(it) })
         val propuestas = mutableListOf<Plan>()
         for (i in 1..maximo) {
-            val racha = primeraRacha(porFecha.filterValues { it >= i }.keys.sorted()) ?: continue
+            val rachaI = primeraRacha(porFecha.filterValues { it >= i }.keys.sorted()) ?: continue
             val existentes = planes.count {
-                it.importe == importe && it.diaSemana == diaSemana && (it.fin == null || !it.fin.isBefore(racha.first()))
+                it.importe == importe && (it.diaSemana == diaSemana || !it.diaFijo) && sigueEn(it, rachaI.first())
             }
             if (existentes >= i) continue
-            propuestas += Plan(
-                id = "detectado-${persona.id}-${importe.centimos}-$diaSemana-${racha.first()}-$i",
-                persona = persona,
-                isin = null,
-                importe = importe,
-                diaSemana = diaSemana,
-                inicio = racha.first(),
-                fin = null,
-                origen = OrigenPlan.DETECTADO,
-            )
+            propuestas += propuesta(persona, importe, diaSemana, rachaI.first(), i)
         }
         return propuestas
+    }
+
+    /**
+     * Planes sin día fijo: tantos como la moda de salidas por semana de la racha. El i-ésimo empieza en la primera
+     * salida de la primera semana de la racha con al menos i salidas. Los planes de cualquier día que ya existen
+     * con ese importe y no habían terminado antes de la racha cuentan como ya propuestos.
+     */
+    private fun proponerDiaVariable(
+        persona: Persona,
+        importe: Dinero,
+        semanas: List<LocalDate>,
+        porSemana: Map<LocalDate, List<LocalDate>>,
+        planesPorSemana: Int,
+        planes: List<Plan>,
+    ): List<Plan> {
+        val existentes = planes.count { it.importe == importe && !it.diaFijo && sigueEn(it, semanas.first()) }
+        return ((existentes + 1)..planesPorSemana).map { i ->
+            val semana = semanas.first { porSemana.getValue(it).size >= i }
+            propuesta(persona, importe, Plan.CUALQUIER_DIA, porSemana.getValue(semana).min(), i)
+        }
+    }
+
+    private fun sigueEn(plan: Plan, fecha: LocalDate) = plan.fin == null || !plan.fin.isBefore(fecha)
+
+    private fun propuesta(persona: Persona, importe: Dinero, diaSemana: Int, inicio: LocalDate, i: Int) = Plan(
+        id = "detectado-${persona.id}-${importe.centimos}-$diaSemana-$inicio-$i",
+        persona = persona,
+        isin = null,
+        importe = importe,
+        diaSemana = diaSemana,
+        inicio = inicio,
+        fin = null,
+        origen = OrigenPlan.DETECTADO,
+    )
+
+    /** El valor más repetido (con empate, el menor), como mucho [MAXIMO_PLANES]. 0 si no hay valores. */
+    internal fun moda(valores: List<Int>): Int {
+        val frecuencias = valores.groupingBy { it }.eachCount()
+        val mayor = frecuencias.values.maxOrNull() ?: return 0
+        return frecuencias.filterValues { it == mayor }.keys.min().coerceAtMost(MAXIMO_PLANES)
     }
 
     /** Primera serie de al menos [MINIMO_SEMANAS] fechas separadas exactamente una semana. */

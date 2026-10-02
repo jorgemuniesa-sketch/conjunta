@@ -46,6 +46,24 @@ object FormularioFondo {
 }
 
 object FormularioPlan {
+    /** Texto de la opción de un plan sin día fijo en el selector de día. */
+    const val CUALQUIER_DIA = "cualquier día"
+
+    /** Opciones del selector de día: los siete días y, al final, [CUALQUIER_DIA]. */
+    val OPCIONES_DIA: List<String> = Fechas.DIAS + CUALQUIER_DIA
+
+    /** Posición en [OPCIONES_DIA] del día de un plan (1..7 o [Plan.CUALQUIER_DIA]). */
+    fun indiceDia(diaSemana: Int): Int = if (diaSemana in 1..7) diaSemana - 1 else Fechas.DIAS.size
+
+    /** Día del plan elegido en la posición [indice] de [OPCIONES_DIA]. */
+    fun diaDeIndice(indice: Int): Int = if (indice in Fechas.DIAS.indices) indice + 1 else Plan.CUALQUIER_DIA
+
+    /** Nombre del día del plan: «lunes» … «domingo», o «cualquier día». */
+    fun nombreDia(diaSemana: Int): String = OPCIONES_DIA[indiceDia(diaSemana)]
+
+    /** Cuándo se ejecuta, para una frase: «los lunes» o «una vez por semana». */
+    fun cuando(diaSemana: Int): String = if (diaSemana in 1..7) "los ${Fechas.DIAS[diaSemana - 1]}" else "una vez por semana"
+
     fun validar(
         id: String,
         persona: Persona,
@@ -60,7 +78,7 @@ object FormularioPlan {
         if (isin == null) r.error("isin", "Elige el ETF")
         val importeOk = Decimales.parsear(importe)?.takeIf { it.signum() > 0 && it.scale() <= 2 }?.let(Dinero::deEuros)
             ?: r.error("importe", "Importe no válido, por ejemplo 50 o 25,50")
-        if (diaSemana !in 1..7) r.error("dia", "Elige el día")
+        if (diaSemana !in Plan.CUALQUIER_DIA..7) r.error("dia", "Elige el día")
         val inicioOk = Fechas.parsearCorta(inicio) ?: r.error("inicio", "Fecha no válida (dd/mm/aaaa)")
         val finOk = if (fin.isBlank()) null else Fechas.parsearCorta(fin) ?: r.error("fin", "Fecha no válida (dd/mm/aaaa)")
         if (inicioOk != null && finOk != null && finOk.isBefore(inicioOk)) r.error("fin", "Termina antes de empezar")

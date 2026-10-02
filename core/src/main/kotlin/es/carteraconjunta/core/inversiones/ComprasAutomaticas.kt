@@ -72,7 +72,8 @@ object ComprasAutomaticas {
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
             .associateBy { it.movimientoId }
         val planesOrdenados = planes.filter { it.persona == persona }.sortedWith(compareBy({ it.inicio }, { it.id }))
-        // Cada plan se ejecuta una vez por semana: (plan, fecha de ejecución) solo se usa para un movimiento.
+        // Cada plan se ejecuta una vez por semana: (plan, fecha de ejecución) solo se usa para un movimiento. En los
+        // planes sin día fijo la fecha de ejecución es el lunes de la semana ISO, así que les toca una salida por semana.
         val usados = mutableSetOf<Pair<String, LocalDate>>()
 
         return salidasDeInversion(persona, cuentas, movimientos, asOf).map { mov ->
@@ -97,12 +98,18 @@ object ComprasAutomaticas {
     /**
      * Día en que tocaba ejecutar el plan si el movimiento es una ejecución suya: el de su día de la semana
      * entre la fecha del movimiento y los 3 días anteriores, siempre que el plan estuviera activo ese día.
+     * Para un plan sin día fijo, el lunes de la semana ISO del movimiento si el plan estaba activo en su fecha.
      */
-    fun fechaEjecucion(plan: Plan, fechaMovimiento: LocalDate): LocalDate? =
-        (0..DIAS_DESPLAZAMIENTO)
+    fun fechaEjecucion(plan: Plan, fechaMovimiento: LocalDate): LocalDate? {
+        if (!plan.diaFijo) return lunesDe(fechaMovimiento).takeIf { plan.activoEn(fechaMovimiento) }
+        return (0..DIAS_DESPLAZAMIENTO)
             .map { fechaMovimiento.minusDays(it) }
             .firstOrNull { it.dayOfWeek.value == plan.diaSemana }
             ?.takeIf { plan.activoEn(it) }
+    }
+
+    /** Lunes de la semana ISO (lunes a domingo) de la fecha. */
+    fun lunesDe(fecha: LocalDate): LocalDate = fecha.minusDays(fecha.dayOfWeek.value - 1L)
 
     /** Importe entre precio con 6 decimales (HALF_UP). */
     fun participaciones(importe: BigDecimal, precio: BigDecimal): BigDecimal =

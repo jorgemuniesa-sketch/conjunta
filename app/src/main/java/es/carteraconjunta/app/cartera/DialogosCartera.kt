@@ -115,7 +115,10 @@ fun DialogoPlan(
         ElegirPersona(persona, nombre) { persona = it }
         ElegirFondo(fondos, isin, errores["isin"]) { isin = it }
         Campo(stringResource(R.string.cartera_importe), importe, errores["importe"], numerico = true) { importe = it.take(12) }
-        Selector(stringResource(R.string.cartera_dia), Fechas.DIAS[dia - 1], Fechas.DIAS) { dia = it + 1 }
+        val dias = Fechas.DIAS + stringResource(R.string.cartera_cualquier_dia)
+        Selector(stringResource(R.string.cartera_dia), dias[FormularioPlan.indiceDia(dia)], dias, errores["dia"]) {
+            dia = FormularioPlan.diaDeIndice(it)
+        }
         Campo(stringResource(R.string.cartera_inicio), inicio, errores["inicio"]) { inicio = it.take(10) }
         Campo(stringResource(R.string.cartera_fin), fin, errores["fin"]) { fin = it.take(10) }
     }
