@@ -95,6 +95,13 @@ object NormalizarMovimientos {
         val datos = listOf(fecha.toString(), importe.centimos.toString(), descripcion, contraparte.orEmpty())
             .joinToString(SEPARADOR)
         val n = repeticiones.merge(datos, 1, Int::plus)!!
+        return idPorHash(fecha, importe, descripcion, contraparte, n)
+    }
+
+    /** Identificador de un movimiento sin `entry_reference`: el [n]-ésimo con esos datos en la descarga (desde 1). */
+    fun idPorHash(fecha: LocalDate, importe: Dinero, descripcion: String, contraparte: String?, n: Int): String {
+        val datos = listOf(fecha.toString(), importe.centimos.toString(), descripcion, contraparte.orEmpty())
+            .joinToString(SEPARADOR)
         return "h:" + sha256(datos + SEPARADOR + n).take(32)
     }
 
