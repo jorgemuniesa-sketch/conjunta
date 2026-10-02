@@ -3,6 +3,7 @@ package es.carteraconjunta.app.ui
 import android.app.Activity
 import android.content.ClipboardManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
