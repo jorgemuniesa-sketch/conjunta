@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.bancos.PantallaCuentas
+import es.carteraconjunta.app.bancos.ProgramacionBancos
 import es.carteraconjunta.app.cartera.PantallaCartera
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.movimientos.PantallaMovimientos
@@ -42,11 +42,13 @@ private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: I
     INICIO(R.string.inicio, R.drawable.ic_inicio),
     MOVIMIENTOS(R.string.movimientos, R.drawable.ic_movimientos),
     CARTERA(R.string.cartera, R.drawable.ic_cartera),
-    CUENTAS(R.string.cuentas, R.drawable.ic_cuentas),
     AJUSTES(R.string.ajustes, R.drawable.ic_ajustes),
 }
 
-/** La app ya desbloqueada y configurada: pestañas abajo y el contenido de cada una, con un fundido al cambiar. */
+/**
+ * La app ya desbloqueada y configurada: cuatro pestañas abajo y el contenido de cada una, con un fundido al cambiar.
+ * Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio y su pantalla se abre desde ahí o desde Ajustes.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaPrincipal(app: AppConjunta) {
@@ -55,8 +57,12 @@ fun PantallaPrincipal(app: AppConjunta) {
     val estados = rememberSaveableStateHolder()
     // El botón atrás del móvil vuelve a Inicio desde cualquier otra pestaña; desde Inicio sale de la app.
     BackHandler(enabled = pestana != Pestana.INICIO) { pestana = Pestana.INICIO }
-    // Cada vez que se entra con la app desbloqueada, se mira el buzón cifrado por si el otro móvil dejó algo.
-    LaunchedEffect(Unit) { ProgramacionSincronizacion.alAbrir(app) }
+    // Cada vez que se entra con la app desbloqueada: se mira el buzón cifrado por si el otro móvil dejó algo y se leen
+    // los bancos si la última lectura es antigua (antes lo hacía la pestaña Cuentas al abrirla).
+    LaunchedEffect(Unit) {
+        ProgramacionSincronizacion.alAbrir(app)
+        ProgramacionBancos.alAbrir(app)
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -98,7 +104,6 @@ fun PantallaPrincipal(app: AppConjunta) {
                     Pestana.INICIO -> PantallaPanel(app, modificador, alAbrirMovimientos = { pestana = Pestana.MOVIMIENTOS })
                     Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
                     Pestana.CARTERA -> PantallaCartera(app, modificador)
-                    Pestana.CUENTAS -> PantallaCuentas(app, modificador)
                     Pestana.AJUSTES -> PantallaAjustes(app, modificador)
                 }
             }

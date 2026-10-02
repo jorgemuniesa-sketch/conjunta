@@ -135,7 +135,7 @@ La clave de firma de la APK la genera Claude en tu PC sin mostrarla: la sube com
 
 ### Cuando se fusione la fase 5
 
-7. **Conecta los bancos desde la app.** *Cuentas* → *Conectar banco*. Cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.
+7. **Conecta los bancos desde la app.** *Inicio* → *Cuentas* → *Gestionar* → *Conectar banco*. Cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.
 
 ### Cuando se fusione la fase 7
 
@@ -235,9 +235,10 @@ Añadidos sobre las once fases, todos en la pestaña Movimientos y con las regla
 
 Decidido por el dueño tras la revisión de la app:
 
-- **Inicio a tu gusto:** Inicio está hecho de tarjetas (patrimonio, este mes, evolución, reparto, ganancia por ETF y detalle por ETF). Cada persona elige en su móvil cuáles salen y en qué orden desde *Personalizar Inicio*; se guarda en las preferencias de ese móvil y no viaja al otro. Una tarjeta que la app añada después entra visible detrás de la que la precede de fábrica.
+- **Inicio a tu gusto:** Inicio está hecho de tarjetas (patrimonio, este mes, cuentas, evolución, reparto, ganancia por ETF y detalle por ETF). Cada persona elige en su móvil cuáles salen y en qué orden desde *Personalizar Inicio*; se guarda en las preferencias de ese móvil y no viaja al otro. Una tarjeta que la app añada después entra visible detrás de la que la precede de fábrica.
 - **Este mes en Inicio:** ingresos, gastos, ahorro e invertido del mes en curso de la vista elegida, con las reglas de *Totales*, y el presupuesto del gasto total de esa vista si lo hay. Lleva a Movimientos.
 - **Rentabilidad anual:** además de la ganancia sobre lo aportado, la tarjeta del patrimonio da la rentabilidad que cuenta cuándo entró cada euro (TIR, en `core/.../inversiones/Tir.kt`). Las participaciones de partida cuentan por lo que valían en su fecha, no por lo que costaron, y las compras por su importe. Se busca la rentabilidad diaria con la que esas aportaciones suman el valor de hoy, con `BigDecimal`. Con un año de datos o más se da al año; con menos, la acumulada desde la primera aportación, sin anualizar; con menos de una semana, o sin precio en la fecha de una partida, no se da.
+- **Cuatro pestañas:** Inicio, Movimientos, Cartera y Ajustes. Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio (las de la vista elegida, con el aviso de renovar el permiso) y su pantalla de siempre, para conectar un banco, renovar, cambiar el alias o el titular y pedir una lectura, se abre con *Gestionar* desde esa tarjeta o desde Ajustes. La lectura de bancos al abrir la app, que antes hacía la pestaña Cuentas, la hace ahora la app al entrar.
 
 ## Prompts para pegar en Claude Code
 

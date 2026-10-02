@@ -28,6 +28,8 @@
 
     <string name="ajustes_personas">Personas</string>
     <string name="ajustes_este_movil">Este móvil es de %1$s.</string>
+    <string name="ajustes_cuentas_ayuda">Conectar un banco, renovar un permiso, cambiar el alias o el titular de una cuenta y pedir una lectura. Los saldos se ven en Inicio.</string>
+    <string name="ajustes_cuentas_gestionar">Gestionar las cuentas</string>
     <string name="ajustes_presupuestos_ayuda">Un límite de gasto al mes por categoría, para cada uno o para los dos. Cómo va cada límite se ve en Movimientos.</string>
     <string name="ajustes_presupuestos_editar">Editar presupuestos</string>
     <string name="ajustes_bancos">Bancos (Enable Banking)</string>
@@ -66,6 +68,7 @@
     <string name="inicio_tir_periodo">Desde el %1$s: %2$s. Aún sin anualizar: hay menos de un año de datos.</string>
     <string name="inicio_tarjeta_patrimonio">Patrimonio</string>
     <string name="inicio_tarjeta_este_mes">Este mes</string>
+    <string name="inicio_tarjeta_cuentas">Cuentas</string>
     <string name="inicio_tarjeta_evolucion">Evolución</string>
     <string name="inicio_tarjeta_reparto">Reparto de la cartera</string>
     <string name="inicio_tarjeta_ganancia">Ganancia por ETF</string>

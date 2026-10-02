@@ -49,6 +49,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.avisos.SeccionAvisos
 import es.carteraconjunta.app.avisos.SeccionCopias
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.sincronizacion.SeccionSincronizacion
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
@@ -88,6 +89,7 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
     var borrando by remember { mutableStateOf<(() -> Unit)?>(null) }
     // El editor de presupuestos se abre como pantalla interior; al volver, Ajustes sigue donde estaba.
     var enPresupuestos by rememberSaveable { mutableStateOf(false) }
+    var enCuentas by rememberSaveable { mutableStateOf(false) }
     val desplazamiento = rememberScrollState()
 
     val estados = remember(version) {
@@ -117,6 +119,8 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
 
     if (enPresupuestos) {
         PantallaPresupuestos(app, stringResource(R.string.ajustes), alVolver = { enPresupuestos = false }, modifier = modifier)
+    } else if (enCuentas) {
+        PantallaCuentasInterior(app, stringResource(R.string.ajustes), alVolver = { enCuentas = false }, modifier = modifier)
     } else {
         Column(
             modifier = modifier
@@ -138,6 +142,17 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
             Seccion(stringResource(R.string.ajustes_personas), R.drawable.ic_persona) {
                 Text(stringResource(R.string.ajustes_este_movil, preferencias.yo?.let(preferencias::nombre).orEmpty()))
                 Persona.entries.forEach { p -> CampoNombre(preferencias, p, app::guardarNombre) }
+            }
+
+            Seccion(stringResource(R.string.cuentas), R.drawable.ic_cuentas) {
+                Text(
+                    stringResource(R.string.ajustes_cuentas_ayuda),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = { enCuentas = true }) {
+                    Text(stringResource(R.string.ajustes_cuentas_gestionar))
+                }
             }
 
             Seccion(stringResource(R.string.presupuestos_titulo), R.drawable.ic_calendario) {

@@ -4,6 +4,7 @@ package es.carteraconjunta.core.inicio
 enum class TarjetaInicio(val id: String) {
     PATRIMONIO("patrimonio"),
     ESTE_MES("este_mes"),
+    CUENTAS("cuentas"),
     EVOLUCION("evolucion"),
     REPARTO("reparto"),
     GANANCIA("ganancia"),

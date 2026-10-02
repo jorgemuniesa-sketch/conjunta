@@ -75,7 +75,7 @@ class InicioTest {
         pantalla.waitUntil(timeoutMillis = 10_000) {
             pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals("patrimonio,-este_mes,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,-este_mes,cuentas,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -86,12 +86,26 @@ class InicioTest {
         esperar("Restablecer")
 
         pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
-        assertEquals("este_mes,patrimonio,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("este_mes,patrimonio,cuentas,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
         pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
-        assertEquals("este_mes,patrimonio,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("este_mes,patrimonio,cuentas,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
 
         pantalla.onNodeWithText("Restablecer").performClick()
-        assertEquals("patrimonio,este_mes,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,este_mes,cuentas,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+    }
+
+    @Test
+    fun lasCuentasSalenEnInicioYDesdeAhiSeAbreSuPantalla() {
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        // La cuenta inventada es conjunta: sale en Total y no en la vista de una persona.
+        esperar("Banco Inventado")
+        pantalla.onNodeWithText("Ana").performClick()
+        esperar("No hay cuentas en esta vista.")
+
+        pantalla.onNodeWithText("Gestionar").performScrollTo().performClick()
+        esperar("Conectar banco")
+        pantalla.onNodeWithText("Inicio").performClick()
+        esperar("Personalizar Inicio")
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */

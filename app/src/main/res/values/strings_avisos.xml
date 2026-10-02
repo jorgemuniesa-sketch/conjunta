@@ -26,12 +26,12 @@
     <string name="avisos_titulo_resumen">Resumen de la semana</string>
 
     <plurals name="avisos_permiso">
-        <item quantity="one">El permiso de %1$s caduca en %2$d día. Renuévalo en Cuentas.</item>
-        <item quantity="many">El permiso de %1$s caduca en %2$d días. Renuévalo en Cuentas.</item>
-        <item quantity="other">El permiso de %1$s caduca en %2$d días. Renuévalo en Cuentas.</item>
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. Renuévalo en Inicio, en Cuentas.</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio, en Cuentas.</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio, en Cuentas.</item>
     </plurals>
-    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Vuelve a conectarla en Cuentas.</string>
-    <string name="avisos_cuenta_error">%1$s da error al leerse. Revísala en Cuentas.</string>
+    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Vuelve a conectarla en Inicio, en Cuentas.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Revísala en Inicio, en Cuentas.</string>
     <plurals name="avisos_lecturas">
         <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida.</item>
         <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
