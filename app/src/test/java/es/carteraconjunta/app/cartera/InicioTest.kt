@@ -1,15 +1,32 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.ui.SeccionAjustes
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.inicio.ActualizadorInicio
+import es.carteraconjunta.app.ui.inicio.CLAVE_ACTUALIZADOR
+import es.carteraconjunta.app.ui.inicio.FinPaso
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
@@ -17,7 +34,9 @@ import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Precio
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -28,7 +47,8 @@ import java.math.BigDecimal
 
 /**
  * La pestaña Inicio: la tarjeta del mes lleva a Movimientos, y cada persona elige qué tarjetas salen y en qué orden.
- * Datos inventados.
+ * Como contenedor: los primeros pasos mientras falte alguno, los importes ocultos, la frescura de los datos y tirar
+ * para actualizar. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -179,6 +199,129 @@ class InicioTest {
         pantalla.onNodeWithText("Conjunta").performClick()
         esperar("Patrimonio · Conjunta")
         assertEquals(0, pantalla.onAllNodesWithText("Rentabilidad anual", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun sinCuentasNiCarteraLoPrimeroSonLosPrimerosPasosYNoHayTarjetasACero() {
+        app.db.openHelper.writableDatabase.execSQL("DELETE FROM accounts")
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+
+        esperar("Primeros pasos")
+        esperar("Llevas 0 de 5")
+        // Nada de patrimonio a cero ni de «aún no hay…» sueltos: solo por dónde se empieza.
+        listOf("Patrimonio · Total", "Este mes", "Personalizar Inicio", "Aún no hay ETF en esta vista.").forEach {
+            assertEquals(it, 0, pantalla.onAllNodesWithText(it).fetchSemanticsNodes().size)
+        }
+
+        // «Ya lo haré» cierra la tarjeta, se recuerda en este móvil y deja dicho cómo volver a ella.
+        pantalla.onNodeWithText("Ya lo haré").performClick()
+        esperar("Aún no hay nada que enseñar")
+        assertTrue(Preferencias(app).primerosPasosCerrados.value)
+        assertEquals(0, pantalla.onAllNodesWithText("Primeros pasos").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Ver los primeros pasos").performClick()
+        esperar("Primeros pasos")
+        assertFalse(Preferencias(app).primerosPasosCerrados.value)
+    }
+
+    @Test
+    fun cadaPasoQueFaltaLlevaADondeSeHaceYElHechoYaNoSeToca() {
+        var cartera = 0
+        val ajustes = mutableListOf<SeccionAjustes>()
+        pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = { cartera++ }, alAbrirAjustes = { ajustes += it }) } }
+        // Hay una cuenta: ese paso ya está hecho y los demás van delante de las tarjetas.
+        esperar("Llevas 1 de 5")
+        esperar("Patrimonio · Total")
+        pantalla.onNode(hasText("Conecta un banco") and hasClickAction()).assertDoesNotExist()
+
+        pantalla.onNodeWithText("Importa tu clave de Enable Banking").performScrollTo().performClick()
+        pantalla.onNodeWithText("Empareja con el otro móvil").performScrollTo().performClick()
+        pantalla.onNodeWithText("Activa los avisos").performScrollTo().performClick()
+        assertEquals(listOf(SeccionAjustes.CLAVES, SeccionAjustes.SINCRONIZAR, SeccionAjustes.AVISOS), ajustes)
+        pantalla.onNodeWithText("Añade tus ETF").performScrollTo().performClick()
+        assertEquals(1, cartera)
+    }
+
+    @Test
+    fun sinCuentasElPasoDelBancoAbreLaPantallaDeCuentas() {
+        app.db.openHelper.writableDatabase.execSQL("DELETE FROM accounts")
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Primeros pasos")
+
+        pantalla.onNodeWithText("Conecta un banco").performClick()
+        esperar("Conectar banco")
+        pantalla.onNodeWithText("Inicio").performClick()
+        esperar("Primeros pasos")
+    }
+
+    @Test
+    fun conLosImportesOcultosInicioNoEnsenaNingunaCifraSuyaPeroSiLosPorcentajes() {
+        // p1: 10 participaciones que valían 100 € hace un año y hoy valen 110 €. La tarjeta de las cuentas es de otro
+        // módulo: aquí se quita para mirar solo lo que pinta Inicio.
+        val hoy = AppConjunta.hoyMadridFecha()
+        val isin = BaseDePrueba.WORLD.isin
+        runBlocking {
+            app.cartera.guardarFondo(BaseDePrueba.WORLD)
+            app.cartera.guardarParticipaciones(
+                Participaciones(Persona.P1, isin, BigDecimal("10"), BigDecimal("80"), hoy.minusDays(365), OrigenParticipaciones.MANUAL),
+            )
+            app.precios.guardar(
+                listOf(
+                    Precio(isin, hoy.minusDays(365), BigDecimal("100"), FuentePrecio.EODHD),
+                    Precio(isin, hoy, BigDecimal("110"), FuentePrecio.EODHD),
+                ),
+            )
+        }
+        app.preferencias.disposicionInicio = "patrimonio,este_mes,-cuentas,evolucion,reparto,ganancia,detalle"
+        var ocultos by mutableStateOf(false)
+        pantalla.setContent {
+            TemaConjunta { CompositionLocalProvider(LocalImportesOcultos provides ocultos) { PantallaPanel(app) } }
+        }
+
+        // A la vista: el patrimonio (1.500 € en cuentas y 1.100 € en cartera) y el gasto del mes.
+        esperar("2.600,00 €")
+        esperar("-12,50 €")
+        esperar("Rentabilidad anual (TIR): +", subcadena = true)
+        assertEquals(0, pantalla.onAllNodesWithText("••••", substring = true).fetchSemanticsNodes().size)
+
+        pantalla.runOnIdle { ocultos = true }
+        esperar("••••")
+        listOf("2.600,00", "1.500,00", "1.100,00", "12,50", "800,00", "300,00").forEach { cifra ->
+            assertEquals(cifra, 0, pantalla.onAllNodesWithText(cifra, substring = true).fetchSemanticsNodes().size)
+        }
+        // Los porcentajes no delatan ninguna cifra: se quedan.
+        assertTrue(pantalla.onAllNodesWithText("Rentabilidad anual (TIR): +", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(pantalla.onAllNodesWithText("+37,5 %").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun debajoDelSelectorDiceLoFrescosQueEstanLosDatosDeLaVista() {
+        val hace35Minutos = System.currentTimeMillis() - 35 * 60_000L
+        app.db.openHelper.writableDatabase.execSQL("UPDATE accounts SET last_sync = ?", arrayOf<Any>(hace35Minutos))
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+
+        esperar("Actualizado hace 35 min")
+        // En la vista de Ana no hay cuentas: no hay frescura de la que hablar.
+        pantalla.onNode(hasText("Ana") and isSelectable()).performClick()
+        esperar("No hay cuentas en esta vista.")
+        assertEquals(0, pantalla.onAllNodesWithText("Actualizado", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun tirarDeInicioActualizaUnaSolaVezYDiceElResultadoEnUnaLineaQueSeVaSola() {
+        var lecturas = 0
+        app.servicio(CLAVE_ACTUALIZADOR) {
+            ActualizadorInicio(hayRed = { true }, bancos = { lecturas++; FinPaso.HECHO }, precios = { FinPaso.NADA }, buzon = { FinPaso.NADA })
+        }
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Este mes")
+
+        pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeDown() }
+        esperar("Todo al día")
+        assertEquals(1, lecturas)
+
+        // El resultado no se queda: a los pocos segundos la línea deja de decirlo.
+        pantalla.mainClock.advanceTimeBy(5_000)
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Todo al día").fetchSemanticsNodes().isEmpty() }
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y los cálculos se hacen fuera del hilo principal. */

@@ -417,7 +417,7 @@ private fun textoResultado(resultado: ResultadoActualizar): String = stringResou
  * mes y de las cuentas, sin una sola cifra.
  */
 @Composable
-private fun EsqueletoInicio() {
+internal fun EsqueletoInicio() {
     Esqueleto {
         Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             repeat(Vista.entries.size) { Hueso(Modifier.size(width = 76.dp, height = 32.dp), CircleShape) }
