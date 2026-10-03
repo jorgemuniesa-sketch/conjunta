@@ -30,6 +30,10 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClavePrivada
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.seguridad.AlmacenSecretos
+import es.carteraconjunta.core.seguridad.CifradorAesGcm
+import es.carteraconjunta.core.seguridad.Secretos
+import es.carteraconjunta.core.seguridad.Soporte
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import kotlinx.coroutines.runBlocking
@@ -44,10 +48,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 import java.security.KeyPairGenerator
 import java.time.YearMonth
 import java.util.Base64
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Ajustes como menú: cada fila dice cómo está lo suyo, abre su pantalla y desde ella se vuelve; no se ha perdido nada
@@ -237,15 +241,31 @@ class PantallaAjustesTest {
     @Test
     fun siLasClavesYaNoSePuedenLeerSeAvisaYSeDejaBorrarlas() {
         // Un almacén que no se descifra con la clave de este móvil (como tras restaurar el móvil sin su Keystore).
-        File(app.noBackupFilesDir, "secretos.bin").writeBytes(ByteArray(64) { it.toByte() })
-        pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
+        val soporte = object : Soporte {
+            var bloque: ByteArray? = ByteArray(64) { it.toByte() }
+            override fun leer() = bloque
+            override fun escribir(datos: ByteArray) { bloque = datos }
+            override fun borrar() { bloque = null }
+        }
+        val clave = SecretKeySpec(ByteArray(32) { 7 }, "AES")
+        val ilegibles = Secretos(AlmacenSecretos(CifradorAesGcm({ clave }), soporte)) { AppConjunta.hoyMadrid() }
+        var seccion by mutableStateOf<SeccionAjustes?>(null)
+        pantalla.setContent { TemaConjunta { PantallaAjustes(app, seccion, { seccion = it }, secretos = ilegibles) } }
 
         esperar("No se pueden leer las claves")
         assertEquals(2, pantalla.onAllNodesWithText("No se pueden leer").fetchSemanticsNodes().size)
         // El resto de Ajustes sigue a mano.
         esperar("Tema del móvil")
 
+        // Dentro de la pantalla de las claves se dice lo mismo, en vez de dar por buenas unas claves que no se leen.
+        pantalla.onNode(hasText("Claves de los bancos") and hasClickAction()).performScrollTo().performClick()
+        esperar("Borrar las claves guardadas")
+        assertEquals(0, pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size)
+
         pantalla.onNodeWithText("Borrar las claves guardadas").performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size == 2 }
+        assertNull(soporte.bloque)
+        pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
         esperar("Falta la clave de Enable Banking")
         assertEquals(0, pantalla.onAllNodesWithText("No se pueden leer las claves").fetchSemanticsNodes().size)
     }

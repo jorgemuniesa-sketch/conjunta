@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -122,7 +124,8 @@ import java.util.concurrent.atomic.AtomicReference
  * (`PrimerosPasos`). Los importes de sus tarjetas se tapan si quien la monta lo pide con [LocalImportesOcultos].
  *
  * [alAbrirMovimientos] y [alAbrirCartera] llevan a esas pestañas; [alAbrirAjustes], a una pantalla de Ajustes.
- * [alCambiarInterior] avisa de si hay abierta una pantalla interior (cuentas, conjunta, objetivos).
+ * [alTenerImportes] avisa de si Inicio está enseñando sus tarjetas, que es cuando hay importes que ocultar: no con una
+ * pantalla interior abierta (cuentas, conjunta, objetivos) ni con la app aún vacía.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,7 +135,7 @@ internal fun PanelInicio(
     alAbrirMovimientos: (() -> Unit)? = null,
     alAbrirCartera: (() -> Unit)? = null,
     alAbrirAjustes: ((SeccionAjustes) -> Unit)? = null,
-    alCambiarInterior: ((Boolean) -> Unit)? = null,
+    alTenerImportes: ((Boolean) -> Unit)? = null,
 ) {
     val fondos by app.cartera.fondos.collectAsStateWithLifecycle(emptyList())
     // La vista es la de toda la app: la que se elija aquí es la de Movimientos y el buscador, y se recuerda.
@@ -173,8 +176,13 @@ internal fun PanelInicio(
     val actualizador = app.actualizadorInicio
     val actualizacion by actualizador.estado.collectAsStateWithLifecycle()
 
+    // Sin cuentas ni cartera no hay nada que enseñar: en vez de tarjetas a cero, por dónde se empieza. Mientras no se
+    // sabe (aún cargando) no se da por vacía.
+    val vacio = cuentas?.isEmpty() == true &&
+        estado?.cifras?.get(Vista.TOTAL)?.let { it.etfs.isEmpty() && it.sinAsignar == Dinero.CERO } == true
+
     LaunchedEffect(Unit) { ProgramacionCartera.alAbrir(app) }
-    LaunchedEffect(interior) { alCambiarInterior?.invoke(interior != null) }
+    LaunchedEffect(interior, vacio) { alTenerImportes?.invoke(interior == null && !vacio) }
 
     // Las pantallas interiores de Inicio se pintan en su lugar: al volver, Inicio sigue donde estaba. Quien entra en una
     // va a ver sus cifras: ocultar los importes es cosa de las tarjetas de Inicio.
@@ -230,9 +238,6 @@ internal fun PanelInicio(
         // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
         Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { EsqueletoInicio() }
     } else {
-        // Sin cuentas ni cartera no hay nada que enseñar: en vez de tarjetas a cero, por dónde se empieza.
-        val total = listo.cifras.getValue(Vista.TOTAL)
-        val vacio = susCuentas.isEmpty() && total.etfs.isEmpty() && total.sinAsignar == Dinero.CERO
         val pasosALaVista = susPasos.takeIf { !it.completos && !pasosCerrados }
         val tirar = rememberPullToRefreshState()
         val actualizando = actualizacion is EstadoActualizacion.EnCurso
@@ -256,13 +261,25 @@ internal fun PanelInicio(
                 Modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    if (!vacio) SelectorVista(vista, nombres, alElegirVista)
+                if (vacio) {
+                    if (pasosALaVista != null) Bienvenida(app.preferencias.yo?.let(app.preferencias::nombre))
                     LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                        SelectorVista(vista, nombres, alElegirVista)
+                        LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
+                    }
                 }
 
                 if (pasosALaVista != null) {
-                    TarjetaPrimerosPasos(pasosALaVista, abrirPaso, alCerrar = { app.preferencias.cerrarPrimerosPasos(true) })
+                    // Con la app vacía los pasos son lo único que hay y van enteros; con tarjetas debajo, solo lo que
+                    // falta y en una línea, para que no le quiten el sitio al patrimonio.
+                    TarjetaPrimerosPasos(
+                        pasosALaVista,
+                        abrirPaso,
+                        alCerrar = { app.preferencias.cerrarPrimerosPasos(true) },
+                        compacta = !vacio,
+                    )
                 }
 
                 if (vacio) {
@@ -412,6 +429,23 @@ private fun textoResultado(resultado: ResultadoActualizar): String = stringResou
     },
 )
 
+/** El saludo de una app recién instalada, encima de los primeros pasos: a quién y qué va a salir aquí. */
+@Composable
+private fun Bienvenida(nombre: String?) {
+    Column(Modifier.padding(horizontal = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Text(
+            if (nombre.isNullOrBlank()) stringResource(R.string.inicio_hola_sin_nombre) else stringResource(R.string.inicio_hola, nombre),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.inicio_bienvenida_texto),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /**
  * Lo que se ve mientras llegan las primeras cifras: el sitio del selector de vista, de la tarjeta del patrimonio, del
  * mes y de las cuentas, sin una sola cifra.
@@ -479,42 +513,49 @@ private fun DialogoPersonalizarInicio(
         onDismissRequest = alCerrar,
         title = { Text(stringResource(R.string.inicio_personalizar)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            val lista = rememberScrollState()
+            Column {
                 Text(
                     stringResource(R.string.inicio_personalizar_ayuda),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = Espacio.s),
                 )
-                disposicion.orden.forEach { tarjeta ->
-                    val nombre = nombreTarjeta(tarjeta)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Switch(
-                            checked = disposicion.estaVisible(tarjeta),
-                            onCheckedChange = { alCambiar(disposicion.mostrar(tarjeta, it)) },
-                            modifier = Modifier.semantics { contentDescription = nombre },
-                        )
-                        Text(
-                            nombre,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f).padding(horizontal = Espacio.m),
-                        )
-                        IconButton(onClick = { alCambiar(disposicion.subir(tarjeta)) }, enabled = disposicion.puedeSubir(tarjeta)) {
-                            Icon(
-                                painterResource(R.drawable.ic_chevron_izquierda),
-                                contentDescription = stringResource(R.string.inicio_subir, nombre),
-                                modifier = Modifier.rotate(90f),
+                // Una línea arriba y otra abajo mientras quede lista por ver en ese lado: sin ellas, en un móvil bajo
+                // la lista parece acabarse donde se corta.
+                LineaDeCorte(visible = lista.canScrollBackward)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(lista)) {
+                    disposicion.orden.forEach { tarjeta ->
+                        val nombre = nombreTarjeta(tarjeta)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(
+                                checked = disposicion.estaVisible(tarjeta),
+                                onCheckedChange = { alCambiar(disposicion.mostrar(tarjeta, it)) },
+                                modifier = Modifier.semantics { contentDescription = nombre },
                             )
-                        }
-                        IconButton(onClick = { alCambiar(disposicion.bajar(tarjeta)) }, enabled = disposicion.puedeBajar(tarjeta)) {
-                            Icon(
-                                painterResource(R.drawable.ic_chevron_derecha),
-                                contentDescription = stringResource(R.string.inicio_bajar, nombre),
-                                modifier = Modifier.rotate(90f),
+                            Text(
+                                nombre,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f).padding(horizontal = Espacio.m),
                             )
+                            IconButton(onClick = { alCambiar(disposicion.subir(tarjeta)) }, enabled = disposicion.puedeSubir(tarjeta)) {
+                                Icon(
+                                    painterResource(R.drawable.ic_chevron_izquierda),
+                                    contentDescription = stringResource(R.string.inicio_subir, nombre),
+                                    modifier = Modifier.rotate(90f),
+                                )
+                            }
+                            IconButton(onClick = { alCambiar(disposicion.bajar(tarjeta)) }, enabled = disposicion.puedeBajar(tarjeta)) {
+                                Icon(
+                                    painterResource(R.drawable.ic_chevron_derecha),
+                                    contentDescription = stringResource(R.string.inicio_bajar, nombre),
+                                    modifier = Modifier.rotate(90f),
+                                )
+                            }
                         }
                     }
                 }
+                LineaDeCorte(visible = lista.canScrollForward)
             }
         },
         confirmButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.inicio_personalizar_hecho)) } },
@@ -524,6 +565,12 @@ private fun DialogoPersonalizarInicio(
             }
         },
     )
+}
+
+/** La línea que marca que una lista sigue por ese lado. Ocupa su sitio aunque no se vea, para que nada salte. */
+@Composable
+private fun LineaDeCorte(visible: Boolean) {
+    HorizontalDivider(color = if (visible) MaterialTheme.colorScheme.outlineVariant else Color.Transparent)
 }
 
 /**

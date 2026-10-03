@@ -70,7 +70,7 @@ object Inversiones {
 /**
  * Pestaña Inicio: patrimonio, mes en curso, valoración y evolución en las cuatro vistas. [alAbrirMovimientos] y
  * [alAbrirCartera] llevan a esas pestañas y [alAbrirAjustes] a una pantalla de Ajustes (desde los primeros pasos).
- * [alCambiarInterior] avisa de si Inicio tiene abierta una pantalla interior.
+ * [alTenerImportes] avisa de si Inicio está enseñando sus tarjetas, que es cuando hay importes que ocultar.
  */
 @Composable
 fun PantallaPanel(
@@ -79,5 +79,5 @@ fun PantallaPanel(
     alAbrirMovimientos: (() -> Unit)? = null,
     alAbrirCartera: (() -> Unit)? = null,
     alAbrirAjustes: ((SeccionAjustes) -> Unit)? = null,
-    alCambiarInterior: ((Boolean) -> Unit)? = null,
-) = PanelInicio(app, modifier, alAbrirMovimientos, alAbrirCartera, alAbrirAjustes, alCambiarInterior)
+    alTenerImportes: ((Boolean) -> Unit)? = null,
+) = PanelInicio(app, modifier, alAbrirMovimientos, alAbrirCartera, alAbrirAjustes, alTenerImportes)

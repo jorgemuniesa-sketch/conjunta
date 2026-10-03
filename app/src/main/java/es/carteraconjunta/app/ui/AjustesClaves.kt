@@ -43,6 +43,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClaveNoValida
 import es.carteraconjunta.core.banco.ClavePrivada
 import es.carteraconjunta.core.seguridad.EstadoClave
+import es.carteraconjunta.core.seguridad.Secretos
 
 /*
  * Ajustes > Claves de los bancos y Ajustes > Precios de los ETF: lo único de la app donde entran claves. Una clave
@@ -56,10 +57,9 @@ private class Importacion(val persona: Persona, val clave: ClavePrivada, val app
 
 /** Las claves de Enable Banking de cada uno: importar el `.pem` desde un archivo o pegado, y borrarla. */
 @Composable
-internal fun PantallaClaves(app: AppConjunta, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val preferencias = app.preferencias
-    val secretos = app.secretos
 
     var version by remember { mutableIntStateOf(0) }
     var mensaje by remember { mutableStateOf<String?>(null) }
@@ -157,8 +157,7 @@ internal fun PantallaClaves(app: AppConjunta, volverA: String, alVolver: () -> U
 
 /** La clave de EODHD, de la que salen los precios de cierre de los ETF: guardarla y borrarla. */
 @Composable
-internal fun PantallaPrecios(app: AppConjunta, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
-    val secretos = app.secretos
+internal fun PantallaPrecios(secretos: Secretos, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     var version by remember { mutableIntStateOf(0) }
     var borrando by remember { mutableStateOf(false) }
     val claves = remember(version) { ClavesGuardadas.leer(secretos) }

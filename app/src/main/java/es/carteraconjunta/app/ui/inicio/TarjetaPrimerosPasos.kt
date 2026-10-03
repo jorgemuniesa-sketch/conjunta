@@ -88,6 +88,9 @@ private fun hayClaveDeBanco(app: AppConjunta): Boolean = try {
 /**
  * La lista de los primeros pasos con su estado: los hechos, con su marca; los que faltan, con una frase y un toque que
  * lleva a donde se hacen ([alAbrir]). Con [alCerrar] sale abajo «Ya lo haré».
+ *
+ * [compacta] es para cuando debajo hay más cosas que ver: solo los pasos que faltan, en una línea cada uno; los hechos
+ * los cuentan la barra y el «Llevas 2 de 5».
  */
 @Composable
 fun TarjetaPrimerosPasos(
@@ -95,6 +98,7 @@ fun TarjetaPrimerosPasos(
     alAbrir: (Paso) -> Unit,
     modifier: Modifier = Modifier,
     alCerrar: (() -> Unit)? = null,
+    compacta: Boolean = false,
 ) {
     Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
         Column(
@@ -122,7 +126,9 @@ fun TarjetaPrimerosPasos(
                 gapSize = 0.dp,
             )
         }
-        Paso.entries.forEach { paso -> FilaPaso(paso, pasos.hecho(paso)) { alAbrir(paso) } }
+        Paso.entries.filter { !compacta || !pasos.hecho(it) }.forEach { paso ->
+            FilaPaso(paso, pasos.hecho(paso), conDetalle = !compacta) { alAbrir(paso) }
+        }
         if (alCerrar != null) {
             TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).padding(end = Espacio.s, bottom = Espacio.xs)) {
                 Text(stringResource(R.string.pasos_cerrar))
@@ -134,13 +140,13 @@ fun TarjetaPrimerosPasos(
 }
 
 @Composable
-private fun FilaPaso(paso: Paso, hecho: Boolean, alAbrir: () -> Unit) {
+private fun FilaPaso(paso: Paso, hecho: Boolean, conDetalle: Boolean, alAbrir: () -> Unit) {
     val visual = visualDe(paso)
     Row(
         Modifier
             .fillMaxWidth()
             .then(if (hecho) Modifier else Modifier.clickable(role = Role.Button, onClick = alAbrir))
-            .heightIn(min = if (hecho) 48.dp else 64.dp)
+            .heightIn(min = if (hecho || !conDetalle) 52.dp else 64.dp)
             .padding(horizontal = Espacio.l, vertical = Espacio.s)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -157,7 +163,7 @@ private fun FilaPaso(paso: Paso, hecho: Boolean, alAbrir: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = if (hecho) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
-            if (!hecho) {
+            if (!hecho && conDetalle) {
                 Text(
                     stringResource(visual.detalle),
                     style = MaterialTheme.typography.bodySmall,

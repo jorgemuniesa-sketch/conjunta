@@ -89,6 +89,8 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
  * directamente en una pantalla (los primeros pasos de Inicio). [alAbrirCartera] lleva a la pestaña Cartera.
  *
  * Lo de dentro de sincronizar, avisos, copias, presupuestos y cuentas es de sus módulos: aquí solo se llega a ello.
+ * [secretos] es el almacén de claves que enseñan y cambian el menú y las pantallas de claves: el de la app, salvo en
+ * una prueba.
  */
 @Composable
 fun PantallaAjustes(
@@ -97,6 +99,7 @@ fun PantallaAjustes(
     alIrA: (SeccionAjustes?) -> Unit,
     modifier: Modifier = Modifier,
     alAbrirCartera: (() -> Unit)? = null,
+    secretos: Secretos = app.secretos,
 ) {
     val context = LocalContext.current
 
@@ -122,7 +125,7 @@ fun PantallaAjustes(
         }
     }
     when (seccion) {
-        null -> MenuAjustes(app, alIrA, modifier)
+        null -> MenuAjustes(app, secretos, alIrA, modifier)
         SeccionAjustes.NOMBRES -> PantallaNombres(app, ajustes, alMenu, modifier)
         SeccionAjustes.CUENTAS -> PantallaCuentasInterior(app, ajustes, alVolver = alMenu, modifier = modifier)
         SeccionAjustes.PRESUPUESTOS -> PantallaPresupuestos(app, ajustes, alVolver = alMenu, modifier = modifier)
@@ -130,8 +133,8 @@ fun PantallaAjustes(
         SeccionAjustes.SINCRONIZAR -> PantallaInterior(ajustes, alMenu, modifier) { PantallaSincronizacion(app) }
         SeccionAjustes.COPIAS -> PantallaInterior(ajustes, alMenu, modifier) { PantallaCopias(app) }
         SeccionAjustes.AVISOS -> PantallaInterior(ajustes, alMenu, modifier) { PantallaAvisos(app) }
-        SeccionAjustes.CLAVES -> PantallaClaves(app, ajustes, alMenu, modifier)
-        SeccionAjustes.PRECIOS -> PantallaPrecios(app, ajustes, alMenu, modifier)
+        SeccionAjustes.CLAVES -> PantallaClaves(app, secretos, ajustes, alMenu, modifier)
+        SeccionAjustes.PRECIOS -> PantallaPrecios(secretos, ajustes, alMenu, modifier)
         SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu, modifier)
         SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, ajustes, alMenu, abrirPaso, modifier)
     }
@@ -139,7 +142,7 @@ fun PantallaAjustes(
 
 /** El menú: cuatro grupos de filas, cada fila con una línea que dice cómo está eso ahora. */
 @Composable
-private fun MenuAjustes(app: AppConjunta, alIrA: (SeccionAjustes?) -> Unit, modifier: Modifier) {
+private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAjustes?) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     val preferencias = app.preferencias
     // Al volver a la app se vuelve a mirar lo que pudo cambiar fuera: los avisos, en los ajustes del móvil.
@@ -148,7 +151,7 @@ private fun MenuAjustes(app: AppConjunta, alIrA: (SeccionAjustes?) -> Unit, modi
         vueltas++
         onPauseOrDispose { }
     }
-    val claves = remember(vueltas) { ClavesGuardadas.leer(app.secretos) }
+    val claves = remember(vueltas) { ClavesGuardadas.leer(secretos) }
     val cuentas by app.bancos.repo.cuentas.collectAsStateWithLifecycle(null)
     val presupuestos by app.presupuestos.presupuestos.collectAsStateWithLifecycle(null)
     val emparejamientos by app.sincronizador.emparejamientos.collectAsStateWithLifecycle()
@@ -171,7 +174,7 @@ private fun MenuAjustes(app: AppConjunta, alIrA: (SeccionAjustes?) -> Unit, modi
             .padding(top = Espacio.m, bottom = Espacio.xl),
         verticalArrangement = Arrangement.spacedBy(Espacio.xl),
     ) {
-        if (claves == null) AvisoClavesIlegibles(alBorrar = { app.secretos.borrarTodo(); vueltas++ })
+        if (claves == null) AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); vueltas++ })
 
         GrupoMenu(
             stringResource(R.string.ajustes_grupo_vosotros),

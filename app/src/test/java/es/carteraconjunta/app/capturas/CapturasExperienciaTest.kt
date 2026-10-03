@@ -25,6 +25,7 @@ import es.carteraconjunta.app.ui.inicio.CLAVE_ACTUALIZADOR
 import es.carteraconjunta.app.ui.inicio.FinPaso
 import es.carteraconjunta.app.ui.inicio.actualizadorInicio
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import kotlinx.coroutines.runBlocking
@@ -141,10 +142,12 @@ class CapturasExperienciaTest : CapturasBase() {
         sembrar()
         todoEnMarcha()
         escena {
+            // Cada pasada empieza con los importes a la vista, también las que se cortan en una foto alta.
+            app.preferencias.ocultarImportes(false)
             esperar("MSCI World Acc")
             foto("exp-inicio", alta = true)
             pulsar("Ocultar importes")
-            esperar("Mostrar importes")
+            esperar("••••")
             foto("exp-inicio-oculto", alta = true)
             arriba("Evolución del patrimonio")
             foto("exp-inicio-oculto-evolucion")
@@ -153,9 +156,12 @@ class CapturasExperienciaTest : CapturasBase() {
             arriba("Ganancia o pérdida por ETF")
             foto("exp-inicio-oculto-ganancia")
             pulsar("Mostrar importes")
-            esperar("Ocultar importes")
+            esperar("••••", falta = true)
         }
         escena {
+            // Lo mismo con la vista: una pasada cortada en la foto alta de otra vista no deja esa vista para la siguiente.
+            app.preferencias.elegirVista(Vista.TOTAL)
+            app.preferencias.ocultarImportes(false)
             esperar("MSCI World Acc")
             pulsar("Conjunta")
             esperar("La cuenta conjunta no tiene ETF.")
@@ -192,18 +198,27 @@ class CapturasExperienciaTest : CapturasBase() {
             montar(ALTO_PEQUENO, oscuro, { PantallaPrincipal(app) }) {
                 Escena(it, oscuro, null).apply {
                     esperar("MSCI World Acc")
-                    pulsar("Personalizar Inicio")
-                    esperar("Restablecer")
+                    abrirPersonalizar()
                     foto("exp-inicio-personalizar-pequeno")
                 }
             }
         }
         escena {
             esperar("MSCI World Acc")
-            pulsar("Personalizar Inicio")
-            esperar("Restablecer")
+            abrirPersonalizar()
             foto("exp-inicio-personalizar")
         }
+    }
+
+    /**
+     * El botón está al final de una página larga: se va hasta él y se espera a que la pantalla pare antes de tocarlo (un
+     * toque con la pantalla aún moviéndose solo la detiene).
+     */
+    private fun Escena.abrirPersonalizar() {
+        arriba("Personalizar Inicio")
+        arriba("Personalizar Inicio")
+        pulsar("Personalizar Inicio")
+        esperar("Restablecer")
     }
 
     @Test

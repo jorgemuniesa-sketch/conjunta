@@ -63,8 +63,9 @@ fun PantallaPrincipal(app: AppConjunta) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.INICIO) }
     // La pantalla de Ajustes que está abierta (null, su menú). Vive aquí para que Inicio pueda llevar a una en concreto.
     var seccionAjustes by rememberSaveable { mutableStateOf<SeccionAjustes?>(null) }
-    // Si Inicio tiene abierta una pantalla interior: ahí los importes se ven siempre y el ojo no pinta nada.
-    var interiorDeInicio by remember { mutableStateOf(false) }
+    // Si Inicio está enseñando sus tarjetas. Con una pantalla interior abierta los importes se ven siempre, y con la
+    // app aún vacía no hay ninguno: en los dos casos el ojo no pintaría nada.
+    var inicioConImportes by remember { mutableStateOf(true) }
     val importesOcultos by app.preferencias.importesOcultos.collectAsStateWithLifecycle()
     // Cada pestaña conserva lo que tenía (la vista, el mes, la pantalla interior) al ir a otra y volver.
     val estados = rememberSaveableStateHolder()
@@ -90,7 +91,7 @@ fun PantallaPrincipal(app: AppConjunta) {
                     }
                 },
                 actions = {
-                    if (pestana == Pestana.INICIO && !interiorDeInicio) {
+                    if (pestana == Pestana.INICIO && inicioConImportes) {
                         BotonOcultarImportes(importesOcultos) { app.preferencias.ocultarImportes(!importesOcultos) }
                     }
                 },
@@ -134,7 +135,7 @@ fun PantallaPrincipal(app: AppConjunta) {
                                 seccionAjustes = seccion
                                 pestana = Pestana.AJUSTES
                             },
-                            alCambiarInterior = { interiorDeInicio = it },
+                            alTenerImportes = { inicioConImportes = it },
                         )
                     }
                     Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
