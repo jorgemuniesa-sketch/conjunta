@@ -1,0 +1,314 @@
+package es.carteraconjunta.app.destacados
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.analisis.ClasePrevisto
+import es.carteraconjunta.core.analisis.Destacado
+import es.carteraconjunta.core.analisis.Previsto
+import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.SaldoPrevisto
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.EstadoCuenta
+import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** Las tarjetas «Destacado» y «Próximos cargos» de Inicio. Datos inventados. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h2400dp")
+class TarjetasDestacadosTest {
+
+    @get:Rule
+    val pantalla = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+
+    private val octubre = YearMonth.of(2026, 10)
+    private val hoy = LocalDate.of(2026, 10, 7)
+    private val casa = cuenta("casa", "Cuenta de casa inventada", Titular.CONJUNTA, 16_840)
+    private val nomina = cuenta("nomina", "Cuenta inventada de Ana", Titular.P1, 591_740)
+
+    private fun cuenta(id: String, nombre: String, titular: Titular, saldo: Long) = Cuenta(
+        id, "Banco Inventado", "ES", nombre, null, "EUR", titular, Persona.P1, null, Dinero(saldo), hoy, null, EstadoCuenta.ACTIVA, null, "hash-$id",
+    )
+
+    private fun cargo(dia: Int, nombre: String, centimos: Long, variable: Boolean = false, cadaMeses: Int = 1, cuenta: Cuenta = casa) = Previsto(
+        ClasePrevisto.CARGO, cuenta.id, nombre, nombre.lowercase(), Categoria.HOGAR, octubre.atDay(dia), Dinero(centimos), entra = false,
+        variable = variable, cadaMeses = cadaMeses, atrasado = octubre.atDay(dia).isBefore(hoy),
+    )
+
+    private val cargos = listOf(
+        cargo(5, "TELEFONO INVENTADO", 3_600),
+        cargo(9, "ELECTRICA INVENTADA RECIBO LUZ", 7_410, variable = true),
+        cargo(11, "MUSICA INVENTADA", 1_099, cuenta = nomina),
+        cargo(15, "GAS INVENTADO RECIBO", 5_230, variable = true),
+        cargo(19, "RECIBO AGUA INVENTADA", 4_710, cadaMeses = 3),
+        cargo(21, "CANAL INVENTADO PLUS", 899),
+    )
+
+    private val nominaQueFalta = Previsto(
+        ClasePrevisto.INGRESO, nomina.id, "NOMINA EMPRESA INVENTADA SL", "nomina empresa", Categoria.NOMINA, octubre.atDay(28),
+        Dinero(224_000), entra = true, variable = false, cadaMeses = 1, atrasado = false,
+    )
+
+    private fun vista(
+        destacados: List<Destacado> = emptyList(),
+        cargos: List<Previsto> = this.cargos,
+        ingresos: List<Previsto> = listOf(nominaQueFalta),
+        saldos: List<SaldoPrevisto> = listOf(
+            SaldoPrevisto("casa", Dinero(16_840), Dinero(-5_009), Dinero(-5_009), octubre.atDay(21), octubre.atDay(15)),
+            SaldoPrevisto("nomina", Dinero(591_740), Dinero(814_641), Dinero(590_641), octubre.atDay(11), null),
+        ),
+    ) = InicioDeVista(
+        vista = Vista.TOTAL,
+        prevision = PrevisionDelMes(Vista.TOTAL, octubre, hoy, cargos, ingresos, emptyList(), saldos, emptyList(), emptyList()),
+        destacados = destacados,
+        cuentas = listOf(casa, nomina).associateBy { it.id },
+    )
+
+    private val holgada = SaldoPrevisto("casa", Dinero(16_840), Dinero(16_840), Dinero(16_840), hoy, null)
+
+    private val cuatro = listOf(
+        Destacado.SaldoNegativo("casa", octubre.atDay(15), Dinero(-5_009), Dinero(16_840)),
+        Destacado.PresupuestoSuperado(Categoria.RESTAURANTES, Dinero(17_240), Dinero(16_000)),
+        Destacado.ReciboMasCaro("ELECTRICA INVENTADA RECIBO LUZ", Categoria.HOGAR, Dinero(9_812), Dinero(7_240)),
+        Destacado.Invertido(Dinero(20_000), Dinero(25_000)),
+    )
+
+    /** Los importes de las frases llevan un espacio que no se parte entre la cifra y el euro. */
+    private fun frase(texto: String) = texto.replace(" €", " €").replace(" %", " %")
+
+    @Test
+    fun laTarjetaDeDestacadosEnsenaTresFrasesConSusCifrasYLlevaAMovimientos() {
+        var abiertos = 0
+        pantalla.setContent { TemaConjunta { DestacadosDeVista(vista(cuatro)) { abiertos++ } } }
+
+        hay("Cuenta de casa inventada se quedaría en negativo")
+        hay(frase("El día 15, con lo previsto: hasta -50,09 €"))
+        hay("Presupuesto de Restaurantes superado")
+        hay(frase("172,40 € gastados de 160,00 €"))
+        hay(frase("Electrica Inventada Recibo Luz ha llegado un 36 % más caro"))
+        hay(frase("98,12 € frente a 72,40 € de costumbre"))
+        // El cuarto no cabe: la tarjeta enseña como mucho tres.
+        noHay(frase("200,00 € invertidos este mes"))
+
+        pantalla.onNodeWithText("Destacado").performClick()
+        assertEquals(1, abiertos)
+    }
+
+    @Test
+    fun cadaTipoDeDestacadoTieneSuFrase() {
+        val frases = listOf(
+            Destacado.SaldoNegativo("casa", hoy, Dinero(-2_500), Dinero(-2_500)) to
+                ("Cuenta de casa inventada está en negativo" to "Saldo de hoy: -25,00 €"),
+            Destacado.SaldoNegativo("casa", hoy, Dinero(-6_100), Dinero(-2_500)) to
+                ("Cuenta de casa inventada está en negativo" to "Saldo de hoy: -25,00 €. Con lo previsto, hasta -61,00 €"),
+            Destacado.PresupuestoSuperado(null, Dinero(270_000), Dinero(260_000)) to
+                ("Presupuesto del mes superado" to "2.700,00 € gastados de 2.600,00 €"),
+            Destacado.PresupuestoEnRiesgo(Categoria.SUPERMERCADO, Dinero(20_000), Dinero(48_000), Dinero(55_478)) to
+                ("El presupuesto de Supermercado se va a superar" to "Previsión a fin de mes: 554,78 € de 480,00 €"),
+            Destacado.PresupuestoEnRiesgo(null, Dinero(115_001), Dinero(260_000), Dinero(284_650)) to
+                ("El presupuesto del mes se va a superar" to "Previsión a fin de mes: 2.846,50 € de 2.600,00 €"),
+            Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "nomina", Dinero(224_000), false, octubre.atDay(1)) to
+                ("Nomina Empresa Inventada aún no ha llegado" to "Se esperaba el día 1: 2.240,00 €"),
+            Destacado.RitmoDeGasto(Dinero(115_001), Dinero(97_520), 6) to
+                ("Gasto un 18 % por encima de lo habitual" to "1.150,01 € frente a 975,20 € de media a estas alturas del mes"),
+            Destacado.RitmoDeGasto(Dinero(81_200), Dinero(97_520), 6) to
+                ("Gasto un 17 % por debajo de lo habitual" to "812,00 € frente a 975,20 € de media a estas alturas del mes"),
+            Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(31_250), Dinero(17_230)) to
+                ("Compras: 140,20 € más de lo habitual" to "312,50 € frente a 172,30 € de media a estas alturas del mes"),
+            Destacado.CategoriaDesviada(Categoria.SUPERMERCADO, Dinero(9_410), Dinero(15_870)) to
+                ("Supermercado: 64,60 € menos de lo habitual" to "94,10 € frente a 158,70 € de media a estas alturas del mes"),
+            Destacado.RecurrenteNuevo("CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES, Dinero(899)) to
+                ("Nuevo cargo de cada mes: Canal Inventado Plus" to "8,99 € al mes, 107,88 € al año"),
+            Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(304_000), Dinero(260_790), java.math.BigDecimal("14.2")) to
+                ("Septiembre cerró con 432,10 € de ahorro" to "El 14 % de los ingresos"),
+            Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(304_000), Dinero(316_040), java.math.BigDecimal("-4.0")) to
+                ("Septiembre cerró con 120,40 € más de gastos que de ingresos" to "3.040,00 € de ingresos y 3.160,40 € de gastos"),
+            Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero.CERO, Dinero(8_000), null) to
+                ("Septiembre cerró con 80,00 € más de gastos que de ingresos" to "0,00 € de ingresos y 80,00 € de gastos"),
+            Destacado.GastoGrande("COMPRA TARJ. 1111 MUEBLES INVENTADOS", Categoria.COMPRAS, Dinero(42_900), octubre.atDay(2)) to
+                ("Gasto grande: Muebles Inventados" to "429,00 € el día 2"),
+            Destacado.Invertido(Dinero(20_000), Dinero(25_000)) to
+                ("200,00 € invertidos este mes" to "El mes pasado, 250,00 €"),
+        )
+        var elegido by mutableStateOf(frases.first().first)
+        var textos by mutableStateOf<TextoDestacado?>(null)
+        pantalla.setContent { TemaConjunta { textos = textoDe(elegido, mapOf("casa" to casa, "nomina" to nomina)) } }
+        frases.forEach { (destacado, esperado) ->
+            elegido = destacado
+            pantalla.waitForIdle()
+            assertEquals(TextoDestacado(frase(esperado.first), frase(esperado.second)), textos)
+        }
+        // Sin nada invertido el mes pasado, lo invertido va sin segunda línea.
+        elegido = Destacado.Invertido(Dinero(20_000), Dinero.CERO)
+        pantalla.waitForIdle()
+        assertEquals(TextoDestacado(frase("200,00 € invertidos este mes"), null), textos)
+    }
+
+    @Test
+    fun sinNadaQueDestacarNiNadaPrevistoLasTarjetasNoPintanNada() {
+        pantalla.setContent {
+            TemaConjunta {
+                Column {
+                    DestacadosDeVista(vista(emptyList()))
+                    ProximosCargosDeVista(vista(cargos = emptyList(), ingresos = emptyList(), saldos = listOf(holgada)))
+                }
+            }
+        }
+        pantalla.waitForIdle()
+        noHay("Destacado")
+        noHay("Próximos cargos")
+    }
+
+    @Test
+    fun unaCuentaYaEnNegativoSeDiceAunqueNoQuedeNadaPorLlegar() {
+        val roja = SaldoPrevisto("casa", Dinero(-2_500), Dinero(-2_500), Dinero(-2_500), hoy, hoy)
+        pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista(cargos = emptyList(), ingresos = emptyList(), saldos = listOf(roja))) } }
+        hay("No quedan cargos este mes")
+        hay(frase("Cuenta de casa inventada está en negativo: -25,00 €"))
+        hay("-25,00 €")
+    }
+
+    @Test
+    fun conLosImportesOcultosNoSeVeNingunaCifra() {
+        pantalla.setContent {
+            TemaConjunta {
+                CompositionLocalProvider(LocalImportesOcultos provides true) {
+                    Column {
+                        DestacadosDeVista(vista(cuatro))
+                        ProximosCargosDeVista(vista())
+                    }
+                }
+            }
+        }
+        hay("•••• gastados de ••••")
+        hay("El día 15, con lo previsto: hasta ••••")
+        hay("Cuenta de casa inventada se quedaría en negativo el día 15: hasta ••••")
+        hay("Hoy, ••••")
+        assertEquals(0, pantalla.onAllNodesWithText("€", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun losProximosCargosEnsenanLosCuatroPrimerosYElRestoAlPedirlo() {
+        pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista()) } }
+
+        hay("Próximos cargos")
+        hay("Hasta el 31 de octubre")
+        hay("Quedan 6 cargos")
+        // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
+        hay("≈ 229,48 €")
+        hay("Telefono Inventado")
+        hay("Cuenta de casa inventada · con retraso")
+        hay("Electrica Inventada Recibo Luz")
+        hay("≈ 74,10 €")
+        hay("Musica Inventada")
+        hay("Cuenta inventada de Ana")
+        hay("Gas Inventado Recibo")
+        noHay("Agua Inventada")
+        noHay("Canal Inventado Plus")
+
+        pantalla.onNodeWithText("y 2 más").performClick()
+        hay("Agua Inventada")
+        hay("Cuenta de casa inventada · cada 3 meses")
+        hay("Canal Inventado Plus")
+        pantalla.onNodeWithText("Ver menos").performClick()
+        noHay("Canal Inventado Plus")
+    }
+
+    @Test
+    fun losProximosCargosCierranConLosIngresosElSaldoPrevistoYElAvisoDelNegativo() {
+        pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista()) } }
+
+        hay("Ingresos por llegar")
+        hay("Nomina Empresa Inventada, el día 28")
+        hay("+2.240,00 €")
+        hay("Saldo previsto a fin de mes")
+        // -50,09 € en la cuenta de casa y 8.146,41 € en la de Ana.
+        hay("≈ 8.096,32 €")
+        hay("Hoy, 6.085,80 €")
+        hay(frase("Cuenta de casa inventada se quedaría en negativo el día 15: hasta -50,09 €"))
+    }
+
+    @Test
+    fun unSoloCargoVaEnSingularYSinCargosSeDiceQueNoQuedan() {
+        var datos by mutableStateOf(vista(cargos = cargos.take(1)))
+        pantalla.setContent { TemaConjunta { ProximosCargosDeVista(datos) } }
+        hay("Queda 1 cargo")
+        noHay("y 2 más")
+
+        datos = vista(cargos = emptyList())
+        hay("No quedan cargos este mes")
+        hay("Ingresos por llegar")
+    }
+
+    @Test
+    fun lasTarjetasDeInicioPintanLoDeLaAppYNadaEnUnaVistaSinCuentas() {
+        // Una cuenta conjunta en negativo y un recibo de cada mes que toca hoy.
+        val dia = AppConjunta.hoyMadridFecha()
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES ('conjunta', 'Banco Inventado', 'ES', 'Cuenta inventada', NULL, " +
+                "'EUR', 'conjunta', 'p1', NULL, -2500, NULL, NULL, 'activa', NULL, 'hash-conjunta', NULL, 1, 'movil-a', 0)",
+        )
+        (1L..4L).forEach { i ->
+            sql.execSQL(
+                "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                    "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', ?, ?, -3600, " +
+                    "'TELEFONO INVENTADO', NULL, 'banco', 'telefono', 'auto', NULL, 1, 'movil-a', 0)",
+                arrayOf<Any>("t$i", dia.minusMonths(i).toString()),
+            )
+        }
+        var vista by mutableStateOf(Vista.TOTAL)
+        pantalla.setContent {
+            TemaConjunta {
+                Column {
+                    TarjetaDestacados(app, vista)
+                    TarjetaProximosCargos(app, vista)
+                }
+            }
+        }
+        hay("Cuenta inventada está en negativo")
+        hay("Queda 1 cargo")
+        hay("Telefono Inventado")
+        hay(frase("Cuenta inventada está en negativo: -25,00 €"))
+
+        vista = Vista.P1
+        noHay("Destacado")
+        noHay("Próximos cargos")
+        vista = Vista.CONJUNTA
+        hay("Queda 1 cargo")
+    }
+
+    /** Espera a que haya en pantalla un texto: los datos llegan de Room y se calculan fuera del hilo de la pantalla. */
+    private fun hay(texto: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun noHay(texto: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
+    }
+}
