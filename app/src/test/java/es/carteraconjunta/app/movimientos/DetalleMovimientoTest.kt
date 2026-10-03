@@ -1,0 +1,210 @@
+package es.carteraconjunta.app.movimientos
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.db.FondoE
+import es.carteraconjunta.app.datos.db.PlanE
+import es.carteraconjunta.app.datos.db.PrecioE
+import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.Persona
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * El detalle de un movimiento: se abre al tocarlo, enseña el concepto entero, la cuenta y por qué tiene su categoría, y
+ * desde él se cambia la categoría, se vuelve a la automática y se crea una regla con su comercio viendo antes cuántos
+ * movimientos cambia. Datos inventados, ya clasificados por la app.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h1600dp")
+class DetalleMovimientoTest {
+
+    @get:Rule
+    val pantalla = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+    private val hoy = AppConjunta.hoyMadridFecha()
+
+    @Before
+    fun datos() {
+        app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        cuenta("conjunta", "Banco Inventado", "Cuenta inventada", "conjunta")
+        cuenta("de-ana", "Banco Inventado", "Cuenta de Ana", "p1")
+        cuenta("broker", "Trade Republic", "Efectivo inventado", "p2")
+        movimiento("conjunta", "m1", -1_250, "COMPRA TARJ. 0001 MERCADONA INVENTADA EN UNA CALLE DE NOMBRE MUY LARGO")
+        movimiento("conjunta", "m2", -2_000, "FRUTERIA INVENTADA 0001")
+        movimiento("conjunta", "m3", -900, "FRUTERIA INVENTADA 0002")
+        movimiento("conjunta", "m4", -50_000, "ENVIO A LA OTRA CUENTA")
+        movimiento("de-ana", "m5", 50_000, "ENVIO RECIBIDO")
+        // Un plan de 50 € el día de la semana de hoy, su salida de hoy (Trade Republic no da concepto) y un precio.
+        runBlocking {
+            app.db.fondos().guardar(FondoE("IE00INVENTADO", "INVE", "ETF Inventado", "world", "0.20", 1, "movil-a"))
+            app.db.planes().guardar(
+                PlanE("plan-inventado", "p2", "IE00INVENTADO", 5_000, hoy.dayOfWeek.value, hoy.minusDays(28).toString(), null, "manual", 1, "movil-a"),
+            )
+            app.db.cartera().guardarPrecios(listOf(PrecioE("IE00INVENTADO", hoy.toString(), "100.0000", "eodhd", 1, "movil-a")))
+        }
+        movimiento("broker", "m6", -5_000, "")
+        runBlocking { app.alCambiarMovimientos() }
+    }
+
+    @Test
+    fun tocarUnMovimientoAbreSuDetalleConPorQueTieneSuCategoria() {
+        abrir()
+        pantalla.onNodeWithText("COMPRA TARJ. 0001 MERCADONA INVENTADA EN UNA CALLE DE NOMBRE MUY LARGO").performClick()
+        esperar("Por la palabra «mercadona»")
+        // El concepto entero (en la lista se corta), la fecha, la cuenta y las acciones.
+        esperar(fechaLarga(hoy))
+        esperar("Banco Inventado")
+        esperar("Cambiar la categoría")
+        esperar("Crear una regla con este comercio")
+        // No se cambió a mano: no hay nada que devolver a la automática.
+        assertEquals(0, pantalla.onAllNodesWithText("Volver a automática").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun elDetalleDeUnTraspasoDiceConQueCuentaYElDeUnaCompraElEtfYLasParticipaciones() {
+        abrir()
+        pantalla.onNodeWithText("ENVIO A LA OTRA CUENTA").performClick()
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        cerrarLaHoja()
+
+        pantalla.onNodeWithText("Sin concepto").performClick()
+        esperar("Por el plan de 50 € de los ${diasEnPlural(hoy.dayOfWeek.value)}")
+        esperar("ETF Inventado (INVE)")
+        esperar("0,5 participaciones a 100 € (cierre del ${Fechas.corta(hoy)})")
+        // Sin texto del banco no hay comercio con el que hacer una regla.
+        assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun laCategoriaSeCambiaAManoYSeVuelveALaAutomatica() {
+        abrir()
+        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        esperar("Automática: ninguna palabra clave la reconoce")
+
+        pantalla.onNodeWithText("Cambiar la categoría").performClick()
+        esperar("Bizum")
+        pantalla.onNodeWithText("Salud").performClick()
+        // De vuelta en el detalle, ya con la categoría nueva y su motivo.
+        esperar("Puesta a mano")
+        assertEquals("salud" to "manual", categoriaDe("m2"))
+        // El otro movimiento del mismo comercio no cambia: un cambio a mano es solo de ese movimiento.
+        assertEquals("otros_gastos" to "auto", categoriaDe("m3"))
+
+        pantalla.onNodeWithText("Volver a automática").performClick()
+        esperar("Automática: ninguna palabra clave la reconoce")
+        assertEquals("otros_gastos" to "auto", categoriaDe("m2"))
+    }
+
+    @Test
+    fun desdeElDetalleSeCreaUnaReglaViendoAntesCuantosMovimientosCambia() {
+        abrir()
+        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        esperar("Crear una regla con este comercio")
+        pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
+
+        // La palabra que se propone sale del texto, sin el número de operación, y se puede cambiar.
+        esperar("Regla nueva")
+        pantalla.onNode(hasSetTextAction()).assertTextContains("fruteria inventada")
+        esperar("Elige una categoría")
+        botonGuardar().assertIsNotEnabled()
+
+        pantalla.onNode(hasText("Supermercado") and hasClickAction()).performClick()
+        esperar("Cambiarán 2 movimientos")
+        esperar("2 movimientos pasan a Supermercado")
+        // Con una palabra más concreta cambia solo uno; con una que ya existe, se dice y no se puede guardar.
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("fruteria inventada 0002")
+        esperar("Cambiará 1 movimiento")
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("Mercadona")
+        esperar("«mercadona» ya es una palabra clave de Supermercado")
+        botonGuardar().assertIsNotEnabled()
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("fruteria inventada")
+        esperar("Cambiarán 2 movimientos")
+
+        botonGuardar().assertIsEnabled()
+        botonGuardar().performClick()
+        // Se vuelve a la lista y los dos movimientos pasan a estar clasificados por la regla.
+        esperar("Buscar")
+        pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("m2") == ("supermercado" to "regla") }
+        assertEquals("supermercado" to "regla", categoriaDe("m3"))
+        assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "fruteria inventada" && it.category == "supermercado" })
+    }
+
+    @Test
+    fun deLaReglaSeVuelveALaListaSinGuardarNada() {
+        abrir()
+        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        esperar("Crear una regla con este comercio")
+        pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
+        esperar("Regla nueva")
+        val antes = runBlocking { app.db.movimientos().reglas() }.size
+
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+        esperar("FRUTERIA INVENTADA 0001")
+        assertEquals(antes, runBlocking { app.db.movimientos().reglas() }.size)
+    }
+
+    private fun abrir() {
+        pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("Buscar")
+    }
+
+    private fun botonGuardar() = pantalla.onNode(hasText("Guardar") and hasClickAction())
+
+    /** Cierra la hoja como al deslizarla hacia abajo. */
+    private fun cerrarLaHoja() {
+        pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun categoriaDe(id: String): Pair<String?, String?> =
+        runBlocking { app.db.movimientos().buscarMovimiento(if (id == "m5") "de-ana" else "conjunta", id) }!!.let { it.category to it.categorySource }
+
+    private fun cuenta(id: String, banco: String, nombre: String, titular: String) {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES (?, ?, 'ES', ?, NULL, 'EUR', ?, 'p1', NULL, NULL, NULL, NULL, " +
+                "'activa', NULL, ?, NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(id, banco, nombre, titular, "hash-$id"),
+        )
+    }
+
+    private fun movimiento(cuenta: String, id: String, centimos: Long, descripcion: String) {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', NULL, NULL, " +
+                "NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(cuenta, id, hoy.toString(), centimos, descripcion),
+        )
+    }
+
+    /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */
+    private fun esperar(texto: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
+    }
+}

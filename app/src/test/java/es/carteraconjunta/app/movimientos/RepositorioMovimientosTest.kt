@@ -3,9 +3,13 @@ package es.carteraconjunta.app.movimientos
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.datos.db.BaseDatos
+import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.PorRevisar
+import es.carteraconjunta.core.categorias.Motivo
 import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
@@ -22,6 +26,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** Datos inventados: cuentas, importes y conceptos no son de nadie. */
@@ -269,6 +275,196 @@ class RepositorioMovimientosTest {
         assertEquals(3_000, repo.recalcular())
         assertEquals(0, repo.recalcular())
         assertTrue(dao.movimientos().all { it.category == Categoria.SUPERMERCADO.id })
+    }
+
+    // ---- El detalle de un movimiento ----
+
+    @Test
+    fun elDetalleDiceLaCuentaYLaPalabraQueLePusoLaCategoria() = runTest {
+        datosDeSeptiembre()
+        repo.recalcular()
+
+        val d = repo.leerDetalle("ibercaja", "m1")!!
+        assertEquals("COMPRA MERCADONA VALENCIA", d.movimiento.descripcion)
+        assertEquals("Cuenta ibercaja", d.cuenta?.nombre)
+        assertEquals("mercadona", (d.motivo as Motivo.PorPalabra).regla.palabra)
+        assertNull(d.compra)
+        assertNull(d.otraCuenta)
+        // La palabra que se propone para una regla sale de su texto, sin las palabras de relleno del banco.
+        assertEquals("mercadona valencia", d.palabra)
+    }
+
+    @Test
+    fun elDetalleDeUnTraspasoDiceLaOtraCuentaYElDeUnCambioAManoLoDice() = runTest {
+        datosDeSeptiembre()
+        repo.recalcular()
+
+        val salida = repo.leerDetalle("ibercaja", "m2")!!
+        val motivo = salida.motivo as Motivo.Traspaso
+        assertEquals("m3", motivo.otra?.id)
+        assertEquals(LocalDate.parse("2026-09-06"), motivo.otra?.fecha)
+        assertEquals("tr-p1", salida.otraCuenta?.id)
+        assertEquals("ibercaja", repo.leerDetalle("tr-p1", "m3")!!.otraCuenta?.id)
+
+        assertEquals(Motivo.AMano, repo.leerDetalle("ibercaja", "m7")!!.motivo)
+        assertEquals(Motivo.SinRegla, repo.leerDetalle("tr-p2", "m6")!!.motivo)
+        // Un movimiento borrado o que no existe no tiene detalle.
+        assertNull(repo.leerDetalle("ibercaja", "m8"))
+        assertNull(repo.leerDetalle("ibercaja", "no-existe"))
+    }
+
+    @Test
+    fun elDetalleDeUnaCompraDeEtfDiceElPlanElEtfYLasParticipaciones() = runTest {
+        datosDeSeptiembre()
+        repo.recalcular()
+        db.fondos().guardar(FondoE("IE00B4L5Y983", "EUNL", "ETF Inventado Mundial", "world", "0.20", 1, "movil-a"))
+        db.cartera().guardarCompras(
+            listOf(CompraE("m4", "p1", "IE00B4L5Y983", "plan-p1", "2026-09-07", 5_000, "100.5000", "2026-09-04", "0.497512", "plan", 1, "movil-a")),
+        )
+
+        val d = repo.leerDetalle("tr-p1", "m4")!!
+        val plan = (d.motivo as Motivo.PorPlan).plan
+        assertEquals("plan-p1", plan.id)
+        assertEquals(Dinero(5_000), plan.importe)
+        assertEquals(1, plan.diaSemana)
+        val compra = d.compra!!
+        assertEquals("ETF Inventado Mundial", compra.nombre)
+        assertEquals("EUNL", compra.ticker)
+        assertEquals(BigDecimal("0.497512"), compra.participaciones)
+        assertEquals(BigDecimal("100.5000"), compra.precio)
+        assertEquals(LocalDate.parse("2026-09-04"), compra.fechaPrecio)
+        // Sin texto del banco no hay comercio con el que proponer una regla.
+        assertEquals("", d.palabra)
+        // La compra de otra persona con el mismo identificador de movimiento no es la de este.
+        assertNull(repo.leerDetalle("tr-p2", "m6")!!.compra)
+    }
+
+    @Test
+    fun elDetalleSigueVivoAlCambiarLaCategoria() = runTest {
+        datosDeSeptiembre()
+        repo.recalcular()
+        val flujo = repo.detalle("ibercaja", "m1")
+        assertEquals(Categoria.SUPERMERCADO, flujo.first()!!.movimiento.categoria)
+
+        repo.ponerManual("ibercaja", "m1", Categoria.COMPRAS)
+        val cambiado = flujo.first { it?.movimiento?.categoria == Categoria.COMPRAS }!!
+        assertEquals(Motivo.AMano, cambiado.motivo)
+    }
+
+    // ---- Una regla con un comercio ----
+
+    @Test
+    fun simularCuentaLosMovimientosQueCambiariaLaPalabra() = runTest {
+        repo.sembrarReglas()
+        movimiento("ibercaja", "f1", "2026-09-03", -1_250, "FRUTERIA INVENTADA 0001")
+        movimiento("ibercaja", "f2", "2026-08-03", -2_000, "COMPRA TARJ. FRUTERIA INVENTADA")
+        movimiento("ibercaja", "f3", "2026-09-04", -700, "FRUTERIA INVENTADA", categoria = "restaurantes", origenCategoria = "manual")
+        movimiento("ibercaja", "q1", "2026-09-05", -900, "QUIOSCO INVENTADO")
+        repo.recalcular()
+
+        val s = repo.simular(Categoria.SUPERMERCADO, "  Frutería Inventada ")!!
+        assertEquals("fruteria inventada", s.palabra)
+        assertEquals(Categoria.SUPERMERCADO, s.categoria)
+        // Del más reciente al más antiguo, ya con la categoría nueva; el cambiado a mano no entra.
+        assertEquals(listOf("f1", "f2"), s.cambios.map { it.id })
+        assertTrue(s.cambios.all { it.categoria == Categoria.SUPERMERCADO })
+        assertFalse(s.yaEsta)
+        assertNull(s.enOtra)
+        // Simular no escribe nada.
+        assertEquals(Categoria.OTROS_GASTOS.id, dao.buscarMovimiento("ibercaja", "f1")!!.category)
+        assertEquals(ReglasIniciales.reglas.size, dao.reglas().size)
+
+        assertNull(repo.simular(Categoria.SUPERMERCADO, "   "))
+        assertEquals(emptyList<String>(), repo.simular(Categoria.SUPERMERCADO, "no esta en ninguno")!!.cambios.map { it.id })
+    }
+
+    @Test
+    fun simularAvisaSiLaPalabraYaEstaOEstaEnOtraCategoria() = runTest {
+        repo.sembrarReglas()
+        movimiento("ibercaja", "z1", "2026-09-03", -3_000, "ZARA INVENTADA")
+        repo.recalcular()
+
+        val misma = repo.simular(Categoria.COMPRAS, "ZARA")!!
+        assertTrue(misma.yaEsta)
+        assertEquals(emptyList<String>(), misma.cambios.map { it.id })
+
+        val otra = repo.simular(Categoria.RESTAURANTES, "zara")!!
+        assertFalse(otra.yaEsta)
+        assertEquals(Categoria.COMPRAS, otra.enOtra)
+        assertEquals(listOf("z1"), otra.cambios.map { it.id })
+    }
+
+    @Test
+    fun ponerPalabraHaceLoQueSimularDijo() = runTest {
+        repo.sembrarReglas()
+        movimiento("ibercaja", "f1", "2026-09-03", -1_250, "FRUTERIA INVENTADA 0001")
+        movimiento("ibercaja", "f2", "2026-08-03", -2_000, "COMPRA TARJ. FRUTERIA INVENTADA")
+        movimiento("ibercaja", "q1", "2026-09-05", -900, "QUIOSCO INVENTADO")
+        repo.recalcular()
+        val simulados = repo.simular(Categoria.SUPERMERCADO, "fruteria inventada")!!.cambios.map { it.id }
+
+        reloj = 6_000L
+        assertEquals(ResultadoPalabra.Anadida, repo.ponerPalabra(Categoria.SUPERMERCADO, "Frutería Inventada"))
+        assertEquals(simulados.size, repo.recalcular())
+        assertCategoria("f1", "ibercaja", Categoria.SUPERMERCADO, "regla")
+        assertCategoria("f2", "ibercaja", Categoria.SUPERMERCADO, "regla")
+        assertCategoria("q1", "ibercaja", Categoria.OTROS_GASTOS, "auto")
+        val regla = dao.buscarRegla("propia-supermercado-fruteria inventada")!!
+        assertEquals(6_000L, regla.actualizadoEn)
+        assertEquals("movil-a", regla.origen)
+        assertEquals(RepositorioMovimientos.prioridadDe(Categoria.SUPERMERCADO), regla.priority)
+
+        assertEquals(ResultadoPalabra.YaEsta, repo.ponerPalabra(Categoria.SUPERMERCADO, "fruteria inventada"))
+        assertEquals(ResultadoPalabra.Vacia, repo.ponerPalabra(Categoria.SUPERMERCADO, "  "))
+    }
+
+    @Test
+    fun ponerPalabraCambiaDeCategoriaUnaPalabraQueYaEstaba() = runTest {
+        repo.sembrarReglas()
+        movimiento("ibercaja", "z1", "2026-09-03", -3_000, "ZARA INVENTADA")
+        repo.recalcular()
+        val inicial = ReglasIniciales.reglas.first { it.palabra == "zara" }
+
+        reloj = 6_000L
+        assertEquals(ResultadoPalabra.Anadida, repo.ponerPalabra(Categoria.RESTAURANTES, "zara"))
+        repo.recalcular()
+
+        // La de antes queda borrada con su marca (viaja al otro móvil) y la palabra solo asigna una categoría.
+        val antigua = dao.buscarRegla(inicial.id)!!
+        assertTrue(antigua.borrado)
+        assertEquals(6_000L, antigua.actualizadoEn)
+        assertEquals(listOf(Categoria.RESTAURANTES), repo.reglas.first().filter { it.palabra == "zara" }.map { it.categoria })
+        assertCategoria("z1", "ibercaja", Categoria.RESTAURANTES, "regla")
+    }
+
+    @Test
+    fun dejarUnComercioEnOtrosGastosLoSacaDePorRevisarYCualquierOtraPalabraLeGana() = runTest {
+        repo.sembrarReglas()
+        movimiento("ibercaja", "f1", "2026-09-03", -1_250, "FRUTERIA INVENTADA 0001")
+        movimiento("ibercaja", "f2", "2026-09-20", -2_000, "FRUTERIA INVENTADA 0002")
+        repo.recalcular()
+        val hoy = LocalDate.parse("2026-10-03")
+        suspend fun porRevisar() = PorRevisar.bandeja(repo.recientes(hoy).first(), repo.cuentas.first(), Vista.TOTAL, hoy)
+        val grupo = porRevisar().single()
+        assertEquals(2, grupo.cantidad)
+        assertEquals("fruteria inventada", grupo.palabra)
+
+        // Sin tabla nueva: una palabra clave de otros gastos, con la prioridad más baja.
+        assertEquals(ResultadoPalabra.Anadida, repo.ponerPalabra(grupo.categoria, grupo.palabra))
+        repo.recalcular()
+        assertCategoria("f1", "ibercaja", Categoria.OTROS_GASTOS, "regla")
+        assertEquals(emptyList<String>(), porRevisar().map { it.nombre })
+        assertEquals(RepositorioMovimientos.PRIORIDAD_DEJAR, dao.buscarRegla("propia-otros_gastos-fruteria inventada")!!.priority)
+        // Uno nuevo del mismo comercio tampoco vuelve a salir.
+        movimiento("ibercaja", "f3", "2026-10-02", -900, "FRUTERIA INVENTADA 0003")
+        repo.recalcular()
+        assertEquals(emptyList<String>(), porRevisar().map { it.nombre })
+
+        // Una palabra con categoría de verdad le gana, aunque sea más corta.
+        repo.ponerPalabra(Categoria.SUPERMERCADO, "fruteria")
+        repo.recalcular()
+        assertCategoria("f1", "ibercaja", Categoria.SUPERMERCADO, "regla")
+        assertCategoria("f3", "ibercaja", Categoria.SUPERMERCADO, "regla")
     }
 
     // ---- Datos inventados ----

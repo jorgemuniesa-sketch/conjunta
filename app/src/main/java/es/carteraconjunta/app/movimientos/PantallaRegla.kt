@@ -178,8 +178,6 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
                 }
             }
 
-            if (simulacion != null && !simulacion.yaEsta) Cambios(simulacion)
-
             borrador.dejarEn?.let { otros ->
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                     OutlinedButton(
@@ -196,6 +194,8 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
                     TextoSuave(stringResource(R.string.movimientos_regla_dejar_ayuda))
                 }
             }
+
+            if (simulacion != null && !simulacion.yaEsta) Cambios(simulacion)
         }
 
         // El recuento y el botón, siempre a la vista: nadie guarda sin haber visto cuántos movimientos cambian.

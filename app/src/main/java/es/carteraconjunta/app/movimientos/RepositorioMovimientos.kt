@@ -146,11 +146,6 @@ class RepositorioMovimientos(
         )
     }
 
-    /** La fecha del primer movimiento de cada cuenta: dice desde cuándo hay datos en cada vista. */
-    val primerasFechas: Flow<Map<String, LocalDate>> = dao.primerasFechas().map { filas ->
-        filas.mapNotNull { fila -> fecha(fila.fecha)?.let { fila.cuenta to it } }.toMap()
-    }
-
     // ---- Reglas ----
 
     /**

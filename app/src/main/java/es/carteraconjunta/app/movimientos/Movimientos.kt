@@ -107,10 +107,6 @@ interface MovimientosDao {
     @Query("SELECT * FROM funds WHERE isin = :isin AND borrado = 0")
     suspend fun fondo(isin: String): FondoE?
 
-    /** La fecha del movimiento vivo más antiguo de cada cuenta. */
-    @Query("SELECT account_id AS cuenta, MIN(date) AS fecha FROM movements WHERE borrado = 0 GROUP BY account_id")
-    fun primerasFechas(): Flow<List<PrimeraFecha>>
-
     // ---- Palabras clave ----
 
     @Query("SELECT * FROM category_rules WHERE borrado = 0")
@@ -141,9 +137,6 @@ interface MovimientosDao {
         return insertarSiFaltan(faltan).count { it != -1L }
     }
 }
-
-/** La fecha (`YYYY-MM-DD`) del primer movimiento de una cuenta. */
-data class PrimeraFecha(val cuenta: String, val fecha: String)
 
 /** Recategoriza todos los movimientos con core.categorias. Lo llama AppConjunta.alCambiarMovimientos. */
 object Categorizacion {

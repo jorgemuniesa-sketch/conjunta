@@ -19,7 +19,7 @@ data class GrupoPorRevisar(
     val clave: String,
     /** Otros gastos u otros ingresos: lo que son ahora sus movimientos. */
     val categoria: Categoria,
-    /** El texto del banco más repetido del grupo, tal cual. */
+    /** El texto del banco más repetido del grupo, tal cual; a igualdad, el más corto. */
     val nombre: String,
     /** Del más reciente al más antiguo. */
     val movimientos: List<Movimiento>,
@@ -107,13 +107,19 @@ object PorRevisar {
         return GrupoPorRevisar(
             clave = clave,
             categoria = categoria,
-            nombre = Comercios.masRepetido(ordenados.map { Comercios.texto(it).ifBlank { textoCompleto(it).trim() } }).orEmpty(),
+            nombre = nombre(ordenados.map { Comercios.texto(it).ifBlank { textoCompleto(it).trim() } }),
             movimientos = ordenados,
             total = total,
             // Un texto sin palabras (solo un número) se propone entero: es lo que tienen en común los del grupo.
             palabra = palabraPara(ordenados).ifEmpty { clave.take(LARGO_MAXIMO).trim().takeIf { it.length >= MINIMO_SIN_PALABRAS }.orEmpty() },
         )
     }
+
+    /** El texto más repetido; a igualdad, el más corto (el que menos relleno lleva) y después por orden alfabético. */
+    private fun nombre(textos: List<String>): String =
+        textos.groupingBy { it }.eachCount().entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key.length }.thenBy { it.key })
+            .firstOrNull()?.key.orEmpty()
 
     /**
      * La palabra clave que se propone para unos movimientos del mismo comercio: de las que salen de sus textos, la que

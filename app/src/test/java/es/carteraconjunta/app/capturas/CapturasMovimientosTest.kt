@@ -109,8 +109,6 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Análisis")
             esperar("Dónde más gastáis")
             foto("movimientos-analisis-con-ano")
-            arriba("Dónde más gastáis")
-            foto("movimientos-analisis-comercios")
             pulsar("Supermercado", indice = 1)
             esperar("Septiembre de 2026 · Total")
             esperar("MERCADONA AVDA. GOYA", enLista = true)
@@ -122,9 +120,10 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Mes anterior")
             pulsar("Análisis")
             esperar("Dónde más gastáis")
-            // Lo de arriba (los presupuestos, los gráficos) llega poco a poco y mueve lo de abajo: se espera a que repose.
+            // Lo de arriba (los presupuestos, los gráficos) llega poco a poco y mueve lo de abajo: la foto le da tiempo.
             esperar("Suscripciones y recibos")
             arriba("Dónde más gastáis")
+            foto("movimientos-analisis-comercios")
             pulsar("RECIBO ALQUILER VIVIENDA")
             esperar("Septiembre de 2026 · Total")
             esperar("1 movimiento")

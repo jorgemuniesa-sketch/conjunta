@@ -140,6 +140,8 @@ class PorRevisarTest {
         assertEquals(1, grupos.size)
         assertEquals(3, grupos.single().cantidad)
         assertEquals("fruteria el huerto", grupos.single().palabra)
+        // Ningún texto se repite: el nombre es el más corto, el que menos relleno lleva.
+        assertEquals("Frutería El Huerto", grupos.single().nombre)
     }
 
     @Test
