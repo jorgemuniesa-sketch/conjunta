@@ -215,17 +215,21 @@ object Destacados {
     }
 
     /**
-     * Por importancia: primero las alertas, luego los avisos y luego lo demás. Dentro de cada grupo, antes lo primero
-     * de cada tipo que lo repetido (dos presupuestos superados no tapan todo lo demás), y los tipos en este orden:
-     * saldo en negativo, presupuesto superado, presupuesto que se va a superar, ingreso que no llega, cierre del mes
-     * anterior, gasto frente a la media, recibo más caro, categoría desviada, cargo nuevo, gasto grande e invertido.
+     * Por importancia. Primero las alertas. Después, de lo demás, lo primero de cada tipo: los avisos y luego las
+     * buenas noticias y los datos; y al final lo repetido (el segundo presupuesto que se va a superar no tapa lo
+     * único que hay de otra cosa). Entre alertas también va antes lo primero de cada tipo. A igualdad, los tipos van
+     * en este orden: saldo en negativo, presupuesto superado, presupuesto que se va a superar, ingreso que no llega,
+     * cierre del mes anterior, gasto frente a la media, recibo más caro, categoría desviada, cargo nuevo, gasto
+     * grande e invertido.
      */
     internal fun ordenar(lista: List<Destacado>): List<Destacado> {
         val puesto = HashMap<Destacado, Int>()
         lista.groupBy { it::class }.values.forEach { delTipo -> delTipo.forEachIndexed { i, d -> puesto[d] = i } }
+        fun repetido(d: Destacado) = if (puesto[d] == 0) 0 else 1
         return lista.sortedWith(
-            compareBy<Destacado> { rango(it.gravedad) }
-                .thenBy { if (puesto[it] == 0) 0 else 1 }
+            compareBy<Destacado> { if (it.gravedad == Gravedad.ALERTA) 0 else 1 }
+                .thenBy { repetido(it) }
+                .thenBy { rango(it.gravedad) }
                 .thenBy { prioridad(it) }
                 .thenBy { puesto[it] ?: 0 },
         )

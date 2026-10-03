@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de las tarjetas «Destacado» y «Próximos cargos» de Inicio (paquete destacados). -->
+<resources>
+    <!-- Próximos cargos -->
+    <string name="proximos_titulo">Próximos cargos</string>
+    <string name="proximos_hasta">Hasta el %1$d de %2$s</string>
+    <plurals name="proximos_quedan">
+        <item quantity="one">Queda %1$d cargo</item>
+        <item quantity="many">Quedan %1$d cargos</item>
+        <item quantity="other">Quedan %1$d cargos</item>
+    </plurals>
+    <string name="proximos_sin_cargos">No quedan cargos este mes</string>
+    <string name="proximos_aproximado">≈ %1$s</string>
+    <string name="proximos_aproximado_descripcion">unos %1$s</string>
+    <plurals name="proximos_y_mas">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="many">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
+    <string name="proximos_ver_menos">Ver menos</string>
+    <string name="proximos_dia">%1$s %2$d</string>
+    <string name="proximos_cada_meses">cada %1$d meses</string>
+    <string name="proximos_con_retraso">con retraso</string>
+    <string name="proximos_cargo_sin_concepto">Cargo sin concepto</string>
+    <string name="proximos_ingreso_sin_concepto">Ingreso sin concepto</string>
+    <string name="proximos_ingresos">Ingresos por llegar</string>
+    <string name="proximos_ingreso_dia">%1$s, el día %2$d</string>
+    <plurals name="proximos_ingresos_cuantos">
+        <item quantity="one">%1$d ingreso</item>
+        <item quantity="many">%1$d ingresos</item>
+        <item quantity="other">%1$d ingresos</item>
+    </plurals>
+    <string name="proximos_otros">Traspasos e inversión</string>
+    <plurals name="proximos_otros_cuantos">
+        <item quantity="one">%1$d movimiento previsto</item>
+        <item quantity="many">%1$d movimientos previstos</item>
+        <item quantity="other">%1$d movimientos previstos</item>
+    </plurals>
+    <string name="proximos_saldo_previsto">Saldo previsto a fin de mes</string>
+    <string name="proximos_saldo_hoy">Hoy, %1$s</string>
+    <string name="proximos_negativo">%1$s se quedaría en negativo el día %2$d: hasta %3$s</string>
+    <string name="proximos_ya_negativo">%1$s está en negativo: %2$s</string>
+
+    <!-- Destacado -->
+    <string name="destacados_titulo">Destacado</string>
+    <string name="destacados_gravedad_alerta">Alerta</string>
+    <string name="destacados_gravedad_aviso">Aviso</string>
+    <string name="destacados_gravedad_bueno">Buena noticia</string>
+    <string name="destacados_gravedad_neutro">Para saber</string>
+    <string name="destacados_por_ciento">%1$d\u00A0%%</string>
+    <string name="destacados_la_cuenta">La cuenta</string>
+
+    <string name="destacados_saldo_negativo_titulo">%1$s se quedaría en negativo</string>
+    <string name="destacados_saldo_negativo_detalle">El día %1$d, con lo previsto: hasta %2$s</string>
+    <string name="destacados_saldo_ya_negativo_titulo">%1$s está en negativo</string>
+    <string name="destacados_saldo_ya_negativo_detalle">Saldo de hoy: %1$s</string>
+    <string name="destacados_saldo_ya_negativo_detalle_previsto">Saldo de hoy: %1$s. Con lo previsto, hasta %2$s</string>
+
+    <string name="destacados_presupuesto_superado_titulo">Presupuesto de %1$s superado</string>
+    <string name="destacados_presupuesto_total_superado_titulo">Presupuesto del mes superado</string>
+    <string name="destacados_presupuesto_superado_detalle">%1$s gastados de %2$s</string>
+    <string name="destacados_presupuesto_riesgo_titulo">El presupuesto de %1$s se va a superar</string>
+    <string name="destacados_presupuesto_total_riesgo_titulo">El presupuesto del mes se va a superar</string>
+    <string name="destacados_presupuesto_riesgo_detalle">Previsión a fin de mes: %1$s de %2$s</string>
+
+    <string name="destacados_ingreso_retrasado_titulo">%1$s aún no ha llegado</string>
+    <string name="destacados_ingreso_retrasado_detalle">Se esperaba el día %1$d: %2$s</string>
+
+    <string name="destacados_ritmo_mas_titulo">Gasto un %1$s por encima de lo habitual</string>
+    <string name="destacados_ritmo_menos_titulo">Gasto un %1$s por debajo de lo habitual</string>
+    <string name="destacados_ritmo_detalle">%1$s frente a %2$s de media a estas alturas del mes</string>
+
+    <string name="destacados_categoria_mas_titulo">%1$s: %2$s más de lo habitual</string>
+    <string name="destacados_categoria_menos_titulo">%1$s: %2$s menos de lo habitual</string>
+    <string name="destacados_categoria_detalle">%1$s frente a %2$s de media a estas alturas del mes</string>
+
+    <string name="destacados_recibo_titulo">%1$s ha llegado un %2$s más caro</string>
+    <string name="destacados_recibo_detalle">%1$s frente a %2$s de costumbre</string>
+
+    <string name="destacados_nuevo_titulo">Nuevo cargo de cada mes: %1$s</string>
+    <string name="destacados_nuevo_detalle">%1$s al mes, %2$s al año</string>
+
+    <string name="destacados_cierre_ahorro_titulo">%1$s cerró con %2$s de ahorro</string>
+    <string name="destacados_cierre_ahorro_detalle">El %1$s de los ingresos</string>
+    <string name="destacados_cierre_negativo_titulo">%1$s cerró con %2$s más de gastos que de ingresos</string>
+    <string name="destacados_cierre_igual_titulo">%1$s cerró sin ahorro</string>
+    <string name="destacados_cierre_detalle">%1$s de ingresos y %2$s de gastos</string>
+
+    <string name="destacados_gasto_grande_titulo">Gasto grande: %1$s</string>
+    <string name="destacados_gasto_grande_detalle">%1$s el día %2$d</string>
+
+    <string name="destacados_invertido_titulo">%1$s invertidos este mes</string>
+    <string name="destacados_invertido_detalle">El mes pasado, %1$s</string>
+</resources>

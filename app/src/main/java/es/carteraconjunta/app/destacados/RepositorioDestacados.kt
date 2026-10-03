@@ -1,0 +1,150 @@
+package es.carteraconjunta.app.destacados
+
+import androidx.sqlite.db.SimpleSQLiteQuery
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.analisis.RepositorioAnalisis
+import es.carteraconjunta.app.analisis.analisis
+import es.carteraconjunta.app.cartera.cartera
+import es.carteraconjunta.app.datos.db.BaseDatos
+import es.carteraconjunta.app.movimientos.movimientos
+import es.carteraconjunta.app.presupuestos.presupuestos
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.Analisis
+import es.carteraconjunta.core.analisis.Destacado
+import es.carteraconjunta.core.analisis.Destacados
+import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.ProximosCargos
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenMovimiento
+import es.carteraconjunta.core.modelo.Plan
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.presupuestos.Presupuesto
+import es.carteraconjunta.core.presupuestos.Presupuestos
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.YearMonth
+
+/*
+ * Lo que las tarjetas «Destacado» y «Próximos cargos» de Inicio cuentan de cada vista. Este paquete solo lee: el
+ * análisis del mes y los presupuestos por sus repositorios, y los movimientos con una consulta propia.
+ */
+
+val AppConjunta.destacados: RepositorioDestacados
+    get() = servicio("destacados.repo") {
+        RepositorioDestacados(db, ambito, analisis, presupuestos.presupuestos, movimientos.cuentas, cartera.planes) {
+            AppConjunta.hoyMadridFecha()
+        }
+    }
+
+/** Lo que Inicio cuenta de una vista en el mes en curso. */
+data class InicioDeVista(
+    val vista: Vista,
+    /** Lo que falta por llegar este mes y los saldos previstos. */
+    val prevision: PrevisionDelMes,
+    /** Los hechos del mes, del más importante al menos. */
+    val destacados: List<Destacado>,
+    /** Las cuentas de la vista por su id, para decir de cuál se habla. */
+    val cuentas: Map<String, Cuenta>,
+)
+
+class RepositorioDestacados(
+    private val db: BaseDatos,
+    ambito: CoroutineScope,
+    private val analisis: RepositorioAnalisis,
+    private val presupuestos: Flow<List<Presupuesto>>,
+    private val cuentas: Flow<List<Cuenta>>,
+    private val planes: Flow<List<Plan>>,
+    private val hoy: () -> LocalDate,
+) {
+    /**
+     * Lo de las cuatro vistas, vivo y compartido por las dos tarjetas: se vuelve a calcular al cambiar movimientos,
+     * cuentas, presupuestos o planes, fuera del hilo de la pantalla. null mientras llega lo primero. Con las cuatro
+     * a la vez, al cambiar de vista en Inicio lo suyo ya está calculado.
+     */
+    val inicio: StateFlow<Map<Vista, InicioDeVista>?> =
+        db.invalidationTracker.createFlow(*TABLAS)
+            // Un fallo inesperado deja lo último calculado en vez de cortar el flujo para siempre.
+            .mapNotNull {
+                try {
+                    calcular()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(ambito, SharingStarted.WhileSubscribed(SEGUIR_MS), null)
+
+    /**
+     * Lee y calcula lo de las cuatro vistas. Las cifras del mes son las del análisis ([RepositorioAnalisis.calcular]) y
+     * el progreso de los presupuestos sale de su mismo resumen, como en Movimientos: coinciden al céntimo.
+     */
+    suspend fun calcular(): Map<Vista, InicioDeVista> {
+        val dia = hoy()
+        val mes = YearMonth.from(dia)
+        val cuentas = this.cuentas.first()
+        val planes = this.planes.first()
+        val presupuestos = this.presupuestos.first()
+        val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(RepositorioAnalisis.VENTANA_MESES).atDay(1), dia) }
+        return Vista.entries.associateWith { vista ->
+            val analisisDelMes = analisis.calcular(vista, mes)
+            val prevision = ProximosCargos.calcular(movimientos, cuentas, vista, dia, planes)
+            InicioDeVista(
+                vista = vista,
+                prevision = prevision,
+                destacados = Destacados.calcular(
+                    analisisDelMes,
+                    Analisis.gastos(movimientos, cuentas, vista),
+                    Presupuestos.progreso(presupuestos, analisisDelMes.resumen, vista, analisisDelMes.hoy),
+                    prevision,
+                ),
+                cuentas = cuentas.filter { vista.incluye(it.titular) }.associateBy { it.id },
+            )
+        }
+    }
+
+    /** Los movimientos vivos entre dos fechas, con el enlace de los traspasos. */
+    private fun leerMovimientos(desde: LocalDate, hasta: LocalDate): List<Movimiento> {
+        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id " +
+            "FROM movements WHERE borrado = 0 AND date BETWEEN ? AND ?"
+        return db.query(SimpleSQLiteQuery(sql, arrayOf(desde.toString(), hasta.toString()))).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val fecha = runCatching { LocalDate.parse(c.getString(2)) }.getOrNull() ?: continue
+                    add(
+                        Movimiento(
+                            cuentaId = c.getString(0),
+                            id = c.getString(1),
+                            fecha = fecha,
+                            importe = Dinero(c.getLong(3)),
+                            descripcion = c.getString(4) ?: "",
+                            contraparte = if (c.isNull(5)) null else c.getString(5),
+                            origen = OrigenMovimiento.BANCO,
+                            categoria = if (c.isNull(6)) null else Categoria.entries.firstOrNull { it.id == c.getString(6) },
+                            origenCategoria = null,
+                            parId = if (c.isNull(7)) null else c.getString(7),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    private companion object {
+        val TABLAS = arrayOf("movements", "accounts", "budgets", "plans")
+        const val SEGUIR_MS = 5_000L
+    }
+}

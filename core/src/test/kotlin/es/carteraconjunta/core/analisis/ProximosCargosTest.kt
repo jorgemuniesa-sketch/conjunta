@@ -119,6 +119,19 @@ class ProximosCargosTest {
     }
 
     @Test
+    fun unasComprasQuePorAzarDistanUnMesNoSonUnRecibo() {
+        // Cada 34 días: los huecos son los de algo mensual, pero el día del mes no para de moverse.
+        val viajes = listOf("2026-04-02" to 1_240L, "2026-05-06" to 890L, "2026-06-09" to 1_510L, "2026-07-13" to 1_020L, "2026-08-16" to 1_330L, "2026-09-19" to 940L)
+            .map { (fecha, c) -> Casa.mov(Casa.ANA, fecha, -c, "TAXI INVENTADO", Categoria.TRANSPORTE) }
+        assertTrue(prever(viajes).series.isEmpty())
+        // Las mismas compras siempre a primeros de mes sí son cosa de cada mes.
+        val puntual = listOf("2026-05-02", "2026-06-01", "2026-07-03", "2026-08-01", "2026-09-02").mapIndexed { i, fecha ->
+            Casa.mov(Casa.ANA, fecha, -1_000L - 300 * i, "TAXI INVENTADO", Categoria.TRANSPORTE)
+        }
+        assertEquals(1, prever(puntual).series.size)
+    }
+
+    @Test
     fun unReciboDeCadaTresMesesSeEsperaElMesQueToca() {
         val agua = listOf("2026-01-19", "2026-04-20", "2026-07-19").map { Casa.mov(Casa.CONJUNTA, it, -4_700, "RECIBO AGUA INVENTADA", Categoria.HOGAR) }
         val cargo = prever(agua).cargos.single()
@@ -176,6 +189,11 @@ class ProximosCargosTest {
         assertTrue(nomina.entra)
         assertEquals(Dinero(224_000), p.totalIngresos)
         assertEquals(Dinero(200_000 + 224_000), p.saldos.first { it.cuentaId == "ana" }.finDeMes)
+        assertFalse(nomina.variable)
+        // Si la última es la de la paga extra, se espera la mediana de las tres últimas, que es la de un mes normal.
+        val enJulio = prever(nominas.take(3) + Casa.mov(Casa.ANA, "2026-03-28", 224_000, "NOMINA EMPRESA INVENTADA SL", Categoria.NOMINA), dia = LocalDate.parse("2026-07-03"))
+        assertEquals(Dinero(224_000), enJulio.ingresos.single().importe)
+        assertTrue(enJulio.ingresos.single().variable)
         // Cuando ya ha llegado la de este mes, no falta.
         assertTrue(prever(nominas + Casa.mov(Casa.ANA, "2026-10-28", 224_000, "NOMINA EMPRESA INVENTADA SL", Categoria.NOMINA), dia = LocalDate.parse("2026-10-29")).ingresos.isEmpty())
     }

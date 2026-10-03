@@ -53,7 +53,7 @@ data class SerieRecurrente(
     val diaHabitual: Int,
     /** Importe que se espera del siguiente: el último si es fijo; la mediana de los tres últimos si varía. */
     val habitual: Dinero,
-    /** El importe cambia de una vez a otra más de un 10 %: lo que se espera es una aproximación. */
+    /** Alguno de los tres últimos importes se aparta más de un 10 % de su mediana: lo que se espera es una aproximación. */
     val variable: Boolean,
     val cobros: Int,
     val primero: LocalDate,
@@ -156,9 +156,10 @@ data class PrevisionDelMes(
  *
  * - **Qué se repite.** Los gastos recurrentes de [Recurrentes] (mismo comercio y cuenta, importe fijo, cada mes) y,
  *   además, de los movimientos de la misma cuenta, clase y comercio que esa detección no recoge, los que llegan cada
- *   mes, cada dos o cada tres aunque su importe varíe. Los movimientos sin concepto (Trade Republic sin CSV) solo
- *   forman serie si su importe es exactamente el mismo.
- * - **Importe esperado.** El último si la serie es de importe fijo; la mediana de los tres últimos si varía.
+ *   mes, cada dos o cada tres por las mismas fechas, aunque su importe varíe. Los movimientos sin concepto (Trade
+ *   Republic sin CSV) solo forman serie si su importe es exactamente el mismo.
+ * - **Importe esperado.** El último; si alguno de los tres últimos se aparta más de un 10 % de su mediana, esa
+ *   mediana, y el importe se da por aproximado.
  * - **Día esperado.** El día del mes en que suele llegar (la mediana de los seis últimos), en el mes que toca según el
  *   último que llegó.
  * - **Llegado.** Lo está si el último de la serie ya es el de este ciclo. Un cargo fijo también se da por llegado si
@@ -178,8 +179,14 @@ object ProximosCargos {
     /** Cuántos de los últimos importes dan la mediana que se espera de una serie de importe variable. */
     const val ULTIMOS = 3
 
-    /** Cuántos de los últimos cobros se miran para saber si el importe varía y qué día del mes suele llegar. */
+    /** Cuántos de los últimos cobros se miran para saber qué día del mes suele llegar una serie. */
     const val RECIENTES = 6
+
+    /**
+     * Lo que puede apartarse un cobro de su día habitual. De los [RECIENTES] últimos de una serie que no es de
+     * [Recurrentes], al menos 7 de cada 10 tienen que caer así de cerca.
+     */
+    const val MARGEN_DEL_DIA = 5
 
     /** Cobros que necesita una serie mensual de importe variable; a las demás les bastan [Recurrentes.MESES_MINIMOS]. */
     const val COBROS_MINIMOS_VARIABLE = 4
@@ -197,6 +204,7 @@ object ProximosCargos {
         Cadencia(3, 85L..98L, 80L..103L, 107L),
     )
     private const val HUECOS_BUENOS_MINIMO_POR_DIEZ = 7
+    private const val DIAS_DE_UN_MES = 31
 
     /** Una serie con sus movimientos, del más antiguo al más reciente. */
     internal class Serie(val datos: SerieRecurrente, val miembros: List<Movimiento>, val fija: Boolean)
@@ -313,6 +321,10 @@ object ProximosCargos {
         if (ChronoUnit.DAYS.between(porFecha.last().fecha, hoy) > cadencia.diasViva) return null
         if (porFecha.map { YearMonth.from(it.fecha) }.distinct().size < Recurrentes.MESES_MINIMOS) return null
         val serie = construir(clase, clave, porFecha, cadencia.meses, fija = false, grupo = grupo)
+        // Un recibo llega por las mismas fechas; unas compras que por azar distan un mes, no.
+        val recientes = porFecha.takeLast(RECIENTES)
+        val enSuDia = recientes.count { diasEntre(it.fecha.dayOfMonth, serie.datos.diaHabitual) <= MARGEN_DEL_DIA }
+        if (enSuDia * 10 < recientes.size * HUECOS_BUENOS_MINIMO_POR_DIEZ) return null
         // Con el importe bailando hace falta un cobro más para creerse que es cosa de cada mes.
         if (cadencia.meses == 1 && serie.datos.variable && porFecha.size < COBROS_MINIMOS_VARIABLE) return null
         return serie
@@ -329,9 +341,9 @@ object ProximosCargos {
         val porFecha = miembros.sortedWith(compareBy<Movimiento> { it.fecha }.thenBy { it.id })
         val ultimo = porFecha.last()
         val importes = porFecha.map { enPositivo(it.importe) }
-        val recientes = importes.takeLast(RECIENTES)
-        val centro = mediana(recientes)
-        val variable = !fija && recientes.any { Math.abs(it.centimos - centro.centimos) * 10 > centro.centimos }
+        val ultimos = importes.takeLast(ULTIMOS)
+        val centro = mediana(ultimos)
+        val variable = !fija && ultimos.any { Math.abs(it.centimos - centro.centimos) * 10 > centro.centimos }
         val primero = porFecha.first().fecha
         val datos = SerieRecurrente(
             clase = clase,
@@ -342,7 +354,7 @@ object ProximosCargos {
             entra = ultimo.importe.centimos > 0,
             cadaMeses = cadaMeses,
             diaHabitual = medianaBaja(porFecha.takeLast(RECIENTES).map { it.fecha.dayOfMonth.toLong() }).toInt(),
-            habitual = if (variable) mediana(importes.takeLast(ULTIMOS)) else importes.last(),
+            habitual = if (variable) centro else importes.last(),
             variable = variable,
             cobros = porFecha.size,
             primero = primero,
@@ -540,6 +552,9 @@ object ProximosCargos {
         val n = orden.size
         return if (n % 2 == 1) orden[n / 2] else Analisis.media(listOf(orden[n / 2 - 1], orden[n / 2]), 2)
     }
+
+    /** Días entre dos días del mes, dando la vuelta por el final: del 30 al 2 hay 3. */
+    private fun diasEntre(a: Int, b: Int): Int = Math.abs(a - b).let { minOf(it, DIAS_DE_UN_MES - it) }
 
     /** Mediana de una lista no vacía; con un número par de valores, la de abajo (como en Recurrentes). */
     private fun medianaBaja(valores: List<Long>): Long = valores.sorted()[(valores.size - 1) / 2]

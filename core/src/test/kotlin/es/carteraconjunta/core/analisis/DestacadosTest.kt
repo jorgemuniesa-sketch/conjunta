@@ -299,7 +299,7 @@ class DestacadosTest {
     }
 
     @Test
-    fun elOrdenPoneLasAlertasLuegoLosAvisosYAntesLoPrimeroDeCadaTipo() {
+    fun elOrdenPoneLasAlertasLuegoLoPrimeroDeCadaTipoYAlFinalLoRepetido() {
         val rojaA = Destacado.SaldoNegativo("a", dia("2026-10-05"), Dinero(-100), Dinero(500))
         val rojaB = Destacado.SaldoNegativo("b", dia("2026-10-09"), Dinero(-100), Dinero(500))
         val superado = Destacado.PresupuestoSuperado(null, Dinero(300), Dinero(200))
@@ -308,9 +308,11 @@ class DestacadosTest {
         val cierreBueno = Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(300), Dinero(200), BigDecimal("33.3"))
         val nuevo = Destacado.RecurrenteNuevo("X", null, Dinero(100))
         val invertido = Destacado.Invertido(Dinero(100), Dinero.CERO)
-        val desordenados = listOf(invertido, nuevo, rojaA, rojaB, ritmoMalo, cierreBueno, riesgo, superado)
+        val otroRiesgo = Destacado.PresupuestoEnRiesgo(Categoria.COMPRAS, Dinero(100), Dinero(200), Dinero(250))
+        val desordenados = listOf(invertido, nuevo, rojaA, rojaB, ritmoMalo, cierreBueno, riesgo, otroRiesgo, superado)
         assertEquals(
-            listOf(rojaA, superado, rojaB, riesgo, ritmoMalo, cierreBueno, nuevo, invertido),
+            // Las alertas, todas delante; el segundo presupuesto en riesgo, detrás de lo único que hay de cada cosa.
+            listOf(rojaA, superado, rojaB, riesgo, ritmoMalo, cierreBueno, nuevo, invertido, otroRiesgo),
             Destacados.ordenar(desordenados),
         )
         assertEquals(3, Destacados.MAXIMO)

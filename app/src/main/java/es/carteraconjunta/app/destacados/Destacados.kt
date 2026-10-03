@@ -1,12 +1,18 @@
 package es.carteraconjunta.app.destacados
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.modelo.Vista
 
 /*
  * Enganches del módulo de destacados con Inicio. Las firmas no se cambian: las usa `PantallaPanel`.
+ *
+ * Las dos tarjetas pintan lo que calcula [RepositorioDestacados] para las cuatro vistas, fuera del hilo de la pantalla
+ * y una sola vez para las dos. Mientras llega lo primero no pintan nada: son tarjetas que pueden no tener nada que
+ * decir, y un «Cargando…» que luego desaparece movería Inicio dos veces.
  */
 
 /**
@@ -15,6 +21,9 @@ import es.carteraconjunta.core.modelo.Vista
  */
 @Composable
 fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) {
+    val inicio by app.destacados.inicio.collectAsStateWithLifecycle()
+    val datos = inicio?.get(vista) ?: return
+    DestacadosDeVista(datos, modifier, alAbrirMovimientos)
 }
 
 /**
@@ -23,4 +32,7 @@ fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modif
  */
 @Composable
 fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier) {
+    val inicio by app.destacados.inicio.collectAsStateWithLifecycle()
+    val datos = inicio?.get(vista) ?: return
+    ProximosCargosDeVista(datos, modifier)
 }
