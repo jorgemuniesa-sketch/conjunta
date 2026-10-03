@@ -19,6 +19,7 @@ import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 
@@ -178,6 +179,78 @@ class ComprasAutomaticasTest {
     fun planesDeLaOtraPersonaNoCuentan() {
         val planes = listOf(plan("a", WORLD, "50.00", 1, persona = Persona.P2))
         assertNull(deducir(listOf(mov("m1", "2026-01-05", "-50.00")), planes).single().planId)
+    }
+
+    // ---- El reparto de las salidas entre las ejecuciones de los planes, que comparten compras y categorías ----
+
+    @Test
+    fun repartirDaUnaSolaSalidaACadaEjecucionPorFechaEId() {
+        val lunes = plan("a", WORLD, "50.00", 1)
+        val salidas = listOf(
+            mov("z", "2026-01-05", "-50.00"),
+            mov("b", "2026-01-06", "-50.00"),
+            mov("a", "2026-01-05", "-50.00"),
+            mov("c", "2026-01-12", "-50.00"),
+        )
+        // El lunes 5 hay dos salidas para una ejecución: se la lleva la primera por id, y la del martes ya no la tiene.
+        assertEquals(mapOf("a" to lunes, "c" to lunes), ComprasAutomaticas.repartir(salidas, listOf(lunes)) { it.id })
+    }
+
+    @Test
+    fun repartirNoDependeDelOrdenDeEntradaYDevuelveLaClaveQueSeLePide() {
+        val planes = listOf(plan("b", SP500, "50.00", 1, inicio = "2025-06-01"), plan("a", WORLD, "50.00", 1, inicio = "2025-06-01"))
+        val salidas = listOf(mov("m2", "2026-01-05", "-50.00"), mov("m1", "2026-01-05", "-50.00"))
+        val esperado = mapOf(("tr-p1" to "m1") to "a", ("tr-p1" to "m2") to "b")
+        assertEquals(esperado, ComprasAutomaticas.repartir(salidas, planes) { it.cuentaId to it.id }.mapValues { it.value.id })
+        assertEquals(esperado, ComprasAutomaticas.repartir(salidas.reversed(), planes.reversed()) { it.cuentaId to it.id }.mapValues { it.value.id })
+        // Antes que el identificador manda la fecha de inicio: el plan que empezó antes va primero.
+        val antes = plan("z", SP500, "50.00", 1, inicio = "2025-01-01")
+        assertEquals(listOf("z", "a"), ComprasAutomaticas.repartir(salidas, planes + antes) { it.id }.values.map { it.id })
+    }
+
+    @Test
+    fun repartirSoloDaPlanSiCoincidenImporteDiaYVigencia() {
+        val salida = listOf(mov("m1", "2026-01-13", "-50.00")) // martes
+        fun conPlan(importe: String = "50.00", dia: Int = 1, inicio: String = "2025-01-01", fin: String? = null) =
+            ComprasAutomaticas.repartir(salida, listOf(plan("a", WORLD, importe, dia, inicio, fin))) { it.id }.size
+        assertEquals(1, conPlan())
+        assertEquals(0, conPlan(importe = "50.01"))
+        assertEquals(0, conPlan(dia = 3))
+        // La ejecución fue el lunes 12: el plan tiene que estar activo ese día, no el del apunte.
+        assertEquals(0, conPlan(inicio = "2026-01-13"))
+        assertEquals(0, conPlan(fin = "2026-01-11"))
+        assertEquals(1, conPlan(inicio = "2026-01-12", fin = "2026-01-12"))
+        assertTrue(ComprasAutomaticas.repartir(salida, emptyList()) { it.id }.isEmpty())
+    }
+
+    @Test
+    fun repartirDaAUnPlanDeCualquierDiaUnaSalidaPorSemanaDeLunesADomingo() {
+        val variable = plan("v", WORLD, "30.00", Plan.CUALQUIER_DIA)
+        val salidas = listOf(
+            mov("m1", "2026-01-05", "-30.00"), // lunes
+            mov("m2", "2026-01-11", "-30.00"), // domingo de la misma semana
+            mov("m3", "2026-01-12", "-30.00"), // lunes siguiente
+        )
+        assertEquals(setOf("m1", "m3"), ComprasAutomaticas.repartir(salidas, listOf(variable)) { it.id }.keys)
+    }
+
+    @Test
+    fun laFechaDeEjecucionEsElDiaDelPlanEnLaFechaDelApunteOEnLosTresDiasAnteriores() {
+        val lunes = plan("a", WORLD, "50.00", 1, inicio = "2026-01-05", fin = "2026-01-19")
+        assertEquals(d("2026-01-05"), ComprasAutomaticas.fechaEjecucion(lunes, d("2026-01-05")))
+        assertEquals(d("2026-01-05"), ComprasAutomaticas.fechaEjecucion(lunes, d("2026-01-08")))
+        assertNull(ComprasAutomaticas.fechaEjecucion(lunes, d("2026-01-09")))
+        assertNull(ComprasAutomaticas.fechaEjecucion(lunes, d("2026-01-04")))
+        // El lunes 19 es el último día del plan: su ejecución cuenta aunque se apunte el miércoles 21.
+        assertEquals(d("2026-01-19"), ComprasAutomaticas.fechaEjecucion(lunes, d("2026-01-21")))
+        assertNull(ComprasAutomaticas.fechaEjecucion(lunes, d("2026-01-26")))
+
+        // Sin día fijo, la ejecución es la de la semana (su lunes) si el plan estaba activo el día del apunte.
+        val variable = plan("v", WORLD, "30.00", Plan.CUALQUIER_DIA, inicio = "2026-01-07", fin = "2026-01-20")
+        assertNull(ComprasAutomaticas.fechaEjecucion(variable, d("2026-01-06")))
+        assertEquals(d("2026-01-05"), ComprasAutomaticas.fechaEjecucion(variable, d("2026-01-07")))
+        assertEquals(d("2026-01-19"), ComprasAutomaticas.fechaEjecucion(variable, d("2026-01-20")))
+        assertNull(ComprasAutomaticas.fechaEjecucion(variable, d("2026-01-21")))
     }
 
     @Test

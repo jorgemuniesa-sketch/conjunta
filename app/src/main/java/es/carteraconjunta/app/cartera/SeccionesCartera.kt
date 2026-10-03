@@ -62,8 +62,15 @@ internal fun PlanesDetectados(
             run {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
+                    // Una propuesta lleva «hasta» cuando ya hay un plan de ese importe que empieza después: acaba la víspera.
+                    val fin = p.fin
+                    val fechas = if (fin == null) {
+                        Fechas.corta(p.inicio)
+                    } else {
+                        stringResource(R.string.cartera_detectado_hasta, Fechas.corta(p.inicio), Fechas.corta(fin))
+                    }
                     Text(
-                        "${es.carteraconjunta.core.cartera.FormularioPlan.nombreDia(p.diaSemana)} · ${Fechas.corta(p.inicio)}",
+                        "${es.carteraconjunta.core.cartera.FormularioPlan.nombreDia(p.diaSemana)} · $fechas",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

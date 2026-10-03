@@ -159,6 +159,22 @@ class PlanesDiaVariableTest {
     }
 
     @Test
+    fun unPlanDeCualquierDiaPropuestoTerminaLaVisperaDeOtroDelMismoImporteQueEmpiezaDespues() {
+        // El plan dado de alta empieza el lunes 2 de febrero; las cuatro semanas anteriores ya tenían la salida.
+        val posterior = plan("x", WORLD, "30.00", cualquierDia, inicio = "2026-02-02")
+        val propuesta = proponer(salidas(0 to 1, 1 to 3, 2 to 5, 3 to 2), planes = listOf(posterior)).single()
+        assertEquals(cualquierDia, propuesta.diaSemana)
+        assertEquals(d("2026-01-05"), propuesta.inicio)
+        assertEquals(d("2026-02-01"), propuesta.fin)
+        // Los dos planes juntos se reparten las salidas sin pisarse: uno hasta su fin y el otro desde su inicio.
+        val compras = deducir(inversiones(0 to 1, 1 to 3, 2 to 5, 3 to 2, 4 to 4, 5 to 1), listOf(posterior, propuesta))
+        assertEquals(List(4) { propuesta.id } + List(2) { "x" }, compras.map { it.planId })
+        // Con solo dos semanas antes del plan que ya existe no hay nada que proponer.
+        val pronto = plan("x", WORLD, "30.00", cualquierDia, inicio = "2026-01-19")
+        assertTrue(proponer(salidas(0 to 1, 1 to 3, 2 to 5, 3 to 2), planes = listOf(pronto)).isEmpty())
+    }
+
+    @Test
     fun dosPlanesDelMismoImporteEnDiasFijosDistintosSiguenSiendoDeDiaFijo() {
         val propuestas = proponer(salidas(0 to 1, 0 to 4, 1 to 1, 1 to 4, 2 to 1, 2 to 4))
         assertEquals(listOf(1, 4), propuestas.map { it.diaSemana })

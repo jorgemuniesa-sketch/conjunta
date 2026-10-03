@@ -76,12 +76,16 @@ internal sealed class MensajeSesion {
  * 5. Confirmación: cada uno dice cuántos registros recibió y el otro lo comprueba.
  *
  * Todo es idempotente: si la conexión se corta a medias, la siguiente sincronización repite lo que falte sin duplicar.
+ *
+ * [alAutenticar] se llama una vez, en cuanto el otro lado ha demostrado ser el móvil emparejado y antes de pasar nada:
+ * quien acepta conexiones de la red ([EscuchaLocal]) lo usa para dejar de tratar la conexión como la de un desconocido.
  */
 class Sincronizacion(
     private val datos: DatosSincronizacion,
     private val idPropio: String,
     private val maximoMensaje: Int = Limites.MAXIMO_MENSAJE,
     private val aleatorio: SecureRandom = SecureRandom(),
+    private val alAutenticar: () -> Unit = {},
 ) {
     init {
         require(IdMovil.valido(idPropio)) { "Identificador de móvil no válido" }
@@ -90,11 +94,11 @@ class Sincronizacion(
 
     /** Sincroniza como quien abre la conexión. [claveDe] da la clave de emparejamiento de un móvil, o null. */
     fun comoIniciador(canal: Canal, claveDe: (String) -> ClaveEmparejamiento?): ResultadoSincronizacion =
-        sincronizar(SesionCifrada.conectar(canal, idPropio, claveDe, maximoMensaje, aleatorio), Rol.INICIADOR)
+        sincronizar(SesionCifrada.conectar(canal, idPropio, claveDe, maximoMensaje, aleatorio).also { alAutenticar() }, Rol.INICIADOR)
 
     /** Sincroniza como quien acepta la conexión. */
     fun comoRespondedor(canal: Canal, claveDe: (String) -> ClaveEmparejamiento?): ResultadoSincronizacion =
-        sincronizar(SesionCifrada.aceptar(canal, idPropio, claveDe, maximoMensaje, aleatorio), Rol.RESPONDEDOR)
+        sincronizar(SesionCifrada.aceptar(canal, idPropio, claveDe, maximoMensaje, aleatorio).also { alAutenticar() }, Rol.RESPONDEDOR)
 
     internal fun sincronizar(sesion: SesionCifrada, rol: Rol): ResultadoSincronizacion {
         val otro = sesion.idOtro

@@ -8,9 +8,14 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
-/** Tipo de aviso: cada uno tiene su notificación, que el siguiente aviso del mismo tipo sustituye. */
-enum class TipoAviso(val idNotificacion: Int) {
-    PERMISO(101), CUENTA(102), LECTURAS(103), SINCRONIZAR(104), RESUMEN(105), PRUEBA(106),
+/**
+ * Tipo de aviso: cada uno tiene su notificación, que el siguiente aviso del mismo tipo sustituye. Con [seRetira], la
+ * notificación se quita sola cuando ya no queda ninguna situación de ese tipo (el permiso se renovó, los móviles se
+ * sincronizaron…); el resumen y el aviso de prueba no avisan de nada que arreglar y se quedan hasta que se descartan.
+ */
+enum class TipoAviso(val idNotificacion: Int, val seRetira: Boolean = true) {
+    PERMISO(101), CUENTA(102), LECTURAS(103), SINCRONIZAR(104),
+    RESUMEN(105, seRetira = false), PRUEBA(106, seRetira = false),
 }
 
 /**
@@ -66,7 +71,7 @@ object ReglasAvisos {
     const val FALLOS_SEGUIDOS = 2
     const val DIAS_SIN_SINCRONIZAR = 7
 
-    /** Días que faltan hasta [hasta], redondeando hacia arriba (lo mismo que muestra la pestaña Cuentas). */
+    /** Días que faltan hasta [hasta], redondeando hacia arriba (lo mismo que muestra la pantalla de las cuentas). */
     fun diasRestantes(hasta: Long, ahora: Long): Int =
         if (hasta <= ahora) 0 else ((hasta - ahora + DIA_MS - 1) / DIA_MS).toInt()
 

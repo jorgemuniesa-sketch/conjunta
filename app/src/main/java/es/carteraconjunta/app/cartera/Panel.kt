@@ -49,6 +49,8 @@ data class FilaEtf(
     val rentabilidad: BigDecimal?,
     val estimada: Boolean,
     val sinPrecio: Boolean,
+    /** Va con un cierre anterior al día de la valoración: lleva más de una semana sin precio (ver [ValoracionTotal.atrasados]). */
+    val precioAtrasado: Boolean = false,
 )
 
 data class CifrasPanel(
@@ -63,6 +65,13 @@ data class CifrasPanel(
     /** Compras sin ETF asignado de la vista: cuentan a coste. */
     val sinAsignar: Dinero,
     val conCartera: Boolean,
+    /**
+     * Día de los cierres con los que se valora la cartera, el mismo para todos los ETF y todas las vistas (ver
+     * [ValoracionTotal.fechaPrecios]). null en la conjunta, que no tiene cartera, o si no hay ningún precio.
+     */
+    val fechaPrecios: LocalDate? = null,
+    /** ISIN de los ETF de la vista con el precio atrasado, para que la pantalla pueda avisar. */
+    val preciosAtrasados: List<String> = emptyList(),
 )
 
 object Panel {
@@ -86,6 +95,12 @@ object Panel {
             Vista.TOTAL -> valoracion.sinAsignar
         }
         val patrimonio = Totales.patrimonio(cuentas, vista, cartera.valor)
+        val filas = etfs.filter { it.participaciones.signum() != 0 || it.invertido != Dinero.CERO }.map { e ->
+            FilaEtf(
+                e.isin, nombres[e.isin] ?: e.isin, e.participaciones, e.valor, e.invertido, e.ganancia,
+                e.rentabilidad, e.estimada, e.sinPrecio, e.isin in valoracion.atrasados,
+            )
+        }
         return CifrasPanel(
             patrimonio = patrimonio,
             efectivo = patrimonio - cartera.valor,
@@ -94,14 +109,11 @@ object Panel {
             ganancia = cartera.ganancia,
             rentabilidad = cartera.rentabilidad,
             estimada = cartera.estimada,
-            etfs = etfs.filter { it.participaciones.signum() != 0 || it.invertido != Dinero.CERO }.map { e ->
-                FilaEtf(
-                    e.isin, nombres[e.isin] ?: e.isin, e.participaciones, e.valor, e.invertido, e.ganancia,
-                    e.rentabilidad, e.estimada, e.sinPrecio,
-                )
-            },
+            etfs = filas,
             sinAsignar = sinAsignar,
             conCartera = vista != Vista.CONJUNTA,
+            fechaPrecios = valoracion.fechaPrecios.takeIf { vista != Vista.CONJUNTA },
+            preciosAtrasados = filas.filter { it.precioAtrasado }.map { it.isin },
         )
     }
 
@@ -164,8 +176,12 @@ object Panel {
     /** Ganancia con signo explícito: `+12,30 €`. */
     fun conSigno(d: Dinero): String = (if (d.centimos > 0) "+" else "") + d.formatear()
 
-    /** Foto del día con los datos actuales; siempre con estimaciones, como la valoración del panel. */
-    fun foto(datos: DatosPanel, fecha: LocalDate): Foto = FotoDiaria.construir(fecha, valorar(datos, fecha, true), datos.cuentas)
+    /**
+     * Foto del día de [instante] con los datos actuales; siempre con estimaciones, como la valoración del panel. La
+     * fecha es la de Madrid en ese instante ([FotoDiaria.hacer]): quien pide la foto no puede equivocarse de día.
+     */
+    fun foto(datos: DatosPanel, instante: Instant): Foto =
+        FotoDiaria.hacer(instante, datos.partida, datos.compras, HistoricoPrecios(datos.precios), datos.cuentas)
 }
 
 /** Último precio de un ETF y si está antiguo (más de [MAX_DIAS_RETRASO] días de negociación sin cierre). */

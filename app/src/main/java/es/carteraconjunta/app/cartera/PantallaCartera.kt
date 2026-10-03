@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
@@ -51,6 +53,8 @@ import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -64,18 +68,28 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     val repo = app.cartera
+    val calculo = LocalCalculo.current
     val fondos by repo.fondos.collectAsStateWithLifecycle(emptyList())
     val todosLosPlanes by repo.planes.collectAsStateWithLifecycle(emptyList())
     val partidas by repo.participaciones.collectAsStateWithLifecycle(emptyList())
-    val precios by app.panel.precios.collectAsStateWithLifecycle(emptyList())
-    val compras by app.panel.compras.collectAsStateWithLifecycle(emptyList())
+    // Los precios son miles de filas: convertirlas y buscar el último de cada ETF se hace fuera del hilo de la pantalla.
+    // null mientras llega la primera lectura, para no decir «sin precio» de un ETF antes de saberlo.
+    val estadoPreciosFlujo = remember(app, calculo) {
+        combine(repo.fondos, app.panel.precios) { deFondos, dePrecios ->
+            EstadoPrecios.de(deFondos.map { it.isin }, dePrecios, Instant.now())
+        }.flowOn(calculo)
+    }
+    val estadoPrecios by estadoPreciosFlujo.collectAsStateWithLifecycle(null)
+    // Lo mismo con las compras y las fotos diarias: sus filas se convierten fuera del hilo de la pantalla.
+    val comprasFlujo = remember(app, calculo) { app.panel.compras.flowOn(calculo) }
+    val compras by comprasFlujo.collectAsStateWithLifecycle(emptyList())
     val importaciones by app.db.cartera().importaciones().collectAsStateWithLifecycle(emptyList())
-    val fotos by app.panel.fotos.collectAsStateWithLifecycle(emptyList())
+    val fotosFlujo = remember(app, calculo) { app.panel.fotos.flowOn(calculo) }
+    val fotos by fotosFlujo.collectAsStateWithLifecycle(emptyList())
     val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
     val planes = todosLosPlanes - detectados.toSet()
-    val estadoPrecios = remember(fondos, precios) { EstadoPrecios.de(fondos.map { it.isin }, precios, Instant.now()) }
     var lecturaPrecios by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(precios) {
+    LaunchedEffect(estadoPrecios) {
         lecturaPrecios = app.db.cartera().ultimaEjecucion(PasadaPrecios.TIPO)?.let { e ->
             app.getString(R.string.cartera_lectura_precios, MOMENTO.format(Instant.ofEpochMilli(e.startedAt)), e.note.orEmpty())
         }
@@ -89,14 +103,17 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var nuevoPlan by remember { mutableStateOf(false) }
     var editandoPartida by remember { mutableStateOf<Participaciones?>(null) }
     var nuevaPartida by remember { mutableStateOf(false) }
-    var aviso by remember { mutableStateOf<String?>(null) }
     var precioDe by remember { mutableStateOf<Fondo?>(null) }
     var etfDePlan by remember { mutableStateOf<Plan?>(null) }
     var etfDeCompra by remember { mutableStateOf<Compra?>(null) }
-    var eligiendoPersonaCsv by remember { mutableStateOf(false) }
-    var personaCsv by remember { mutableStateOf<Persona?>(null) }
     var importando by remember { mutableStateOf(false) }
-    var pegandoPartida by remember { mutableStateOf(false) }
+    // Lo que rodea al selector de archivos se conserva aunque Android vuelva a crear la pantalla mientras el selector
+    // está encima (al girar el móvil, por ejemplo): sin la persona elegida, la importación no hacía nada al volver; sin
+    // el diálogo de los datos de partida, tampoco; y el aviso con el resultado no se pierde.
+    var aviso by rememberSaveable { mutableStateOf<String?>(null) }
+    var eligiendoPersonaCsv by rememberSaveable { mutableStateOf(false) }
+    var personaCsv by rememberSaveable { mutableStateOf<Persona?>(null) }
+    var pegandoPartida by rememberSaveable { mutableStateOf(false) }
     val contexto = LocalContext.current
     val selectorCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val persona = personaCsv
@@ -119,10 +136,14 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         Bloque(stringResource(R.string.cartera_fondos), R.drawable.ic_cat_inversion, stringResource(R.string.anadir), { nuevoFondo = true }) {
             if (fondos.isEmpty()) Vacio(stringResource(R.string.cartera_sin_fondos))
             fondos.forEachIndexed { i, f ->
-                val estado = estadoPrecios[f.isin]
+                val estado = estadoPrecios?.get(f.isin)
                 val ultimo = estado?.ultimo
-                val textoPrecio = if (ultimo == null) stringResource(R.string.cartera_sin_precio)
-                else stringResource(R.string.cartera_ultimo_precio, Decimales.formatear(ultimo.precio), Fechas.corta(ultimo.fecha))
+                val textoPrecio = when {
+                    // Aún se están leyendo los precios: no se dice «sin precio» antes de saberlo.
+                    estadoPrecios == null -> "…"
+                    ultimo == null -> stringResource(R.string.cartera_sin_precio)
+                    else -> stringResource(R.string.cartera_ultimo_precio, Decimales.formatear(ultimo.precio), Fechas.corta(ultimo.fecha))
+                }
                 if (i > 0) Separador()
                 Fila(
                     titulo = f.nombre,

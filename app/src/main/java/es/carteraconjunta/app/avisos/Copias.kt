@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
+import es.carteraconjunta.core.sincronizacion.Union
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -110,12 +111,14 @@ class Copias(private val db: RoomDatabase) {
         val tablasJson = raiz["tablas"] as? JsonObject ?: throw ExportacionNoValida(NO_VALIDA)
         // Del mismo esquema, tiene que traer justo las tablas de esta base de datos: un archivo al que le falta una
         // está cortado, y restaurarlo la borraría entera. De un esquema anterior puede faltarle alguna (la que se
-        // añadió después, que queda vacía) pero no traer ninguna que aquí no exista. Las columnas de cada tabla que
-        // trae se comprueban igual: si no son las de ahora, no encaja.
+        // añadió después, que queda vacía) pero no traer ninguna que aquí no exista. Con las columnas de cada tabla
+        // pasa lo mismo: tienen que ser las de ahora, salvo las que a un esquema anterior le falten por haberse
+        // añadido después (ver validarTabla).
         val propias = tablas().toSet()
-        val encaja = tablasJson.keys == propias || (esquema < sql.version && propias.containsAll(tablasJson.keys))
+        val anterior = esquema < sql.version
+        val encaja = tablasJson.keys == propias || (anterior && propias.containsAll(tablasJson.keys))
         if (!encaja) throw ExportacionNoValida(OTRA_VERSION)
-        val tablas = tablasJson.mapValues { (nombre, t) -> validarTabla(nombre, t, ahora + UN_DIA_MS) }
+        val tablas = tablasJson.mapValues { (nombre, t) -> validarTabla(nombre, t, ahora + UN_DIA_MS, anterior) }
         return Exportacion(exportadaEn, esquema, preferencias, tablas)
     }
 
@@ -125,7 +128,8 @@ class Copias(private val db: RoomDatabase) {
             db.runInTransaction {
                 val base = sql
                 // Las tablas que la exportación no trae (es de un esquema anterior) se quedan vacías: restaurar
-                // sustituye todos los datos, no los mezcla con los que hubiera.
+                // sustituye todos los datos, no los mezcla con los que hubiera. Una columna que no trae (se añadió
+                // después) queda con el valor por defecto de la tabla.
                 for (nombre in tablas()) if (nombre !in exportacion.tablas) base.delete(nombre, null, null)
                 for ((nombre, tabla) in exportacion.tablas) {
                     base.delete(nombre, null, null)
@@ -149,18 +153,22 @@ class Copias(private val db: RoomDatabase) {
             buildList { while (c.moveToNext()) c.getString(0).takeIf { it !in EXCLUIDAS }?.let(::add) }
         }
 
-    private class Columna(val tipo: String, val noNula: Boolean)
+    /** [seRellenaSola]: si una fila que no trae la columna se puede guardar (tiene valor por defecto o admite null). */
+    private class Columna(val tipo: String, val noNula: Boolean, val seRellenaSola: Boolean)
 
     private fun columnas(tabla: String): Map<String, Columna> =
         sql.query("PRAGMA table_info(`$tabla`)").use { c ->
             val iNombre = c.getColumnIndexOrThrow("name")
             val iTipo = c.getColumnIndexOrThrow("type")
             val iNoNula = c.getColumnIndexOrThrow("notnull")
+            val iDefecto = c.getColumnIndexOrThrow("dflt_value")
             val iPk = c.getColumnIndexOrThrow("pk")
             buildMap {
                 while (c.moveToNext()) {
-                    val noNula = c.getInt(iNoNula) != 0 || c.getInt(iPk) > 0
-                    put(c.getString(iNombre), Columna(c.getString(iTipo).uppercase(), noNula))
+                    val enClave = c.getInt(iPk) > 0
+                    val noNula = c.getInt(iNoNula) != 0 || enClave
+                    val seRellenaSola = !enClave && (!c.isNull(iDefecto) || !noNula)
+                    put(c.getString(iNombre), Columna(c.getString(iTipo).uppercase(), noNula, seRellenaSola))
                 }
             }
         }
@@ -177,25 +185,32 @@ class Copias(private val db: RoomDatabase) {
 
     /**
      * Mismas columnas que la tabla de esta base de datos y cada valor del tipo de su columna (entero, texto, null solo
-     * donde se admite). Un `actualizado_en` de más de un día en el futuro se rechaza: ganaría siempre en la unión con el
-     * otro móvil.
+     * donde se admite). A una exportación de un esquema [anterior] le puede faltar una columna que se añadió después,
+     * si la tabla sabe rellenarla sola (como `ajustes_en` y `ajustes_origen` de `accounts`, que empiezan en 0 y vacío);
+     * nunca puede traer una que aquí no exista.
+     *
+     * Un `actualizado_en` de más de un día en el futuro se rechaza: ganaría siempre en la unión con el otro móvil. Lo
+     * mismo la hora del alias y el titular de una cuenta, que se unen aparte.
      */
-    private fun validarTabla(nombre: String, t: JsonElement, maximoActualizado: Long): TablaExportada {
+    private fun validarTabla(nombre: String, t: JsonElement, maximoActualizado: Long, anterior: Boolean): TablaExportada {
         val obj = t as? JsonObject ?: throw ExportacionNoValida(NO_VALIDA)
         val columnas = (obj["columnas"] as? JsonArray ?: throw ExportacionNoValida(NO_VALIDA)).map {
             (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw ExportacionNoValida(NO_VALIDA)
         }
         val existentes = columnas(nombre)
-        if (columnas.toSet().size != columnas.size || columnas.toSet() != existentes.keys) {
+        val traidas = columnas.toSet()
+        val faltan = existentes.keys - traidas
+        val seRellenan = anterior && faltan.all { existentes.getValue(it).seRellenaSola }
+        if (traidas.size != columnas.size || !existentes.keys.containsAll(traidas) || (faltan.isNotEmpty() && !seRellenan)) {
             throw ExportacionNoValida(OTRA_VERSION)
         }
         val formas = columnas.map { existentes.getValue(it) }
-        val iActualizado = columnas.indexOf(COL_ACTUALIZADO)
+        val horas = listOfNotNull(COL_ACTUALIZADO, Union.APARTE[nombre]?.hora).map { columnas.indexOf(it) }.filter { it >= 0 }
         val filas = (obj["filas"] as? JsonArray ?: throw ExportacionNoValida(NO_VALIDA)).map { f ->
             val fila = f as? JsonArray ?: throw ExportacionNoValida(NO_VALIDA)
             if (fila.size != columnas.size) throw ExportacionNoValida(NO_VALIDA)
             fila.forEachIndexed { i, v -> if (!valido(v, formas[i])) throw ExportacionNoValida(NO_VALIDA) }
-            if (iActualizado >= 0 && ((fila[iActualizado] as JsonPrimitive).longOrNull ?: 0L) > maximoActualizado) {
+            if (horas.any { ((fila[it] as? JsonPrimitive)?.longOrNull ?: 0L) > maximoActualizado }) {
                 throw ExportacionNoValida(NO_VALIDA)
             }
             fila

@@ -25,18 +25,21 @@ object PlanificadorPrecios {
     /** Por móvil y día: los dos móviles juntos quedan dentro de las 20 llamadas gratuitas de EODHD. */
     const val LLAMADAS_MAXIMAS_DIA = 10
 
-    /** Un fondo sin ningún precio guardado se carga con el último año. */
+    /** Un fondo sin ningún cierre de EODHD guardado se carga con el último año. */
     const val ANIOS_CARGA_INICIAL = 1L
 
     /**
-     * @param ultimaFechaPorIsin fecha del último precio guardado de cada fondo (de EODHD o a mano).
+     * @param ultimoCierrePorIsin fecha del último cierre de EODHD guardado de cada fondo. Los precios a mano no
+     *   cuentan: si contaran, un precio a mano daría por descargados todos los días anteriores y los cierres que
+     *   faltan no se pedirían nunca. Un fondo que solo tiene precios a mano se trata como uno sin precios. El tramo
+     *   pedido incluye los días con precio a mano, y el cierre de EODHD de esos días sustituye al precio a mano.
      * @param ahora momento de la pasada; decide si el cierre de hoy ya está publicado.
      * @param presupuesto llamadas que quedan hoy (ver [presupuestoRestante]); nunca se pasa de
      *   [LLAMADAS_MAXIMAS_DIA].
      */
     fun planificar(
         fondos: List<Fondo>,
-        ultimaFechaPorIsin: Map<String, LocalDate>,
+        ultimoCierrePorIsin: Map<String, LocalDate>,
         ahora: Instant,
         presupuesto: Int,
     ): PlanPrecios {
@@ -44,7 +47,7 @@ object PlanificadorPrecios {
         val pendientes = fondos
             .filter { it.ticker.isNotBlank() }
             .distinctBy { it.isin }
-            .mapNotNull { fondo -> peticion(fondo, ultimaFechaPorIsin[fondo.isin], objetivo) }
+            .mapNotNull { fondo -> peticion(fondo, ultimoCierrePorIsin[fondo.isin], objetivo) }
             // Primero los que no tienen precio y luego los más atrasados; el ISIN desempata.
             .sortedWith(compareBy({ it.cargaInicial.not() }, { it.desde }, { it.fondo.isin }))
         val cupo = presupuesto.coerceIn(0, LLAMADAS_MAXIMAS_DIA)

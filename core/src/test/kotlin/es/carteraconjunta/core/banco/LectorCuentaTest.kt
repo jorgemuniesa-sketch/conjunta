@@ -5,6 +5,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -59,6 +60,57 @@ class LectorCuentaTest {
     }
 
     @Test
+    fun `una lectura completa dice su ventana y desde que dia se pueden dar bajas`() {
+        encolarLecturaCompleta()
+        val lectura = lector.leer("cuenta-1", "uid-1")
+        assertEquals(LocalDate.of(2026, 9, 22), lectura.desde)
+        assertEquals(LocalDate.of(2026, 10, 2), lectura.hasta)
+        assertEquals(VentanaBajas(LocalDate.of(2026, 9, 25), LocalDate.of(2026, 10, 2)), lectura.bajas)
+    }
+
+    @Test
+    fun `una lectura que se queda sin paginas no es completa ni da bajas, y la siguiente vuelve a pedirlo todo`() {
+        responder(Utiles.recurso("saldos.json"))
+        responder(Utiles.recurso("movimientos_p1.json"))
+        responder(Utiles.recurso("movimientos_p2.json"))
+        // Quedaba la tercera página, pero solo había dos peticiones para movimientos.
+        val lectura = lector.leer("cuenta-1", "uid-1", maxPaginas = 2)
+        assertFalse(lectura.completa)
+        assertNull(lectura.bajas)
+        assertEquals(3, lectura.peticiones)
+        // Lo que llegó se devuelve para guardarlo: no se pierde, pero la cuenta no cuenta como leída.
+        assertEquals(4, lectura.movimientos.size)
+        assertEquals(LocalDate.of(2026, 9, 22), lectura.desde)
+
+        // La siguiente pasada pide la misma ventana desde el principio, sin clave de continuación.
+        encolarLecturaCompleta()
+        val otra = lector.leer("cuenta-1", "uid-1")
+        assertTrue(otra.completa)
+        assertEquals(6, otra.movimientos.size)
+        repeat(4) { servidor.takeRequest() }
+        val primera = servidor.takeRequest()
+        assertEquals("2026-09-22", primera.url.queryParameter("date_from"))
+        assertNull(primera.url.queryParameter("continuation_key"))
+    }
+
+    @Test
+    fun `un error a media paginacion no devuelve una lectura a medias`() {
+        responder(Utiles.recurso("saldos.json"))
+        responder(Utiles.recurso("movimientos_p1.json"))
+        responder(Utiles.recurso("error_limite.json"), 429)
+        assertThrows(ErrorBanco.LimiteBanco::class.java) { lector.leer("cuenta-1", "uid-1") }
+    }
+
+    @Test
+    fun `una lectura sin movimientos no da bajas`() {
+        responder(Utiles.recurso("saldos.json"))
+        responder("""{"transactions":[],"continuation_key":null}""")
+        val lectura = lector.leer("cuenta-1", "uid-1")
+        assertTrue(lectura.completa)
+        assertNull(lectura.bajas)
+    }
+
+    @Test
     fun `leer dos veces da los mismos identificadores`() {
         encolarLecturaCompleta()
         encolarLecturaCompleta()
@@ -95,6 +147,9 @@ class LectorCuentaTest {
         val lectura = lector.leerHistorial("cuenta-1", "uid-1")
         assertNull(lectura.saldo)
         assertEquals(2, lectura.movimientos.size)
+        // El historial no tiene ventana: no se da de baja nada.
+        assertNull(lectura.desde)
+        assertNull(lectura.bajas)
         servidor.takeRequest()
         assertEquals("longest", servidor.takeRequest().url.queryParameter("strategy"))
     }

@@ -202,4 +202,60 @@ class DatosRoomTest {
         assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
         assertNull(b.datos.leer("people", "p1"))
     }
+
+    /** La misma cuenta en los dos móviles, leída del banco por B y sin que nadie le haya tocado el alias. */
+    private fun cuentaInicial(m: Movil) =
+        filaInventada(m, "accounts", 1, 5_000, b.id) + mapOf("id" to "cta", "alias" to "de antes", "ajustes_en" to 0L, "ajustes_origen" to "")
+
+    @Test
+    fun enUnaCuentaElAliasYLoDelBancoSeUnenPorSeparado() {
+        // A cambia el alias (solo sella los ajustes) y B, sin saberlo, lee después el banco.
+        a.insertar("accounts", cuentaInicial(a) + mapOf("alias" to "Casa", "owner" to "p1", "ajustes_en" to 6_000L, "ajustes_origen" to a.id))
+        b.insertar("accounts", cuentaInicial(b) + mapOf("balance_cents" to 250_000L, COL_ACTUALIZADO to 7_000L))
+        val deA = a.datos.registrosDesde(MarcaDeAgua()).toList()
+        val deB = b.datos.registrosDesde(MarcaDeAgua()).toList()
+        a.datos.aplicar(b.id, deB, emptyMap(), MarcaDeAgua())
+        b.datos.aplicar(a.id, deA, emptyMap(), MarcaDeAgua())
+
+        assertEquals(a.volcar("accounts"), b.volcar("accounts"))
+        val fila = a.volcar("accounts").single()
+        assertEquals("Casa", fila["alias"])
+        assertEquals("p1", fila["owner"])
+        assertEquals(250_000L, fila["balance_cents"])
+        assertEquals(7_000L, fila[COL_ACTUALIZADO])
+        assertEquals(b.id, fila[COL_ORIGEN])
+        assertEquals(6_000L, fila["ajustes_en"])
+        assertEquals(a.id, fila["ajustes_origen"])
+        assertEquals(1, a.avisosDeCambio)
+        assertEquals(1, b.avisosDeCambio)
+
+        // Lo mismo otra vez, repetido y en otro orden: no se reescribe nada.
+        a.datos.aplicar(b.id, deA + deB + deB, emptyMap(), MarcaDeAgua())
+        b.datos.aplicar(a.id, deB + deA, emptyMap(), MarcaDeAgua())
+        assertEquals(1, a.avisosDeCambio)
+        assertEquals(1, b.avisosDeCambio)
+        assertEquals(fila, b.volcar("accounts").single())
+    }
+
+    @Test
+    fun unaCuentaConElAliasCambiadoSeOfreceAunqueLaMarcaCubraSuFila() {
+        a.insertar("accounts", cuentaInicial(a) + mapOf("alias" to "Casa", "ajustes_en" to 6_000L, "ajustes_origen" to a.id))
+        a.insertar("funds", filaInventada(a, "funds", 1, 5_000, b.id))
+        // B ya tiene todo lo suyo hasta 9.000: de sus filas solo vuelve la cuenta, por el alias que cambió A.
+        val desde = a.datos.registrosDesde(MarcaDeAgua(mapOf(b.id to 9_000L))).toList()
+        assertEquals(listOf("accounts"), desde.map { it.tabla })
+        assertEquals(6_000L, desde.single().horaMasAlta)
+    }
+
+    @Test
+    fun rechazaUnCambioDeAliasConFechaEnElFuturo() {
+        b.insertar("accounts", cuentaInicial(b))
+        val antes = b.volcar("accounts")
+        val recibido = b.datos.registrosDesde(MarcaDeAgua()).single()
+        val futuro = recibido.copy(
+            datos = JsonObject(recibido.datos + mapOf("alias" to JsonPrimitive("Para siempre"), "ajustes_en" to JsonPrimitive(Long.MAX_VALUE), "ajustes_origen" to JsonPrimitive(a.id))),
+        )
+        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        assertEquals(antes, b.volcar("accounts"))
+    }
 }

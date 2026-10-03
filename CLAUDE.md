@@ -59,11 +59,20 @@ Lo compartido (`core/.../modelo/`, `core/.../seguridad/`, `Dinero`, `Persona`, `
 - En Windows, `JAVA_TOOL_OPTIONS` necesita además `-Djava.io.tmpdir=C:\tmp\robo -Dmaven.repo.local=C:\m2repo` para Robolectric (la ruta del usuario tiene un espacio).
 - Antes de cada commit, comprobar que no hay archivos vacíos ni sueltos que no sean del trabajo (`git status`).
 
+## Compilar y probar sin conexión (Claude Code en la nube)
+
+En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub Actions son limitados (2.000 al mes; cada PR fusionado gasta unos 35). Por eso se compila y se prueba en el propio entorno antes de empujar:
+
+- `.github/workflows/cache-dev.yml` empaqueta lo que Gradle descarga (dependencias, SDK, JDK y Gradle) y lo deja como borrador `herramientas-cache` en *Releases*. Solo corre al empujar una rama `herramientas/...`; hay que repetirlo cuando cambian las versiones de `gradle/libs.versions.toml`.
+- `herramientas/descargar-paquete.sh` lo baja y lo monta en `/opt/android-dev`; `herramientas/gradle-local.sh <tareas>` ejecuta Gradle sin conexión desde el repo o un worktree, de una en una. Antes de abrir un PR se pasa en local todo lo que ejecuta CI.
+- Varios agentes en paralelo trabajan cada uno en su worktree, no abren PR y los junta un integrador en una sola rama: un PR por tanda en vez de uno por rama, y se explica en el PR.
+
 ## Estructura
 
 - `core/`: Kotlin puro. Modelos, reglas de dinero y categorías, valoración, lector del CSV de Trade Republic y clientes de Enable Banking y EODHD. Pruebas con JUnit y respuestas grabadas.
 - `app/`: la app Android. Interfaz en Compose, Room, WorkManager, almacén de secretos con Keystore, bloqueo con huella y sincronización con Nearby Connections.
 - `buzon/`: el servicio del buzón cifrado (Cloudflare Worker con un Durable Object). JavaScript sin dependencias: lo que decide está en `src/servicio.mjs` y se prueba con `node --test`; `src/index.mjs` solo lo engancha a Cloudflare. Cloudflare lo despliega al fusionar a `main`.
+- `herramientas/`: guiones para compilar sin conexión (ver arriba).
 - `.github/workflows/`: CI en cada PR y publicación de la APK firmada en cada fusión a `main`. Si un paso falla, `.github/scripts/resumen_fallo.py` deja los errores como anotaciones del PR.
 
 ## Notas técnicas

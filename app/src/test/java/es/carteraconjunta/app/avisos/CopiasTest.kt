@@ -11,6 +11,7 @@ import es.carteraconjunta.core.seguridad.CifradorAesGcm
 import es.carteraconjunta.core.seguridad.Secretos
 import es.carteraconjunta.core.seguridad.Soporte
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -246,6 +247,75 @@ class CopiasTest {
             fail()
         } catch (e: ExportacionNoValida) {
             assertEquals(Copias.OTRA_VERSION, e.message)
+        }
+    }
+
+    /** La exportación [json] sin las columnas [fuera] de [tabla], como la haría una versión de la app que no las tenía. */
+    private fun sinColumnas(json: String, tabla: String, fuera: Set<String>): JsonObject {
+        val raiz = Json.parseToJsonElement(json).jsonObject
+        val tablas = raiz.getValue("tablas").jsonObject
+        val t = tablas.getValue(tabla).jsonObject
+        val columnas = t.getValue("columnas").jsonArray
+        val quedan = columnas.indices.filter { (columnas[it] as JsonPrimitive).content !in fuera }
+        val recortada = JsonObject(
+            mapOf(
+                "columnas" to JsonArray(quedan.map { columnas[it] }),
+                "filas" to JsonArray(t.getValue("filas").jsonArray.map { fila -> JsonArray(quedan.map { fila.jsonArray[it] }) }),
+            ),
+        )
+        return JsonObject(raiz + ("tablas" to JsonObject(tablas + (tabla to recortada))))
+    }
+
+    @Test
+    fun unaExportacionDeAntesDeLosAjustesDeLasCuentasSeRestaura() {
+        sembrar(origen)
+        // En el móvil de origen alguien cambió después el alias: en la copia antigua ese sello no existía.
+        origen.sql.execSQL("UPDATE accounts SET ajustes_en = 77, ajustes_origen = '${DatosDePrueba.ORIGEN}' WHERE id = 'c1'")
+        destino.cuenta("vieja", banco = "Banco Viejo")
+        val esquema = origen.db.openHelper.writableDatabase.version
+        val json = entradas(exportar(origen)).getValue(Copias.DATOS)
+        val ajustes = setOf("ajustes_en", "ajustes_origen")
+        assertTrue(json.contains("\"ajustes_en\""))
+        val sinAjustes = sinColumnas(json, "accounts", ajustes)
+
+        // Del esquema de ahora tienen que estar todas las columnas.
+        try {
+            leer(sinAjustes.toString().toByteArray())
+            fail()
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.OTRA_VERSION, e.message)
+        }
+
+        // De un esquema anterior, las cuentas se restauran y las columnas que faltan quedan en su valor de partida.
+        val anterior = sinAjustes.toString().replace("\"esquema\":$esquema", "\"esquema\":${esquema - 1}")
+        Copias(destino.db).restaurar(leer(anterior.toByteArray()))
+        assertEquals(2, destino.contar("accounts"))
+        assertEquals(2, destino.contar("accounts", "ajustes_en = 0 AND ajustes_origen = ''"))
+        assertEquals(1, destino.contar("accounts", "id = 'c1' AND alias = 'Nómina; casa' AND balance_cents = 123456"))
+        assertEquals(volcado(origen).filterKeys { it != "accounts" }, volcado(destino).filterKeys { it != "accounts" })
+
+        // Pero ni de un esquema anterior puede faltar una columna que la tabla no sabe rellenar, ni sobrar una que no existe.
+        val sinSaldo = sinColumnas(anterior, "accounts", ajustes + "status").toString().toByteArray()
+        val conOtra = anterior.replace("\"psu_headers\"", "\"columna_rara\"").toByteArray()
+        for (malo in listOf(sinSaldo, conOtra)) {
+            try {
+                leer(malo)
+                fail()
+            } catch (e: ExportacionNoValida) {
+                assertEquals(Copias.OTRA_VERSION, e.message)
+            }
+        }
+    }
+
+    @Test
+    fun rechazaUnCambioDeAliasConFechaDelFuturo() {
+        sembrar(origen)
+        origen.sql.execSQL("UPDATE accounts SET ajustes_en = ${MIERCOLES + 2 * DIA}, ajustes_origen = '${DatosDePrueba.ORIGEN}' WHERE id = 'c1'")
+        try {
+            leer(exportar(origen))
+            fail()
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.NO_VALIDA, e.message)
         }
     }
 

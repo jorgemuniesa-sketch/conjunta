@@ -53,6 +53,7 @@
     <!-- Planes detectados y compras (fase 9) -->
     <string name="cartera_detectados">Planes detectados</string>
     <string name="cartera_detectados_ayuda">Salidas iguales cada semana en Trade Republic. Elige el ETF que compra cada plan o descártalo si no es un plan.</string>
+    <string name="cartera_detectado_hasta">%1$s hasta el %2$s</string>
     <string name="cartera_elegir_etf">Elegir ETF</string>
     <string name="cartera_descartar">Descartar</string>
     <string name="cartera_elegir_etf_titulo">¿Qué ETF compra este plan?</string>
@@ -93,6 +94,7 @@
     <string name="panel_sin_etf">Aún no hay ETF en esta vista.</string>
     <string name="panel_etf_detalle">%1$s part. · invertido %2$s</string>
     <string name="panel_a_coste">sin precio: a coste</string>
+    <string name="panel_precio_atrasado">precio atrasado</string>
     <string name="panel_sin_asignar">Compras sin ETF asignado (a coste)</string>
     <string name="panel_evolucion">Evolución de la cartera</string>
 </resources>

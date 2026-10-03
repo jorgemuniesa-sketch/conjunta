@@ -1,21 +1,23 @@
 package es.carteraconjunta.core.categorias
 
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.ComprasAutomaticas
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.ReglaCategoria
-import es.carteraconjunta.core.modelo.Titular
 
 /**
  * Aplica las reglas de *Categorías* de docs/PLAN.md en su orden; gana la primera que encaja:
  *
  * 1. Cambio manual: siempre gana y el movimiento se devuelve tal cual.
- * 2. Traspaso entre vuestras cuentas ([Traspasos]).
- * 3. Inversión: salida sin texto de la cuenta de efectivo de Trade Republic con el importe de un plan
- *    activo de su dueño, o salida con un texto de plan de inversión.
+ * 2. Traspaso entre vuestras cuentas ([Traspasos]), salvo las salidas que son inversión.
+ * 3. Inversión: salida sin texto de la cuenta de efectivo de Trade Republic a la que le toca la ejecución de un
+ *    plan de su dueño (el mismo reparto que las compras, [ComprasAutomaticas.repartir]), o salida con un texto de
+ *    plan de inversión. Una inversión no se empareja como traspaso: la ejecución semanal de un plan no se pierde
+ *    porque ese día entre el mismo importe en otra cuenta.
  * 4. Palabra clave de `category_rules`.
  * 5. Sin regla: otros ingresos u otros gastos según el signo.
  *
@@ -40,49 +42,66 @@ object Categorizador {
         planes: List<Plan>,
         reglas: List<ReglaCategoria>,
     ): List<Movimiento> {
-        val cuentasPorId = cuentas.associateBy { it.id }
-        val pares = Traspasos.emparejar(movimientos.filter { it.origenCategoria != OrigenCategoria.MANUAL })
+        val inversiones = inversiones(movimientos, cuentas, planes)
+        val pares = Traspasos.emparejar(
+            movimientos.filter { it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones },
+        )
             .flatMap { listOf(Traspasos.clave(it.salida) to it.parId, Traspasos.clave(it.entrada) to it.parId) }
             .toMap()
         val ordenadas = ordenar(reglas)
 
         return movimientos.map { m ->
             if (m.origenCategoria == OrigenCategoria.MANUAL) return@map m
-            val parId = pares[Traspasos.clave(m)]
+            val clave = Traspasos.clave(m)
+            val parId = pares[clave]
             if (parId != null) {
                 m.copy(categoria = Categoria.TRASPASO, origenCategoria = OrigenCategoria.TRASPASO, parId = parId)
             } else {
-                val (categoria, origen) = sinTraspaso(m, cuentasPorId[m.cuentaId], planes, ordenadas)
+                val (categoria, origen) = sinTraspaso(m, clave in inversiones, ordenadas)
                 m.copy(categoria = categoria, origenCategoria = origen, parId = null)
             }
         }
     }
 
     /** Reglas 3 a 5 para un movimiento suelto. [reglas] ya en orden de [ordenar]. */
-    private fun sinTraspaso(
-        m: Movimiento,
-        cuenta: Cuenta?,
-        planes: List<Plan>,
-        reglas: List<ReglaNormalizada>,
-    ): Pair<Categoria, OrigenCategoria> {
-        val texto = Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte).joinToString(" "))
-        if (esInversion(m, texto, cuenta, planes)) return Categoria.INVERSION to OrigenCategoria.AUTO
+    private fun sinTraspaso(m: Movimiento, esInversion: Boolean, reglas: List<ReglaNormalizada>): Pair<Categoria, OrigenCategoria> {
+        if (esInversion) return Categoria.INVERSION to OrigenCategoria.AUTO
+        val texto = texto(m)
         val regla = reglas.firstOrNull { Texto.contiene(texto, it.palabra, it.completa) }
         if (regla != null) return regla.categoria to OrigenCategoria.REGLA
         val porSigno = if (m.importe.centimos >= 0) Categoria.OTROS_INGRESOS else Categoria.OTROS_GASTOS
         return porSigno to OrigenCategoria.AUTO
     }
 
-    private fun esInversion(m: Movimiento, texto: String, cuenta: Cuenta?, planes: List<Plan>): Boolean {
-        if (m.importe.centimos >= 0) return false
-        if (TEXTOS_INVERSION.any { texto.contains(it) }) return true
-        if (cuenta == null || !cuenta.esTradeRepublic || texto.isNotEmpty()) return false
-        val persona = when (cuenta.titular) {
-            Titular.P1 -> Persona.P1
-            Titular.P2 -> Persona.P2
-            Titular.CONJUNTA -> return false
-        }
-        return planes.any { it.persona == persona && it.importe == -m.importe && it.activoEn(m.fecha) }
+    private fun texto(m: Movimiento) = Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte).joinToString(" "))
+
+    /**
+     * Claves de los movimientos no manuales que son inversión (regla 3): los que lo dicen en su texto y, en la
+     * cuenta de efectivo de Trade Republic de cada persona, las salidas sin texto a las que les toca la ejecución
+     * de un plan suyo. En el reparto entran también las que ya son inversión por otra vía (a mano o por su texto),
+     * igual que en las compras, para que una ejecución no se cuente dos veces.
+     */
+    private fun inversiones(movimientos: List<Movimiento>, cuentas: List<Cuenta>, planes: List<Plan>): Set<Pair<String, String>> {
+        val salidas = movimientos.filter { it.importe.centimos < 0 }
+        val textos = salidas.associate { Traspasos.clave(it) to texto(it) }
+        val manuales = salidas.filter { it.origenCategoria == OrigenCategoria.MANUAL }.map { Traspasos.clave(it) }.toSet()
+        val porTexto = salidas.map { Traspasos.clave(it) }
+            .filter { clave -> clave !in manuales && TEXTOS_INVERSION.any { textos.getValue(clave).contains(it) } }
+            .toSet()
+
+        val porPlan = Persona.entries.flatMap { persona ->
+            val ids = ComprasAutomaticas.cuentasTradeRepublic(persona, cuentas).map { it.id }.toSet()
+            val suyas = salidas.filter { m ->
+                val clave = Traspasos.clave(m)
+                m.cuentaId in ids && when {
+                    clave in manuales -> m.categoria == Categoria.INVERSION
+                    else -> clave in porTexto || textos.getValue(clave).isEmpty()
+                }
+            }
+            ComprasAutomaticas.repartir(suyas, planes.filter { it.persona == persona }) { Traspasos.clave(it) }.keys
+        }.filter { it !in manuales && it !in porTexto }
+
+        return porTexto + porPlan
     }
 
     /**

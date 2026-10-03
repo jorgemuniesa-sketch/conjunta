@@ -57,6 +57,16 @@ data class ResumenMes(
 ) {
     /** Ahorro sobre ingresos, en tanto por ciento con un decimal; null sin ingresos. */
     val tasaAhorro: BigDecimal? get() = Analisis.porcentaje(totales.ahorro, totales.ingresos)
+
+    /**
+     * Gasto medio al mes de [categoria] (null = todos los gastos) en los [mesesMedia] meses previos; null si no hay
+     * meses previos. Una categoría sin gasto en esos meses tiene media cero.
+     */
+    fun mediaDeGasto(categoria: Categoria?): Dinero? = when {
+        mesesMedia == 0 -> null
+        categoria == null -> mediaGastos
+        else -> categorias.firstOrNull { it.categoria == categoria }?.vsMedia?.referencia ?: Dinero.CERO
+    }
 }
 
 /** Todo el análisis de un mes, calculado de una vez para que las pantallas no repitan trabajo. */
@@ -100,7 +110,7 @@ object Analisis {
         hoy: LocalDate,
     ): AnalisisMes {
         val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
-        val porMes = Totales.porMes(deLaVista, cuentas, vista).associateBy { it.mes }
+        val porMes = porMes(deLaVista, cuentas, vista)
         val resumen = resumen(porMes, mes, primerMes(deLaVista))
         val gastos = deLaVista.filter(::esGasto)
         return AnalisisMes(
@@ -114,6 +124,18 @@ object Analisis {
             recurrentes = Recurrentes.detectar(gastos, hoy),
         )
     }
+
+    /**
+     * Solo el resumen de [mes] en [vista] (totales, comparativas y medias), con las mismas reglas que [calcular]: con
+     * los mismos movimientos da el mismo resumen. Lo usan los presupuestos para su previsión de fin de mes.
+     */
+    fun resumen(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, mes: YearMonth): ResumenMes {
+        val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
+        return resumen(porMes(deLaVista, cuentas, vista), mes, primerMes(deLaVista))
+    }
+
+    private fun porMes(deLaVista: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista): Map<YearMonth, TotalesMes> =
+        Totales.porMes(deLaVista, cuentas, vista).associateBy { it.mes }
 
     /** Mes más antiguo con movimientos, o null si no hay. */
     fun primerMes(movimientos: List<Movimiento>): YearMonth? = movimientos.minOfOrNull { it.fecha }?.let(YearMonth::from)

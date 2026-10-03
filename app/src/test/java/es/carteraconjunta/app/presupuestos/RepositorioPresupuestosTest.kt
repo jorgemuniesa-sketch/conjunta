@@ -6,12 +6,15 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import es.carteraconjunta.app.analisis.RepositorioAnalisis
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.movimientos.RepositorioMovimientos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.EstadoPresupuesto
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -37,7 +40,9 @@ class RepositorioPresupuestosTest {
         .build()
     private var reloj = 1_000L
     private val movimientos = RepositorioMovimientos(db, { "movil-a" }, { reloj })
-    private val repo = RepositorioPresupuestos(db, { "movil-a" }, { reloj++ }, movimientos)
+    // El ámbito solo lo usan los flujos del análisis, que aquí no se piden: los presupuestos leen su resumen.
+    private val analisis = RepositorioAnalisis(db, CoroutineScope(Dispatchers.Unconfined)) { LocalDate.of(2026, 9, 15) }
+    private val repo = RepositorioPresupuestos(db, { "movil-a" }, { reloj++ }, movimientos, analisis)
     private val sql get() = db.openHelper.writableDatabase
 
     private val septiembre = YearMonth.of(2026, 9)
@@ -126,6 +131,41 @@ class RepositorioPresupuestosTest {
         assertEquals(16, compra.diasRestantes)
         assertEquals(Dinero(500), compra.ritmoDiario)
         assertTrue(compra.seVaAPasar)
+    }
+
+    @Test
+    fun laPrevisionEsLaDelAnalisisConLaMediaDeLosMesesPrevios() = runTest {
+        cuenta("ibercaja", "conjunta")
+        // Agosto: 600 € de gasto, 450 de supermercado. Septiembre, a día 10: 100 €, 60 de supermercado.
+        movimiento("ibercaja", "a1", "2026-08-03", -45_000, "supermercado")
+        movimiento("ibercaja", "a2", "2026-08-20", -15_000, "hogar")
+        movimiento("ibercaja", "s1", "2026-09-01", -6_000, "supermercado")
+        movimiento("ibercaja", "s2", "2026-09-05", -4_000, "restaurantes")
+        repo.guardar(Vista.CONJUNTA, null, Dinero(40_000), septiembre)
+        repo.guardar(Vista.CONJUNTA, Categoria.SUPERMERCADO, Dinero(30_000), septiembre)
+        repo.guardar(Vista.CONJUNTA, Categoria.RESTAURANTES, Dinero(5_000), septiembre)
+        val dia10 = LocalDate.of(2026, 9, 10)
+
+        val (total, supermercado, restaurantes) = repo.progreso(Vista.CONJUNTA, septiembre) { dia10 }.first()
+        // Gasto total: 100 € + 600 € × 20/30 = 500 €. Al ritmo del mes serían 300 € y no avisaría.
+        assertEquals(Dinero(10_000), total.gastado)
+        assertEquals(Dinero(50_000), total.proyeccion)
+        assertTrue(total.seVaAPasar)
+        // Es la misma cifra que enseña el análisis del mes.
+        val delAnalisis = RepositorioAnalisis(db, backgroundScope) { dia10 }.calcular(Vista.CONJUNTA, septiembre)
+        assertEquals(delAnalisis.acumulado.proyeccion!!.estimada, total.proyeccion)
+        assertEquals(delAnalisis.resumen, analisis.resumen(Vista.CONJUNTA, septiembre, dia10))
+        // Supermercado, con su media: 60 € + 450 € × 20/30 = 360 €.
+        assertEquals(Dinero(36_000), supermercado.proyeccion)
+        assertTrue(supermercado.seVaAPasar)
+        // Restaurantes no tuvo gasto en agosto: sin media, al ritmo del mes (40 € en 10 días son 120 €).
+        assertEquals(Dinero(12_000), restaurantes.proyeccion)
+        assertTrue(restaurantes.seVaAPasar)
+
+        // En un mes ya cerrado no hay nada que prever.
+        val cerrado = repo.progreso(Vista.CONJUNTA, septiembre) { LocalDate.of(2026, 10, 2) }.first()
+        assertEquals(listOf(Dinero(10_000), Dinero(6_000), Dinero(4_000)), cerrado.map { it.proyeccion })
+        assertTrue(cerrado.none { it.seVaAPasar })
     }
 
     @Test

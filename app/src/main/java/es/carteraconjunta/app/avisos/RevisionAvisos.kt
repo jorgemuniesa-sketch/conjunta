@@ -43,9 +43,9 @@ class MemoriaAvisos(context: Context) {
 }
 
 /**
- * Revisión diaria: lee Room y el estado de la sincronización, aplica [ReglasAvisos] y entrega a [publicar] solo los
- * avisos nuevos. Se puede repetir las veces que haga falta sin avisar dos veces de lo mismo, y no hace peticiones
- * externas. Cada revisión queda en `sync_runs` con kind [TIPO_EJECUCION] (sin contenido: solo cuántos avisos).
+ * Revisión diaria: lee Room y el estado de la sincronización, aplica [ReglasAvisos] y solo avisa de lo nuevo. Se puede
+ * repetir las veces que haga falta sin avisar dos veces de lo mismo, y no hace peticiones externas. Cada revisión queda
+ * en `sync_runs` con kind [TIPO_EJECUCION] (sin contenido: solo cuántos avisos).
  */
 class RevisionAvisos(
     private val db: BaseDatos,
@@ -58,23 +58,32 @@ class RevisionAvisos(
 
     /**
      * Revisa y avisa. Si [puedeAvisar] es false (avisos desactivados en Android), no se publica nada ni se da nada
-     * por avisado: se avisará cuando se activen, si la situación sigue. Devuelve los avisos publicados.
+     * por avisado: se avisará cuando se activen, si la situación sigue. Devuelve los avisos nuevos, los que se dan por
+     * avisados en esta revisión.
+     *
+     * [retirar] recibe los tipos de los que ya no hay nada que avisar, para quitar su notificación si seguía a la
+     * vista. [publicar] recibe, de cada tipo con algún aviso nuevo, todo lo que sigue vigente de ese tipo: su
+     * notificación sustituye a la anterior, y así el aviso de una cuenta no borra el de otra que sigue pendiente.
      */
-    suspend fun revisar(puedeAvisar: Boolean, publicar: (List<Aviso>) -> Unit): List<Aviso> = withContext(Dispatchers.IO) {
+    suspend fun revisar(
+        puedeAvisar: Boolean,
+        retirar: (List<TipoAviso>) -> Unit = {},
+        publicar: (List<Aviso>) -> Unit,
+    ): List<Aviso> = withContext(Dispatchers.IO) {
         val inicio = ahora()
         val vigentes = candidatos(inicio)
         val claves = vigentes.map { it.clave }.toSet()
         val avisadas = memoria.avisadas()
-        val nuevos = vigentes.filter { it.clave !in avisadas }
-        val publicados = if (puedeAvisar && nuevos.isNotEmpty()) {
-            publicar(nuevos)
-            nuevos
-        } else {
-            emptyList()
+        val nuevos = if (puedeAvisar) vigentes.filter { it.clave !in avisadas } else emptyList()
+        val resueltos = TipoAviso.entries.filter { tipo -> tipo.seRetira && vigentes.none { it.tipo == tipo } }
+        if (resueltos.isNotEmpty()) retirar(resueltos)
+        if (nuevos.isNotEmpty()) {
+            val tipos = nuevos.map { it.tipo }.toSet()
+            publicar(vigentes.filter { it.tipo in tipos })
         }
-        memoria.guardarAvisadas((avisadas intersect claves) + publicados.map { it.clave })
-        registrar(inicio, publicados.size, puedeAvisar)
-        publicados
+        memoria.guardarAvisadas((avisadas intersect claves) + nuevos.map { it.clave })
+        registrar(inicio, nuevos.size, puedeAvisar)
+        nuevos
     }
 
     /** Todos los avisos cuya situación se da ahora, ya avisados o no. */

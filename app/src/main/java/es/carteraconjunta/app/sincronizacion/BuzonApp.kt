@@ -74,6 +74,12 @@ class TrabajoBuzon(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val app = applicationContext as AppConjunta
         if (!app.preferencias.configurada) return Result.success()
+        if (!app.emparejado()) {
+            // Sin emparejar no hay buzón que mirar: la pasada periódica (de antes de desemparejar o de una versión
+            // anterior de la app, que la programaba siempre) se retira sola.
+            if (WorkManager.isInitialized()) WorkManager.getInstance(app).cancelUniqueWork(PERIODICA)
+            return Result.success()
+        }
         return try {
             withContext(Dispatchers.IO) { app.buzon.pasada() }
             Result.success()
@@ -127,7 +133,8 @@ class TrabajoBuzon(context: Context, params: WorkerParameters) : CoroutineWorker
          * nuevo reinicia la espera, para no pedir una pasada por cada fila que se escribe.
          *
          * Solo cuentan los cambios, no el arranque: si arrancar el proceso pidiera una pasada, la propia pasada, que
-         * arranca el proceso cuando Android lo ha cerrado, se pediría a sí misma sin parar.
+         * arranca el proceso cuando Android lo ha cerrado, se pediría a sí misma sin parar. Y solo con el móvil
+         * emparejado: tras desemparejar sigue vigilando (por si se vuelve a emparejar) pero no pide nada.
          */
         fun vigilarCambios(app: AppConjunta) {
             app.ambito.launch {
@@ -136,7 +143,7 @@ class TrabajoBuzon(context: Context, params: WorkerParameters) : CoroutineWorker
                     .collectLatest {
                         app.buzon.anotarCambio()
                         delay(ESPERA_AGRUPAR_MS)
-                        pedir(app, ESPERA_TRAS_CAMBIOS_S)
+                        if (app.emparejado()) pedir(app, ESPERA_TRAS_CAMBIOS_S)
                     }
             }
         }

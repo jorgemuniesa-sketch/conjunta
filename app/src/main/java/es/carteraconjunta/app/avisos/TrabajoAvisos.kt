@@ -18,7 +18,7 @@ class TrabajoAvisos(context: Context, params: WorkerParameters) : CoroutineWorke
         val app = applicationContext as AppConjunta
         if (!app.preferencias.configurada) return Result.success()
         val notificador = Notificador(app)
-        app.revisionAvisos.revisar(notificador.puedeAvisar(), notificador::publicar)
+        app.revisionAvisos.revisar(notificador.puedeAvisar(), notificador::retirar, notificador::publicar)
         return Result.success()
     }
 

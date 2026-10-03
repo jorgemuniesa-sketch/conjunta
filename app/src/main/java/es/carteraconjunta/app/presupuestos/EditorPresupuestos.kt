@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Categoria
@@ -47,11 +48,12 @@ private data class Edicion(val categoria: Categoria?, val actual: Dinero?)
  * Madrid); los meses anteriores conservan el límite que tenían.
  */
 @Composable
-fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier, vistaInicial: Vista = Vista.CONJUNTA) {
+fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier) {
     val repo = app.presupuestos
     val mes = remember { YearMonth.from(AppConjunta.hoyMadridFecha()) }
-    // Se abre en la vista desde la que se llega: quien mira los presupuestos de «Total» edita los de «Total».
-    var vista by rememberSaveable { mutableStateOf(vistaInicial) }
+    // La vista es la de toda la app: quien mira los presupuestos de «Total» edita los de «Total», y la que se elija
+    // aquí es también la de Inicio y Movimientos.
+    val vista = vistaElegida(app)
     val flujo = remember(repo, vista, mes) { repo.vigentes(vista, mes) }
     val vigentes by flujo.collectAsStateWithLifecycle(emptyList())
     var editando by remember { mutableStateOf<Edicion?>(null) }
@@ -66,7 +68,7 @@ fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier, vistaIni
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Vista.entries.forEach { v ->
-                FilterChip(selected = vista == v, onClick = { vista = v }, label = { Text(nombreVista(app, v)) })
+                FilterChip(selected = vista == v, onClick = { app.preferencias.elegirVista(v) }, label = { Text(nombreVista(app, v)) })
             }
         }
         val porCategoria = vigentes.associateBy { it.categoria }

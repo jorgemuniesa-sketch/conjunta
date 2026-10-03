@@ -149,7 +149,10 @@ internal fun GananciaPorEtf(cifras: CifrasPanel) {
     }
 }
 
-/** Cada ETF con su color del donut, participaciones, invertido, valor y ganancia; marcas de a coste y estimado. */
+/**
+ * Cada ETF con su color del donut, participaciones, invertido, valor y ganancia; marcas de estimado, de a coste y de
+ * precio atrasado (el ETF va con un cierre anterior al del resto, ver [FilaEtf.precioAtrasado]).
+ */
 @Composable
 internal fun DetalleEtf(cifras: CifrasPanel) {
     val colores = Conjunta.colores
@@ -185,6 +188,9 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
                     if (fila.estimada) MarcaEstimado()
                     if (fila.sinPrecio) {
                         Text(stringResource(R.string.panel_a_coste), style = MaterialTheme.typography.labelMedium, color = colores.estimado)
+                    }
+                    if (fila.precioAtrasado) {
+                        Text(stringResource(R.string.panel_precio_atrasado), style = MaterialTheme.typography.labelMedium, color = colores.estimado)
                     }
                 }
             }

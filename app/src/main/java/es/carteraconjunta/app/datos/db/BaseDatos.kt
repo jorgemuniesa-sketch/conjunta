@@ -47,8 +47,18 @@ private val CAMBIAR_CLAVE_COMPRAS = listOf(
     "CREATE INDEX IF NOT EXISTS `index_purchases_isin` ON `purchases` (`isin`)",
 )
 
+/**
+ * Versión 4: `accounts` lleva aparte la hora y el móvil del último cambio de alias o de titular (`ajustes_en` y
+ * `ajustes_origen`, ver [CuentaE]). Las cuentas que ya había empiezan en 0 y vacío: nadie ha cambiado esos campos
+ * aparte y siguen al resto de la fila, como hasta ahora. Los valores por defecto son los que declara la entidad.
+ */
+private val SELLO_DE_AJUSTES = listOf(
+    "ALTER TABLE `accounts` ADD COLUMN `ajustes_en` INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE `accounts` ADD COLUMN `ajustes_origen` TEXT NOT NULL DEFAULT ''",
+)
+
 @Database(
-    version = 3,
+    version = 4,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -87,8 +97,14 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = CAMBIAR_CLAVE_COMPRAS.forEach { connection.execSQL(it) }
         }
 
+        /** Versión 4: `accounts` gana `ajustes_en` y `ajustes_origen`. Solo añade las dos columnas; las filas no cambian. */
+        val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) = SELLO_DE_AJUSTES.forEach { db.execSQL(it) }
+            override fun migrate(connection: SQLiteConnection) = SELLO_DE_AJUSTES.forEach { connection.execSQL(it) }
+        }
+
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
-        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3)
+        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
 
         fun crear(context: Context): BaseDatos =
             Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)

@@ -47,17 +47,21 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
+import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
 import es.carteraconjunta.app.movimientos.TarjetaEsteMes
+import es.carteraconjunta.app.movimientos.recordarTotalesDelMes
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
 import es.carteraconjunta.app.ui.componentes.nombresVista
-import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
+import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.core.Dinero
@@ -65,9 +69,12 @@ import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.inicio.DisposicionInicio
 import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
-import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.Vista
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import java.time.LocalDate
+import java.time.YearMonth
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Pestaña Inicio: de la vista elegida, el patrimonio, el mes en curso, la evolución, el reparto de la cartera y la
@@ -76,15 +83,30 @@ import java.time.LocalDate
  */
 @Composable
 internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) {
-    val datos by app.panel.datos.collectAsStateWithLifecycle(DatosPanel())
     val fondos by app.cartera.fondos.collectAsStateWithLifecycle(emptyList())
-    var vista by rememberSaveable { mutableStateOf(Vista.TOTAL) }
+    // La vista es la de toda la app: la que se elija aquí es la de Movimientos y el buscador, y se recuerda.
+    val vista = vistaElegida(app)
     var conEstimaciones by rememberSaveable { mutableStateOf(true) }
     var disposicion by remember { mutableStateOf(DisposicionInicio.deTexto(app.preferencias.disposicionInicio)) }
     var personalizando by rememberSaveable { mutableStateOf(false) }
     var enCuentas by rememberSaveable { mutableStateOf(false) }
     val desplazamiento = rememberScrollState()
     val hoy = remember { AppConjunta.hoyMadridFecha() }
+    val mes = remember(hoy) { YearMonth.from(hoy) }
+    val calculo = LocalCalculo.current
+    // La valoración, las cifras de cada vista, la rentabilidad y la evolución se calculan fuera del hilo de la pantalla.
+    // null mientras llega lo primero. Al cambiar las estimaciones se deja de esperar el cálculo anterior.
+    val flujoEstado = remember(app, hoy, conEstimaciones, calculo) {
+        // Al volver a la app se vuelve a leer todo: la rentabilidad que ya se veía sigue hasta que llega la nueva.
+        val ultimaRentabilidad = AtomicReference(emptyMap<Vista, RentabilidadCartera?>())
+        estadosDeInicio(app.panel.datos, hoy, conEstimaciones, { ultimaRentabilidad.get() }) { app.preferencias.vista.value }
+            .onEach { ultimaRentabilidad.set(it.rentabilidad) }
+            .flowOn(calculo)
+    }
+    val estado by flujoEstado.collectAsStateWithLifecycle(null)
+    // Las cifras del mes y las cuentas se leen una sola vez para las cuatro vistas: al cambiar de vista ya están ahí.
+    val totalesDelMes by recordarTotalesDelMes(app, mes)
+    val cuentas by recordarCuentasDeInicio(app)
 
     LaunchedEffect(Unit) { ProgramacionCartera.alAbrir(app) }
 
@@ -94,58 +116,66 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
         return
     }
 
-    val valoracion = remember(datos, conEstimaciones) { Panel.valorar(datos, hoy, conEstimaciones) }
     val nombres = nombresVista { app.preferencias.nombre(it) }
+    val alElegirVista = { nueva: Vista -> app.preferencias.elegirVista(nueva) }
+    // Inicio sale entero de una vez, cuando ya están las cifras, las del mes y las cuentas: así no se mueve nada debajo
+    // del dedo mientras van llegando.
+    val listo = estado.takeIf { totalesDelMes != null && cuentas != null }
 
-    Column(
-        modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
-    ) {
-        SelectorVista(vista, nombres, { vista = it })
+    if (listo == null) {
+        // Aún no hay nada calculado: se dice que está cargando en vez de pintar ceros y «aún no hay ETF», que no es
+        // verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el contenido,
+        // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
+        Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { Cargando() }
+    } else {
+        Column(
+            modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),
+            verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        ) {
+            SelectorVista(vista, nombres, alElegirVista)
 
-        AnimatedContent(
-            targetState = vista,
-            transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
-            label = "vista",
-        ) { v ->
-            val cifras = remember(valoracion, datos.cuentas, v) { Panel.cifras(valoracion, datos.cuentas, v, datos.nombres) }
-            val tir = remember(datos, valoracion, v, hoy, conEstimaciones) {
-                Panel.rentabilidadAnual(datos, valoracion, v, hoy, conEstimaciones)
-            }
-            val visibles = disposicion.visibles
-            // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista conjunta no
-            // tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de ellas que se vea.
-            val sinDatosDeCartera = !cifras.conCartera || (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO)
-            val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                visibles.forEach { tarjeta ->
-                    when (tarjeta) {
-                        TarjetaInicio.PATRIMONIO -> {
-                            Resumen(cifras, nombres.getValue(v), tir)
-                            FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
-                        }
-                        TarjetaInicio.ESTE_MES -> TarjetaEsteMes(app, v, alAbrir = alAbrirMovimientos)
-                        TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(app, v, alGestionar = { enCuentas = true })
-                        TarjetaInicio.EVOLUCION -> Evolucion(datos.fotos, v, nombres.getValue(v), hoy)
-                        TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
-                            if (sinDatosDeCartera) {
-                                if (tarjeta == primeraDeCartera) SinCartera(cifras.conCartera)
-                            } else if (tarjeta == TarjetaInicio.REPARTO) {
-                                RepartoCartera(cifras, fondos)
-                            } else if (tarjeta == TarjetaInicio.GANANCIA) {
-                                GananciaPorEtf(cifras)
-                            } else {
-                                DetalleEtf(cifras)
+            AnimatedContent(
+                targetState = vista,
+                transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
+                label = "vista",
+            ) { v ->
+                // Todo lo de la vista ya está calculado: aquí solo se elige, y el fundido no enseña nada a medias.
+                val cifras = listo.cifras.getValue(v)
+                val visibles = disposicion.visibles
+                // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista conjunta no
+                // tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de ellas que se vea.
+                val sinDatosDeCartera = !cifras.conCartera || (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO)
+                val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
+                Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                    visibles.forEach { tarjeta ->
+                        when (tarjeta) {
+                            TarjetaInicio.PATRIMONIO -> {
+                                Resumen(cifras, nombres.getValue(v), listo.rentabilidad[v], calculandoTir = v !in listo.rentabilidad)
+                                FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
+                            }
+                            TarjetaInicio.ESTE_MES -> TarjetaEsteMes(app, v, mes, totalesDelMes?.get(v), alAbrir = alAbrirMovimientos)
+                            TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(cuentas, v, alGestionar = { enCuentas = true })
+                            TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
+                            TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
+                                if (sinDatosDeCartera) {
+                                    if (tarjeta == primeraDeCartera) SinCartera(cifras.conCartera)
+                                } else if (tarjeta == TarjetaInicio.REPARTO) {
+                                    RepartoCartera(cifras, fondos)
+                                } else if (tarjeta == TarjetaInicio.GANANCIA) {
+                                    GananciaPorEtf(cifras)
+                                } else {
+                                    DetalleEtf(cifras)
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        TextButton(onClick = { personalizando = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.inicio_personalizar), Modifier.padding(start = Espacio.s))
+            TextButton(onClick = { personalizando = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.inicio_personalizar), Modifier.padding(start = Espacio.s))
+            }
         }
     }
 
@@ -253,9 +283,10 @@ private fun DialogoPersonalizarInicio(
 /**
  * Tarjeta verde con el patrimonio, lo que hay en cuentas y en cartera, la ganancia sobre lo aportado y, si hay base,
  * la rentabilidad que cuenta cuándo entró cada euro: al año con un año de datos o más, y acumulada si hay menos.
+ * Con [calculandoTir] la rentabilidad aún no ha llegado: se guarda su sitio para que la tarjeta no salte al llegar.
  */
 @Composable
-private fun Resumen(cifras: CifrasPanel, nombreVista: String, tir: RentabilidadCartera?) {
+private fun Resumen(cifras: CifrasPanel, nombreVista: String, tir: RentabilidadCartera?, calculandoTir: Boolean) {
     TarjetaDestacada {
         Text(
             stringResource(R.string.diseno_patrimonio_de, nombreVista),
@@ -292,6 +323,13 @@ private fun Resumen(cifras: CifrasPanel, nombreVista: String, tir: RentabilidadC
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.85f),
                 )
+            } else if (calculandoTir && cifras.valor.centimos > 0) {
+                // Sin valor en la cartera no hay rentabilidad que esperar: ahí no se guarda el sitio.
+                Text(
+                    stringResource(R.string.inicio_tir_anual, "…"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                )
             }
         }
     }
@@ -324,10 +362,13 @@ private fun FilaEstimaciones(activas: Boolean, alCambiar: (Boolean) -> Unit) {
 
 private enum class ModoEvolucion { PATRIMONIO, CARTERA }
 
-/** Evolución con las fotos diarias. En el total, patrimonio o cartera (con lo invertido); en cada persona, su cartera. */
+/**
+ * Evolución con las fotos diarias. En el total, patrimonio o cartera (con lo invertido); en cada persona, su cartera.
+ * Los puntos llegan ya ordenados y montados en [estado]: aquí solo se eligen y se les pone nombre y color.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Evolucion(fotos: List<Foto>, vista: Vista, nombreVista: String, hoy: LocalDate) {
+private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, hoy: LocalDate) {
     if (vista == Vista.CONJUNTA) return
     var modo by rememberSaveable { mutableStateOf(ModoEvolucion.PATRIMONIO) }
     val modoReal = if (vista == Vista.TOTAL) modo else ModoEvolucion.CARTERA
@@ -336,19 +377,17 @@ private fun Evolucion(fotos: List<Foto>, vista: Vista, nombreVista: String, hoy:
     val textoValor = stringResource(R.string.diseno_valor)
     val textoInvertido = stringResource(R.string.panel_invertido)
     val textoPatrimonio = stringResource(R.string.panel_patrimonio)
-    val ordenadas = remember(fotos) { fotos.sortedBy { it.fecha } }
-    val (series, puntos) = remember(ordenadas, vista, modoReal, principal, invertido) {
+    val series = remember(vista, modoReal, principal, invertido, textoValor, textoInvertido, textoPatrimonio) {
         when {
-            modoReal == ModoEvolucion.PATRIMONIO -> listOf(SerieEvolucion(textoPatrimonio, principal)) to
-                ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera + it.efectivo), it.estimada) }
+            modoReal == ModoEvolucion.PATRIMONIO -> listOf(SerieEvolucion(textoPatrimonio, principal))
             vista == Vista.TOTAL -> listOf(
                 SerieEvolucion(textoValor, principal),
                 SerieEvolucion(textoInvertido, invertido, conArea = false, discontinua = true),
-            ) to ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido), it.estimada) }
-            else -> listOf(SerieEvolucion(textoValor, principal)) to
-                ordenadas.map { PuntoEvolucion(it.fecha, listOf(if (vista == Vista.P1) it.valorP1 else it.valorP2), it.estimada) }
+            )
+            else -> listOf(SerieEvolucion(textoValor, principal))
         }
     }
+    val puntos = if (modoReal == ModoEvolucion.PATRIMONIO) estado.evolucionPatrimonio else estado.evolucionCartera.getValue(vista)
     TarjetaEvolucion(
         titulo = stringResource(if (modoReal == ModoEvolucion.PATRIMONIO) R.string.diseno_evolucion_patrimonio else R.string.panel_evolucion),
         subtitulo = nombreVista,

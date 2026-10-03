@@ -84,6 +84,19 @@ class RepositorioAnalisisTest {
     }
 
     @Test
+    fun elResumenQueLeenLosPresupuestosEsElDelAnalisis() = runTest {
+        val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
+        val resumen = repo.resumen(Vista.CONJUNTA, sep, hoy)
+        assertEquals(repo.calcular(Vista.CONJUNTA, sep).resumen, resumen)
+        // Meses previos con datos: junio, julio y agosto. (12,99 + 12,99 + 412,99) / 3 = 146,32 €.
+        assertEquals(3, resumen.mesesMedia)
+        assertEquals(Dinero(14_632), resumen.mediaDeGasto(null))
+        assertEquals(Dinero(13_333), resumen.mediaDeGasto(Categoria.SUPERMERCADO))
+        assertEquals(Dinero(1_299), resumen.mediaDeGasto(Categoria.SUSCRIPCIONES))
+        assertEquals(Dinero.CERO, resumen.mediaDeGasto(Categoria.SALUD))
+    }
+
+    @Test
     fun elFlujoSeRecalculaAlCambiarLosMovimientos() = runTest {
         val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
         val flujo = repo.analisis(Vista.P1, sep)

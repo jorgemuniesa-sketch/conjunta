@@ -487,4 +487,108 @@ class BuzonTest {
         assertFalse(marca.cubre(MarcaDeAgua(mapOf("movil-c" to 1L))))
         assertFalse(MarcaDeAgua().cubre(marca))
     }
+
+    // ---- Cuentas: el alias y el titular no vuelven atrás ----
+
+    private val cuenta = cuentaInventada(t = 100, origen = idB, saldo = 1_000)
+
+    private fun cuentaEn(datos: DatosEnMemoria) = datos.leer("accounts", cuenta.clave)
+
+    /**
+     * Los dos móviles tienen la misma cuenta. A le cambia el alias y el titular y B, antes de recibirlo, lee el banco:
+     * su fila es más reciente y lleva el alias de antes. Devuelve la fila con la que tienen que acabar los dos.
+     */
+    private fun aliasEnAYLecturaPosteriorEnB(): Registro {
+        b.poner(cuenta)
+        hastaQuedarQuietos()
+        assertEquals(cuenta, cuentaEn(a))
+        a.poner(cuenta.conAjustes("Casa", "p1", en = 200, origen = idA))
+        val leida = cuenta.leidaDelBanco(t = 300, origen = idB, saldo = 2_000)
+        b.poner(leida)
+        return leida.conAjustes("Casa", "p1", en = 200, origen = idA)
+    }
+
+    @Test
+    fun elAliasNoVuelveAtrasSiPasaPrimeroPorElBuzonQuienLoCambio() {
+        val esperada = aliasEnAYLecturaPosteriorEnB()
+        pasaA()
+        assertEquals(1, pasaB().cambiados)
+        // B ya tiene el alias nuevo con su saldo; a A le falta el saldo.
+        assertEquals(esperada, cuentaEn(b))
+        hastaQuedarQuietos()
+        assertEquals(esperada, cuentaEn(a))
+        assertEquals(esperada, cuentaEn(b))
+        assertEquals(a.registros, b.registros)
+    }
+
+    @Test
+    fun elAliasNoVuelveAtrasSiPasaPrimeroPorElBuzonQuienLeyoElBanco() {
+        val esperada = aliasEnAYLecturaPosteriorEnB()
+        pasaB()
+        assertEquals(1, pasaA().cambiados)
+        // A se queda con el saldo de B sin perder su alias. La fila es ahora «de B», pero el alias tiene que volver a B.
+        assertEquals(esperada, cuentaEn(a))
+        assertEquals(idB, cuentaEn(a)!!.origen)
+        assertEquals("Casa", cuentaEn(a)!!.texto("alias"))
+        assertEquals(1, pasaB().cambiados)
+        assertEquals(esperada, cuentaEn(b))
+        hastaQuedarQuietos()
+        assertEquals(esperada, cuentaEn(a))
+        assertEquals(a.registros, b.registros)
+    }
+
+    @Test
+    fun lasFilasRepetidasYUnBloqueAntiguoNoDevuelvenElAliasDeAntes() {
+        // Con el solape de siempre, cada bloque repite las filas recientes.
+        val conSolapeA = Buzon(a, idA, servicio, estadoA)
+        val conSolapeB = Buzon(b, idB, servicio, estadoB)
+        fun rondas(n: Int) = repeat(n) {
+            conSolapeA.pasada(idB, clave)
+            conSolapeB.pasada(idA, clave)
+        }
+        b.poner(cuenta)
+        rondas(3)
+        a.poner(cuenta.conAjustes("Casa", "p1", en = 200, origen = idA))
+        val leida = cuenta.leidaDelBanco(t = 300, origen = idB, saldo = 2_000)
+        b.poner(leida)
+        conSolapeB.pasada(idA, clave)
+        // El bloque de B de ahora mismo: la lectura del banco con el alias de antes.
+        val huecoB = clavesB.idBuzon to clavesB.huecoPropio
+        val antiguo = servicio.huecos.getValue(huecoB)
+        rondas(3)
+        val esperada = leida.conAjustes("Casa", "p1", en = 200, origen = idA)
+        assertEquals(esperada, cuentaEn(a))
+        assertEquals(esperada, cuentaEn(b))
+
+        // B vuelve a leer el banco: la lectura conserva el alias y su sello, y el saldo nuevo llega a A.
+        val otraLectura = cuentaEn(b)!!.leidaDelBanco(t = 500, origen = idB, saldo = 3_000)
+        b.poner(otraLectura)
+        rondas(3)
+        assertEquals(otraLectura, cuentaEn(a))
+        assertEquals("Casa", cuentaEn(a)!!.texto("alias"))
+
+        // El servicio devuelve a A aquel bloque antiguo de B: no cambia nada, ni el alias ni el saldo.
+        servicio.huecos[huecoB] = BuzonEnMemoria.Bloque(antiguo.sobre, "antiguo-otra-vez")
+        val r = conSolapeA.pasada(idB, clave)
+        assertTrue(r.bajado)
+        assertEquals(0, r.cambiados)
+        assertEquals(otraLectura, cuentaEn(a))
+        rondas(4)
+        assertEquals(otraLectura, cuentaEn(a))
+        assertEquals(a.registros, b.registros)
+    }
+
+    @Test
+    fun dosCambiosDeAliasCruzadosAcabanIgualEnLosDos() {
+        b.poner(cuenta)
+        hastaQuedarQuietos()
+        a.poner(cuenta.conAjustes("Casa", "p1", en = 200, origen = idA))
+        b.poner(cuenta.leidaDelBanco(t = 300, origen = idB, saldo = 2_000).conAjustes("Nómina", "p2", en = 250, origen = idB))
+        hastaQuedarQuietos()
+        assertEquals(a.registros, b.registros)
+        // Gana el cambio más reciente (el de B), con el saldo más reciente.
+        assertEquals("Nómina", cuentaEn(a)!!.texto("alias"))
+        assertEquals("p2", cuentaEn(a)!!.texto("owner"))
+        assertEquals(2_000L, cuentaEn(a)!!.entero("balance_cents"))
+    }
 }

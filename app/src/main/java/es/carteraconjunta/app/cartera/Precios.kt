@@ -22,6 +22,11 @@ class RepositorioPrecios(private val db: BaseDatos, private val origen: () -> St
 
     suspend fun fondos(): List<Fondo> = dao.fondos().map { it.aModelo() }
 
+    /**
+     * Fecha del último cierre de EODHD guardado de cada ETF: hasta ahí está descargado. Un precio a mano no cuenta
+     * como descargado, así que los cierres que falten antes de él (y el de su mismo día, que lo sustituye) se
+     * siguen pidiendo. Un ETF que solo tiene precios a mano no sale: se trata como uno sin precios.
+     */
     suspend fun ultimasFechas(): Map<String, LocalDate> =
         dao.ultimasFechas().mapNotNull { f -> runCatching { f.isin to LocalDate.parse(f.fecha) }.getOrNull() }.toMap()
 

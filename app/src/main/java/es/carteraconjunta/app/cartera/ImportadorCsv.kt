@@ -48,9 +48,10 @@ class ImportadorCsv(private val db: BaseDatos, private val origen: () -> String,
             )
         }
 
-        // Nuevo punto de partida: sustituye todas las participaciones de partida de la persona. Si el CSV no trae
-        // filas nuevas o ninguna compra ni venta de ETF, se dejan como estaban: `tr_trades` no guarda la hora de
-        // cada operación, así que recalcularlas solo con lo guardado podría ordenar distinto las del mismo día.
+        // Nuevo punto de partida: sustituye todas las participaciones de partida de la persona. Sale de todas las
+        // filas de `tr_trades` (las de antes y las nuevas) en un orden que solo usa lo que se guarda
+        // (CsvTradeRepublic.ORDEN), así que da lo mismo en cuántos archivos lleguen las filas y en qué orden.
+        // Si el CSV no trae filas nuevas o ninguna compra ni venta de ETF, las participaciones se dejan como estaban.
         if (r.nuevas.isNotEmpty() && r.participaciones.isNotEmpty()) {
             val previas = dao.participacionesConBorradas(persona.id).associateBy { it.isin }
             val nuevas = r.participaciones.map { it.aFila(t, o) }

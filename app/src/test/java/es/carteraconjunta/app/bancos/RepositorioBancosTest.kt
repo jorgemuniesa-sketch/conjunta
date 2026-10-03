@@ -1,9 +1,14 @@
 package es.carteraconjunta.app.bancos
 
+import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CuentaBanco
+import es.carteraconjunta.core.banco.LectorCuenta
+import es.carteraconjunta.core.banco.NormalizarMovimientos
+import es.carteraconjunta.core.banco.SaldoCuenta
 import es.carteraconjunta.core.banco.SesionBanco
+import es.carteraconjunta.core.banco.VentanaBajas
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
@@ -11,6 +16,7 @@ import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -107,6 +113,198 @@ class RepositorioBancosTest {
         dao.guardarMovimientos(listOf(borrado))
         assertEquals(0, e.repo.guardarMovimientos("cta-1", listOf(mov("er:1", -9999))))
         assertEquals(borrado, dao.movimientosDeCuenta("cta-1").single())
+    }
+
+    /** Ventana de bajas de una lectura completa del 2 de octubre: se pidió desde el 22 de septiembre. */
+    private val ventana = VentanaBajas(LocalDate.of(2026, 9, 25), LocalDate.of(2026, 10, 2))
+
+    /** Movimiento sin `entry_reference`: su identificador es el hash de sus datos, como lo calcula la lectura. */
+    private fun sinReferencia(
+        fecha: String,
+        centimos: Long,
+        descripcion: String = "COMPRA",
+        contraparte: String? = "TIENDA INVENTADA",
+        n: Int = 1,
+        cuenta: String = "cta-1",
+    ): Movimiento {
+        val dia = LocalDate.parse(fecha)
+        val id = NormalizarMovimientos.idPorHash(dia, Dinero(centimos), descripcion, contraparte, n)
+        return Movimiento(cuenta, id, dia, Dinero(centimos), descripcion, contraparte, OrigenMovimiento.BANCO, null, null, null)
+    }
+
+    private suspend fun fila(id: String, cuenta: String = "cta-1") = dao.movimientosDeCuenta(cuenta).single { it.id == id }
+
+    private suspend fun vivos(cuenta: String = "cta-1") = dao.movimientosDeCuenta(cuenta).filter { !it.borrado }
+
+    @Test
+    fun unaLecturaCompletaDaDeBajaSoloLoQueElBancoYaNoDevuelveDentroDeLaVentana() = runTest {
+        val seQueda = sinReferencia("2026-09-30", -1000)
+        val seVa = sinReferencia("2026-09-29", -2000, "PAGO")
+        val conReferencia = mov("er:1", -3000)
+        // El 24 queda en el margen del principio de la ventana, que no se toca.
+        val antiguo = sinReferencia("2026-09-24", -4000, "ANTIGUO")
+        assertEquals(4, e.repo.guardarMovimientos("cta-1", listOf(seQueda, seVa, conReferencia, antiguo)))
+        // Uno que no vino del banco, aunque su identificador parezca de hash.
+        dao.guardarMovimientos(listOf(fila(seVa.id).copy(id = "h:del-csv", source = "csv")))
+        val antes = dao.movimientosDeCuenta("cta-1").associateBy { it.id }
+
+        // El banco ya solo devuelve uno.
+        assertEquals(1, e.repo.guardarMovimientos("cta-1", listOf(seQueda), ventana))
+        val despues = dao.movimientosDeCuenta("cta-1").associateBy { it.id }
+        with(despues.getValue(seVa.id)) {
+            assertTrue(borrado)
+            assertEquals(Entorno.ORIGEN, origen)
+            assertTrue(actualizadoEn > antes.getValue(seVa.id).actualizadoEn)
+        }
+        // Ni lo que tiene referencia del banco, ni lo de fuera de la ventana, ni lo que no vino del banco.
+        listOf(seQueda.id, "er:1", antiguo.id, "h:del-csv").forEach { assertEquals(antes.getValue(it), despues.getValue(it)) }
+
+        // Repetir la lectura no escribe nada.
+        assertEquals(0, e.repo.guardarMovimientos("cta-1", listOf(seQueda), ventana))
+        assertEquals(despues, dao.movimientosDeCuenta("cta-1").associateBy { it.id })
+    }
+
+    @Test
+    fun sinVentanaNoSeDaDeBajaNada() = runTest {
+        val uno = sinReferencia("2026-09-30", -1000)
+        val otro = sinReferencia("2026-09-29", -2000, "PAGO")
+        e.repo.guardarMovimientos("cta-1", listOf(uno, otro))
+        // Una lectura cortada o el historial: no se sabe si lo que falta ha desaparecido o no ha llegado.
+        assertEquals(0, e.repo.guardarMovimientos("cta-1", listOf(uno)))
+        assertEquals(2, vivos().size)
+    }
+
+    @Test
+    fun elMovimientoCorregidoHeredaLaCategoriaAManoYElConceptoDelCsv() = runTest {
+        // Trade Republic: el banco solo da fecha e importe.
+        val viejo = sinReferencia("2026-09-28", -5000, "", null)
+        e.repo.guardarMovimientos("cta-1", listOf(viejo))
+        // El CSV completa el concepto y alguien le pone la categoría a mano.
+        dao.guardarMovimientos(
+            listOf(
+                fila(viejo.id).copy(
+                    description = "Plan de inversión", counterparty = "ETF INVENTADO",
+                    category = "inversion", categorySource = "manual",
+                ),
+            ),
+        )
+
+        // El banco lo pasa al día siguiente: llega con otro identificador y el antiguo ya no viene.
+        val nuevo = sinReferencia("2026-09-29", -5000, "", null)
+        assertEquals(2, e.repo.guardarMovimientos("cta-1", listOf(nuevo), ventana))
+        assertTrue(fila(viejo.id).borrado)
+        with(vivos().single()) {
+            assertEquals(nuevo.id, id)
+            assertEquals("2026-09-29", date)
+            assertEquals("Plan de inversión", description)
+            assertEquals("ETF INVENTADO", counterparty)
+            assertEquals("inversion", category)
+            assertEquals("manual", categorySource)
+            assertNull(pairId)
+        }
+        assertEquals(0, e.repo.guardarMovimientos("cta-1", listOf(nuevo), ventana))
+    }
+
+    @Test
+    fun unaCategoriaAutomaticaNoSeHereda() = runTest {
+        val viejo = sinReferencia("2026-09-28", -5000, "COMPRA SUPER", "SUPER INVENTADO")
+        e.repo.guardarMovimientos("cta-1", listOf(viejo))
+        dao.guardarMovimientos(listOf(fila(viejo.id).copy(category = "supermercado", categorySource = "regla", pairId = "par-1")))
+
+        val nuevo = sinReferencia("2026-09-29", -5000, "COMPRA SUPER", "SUPER INVENTADO")
+        assertEquals(2, e.repo.guardarMovimientos("cta-1", listOf(nuevo), ventana))
+        // Llega sin categoría, como cualquier movimiento nuevo: se la pone el módulo de movimientos al recalcular.
+        with(vivos().single()) {
+            assertEquals(nuevo.id, id)
+            assertNull(category)
+            assertNull(categorySource)
+            assertNull(pairId)
+        }
+    }
+
+    @Test
+    fun unMovimientoDadoDeBajaQueElBancoVuelveADevolverSeRecuperaConSuCategoria() = runTest {
+        val uno = sinReferencia("2026-09-30", -1000)
+        val otro = sinReferencia("2026-09-29", -2000, "PAGO")
+        e.repo.guardarMovimientos("cta-1", listOf(uno, otro))
+        dao.guardarMovimientos(listOf(fila(otro.id).copy(category = "hogar", categorySource = "manual")))
+        assertEquals(1, e.repo.guardarMovimientos("cta-1", listOf(uno), ventana))
+        assertEquals(listOf(uno.id), vivos().map { it.id })
+
+        // Si el banco lo vuelve a devolver (le faltó en una respuesta), vuelve con lo que tenía.
+        assertEquals(1, e.repo.guardarMovimientos("cta-1", listOf(uno, otro), ventana))
+        with(fila(otro.id)) {
+            assertFalse(borrado)
+            assertEquals("hogar", category)
+            assertEquals("manual", categorySource)
+        }
+        assertEquals(0, e.repo.guardarMovimientos("cta-1", listOf(uno, otro), ventana))
+    }
+
+    @Test
+    fun losDosMovilesLleganALoMismoLeanComoLean() = runTest {
+        val antes = listOf(
+            sinReferencia("2026-09-29", -2340, "FERRETERIA"), mov("er:1", -6000),
+            sinReferencia("2026-09-30", -150, "CAFE", n = 1), sinReferencia("2026-09-30", -150, "CAFE", n = 2),
+        )
+        // El banco pasa la ferretería al día 30 y deja un solo café.
+        val despues = listOf(
+            sinReferencia("2026-09-30", -2340, "FERRETERIA"), mov("er:1", -6000),
+            sinReferencia("2026-09-30", -150, "CAFE", n = 1),
+        )
+        fun contenido(filas: List<MovimientoE>) = filas.map { it.copy(actualizadoEn = 0, origen = "") }
+
+        Entorno().use { otro ->
+            // Los dos tenían lo mismo guardado y la misma categoría puesta a mano.
+            for (movil in listOf(e, otro)) {
+                movil.repo.guardarMovimientos("cta-1", antes, ventana)
+                val ferreteria = movil.db.bancos().movimientosDeCuenta("cta-1").single { it.id == antes.first().id }
+                movil.db.bancos().guardarMovimientos(listOf(ferreteria.copy(category = "hogar", categorySource = "manual")))
+            }
+            // Este móvil lee una vez; el otro, dos veces y con los movimientos en otro orden.
+            assertEquals(3, e.repo.guardarMovimientos("cta-1", despues, ventana))
+            assertEquals(3, otro.repo.guardarMovimientos("cta-1", despues.reversed(), ventana))
+            assertEquals(0, otro.repo.guardarMovimientos("cta-1", despues, ventana))
+
+            val aqui = dao.movimientosDeCuenta("cta-1")
+            assertEquals(contenido(aqui), contenido(otro.db.bancos().movimientosDeCuenta("cta-1")))
+            assertEquals(3, aqui.count { !it.borrado })
+            assertEquals(2, aqui.count { it.borrado })
+            assertEquals("hogar", aqui.single { !it.borrado && it.amountCents == -2340L }.category)
+        }
+    }
+
+    @Test
+    fun unaLecturaCortadaGuardaLoQueLlegoPeroNoCuentaComoLeida() = runTest {
+        val id = e.repo.guardarCuentaConectada(sesion("s-1"), cuenta("uid-1"), Persona.P1, emptyList())
+        fun lectura(completa: Boolean, vararg movimientos: Movimiento) = LectorCuenta.Lectura(
+            saldo = SaldoCuenta(Dinero(123456), "EUR", "ITBD", LocalDate.of(2026, 10, 2)),
+            movimientos = movimientos.toList(),
+            peticiones = 2,
+            completa = completa,
+            desde = LocalDate.of(2026, 9, 22),
+            hasta = LocalDate.of(2026, 10, 2),
+        )
+        val uno = sinReferencia("2026-09-30", -1000, cuenta = id)
+        val otro = sinReferencia("2026-09-29", -2000, "PAGO", cuenta = id)
+        val tercero = sinReferencia("2026-10-01", -3000, "RECIBO", cuenta = id)
+        assertEquals(2, e.repo.guardarLectura(id, lectura(true, uno, otro)))
+        val leida = dao.cuenta(id)!!.lastSync!!
+        dao.guardarCuenta(dao.cuenta(id)!!.copy(balanceCents = 1L))
+
+        // Se cortó: llega un movimiento nuevo y falta uno de los guardados, que puede estar en la página que no se leyó.
+        assertEquals(1, e.repo.guardarLectura(id, lectura(false, uno, tercero)))
+        with(dao.cuenta(id)!!) {
+            assertEquals(leida, lastSync)
+            assertEquals(123456L, balanceCents)
+            assertEquals("activa", status)
+        }
+        assertEquals(3, vivos(id).size)
+
+        // La lectura entera sí cuenta: avanza la última lectura y da de baja el que el banco ya no devuelve.
+        assertEquals(1, e.repo.guardarLectura(id, lectura(true, uno, tercero)))
+        assertTrue(dao.cuenta(id)!!.lastSync!! > leida)
+        assertEquals(setOf(uno.id, tercero.id), vivos(id).map { it.id }.toSet())
     }
 
     @Test

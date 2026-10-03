@@ -7,6 +7,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import es.carteraconjunta.app.bancos.RepositorioBancos
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CompraE
 import kotlinx.coroutines.test.runTest
@@ -80,7 +81,8 @@ class MigracionesTest {
             .build()
         try {
             val dao = db.cartera()
-            assertEquals(3, db.openHelper.writableDatabase.version)
+            // Pasa por todas las migraciones que hay desde la 2.
+            assertEquals(4, db.openHelper.writableDatabase.version)
             val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
             assertEquals("plan-inventado", deP1.planId)
             assertEquals("0.500000", deP1.shares)
@@ -95,6 +97,82 @@ class MigracionesTest {
             assertEquals("plan-de-p2", dao.compra("p2", "h:mismo-dia-mismo-importe")!!.planId)
             assertEquals(3, dao.leerCompras().size)
             assertEquals(listOf<CompraE>(), dao.leerCompras().filter { it.person !in setOf("p1", "p2") })
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Una cuenta como las de la versión 3: sin las columnas de la hora y el móvil del último cambio de alias o titular. */
+    private fun cuenta(id: String, alias: String?, titular: String) =
+        "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, balance_cents, " +
+            "balance_date, consent_until, status, last_sync, identification_hash, psu_headers, actualizado_en, origen, borrado) " +
+            "VALUES ('$id', 'Banco Inventado', 'ES', 'Cuenta $id', '4321', 'EUR', '$titular', 'p1', " +
+            (if (alias == null) "NULL" else "'$alias'") +
+            ", 123456, '2026-10-01', NULL, 'activa', 50, 'hash-$id', NULL, 60, 'movil-a', 0)"
+
+    private fun crearVersion3() {
+        migraciones.createDatabase(3).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(cuenta("cta-2", null, "p2"))
+            execSQL(compra("h:mismo-dia-mismo-importe", "p1"))
+            close()
+        }
+    }
+
+    @Test
+    fun deLaVersion3ALa4ElEsquemaEsElExportado() {
+        crearVersion3()
+        val conexion = migraciones.runMigrationsAndValidate(4, listOf(BaseDatos.MIGRACION_3_4))
+        // Las cuentas siguen como estaban y empiezan sin sello de ajustes: nadie ha cambiado el alias ni el titular aparte.
+        conexion.prepare("SELECT alias, owner, balance_cents, actualizado_en, ajustes_en, ajustes_origen FROM accounts ORDER BY id").use {
+            assertTrue(it.step())
+            assertEquals("Casa", it.getText(0))
+            assertEquals("conjunta", it.getText(1))
+            assertEquals(123456L, it.getLong(2))
+            assertEquals(60L, it.getLong(3))
+            assertEquals(0L, it.getLong(4))
+            assertEquals("", it.getText(5))
+            assertTrue(it.step())
+            assertTrue(it.isNull(0))
+            assertEquals("p2", it.getText(1))
+            assertEquals(0L, it.getLong(4))
+            assertEquals("", it.getText(5))
+        }
+        // Quien inserta sin las columnas nuevas (una exportación de antes, las pruebas) obtiene los valores por defecto.
+        conexion.execSQL(cuenta("cta-3", null, "p1"))
+        conexion.prepare("SELECT COUNT(*) FROM accounts WHERE ajustes_en = 0 AND ajustes_origen = ''").use {
+            assertTrue(it.step())
+            assertEquals(3L, it.getLong(0))
+        }
+        conexion.prepare("SELECT COUNT(*) FROM purchases").use {
+            assertTrue(it.step())
+            assertEquals(1L, it.getLong(0))
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun laAppAbreUnaBaseDeLaVersion3YConservaLasCuentas() = runTest {
+        crearVersion3()
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.bancos()
+            assertEquals(4, db.openHelper.writableDatabase.version)
+            assertEquals(2, dao.leerCuentas().size)
+            val antes = dao.cuenta("cta-1")!!
+            assertEquals("Casa", antes.alias)
+            assertEquals("conjunta", antes.owner)
+            assertEquals(123456L, antes.balanceCents)
+            assertEquals(0L, antes.ajustesEn)
+            assertEquals("", antes.ajustesOrigen)
+            assertNull(dao.cuenta("cta-2")!!.alias)
+
+            // Con la versión nueva, cambiar el alias sella solo los ajustes; lo del banco conserva su hora y su móvil.
+            RepositorioBancos(db, { "movil-b" }, { 100L }).cambiarAlias("cta-1", "Nómina")
+            assertEquals(antes.copy(alias = "Nómina", ajustesEn = 100, ajustesOrigen = "movil-b"), dao.cuenta("cta-1"))
         } finally {
             db.close()
         }

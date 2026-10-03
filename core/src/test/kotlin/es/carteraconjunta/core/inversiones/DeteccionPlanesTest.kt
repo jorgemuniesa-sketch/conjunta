@@ -7,6 +7,7 @@ import es.carteraconjunta.core.inversiones.Datos.compra
 import es.carteraconjunta.core.inversiones.Datos.d
 import es.carteraconjunta.core.inversiones.Datos.euros
 import es.carteraconjunta.core.inversiones.Datos.mov
+import es.carteraconjunta.core.inversiones.Datos.partida
 import es.carteraconjunta.core.inversiones.Datos.plan
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
@@ -98,6 +99,55 @@ class DeteccionPlanesTest {
         // Un plan igual que terminó antes de la racha no impide proponerlo de nuevo.
         val terminado = plan("viejo", WORLD, "40.00", 1, inicio = "2025-01-06", fin = "2025-06-30")
         assertEquals(1, proponer(lunes(0, 1, 2), planes = listOf(terminado)).size)
+    }
+
+    @Test
+    fun lasEjecucionesAnterioresAlPuntoDePartidaDeUnPlanQueYaExisteNoProponenOtro() {
+        // Trece lunes de un plan dado de alta. Los cuatro primeros quedan antes del punto de partida y no tienen
+        // compra, pero siguen siendo ejecuciones de ese plan.
+        val planes = listOf(plan("a", WORLD, "50.00", 1))
+        val movimientos = (0..12).map { mov("m$it", d("2026-01-05").plusWeeks(it.toLong()).toString(), "-50.00") }
+        val partida = listOf(partida(WORLD, "10", "90", "2026-02-01"))
+        val compras = ComprasAutomaticas.deducir(Persona.P1, CUENTAS, movimientos, partida, planes, HistoricoPrecios.VACIO)
+        assertEquals(9, compras.size)
+        assertTrue(proponer(movimientos, compras, planes).isEmpty())
+        // Sin ningún plan, esas mismas inversiones sin compra sí proponen uno.
+        assertEquals(1, proponer(movimientos, emptyList(), emptyList()).size)
+    }
+
+    @Test
+    fun unPlanQueEmpiezaDespuesDeSusPrimerasSalidasLimitaLaPropuestaASuVispera() {
+        // El plan se dio de alta con inicio el 1 de marzo, pero la misma salida ya estaba los ocho lunes anteriores.
+        val planes = listOf(plan("a", WORLD, "50.00", 1, inicio = "2026-03-01"))
+        val movimientos = (0..12).map {
+            val categoria = if (it < 8) Categoria.OTROS_GASTOS else Categoria.INVERSION
+            mov("m$it", d("2026-01-05").plusWeeks(it.toLong()).toString(), "-50.00", categoria = categoria)
+        }
+        val compras = ComprasAutomaticas.deducir(Persona.P1, CUENTAS, movimientos, emptyList(), planes, HistoricoPrecios.VACIO)
+        assertEquals(List(5) { "a" }, compras.map { it.planId })
+
+        val propuesta = proponer(movimientos, compras, planes).single()
+        assertEquals("detectado-p1-5000-1-2026-01-05-1", propuesta.id)
+        assertEquals(d("2026-01-05"), propuesta.inicio)
+        assertEquals(d("2026-02-28"), propuesta.fin)
+        // Igual si el plan aún no se ha llevado ninguna salida.
+        assertEquals(listOf(propuesta), proponer(movimientos.take(8), emptyList(), planes))
+
+        // Dado de alta, se lleva las ocho salidas anteriores y deja al plan sus cinco compras.
+        val todasInversion = movimientos.map { it.copy(categoria = Categoria.INVERSION) }
+        val despues = ComprasAutomaticas.deducir(Persona.P1, CUENTAS, todasInversion, emptyList(), planes + propuesta, HistoricoPrecios.VACIO)
+        assertEquals(List(8) { propuesta.id } + List(5) { "a" }, despues.map { it.planId })
+        assertTrue(proponer(todasInversion, despues, planes + propuesta).isEmpty())
+    }
+
+    @Test
+    fun conMenosDeTresSemanasAntesDelPlanQueEmpiezaDespuesNoSeProponeNada() {
+        // Racha de los lunes 5, 12 y 19; el plan empieza el jueves 15 y la del 19 ya es suya.
+        val planes = listOf(plan("a", WORLD, "40.00", 1, inicio = "2026-01-15"))
+        assertTrue(proponer(lunes(0, 1, 2), planes = planes).isEmpty())
+        // Un plan de otro día de la semana no limita la propuesta.
+        val martes = listOf(plan("a", WORLD, "40.00", 2, inicio = "2026-01-15"))
+        assertNull(proponer(lunes(0, 1, 2), planes = martes).single().fin)
     }
 
     @Test

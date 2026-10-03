@@ -17,6 +17,10 @@ import java.time.Duration
  * Una pasada de lectura de todas las cuentas: saldo y movimientos recientes de cada una, con la sesión de quien la
  * conectó. Se puede repetir sin duplicar nada (los movimientos se guardan por su id estable) y recupera los días que
  * se haya saltado. No pasa de [maxPeticiones] peticiones a Enable Banking: lo que no cabe queda para la siguiente.
+ *
+ * Una cuenta solo cuenta como leída (y avanza su `last_sync`) si su lectura llegó hasta la última página. Si se queda
+ * sin páginas o falla a medias, la siguiente pasada vuelve a pedir la misma ventana, y como empieza por las cuentas que
+ * llevan más tiempo sin leerse, esa va la primera y con todas las páginas.
  */
 class LectorBancos(
     private val repo: RepositorioBancos,
@@ -57,6 +61,7 @@ class LectorBancos(
         var cambiados = 0
         var fallos = 0
         var aplazadas = 0
+        var incompletas = 0
 
         try {
             for (c in cuentas) {
@@ -107,8 +112,15 @@ class LectorBancos(
                         )
                     }
                     cambiados += repo.guardarLectura(c.id, lectura)
-                    leidas++
-                    if (!lectura.completa) avisos += "$nombre: quedaron páginas sin leer; se piden en la siguiente pasada"
+                    if (lectura.completa) {
+                        leidas++
+                    } else {
+                        // Se quedó sin páginas (o sin peticiones de la pasada): lo que llegó se guarda, pero la cuenta
+                        // no cuenta como leída y su `last_sync` no avanza. La siguiente pasada empieza por ella, con
+                        // todas las páginas, y vuelve a pedir la misma ventana.
+                        incompletas++
+                        avisos += "$nombre: quedaron páginas sin leer; la siguiente pasada vuelve a pedirla entera"
+                    }
                 } catch (e: ErrorBanco.SesionCaducada) {
                     if (ajena(c)) {
                         avisos += "$nombre: la copia del permiso en este móvil ya no vale; la lee el otro móvil"
@@ -141,7 +153,7 @@ class LectorBancos(
         if (delOtroMovil.isNotEmpty()) avisos += "Cuentas que lee el otro móvil: ${delOtroMovil.size}."
         val nota = (listOf("Leídas $leidas de ${cuentas.size} cuentas; $cambiados movimientos nuevos o cambiados.") + avisos)
             .joinToString(" ")
-        val ok = fallos == 0 && aplazadas == 0
+        val ok = fallos == 0 && aplazadas == 0 && incompletas == 0
         repo.registrar(inicio, ok, nota)
         return Resultado(leidas, cuentas.size, cambiados, ok, nota)
     }

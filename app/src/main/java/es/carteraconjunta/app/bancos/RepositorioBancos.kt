@@ -6,12 +6,16 @@ import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.datos.db.MovimientoE
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.banco.ConciliarLectura
 import es.carteraconjunta.core.banco.CuentaBanco
 import es.carteraconjunta.core.banco.LectorCuenta
 import es.carteraconjunta.core.banco.SesionBanco
+import es.carteraconjunta.core.banco.VentanaBajas
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.flow.Flow
@@ -19,11 +23,14 @@ import org.json.JSONArray
 import org.json.JSONException
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 /**
  * Escribe lo que viene del banco en `accounts` y `movements`. Cada escritura sella `actualizado_en` y `origen` para la
  * unión entre móviles, y no se reescriben filas que no cambian (cada escritura viajaría al otro móvil).
- * De los movimientos solo toca lo que da el banco: la categoría y el `pair_id` son del módulo de movimientos.
+ * De los movimientos solo toca lo que da el banco: la categoría y el `pair_id` son del módulo de movimientos, salvo
+ * la categoría puesta a mano que un movimiento hereda del que sustituye cuando el banco lo corrige.
  */
 class RepositorioBancos(private val db: BaseDatos, private val origen: () -> String, private val ahora: () -> Long) {
 
@@ -73,14 +80,24 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
                 actualizadoEn = ahora(),
                 origen = origen(),
                 borrado = false,
+                // El alias y el titular siguen siendo los que eligió alguien, con la hora y el móvil de ese cambio.
+                ajustesEn = previa?.ajustesEn ?: 0,
+                ajustesOrigen = previa?.ajustesOrigen ?: "",
             ),
         )
         id
     }
 
-    /** Saldo, última lectura y movimientos de una lectura. Devuelve cuántos movimientos son nuevos o cambiaron. */
+    /**
+     * Saldo, última lectura y movimientos de una lectura. Devuelve cuántos movimientos son nuevos, cambiaron o se
+     * dieron de baja.
+     *
+     * Una lectura que se cortó antes de terminar (`completa` = false) guarda lo que llegó, pero no cuenta como hecha:
+     * `last_sync` se queda como estaba, así que la siguiente pasada vuelve a pedir la misma ventana, y no se da de
+     * baja nada.
+     */
     suspend fun guardarLectura(cuentaId: String, lectura: LectorCuenta.Lectura): Int = db.withTransaction {
-        val cambiados = guardarMovimientos(cuentaId, lectura.movimientos)
+        val cambiados = guardarMovimientos(cuentaId, lectura.movimientos, lectura.bajas)
         val previa = dao.cuenta(cuentaId)
         if (previa != null) {
             val saldo = lectura.saldo
@@ -89,7 +106,7 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
                     balanceCents = saldo?.importe?.centimos ?: previa.balanceCents,
                     balanceDate = if (saldo != null) (saldo.fecha?.toString() ?: hoy()) else previa.balanceDate,
                     status = EstadoCuenta.ACTIVA.id,
-                    lastSync = ahora(),
+                    lastSync = if (lectura.completa) ahora() else previa.lastSync,
                     actualizadoEn = ahora(),
                     origen = origen(),
                 ),
@@ -101,43 +118,88 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
     /**
      * Inserta los movimientos nuevos y actualiza los que cambiaron (fecha, importe, descripción, contraparte),
      * conservando `category`, `category_source` y `pair_id`. Una descripción o contraparte vacía del banco no borra
-     * la que ya hay guardada (la del CSV de Trade Republic). Los que no cambian no se tocan. Los marcados como
-     * borrados se respetan. Devuelve cuántos se escribieron.
+     * la que ya hay guardada (la del CSV de Trade Republic). Los que no cambian no se tocan. Devuelve cuántos se
+     * escribieron.
+     *
+     * Con [bajas] (la ventana de una lectura completa), los movimientos guardados de esas fechas con identificador de
+     * hash que el banco ya no devuelve se dan de baja: es lo que queda cuando el banco corrige la fecha o el texto de
+     * un movimiento sin `entry_reference`, que vuelve con otro identificador. El movimiento nuevo que lo sustituye
+     * hereda su categoría puesta a mano y, si llega sin texto, su concepto (ver [ConciliarLectura]). Fuera de la
+     * ventana no se da de baja nada, ni lo que tiene `entry_reference`, ni lo que no vino del banco.
+     *
+     * Los marcados como borrados se respetan, salvo los de identificador de hash: solo se dan de baja aquí, así que
+     * si el banco vuelve a devolver uno, se recupera con la categoría que tenía.
      */
-    suspend fun guardarMovimientos(cuentaId: String, movimientos: List<Movimiento>): Int = db.withTransaction {
-        require(movimientos.all { it.cuentaId == cuentaId }) { "Movimientos de otra cuenta" }
-        // Si el banco repite un id en la misma descarga, vale el último.
-        val porId = movimientos.associateBy { it.id }
-        val existentes = porId.keys.chunked(TROZO).flatMap { dao.movimientos(cuentaId, it) }.associateBy { it.id }
-        val t = ahora()
-        val o = origen()
-        val escribir = porId.values.mapNotNull { m ->
-            val previo = existentes[m.id]
-            if (previo == null) {
-                return@mapNotNull MovimientoE(
-                    accountId = cuentaId, id = m.id, date = m.fecha.toString(), amountCents = m.importe.centimos,
-                    description = m.descripcion, counterparty = m.contraparte, source = OrigenMovimiento.BANCO.id,
-                    category = null, categorySource = null, pairId = null, actualizadoEn = t, origen = o,
-                )
-            }
-            if (previo.borrado) return@mapNotNull null
-            // Trade Republic llega sin concepto ni contraparte; si el CSV ya los rellenó, el banco no los borra.
-            val descripcion = m.descripcion.ifBlank { previo.description }
-            val contraparte = m.contraparte?.takeIf { it.isNotBlank() } ?: previo.counterparty
-            val igual = previo.date == m.fecha.toString() && previo.amountCents == m.importe.centimos &&
-                previo.description == descripcion && previo.counterparty == contraparte &&
-                previo.source == OrigenMovimiento.BANCO.id
-            if (igual) {
-                null
+    suspend fun guardarMovimientos(cuentaId: String, movimientos: List<Movimiento>, bajas: VentanaBajas? = null): Int =
+        db.withTransaction {
+            require(movimientos.all { it.cuentaId == cuentaId }) { "Movimientos de otra cuenta" }
+            // Si el banco repite un id en la misma descarga, vale el último.
+            val porId = movimientos.associateBy { it.id }
+            val existentes = porId.keys.chunked(TROZO).flatMap { dao.movimientos(cuentaId, it) }.associateBy { it.id }
+            val t = ahora()
+            val o = origen()
+
+            val enVentana: Map<String, MovimientoE> = if (bajas == null) {
+                emptyMap()
             } else {
-                previo.copy(
-                    date = m.fecha.toString(), amountCents = m.importe.centimos, description = descripcion,
-                    counterparty = contraparte, source = OrigenMovimiento.BANCO.id, actualizadoEn = t, origen = o,
+                dao.movimientosDelBancoEntre(cuentaId, bajas.desde.toString(), bajas.hasta.toString()).associateBy { it.id }
+            }
+            val conciliacion = if (bajas == null) {
+                ConciliarLectura.Resultado.NADA
+            } else {
+                ConciliarLectura.conciliar(
+                    guardados = enVentana.values.mapNotNull(::aGuardado),
+                    leidos = porId.values,
+                    nuevos = porId.keys - existentes.keys,
+                    ventana = bajas,
                 )
             }
+            val deBaja = conciliacion.bajas.mapNotNull { enVentana[it] }
+                .map { it.copy(borrado = true, actualizadoEn = t, origen = o) }
+
+            val escribir = porId.values.mapNotNull { m ->
+                val previo = existentes[m.id]
+                if (previo == null) {
+                    // Si sustituye a uno que se da de baja, se queda con lo que el banco no da: la categoría que se
+                    // le puso a mano y, si llega sin texto, el concepto que completó el CSV.
+                    val anterior = conciliacion.herederos[m.id]?.let { enVentana[it] }
+                    val manual = anterior?.takeIf { it.categorySource == OrigenCategoria.MANUAL.id }
+                    return@mapNotNull MovimientoE(
+                        accountId = cuentaId, id = m.id, date = m.fecha.toString(), amountCents = m.importe.centimos,
+                        description = m.descripcion.ifBlank { anterior?.description.orEmpty() },
+                        counterparty = m.contraparte?.takeIf { it.isNotBlank() } ?: anterior?.counterparty,
+                        source = OrigenMovimiento.BANCO.id,
+                        category = manual?.category, categorySource = manual?.categorySource, pairId = null,
+                        actualizadoEn = t, origen = o,
+                    )
+                }
+                if (previo.borrado && !previo.id.startsWith(ConciliarLectura.PREFIJO_HASH)) return@mapNotNull null
+                // Trade Republic llega sin concepto ni contraparte; si el CSV ya los rellenó, el banco no los borra.
+                val descripcion = m.descripcion.ifBlank { previo.description }
+                val contraparte = m.contraparte?.takeIf { it.isNotBlank() } ?: previo.counterparty
+                val igual = !previo.borrado && previo.date == m.fecha.toString() &&
+                    previo.amountCents == m.importe.centimos && previo.description == descripcion &&
+                    previo.counterparty == contraparte && previo.source == OrigenMovimiento.BANCO.id
+                if (igual) {
+                    null
+                } else {
+                    previo.copy(
+                        date = m.fecha.toString(), amountCents = m.importe.centimos, description = descripcion,
+                        counterparty = contraparte, source = OrigenMovimiento.BANCO.id, actualizadoEn = t, origen = o,
+                        borrado = false,
+                    )
+                }
+            }
+            val cambios = escribir + deBaja
+            if (cambios.isNotEmpty()) dao.guardarMovimientos(cambios)
+            cambios.size
         }
-        if (escribir.isNotEmpty()) dao.guardarMovimientos(escribir)
-        escribir.size
+
+    /** null si la fecha guardada no se entiende: esa fila no entra en la conciliación y se queda como está. */
+    private fun aGuardado(e: MovimientoE): ConciliarLectura.Guardado? = try {
+        ConciliarLectura.Guardado(e.id, LocalDate.parse(e.date), Dinero(e.amountCents), e.description, e.counterparty)
+    } catch (ex: DateTimeParseException) {
+        null
     }
 
     suspend fun marcarEstado(cuentaId: String, estado: EstadoCuenta) {
@@ -146,17 +208,28 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
         dao.guardarCuenta(previa.copy(status = estado.id, actualizadoEn = ahora(), origen = origen()))
     }
 
-    suspend fun cambiarAlias(cuentaId: String, alias: String?) {
-        val previa = dao.cuenta(cuentaId) ?: return
+    /*
+     * El alias y el titular los elige una persona y la misma fila la reescribe cada lectura del banco. Por eso llevan
+     * su propia hora y su propio móvil (`ajustes_en`, `ajustes_origen`) y la unión entre móviles los toma de quien los
+     * cambió más tarde: si el otro móvil lee el banco antes de recibir el cambio, su fila es más reciente pero no
+     * devuelve el alias anterior (ver `Union.unir` en core).
+     *
+     * No tocan `actualizado_en` ni `origen`, que son la hora y el móvil de lo que viene del banco: un cambio de alias
+     * hecho con un saldo antiguo no lo hace pasar por reciente. La fila viaja igual, por el sello de los ajustes.
+     * Leer y escribir van en una transacción para no pisar una lectura del banco que se guarde a la vez.
+     */
+
+    suspend fun cambiarAlias(cuentaId: String, alias: String?) = db.withTransaction {
+        val previa = dao.cuenta(cuentaId) ?: return@withTransaction
         val limpio = alias?.trim()?.take(MAX_ALIAS)?.takeIf { it.isNotEmpty() }
-        if (previa.alias == limpio) return
-        dao.guardarCuenta(previa.copy(alias = limpio, actualizadoEn = ahora(), origen = origen()))
+        if (previa.alias == limpio) return@withTransaction
+        dao.guardarCuenta(previa.copy(alias = limpio, ajustesEn = ahora(), ajustesOrigen = origen()))
     }
 
-    suspend fun cambiarTitular(cuentaId: String, titular: Titular) {
-        val previa = dao.cuenta(cuentaId) ?: return
-        if (previa.owner == titular.id) return
-        dao.guardarCuenta(previa.copy(owner = titular.id, actualizadoEn = ahora(), origen = origen()))
+    suspend fun cambiarTitular(cuentaId: String, titular: Titular) = db.withTransaction {
+        val previa = dao.cuenta(cuentaId) ?: return@withTransaction
+        if (previa.owner == titular.id) return@withTransaction
+        dao.guardarCuenta(previa.copy(owner = titular.id, ajustesEn = ahora(), ajustesOrigen = origen()))
     }
 
     suspend fun registrar(inicio: Long, ok: Boolean, nota: String) =

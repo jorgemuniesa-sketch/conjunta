@@ -71,28 +71,46 @@ object ComprasAutomaticas {
         val manuales = existentes
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
             .associateBy { it.movimientoId }
-        val planesOrdenados = planes.filter { it.persona == persona }.sortedWith(compareBy({ it.inicio }, { it.id }))
-        // Cada plan se ejecuta una vez por semana: (plan, fecha de ejecución) solo se usa para un movimiento. En los
-        // planes sin día fijo la fecha de ejecución es el lunes de la semana ISO, así que les toca una salida por semana.
-        val usados = mutableSetOf<Pair<String, LocalDate>>()
+        val salidas = salidasDeInversion(persona, cuentas, movimientos, asOf)
+        val reparto = repartir(salidas.filter { it.id !in manuales }, planes.filter { it.persona == persona }) { it.id }
 
-        return salidasDeInversion(persona, cuentas, movimientos, asOf).map { mov ->
-            val importe = -mov.importe
+        return salidas.map { mov ->
             val manual = manuales[mov.id]
-            if (manual != null) {
-                return@map compra(mov, persona, manual.isin, null, AsignacionCompra.MANUAL, precios)
-            }
-            val encaje = planesOrdenados.firstNotNullOfOrNull { plan ->
-                val ejecucion = fechaEjecucion(plan, mov.fecha)
-                if (plan.importe == importe && ejecucion != null && (plan.id to ejecucion) !in usados) plan to ejecucion else null
-            }
-            if (encaje == null) {
-                compra(mov, persona, null, null, AsignacionCompra.PLAN, precios)
-            } else {
-                usados += encaje.first.id to encaje.second
-                compra(mov, persona, encaje.first.isin, encaje.first.id, AsignacionCompra.PLAN, precios)
+            val plan = reparto[mov.id]
+            when {
+                manual != null -> compra(mov, persona, manual.isin, null, AsignacionCompra.MANUAL, precios)
+                plan != null -> compra(mov, persona, plan.isin, plan.id, AsignacionCompra.PLAN, precios)
+                else -> compra(mov, persona, null, null, AsignacionCompra.PLAN, precios)
             }
         }
+    }
+
+    /**
+     * Reparte unas salidas de una persona entre las ejecuciones de sus planes. Cada ejecución (un plan en una fecha
+     * de [fechaEjecucion]) se lleva una sola salida de su importe: van por fecha e id, y a cada una le toca el primer
+     * plan libre por fecha de inicio e id. A un plan de cualquier día le toca así una salida por semana.
+     *
+     * Lo usan las compras y las categorías ([es.carteraconjunta.core.categorias.Categorizador]), para que una salida
+     * que cuenta como inversión por un plan tenga siempre la compra de ese plan.
+     *
+     * @return el plan de cada salida a la que le toca uno, por la clave que da [clave].
+     */
+    fun <K> repartir(salidas: Iterable<Movimiento>, planes: Iterable<Plan>, clave: (Movimiento) -> K): Map<K, Plan> {
+        val ordenados = planes.sortedWith(compareBy({ it.inicio }, { it.id }))
+        val usados = mutableSetOf<Pair<String, LocalDate>>()
+        val reparto = LinkedHashMap<K, Plan>()
+        for (mov in salidas.sortedWith(compareBy({ it.fecha }, { it.id }, { it.cuentaId }))) {
+            val importe = -mov.importe
+            for (plan in ordenados) {
+                if (plan.importe != importe) continue
+                val ejecucion = fechaEjecucion(plan, mov.fecha) ?: continue
+                if (usados.add(plan.id to ejecucion)) {
+                    reparto[clave(mov)] = plan
+                    break
+                }
+            }
+        }
+        return reparto
     }
 
     /**

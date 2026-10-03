@@ -1,0 +1,101 @@
+name: Caché para desarrollar sin conexión
+
+# Empaqueta lo que Gradle descarga (dependencias, el SDK de Android que usa la app, el JDK y la distribución de Gradle)
+# y lo deja como borrador en Releases. Sirve para compilar y probar la app en un entorno sin acceso a Maven
+# (Claude Code en la nube): se descarga el paquete y se trabaja con `./gradlew --offline`.
+# Solo se ejecuta al empujar una rama `herramientas/...`; no toca la app ni lleva secretos.
+on:
+  push:
+    branches: ['herramientas/**']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 17
+      # Sin la caché de GitHub: todo lo que haga falta tiene que descargarse aquí para que entre en el paquete.
+      - name: Todo lo que ejecuta CI, para que se descargue todo
+        run: |
+          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+          ./gradlew --stop
+      - name: Resumen del fallo de Gradle
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/gradle.log" ]; then
+            echo "::error title=Gradle::$(grep -E 'FAILED|went wrong|error:|Could not|Exception' "$RUNNER_TEMP/gradle.log" | head -n 25 | tr '\n' '|' | cut -c1-3000)"
+          fi
+      # Los logs de Actions no se pueden leer desde el entorno sin conexión, así que este paso no se para en el primer
+      # fallo: copia lo que haya, y deja lo que encuentra y lo que falta como anotaciones del job.
+      - name: Empaquetar
+        run: |
+          set +e
+          nota() { echo "::notice title=Paquete::$*"; }
+          aviso() { echo "::warning title=Paquete::$*"; }
+          copiar() { cp -a "$1" "$2" || aviso "No se pudo copiar $1 a $2"; }
+          en_linea() { tr '\n' ' '; }
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          api="$(grep -oP 'compileSdk = \K[0-9]+' app/build.gradle.kts)"
+          nota "SDK en $sdk, compileSdk $api. Plataformas: $(ls "$sdk/platforms" | en_linea). Build-tools: $(ls "$sdk/build-tools" | en_linea)"
+          mkdir -p "$RUNNER_TEMP/paquete" && cd "$RUNNER_TEMP/paquete" || { echo "::error::No se pudo crear la carpeta del paquete"; exit 1; }
+          mkdir -p gradle-home sdk/platforms sdk/build-tools m2 jdk
+          copiar "$HOME/.gradle/caches/modules-2" gradle-home/modules-2
+          find gradle-home/modules-2 -name '*.lock' -delete
+          rm -f gradle-home/modules-2/gc.properties
+          copiar "$HOME/.gradle/wrapper" gradle-home/wrapper
+          find gradle-home/wrapper -name '*.zip' -delete
+          if [ -d "$HOME/.m2/repository" ]; then
+            copiar "$HOME/.m2/repository" m2/repository
+            nota "Robolectric: $(ls "$HOME/.m2/repository/org/robolectric/android-all-instrumented" 2>&1 | en_linea)"
+          else
+            aviso "No hay $HOME/.m2/repository"
+          fi
+          # La plataforma puede llamarse android-37 o android-37.0, según cómo la haya instalado el SDK.
+          plataformas="$(ls -d "$sdk/platforms/android-$api" "$sdk/platforms/android-$api".* 2>/dev/null)"
+          if [ -z "$plataformas" ]; then
+            plataformas="$(find "$HOME" /usr/local/lib/android /opt -maxdepth 6 -type d -path '*/platforms/*' -name "android-$api*" 2>/dev/null)"
+            aviso "No hay plataforma android-$api en $sdk/platforms. Buscando en otras carpetas: $(echo "$plataformas" | en_linea)"
+          fi
+          for p in $plataformas; do copiar "$p" sdk/platforms/; done
+          # Todas las build-tools desde la 35: la que usa el plugin de Android puede no ser la última.
+          for v in $(ls "$sdk/build-tools"); do
+            mayor="${v%%.*}"
+            if [ "$mayor" -ge 35 ] 2>/dev/null; then copiar "$sdk/build-tools/$v" sdk/build-tools/; fi
+          done
+          if [ -d "$sdk/licenses" ]; then copiar "$sdk/licenses" sdk/licenses; fi
+          copiar "$JAVA_HOME/." jdk/
+          nota "Tamaños: $(du -sh gradle-home/modules-2 gradle-home/wrapper m2 sdk jdk 2>&1 | en_linea). En el SDK: $(ls sdk/platforms sdk/build-tools | en_linea). Libre: $(df -h "$RUNNER_TEMP" | tail -n 1 | en_linea)"
+          cd "$RUNNER_TEMP" || exit 1
+          set -o pipefail
+          if ! tar -cf - -C paquete . | gzip -1 | split -b 1800m - cache-dev.tar.gz.parte-; then
+            echo "::error::No se pudo comprimir el paquete"
+            exit 1
+          fi
+          nota "Partes: $(ls -la cache-dev.tar.gz.parte-* | awk '{print $9 "=" $5}' | en_linea)"
+      - name: Dejarlo como borrador en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release delete herramientas-cache --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          if ! gh release create herramientas-cache cache-dev.tar.gz.parte-* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "Caché para desarrollar sin conexión (no es la app)" \
+            --notes "Dependencias de la compilación, empaquetadas por .github/workflows/cache-dev.yml. No es la app: la app está en las versiones v1.0.N." \
+            2> "$RUNNER_TEMP/release.err"; then
+            echo "::error title=Release::$(tr '\n' ' ' < "$RUNNER_TEMP/release.err" | cut -c1-900)"
+            exit 1
+          fi
