@@ -14,10 +14,10 @@ import es.carteraconjunta.core.modelo.Vista
  * crear el primero. [alAbrir] abre [PantallaObjetivos].
  */
 @Composable
-fun TarjetaObjetivos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrir: () -> Unit) {
-}
+fun TarjetaObjetivos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrir: () -> Unit) =
+    ObjetivosEnInicio(app, vista, modifier, alAbrir)
 
 /** Pantalla interior de Inicio para ver, crear, editar y borrar objetivos. [alVolver] vuelve a Inicio. */
 @Composable
-fun PantallaObjetivos(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) {
-}
+fun PantallaObjetivos(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) =
+    PantallaDeObjetivos(app, alVolver, modifier)

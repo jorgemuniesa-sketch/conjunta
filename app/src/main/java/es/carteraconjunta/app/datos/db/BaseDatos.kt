@@ -7,6 +7,7 @@ import es.carteraconjunta.app.cartera.FondosDao
 import es.carteraconjunta.app.cartera.ParticipacionesDao
 import es.carteraconjunta.app.cartera.PlanesDao
 import es.carteraconjunta.app.movimientos.MovimientosDao
+import es.carteraconjunta.app.objetivos.ObjetivosDao
 import es.carteraconjunta.app.presupuestos.PresupuestosDao
 import es.carteraconjunta.app.sincronizacion.SincronizacionDao
 import androidx.room.Dao
@@ -57,8 +58,15 @@ private val SELLO_DE_AJUSTES = listOf(
     "ALTER TABLE `accounts` ADD COLUMN `ajustes_origen` TEXT NOT NULL DEFAULT ''",
 )
 
+/** Versión 5: tabla `goals` de objetivos de ahorro, tal como la crea Room (ver `schemas/.../5.json`). */
+private const val CREAR_GOALS =
+    "CREATE TABLE IF NOT EXISTS `goals` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `target_cents` INTEGER NOT NULL, " +
+        "`deadline` TEXT, `scope` TEXT NOT NULL, `counts` TEXT NOT NULL, `account_id` TEXT, `icon` TEXT NOT NULL, " +
+        "`created_at` INTEGER NOT NULL, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, " +
+        "`borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+
 @Database(
-    version = 4,
+    version = 5,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -66,6 +74,7 @@ private val SELLO_DE_AJUSTES = listOf(
         PlanDescartadoE::class,
         FotoE::class, EjecucionE::class,
         PresupuestoE::class,
+        ObjetivoE::class,
     ],
 )
 abstract class BaseDatos : RoomDatabase() {
@@ -80,6 +89,7 @@ abstract class BaseDatos : RoomDatabase() {
     abstract fun movimientos(): MovimientosDao
     abstract fun sincronizacion(): SincronizacionDao
     abstract fun presupuestos(): PresupuestosDao
+    abstract fun objetivos(): ObjetivosDao
 
     companion object {
         const val NOMBRE = "cartera.db"
@@ -103,8 +113,14 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = SELLO_DE_AJUSTES.forEach { connection.execSQL(it) }
         }
 
+        /** Versión 5: tabla `goals` de objetivos de ahorro. Solo crea la tabla; no toca nada de la versión 4. */
+        val MIGRACION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) = db.execSQL(CREAR_GOALS)
+            override fun migrate(connection: SQLiteConnection) = connection.execSQL(CREAR_GOALS)
+        }
+
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
-        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
 
         fun crear(context: Context): BaseDatos =
             Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)

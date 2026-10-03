@@ -249,3 +249,26 @@ data class PresupuestoE(
     val origen: String,
     val borrado: Boolean = false,
 )
+
+/**
+ * Objetivo de ahorro (ver *Objetivos* en docs/PLAN.md). `scope` es de quién es (`p1`, `p2`, `conjunta` o `total`) y
+ * `counts` lo que cuenta para su progreso: `todo` (el patrimonio de esa vista), `cuentas`, `cartera` o `cuenta` (la de
+ * `account_id`). `deadline` es la fecha límite (`YYYY-MM-DD`) o null, e `icon` uno de una lista corta. El `id` es
+ * aleatorio: dos objetivos creados a la vez en los dos móviles no chocan. Viaja entre móviles.
+ */
+@Entity(tableName = "goals", primaryKeys = ["id"])
+data class ObjetivoE(
+    val id: String,
+    val name: String,
+    @ColumnInfo(name = "target_cents") val targetCents: Long,
+    val deadline: String?,
+    val scope: String,
+    val counts: String,
+    @ColumnInfo(name = "account_id") val accountId: String?,
+    val icon: String,
+    /** Hora (ms) en que se creó: da el orden de la lista y no cambia al editarlo. */
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
