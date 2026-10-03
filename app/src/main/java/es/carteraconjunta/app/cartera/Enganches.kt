@@ -68,5 +68,9 @@ object Inversiones {
 
 /** Pestaña Inicio: patrimonio, mes en curso, valoración y evolución en las cuatro vistas. */
 @Composable
-fun PantallaPanel(app: AppConjunta, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) =
-    PanelInicio(app, modifier, alAbrirMovimientos)
+fun PantallaPanel(
+    app: AppConjunta,
+    modifier: Modifier = Modifier,
+    alAbrirMovimientos: (() -> Unit)? = null,
+    alAbrirCartera: (() -> Unit)? = null,
+) = PanelInicio(app, modifier, alAbrirMovimientos, alAbrirCartera)

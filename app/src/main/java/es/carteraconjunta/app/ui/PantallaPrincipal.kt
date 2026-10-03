@@ -101,7 +101,12 @@ fun PantallaPrincipal(app: AppConjunta) {
         Crossfade(targetState = pestana, animationSpec = tween(220), label = "pestana") { actual ->
             estados.SaveableStateProvider(actual.name) {
                 when (actual) {
-                    Pestana.INICIO -> PantallaPanel(app, modificador, alAbrirMovimientos = { pestana = Pestana.MOVIMIENTOS })
+                    Pestana.INICIO -> PantallaPanel(
+                        app,
+                        modificador,
+                        alAbrirMovimientos = { pestana = Pestana.MOVIMIENTOS },
+                        alAbrirCartera = { pestana = Pestana.CARTERA },
+                    )
                     Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
                     Pestana.CARTERA -> PantallaCartera(app, modificador)
                     Pestana.AJUSTES -> PantallaAjustes(app, modificador)

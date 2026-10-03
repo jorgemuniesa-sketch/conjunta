@@ -61,7 +61,7 @@ class NavegacionMovimientosTest {
         abrir()
         pantalla.onNodeWithText("Buscar").performClick()
         esperar("Buscar movimientos")
-        pantalla.onNodeWithText("Cerrar").performClick()
+        pantalla.onNodeWithText("Movimientos").performClick()
         esperar("Análisis")
     }
 

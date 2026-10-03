@@ -65,6 +65,7 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 
 - `.github/workflows/cache-dev.yml` empaqueta lo que Gradle descarga (dependencias, SDK, JDK y Gradle) y lo deja como borrador `herramientas-cache` en *Releases*. Solo corre al empujar una rama `herramientas/...`; hay que repetirlo cuando cambian las versiones de `gradle/libs.versions.toml`.
 - `herramientas/descargar-paquete.sh` lo baja y lo monta en `/opt/android-dev`; `herramientas/gradle-local.sh <tareas>` ejecuta Gradle sin conexión desde el repo o un worktree, de una en una. Antes de abrir un PR se pasa en local todo lo que ejecuta CI.
+- Para ver la app sin móvil: `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests '*CapturasTest' --rerun` pinta cada pantalla con datos inventados, en claro y en oscuro, y deja los PNG en `app/build/capturas/`. Sin esa variable la prueba se salta: no corre en CI.
 - Varios agentes en paralelo trabajan cada uno en su worktree, no abren PR y los junta un integrador en una sola rama: un PR por tanda en vez de uno por rama, y se explica en el PR.
 
 ## Estructura

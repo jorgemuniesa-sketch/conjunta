@@ -38,9 +38,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.movimientos
@@ -127,12 +131,14 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
     val hecha = busqueda
     val foco = LocalFocusManager.current
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = alCerrar) { Text(stringResource(R.string.buscador_cerrar)) }
+        BotonVolver(stringResource(R.string.buscador_volver), alCerrar)
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.buscador_titulo),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
             TextButton(onClick = { exportar("movimientos-$hoy.csv") }, enabled = hecha != null && hecha.resultado.isNotEmpty()) {
                 Text(stringResource(R.string.buscador_exportar))

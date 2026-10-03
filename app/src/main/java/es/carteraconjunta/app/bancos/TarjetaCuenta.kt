@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
@@ -110,11 +110,7 @@ internal fun TarjetaCuenta(
         Text(stringResource(R.string.bancos_titular), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Titular.entries.forEach { t ->
-                FilterChip(
-                    selected = cuenta.owner == t.id,
-                    onClick = { alCambiarTitular(t) },
-                    label = { Text(nombreTitular(t, nombre)) },
-                )
+                ChipOpcion(nombreTitular(t, nombre), cuenta.owner == t.id, { alCambiarTitular(t) })
             }
         }
         val textoPermiso = when {
@@ -194,12 +190,7 @@ internal fun DialogoConectar(
                 Text(stringResource(R.string.bancos_conectar_quien_ayuda), style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Persona.entries.forEach { p ->
-                        FilterChip(
-                            selected = persona == p,
-                            onClick = { persona = p },
-                            enabled = p in conClave,
-                            label = { Text(nombre(p)) },
-                        )
+                        ChipOpcion(nombre(p), persona == p, { persona = p }, activa = p in conClave)
                     }
                 }
                 Persona.entries.filter { it !in conClave }.forEach { p ->
@@ -208,7 +199,7 @@ internal fun DialogoConectar(
                 Text(stringResource(R.string.bancos_conectar_banco), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BancoConocido.entries.forEach { b ->
-                        FilterChip(selected = banco == b, onClick = { banco = b }, label = { Text(b.nombre) })
+                        ChipOpcion(b.nombre, banco == b, { banco = b })
                     }
                 }
                 Text(stringResource(R.string.bancos_conectar_ayuda), style = MaterialTheme.typography.bodySmall)

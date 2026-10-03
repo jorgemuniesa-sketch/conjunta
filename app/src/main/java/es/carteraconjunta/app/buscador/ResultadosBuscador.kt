@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -25,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
@@ -38,8 +38,8 @@ import java.time.LocalDate
 /** Cifras de lo filtrado: cuántos, ingresos, gastos, invertido (si hay) y neto. */
 @Composable
 internal fun TarjetaTotales(t: TotalesFiltro) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Tarjeta(separacion = 4.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 pluralStringResource(R.plurals.buscador_resultados, t.cantidad, t.cantidad),
                 style = MaterialTheme.typography.labelLarge,
@@ -77,7 +77,7 @@ internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, al
         cuenta?.let(::nombreCuenta),
         textoCategoria(m),
     ).joinToString(" · ")
-    Card(Modifier.fillMaxWidth().clickable(onClick = alTocar)) {
+    Tarjeta(alTocar = alTocar, relleno = 0.dp) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(concepto(m), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

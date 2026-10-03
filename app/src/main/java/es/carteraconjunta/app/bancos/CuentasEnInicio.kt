@@ -96,19 +96,16 @@ private fun FilaCuentaInicio(c: CuentaE, ahora: Long) {
             tamano = 36.dp,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(LectorBancos.nombreCuenta(c), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val leida = c.lastSync
-            when {
-                renovar -> Text(
+            Text(c.alias?.takeIf { it.isNotBlank() } ?: c.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val banco = c.ibanLast4?.let { stringResource(R.string.bancos_iban, c.bank, it) } ?: c.bank
+            if (renovar) {
+                Text(
                     stringResource(R.string.bancos_inicio_renovar),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-                leida != null -> Text(
-                    stringResource(R.string.bancos_ultima_lectura, FormatoCuentas.fechaHora(leida)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            } else {
+                Text(banco, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(

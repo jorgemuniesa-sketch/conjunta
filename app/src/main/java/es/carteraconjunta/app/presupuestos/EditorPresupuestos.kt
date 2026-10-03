@@ -3,13 +3,11 @@ package es.carteraconjunta.app.presupuestos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,8 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
@@ -66,11 +67,7 @@ fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Vista.entries.forEach { v ->
-                FilterChip(selected = vista == v, onClick = { app.preferencias.elegirVista(v) }, label = { Text(nombreVista(app, v)) })
-            }
-        }
+        SelectorVista(vista, nombresVista(app.preferencias::nombre), app.preferencias::elegirVista)
         val porCategoria = vigentes.associateBy { it.categoria }
         val sumaCategorias = Presupuestos.sumaPorCategorias(vigentes)
         if (sumaCategorias.centimos > 0) {
@@ -80,11 +77,14 @@ fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        (listOf<Categoria?>(null) + Presupuestos.CATEGORIAS_DE_GASTO).forEach { categoria ->
-            FilaPresupuesto(categoria, porCategoria[categoria]) {
-                editando = Edicion(categoria, porCategoria[categoria]?.importe)
+        Tarjeta(separacion = 0.dp) {
+            val filas = listOf<Categoria?>(null) + Presupuestos.CATEGORIAS_DE_GASTO
+            filas.forEachIndexed { i, categoria ->
+                FilaPresupuesto(categoria, porCategoria[categoria]) {
+                    editando = Edicion(categoria, porCategoria[categoria]?.importe)
+                }
+                if (i < filas.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
-            HorizontalDivider()
         }
     }
 
@@ -157,12 +157,4 @@ private fun DialogoPresupuesto(edicion: Edicion, alGuardar: (Dinero) -> Unit, al
             }
         },
     )
-}
-
-@Composable
-private fun nombreVista(app: AppConjunta, vista: Vista): String = when (vista) {
-    Vista.P1 -> app.preferencias.nombre(Persona.P1)
-    Vista.P2 -> app.preferencias.nombre(Persona.P2)
-    Vista.CONJUNTA -> stringResource(R.string.presupuestos_vista_conjunta)
-    Vista.TOTAL -> stringResource(R.string.presupuestos_vista_total)
 }

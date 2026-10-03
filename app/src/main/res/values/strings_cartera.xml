@@ -97,4 +97,15 @@
     <string name="panel_precio_atrasado">precio atrasado</string>
     <string name="panel_sin_asignar">Compras sin ETF asignado (a coste)</string>
     <string name="panel_evolucion">Evolución de la cartera</string>
+    <string name="inicio_pendiente_titulo">Pendiente en Cartera</string>
+    <plurals name="inicio_pendiente_planes">
+        <item quantity="one">%1$d plan detectado sin ETF</item>
+        <item quantity="many">%1$d planes detectados sin ETF</item>
+        <item quantity="other">%1$d planes detectados sin ETF</item>
+    </plurals>
+    <plurals name="inicio_pendiente_compras">
+        <item quantity="one">%1$d compra sin asignar</item>
+        <item quantity="many">%1$d compras sin asignar</item>
+        <item quantity="other">%1$d compras sin asignar</item>
+    </plurals>
 </resources>

@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
@@ -328,7 +328,7 @@ private fun Selector(etiqueta: String, actual: String, opciones: List<String>, e
 private fun ElegirPersona(actual: Persona, nombre: (Persona) -> String, alElegir: (Persona) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Persona.entries.forEach { p ->
-            FilterChip(selected = actual == p, onClick = { alElegir(p) }, label = { Text(nombre(p)) })
+            ChipOpcion(nombre(p), actual == p, { alElegir(p) })
         }
     }
 }

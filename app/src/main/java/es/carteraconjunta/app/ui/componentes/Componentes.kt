@@ -232,26 +232,34 @@ fun SelectorVista(actual: Vista, nombres: Map<Vista, String>, alElegir: (Vista) 
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
-        Vista.entries.forEach { v ->
-            val elegida = actual == v
-            FilterChip(
-                selected = elegida,
-                onClick = { alElegir(v) },
-                label = { Text(nombres.getValue(v), maxLines = 1) },
-                leadingIcon = if (elegida) {
-                    { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                } else {
-                    null
-                },
-                shape = CircleShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
-        }
+        Vista.entries.forEach { v -> ChipOpcion(nombres.getValue(v), actual == v, { alElegir(v) }) }
     }
+}
+
+/**
+ * El chip de elegir de toda la app (vista, periodo, titular, filtros): el elegido va en el verde de la marca y con
+ * una marca de verificación, para que no dependa solo del color.
+ */
+@Composable
+fun ChipOpcion(texto: String, elegida: Boolean, alElegir: () -> Unit, modifier: Modifier = Modifier, activa: Boolean = true) {
+    FilterChip(
+        selected = elegida,
+        onClick = alElegir,
+        modifier = modifier,
+        enabled = activa,
+        label = { Text(texto, maxLines = 1) },
+        leadingIcon = if (elegida) {
+            { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+        } else {
+            null
+        },
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    )
 }
 
 /** Nombres de las cuatro vistas con los nombres de las personas. */

@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Fechas
@@ -50,7 +50,7 @@ internal fun ChipsVista(app: AppConjunta, actual: Vista, alElegir: (Vista) -> Un
     )
     FilaDeslizable {
         Vista.entries.forEach { v ->
-            FilterChip(selected = actual == v, onClick = { alElegir(v) }, label = { Text(nombres.getValue(v)) })
+            ChipOpcion(nombres.getValue(v), actual == v, { alElegir(v) })
         }
     }
 }
@@ -69,11 +69,7 @@ internal fun ChipsPeriodo(filtro: Filtro, alElegirPeriodo: (Periodo) -> Unit, al
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FilaDeslizable {
             Periodo.entries.forEach { p ->
-                FilterChip(
-                    selected = filtro.periodo == p,
-                    onClick = { if (p == Periodo.PERSONALIZADO) alPedirFechas() else alElegirPeriodo(p) },
-                    label = { Text(nombres.getValue(p)) },
-                )
+                ChipOpcion(nombres.getValue(p), filtro.periodo == p, { if (p == Periodo.PERSONALIZADO) alPedirFechas() else alElegirPeriodo(p) })
             }
         }
         if (filtro.periodo == Periodo.PERSONALIZADO) {
@@ -108,11 +104,7 @@ internal fun MasFiltros(
             Seccion(stringResource(R.string.buscador_seccion_cuentas))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 cuentas.forEach { c ->
-                    FilterChip(
-                        selected = c.id in filtro.cuentas,
-                        onClick = { alCambiar(filtro.copy(cuentas = filtro.cuentas.alternar(c.id))) },
-                        label = { Text(nombreCuenta(c)) },
-                    )
+                    ChipOpcion(nombreCuenta(c), c.id in filtro.cuentas, { alCambiar(filtro.copy(cuentas = filtro.cuentas.alternar(c.id))) })
                 }
             }
         }
@@ -126,22 +118,14 @@ internal fun MasFiltros(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             tipos.forEach { (tipo, nombre) ->
-                FilterChip(
-                    selected = tipo in filtro.tipos,
-                    onClick = { alCambiar(filtro.copy(tipos = filtro.tipos.alternar(tipo))) },
-                    label = { Text(nombre) },
-                )
+                ChipOpcion(nombre, tipo in filtro.tipos, { alCambiar(filtro.copy(tipos = filtro.tipos.alternar(tipo))) })
             }
         }
 
         Seccion(stringResource(R.string.buscador_seccion_categorias))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Categoria.entries.forEach { cat ->
-                FilterChip(
-                    selected = cat in filtro.categorias,
-                    onClick = { alCambiar(filtro.copy(categorias = filtro.categorias.alternar(cat))) },
-                    label = { Text(cat.nombre) },
-                )
+                ChipOpcion(cat.nombre, cat in filtro.categorias, { alCambiar(filtro.copy(categorias = filtro.categorias.alternar(cat))) })
             }
         }
 
@@ -160,7 +144,7 @@ internal fun MasFiltros(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ordenes.forEach { (orden, nombre) ->
-                FilterChip(selected = filtro.orden == orden, onClick = { alCambiar(filtro.copy(orden = orden)) }, label = { Text(nombre) })
+                ChipOpcion(nombre, filtro.orden == orden, { alCambiar(filtro.copy(orden = orden)) })
             }
         }
     }
