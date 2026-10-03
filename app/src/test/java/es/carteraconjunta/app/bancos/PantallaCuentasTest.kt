@@ -225,6 +225,8 @@ class PantallaCuentasTest {
         esperar("Banco Inventado ···7740 · Conjunta")
         esperar("Último saldo · ${Formato.fecha(hoy)}")
         esperar("3.482,15 €")
+        // Junto al saldo, cuándo se leyó, dicho como lo diría una persona.
+        esperar("Leída hace 35 minutos")
         // Este mes: lo de hoy siempre; lo de ayer, si ayer era ya este mes.
         val ayerEsEsteMes = hoy.minusDays(1).month == hoy.month
         esperar("Ha entrado")
@@ -361,8 +363,8 @@ class PantallaCuentasTest {
         esperar("Cuenta nueva")
 
         esperar("Sin saldo todavía")
+        assertEquals(2, cuantos("Aún sin leer"))
         esperar("Aún no hay movimientos guardados de esta cuenta.", enLista = true)
-        esperar("Aún sin leer", enLista = true)
     }
 
     // ---- Desde Inicio ----

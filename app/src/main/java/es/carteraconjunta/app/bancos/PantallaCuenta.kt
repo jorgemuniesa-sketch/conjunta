@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -127,7 +128,7 @@ internal fun PantallaCuenta(
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, alReconectar) }
-            item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, enCurso, puedeLeer, alLeerAhora) }
+            item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora) }
             item(key = "mes") { TarjetaMes(detalle) }
 
             item(key = "movimientos") {
@@ -217,10 +218,10 @@ private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
 
 /**
  * El saldo, grande, con su fecha, y debajo cómo ha ido en los últimos 90 días. Tocar el gráfico enseña el saldo de ese
- * día. [serie] es null mientras se calcula.
+ * día. Arriba, cuándo se leyó la cuenta por última vez y el botón para leerla ahora. [serie] es null mientras se calcula.
  */
 @Composable
-private fun TarjetaSaldo(cuenta: CuentaE, serie: SerieSaldo?, enCurso: EnCurso?, puedeLeer: Boolean, alLeerAhora: () -> Unit) {
+private fun TarjetaSaldo(cuenta: CuentaE, serie: SerieSaldo?, ahora: Long, enCurso: EnCurso?, puedeLeer: Boolean, alLeerAhora: () -> Unit) {
     val saldo = saldoDe(cuenta)
     val fechaSaldo = fechaSaldoDe(cuenta)
     val ocultos = LocalImportesOcultos.current
@@ -232,6 +233,8 @@ private fun TarjetaSaldo(cuenta: CuentaE, serie: SerieSaldo?, enCurso: EnCurso?,
         CabeceraSeccion(
             stringResource(R.string.bancos_cuenta_saldo),
             icono = R.drawable.ic_cuentas,
+            subtitulo = cuenta.lastSync?.let { stringResource(R.string.bancos_cuenta_leida, FormatoCuentas.hace(it, ahora)) }
+                ?: stringResource(R.string.bancos_nunca_leida),
             accion = {
                 TextButton(onClick = alLeerAhora, enabled = puedeLeer) {
                     Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -325,7 +328,11 @@ private fun GraficoSaldo(nombre: String, serie: SerieSaldo, seleccion: Int?, alS
         Extremo(stringResource(R.string.bancos_cuenta_maximo), maximo, Modifier.weight(1f))
     }
     Text(
-        if (serie.completa) stringResource(R.string.bancos_cuenta_grafico_nota, SaldoReconstruido.DIAS) else stringResource(R.string.bancos_cuenta_grafico_nota_corto),
+        if (serie.completa) {
+            pluralStringResource(R.plurals.bancos_cuenta_grafico_nota, SaldoReconstruido.DIAS, SaldoReconstruido.DIAS)
+        } else {
+            stringResource(R.string.bancos_cuenta_grafico_nota_corto)
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

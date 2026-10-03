@@ -42,7 +42,7 @@ class CapturasCuentasTest : CapturasBase() {
         escena {
             inicioListo()
             arriba("Gestionar")
-            foto("inicio-cuentas")
+            foto("inicio-cuentas-permiso-por-caducar")
             pulsar("Gestionar")
             esperar("Saldo total")
             foto("cuentas", alta = true)
@@ -60,6 +60,8 @@ class CapturasCuentasTest : CapturasBase() {
             pulsar("Gestionar")
             esperar("Saldo total")
             pulsar("Cuenta de casa")
+            // Primero, que ya esté la pantalla de la cuenta: hasta entonces la lista que se desplaza es la de cuentas.
+            esperar("Leer ahora")
             esperar("Últimos movimientos", enLista = true)
             arriba("Cuenta de casa", enLista = true)
             foto("cuenta", alta = true)
