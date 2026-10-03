@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,9 +86,11 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     val alcance = rememberCoroutineScope()
     val nombre = { p: Persona -> app.preferencias.nombre(p) }
 
-    // El ETF cuya pantalla está abierta, o ninguno. La pestaña conserva su sitio mientras tanto.
+    // El ETF cuya pantalla está abierta, o ninguno. Mientras tanto la pestaña conserva su sitio y lo que tenía elegido
+    // (las secciones abiertas, el periodo del gráfico, el plazo de la cuenta).
     var etfAbierto by rememberSaveable { mutableStateOf<String?>(null) }
     val desplazamiento = rememberScrollState()
+    val guardado = rememberSaveableStateHolder()
 
     var editandoFondo by remember { mutableStateOf<Fondo?>(null) }
     var nuevoFondo by remember { mutableStateOf(false) }
@@ -159,18 +162,20 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         // Aún no hay nada calculado: se dice que está cargando en vez de pintar ceros y «aún no hay ETF».
         listo == null -> Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { Cargando() }
         ficha != null -> PantallaEtf(ficha, hoy, nombre, acciones, alVolver = { etfAbierto = null }, modifier = modifier)
-        else -> ContenidoCartera(
-            estado = listo,
-            vista = vista,
-            alElegirVista = { app.preferencias.elegirVista(it) },
-            importaciones = importaciones,
-            lecturaPrecios = lecturaPrecios,
-            importando = importando,
-            nombre = nombre,
-            acciones = acciones,
-            desplazamiento = desplazamiento,
-            modifier = modifier,
-        )
+        else -> guardado.SaveableStateProvider(CLAVE_PESTANA) {
+            ContenidoCartera(
+                estado = listo,
+                vista = vista,
+                alElegirVista = { app.preferencias.elegirVista(it) },
+                importaciones = importaciones,
+                lecturaPrecios = lecturaPrecios,
+                importando = importando,
+                nombre = nombre,
+                acciones = acciones,
+                desplazamiento = desplazamiento,
+                modifier = modifier,
+            )
+        }
     }
 
     precioDe?.let { f ->
@@ -333,6 +338,8 @@ private fun ContenidoCartera(
         GestionCartera(estado, importaciones, lecturaPrecios, importando, nombre, acciones)
     }
 }
+
+private const val CLAVE_PESTANA = "pestana"
 
 private fun textoFondoPrimero(app: AppConjunta) = app.getString(R.string.cartera_fondo_primero)
 

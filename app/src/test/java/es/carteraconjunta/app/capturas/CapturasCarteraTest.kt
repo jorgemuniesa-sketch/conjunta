@@ -103,6 +103,14 @@ class CapturasCarteraTest : CapturasBase() {
         foto("cartera-gestion")
     }
 
+    /** Abre una sección de la gestión y espera a que acabe de desplegarse (con la foto) antes de tocar nada de dentro. */
+    private fun Escena.abrirSeccion(titulo: String, dentro: String) {
+        pulsar(titulo)
+        esperar(dentro)
+        arriba(titulo)
+        foto("cartera-gestion-abierta")
+    }
+
     @Test
     fun dialogosDeGestion() {
         configurar()
@@ -115,19 +123,19 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena {
             irAGestion()
-            pulsar("Planes semanales")
+            abrirSeccion("Planes semanales", "Añadir plan")
             pulsar("Añadir plan")
             fotoDeDialogoConCampos("cartera-plan-nuevo")
         }
         escena {
             irAGestion()
-            pulsar("Participaciones de partida")
+            abrirSeccion("Participaciones de partida", "Añadir participaciones")
             pulsar("Añadir participaciones")
             fotoDeDialogoConCampos("cartera-participaciones-de-partida")
         }
         escena {
             irAGestion()
-            pulsar("Participaciones de partida")
+            abrirSeccion("Participaciones de partida", "Importar los datos de partida")
             pulsar("Importar los datos de partida")
             fotoDeDialogoConCampos("cartera-importar-datos-de-partida")
         }
