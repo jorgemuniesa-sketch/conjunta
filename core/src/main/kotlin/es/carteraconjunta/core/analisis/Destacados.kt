@@ -1,0 +1,321 @@
+package es.carteraconjunta.core.analisis
+
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
+import es.carteraconjunta.core.suma
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+
+/*
+ * Lo destacado del mes en curso de una vista: hechos con sus cifras, ordenados por importancia. Aquí no hay textos ni
+ * consejos: cada destacado lleva los datos con los que la app redacta su frase.
+ */
+
+/** Cómo de serio es un destacado: decide su color y, en parte, su puesto. */
+enum class Gravedad { ALERTA, AVISO, NEUTRO, BUENO }
+
+/** Un hecho del mes que merece decirse. Los importes van en positivo salvo los saldos, que llevan su signo. */
+sealed interface Destacado {
+    val gravedad: Gravedad
+
+    /** Una cuenta acabaría algún día de lo que queda de mes en negativo, o ya lo está. */
+    data class SaldoNegativo(
+        val cuentaId: String,
+        /** El primer día que acaba en negativo: hoy si ya lo está. */
+        val dia: LocalDate,
+        /** El saldo más bajo al que llegaría hasta fin de mes. */
+        val minimo: Dinero,
+        val saldoHoy: Dinero,
+    ) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.ALERTA
+        val yaEnNegativo: Boolean get() = saldoHoy.esNegativo
+    }
+
+    /** Lo gastado ya pasa del límite. [categoria] null es el presupuesto del gasto total. */
+    data class PresupuestoSuperado(val categoria: Categoria?, val gastado: Dinero, val limite: Dinero) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.ALERTA
+        val exceso: Dinero get() = gastado - limite
+    }
+
+    /** Aún no se ha pasado, pero la previsión de fin de mes (la de *Totales*) pasa del límite. */
+    data class PresupuestoEnRiesgo(val categoria: Categoria?, val gastado: Dinero, val limite: Dinero, val prevision: Dinero) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.AVISO
+    }
+
+    /** Un ingreso que se repite, o un traspaso que entra desde fuera de la vista, lleva días de retraso. */
+    data class IngresoRetrasado(val nombre: String, val cuentaId: String, val importe: Dinero, val variable: Boolean, val dia: LocalDate) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.AVISO
+    }
+
+    /** Lo gastado en el mes frente a la media de los [meses] meses previos hasta el mismo día del mes. */
+    data class RitmoDeGasto(val gastado: Dinero, val media: Dinero, val meses: Int) : Destacado {
+        override val gravedad: Gravedad get() = if (gastado > media) Gravedad.AVISO else Gravedad.BUENO
+        val diferencia: Dinero get() = gastado - media
+
+        /** La diferencia sobre la media, en tanto por ciento con un decimal y con su signo. */
+        val porcentaje: BigDecimal get() = Analisis.porcentaje(diferencia, media) ?: BigDecimal.ZERO
+    }
+
+    /** La categoría que más se aparta de su media hasta el mismo día del mes. */
+    data class CategoriaDesviada(val categoria: Categoria, val gastado: Dinero, val media: Dinero) : Destacado {
+        override val gravedad: Gravedad get() = if (gastado > media) Gravedad.AVISO else Gravedad.BUENO
+        val diferencia: Dinero get() = gastado - media
+    }
+
+    /** Un recibo que se repite ha llegado bastante más caro que de costumbre. */
+    data class ReciboMasCaro(val nombre: String, val categoria: Categoria?, val importe: Dinero, val habitual: Dinero) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.AVISO
+
+        /** Cuánto más caro, en tanto por ciento con un decimal. */
+        val porcentaje: BigDecimal get() = Analisis.porcentaje(importe - habitual, habitual) ?: BigDecimal.ZERO
+    }
+
+    /** Un cargo que la app acaba de reconocer como de cada mes: este mes ha llegado su tercer cobro. */
+    data class RecurrenteNuevo(val nombre: String, val categoria: Categoria?, val importe: Dinero) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.NEUTRO
+        val alAno: Dinero get() = Dinero(Math.multiplyExact(importe.centimos, 12L))
+    }
+
+    /** A principio de mes, cómo cerró el anterior. [tasaAhorro] es el ahorro sobre los ingresos; null sin ingresos. */
+    data class CierreDelMesAnterior(val mes: YearMonth, val ingresos: Dinero, val gastos: Dinero, val tasaAhorro: BigDecimal?) : Destacado {
+        val ahorro: Dinero get() = ingresos - gastos
+        override val gravedad: Gravedad
+            get() = when {
+                ahorro.centimos > 0 -> Gravedad.BUENO
+                ahorro.centimos < 0 -> Gravedad.AVISO
+                else -> Gravedad.NEUTRO
+            }
+    }
+
+    /** El mayor gasto suelto del mes, si es grande para lo que se suele gastar. */
+    data class GastoGrande(val nombre: String, val categoria: Categoria?, val importe: Dinero, val fecha: LocalDate) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.NEUTRO
+    }
+
+    /** Lo invertido en el mes y lo que se invirtió el anterior. */
+    data class Invertido(val importe: Dinero, val mesAnterior: Dinero) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.NEUTRO
+    }
+}
+
+/**
+ * Qué se destaca y en qué orden (ver *Destacados* en docs/PLAN.md). Las cifras del mes salen del [AnalisisMes], del
+ * progreso de los presupuestos y de la [PrevisionDelMes]: las mismas que pintan Movimientos y «Próximos cargos».
+ */
+object Destacados {
+
+    /** Cuántos enseña la tarjeta de Inicio. */
+    const val MAXIMO = 3
+
+    /** Hasta este día del mes se cuenta cómo cerró el anterior. */
+    const val DIAS_DE_CIERRE = 7
+
+    /** Antes de este día, lo gastado no se compara con la media a estas alturas: aún no hay mes que comparar. */
+    const val DIA_MINIMO_RITMO = 5
+
+    /** Meses previos que hacen falta para hablar de una media. */
+    const val MESES_MINIMOS = 2
+
+    /**
+     * Días de margen al comparar con la media a estas alturas: para ir por encima hay que superar también lo que se
+     * llevaba gastado tres días después, y para ir por debajo, lo de tres días antes. Así un recibo que llega un par
+     * de días antes o después que otros meses no cuenta como desviación.
+     */
+    const val MARGEN_DIAS = 3
+
+    const val RITMO_POR_CIENTO = 15L
+    val RITMO_MINIMO = Dinero(5_000)
+    const val CATEGORIA_POR_CIENTO = 25L
+    val CATEGORIA_MINIMO = Dinero(3_000)
+    const val RECIBO_POR_CIENTO = 25L
+    val RECIBO_MINIMO = Dinero(500)
+
+    /** Días de retraso desde los que se dice que un ingreso no ha llegado. */
+    const val RETRASO_DIAS = 3L
+
+    /** Un gasto suelto es grande desde este importe y este tanto por ciento del gasto medio de un mes. */
+    val GASTO_GRANDE_MINIMO = Dinero(15_000)
+    const val GASTO_GRANDE_POR_CIENTO = 10L
+
+    /**
+     * Los destacados del mes de [analisis], que tiene que ser el mes en curso (si no, ninguno), del más importante al
+     * menos. [gastos] son los gastos de la vista ([Analisis.gastos]) de los meses previos y del mes; [presupuestos],
+     * su progreso en el mes; [prevision], lo que falta por llegar.
+     */
+    fun calcular(
+        analisis: AnalisisMes,
+        gastos: List<Movimiento>,
+        presupuestos: List<ProgresoPresupuesto>,
+        prevision: PrevisionDelMes,
+    ): List<Destacado> {
+        val hoy = analisis.hoy
+        val mes = analisis.mes
+        if (YearMonth.from(hoy) != mes) return emptyList()
+        val resumen = analisis.resumen
+        val lista = mutableListOf<Destacado>()
+
+        lista += prevision.enNegativo.map { Destacado.SaldoNegativo(it.cuentaId, it.primerDiaEnNegativo ?: hoy, it.minimo, it.hoy) }
+
+        lista += presupuestos.filter { it.pasado }.sortedByDescending { it.gastado - it.limite }
+            .map { Destacado.PresupuestoSuperado(it.categoria, it.gastado, it.limite) }
+        lista += presupuestos.filter { it.seVaAPasar }.sortedByDescending { it.proyeccion - it.limite }
+            .map { Destacado.PresupuestoEnRiesgo(it.categoria, it.gastado, it.limite, it.proyeccion) }
+
+        lista += retrasados(prevision, hoy)
+
+        if (hoy.dayOfMonth <= DIAS_DE_CIERRE) {
+            val anterior = resumen.anterior
+            if (anterior.ingresos.centimos > 0 || anterior.gastos.centimos > 0) {
+                lista += Destacado.CierreDelMesAnterior(
+                    anterior.mes, anterior.ingresos, anterior.gastos, Analisis.porcentaje(anterior.ahorro, anterior.ingresos),
+                )
+            }
+        }
+
+        if (resumen.mesesMedia >= MESES_MINIMOS && hoy.dayOfMonth >= DIA_MINIMO_RITMO) {
+            // El último día del mes se compara con los meses previos enteros, aunque fueran más largos.
+            val dia = if (hoy == mes.atEndOfMonth()) ULTIMO_DIA else hoy.dayOfMonth
+            fun media(categoria: Categoria?, hasta: Int) = mediaHastaElDia(gastos, mes, resumen.mesesMedia, hasta, categoria)
+            fun desvio(gastado: Dinero, categoria: Categoria?, porCiento: Long, minimo: Dinero): Int =
+                sentido(gastado, media(categoria, dia), media(categoria, dia + MARGEN_DIAS), media(categoria, dia - MARGEN_DIAS), porCiento, minimo)
+
+            val gastado = resumen.totales.gastos
+            if (desvio(gastado, null, RITMO_POR_CIENTO, RITMO_MINIMO) != 0) {
+                lista += Destacado.RitmoDeGasto(gastado, media(null, dia), resumen.mesesMedia)
+            }
+
+            // De una categoría con presupuesto que ya avisa no se dice dos veces lo mismo.
+            val conAviso = presupuestos.filter { it.pasado || it.seVaAPasar }.mapNotNull { it.categoria }.toSet()
+            resumen.categorias
+                .filter { it.categoria !in conAviso && desvio(it.gasto, it.categoria, CATEGORIA_POR_CIENTO, CATEGORIA_MINIMO) != 0 }
+                .map { Destacado.CategoriaDesviada(it.categoria, it.gasto, media(it.categoria, dia)) }
+                .maxWithOrNull(compareBy<Destacado.CategoriaDesviada> { Math.abs(it.diferencia.centimos) }.thenByDescending { it.categoria.ordinal })
+                ?.let { lista += it }
+        }
+
+        lista += prevision.llegados
+            .mapNotNull { r -> r.habitual?.let { Destacado.ReciboMasCaro(r.serie.nombre, r.serie.categoria, r.importe, it) } }
+            .filter { it.importe - it.habitual >= RECIBO_MINIMO && it.importe.centimos * 100 >= it.habitual.centimos * (100 + RECIBO_POR_CIENTO) }
+            .sortedWith(compareByDescending<Destacado.ReciboMasCaro> { it.importe - it.habitual }.thenBy { it.nombre })
+
+        lista += prevision.series
+            .filter { it.nueva && YearMonth.from(it.ultimo) == mes }
+            .sortedWith(compareByDescending<SerieRecurrente> { it.habitual }.thenBy { it.nombre })
+            .map { Destacado.RecurrenteNuevo(it.nombre, it.categoria, it.habitual) }
+
+        gastoGrande(gastos, resumen.mediaGastos, prevision.series, mes, hoy)?.let { lista += it }
+
+        if (resumen.totales.invertido.centimos > 0) lista += Destacado.Invertido(resumen.totales.invertido, resumen.anterior.invertido)
+
+        return ordenar(lista)
+    }
+
+    /**
+     * Por importancia: primero las alertas, luego los avisos y luego lo demás. Dentro de cada grupo, antes lo primero
+     * de cada tipo que lo repetido (dos presupuestos superados no tapan todo lo demás), y los tipos en este orden:
+     * saldo en negativo, presupuesto superado, presupuesto que se va a superar, ingreso que no llega, cierre del mes
+     * anterior, gasto frente a la media, recibo más caro, categoría desviada, cargo nuevo, gasto grande e invertido.
+     */
+    internal fun ordenar(lista: List<Destacado>): List<Destacado> {
+        val puesto = HashMap<Destacado, Int>()
+        lista.groupBy { it::class }.values.forEach { delTipo -> delTipo.forEachIndexed { i, d -> puesto[d] = i } }
+        return lista.sortedWith(
+            compareBy<Destacado> { rango(it.gravedad) }
+                .thenBy { if (puesto[it] == 0) 0 else 1 }
+                .thenBy { prioridad(it) }
+                .thenBy { puesto[it] ?: 0 },
+        )
+    }
+
+    private fun rango(gravedad: Gravedad): Int = when (gravedad) {
+        Gravedad.ALERTA -> 0
+        Gravedad.AVISO -> 1
+        Gravedad.NEUTRO, Gravedad.BUENO -> 2
+    }
+
+    private fun prioridad(d: Destacado): Int = when (d) {
+        is Destacado.SaldoNegativo -> 0
+        is Destacado.PresupuestoSuperado -> 1
+        is Destacado.PresupuestoEnRiesgo -> 2
+        is Destacado.IngresoRetrasado -> 3
+        is Destacado.CierreDelMesAnterior -> 4
+        is Destacado.RitmoDeGasto -> 5
+        is Destacado.ReciboMasCaro -> 6
+        is Destacado.CategoriaDesviada -> 7
+        is Destacado.RecurrenteNuevo -> 8
+        is Destacado.GastoGrande -> 9
+        is Destacado.Invertido -> 10
+    }
+
+    /**
+     * Media, en los [meses] meses anteriores a [mes], de lo gastado en cada uno hasta su día [dia] incluido (el mes
+     * entero si [dia] pasa de su final, nada si es menor que 1), en [categoria] o en todo si es null.
+     */
+    internal fun mediaHastaElDia(gastos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int, categoria: Categoria?): Dinero {
+        val previos = (1..meses).map { mes.minusMonths(it.toLong()) }.toSet()
+        val suma = gastos.asSequence()
+            .filter { it.fecha.dayOfMonth <= dia && YearMonth.from(it.fecha) in previos }
+            .filter { categoria == null || (it.categoria ?: Categoria.OTROS_GASTOS) == categoria }
+            .map { -it.importe }
+            .asIterable().suma()
+        return Analisis.media(listOf(suma), meses)
+    }
+
+    /**
+     * 1 si [gastado] va por encima de [media], -1 si va por debajo y 0 si no se aparta lo bastante: al menos [minimo]
+     * y un [porCiento] por ciento de la media, y además por encima de [alta] (la media unos días después) o por
+     * debajo de [baja] (la de unos días antes).
+     */
+    internal fun sentido(gastado: Dinero, media: Dinero, alta: Dinero, baja: Dinero, porCiento: Long, minimo: Dinero): Int {
+        if (media.centimos <= 0) return 0
+        val diferencia = gastado - media
+        val absoluta = Math.abs(diferencia.centimos)
+        if (absoluta < minimo.centimos || absoluta * 100 < media.centimos * porCiento) return 0
+        return when {
+            diferencia.centimos > 0 && gastado > alta -> 1
+            diferencia.centimos < 0 && gastado < baja -> -1
+            else -> 0
+        }
+    }
+
+    /** Ingresos atrasados [RETRASO_DIAS] días o más, y traspasos que entran de una cuenta de fuera de la vista. */
+    private fun retrasados(prevision: PrevisionDelMes, hoy: LocalDate): List<Destacado.IngresoRetrasado> {
+        val salidas = prevision.otros.filter { it.clase == ClasePrevisto.TRASPASO && !it.entra }
+        val entradas = prevision.otros.filter { o ->
+            o.clase == ClasePrevisto.TRASPASO && o.entra && salidas.none { it.fecha == o.fecha && it.importe == o.importe }
+        }
+        return (prevision.ingresos + entradas)
+            .filter { it.atrasado && ChronoUnit.DAYS.between(it.fecha, hoy) >= RETRASO_DIAS }
+            .sortedWith(compareByDescending<Previsto> { it.importe }.thenBy { it.nombre })
+            .map { Destacado.IngresoRetrasado(it.nombre, it.cuentaId, it.importe, it.variable, it.fecha) }
+    }
+
+    /** El mayor gasto del mes que no es de una serie que se repite, si llega a lo que se considera grande. */
+    private fun gastoGrande(
+        gastos: List<Movimiento>,
+        mediaGastos: Dinero?,
+        series: List<SerieRecurrente>,
+        mes: YearMonth,
+        hoy: LocalDate,
+    ): Destacado.GastoGrande? {
+        if (mediaGastos == null || mediaGastos.centimos <= 0) return null
+        val cargos = series.filter { it.clase == ClasePrevisto.CARGO }
+        val conConcepto = cargos.filter { it.clave.isNotEmpty() }.map { it.cuentaId to it.clave }.toSet()
+        val sinConcepto = cargos.filter { it.clave.isEmpty() }.map { it.cuentaId to it.habitual }.toSet()
+        return gastos.asSequence()
+            .filter { YearMonth.from(it.fecha) == mes && !it.fecha.isAfter(hoy) }
+            .filter { -it.importe >= GASTO_GRANDE_MINIMO && -it.importe.centimos * 100 >= mediaGastos.centimos * GASTO_GRANDE_POR_CIENTO }
+            .filter {
+                val clave = Comercios.clave(Comercios.texto(it))
+                if (clave.isEmpty()) (it.cuentaId to -it.importe) !in sinConcepto else (it.cuentaId to clave) !in conConcepto
+            }
+            .maxWithOrNull(compareBy<Movimiento> { -it.importe }.thenByDescending { it.fecha }.thenByDescending { it.id })
+            ?.let { Destacado.GastoGrande(Comercios.texto(it), it.categoria, -it.importe, it.fecha) }
+    }
+
+    private const val ULTIMO_DIA = 31
+}
