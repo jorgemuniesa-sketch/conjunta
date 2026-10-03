@@ -208,6 +208,12 @@ internal fun ContenidoCuentas(
             alVolver = { if (directa) alVolver() else abierta = null },
             enCurso = enCurso,
             puedeLeer = estadoLectura == null,
+            aMedias = aMedias,
+            alPegarVuelta = { pegandoVuelta = true },
+            alDescartarAMedias = {
+                descartarConexionAMedias(servicio.sesiones)
+                mirarConexionAMedias()
+            },
             alLeerAhora = { TrabajoBancos.leerAhora(app) },
             alReconectar = {
                 conectar = Conectar(Persona.entries.firstOrNull { it.id == cuentaAbierta.connectedBy }, bancoConocido(cuentaAbierta.bank))
@@ -476,7 +482,7 @@ private fun UltimaLectura(e: EjecucionE, ahora: Long) {
 
 /** Hay una conexión empezada que no ha vuelto del navegador: se ofrece pegar la dirección, o dejarlo. */
 @Composable
-private fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: () -> Unit) {
+internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: () -> Unit) {
     Tarjeta(separacion = Espacio.s) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Icon(painterResource(R.drawable.ic_enlace), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))

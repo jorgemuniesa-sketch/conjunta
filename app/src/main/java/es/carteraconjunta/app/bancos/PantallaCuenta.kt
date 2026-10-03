@@ -77,7 +77,9 @@ import java.time.LocalDate
  * La pantalla de una cuenta: su saldo y cómo ha ido en los últimos 90 días, lo que ha entrado y salido este mes, sus
  * últimos movimientos, el estado de su conexión con el banco y sus ajustes (alias y titular). [volverA] es el nombre
  * de la pantalla a la que se vuelve. [enCurso] es lo que se está haciendo ahora con los bancos, si se hace algo, y
- * [puedeLeer] es false mientras hay una lectura en marcha o esperando red.
+ * [puedeLeer] es false mientras hay una lectura en marcha o esperando red. [aMedias] es el banco de la conexión
+ * empezada en este móvil que aún no ha vuelto del navegador, si la hay: al reconectar se vuelve aquí, y aquí se ofrece
+ * pegar la dirección de vuelta.
  */
 @Composable
 internal fun PantallaCuenta(
@@ -87,6 +89,9 @@ internal fun PantallaCuenta(
     alVolver: () -> Unit,
     enCurso: EnCurso?,
     puedeLeer: Boolean,
+    aMedias: String?,
+    alPegarVuelta: () -> Unit,
+    alDescartarAMedias: () -> Unit,
     alLeerAhora: () -> Unit,
     alReconectar: () -> Unit,
     alEditarAlias: () -> Unit,
@@ -120,6 +125,7 @@ internal fun PantallaCuenta(
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
+            if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, alReconectar) }
             item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, enCurso, puedeLeer, alLeerAhora) }
             item(key = "mes") { TarjetaMes(detalle) }
@@ -311,11 +317,28 @@ private fun GraficoSaldo(nombre: String, serie: SerieSaldo, seleccion: Int?, alS
         Text(Formato.fecha(dias.first().fecha), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(Formato.fecha(dias.last().fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    // El eje solo da importes redondos: el saldo más bajo y el más alto del periodo, con su día, van debajo.
+    val minimo = dias.minBy { it.saldo }
+    val maximo = dias.maxBy { it.saldo }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
+        Extremo(stringResource(R.string.bancos_cuenta_minimo), minimo, Modifier.weight(1f))
+        Extremo(stringResource(R.string.bancos_cuenta_maximo), maximo, Modifier.weight(1f))
+    }
     Text(
         if (serie.completa) stringResource(R.string.bancos_cuenta_grafico_nota, SaldoReconstruido.DIAS) else stringResource(R.string.bancos_cuenta_grafico_nota_corto),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** El saldo más bajo o el más alto del periodo, con el día en que fue. */
+@Composable
+private fun Extremo(etiqueta: String, dia: SaldoDia, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(dia.saldo.formatear(), style = MaterialTheme.typography.titleSmall)
+        Text(Formato.fechaCorta(dia.fecha), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** Lo que ha entrado y salido de la cuenta en el mes en curso. [detalle] es null mientras se calcula. */

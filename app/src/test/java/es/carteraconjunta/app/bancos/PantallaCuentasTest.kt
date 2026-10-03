@@ -173,6 +173,19 @@ class PantallaCuentasTest {
     }
 
     @Test
+    fun enLaPantallaDeUnaCuentaTambienSeOfrecePegarLaDireccionDeUnaConexionAMedias() {
+        // Al reconectar se sale al navegador desde la pantalla de la cuenta, y a ella se vuelve si no vuelve solo.
+        app.bancos.sesiones.guardarPendiente(AutorizacionPendiente("estado-inventado", Persona.P2, "Trade Republic", "DE", emptyList(), ahora - 2 * MINUTO))
+        montarCuentas(cuentaInicial = BROKER)
+        esperar("Conexión con Trade Republic a medias")
+        pantalla.onNode(hasText("Pegar la dirección") and hasClickAction()).assertIsEnabled()
+
+        pantalla.onNodeWithText("Descartar").performClick()
+        esperar("Conexión con Trade Republic a medias", falta = true)
+        assertEquals(null, app.bancos.sesiones.pendiente())
+    }
+
+    @Test
     fun actualizarPideUnaLecturaYMientrasNoSePuedePedirOtra() {
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         montarCuentas()

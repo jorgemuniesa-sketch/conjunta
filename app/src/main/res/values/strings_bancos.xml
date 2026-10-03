@@ -79,6 +79,8 @@
     <string name="bancos_cuenta_grafico_resumen">Saldo de %1$s: de %2$s el %3$s a %4$s el %5$s. Máximo %6$s y mínimo %7$s. Toca el gráfico para ver el saldo de un día.</string>
     <string name="bancos_cuenta_grafico_nota">Últimos %1$d días. El saldo de cada día se calcula hacia atrás desde el último, con los movimientos guardados.</string>
     <string name="bancos_cuenta_grafico_nota_corto">Desde el primer movimiento guardado. El saldo de cada día se calcula hacia atrás desde el último.</string>
+    <string name="bancos_cuenta_minimo">Saldo más bajo</string>
+    <string name="bancos_cuenta_maximo">Saldo más alto</string>
     <string name="bancos_cuenta_este_mes">Este mes</string>
     <string name="bancos_cuenta_ha_entrado">Ha entrado</string>
     <string name="bancos_cuenta_ha_salido">Ha salido</string>

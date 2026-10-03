@@ -75,6 +75,8 @@ class CapturasCuentasTest : CapturasBase() {
     @Test
     fun unaCuentaDesdeInicioConElPermisoPorCaducar() {
         conCuentas()
+        // La cuenta de Trade Republic la conectó Luis: con su clave en este móvil, al reconectar ya va elegido.
+        app.secretos.guardarClaveBanco(Persona.P2, APP_ID, claveInventada())
         escena {
             inicioListo()
             // Desde Inicio se abre la cuenta directamente, y se vuelve a Inicio.

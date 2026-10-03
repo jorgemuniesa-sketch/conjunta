@@ -97,7 +97,13 @@ private fun FilaCuentaInicio(c: CuentaE, ahora: Long, alAbrir: (() -> Unit)?) {
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (alAbrir != null) Modifier.clickable(onClick = alAbrir) else Modifier.semantics(mergeDescendants = true) {})
+            .then(
+                if (alAbrir != null) {
+                    Modifier.clickable(onClickLabel = stringResource(R.string.bancos_abrir_cuenta), onClick = alAbrir)
+                } else {
+                    Modifier.semantics(mergeDescendants = true) {}
+                },
+            )
             .heightIn(min = 60.dp)
             .padding(horizontal = Espacio.l, vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
