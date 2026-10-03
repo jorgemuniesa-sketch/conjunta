@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -32,6 +33,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 /**
  * La tarjeta de objetivos de Inicio y su pantalla: invitar a crear el primero, crear con validación, editar, borrar con
@@ -292,6 +295,53 @@ class PantallaObjetivosTest {
         esperar("Ana · Solo las cuentas")
         pulsar("Inicio")
         esperar("Personalizar Inicio")
+    }
+
+    private fun movimiento(cuenta: String, id: String, fecha: LocalDate, centimos: Long) {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, 'MOVIMIENTO INVENTADO', NULL, " +
+                "'banco', NULL, NULL, NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(cuenta, id, fecha.toString(), centimos),
+        )
+    }
+
+    @Test
+    fun elRitmoSeDiceSoloCuandoHayHistorialParaCalcularlo() {
+        // La cuenta de Ana tiene historial de hace más de tres meses y este mes le han entrado 600 €: 200 € al mes.
+        movimiento("nomina", "viejo", hoy.minusDays(200), 100)
+        movimiento("nomina", "reciente", hoy.minusDays(30), 60_000)
+        guardar("de-ana", "Curso de Ana", 800_000, Vista.P1, creadoEn = 1)
+        guardar("de-los-dos", "Viaje a Lisboa", 1_100_000, creadoEn = 2)
+        pantalla.setContent { TemaConjunta { PantallaObjetivos(app, alVolver = {}) } }
+        esperar("Curso de Ana")
+
+        // Faltan 3.000 € a 600 € cada tres meses: cinco veces los días de estos tres meses.
+        val dias = ChronoUnit.DAYS.between(hoy.minusMonths(3), hoy)
+        val llegada = Formato.mesLargo(YearMonth.from(hoy.plusDays(5 * dias)))
+        esperar("Al ritmo de los últimos tres meses (200,00 € al mes) se llegaría en $llegada.")
+        esperar("Los ritmos son una cuenta con lo que ha pasado en los últimos tres meses: no son una previsión ni un consejo.")
+        // De la cuenta conjunta no hay historial: de lo que la cuenta no se dice nada, ni un ritmo ni un «no ha crecido».
+        assertEquals(1, hay("Al ritmo de", subcadena = true))
+        assertEquals(0, hay("no ha crecido", subcadena = true))
+    }
+
+    @Test
+    fun aLosDosSeLesHablaDeVosotrosYConFechaSeDiceSiNoLlega() {
+        movimiento("nomina", "viejo", hoy.minusDays(200), 100)
+        movimiento("nomina", "reciente", hoy.minusDays(30), 60_000)
+        movimiento("casa", "viejo", hoy.minusDays(200), 100)
+        guardar("sin-fecha", "Viaje a Lisboa", 1_100_000, creadoEn = 1)
+        guardar("con-fecha", "Reforma", 1_100_000, fecha = hoy.plusDays(92), creadoEn = 2)
+        pantalla.setContent { TemaConjunta { PantallaObjetivos(app, alVolver = {}) } }
+        esperar("Viaje a Lisboa")
+
+        val dias = ChronoUnit.DAYS.between(hoy.minusMonths(3), hoy)
+        val llegada = Formato.mesLargo(YearMonth.from(hoy.plusDays(5 * dias)))
+        esperar("Al ritmo de los últimos tres meses (200,00 € al mes) llegaríais en $llegada.")
+        // En 92 días, a 600 € cada [dias] días, entran 600 € como mucho: de los 3.000 € que faltan, faltarían unos 2.400 €.
+        val faltarian = Dinero(300_000 - 60_000 * 92 / dias).formatear()
+        esperar("Al ritmo de los últimos tres meses (200,00 € al mes) no llega a tiempo: faltarían $faltarian.")
     }
 
     @Test

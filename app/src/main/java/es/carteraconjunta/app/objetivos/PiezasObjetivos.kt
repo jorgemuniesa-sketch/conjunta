@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -182,6 +183,6 @@ internal fun textoRitmo(progreso: ProgresoObjetivo): String? {
         )
         is Estimacion.NoLlega -> stringResource(R.string.objetivos_ritmo_no_llega, alMes, importeEnPantalla(e.faltarian.formatear()))
         Estimacion.SinCrecer -> stringResource(R.string.objetivos_ritmo_sin_crecer)
-        Estimacion.Lejos -> stringResource(R.string.objetivos_ritmo_lejos, alMes, Objetivos.ANOS_LEJOS)
+        Estimacion.Lejos -> pluralStringResource(R.plurals.objetivos_ritmo_lejos, Objetivos.ANOS_LEJOS, Objetivos.ANOS_LEJOS, alMes)
     }
 }

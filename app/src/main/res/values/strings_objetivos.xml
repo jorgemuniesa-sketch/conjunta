@@ -50,7 +50,11 @@
     <string name="objetivos_ritmo_a_tiempo">Al ritmo de los últimos tres meses (%1$s al mes) se llegaría a tiempo: en %2$s.</string>
     <string name="objetivos_ritmo_no_llega">Al ritmo de los últimos tres meses (%1$s al mes) no llega a tiempo: faltarían %2$s.</string>
     <string name="objetivos_ritmo_sin_crecer">En los últimos tres meses no ha crecido.</string>
-    <string name="objetivos_ritmo_lejos">Al ritmo de los últimos tres meses (%1$s al mes) quedan más de %2$d años.</string>
+    <plurals name="objetivos_ritmo_lejos">
+        <item quantity="one">Al ritmo de los últimos tres meses (%2$s al mes) queda más de %1$d año.</item>
+        <item quantity="many">Al ritmo de los últimos tres meses (%2$s al mes) quedan más de %1$d años.</item>
+        <item quantity="other">Al ritmo de los últimos tres meses (%2$s al mes) quedan más de %1$d años.</item>
+    </plurals>
     <string name="objetivos_nota_estimacion">Los ritmos son una cuenta con lo que ha pasado en los últimos tres meses: no son una previsión ni un consejo.</string>
 
     <!-- Formulario -->
