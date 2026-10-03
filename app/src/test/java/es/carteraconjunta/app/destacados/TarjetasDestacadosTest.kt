@@ -87,6 +87,8 @@ class TarjetasDestacadosTest {
         cuentas = listOf(casa, nomina).associateBy { it.id },
     )
 
+    private val holgada = SaldoPrevisto("casa", Dinero(16_840), Dinero(16_840), Dinero(16_840), hoy, null)
+
     private val cuatro = listOf(
         Destacado.SaldoNegativo("casa", octubre.atDay(15), Dinero(-5_009), Dinero(16_840)),
         Destacado.PresupuestoSuperado(Categoria.RESTAURANTES, Dinero(17_240), Dinero(16_000)),
@@ -171,13 +173,22 @@ class TarjetasDestacadosTest {
             TemaConjunta {
                 Column {
                     DestacadosDeVista(vista(emptyList()))
-                    ProximosCargosDeVista(vista(cargos = emptyList(), ingresos = emptyList()))
+                    ProximosCargosDeVista(vista(cargos = emptyList(), ingresos = emptyList(), saldos = listOf(holgada)))
                 }
             }
         }
         pantalla.waitForIdle()
         noHay("Destacado")
         noHay("Próximos cargos")
+    }
+
+    @Test
+    fun unaCuentaYaEnNegativoSeDiceAunqueNoQuedeNadaPorLlegar() {
+        val roja = SaldoPrevisto("casa", Dinero(-2_500), Dinero(-2_500), Dinero(-2_500), hoy, hoy)
+        pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista(cargos = emptyList(), ingresos = emptyList(), saldos = listOf(roja))) } }
+        hay("No quedan cargos este mes")
+        hay(frase("Cuenta de casa inventada está en negativo: -25,00 €"))
+        hay("-25,00 €")
     }
 
     @Test

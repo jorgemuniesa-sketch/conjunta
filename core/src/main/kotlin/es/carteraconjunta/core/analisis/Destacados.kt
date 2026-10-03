@@ -3,6 +3,7 @@ package es.carteraconjunta.core.analisis
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import es.carteraconjunta.core.suma
 import java.math.BigDecimal
@@ -80,7 +81,10 @@ sealed interface Destacado {
         val alAno: Dinero get() = Dinero(Math.multiplyExact(importe.centimos, 12L))
     }
 
-    /** A principio de mes, cómo cerró el anterior. [tasaAhorro] es el ahorro sobre los ingresos; null sin ingresos. */
+    /**
+     * A principio de mes, cómo cerró el anterior. [tasaAhorro] es el ahorro sobre los ingresos; null sin ingresos. No
+     * se da en la vista conjunta.
+     */
     data class CierreDelMesAnterior(val mes: YearMonth, val ingresos: Dinero, val gastos: Dinero, val tasaAhorro: BigDecimal?) : Destacado {
         val ahorro: Dinero get() = ingresos - gastos
         override val gravedad: Gravedad
@@ -167,7 +171,8 @@ object Destacados {
 
         lista += retrasados(prevision, hoy)
 
-        if (hoy.dayOfMonth <= DIAS_DE_CIERRE) {
+        // La cuenta conjunta se llena con traspasos, que no son ingresos: su ahorro no dice cómo le fue el mes.
+        if (hoy.dayOfMonth <= DIAS_DE_CIERRE && analisis.vista != Vista.CONJUNTA) {
             val anterior = resumen.anterior
             if (anterior.ingresos.centimos > 0 || anterior.gastos.centimos > 0) {
                 lista += Destacado.CierreDelMesAnterior(

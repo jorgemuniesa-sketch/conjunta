@@ -72,6 +72,10 @@ class CapturasDestacadosTest : CapturasBase() {
             pulsar("Ana")
             esperar("Patrimonio · Ana")
             foto("destacados-inicio-ana", alta = true)
+            pulsar("Luis")
+            esperar("Patrimonio · Luis")
+            arriba("Próximos cargos")
+            foto("destacados-inicio-luis-proximos")
         }
     }
 

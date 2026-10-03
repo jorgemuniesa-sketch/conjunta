@@ -31,6 +31,8 @@
         <item quantity="other">%1$d ingresos</item>
     </plurals>
     <string name="proximos_otros">Traspasos e inversión</string>
+    <string name="proximos_traspasos">Traspasos previstos</string>
+    <string name="proximos_inversion">Inversión prevista</string>
     <plurals name="proximos_otros_cuantos">
         <item quantity="one">%1$d movimiento previsto</item>
         <item quantity="many">%1$d movimientos previstos</item>

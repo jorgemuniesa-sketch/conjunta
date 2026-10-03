@@ -124,11 +124,20 @@ class ProximosCargosTest {
         val viajes = listOf("2026-04-02" to 1_240L, "2026-05-06" to 890L, "2026-06-09" to 1_510L, "2026-07-13" to 1_020L, "2026-08-16" to 1_330L, "2026-09-19" to 940L)
             .map { (fecha, c) -> Casa.mov(Casa.ANA, fecha, -c, "TAXI INVENTADO", Categoria.TRANSPORTE) }
         assertTrue(prever(viajes).series.isEmpty())
-        // Las mismas compras siempre a primeros de mes sí son cosa de cada mes.
-        val puntual = listOf("2026-05-02", "2026-06-01", "2026-07-03", "2026-08-01", "2026-09-02").mapIndexed { i, fecha ->
+        // Ni aunque sea siempre a primeros de mes: con el importe bailando, un taxi al mes no es un recibo.
+        val puntual = listOf("2026-04-01", "2026-05-02", "2026-06-01", "2026-07-03", "2026-08-01", "2026-09-02").mapIndexed { i, fecha ->
             Casa.mov(Casa.ANA, fecha, -1_000L - 300 * i, "TAXI INVENTADO", Categoria.TRANSPORTE)
         }
-        assertEquals(1, prever(puntual).series.size)
+        assertTrue(prever(puntual).series.isEmpty())
+        // Fuera del gasto de cada día sí, con seis cobros; a un recibo de la casa le bastan cuatro.
+        fun de(categoria: Categoria?, cuantos: Int) = prever(puntual.takeLast(cuantos).map { it.copy(categoria = categoria) }).series.size
+        assertEquals(1, de(Categoria.OTROS_GASTOS, 6))
+        assertEquals(0, de(Categoria.OTROS_GASTOS, 5))
+        assertEquals(1, de(null, 6))
+        assertEquals(1, de(Categoria.HOGAR, 4))
+        assertEquals(0, de(Categoria.HOGAR, 3))
+        // Con el importe fijo es de los de Recurrentes, sea de lo que sea.
+        assertEquals(1, prever(puntual.takeLast(3).map { it.copy(importe = Dinero(-1_500)) }).series.size)
     }
 
     @Test
@@ -143,6 +152,8 @@ class ProximosCargosTest {
         // Y cada dos meses, igual.
         val gas = listOf("2026-04-15", "2026-06-15", "2026-08-14").map { Casa.mov(Casa.CONJUNTA, it, -5_100, "GAS INVENTADO", Categoria.HOGAR) }
         assertEquals(listOf(LocalDate.parse("2026-10-15") to 2), prever(gas).cargos.map { it.fecha to it.cadaMeses })
+        // Tres compras que distan dos meses, fuera de las categorías de recibos, aún no son una serie.
+        assertTrue(prever(gas.map { it.copy(categoria = Categoria.COMPRAS) }).series.isEmpty())
     }
 
     @Test
@@ -231,7 +242,10 @@ class ProximosCargosTest {
         assertTrue(justa.enNegativo.isEmpty())
         assertEquals(Dinero(11_000), justa.saldoFinDeMes)
 
-        val roja = prever(emptyList(), Vista.CONJUNTA, cuentas = listOf(Casa.cuenta("casa", Titular.CONJUNTA, -2_500))).saldos.single()
+        val enRojo = prever(emptyList(), Vista.CONJUNTA, cuentas = listOf(Casa.cuenta("casa", Titular.CONJUNTA, -2_500)))
+        assertFalse(enRojo.hayPrevistos)
+        assertTrue(enRojo.hayQueContar)
+        val roja = enRojo.saldos.single()
         assertTrue(roja.yaEnNegativo)
         assertEquals(hoy, roja.primerDiaEnNegativo)
         assertEquals(Dinero(-2_500), roja.minimo)
@@ -264,10 +278,18 @@ class ProximosCargosTest {
         assertEquals(Dinero(-85_000), ana.netoOtros)
         assertEquals(Dinero(115_000), ana.saldoFinDeMes)
 
-        // En el total están las dos patas: cada cuenta se mueve, la suma no.
+        assertTrue(conjunta.hayQueContar && ana.hayQueContar)
+
+        // En el total están las dos patas: cada cuenta se mueve, la suma no, y no hay nada que contar.
         val total = prever(movs, Vista.TOTAL)
         assertEquals(2, total.otros.size)
         assertEquals(Dinero.CERO, total.netoOtros)
+        assertTrue(total.hayPrevistos)
+        assertFalse(total.hayQueContar)
+        // Salvo que el traspaso deje en negativo la cuenta de la que sale.
+        val justa = prever(movs, Vista.TOTAL, cuentas = listOf(Casa.CONJUNTA, Casa.cuenta("ana", Titular.P1, 50_000)))
+        assertTrue(justa.hayQueContar)
+        assertEquals(listOf("ana"), justa.enNegativo.map { it.cuentaId })
         assertEquals(total.saldoHoy, total.saldoFinDeMes)
         assertEquals(Dinero(385_000), total.saldos.first { it.cuentaId == "casa" }.finDeMes)
     }
@@ -354,6 +376,7 @@ class ProximosCargosTest {
         val dosMeses = Casa.cadaMes(Casa.CONJUNTA, listOf("2026-08", "2026-09"), 5, -3_600, "TELEFONO INVENTADO", Categoria.TELEFONO)
         val sinHistorico = prever(dosMeses)
         assertFalse(sinHistorico.hayPrevistos)
+        assertFalse(sinHistorico.hayQueContar)
         assertTrue(sinHistorico.series.isEmpty())
         // Los saldos sí están: son los de hoy.
         assertEquals(sinHistorico.saldoHoy, sinHistorico.saldoFinDeMes)

@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.destacados
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,12 +17,20 @@ import es.carteraconjunta.core.modelo.Vista
  */
 
 /**
+ * Lo que las dos tarjetas pintan de cada vista, o null mientras se calcula. Quien pinte Inicio puede recordarlo antes
+ * de enseñar nada (como hace con las cifras del mes) para que las tarjetas salgan con todo lo demás.
+ */
+@Composable
+fun recordarDestacadosDeInicio(app: AppConjunta): State<Map<Vista, InicioDeVista>?> =
+    app.destacados.inicio.collectAsStateWithLifecycle()
+
+/**
  * Tarjeta «Destacado» de Inicio: lo más importante del mes de [vista] dicho en una frase cada cosa. Si no hay nada
  * que destacar, no pinta nada.
  */
 @Composable
 fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) {
-    val inicio by app.destacados.inicio.collectAsStateWithLifecycle()
+    val inicio by recordarDestacadosDeInicio(app)
     val datos = inicio?.get(vista) ?: return
     DestacadosDeVista(datos, modifier, alAbrirMovimientos)
 }
@@ -32,7 +41,7 @@ fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modif
  */
 @Composable
 fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier) {
-    val inicio by app.destacados.inicio.collectAsStateWithLifecycle()
+    val inicio by recordarDestacadosDeInicio(app)
     val datos = inicio?.get(vista) ?: return
     ProximosCargosDeVista(datos, modifier)
 }

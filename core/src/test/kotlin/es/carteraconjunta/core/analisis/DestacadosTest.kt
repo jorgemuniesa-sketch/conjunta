@@ -227,9 +227,12 @@ class DestacadosTest {
         val malo = destacados(historia() + obra, dia("2026-10-03")).de<Destacado.CierreDelMesAnterior>().single()
         assertEquals(Dinero(-105_000), malo.ahorro)
         assertEquals(Gravedad.AVISO, malo.gravedad)
-        val conjunta = destacados(historia(), dia("2026-10-03"), Vista.CONJUNTA).de<Destacado.CierreDelMesAnterior>().single()
-        assertNull(conjunta.tasaAhorro)
-        assertEquals(Dinero(-129_000), conjunta.ahorro)
+        val sinIngresos = destacados(historia().filter { it.importe.esNegativo }, dia("2026-10-03")).de<Destacado.CierreDelMesAnterior>().single()
+        assertNull(sinIngresos.tasaAhorro)
+        assertEquals(Dinero(-129_000), sinIngresos.ahorro)
+        // La cuenta conjunta se llena con traspasos, que no son ingresos: de su cierre no se dice nada.
+        assertTrue(destacados(historia(), dia("2026-10-03"), Vista.CONJUNTA).de<Destacado.CierreDelMesAnterior>().isEmpty())
+        assertEquals(1, destacados(historia(), dia("2026-10-03"), Vista.P1).de<Destacado.CierreDelMesAnterior>().size)
     }
 
     @Test

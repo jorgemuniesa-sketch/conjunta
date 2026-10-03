@@ -41,6 +41,7 @@ import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.ClasePrevisto
 import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.analisis.SaldoPrevisto
@@ -52,12 +53,12 @@ internal const val CARGOS_A_LA_VISTA = 4
 /**
  * La tarjeta «Próximos cargos» con lo ya calculado de una vista: cuántos cargos quedan y cuánto suman, los más
  * próximos (día, concepto e importe), los ingresos que faltan y el saldo previsto a fin de mes, con el aviso si alguna
- * cuenta se quedaría en negativo. Sin nada previsto, no pinta nada.
+ * cuenta se quedaría en negativo. Sin nada que contar ([PrevisionDelMes.hayQueContar]), no pinta nada.
  */
 @Composable
 internal fun ProximosCargosDeVista(datos: InicioDeVista, modifier: Modifier = Modifier) {
     val prevision = datos.prevision
-    if (!prevision.hayPrevistos) return
+    if (!prevision.hayQueContar) return
     var entera by rememberSaveable(datos.vista) { mutableStateOf(false) }
     val cargos = prevision.cargos
     // En una vista con varias cuentas, cada cargo dice de cuál sale.
@@ -120,8 +121,15 @@ private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>) {
         )
     }
     if (hayOtros) {
+        val clases = prevision.otros.map { it.clase }.toSet()
         FilaCifra(
-            stringResource(R.string.proximos_otros),
+            stringResource(
+                when (clases) {
+                    setOf(ClasePrevisto.INVERSION) -> R.string.proximos_inversion
+                    setOf(ClasePrevisto.TRASPASO) -> R.string.proximos_traspasos
+                    else -> R.string.proximos_otros
+                },
+            ),
             detalle = pluralStringResource(R.plurals.proximos_otros_cuantos, prevision.otros.size, prevision.otros.size),
             valor = importeEnPantalla(FormatoDestacados.conSigno(prevision.netoOtros)),
         )

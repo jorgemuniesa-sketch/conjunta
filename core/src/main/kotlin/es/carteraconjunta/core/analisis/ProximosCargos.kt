@@ -137,8 +137,15 @@ data class PrevisionDelMes(
     /** Alguno de los cargos que faltan es de importe aproximado. */
     val aproximado: Boolean get() = cargos.any { it.variable }
 
-    /** true si queda algo por llegar: si no, no hay nada que contar. */
+    /** true si queda algo por llegar. */
     val hayPrevistos: Boolean get() = cargos.isNotEmpty() || ingresos.isNotEmpty() || otros.isNotEmpty()
+
+    /**
+     * true si hay algo que contar: quedan cargos o ingresos, lo demás mueve el saldo de la vista o alguna cuenta
+     * acabaría en negativo. Unos traspasos entre cuentas de la vista que la dejan como estaba no son noticia.
+     */
+    val hayQueContar: Boolean
+        get() = cargos.isNotEmpty() || ingresos.isNotEmpty() || netoOtros.centimos != 0L || saldos.any { it.primerDiaEnNegativo != null }
 
     /** Suma de los saldos de hoy de las cuentas con saldo; null si ninguna lo tiene. */
     val saldoHoy: Dinero? get() = saldos.takeIf { it.isNotEmpty() }?.map { it.hoy }?.suma()
@@ -156,7 +163,8 @@ data class PrevisionDelMes(
  *
  * - **Qué se repite.** Los gastos recurrentes de [Recurrentes] (mismo comercio y cuenta, importe fijo, cada mes) y,
  *   además, de los movimientos de la misma cuenta, clase y comercio que esa detección no recoge, los que llegan cada
- *   mes, cada dos o cada tres por las mismas fechas, aunque su importe varíe. Los movimientos sin concepto (Trade
+ *   mes, cada dos o cada tres por las mismas fechas, aunque su importe varíe (con más cobros que uno fijo, más aún
+ *   fuera de las categorías de recibos y nunca en las del gasto de cada día). Los movimientos sin concepto (Trade
  *   Republic sin CSV) solo forman serie si su importe es exactamente el mismo.
  * - **Importe esperado.** El último; si alguno de los tres últimos se aparta más de un 10 % de su mediana, esa
  *   mediana, y el importe se da por aproximado.
@@ -188,8 +196,29 @@ object ProximosCargos {
      */
     const val MARGEN_DEL_DIA = 5
 
-    /** Cobros que necesita una serie mensual de importe variable; a las demás les bastan [Recurrentes.MESES_MINIMOS]. */
+    /**
+     * Cobros que necesita una serie mensual de importe variable: [COBROS_MINIMOS_VARIABLE] en las categorías de lo que
+     * llega domiciliado ([DE_RECIBO]) y [COBROS_MINIMOS_VARIABLE_OTROS] en las demás. En las del gasto de cada día
+     * ([DEL_DIA_A_DIA]) un importe que varía nunca hace serie: quien coge un taxi al mes no tiene un recibo de taxi.
+     * A una de importe fijo le bastan [Recurrentes.MESES_MINIMOS].
+     */
     const val COBROS_MINIMOS_VARIABLE = 4
+    const val COBROS_MINIMOS_VARIABLE_OTROS = 6
+
+    /** Cobros que necesita una serie de cada dos o tres meses: tres en las categorías de [DE_RECIBO] y cuatro en las demás. */
+    const val COBROS_MINIMOS_LARGA = 3
+    const val COBROS_MINIMOS_LARGA_OTROS = 4
+
+    /** Las categorías de lo que llega domiciliado, por nómina o entre cuentas vuestras. */
+    val DE_RECIBO: Set<Categoria> = setOf(
+        Categoria.HOGAR, Categoria.TELEFONO, Categoria.SEGUROS, Categoria.IMPUESTOS, Categoria.SUSCRIPCIONES,
+        Categoria.NOMINA, Categoria.INTERESES, Categoria.TRASPASO, Categoria.INVERSION,
+    )
+
+    /** Las categorías de lo que se decide cada vez: la compra, comer fuera, moverse, las tiendas, el cajero y los Bizum. */
+    val DEL_DIA_A_DIA: Set<Categoria> = setOf(
+        Categoria.SUPERMERCADO, Categoria.RESTAURANTES, Categoria.TRANSPORTE, Categoria.COMPRAS, Categoria.EFECTIVO, Categoria.BIZUM,
+    )
 
     /** La ejecución de un plan puede apuntarse hasta estos días después de su día (ver *Categorías* en docs/PLAN.md). */
     const val MARGEN_PLAN_DIAS = 3L
@@ -325,9 +354,23 @@ object ProximosCargos {
         val recientes = porFecha.takeLast(RECIENTES)
         val enSuDia = recientes.count { diasEntre(it.fecha.dayOfMonth, serie.datos.diaHabitual) <= MARGEN_DEL_DIA }
         if (enSuDia * 10 < recientes.size * HUECOS_BUENOS_MINIMO_POR_DIEZ) return null
-        // Con el importe bailando hace falta un cobro más para creerse que es cosa de cada mes.
-        if (cadencia.meses == 1 && serie.datos.variable && porFecha.size < COBROS_MINIMOS_VARIABLE) return null
+        val minimos = cobrosMinimos(serie.datos) ?: return null
+        if (porFecha.size < minimos) return null
         return serie
+    }
+
+    /**
+     * Con el importe bailando, o llegando solo de tarde en tarde, hacen falta más cobros para creerse la serie; null
+     * si no hay cobros que valgan (un importe que varía en el gasto de cada día).
+     */
+    private fun cobrosMinimos(serie: SerieRecurrente): Int? {
+        val deRecibo = serie.categoria in DE_RECIBO
+        return when {
+            serie.variable && serie.categoria in DEL_DIA_A_DIA -> null
+            serie.cadaMeses > 1 -> if (deRecibo) COBROS_MINIMOS_LARGA else COBROS_MINIMOS_LARGA_OTROS
+            serie.variable -> if (deRecibo) COBROS_MINIMOS_VARIABLE else COBROS_MINIMOS_VARIABLE_OTROS
+            else -> Recurrentes.MESES_MINIMOS
+        }
     }
 
     private fun construir(
