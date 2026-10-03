@@ -54,6 +54,20 @@ interface BancosDao {
     @Upsert
     suspend fun guardarMovimientos(movimientos: List<MovimientoE>)
 
+    // ---- Lo que pinta la pantalla de una cuenta ----
+
+    /** Movimientos vivos de la cuenta desde [desde] (`YYYY-MM-DD`, incluido), del más reciente al más antiguo. */
+    @Query("SELECT * FROM movements WHERE account_id = :cuentaId AND borrado = 0 AND date >= :desde ORDER BY date DESC, id")
+    fun movimientosVivosDesde(cuentaId: String, desde: String): Flow<List<MovimientoE>>
+
+    /** Los [limite] movimientos vivos más recientes de la cuenta. */
+    @Query("SELECT * FROM movements WHERE account_id = :cuentaId AND borrado = 0 ORDER BY date DESC, id LIMIT :limite")
+    fun ultimosMovimientos(cuentaId: String, limite: Int): Flow<List<MovimientoE>>
+
+    /** Fecha del movimiento vivo más antiguo de la cuenta; null si no tiene ninguno. */
+    @Query("SELECT MIN(date) FROM movements WHERE account_id = :cuentaId AND borrado = 0")
+    fun primerMovimiento(cuentaId: String): Flow<String?>
+
     @Insert
     suspend fun registrar(ejecucion: EjecucionE)
 
@@ -79,6 +93,9 @@ object ProgramacionBancos {
     }
 }
 
-/** Pantalla de cuentas: cuentas conectadas, conectar banco, estado de cada permiso. Se abre desde Inicio o Ajustes. */
+/**
+ * Pantalla de cuentas: la lista de cuentas por titular, conectar un banco y, al tocar una cuenta, su pantalla. Se abre
+ * desde Inicio o Ajustes con [PantallaCuentasInterior], que le pone la vuelta arriba.
+ */
 @Composable
 fun PantallaCuentas(app: AppConjunta, modifier: Modifier = Modifier) = ContenidoCuentas(app, modifier)
