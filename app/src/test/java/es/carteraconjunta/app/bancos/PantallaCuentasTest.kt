@@ -416,6 +416,29 @@ class PantallaCuentasTest {
         assertEquals(4, cuantos("••••"))
     }
 
+    @Test
+    fun conLosImportesOcultosTampocoSeVenEnLaListaNiEnLaPantallaDeLaCuenta() {
+        pantalla.setContent {
+            TemaConjunta {
+                CompositionLocalProvider(LocalImportesOcultos provides true) { PantallaCuentasInterior(app, "Inicio", {}) }
+            }
+        }
+        esperar("Saldo total")
+        esperar("Cuenta de casa")
+        assertEquals(0, cuantos("10.763,63 €"))
+        assertEquals(0, cuantos("3.482,15 €"))
+        assertEquals(0, cuantos("6.017,40 €"))
+
+        pantalla.onNode(hasText("Cuenta de casa") and hasClickAction()).performClick()
+        esperar("Último saldo · ${Formato.fecha(hoy)}")
+        esperar("PANADERIA INVENTADA", enLista = true)
+        assertEquals(0, cuantos("3.482,15 €"))
+        assertEquals(0, cuantos("-50,00 €"))
+        // El gráfico enseñaría los importes en su eje: con los importes ocultos no se pinta.
+        assertEquals(0, pantalla.onAllNodes(hasContentDescription("Saldo de Cuenta de casa", substring = true)).fetchSemanticsNodes().size)
+        assertEquals(0, cuantos("Saldo más alto"))
+    }
+
     // ---- Ayudas ----
 
     private fun montarCuentas(cuentaInicial: String? = null, alVolver: () -> Unit = {}) {
