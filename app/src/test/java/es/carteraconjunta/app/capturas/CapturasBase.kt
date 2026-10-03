@@ -301,8 +301,14 @@ abstract class CapturasBase {
             val lista = pantalla.onAllNodes(hasScrollToNodeAction()).onFirst()
             // El desplazamiento de la prueba necesita que el reloj corra solo: con él parado no llega a moverse.
             pantalla.mainClock.autoAdvance = true
+            // Si no llega, el motivo del último intento dice si es que no está en la lista o que la pantalla no reposa.
+            var motivo: Throwable? = null
             try {
-                hasta("«$texto» en la lista") { runCatching { lista.performScrollToNode(hasText(texto, substring = subcadena)) }.isSuccess }
+                hasta("«$texto» en la lista") {
+                    runCatching { lista.performScrollToNode(hasText(texto, substring = subcadena)) }.onFailure { motivo = it }.isSuccess
+                }
+            } catch (noLlega: AssertionError) {
+                throw AssertionError("${noLlega.message} (${motivo?.javaClass?.simpleName}: ${motivo?.message?.take(300)})", motivo)
             } finally {
                 pantalla.mainClock.autoAdvance = false
             }
