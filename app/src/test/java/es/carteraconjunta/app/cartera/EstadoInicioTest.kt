@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.cartera
 
+import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.AsignacionCompra
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -151,5 +153,50 @@ class EstadoInicioTest {
         assertEquals(5, estados.size)
         assertEquals(yaVista, estados.first().rentabilidad)
         assertEquals(yaVista, estados.last().rentabilidad)
+    }
+
+    @Test
+    fun soloHayEstimacionesQueQuitarSiHayComprasDeducidas() = runTest {
+        val conCompras = estadosDeInicio(flowOf(datos), hoy, conEstimaciones = true) { Vista.TOTAL }.first()
+        val sinCompras = estadosDeInicio(flowOf(datos.copy(compras = emptyList())), hoy, conEstimaciones = true) { Vista.TOTAL }.first()
+
+        assertTrue(conCompras.hayEstimaciones)
+        assertFalse(sinCompras.hayEstimaciones)
+        // Aunque estén quitadas: el interruptor tiene que seguir ahí para volver a ponerlas.
+        assertTrue(estadosDeInicio(flowOf(datos), hoy, conEstimaciones = false) { Vista.TOTAL }.first().hayEstimaciones)
+    }
+
+    private fun cuenta(id: String, titular: Titular, leida: Long?, estado: EstadoCuenta = EstadoCuenta.ACTIVA) = CuentaE(
+        id, "Banco Inventado", "ES", "Cuenta inventada", null, "EUR", titular.id, "p1", null, 100, null, null,
+        estado.id, leida, "hash-$id", null, 1, "movil-a",
+    )
+
+    @Test
+    fun laFrescuraEsLaLecturaMasAntiguaDeLasCuentasDeLaVista() {
+        val cuentas = listOf(
+            cuenta("casa", Titular.CONJUNTA, leida = 5_000),
+            cuenta("ana", Titular.P1, leida = 3_000),
+            cuenta("luis", Titular.P2, leida = 9_000),
+        )
+
+        // El total lleva las tres: tan fresco como la que hace más que no se lee.
+        assertEquals(3_000L, frescura(cuentas, Vista.TOTAL))
+        assertEquals(3_000L, frescura(cuentas, Vista.P1))
+        assertEquals(9_000L, frescura(cuentas, Vista.P2))
+        assertEquals(5_000L, frescura(cuentas, Vista.CONJUNTA))
+    }
+
+    @Test
+    fun enLaFrescuraNoCuentanLasCaducadasNiLasQueAunNoSeHanLeido() {
+        val cuentas = listOf(
+            cuenta("vieja", Titular.P1, leida = 10, estado = EstadoCuenta.CADUCADA),
+            cuenta("nueva", Titular.P1, leida = null),
+            cuenta("casa", Titular.CONJUNTA, leida = 7_000),
+        )
+
+        assertEquals(7_000L, frescura(cuentas, Vista.TOTAL))
+        // En la vista de Ana solo quedan la caducada y la que no se ha leído nunca: no hay frescura de la que hablar.
+        assertNull(frescura(cuentas, Vista.P1))
+        assertNull(frescura(emptyList(), Vista.TOTAL))
     }
 }

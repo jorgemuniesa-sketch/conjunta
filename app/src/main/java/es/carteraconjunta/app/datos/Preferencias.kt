@@ -8,7 +8,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Ajustes sin secretos: quién usa este móvil y cómo se llama cada uno. */
+/** Con qué tema se ve la app en este móvil: el del sistema, siempre claro o siempre oscuro. */
+enum class ModoTema(val id: String) {
+    SISTEMA("sistema"),
+    CLARO("claro"),
+    OSCURO("oscuro"),
+}
+
+/** Ajustes sin secretos: quién usa este móvil, cómo se llama cada uno y cómo quiere ver la app. */
 class Preferencias(context: Context) {
 
     private val prefs = context.getSharedPreferences("preferencias", Context.MODE_PRIVATE)
@@ -40,6 +47,57 @@ class Preferencias(context: Context) {
     var relojDeCambios: Long
         get() = prefs.getLong("reloj_cambios", 0L)
         set(valor) = prefs.edit { putLong("reloj_cambios", valor) }
+
+    /**
+     * Cuándo se guardó la última exportación de los datos desde este móvil, en milisegundos; 0 si no se sabe. La apunta
+     * quien exporta (Ajustes > Copias) y Ajustes la enseña en su menú. Es de este móvil: no viaja al otro.
+     */
+    var ultimaExportacion: Long
+        get() = prefs.getLong("ultima_exportacion", 0L)
+        set(valor) = prefs.edit { putLong("ultima_exportacion", valor) }
+
+    private val temaElegido = MutableStateFlow(leerTema())
+
+    /** El tema de la app en este móvil. Quien lo mira se entera de cada cambio. No viaja al otro. */
+    val tema: StateFlow<ModoTema> = temaElegido.asStateFlow()
+
+    /** Cambia el tema de la app y lo deja guardado. */
+    fun elegirTema(nuevo: ModoTema) {
+        temaElegido.value = nuevo
+        prefs.edit { putString(CLAVE_TEMA, nuevo.id) }
+    }
+
+    /** Lo guardado con [elegirTema]. Sin nada guardado, o con un valor que esta versión no conoce, el del sistema. */
+    private fun leerTema(): ModoTema {
+        val guardado = prefs.getString(CLAVE_TEMA, null)
+        return ModoTema.entries.firstOrNull { it.id == guardado } ?: ModoTema.SISTEMA
+    }
+
+    private val ocultos = MutableStateFlow(prefs.getBoolean(CLAVE_IMPORTES_OCULTOS, false))
+
+    /**
+     * Si los importes de Inicio van tapados, para abrir la app delante de otros. Se cambia con el ojo de la cabecera de
+     * Inicio o en Ajustes > Apariencia, y se recuerda. Es de este móvil: no viaja al otro.
+     */
+    val importesOcultos: StateFlow<Boolean> = ocultos.asStateFlow()
+
+    fun ocultarImportes(ocultar: Boolean) {
+        ocultos.value = ocultar
+        prefs.edit { putBoolean(CLAVE_IMPORTES_OCULTOS, ocultar) }
+    }
+
+    private val pasosCerrados = MutableStateFlow(prefs.getBoolean(CLAVE_PASOS_CERRADOS, false))
+
+    /**
+     * Si la persona ha cerrado la tarjeta «Primeros pasos» de Inicio («Ya lo haré»). Los pasos siguen en Ajustes
+     * mientras quede alguno. Es de este móvil: no viaja al otro.
+     */
+    val primerosPasosCerrados: StateFlow<Boolean> = pasosCerrados.asStateFlow()
+
+    fun cerrarPrimerosPasos(cerrados: Boolean) {
+        pasosCerrados.value = cerrados
+        prefs.edit { putBoolean(CLAVE_PASOS_CERRADOS, cerrados) }
+    }
 
     private val vistaElegida = MutableStateFlow(leerVista())
 
@@ -79,5 +137,10 @@ class Preferencias(context: Context) {
     private companion object {
         /** Se guarda el nombre de la vista en minúsculas: `p1`, `p2`, `conjunta` o `total`. */
         const val CLAVE_VISTA = "vista"
+
+        /** `sistema`, `claro` u `oscuro`. */
+        const val CLAVE_TEMA = "tema"
+        const val CLAVE_IMPORTES_OCULTOS = "importes_ocultos"
+        const val CLAVE_PASOS_CERRADOS = "primeros_pasos_cerrados"
     }
 }

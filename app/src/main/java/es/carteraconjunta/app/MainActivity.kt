@@ -1,27 +1,36 @@
 package es.carteraconjunta.app
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.ui.EsquemaClaro
+import es.carteraconjunta.app.ui.EsquemaOscuro
 import es.carteraconjunta.app.ui.PantallaBloqueo
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esTemaOscuro
 
 class MainActivity : FragmentActivity() {
 
@@ -41,7 +50,20 @@ class MainActivity : FragmentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            TemaConjunta {
+            // El tema es el elegido en Ajustes > Apariencia. Con uno fijo que no es el del móvil, los iconos de las
+            // barras del sistema tienen que seguir al de la app para que se lean sobre su fondo.
+            val modo by app.preferencias.tema.collectAsStateWithLifecycle()
+            val oscuro = esTemaOscuro(modo)
+            DisposableEffect(oscuro) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { oscuro },
+                    navigationBarStyle = SystemBarStyle.auto(VELO_CLARO, VELO_OSCURO) { oscuro },
+                )
+                // Y el fondo de la ventana, que asoma un instante al girar el móvil o al abrir un diálogo del sistema.
+                window.setBackgroundDrawable((if (oscuro) EsquemaOscuro else EsquemaClaro).background.toArgb().toDrawable())
+                onDispose { }
+            }
+            TemaConjunta(modo = modo) {
                 var configurada by rememberSaveable { mutableStateOf(app.preferencias.configurada) }
                 when {
                     bloqueada -> PantallaBloqueo(
@@ -74,6 +96,12 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         app.bloqueo.alSalir(SystemClock.elapsedRealtime())
+    }
+
+    private companion object {
+        /** Los velos que `enableEdgeToEdge` pone por defecto detrás de la barra de navegación de tres botones. */
+        val VELO_CLARO = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        val VELO_OSCURO = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 
     private fun pedirDesbloqueo() {

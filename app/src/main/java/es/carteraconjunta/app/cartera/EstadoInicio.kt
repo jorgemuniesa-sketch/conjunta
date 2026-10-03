@@ -1,8 +1,11 @@
 package es.carteraconjunta.app.cartera
 
+import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
+import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Foto
+import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -28,6 +31,11 @@ internal data class EstadoInicio(
     val evolucionPatrimonio: List<PuntoEvolucion>,
     /** Los de la cartera de cada vista: en el total, valor e invertido; en cada persona, su valor; en la conjunta, nada. */
     val evolucionCartera: Map<Vista, List<PuntoEvolucion>>,
+    /**
+     * Si hay compras deducidas de las salidas de Trade Republic, que son las que hacen estimada una cifra. Sin ellas,
+     * quitar las estimaciones no cambia nada y Inicio no enseña el interruptor.
+     */
+    val hayEstimaciones: Boolean = false,
 )
 
 /**
@@ -55,6 +63,7 @@ internal fun estadosDeInicio(
             rentabilidad = rentabilidad,
             evolucionPatrimonio = ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera + it.efectivo), it.estimada) },
             evolucionCartera = Vista.entries.associateWith { puntosDeCartera(ordenadas, it) },
+            hayEstimaciones = leidos.compras.isNotEmpty(),
         )
         emit(estado)
         val primera = vistaActual()
@@ -64,6 +73,16 @@ internal fun estadosDeInicio(
         }
     }
 }
+
+/**
+ * Desde cuándo son frescos los saldos de [vista]: la lectura más antigua de sus cuentas que se siguen leyendo, en
+ * milisegundos. Una cuenta con el permiso caducado ya no se lee y no cuenta (tiene su propio aviso); una que aún no se
+ * ha leído nunca, tampoco. null si no hay ninguna lectura de la que hablar.
+ */
+internal fun frescura(cuentas: List<CuentaE>, vista: Vista): Long? = cuentas
+    .filter { c -> c.status != EstadoCuenta.CADUCADA.id && Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) == true }
+    .mapNotNull { it.lastSync }
+    .minOrNull()
 
 /** Los puntos de la evolución de la cartera de [vista] con las fotos ya [ordenadas] por fecha. */
 private fun puntosDeCartera(ordenadas: List<Foto>, vista: Vista): List<PuntoEvolucion> = when (vista) {

@@ -36,8 +36,10 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import java.time.LocalDate
 
@@ -52,6 +54,7 @@ data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>, val e
 /**
  * Tarjeta con un gráfico de evolución: el valor del día elegido (el último si no se toca), su variación desde el principio
  * del periodo, el gráfico, la leyenda y el selector de periodo 1M / 3M / 1A / Todo. [puntos] van ordenados por fecha.
+ * Con los importes ocultos se quedan la forma del gráfico y los porcentajes.
  */
 @Composable
 fun TarjetaEvolucion(
@@ -92,7 +95,7 @@ fun TarjetaEvolucion(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    Text(punto.valores[0].formatear(), style = MaterialTheme.typography.headlineSmall)
+                    Text(punto.valores[0].enPantalla(), style = MaterialTheme.typography.headlineSmall)
                     if (punto.estimado) MarcaEstimado()
                 }
                 FlowRow(
@@ -136,7 +139,7 @@ private fun Leyenda(series: List<SerieEvolucion>, punto: PuntoEvolucion) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(serie.color))
                 Text(serie.nombre, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(punto.valores[s].formatear(), style = MaterialTheme.typography.labelLarge)
+                Text(punto.valores[s].enPantalla(), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -162,6 +165,12 @@ fun SelectorPeriodo(actual: Periodo, alElegir: (Periodo) -> Unit) {
 /** Resumen para lectores de pantalla: inicio, fin, máximo y mínimo de la primera serie. */
 @Composable
 private fun descripcion(titulo: String, periodo: Periodo, puntos: List<PuntoEvolucion>): String {
+    if (LocalImportesOcultos.current) {
+        return stringResource(
+            R.string.diseno_grafico_resumen_oculto,
+            titulo, periodo.nombre, Formato.fecha(puntos.first().fecha), Formato.fecha(puntos.last().fecha),
+        )
+    }
     val valores = puntos.map { it.valores[0] }
     return stringResource(
         R.string.diseno_grafico_resumen,

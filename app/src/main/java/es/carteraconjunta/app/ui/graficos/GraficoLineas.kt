@@ -33,6 +33,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.core.Dinero
 import java.time.LocalDate
 
@@ -49,6 +50,7 @@ data class Linea(
 /**
  * Gráfico de evolución: líneas con área degradada, rejilla con importes cortos a la derecha y una guía vertical en el
  * día elegido ([seleccion]). Tocar o arrastrar elige el día más cercano. Aparece dibujándose de izquierda a derecha.
+ * Con los importes ocultos ([LocalImportesOcultos]) la rejilla va sin cifras: se ve la forma, no cuánto.
  */
 @Composable
 fun GraficoLineas(
@@ -72,7 +74,11 @@ fun GraficoLineas(
 
     val elegirActual by rememberUpdatedState(alSeleccionar)
     // Los importes del eje se miden una vez, no en cada fotograma.
-    val medidas = remember(escala, estiloEje) { escala.marcas.map { medidor.measure(Formato.compacto(Dinero(it)), estiloEje) } }
+    val ocultos = LocalImportesOcultos.current
+    val medidas = remember(escala, estiloEje, ocultos) {
+        if (ocultos) emptyList() else escala.marcas.map { medidor.measure(Formato.compacto(Dinero(it)), estiloEje) }
+    }
+    // Sin cifras queda un margen pequeño, para que el punto del último día no toque el borde.
     val margen = remember(medidas) { (medidas.maxOfOrNull { it.size.width } ?: 0) + 24f }
     Canvas(
         modifier
@@ -104,7 +110,7 @@ fun GraficoLineas(
         escala.marcas.forEachIndexed { i, marca ->
             val yy = y(marca)
             drawLine(rejilla, Offset(0f, yy), Offset(anchoPlano, yy), strokeWidth = 1.dp.toPx(), pathEffect = trazos)
-            val medida = medidas[i]
+            val medida = medidas.getOrNull(i) ?: return@forEachIndexed
             drawText(medida, topLeft = Offset(size.width - medida.size.width, yy - medida.size.height / 2f))
         }
 

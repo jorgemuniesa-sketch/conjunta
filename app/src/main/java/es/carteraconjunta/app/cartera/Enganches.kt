@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.movimientos.Categorizacion
+import es.carteraconjunta.app.ui.SeccionAjustes
 import es.carteraconjunta.core.precios.ClienteEodhd
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -66,11 +67,17 @@ object Inversiones {
     }
 }
 
-/** Pestaña Inicio: patrimonio, mes en curso, valoración y evolución en las cuatro vistas. */
+/**
+ * Pestaña Inicio: patrimonio, mes en curso, valoración y evolución en las cuatro vistas. [alAbrirMovimientos] y
+ * [alAbrirCartera] llevan a esas pestañas y [alAbrirAjustes] a una pantalla de Ajustes (desde los primeros pasos).
+ * [alTenerImportes] avisa de si Inicio está enseñando sus tarjetas, que es cuando hay importes que ocultar.
+ */
 @Composable
 fun PantallaPanel(
     app: AppConjunta,
     modifier: Modifier = Modifier,
     alAbrirMovimientos: (() -> Unit)? = null,
     alAbrirCartera: (() -> Unit)? = null,
-) = PanelInicio(app, modifier, alAbrirMovimientos, alAbrirCartera)
+    alAbrirAjustes: ((SeccionAjustes) -> Unit)? = null,
+    alTenerImportes: ((Boolean) -> Unit)? = null,
+) = PanelInicio(app, modifier, alAbrirMovimientos, alAbrirCartera, alAbrirAjustes, alTenerImportes)

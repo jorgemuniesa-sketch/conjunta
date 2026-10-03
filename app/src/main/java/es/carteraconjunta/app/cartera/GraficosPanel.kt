@@ -34,8 +34,11 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
+import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.enPantalla
+import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.componentes.textoVariacion
 import es.carteraconjunta.app.ui.graficos.BarrasDivergentes
 import es.carteraconjunta.app.ui.graficos.FilaDivergente
@@ -122,7 +125,7 @@ internal fun RepartoCartera(cifras: CifrasPanel, fondos: List<Fondo>) {
             porciones = porciones,
             colores = colores,
             tituloCentro = stringResource(R.string.panel_cartera),
-            valorCentro = Formato.compacto(cifras.valor),
+            valorCentro = importeEnPantalla(Formato.compacto(cifras.valor)),
             descripcion = descripcion,
             seleccion = seleccion,
             alSeleccionar = { seleccion = it },
@@ -134,9 +137,11 @@ internal fun RepartoCartera(cifras: CifrasPanel, fondos: List<Fondo>) {
 @Composable
 internal fun GananciaPorEtf(cifras: CifrasPanel) {
     if (cifras.etfs.isEmpty()) return
-    val filas = remember(cifras) {
+    // Con los importes ocultos, cada barra dice su porcentaje y su largo sigue comparando los ETF entre sí.
+    val ocultos = LocalImportesOcultos.current
+    val filas = remember(cifras, ocultos) {
         cifras.etfs.sortedByDescending { it.ganancia.centimos }.map {
-            FilaDivergente(it.nombre, it.ganancia.centimos, textoVariacion(it.ganancia, it.rentabilidad))
+            FilaDivergente(it.nombre, it.ganancia.centimos, textoVariacion(it.ganancia, it.rentabilidad, ocultos))
         }
     }
     Tarjeta {
@@ -170,10 +175,15 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(colores.serie(colorDe(fila.isin))))
                     Text(fila.nombre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                    Text(fila.valor.formatear(), style = MaterialTheme.typography.titleSmall)
+                    Text(fila.valor.enPantalla(), style = MaterialTheme.typography.titleSmall)
                 }
                 Text(
-                    stringResource(R.string.panel_etf_detalle, Decimales.formatear(fila.participaciones), fila.invertido.formatear()),
+                    // Las participaciones también se tapan: con el precio del ETF, que es público, darían el importe.
+                    stringResource(
+                        R.string.panel_etf_detalle,
+                        importeEnPantalla(Decimales.formatear(fila.participaciones)),
+                        fila.invertido.enPantalla(),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 18.dp),
@@ -199,7 +209,7 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.panel_sin_asignar), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text(cifras.sinAsignar.formatear(), style = MaterialTheme.typography.titleSmall)
+                Text(cifras.sinAsignar.enPantalla(), style = MaterialTheme.typography.titleSmall)
             }
         }
     }
