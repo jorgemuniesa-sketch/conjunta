@@ -126,6 +126,28 @@ class PantallaBuscadorTest {
     }
 
     @Test
+    fun tocarUnResultadoAbreSuDetalleYAlVolverDeCrearUnaReglaElFiltroSigue() {
+        pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
+        esperar("SUPER INVENTADO")
+        pantalla.onNode(hasSetTextAction()).performTextInput("farmacia")
+        esperarQueNoEste("SUPER INVENTADO")
+
+        // El mismo detalle que en la lista del mes, con sus acciones.
+        pantalla.onNodeWithText("FARMACIA INVENTADA").performClick()
+        esperar("Cambiar la categoría")
+        pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
+        esperar("Regla nueva")
+        pantalla.onNode(hasSetTextAction()).assertTextContains("farmacia inventada")
+
+        // De la regla se vuelve al buscador, que sigue con su texto y sus resultados.
+        pantalla.onNodeWithText("Buscar movimientos").performClick()
+        esperar("FARMACIA INVENTADA")
+        pantalla.onNode(hasSetTextAction()).assertTextContains("farmacia")
+        esperar("1 movimiento")
+        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun laVistaDelBuscadorEsLaDeTodaLaApp() {
         // La vista recordada es la de Ana, que no tiene cuentas: el buscador se abre ya en ella y no encuentra nada.
         app.preferencias.elegirVista(Vista.P1)

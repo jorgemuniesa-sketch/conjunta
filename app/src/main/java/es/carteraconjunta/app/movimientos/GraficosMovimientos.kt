@@ -171,9 +171,13 @@ internal fun IngresosYGastos(porMes: List<TotalesMes>, mes: YearMonth, alElegir:
     }
 }
 
-/** Donut de los gastos del mes por categoría, con el icono y el color de cada una en la leyenda. */
+/**
+ * Donut de los gastos del mes por categoría, con el icono y el color de cada una en la leyenda. Tocar una categoría, en
+ * el donut o en la leyenda, abre sus movimientos de ese mes ([alAbrir]); la porción «Otros», que junta varias, solo se
+ * resalta.
+ */
 @Composable
-internal fun GastosPorCategoria(t: TotalesMes) {
+internal fun GastosPorCategoria(t: TotalesMes, alAbrir: (Categoria) -> Unit) {
     val otros = stringResource(R.string.diseno_otros)
     val porciones = remember(t) {
         Reparto.porciones(t.gastosPorCategoria.map { (cat, importe) -> Parte(cat.id, cat.nombre, importe) }, otros, maximo = 7)
@@ -183,7 +187,11 @@ internal fun GastosPorCategoria(t: TotalesMes) {
     val oscuro = esOscuro()
     val categorias = porciones.map { p -> Categoria.entries.firstOrNull { it.id == p.clave } }
     Tarjeta {
-        CabeceraSeccion(stringResource(R.string.movimientos_gastos_por_categoria), icono = R.drawable.ic_cartera)
+        CabeceraSeccion(
+            stringResource(R.string.movimientos_gastos_por_categoria),
+            icono = R.drawable.ic_cartera,
+            subtitulo = stringResource(R.string.movimientos_gastos_por_categoria_ayuda),
+        )
         GraficoDonut(
             porciones = porciones,
             colores = categorias.map { VisualCategoria.color(it, oscuro) },
@@ -194,7 +202,10 @@ internal fun GastosPorCategoria(t: TotalesMes) {
                 porciones.joinToString("; ") { "${it.etiqueta}, ${it.importe.formatear()} (${Formato.porcentaje(it.porcentaje)})" },
             ),
             seleccion = seleccion,
-            alSeleccionar = { seleccion = it },
+            alSeleccionar = { elegida ->
+                val categoria = elegida?.let { categorias.getOrNull(it) }
+                if (categoria != null) alAbrir(categoria) else seleccion = elegida
+            },
             iconos = categorias.map { VisualCategoria.icono(it) },
         )
     }

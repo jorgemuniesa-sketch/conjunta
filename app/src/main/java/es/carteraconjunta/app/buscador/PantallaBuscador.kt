@@ -47,7 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.movimientos.movimientos
+import es.carteraconjunta.app.movimientos.ConDetalle
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.core.Dinero
@@ -57,7 +57,6 @@ import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
-import es.carteraconjunta.core.modelo.OrigenCategoria
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -73,13 +72,20 @@ private class Leido(val desde: LocalDate?, val hasta: LocalDate?, val movimiento
 /**
  * Buscador de movimientos: texto (concepto, contraparte o importe, sin tildes ni mayúsculas), vista, periodo y, en
  * «Más filtros», cuentas, tipo, categorías, importe y orden. Arriba, los totales de lo filtrado; debajo, la lista por
- * días. Tocar un movimiento permite cambiar su categoría; «Exportar CSV» guarda exactamente lo que se ve.
+ * días. Tocar un movimiento abre su detalle, el mismo que en la lista del mes, desde el que se cambia su categoría o
+ * se crea una regla con su comercio; «Exportar CSV» guarda exactamente lo que se ve.
  *
- * La vista es la de toda la app. El resto del filtro es de esta pantalla y se conserva al girar el móvil y al ir a
- * otra pestaña y volver. Al escribir se espera un momento desde la última tecla antes de buscar.
+ * La vista es la de toda la app. El resto del filtro es de esta pantalla y se conserva al girar el móvil, al ir a
+ * otra pestaña y volver y mientras se crea una regla. Al escribir se espera un momento desde la última tecla antes de
+ * buscar.
  */
 @Composable
 fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier = Modifier) {
+    ConDetalle(app, stringResource(R.string.buscador_titulo), modifier) { alTocar -> Buscador(app, alCerrar, modifier, alTocar) }
+}
+
+@Composable
+private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier, alTocar: (Movimiento) -> Unit) {
     BackHandler(onBack = alCerrar)
     val repo = app.buscador
     val hoy = AppConjunta.hoyMadridFecha()
@@ -90,7 +96,6 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
     var maximoTexto by rememberSaveable { mutableStateOf("") }
     var verFiltros by rememberSaveable { mutableStateOf(false) }
     var pidiendoFechas by rememberSaveable { mutableStateOf(false) }
-    var tocado by remember { mutableStateOf<Movimiento?>(null) }
 
     val (desde, hasta) = filtro.fechas(hoy)
     // Lo leído lleva el periodo para el que se leyó: al cambiar de periodo no se busca en lo del anterior.
@@ -205,7 +210,7 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
                     val fecha = grupo.fecha
                     item(key = "dia-$fecha") { CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO) }
                     items(grupo.movimientos, key = { "${it.cuentaId}\u0000${it.id}" }) { m ->
-                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], conFecha = fecha == null) { tocado = m }
+                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], conFecha = fecha == null) { alTocar(m) }
                     }
                 }
             }
@@ -217,31 +222,6 @@ fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier 
             pidiendoFechas = false
             elegido = elegido.copy(periodo = Periodo.PERSONALIZADO, desde = d, hasta = h)
         }
-    }
-
-    tocado?.let { m ->
-        DialogoCategoria(
-            m = m,
-            alCerrar = { tocado = null },
-            alElegir = { categoria ->
-                tocado = null
-                app.ambito.launch {
-                    app.movimientos.ponerManual(m.cuentaId, m.id, categoria)
-                    app.alCambiarMovimientos()
-                }
-            },
-            alVolverAAutomatica = if (m.origenCategoria == OrigenCategoria.MANUAL) {
-                {
-                    tocado = null
-                    app.ambito.launch {
-                        app.movimientos.quitarManual(m.cuentaId, m.id)
-                        app.alCambiarMovimientos()
-                    }
-                }
-            } else {
-                null
-            },
-        )
     }
 }
 

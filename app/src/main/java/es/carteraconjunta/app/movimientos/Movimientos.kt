@@ -9,7 +9,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.CuentaE
+import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.app.datos.db.ReglaE
@@ -97,6 +99,13 @@ interface MovimientosDao {
 
     @Query("SELECT * FROM plans WHERE borrado = 0")
     suspend fun planes(): List<PlanE>
+
+    /** La compra de ETF deducida de un movimiento de Trade Republic de esa persona, si la hay. */
+    @Query("SELECT * FROM purchases WHERE person = :persona AND movement_id = :movimiento AND borrado = 0")
+    suspend fun compra(persona: String, movimiento: String): CompraE?
+
+    @Query("SELECT * FROM funds WHERE isin = :isin AND borrado = 0")
+    suspend fun fondo(isin: String): FondoE?
 
     // ---- Palabras clave ----
 
