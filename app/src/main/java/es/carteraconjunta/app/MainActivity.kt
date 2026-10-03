@@ -2,7 +2,6 @@ package es.carteraconjunta.app
 
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -22,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.ui.EsquemaClaro
@@ -60,7 +60,7 @@ class MainActivity : FragmentActivity() {
                     navigationBarStyle = SystemBarStyle.auto(VELO_CLARO, VELO_OSCURO) { oscuro },
                 )
                 // Y el fondo de la ventana, que asoma un instante al girar el móvil o al abrir un diálogo del sistema.
-                window.setBackgroundDrawable(ColorDrawable((if (oscuro) EsquemaOscuro else EsquemaClaro).background.toArgb()))
+                window.setBackgroundDrawable((if (oscuro) EsquemaOscuro else EsquemaClaro).background.toArgb().toDrawable())
                 onDispose { }
             }
             TemaConjunta(modo = modo) {
