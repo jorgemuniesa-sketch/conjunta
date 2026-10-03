@@ -2,7 +2,7 @@
 <resources>
     <!-- Buscador de movimientos: búsqueda, filtros, cambio de categoría y CSV. -->
     <string name="buscador_titulo">Buscar movimientos</string>
-    <string name="buscador_cerrar">Cerrar</string>
+    <string name="buscador_volver">Movimientos</string>
     <string name="buscador_campo">Concepto, contraparte o importe</string>
     <string name="buscador_borrar_texto">Borrar</string>
 

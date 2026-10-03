@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.sincronizacion.Emparejados
@@ -137,8 +139,8 @@ internal fun PantallaCopias(app: AppConjunta) {
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TituloSeccion(stringResource(R.string.copias_seccion))
+    Tarjeta(separacion = 8.dp) {
+        CabeceraSeccion(stringResource(R.string.copias_seccion), icono = R.drawable.ic_archivo)
         Text(stringResource(R.string.copias_explicacion), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.copias_sin_claves), style = MaterialTheme.typography.bodyMedium)
         Button(onClick = { mensaje = null; exportar.launch(CopiasApp.nombreArchivo()) }, enabled = !ocupado) {

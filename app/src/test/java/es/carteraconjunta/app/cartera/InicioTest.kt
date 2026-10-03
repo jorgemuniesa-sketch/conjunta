@@ -68,6 +68,27 @@ class InicioTest {
     }
 
     @Test
+    fun loPendienteDeCarteraSeAvisaEnInicioYLlevaAElla() {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO plans (id, person, isin, amount_cents, weekday, start, `end`, source, actualizado_en, origen, borrado) " +
+                "VALUES ('plan-detectado', 'p2', NULL, 2500, 4, '2026-09-03', NULL, 'detectado', 1, 'movil-a', 0)",
+        )
+        var abiertas = 0
+        pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = { abiertas++ }) } }
+        esperar("Pendiente en Cartera")
+        esperar("1 plan detectado sin ETF")
+        pantalla.onNodeWithText("Pendiente en Cartera").performClick()
+        assertEquals(1, abiertas)
+    }
+
+    @Test
+    fun sinNadaPendienteNoHayAvisoDeCartera() {
+        pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = {}) } }
+        esperar("Este mes")
+        assertEquals(0, pantalla.onAllNodesWithText("Pendiente en Cartera").fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun unaTarjetaOcultaDejaDeSalirYSeRecuerdaEnElMovil() {
         assertNull(app.preferencias.disposicionInicio)
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }

@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +52,7 @@ import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
 import es.carteraconjunta.app.movimientos.TarjetaEsteMes
 import es.carteraconjunta.app.movimientos.recordarTotalesDelMes
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
@@ -59,6 +61,7 @@ import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
@@ -71,6 +74,7 @@ import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import java.time.LocalDate
 import java.time.YearMonth
@@ -82,7 +86,12 @@ import java.util.concurrent.atomic.AtomicReference
  * [alAbrirMovimientos] lleva a la pestaña Movimientos desde la tarjeta del mes.
  */
 @Composable
-internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) {
+internal fun PanelInicio(
+    app: AppConjunta,
+    modifier: Modifier = Modifier,
+    alAbrirMovimientos: (() -> Unit)? = null,
+    alAbrirCartera: (() -> Unit)? = null,
+) {
     val fondos by app.cartera.fondos.collectAsStateWithLifecycle(emptyList())
     // La vista es la de toda la app: la que se elija aquí es la de Movimientos y el buscador, y se recuerda.
     val vista = vistaElegida(app)
@@ -107,6 +116,12 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
     // Las cifras del mes y las cuentas se leen una sola vez para las cuatro vistas: al cambiar de vista ya están ahí.
     val totalesDelMes by recordarTotalesDelMes(app, mes)
     val cuentas by recordarCuentasDeInicio(app)
+    // Lo que espera una decisión en Cartera: planes detectados sin ETF y compras sin asignar. Se avisa aquí, que es
+    // donde se entra a la app.
+    val planes by app.cartera.planes.collectAsStateWithLifecycle(emptyList())
+    val planesSinEtf = planes.count { it.origen == OrigenPlan.DETECTADO && it.isin == null }
+    val comprasSinEtfFlujo = remember(app, calculo) { app.panel.compras.map { compras -> compras.count { it.isin == null } }.flowOn(calculo) }
+    val comprasSinEtf by comprasSinEtfFlujo.collectAsStateWithLifecycle(0)
 
     LaunchedEffect(Unit) { ProgramacionCartera.alAbrir(app) }
 
@@ -133,6 +148,10 @@ internal fun PanelInicio(app: AppConjunta, modifier: Modifier = Modifier, alAbri
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
             SelectorVista(vista, nombres, alElegirVista)
+
+            if (alAbrirCartera != null && (planesSinEtf > 0 || comprasSinEtf > 0)) {
+                PendienteEnCartera(planesSinEtf, comprasSinEtf, alAbrirCartera)
+            }
 
             AnimatedContent(
                 targetState = vista,
@@ -410,4 +429,28 @@ private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, h
             }
         },
     )
+}
+
+/** Aviso de lo que espera una decisión en Cartera. Al tocarlo se va a esa pestaña. */
+@Composable
+private fun PendienteEnCartera(planesSinEtf: Int, comprasSinEtf: Int, alAbrir: () -> Unit) {
+    val detalle = listOfNotNull(
+        pluralStringResource(R.plurals.inicio_pendiente_planes, planesSinEtf, planesSinEtf).takeIf { planesSinEtf > 0 },
+        pluralStringResource(R.plurals.inicio_pendiente_compras, comprasSinEtf, comprasSinEtf).takeIf { comprasSinEtf > 0 },
+    ).joinToString(" · ")
+    Tarjeta(alTocar = alAbrir) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(R.drawable.ic_info, Conjunta.colores.estimado, tamano = 36.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.inicio_pendiente_titulo), style = MaterialTheme.typography.titleSmall)
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
 }

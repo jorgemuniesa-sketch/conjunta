@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 
@@ -59,8 +61,8 @@ internal fun PantallaAvisos(app: AppConjunta) {
         if (!concedido) mensaje = textoDenegado
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TituloSeccion(stringResource(R.string.avisos_seccion))
+    Tarjeta(separacion = 8.dp) {
+        CabeceraSeccion(stringResource(R.string.avisos_seccion), icono = R.drawable.ic_info)
         Text(stringResource(R.string.avisos_explicacion), style = MaterialTheme.typography.bodyMedium)
         val estado = if (activados) R.string.avisos_activados else R.string.avisos_desactivados
         Text(stringResource(estado), style = MaterialTheme.typography.bodyMedium)
@@ -118,12 +120,6 @@ private fun FilaDetalleBloqueado(encendido: Boolean, alCambiar: (Boolean) -> Uni
             modifier = Modifier.semantics { contentDescription = nombre },
         )
     }
-}
-
-/** Título de las secciones del módulo, como los del resto de Ajustes. */
-@Composable
-internal fun TituloSeccion(texto: String) {
-    Text(texto, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 }
 
 private fun sinOptimizacionBateria(context: Context): Boolean {
