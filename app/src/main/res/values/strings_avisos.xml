@@ -34,7 +34,7 @@
         <item quantity="other">El permiso de %1$s caduca en %2$d días. Toca la cuenta en Inicio y pulsa Reconectar.</item>
     </plurals>
     <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Toca la cuenta en Inicio y pulsa Reconectar.</string>
-    <string name="avisos_cuenta_error">%1$s da error al leerse. Toca la cuenta en Inicio y pulsa Reconectar.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Toca la cuenta en Inicio para ver por qué y reconectarla.</string>
     <plurals name="avisos_lecturas">
         <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abre la app para reintentarlo.</item>
         <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>

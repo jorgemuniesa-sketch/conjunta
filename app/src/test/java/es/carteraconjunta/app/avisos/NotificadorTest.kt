@@ -200,7 +200,10 @@ class NotificadorTest {
         assertTrue(r[2].contains("3 veces"))
         assertTrue(r[3].contains("9 días"))
         // Los avisos de cuentas dicen dónde se arregla: la cuenta se abre tocándola en Inicio y ahí está «Reconectar».
-        for (deCuenta in listOf(r[0], r[1], r[4])) assertTrue(deCuenta, deCuenta.endsWith("Toca la cuenta en Inicio y pulsa Reconectar."))
+        for (deCuenta in listOf(r[0], r[1])) assertTrue(deCuenta, deCuenta.endsWith("Toca la cuenta en Inicio y pulsa Reconectar."))
+        // La que da error dice ahí mismo por qué (la clave o la aplicación de Enable Banking) antes de reconectar.
+        assertEquals("Nómina da error al leerse. Toca la cuenta en Inicio para ver por qué y reconectarla.", r[4])
+        for (deCuenta in listOf(r[0], r[1], r[4])) assertFalse(deCuenta, deCuenta.contains("Gestionar"))
         // La app habla de tú, también en el aviso que es cosa de los dos.
         assertTrue(r[3].contains("Abre la app en los dos"))
         assertFalse(r[3].contains("Conectad") || r[3].contains("usad"))

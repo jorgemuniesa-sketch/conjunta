@@ -267,7 +267,7 @@ Una tanda sobre la app ya completa, pedida por el dueño: Inicio cuenta lo impor
 - **Desde Inicio:** cada fila de la tarjeta de cuentas abre directamente la pantalla de esa cuenta, y de ella se vuelve a Inicio. Desde la lista, se vuelve a la lista.
 - **Pegar la dirección de vuelta:** solo hace falta si el navegador no vuelve solo a la app al terminar en el banco. Está al final de la lista, en pequeño. Si en este móvil hay una conexión empezada que aún vale (una hora), se ofrece arriba, en la lista y en la pantalla de la cuenta, junto con *Descartar*, que olvida esa conexión.
 - **Cuándo pasó algo** se dice como lo diría una persona, con los días de Madrid: «ahora mismo» (menos de un minuto), «hace 35 minutos», «hace 3 horas» (menos de seis), «hoy a las 8:15», «ayer a las 20:10», «anteayer a las 20:10», «el lunes a las 9:30» (de tres a seis días), «el 12 de septiembre» y, si es de otro año, «el 12 de septiembre de 2025» (`core/.../banco/TiempoDicho.kt`).
-- **Avisos:** los de un permiso que caduca, una cuenta caducada o una que da error al leerse dicen dónde se arregla: se toca la cuenta en Inicio y se pulsa *Reconectar*.
+- **Avisos:** los de un permiso que caduca, una cuenta caducada o una que da error al leerse dicen dónde se arregla: se toca la cuenta en Inicio y ahí está *Reconectar* (y, si da error, por qué).
 
 #### Movimientos
 

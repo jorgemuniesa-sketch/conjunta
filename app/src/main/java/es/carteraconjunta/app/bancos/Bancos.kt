@@ -1,7 +1,5 @@
 package es.carteraconjunta.app.bancos
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -14,7 +12,8 @@ import kotlinx.coroutines.flow.Flow
 
 /*
  * Puntos de enganche del módulo de bancos (fases 5 y 6). Este paquete es del agente "app-bancos":
- * puede cambiar estos archivos y añadir los que necesite aquí.
+ * puede cambiar estos archivos y añadir los que necesite aquí. Sus pantallas se abren desde Inicio o Ajustes con
+ * [PantallaCuentasInterior], y su tarjeta de Inicio es [TarjetaCuentasInicio] (las dos, en `CuentasEnInicio.kt`).
  */
 
 /** Consultas de cuentas, movimientos (lo que viene del banco) y sync_runs de bancos. */
@@ -92,10 +91,3 @@ object ProgramacionBancos {
         TrabajoBancos.programarDiaria(app)
     }
 }
-
-/**
- * Pantalla de cuentas: la lista de cuentas por titular, conectar un banco y, al tocar una cuenta, su pantalla. Se abre
- * desde Inicio o Ajustes con [PantallaCuentasInterior], que le pone la vuelta arriba.
- */
-@Composable
-fun PantallaCuentas(app: AppConjunta, modifier: Modifier = Modifier) = ContenidoCuentas(app, modifier)
