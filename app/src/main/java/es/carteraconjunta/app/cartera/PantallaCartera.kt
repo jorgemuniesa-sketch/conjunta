@@ -318,7 +318,6 @@ private fun ContenidoCartera(
             else -> {
                 if (cartera.conPosiciones) {
                     ResumenCartera(cartera, nombres.getValue(vista))
-                    AportadoYValor(cartera.evolucion, estado.hoy)
                 } else {
                     Tarjeta {
                         EstadoVacio(
@@ -329,7 +328,9 @@ private fun ContenidoCartera(
                         )
                     }
                 }
+                // Los ETF van antes que el gráfico: son lo que se viene a ver y a tocar, y así caben en la primera pantalla.
                 TusEtf(vista, nombres.getValue(vista), cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo)
+                if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
                 CosteDeLaCartera(cartera.coste, estado::nombreFondo)
                 TarjetaProyeccion(cartera.cifras.valor, cartera.aportacionSemanal, estado.hoy)
             }
