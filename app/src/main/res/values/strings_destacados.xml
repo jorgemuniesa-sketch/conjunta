@@ -19,7 +19,11 @@
     </plurals>
     <string name="proximos_ver_menos">Ver menos</string>
     <string name="proximos_dia">%1$s %2$d</string>
-    <string name="proximos_cada_meses">cada %1$d meses</string>
+    <plurals name="proximos_cada_meses">
+        <item quantity="one">cada mes</item>
+        <item quantity="many">cada %1$d meses</item>
+        <item quantity="other">cada %1$d meses</item>
+    </plurals>
     <string name="proximos_con_retraso">con retraso</string>
     <string name="proximos_cargo_sin_concepto">Cargo sin concepto</string>
     <string name="proximos_ingreso_sin_concepto">Ingreso sin concepto</string>

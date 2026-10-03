@@ -151,7 +151,7 @@ private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>) {
 private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?) {
     val notas = listOfNotNull(
         cuenta?.let { nombreDeCuenta(it) },
-        stringResource(R.string.proximos_cada_meses, cargo.cadaMeses).takeIf { cargo.cadaMeses > 1 },
+        pluralStringResource(R.plurals.proximos_cada_meses, cargo.cadaMeses, cargo.cadaMeses).takeIf { cargo.cadaMeses > 1 },
         stringResource(R.string.proximos_con_retraso).takeIf { cargo.atrasado },
     )
     Row(
