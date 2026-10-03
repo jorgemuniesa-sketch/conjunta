@@ -137,6 +137,14 @@ internal fun ContenidoCuentas(
     fun mirarConexionAMedias() {
         aMedias = conexionAMedias(servicio.sesiones)
     }
+    fun descartarConexionAMedias() {
+        try {
+            servicio.sesiones.borrarPendiente()
+        } catch (e: SecretosIlegibles) {
+            // Nada que descartar si no se puede leer.
+        }
+        mirarConexionAMedias()
+    }
     LifecycleResumeEffect(Unit) {
         mirarConexionAMedias()
         onPauseOrDispose {}
@@ -210,16 +218,14 @@ internal fun ContenidoCuentas(
             puedeLeer = estadoLectura == null,
             aMedias = aMedias,
             alPegarVuelta = { pegandoVuelta = true },
-            alDescartarAMedias = {
-                descartarConexionAMedias(servicio.sesiones)
-                mirarConexionAMedias()
-            },
+            alDescartarAMedias = ::descartarConexionAMedias,
             alLeerAhora = { TrabajoBancos.leerAhora(app) },
             alReconectar = {
                 conectar = Conectar(Persona.entries.firstOrNull { it.id == cuentaAbierta.connectedBy }, bancoConocido(cuentaAbierta.bank))
             },
             alEditarAlias = { editandoAlias = cuentaAbierta },
-            alCambiarTitular = { t -> ambito.launch { servicio.repo.cambiarTitular(cuentaAbierta.id, t) } },
+            // Se guarda aunque se salga de la pantalla nada más tocar.
+            alCambiarTitular = { t -> app.ambito.launch { servicio.repo.cambiarTitular(cuentaAbierta.id, t) } },
             modifier = modifier,
         )
 
@@ -237,10 +243,7 @@ internal fun ContenidoCuentas(
             alActualizar = { TrabajoBancos.leerAhora(app) },
             alConectar = { conectar = Conectar(null, null) },
             alPegarVuelta = { pegandoVuelta = true },
-            alDescartarAMedias = {
-                descartarConexionAMedias(servicio.sesiones)
-                mirarConexionAMedias()
-            },
+            alDescartarAMedias = ::descartarConexionAMedias,
             alAbrir = { abierta = it.id },
             modifier = modifier,
         )
@@ -262,7 +265,7 @@ internal fun ContenidoCuentas(
             alCancelar = { editandoAlias = null },
             alGuardar = { alias ->
                 editandoAlias = null
-                ambito.launch { servicio.repo.cambiarAlias(c.id, alias) }
+                app.ambito.launch { servicio.repo.cambiarAlias(c.id, alias) }
             },
         )
     }
@@ -295,14 +298,6 @@ internal fun conexionAMedias(sesiones: SesionesBanco, ahora: Long = System.curre
     sesiones.pendiente()?.takeIf { ahora - it.creadaEn < SesionesBanco.VALIDEZ_PENDIENTE_MS }?.banco
 } catch (e: SecretosIlegibles) {
     null
-}
-
-private fun descartarConexionAMedias(sesiones: SesionesBanco) {
-    try {
-        sesiones.borrarPendiente()
-    } catch (e: SecretosIlegibles) {
-        // Nada que descartar si no se puede leer.
-    }
 }
 
 /** La lista de cuentas: el saldo total, actualizar y conectar, y cada cuenta en una fila, por titular. */
