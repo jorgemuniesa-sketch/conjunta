@@ -19,6 +19,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Análisis mensual, presupuestos, buscador y planes de día variable | Hechos: buscador, análisis y presupuestos en Movimientos; presupuestos también en Ajustes |
 | Buzón cifrado para sincronizar por internet | Servicio (`buzon/`) y app hechos; falta desplegar el servicio en Cloudflare y poner su dirección en la app (`URL_BUZON`) |
 | Revisión de la app (seguridad, buzón, fiabilidad, cálculos, diseño y presentación) | Hecha. Arreglado lo urgente: las compras de las dos personas ya no se pisan (base de datos versión 3), el buzón endurecido y varios cierres de la app. Queda la lista de abajo |
+| Versión 2 · La app, a fondo | Hecha (base de datos versión 5). Probada con Robolectric y con capturas de cada pantalla; falta verla en los dos móviles |
 
 ## Instalación y actualizaciones
 
@@ -33,25 +34,50 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
 - Para descargarla hay que tener acceso al repositorio. A quien no lo tenga se le invita en GitHub, en *Settings* → *Collaborators*.
 
-## Siguiente sesión (pendiente a 2 de octubre de 2026)
+## Siguiente sesión (pendiente a 3 de octubre de 2026)
 
+**La versión 2, que es lo nuevo** (el detalle, en *Versión 2* de [`docs/PLAN.md`](docs/PLAN.md)):
+
+- **Inicio**: dos tarjetas que cuentan lo importante del mes (*Destacado* y *Próximos cargos*, con el saldo previsto y el aviso de una cuenta que se quedaría en negativo), la *Cuenta conjunta* (quién pone qué), los *Objetivos* de ahorro, tirar para actualizar, lo frescos que están los datos, los primeros pasos y el ojo que oculta los importes.
+- **Cuentas**: cada cuenta tiene su pantalla (se abre tocándola en Inicio) con el saldo de los últimos 90 días, lo que entra y sale en el mes, sus movimientos, el permiso y *Reconectar*.
+- **Movimientos**: el detalle de cada movimiento con el porqué de su categoría, reglas con el comercio viendo antes qué cambia, la bandeja *Por revisar*, del análisis a los movimientos y el resumen del año.
+- **Cartera**: la pestaña reordenada, la pantalla de cada ETF, lo que cuesta al año y la cuenta de «¿Y si sigo así?».
+- **Ajustes**: un menú con el estado de cada cosa, tema claro u oscuro y *Apariencia*.
+
+**Lo primero**
+
+- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 5 (objetivos de ahorro, acuerdos de la pareja y fotos diarias que viajan) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
 - **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
-- **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que ahora se detectan como planes de cualquier día.
-- **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic.
-- **Comprobar con datos reales** que tras la v1.0.5x desaparecen los duplicados de Trade Republic (la app los repara sola al arrancar) y si Trade Republic repite páginas con identificadores nuevos.
-- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 4 y, hasta que los dos la tengan, no se pasan cambios.
-- **De la revisión, arreglado en esta tanda**: traspasos frente a ejecuciones de planes, categorías y compras con el mismo reparto, alias y titular que no vuelven atrás, cartera valorada con cierres del mismo día, bajas de lo que el banco corrige, lecturas cortadas que se vuelven a pedir, precios a mano que no frenan la descarga, CSV repetido, sincronización por la wifi, botón para desemparejar y cálculos fuera del hilo de la pantalla. Queda probarlo con los dos móviles: la migración a la versión 4, la wifi de casa y los avisos con el móvil bloqueado solo están probados con Robolectric.
-- **Por decidir, de jorge**: cómo se reparte el dinero de la cuenta conjunta entre las vistas personales (ahora la conjunta va entera en su vista y en la total).
-- **Conocido y sin arreglar**: una compra con el ETF puesto a mano pierde esa asignación si el banco corrige la fecha de su movimiento (pasa a otro identificador); si una ventana de lectura no cabe nunca en 30 páginas, esa cuenta reintenta en cada pasada; `tr_trades` no guarda la hora de cada operación.
+- **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Gestión* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que se detectan como planes de cualquier día y salen arriba de la pestaña.
+- **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic. Los *Primeros pasos* de Inicio la llevan por orden.
+
+**Sin probar en un móvil real** (todo lo de la versión 2 está probado con Robolectric y mirado en capturas, no en un móvil):
+
+- La migración de la base de datos a la versión 5 sobre los datos de verdad, y que los objetivos, los acuerdos de la cuenta conjunta (palabras, reparto y lo asignado a mano) y las fotos diarias viajan entre los dos móviles.
+- El tema elegido en *Apariencia*: el arranque en frío y las pantallas del sistema (huella, selector de archivos) siguen el tema del móvil.
+- Tirar para actualizar con bancos reales (las esperas de 45 s y 20 s) y la línea de frescura.
+- La hoja del detalle de un movimiento y los diálogos con campos de texto (alias, pegar la dirección de vuelta, añadir ETF, plan, precio a mano, palabra nueva): en las pruebas no llegan a abrirse o solo se fotografían.
+- *Próximos cargos* y *Destacado* con movimientos reales: si reconocen bien los recibos y no dan falsos avisos de saldo en negativo. Con Trade Republic sin CSV los movimientos llegan sin concepto.
+- *Cuenta conjunta* con los textos reales de las transferencias: puede hacer falta añadir palabras propias en *Cómo se reconocen*.
+- El rendimiento de Inicio con un año de movimientos reales, y las tarjetas con textos largos de banco.
+- Sigue pendiente de la tanda anterior: la wifi de casa, los avisos con el móvil bloqueado y que tras la v1.0.5x desaparecen los duplicados de Trade Republic.
+
+**Por decidir, de jorge**
+
+- Cómo se reparte el dinero de la cuenta conjunta entre las vistas personales (ahora la conjunta va entera en su vista y en la total).
+- Si las palabras propias y el reparto acordado de la *Cuenta conjunta* deben viajar al otro móvil (hoy cada uno los pone en el suyo).
+- En la vista conjunta, «Este mes» cuenta como ingreso la transferencia de quien la manda desde una cuenta que no está en la app (no se empareja como traspaso), y no la del otro.
+
+**Conocido y sin arreglar**: una compra con el ETF puesto a mano pierde esa asignación si el banco corrige la fecha de su movimiento (pasa a otro identificador); si una ventana de lectura no cabe nunca en 30 páginas, esa cuenta reintenta en cada pasada; `tr_trades` no guarda la hora de cada operación; los cargos de una vez al año no se prevén en *Próximos cargos*; *Leer ahora* en una cuenta lee todas.
 
 ## Mantenimiento
 
 | Cuándo | Quién | Qué hacer |
 | --- | --- | --- |
-| Cada 90 días | Cada uno | Renovar el permiso de su Trade Republic: *Inicio* → *Cuentas* → *Gestionar* → *Reconectar* cuando la app avise |
+| Cada 90 días | Cada uno | Renovar el permiso de su Trade Republic cuando la app avise: tocar la cuenta en *Inicio* → *Reconectar* |
 | Cada 180 días | jorge | Renovar el permiso de la Ibercaja conjunta igual. Los movimientos llegan al otro móvil por el buzón; la sesión nueva, solo si sincronizáis estando juntos (no es obligatorio) |
-| Cada mes | Uno de los dos | *Ajustes* → *Exportar datos* y guardar el archivo fuera del móvil |
-| Cada año (o al caducar) | jorge | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios* |
+| Cada mes | Uno de los dos | *Ajustes* → *Copias de los datos* → *Exportar datos* y guardar el archivo fuera del móvil |
+| Cada año (o al caducar) | jorge | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios de los ETF* |
 | Cada mes | Claude o jorge | Revisar y fusionar el PR de Dependabot si CI está en verde |
 
 ### Si se pierde o se cambia un móvil
@@ -66,4 +92,4 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - **Enable Banking:** una aplicación por persona en modo *Production* restringido, con las *Redirect URLs* `https://localhost/vuelta` y `https://jorgemuniesa-sketch.github.io/conjunta-legal/vuelta.html`.
 - **Buzón cifrado:** Cloudflare Worker `cartera-conjunta-buzon` en la cuenta de Cloudflare de jorge, desplegado desde la carpeta `buzon/` de este repo. Solo guarda bloques cifrados; su dirección no es secreta.
 - **Páginas públicas** (privacidad, condiciones y vuelta del banco): repositorio público [`conjunta-legal`](https://github.com/jorgemuniesa-sketch/conjunta-legal), servido con GitHub Pages. No contiene datos.
-- **Ninguna clave va nunca en el código, en GitHub ni por chat**: el `.pem` y el token se importan en *Ajustes* y viajan al otro móvil solo por el emparejamiento cifrado.
+- **Ninguna clave va nunca en el código, en GitHub ni por chat**: el `.pem` y el token se importan en *Ajustes* (*Claves de los bancos* y *Precios de los ETF*) y viajan al otro móvil solo por el emparejamiento cifrado.

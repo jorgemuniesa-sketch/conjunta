@@ -11,6 +11,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.AnalisisMes
+import es.carteraconjunta.core.analisis.ResumenAnual
 import es.carteraconjunta.core.analisis.ResumenMes
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
@@ -21,9 +22,11 @@ import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
@@ -75,6 +78,44 @@ class RepositorioAnalisis(
      */
     suspend fun resumen(vista: Vista, mes: YearMonth, dia: LocalDate): ResumenMes = withContext(Dispatchers.IO) {
         Analisis.resumen(movimientosDeLaVentana(mes, dia), cuentas(), vista, mes)
+    }
+
+    /**
+     * El resumen de [ano] en [vista], vivo: se recalcula al cambiar movimientos o cuentas. Lee solo los movimientos de
+     * ese año, y aparte desde cuándo hay datos en la vista, para que las medias no cuenten meses de antes de usar la app.
+     */
+    fun resumenAnual(vista: Vista, ano: Int): Flow<ResumenAnual> =
+        db.invalidationTracker.createFlow(TABLA_MOVIMIENTOS, TABLA_CUENTAS)
+            .mapNotNull { runCatching { calcularAno(vista, ano) }.getOrNull() }
+            .flowOn(Dispatchers.IO)
+
+    suspend fun calcularAno(vista: Vista, ano: Int): ResumenAnual = withContext(Dispatchers.IO) {
+        val cuentas = cuentas()
+        val delAno = movimientos(LocalDate.of(ano, 1, 1), LocalDate.of(ano, 12, 31))
+        val enLaVista = cuentas.filter { vista.incluye(it.titular) }.mapTo(HashSet()) { it.id }
+        val primera = primerasFechas().filterKeys { it in enLaVista }.values.minOrNull()
+        ResumenAnual.calcular(delAno, cuentas, vista, ano, hoy(), primera?.let(YearMonth::from))
+    }
+
+    /** Los años que se pueden elegir en el resumen del año: del primero con movimientos al actual, del más reciente al más antiguo. */
+    fun anos(): Flow<List<Int>> =
+        db.invalidationTracker.createFlow(TABLA_MOVIMIENTOS, TABLA_CUENTAS)
+            .map { ResumenAnual.anos(primerasFechas().values.minOrNull(), hoy()) }
+            .flowOn(Dispatchers.IO)
+
+    /** La fecha del primer movimiento vivo de cada cuenta viva. */
+    private fun primerasFechas(): Map<String, LocalDate> {
+        val sql = "SELECT account_id, MIN(date) FROM movements WHERE borrado = 0 " +
+            "AND account_id IN (SELECT id FROM accounts WHERE borrado = 0) GROUP BY account_id"
+        return db.query(SimpleSQLiteQuery(sql)).use { c ->
+            buildMap {
+                while (c.moveToNext()) {
+                    if (c.isNull(0) || c.isNull(1)) continue
+                    val fecha = runCatching { LocalDate.parse(c.getString(1)) }.getOrNull() ?: continue
+                    put(c.getString(0), fecha)
+                }
+            }
+        }
     }
 
     /** Los movimientos de los 12 meses hasta [mes] y de los 12 hasta [hoy]. */

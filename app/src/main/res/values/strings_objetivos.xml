@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tarjeta de Inicio -->
+    <string name="objetivos_ver">Ver todos</string>
+    <string name="objetivos_invitacion">Ponle nombre y cifra a lo que ahorráis.</string>
+    <string name="objetivos_invitacion_vista">Aún no hay objetivos en esta vista.</string>
+    <string name="objetivos_crear_corto">Crear</string>
+    <string name="objetivos_de">%1$s de %2$s</string>
+    <string name="objetivos_faltan">Faltan %1$s</string>
+    <string name="objetivos_porcentaje">%1$d %%</string>
+    <string name="objetivos_conseguido">Conseguido</string>
+    <plurals name="objetivos_y_mas">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="many">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
+    <string name="objetivos_sin_cuenta">La cuenta de este objetivo ya no está. Edítalo para elegir otra.</string>
+
+    <!-- Pantalla -->
+    <string name="objetivos_ayuda">Para qué ahorráis, cuánto y para cuándo. La app solo mide lo que ya hay: no mueve ni aparta dinero.</string>
+    <string name="objetivos_anadir">Añadir</string>
+    <string name="objetivos_vacio_titulo">Aún no hay objetivos</string>
+    <string name="objetivos_vacio_texto">La entrada de un piso, un colchón para imprevistos, un viaje. Ponle nombre y cifra y aquí verás cómo va.</string>
+    <string name="objetivos_crear">Crear objetivo</string>
+    <string name="objetivos_de_quien_y_que">%1$s · %2$s</string>
+    <string name="objetivos_de_importe">de %1$s</string>
+    <string name="objetivos_dato_falta">Falta</string>
+    <string name="objetivos_dato_de_sobra">De más</string>
+    <string name="objetivos_dato_fecha">Fecha límite</string>
+    <string name="objetivos_fecha_y_meses">%1$s · %2$s</string>
+    <plurals name="objetivos_quedan_meses">
+        <item quantity="one">queda %1$d mes</item>
+        <item quantity="many">quedan %1$d meses</item>
+        <item quantity="other">quedan %1$d meses</item>
+    </plurals>
+    <string name="objetivos_fecha_pasada">%1$s · ya pasó</string>
+    <string name="objetivos_dato_al_mes">Para llegar a tiempo</string>
+    <string name="objetivos_al_mes">%1$s al mes</string>
+
+    <!-- Lo que cuenta -->
+    <string name="objetivos_cuenta_todo">Todo el patrimonio</string>
+    <string name="objetivos_cuenta_cuentas">Solo las cuentas</string>
+    <string name="objetivos_cuenta_cartera">Solo la cartera</string>
+    <string name="objetivos_cuenta_perdida">Una cuenta que ya no está</string>
+
+    <!-- El ritmo de los últimos tres meses: una cuenta con lo pasado, no una previsión -->
+    <string name="objetivos_ritmo_llega_los_dos">Al ritmo de los últimos tres meses (%1$s al mes) llegaríais en %2$s.</string>
+    <string name="objetivos_ritmo_llega">Al ritmo de los últimos tres meses (%1$s al mes) se llegaría en %2$s.</string>
+    <string name="objetivos_ritmo_a_tiempo_los_dos">Al ritmo de los últimos tres meses (%1$s al mes) llegaríais a tiempo: en %2$s.</string>
+    <string name="objetivos_ritmo_a_tiempo">Al ritmo de los últimos tres meses (%1$s al mes) se llegaría a tiempo: en %2$s.</string>
+    <string name="objetivos_ritmo_no_llega">Al ritmo de los últimos tres meses (%1$s al mes) no llega a tiempo: faltarían %2$s.</string>
+    <string name="objetivos_ritmo_sin_crecer">En los últimos tres meses no ha crecido.</string>
+    <plurals name="objetivos_ritmo_lejos">
+        <item quantity="one">Al ritmo de los últimos tres meses (%2$s al mes) queda más de %1$d año.</item>
+        <item quantity="many">Al ritmo de los últimos tres meses (%2$s al mes) quedan más de %1$d años.</item>
+        <item quantity="other">Al ritmo de los últimos tres meses (%2$s al mes) quedan más de %1$d años.</item>
+    </plurals>
+    <string name="objetivos_nota_estimacion">Los ritmos son una cuenta con lo que ha pasado en los últimos tres meses: no son una previsión ni un consejo.</string>
+
+    <!-- Formulario -->
+    <string name="objetivos_nuevo">Nuevo objetivo</string>
+    <string name="objetivos_editar">Editar objetivo</string>
+    <string name="objetivos_campo_nombre">Nombre</string>
+    <string name="objetivos_campo_nombre_ejemplo">Entrada del piso</string>
+    <string name="objetivos_campo_importe">Importe (€)</string>
+    <string name="objetivos_campo_importe_ejemplo">15000</string>
+    <string name="objetivos_campo_fecha">Fecha límite</string>
+    <string name="objetivos_sin_fecha">Sin fecha</string>
+    <string name="objetivos_elegir_fecha">Elegir</string>
+    <string name="objetivos_cambiar_fecha">Cambiar</string>
+    <string name="objetivos_quitar_fecha">Quitar</string>
+    <string name="objetivos_campo_de_quien">De quién es</string>
+    <string name="objetivos_campo_que_cuenta">Qué cuenta</string>
+    <string name="objetivos_o_una_cuenta">O solo una cuenta:</string>
+    <string name="objetivos_hoy_hay">Hoy hay %1$s.</string>
+    <string name="objetivos_campo_icono">Icono</string>
+    <string name="objetivos_icono_meta">Meta</string>
+    <string name="objetivos_icono_casa">Casa</string>
+    <string name="objetivos_icono_colchon">Colchón</string>
+    <string name="objetivos_icono_viaje">Viaje</string>
+    <string name="objetivos_icono_coche">Coche</string>
+    <string name="objetivos_icono_estudios">Estudios</string>
+    <string name="objetivos_revisa">Revisa lo marcado en rojo.</string>
+    <string name="objetivos_borrar">Borrar objetivo</string>
+    <string name="objetivos_borrar_titulo">¿Borrar «%1$s»?</string>
+    <string name="objetivos_borrar_texto">Se borra en los dos móviles. El dinero no se toca.</string>
+</resources>

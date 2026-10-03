@@ -16,6 +16,7 @@
     <string name="movimientos_ahorro">Ahorro</string>
     <string name="movimientos_invertido">Invertido</string>
     <string name="movimientos_gastos_por_categoria">Gastos por categoría</string>
+    <string name="movimientos_gastos_por_categoria_ayuda">Toca una categoría para ver sus movimientos</string>
 
     <string name="movimientos_sin_concepto">Sin concepto</string>
     <string name="movimientos_sin_categoria">Sin categoría</string>
@@ -23,9 +24,99 @@
     <string name="movimientos_a_mano">%1$s · a mano</string>
     <string name="movimientos_elegir_categoria">Categoría</string>
     <string name="movimientos_volver_automatica">Volver a automática</string>
+    <plurals name="movimientos_cantidad">
+        <item quantity="one">%1$d movimiento</item>
+        <item quantity="many">%1$d movimientos</item>
+        <item quantity="other">%1$d movimientos</item>
+    </plurals>
+
+    <!-- El detalle de un movimiento -->
+    <string name="movimientos_detalle_cuenta">Cuenta</string>
+    <string name="movimientos_detalle_contraparte">Contraparte</string>
+    <string name="movimientos_detalle_etf">ETF comprado</string>
+    <string name="movimientos_detalle_cambiar">Cambiar la categoría</string>
+    <string name="movimientos_detalle_regla">Crear una regla con este comercio</string>
+    <string name="movimientos_detalle_volver">Volver al detalle</string>
+    <string name="movimientos_categoria_cambiada">Categoría cambiada</string>
+
+    <string name="movimientos_motivo_mano">Puesta a mano</string>
+    <string name="movimientos_motivo_palabra">Por la palabra «%1$s»</string>
+    <string name="movimientos_motivo_traspaso">Es un traspaso con %1$s del %2$s</string>
+    <string name="movimientos_motivo_traspaso_sin_par">Es un traspaso entre vuestras cuentas</string>
+    <string name="movimientos_motivo_plan">Por el plan de %1$s de los %2$s</string>
+    <string name="movimientos_motivo_plan_cualquier_dia">Por el plan semanal de %1$s</string>
+    <string name="movimientos_motivo_texto_inversion">Su texto dice que es de un plan de inversión</string>
+    <string name="movimientos_motivo_sin_regla">Automática: ninguna palabra clave la reconoce</string>
+    <string name="movimientos_motivo_automatica">Automática</string>
+    <string name="movimientos_motivo_sin_clasificar">Aún sin clasificar</string>
+
+    <string name="movimientos_etf_nombre">%1$s (%2$s)</string>
+    <string name="movimientos_etf_participaciones">%1$s participaciones a %2$s € (cierre del %3$s)</string>
+    <string name="movimientos_etf_sin_precio">A coste: aún no hay precio de ese día</string>
+    <string name="movimientos_etf_sin_asignar">Compra sin ETF asignado</string>
+    <string name="movimientos_etf_sin_asignar_ayuda">Elige su ETF en la pestaña Cartera.</string>
+
+    <!-- Crear una regla con un comercio -->
+    <string name="movimientos_regla_titulo">Regla nueva</string>
+    <string name="movimientos_regla_ayuda">Los movimientos que lleven esta palabra en su texto tendrán la categoría que elijas, también los que lleguen después.</string>
+    <string name="movimientos_regla_comercio">Comercio</string>
+    <string name="movimientos_regla_palabra_ayuda">No importan las mayúsculas ni las tildes.</string>
+    <string name="movimientos_regla_guardada">Regla guardada</string>
+    <string name="movimientos_regla_escribe">Escribe una palabra o una frase</string>
+    <string name="movimientos_regla_elige">Elige una categoría</string>
+    <string name="movimientos_regla_elige_ayuda">Verás cuántos movimientos cambian antes de guardar.</string>
+    <string name="movimientos_regla_calculando">Calculando…</string>
+    <string name="movimientos_regla_ya_esta">«%1$s» ya es una palabra clave de %2$s</string>
+    <plurals name="movimientos_regla_cambia">
+        <item quantity="one">Cambiará %1$d movimiento</item>
+        <item quantity="many">Cambiarán %1$d movimientos</item>
+        <item quantity="other">Cambiarán %1$d movimientos</item>
+    </plurals>
+    <string name="movimientos_regla_pasan">A %1$s</string>
+    <plurals name="movimientos_regla_cambian">
+        <item quantity="one">%1$d movimiento pasa a %2$s</item>
+        <item quantity="many">%1$d movimientos pasan a %2$s</item>
+        <item quantity="other">%1$d movimientos pasan a %2$s</item>
+    </plurals>
+    <plurals name="movimientos_regla_y_mas">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="many">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
+    <string name="movimientos_regla_ninguno">Ningún movimiento cambia ahora</string>
+    <string name="movimientos_regla_ninguno_ayuda">La regla valdrá para los que lleguen.</string>
+    <string name="movimientos_regla_ninguno_explicacion">Puede que ya tengan esa categoría, que gane otra palabra clave que va antes o que se cambiaran a mano.</string>
+    <string name="movimientos_regla_en_otra">«%1$s» es ahora una palabra clave de %2$s. Al guardar pasará a %3$s.</string>
+    <string name="movimientos_regla_dejar_gastos">Es otros gastos, dejarlo así</string>
+    <string name="movimientos_regla_dejar_ingresos">Es otros ingresos, dejarlo así</string>
+    <string name="movimientos_regla_dejar_ayuda">Si no encaja en ninguna categoría, se queda como está y no vuelve a salir en «Por revisar».</string>
+    <string name="movimientos_regla_dejado">No volverá a salir en «Por revisar»</string>
+
+    <!-- La bandeja «Por revisar» -->
+    <plurals name="movimientos_por_revisar">
+        <item quantity="one">%1$d movimiento por revisar</item>
+        <item quantity="many">%1$d movimientos por revisar</item>
+        <item quantity="other">%1$d movimientos por revisar</item>
+    </plurals>
+    <string name="movimientos_por_revisar_titulo">Por revisar</string>
+    <string name="movimientos_por_revisar_ayuda">Comercios de los últimos 90 días que ninguna palabra clave reconoce. Elige la categoría de cada uno una vez y la app se acordará.</string>
+    <plurals name="movimientos_por_revisar_grupo">
+        <item quantity="one">%1$d movimiento · %2$s</item>
+        <item quantity="many">%1$d movimientos · último, %2$s</item>
+        <item quantity="other">%1$d movimientos · último, %2$s</item>
+    </plurals>
+    <string name="movimientos_por_revisar_vacio_titulo">Todo clasificado</string>
+    <string name="movimientos_por_revisar_vacio_texto">En los últimos 90 días no hay ningún movimiento de esta vista que la app no haya sabido clasificar.</string>
+
+    <!-- Los movimientos de una categoría o de un comercio, desde el análisis -->
+    <string name="movimientos_filtrados_periodo">%1$s · %2$s</string>
+    <string name="movimientos_filtrados_ano">Año %1$d</string>
+    <string name="movimientos_filtrados_entradas">Además, entradas por %1$s</string>
+    <string name="movimientos_filtrados_vacio">Ya no hay movimientos aquí: puede que hayan cambiado de categoría.</string>
 
     <string name="movimientos_volver">Movimientos</string>
     <string name="movimientos_palabras_ayuda">Si la descripción de un movimiento contiene una de estas palabras, sin contar mayúsculas ni tildes, se le pone esa categoría. Gana la categoría que va antes en la lista y, dentro de cada una, la palabra más larga. Tocar una palabra la borra.</string>
+    <string name="movimientos_palabras_dejadas">Comercios que dejasteis así desde «Por revisar». Cualquier otra palabra clave les gana.</string>
     <string name="movimientos_sin_palabras">Sin palabras clave.</string>
     <string name="movimientos_nueva_palabra">Nueva palabra para %1$s</string>
     <string name="movimientos_palabra">Palabra o frase</string>

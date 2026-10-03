@@ -1,13 +1,19 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.presupuestos.presupuestos
@@ -27,7 +33,8 @@ import java.time.YearMonth
 
 /**
  * La pestaña Movimientos enseña la lista nada más entrar y lleva al buscador y al análisis del mes, donde están los
- * presupuestos y los gráficos. De cada pantalla se vuelve a la anterior. Datos inventados.
+ * presupuestos y los gráficos. Desde el análisis se llega a los movimientos de una categoría o de un comercio y al
+ * resumen del año. De cada pantalla se vuelve a la anterior. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h1600dp")
@@ -162,9 +169,110 @@ class NavegacionMovimientosTest {
         esperar("Gasto total del mes")
     }
 
+    @Test
+    fun tocarUnMovimientoDeLaListaAbreSuDetalle() {
+        abrir()
+        esperar("SUPER INVENTADO")
+        pantalla.onNodeWithText("SUPER INVENTADO").performClick()
+        esperar("Cambiar la categoría")
+        esperar("Crear una regla con este comercio")
+        esperar("Cuenta inventada")
+        cerrarLaHoja()
+        esperar("Buscar")
+    }
+
+    @Test
+    fun delAnalisisSeVaALosMovimientosDeUnaCategoriaYSeVuelveAEl() {
+        abrir()
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Cada categoría frente a su media")
+        // La categoría sale en el reparto de gastos y en la lista frente a la media: las dos llevan a lo mismo.
+        val supermercado = pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())
+        assertEquals(2, supermercado.fetchSemanticsNodes().size)
+        supermercado.onFirst().performScrollTo().performClick()
+
+        esperar("1 movimiento")
+        esperar("SUPER INVENTADO")
+        // El total de la categoría y el importe del movimiento.
+        assertEquals(2, pantalla.onAllNodesWithText("-12,50 €", substring = true).fetchSemanticsNodes().size)
+        // Desde ahí, el detalle de cada uno.
+        pantalla.onNodeWithText("SUPER INVENTADO").performClick()
+        esperar("Cambiar la categoría")
+        cerrarLaHoja()
+
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+    }
+
+    @Test
+    fun laOtraEntradaDeLaCategoriaYElComercioTambienLlevanASusMovimientos() {
+        abrir()
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Cada categoría frente a su media")
+        pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())[1].performScrollTo().performClick()
+        esperar("1 movimiento")
+        pantalla.onNodeWithText("Análisis").performClick()
+
+        esperar("Dónde más gastáis")
+        pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).performScrollTo().performClick()
+        esperar("1 movimiento")
+        // El comercio arriba y su movimiento debajo.
+        assertEquals(2, pantalla.onAllNodesWithText("SUPER INVENTADO", substring = true).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
+    }
+
+    @Test
+    fun elResumenDelAnoSeAbreDesdeElAnalisisYLlevaALosMovimientosDeUnaCategoria() {
+        val ano = AppConjunta.hoyMadridFecha().year
+        abrir()
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Resumen de $ano")
+        pantalla.onNodeWithText("Resumen de $ano").performClick()
+
+        esperar("Ahorro en lo que va de $ano")
+        esperar("Mes a mes")
+        esperar("Categorías del año")
+        pantalla.onNode(hasText("Supermercado") and hasClickAction()).performScrollTo().performClick()
+        // Los movimientos de la categoría en todo el año, y de ahí se vuelve al resumen.
+        esperar("Año $ano · Total")
+        esperar("SUPER INVENTADO")
+        pantalla.onNodeWithText("Resumen de $ano").performClick()
+        esperar("Categorías del año")
+
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Análisis de ", subcadena = true)
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+    }
+
+    @Test
+    fun alVolverDeLosMovimientosDeUnaCategoriaElAnalisisSigueDondeEstaba() {
+        abrir()
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Dónde más gastáis")
+        pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).performScrollTo()
+        val antes = pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).fetchSemanticsNode().positionInRoot.y
+        pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).performClick()
+        esperar("1 movimiento")
+
+        pantalla.onNodeWithText("Análisis").performClick()
+        esperar("Dónde más gastáis")
+        pantalla.waitForIdle()
+        assertEquals(antes, pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).fetchSemanticsNode().positionInRoot.y)
+    }
+
     private fun abrir() {
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
         esperar("Buscar")
+    }
+
+    /** Cierra la hoja del detalle como al deslizarla hacia abajo. */
+    private fun cerrarLaHoja() {
+        pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */

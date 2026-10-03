@@ -8,8 +8,21 @@ import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import es.carteraconjunta.app.bancos.RepositorioBancos
+import es.carteraconjunta.app.cartera.RepositorioPanel
+import es.carteraconjunta.app.datos.db.AjusteParejaE
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.FotoE
+import es.carteraconjunta.app.datos.db.ObjetivoE
+import es.carteraconjunta.app.objetivos.RepositorioObjetivos
+import es.carteraconjunta.app.pareja.AcuerdosPareja
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.objetivos.IconoObjetivo
+import es.carteraconjunta.core.objetivos.Objetivo
+import es.carteraconjunta.core.objetivos.QueCuenta
+import es.carteraconjunta.core.pareja.Reparto
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,6 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Las migraciones de la base de datos, desde los esquemas guardados en `app/schemas`. Datos inventados.
@@ -82,7 +97,7 @@ class MigracionesTest {
         try {
             val dao = db.cartera()
             // Pasa por todas las migraciones que hay desde la 2.
-            assertEquals(4, db.openHelper.writableDatabase.version)
+            assertEquals(5, db.openHelper.writableDatabase.version)
             val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
             assertEquals("plan-inventado", deP1.planId)
             assertEquals("0.500000", deP1.shares)
@@ -160,7 +175,7 @@ class MigracionesTest {
             .build()
         try {
             val dao = db.bancos()
-            assertEquals(4, db.openHelper.writableDatabase.version)
+            assertEquals(5, db.openHelper.writableDatabase.version)
             assertEquals(2, dao.leerCuentas().size)
             val antes = dao.cuenta("cta-1")!!
             assertEquals("Casa", antes.alias)
@@ -173,6 +188,139 @@ class MigracionesTest {
             // Con la versión nueva, cambiar el alias sella solo los ajustes; lo del banco conserva su hora y su móvil.
             RepositorioBancos(db, { "movil-b" }, { 100L }).cambiarAlias("cta-1", "Nómina")
             assertEquals(antes.copy(alias = "Nómina", ajustesEn = 100, ajustesOrigen = "movil-b"), dao.cuenta("cta-1"))
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Una base de la versión 4, con datos en las tablas que ya había, entre ellas una foto de las que no viajaban. */
+    private fun crearVersion4() {
+        migraciones.createDatabase(4).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL("UPDATE accounts SET ajustes_en = 77, ajustes_origen = 'movil-b' WHERE id = 'cta-1'")
+            execSQL(compra("h:mismo-dia-mismo-importe", "p1"))
+            execSQL(
+                "INSERT INTO budgets (id, scope, category, amount_cents, desde, actualizado_en, origen, borrado) " +
+                    "VALUES ('total:todos:2026-09', 'total', 'todos', 260000, '2026-09', 30, 'movil-a', 0)",
+            )
+            execSQL(
+                "INSERT INTO snapshots (date, portfolio_value_cents, invested_cents, p1_value_cents, p2_value_cents, cash_cents, estimated) " +
+                    "VALUES ('2026-07-03', 1000000, 900000, 600000, 400000, 123456, 0)",
+            )
+            close()
+        }
+    }
+
+    @Test
+    fun deLaVersion4ALa5ElEsquemaEsElExportado() {
+        crearVersion4()
+        val conexion = migraciones.runMigrationsAndValidate(5, listOf(BaseDatos.MIGRACION_4_5))
+        // La tabla nueva está y vacía, y admite un objetivo con y sin fecha y con y sin cuenta.
+        conexion.prepare("SELECT COUNT(*) FROM goals").use {
+            assertTrue(it.step())
+            assertEquals(0L, it.getLong(0))
+        }
+        conexion.execSQL(
+            "INSERT INTO goals (id, name, target_cents, deadline, scope, counts, account_id, icon, created_at, actualizado_en, origen, borrado) " +
+                "VALUES ('obj-1', 'Entrada del piso', 6000000, '2028-06-30', 'total', 'todo', NULL, 'casa', 10, 10, 'movil-a', 0), " +
+                "('obj-2', 'Colchón', 1200000, NULL, 'conjunta', 'cuenta', 'cta-1', 'colchon', 11, 12, 'movil-a', 1)",
+        )
+        conexion.prepare("SELECT name, target_cents, deadline, account_id, borrado FROM goals ORDER BY id").use {
+            assertTrue(it.step())
+            assertEquals("Entrada del piso", it.getText(0))
+            assertEquals(6_000_000L, it.getLong(1))
+            assertEquals("2028-06-30", it.getText(2))
+            assertTrue(it.isNull(3))
+            assertTrue(it.step())
+            assertTrue(it.isNull(2))
+            assertEquals("cta-1", it.getText(3))
+            assertEquals(1L, it.getLong(4))
+        }
+        // La de los acuerdos de la pareja también está y vacía, y admite un ajuste vivo y uno quitado.
+        conexion.prepare("SELECT COUNT(*) FROM pair_settings").use {
+            assertTrue(it.step())
+            assertEquals(0L, it.getLong(0))
+        }
+        conexion.execSQL(
+            "INSERT INTO pair_settings (id, value, actualizado_en, origen, borrado) " +
+                "VALUES ('reparto', '60', 10, 'movil-a', 0), ('palabra:taller', 'p1', 11, 'movil-b', 1)",
+        )
+        conexion.prepare("SELECT id, value, borrado FROM pair_settings ORDER BY id").use {
+            assertTrue(it.step())
+            assertEquals("palabra:taller", it.getText(0))
+            assertEquals(1L, it.getLong(2))
+            assertTrue(it.step())
+            assertEquals("60", it.getText(1))
+        }
+        // La foto que había conserva sus cifras y gana las columnas con las que viaja: sin hora, sin origen y viva.
+        conexion.prepare("SELECT cash_cents, actualizado_en, origen, borrado FROM snapshots WHERE date = '2026-07-03'").use {
+            assertTrue(it.step())
+            assertEquals(123_456L, it.getLong(0))
+            assertEquals(0L, it.getLong(1))
+            assertEquals("", it.getText(2))
+            assertEquals(0L, it.getLong(3))
+        }
+        // Lo demás sigue como estaba.
+        conexion.prepare("SELECT alias, ajustes_en, ajustes_origen FROM accounts").use {
+            assertTrue(it.step())
+            assertEquals("Casa", it.getText(0))
+            assertEquals(77L, it.getLong(1))
+            assertEquals("movil-b", it.getText(2))
+        }
+        for (tabla in listOf("purchases", "budgets", "snapshots")) {
+            conexion.prepare("SELECT COUNT(*) FROM $tabla").use {
+                assertTrue(it.step())
+                assertEquals(tabla, 1L, it.getLong(0))
+            }
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun laAppAbreUnaBaseDeLaVersion4YGuardaObjetivos() = runTest {
+        crearVersion4()
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(5, db.openHelper.writableDatabase.version)
+            // Los datos de antes siguen ahí.
+            assertEquals("Casa", db.bancos().cuenta("cta-1")!!.alias)
+            assertEquals(260_000L, db.presupuestos().buscar("total:todos:2026-09")!!.amountCents)
+            assertEquals(1, db.cartera().leerCompras().size)
+            assertEquals(FotoE("2026-07-03", 1_000_000, 900_000, 600_000, 400_000, 123_456, false), db.cartera().foto("2026-07-03"))
+
+            // La primera foto que hace este móvil sella como suya la que había, para que viaje al otro.
+            var reloj = 50L
+            val panel = RepositorioPanel(db, { "movil-b" }, { reloj++ }) { Instant.parse("2026-10-02T10:00:00Z") }
+            assertEquals(LocalDate.of(2026, 10, 2), panel.hacerFoto()!!.fecha)
+            assertEquals(
+                listOf("2026-07-03" to 50L, "2026-10-02" to 51L),
+                db.cartera().fotos().first().map { it.date to it.actualizadoEn },
+            )
+            assertEquals(setOf("movil-b"), db.cartera().fotos().first().map { it.origen }.toSet())
+
+            // Los acuerdos de la pareja se guardan y se leen como los usa la app.
+            db.pareja().guardar(AjusteParejaE("reparto", "70", 60, "movil-b"))
+            assertEquals(Reparto(70), AcuerdosPareja.deFilas(db.pareja().leer()).reparto)
+
+            // Y la tabla nueva se usa como la usa la app: crear, leer y borrar con marca.
+            val repo = RepositorioObjetivos(db, { "movil-b" }, { 100L }, RepositorioPanel(db, { "movil-b" }, { 100L }))
+            assertEquals(emptyList<Objetivo>(), repo.objetivos.first())
+            val objetivo = Objetivo(
+                "obj-1", "Entrada del piso", Dinero(6_000_000), LocalDate.of(2028, 6, 30), Vista.CONJUNTA, QueCuenta.CUENTA, "cta-1",
+                IconoObjetivo.CASA, 99,
+            )
+            repo.guardar(objetivo)
+            assertEquals(listOf(objetivo), repo.objetivos.first())
+            assertEquals(
+                ObjetivoE("obj-1", "Entrada del piso", 6_000_000, "2028-06-30", "conjunta", "cuenta", "cta-1", "casa", 99, 100, "movil-b"),
+                db.objetivos().buscar("obj-1"),
+            )
+            assertTrue(repo.borrar("obj-1"))
+            assertEquals(emptyList<Objetivo>(), repo.objetivos.first())
+            assertTrue(db.objetivos().buscar("obj-1")!!.borrado)
         } finally {
             db.close()
         }

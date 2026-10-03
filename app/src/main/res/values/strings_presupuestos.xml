@@ -10,8 +10,6 @@
     <string name="presupuestos_pasado">Te has pasado en %1$s</string>
     <string name="presupuestos_aviso_ritmo">Previsión a fin de mes: %1$s</string>
     <string name="presupuestos_editor_ayuda">Pon un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
-    <string name="presupuestos_vista_conjunta">Conjunta</string>
-    <string name="presupuestos_vista_total">Total</string>
     <string name="presupuestos_sin_limite">Sin límite</string>
     <string name="presupuestos_al_mes">%1$s al mes</string>
     <string name="presupuestos_suma_categorias">Las categorías suman %1$s al mes</string>

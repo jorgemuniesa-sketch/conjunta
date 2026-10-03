@@ -14,15 +14,21 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.ModoTema
 
 /**
  * Tema de la app: paleta propia en claro y oscuro (ver [EsquemaClaro]), tipografía con jerarquía y cifras de ancho
  * fijo para que los importes se alineen, y formas redondeadas. [materialYou] usa los colores del sistema en Android 12+,
  * pero los colores de ganancia, pérdida y estimado son siempre los de la app.
+ *
+ * [modo] dice si va en claro, en oscuro o como el móvil. Sin decirlo es el que la persona eligió en Ajustes >
+ * Apariencia (`Preferencias.tema`), y cambia en cuanto ella lo cambia.
  */
 @Composable
-fun TemaConjunta(materialYou: Boolean = false, content: @Composable () -> Unit) {
-    val oscuro = isSystemInDarkTheme()
+fun TemaConjunta(materialYou: Boolean = false, modo: ModoTema? = null, content: @Composable () -> Unit) {
+    val oscuro = esTemaOscuro(modo ?: modoElegido())
     val context = LocalContext.current
     val esquema = when {
         materialYou && android.os.Build.VERSION.SDK_INT >= 31 ->
@@ -33,6 +39,21 @@ fun TemaConjunta(materialYou: Boolean = false, content: @Composable () -> Unit) 
     CompositionLocalProvider(LocalColores provides if (oscuro) ColoresConjunta.OSCUROS else ColoresConjunta.CLAROS) {
         MaterialTheme(colorScheme = esquema, typography = Tipografia, shapes = Formas, content = content)
     }
+}
+
+/** true si con [modo] la app se pinta en oscuro: el del sistema sigue al móvil. */
+@Composable
+fun esTemaOscuro(modo: ModoTema): Boolean = when (modo) {
+    ModoTema.SISTEMA -> isSystemInDarkTheme()
+    ModoTema.CLARO -> false
+    ModoTema.OSCURO -> true
+}
+
+/** El tema elegido en este móvil. Fuera de la app (una vista previa) no hay preferencias: el del sistema. */
+@Composable
+private fun modoElegido(): ModoTema {
+    val app = LocalContext.current.applicationContext as? AppConjunta ?: return ModoTema.SISTEMA
+    return app.preferencias.tema.collectAsStateWithLifecycle().value
 }
 
 /** Cifras tabulares: todas las cifras miden lo mismo y las columnas de importes no bailan. */

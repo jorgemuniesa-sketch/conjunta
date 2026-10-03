@@ -211,7 +211,11 @@ data class ReglaE(
     val borrado: Boolean = false,
 )
 
-/** Foto diaria: la calcula cada móvil, no viaja. */
+/**
+ * Foto diaria del patrimonio. La hace cada móvil con sus datos y viaja al otro, para que los dos enseñen la misma
+ * evolución aunque uno se instalara después: de cada día se queda la que se hizo más tarde. Las fotos de antes de la
+ * versión 5 no tienen origen; el móvil las sella como suyas la primera vez que hace una foto.
+ */
 @Entity(tableName = "snapshots", primaryKeys = ["date"])
 data class FotoE(
     val date: String,
@@ -221,7 +225,14 @@ data class FotoE(
     @ColumnInfo(name = "p2_value_cents") val p2ValueCents: Long,
     @ColumnInfo(name = "cash_cents") val cashCents: Long,
     val estimated: Boolean,
-)
+    @ColumnInfo(name = "actualizado_en", defaultValue = "0") val actualizadoEn: Long = 0,
+    @ColumnInfo(defaultValue = "''") val origen: String = "",
+    @ColumnInfo(defaultValue = "0") val borrado: Boolean = false,
+) {
+    /** Las mismas cifras del mismo día, las hiciera quien las hiciera y cuando fuera. */
+    fun mismasCifras(otra: FotoE): Boolean =
+        copy(actualizadoEn = 0, origen = "", borrado = false) == otra.copy(actualizadoEn = 0, origen = "", borrado = false)
+}
 
 /** Registro de cada tarea automática de este móvil; no viaja. */
 @Entity(tableName = "sync_runs")
@@ -245,6 +256,45 @@ data class PresupuestoE(
     val category: String,
     @ColumnInfo(name = "amount_cents") val amountCents: Long,
     val desde: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/**
+ * Objetivo de ahorro (ver *Objetivos* en docs/PLAN.md). `scope` es de quién es (`p1`, `p2`, `conjunta` o `total`) y
+ * `counts` lo que cuenta para su progreso: `todo` (el patrimonio de esa vista), `cuentas`, `cartera` o `cuenta` (la de
+ * `account_id`). `deadline` es la fecha límite (`YYYY-MM-DD`) o null, e `icon` uno de una lista corta. El `id` es
+ * aleatorio: dos objetivos creados a la vez en los dos móviles no chocan. Viaja entre móviles.
+ */
+@Entity(tableName = "goals", primaryKeys = ["id"])
+data class ObjetivoE(
+    val id: String,
+    val name: String,
+    @ColumnInfo(name = "target_cents") val targetCents: Long,
+    val deadline: String?,
+    val scope: String,
+    val counts: String,
+    @ColumnInfo(name = "account_id") val accountId: String?,
+    val icon: String,
+    /** Hora (ms) en que se creó: da el orden de la lista y no cambia al editarlo. */
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/**
+ * Un ajuste de la pareja sobre la cuenta conjunta (ver *Cuenta conjunta de la pareja* en docs/PLAN.md): lo acordado y
+ * lo marcado a mano, que tiene que verse igual en los dos móviles. El `id` dice qué es y `value` su valor:
+ * `reparto` (el porcentaje de la persona 1), `palabra:<palabra>` (de quién es: `p1` o `p2`) y
+ * `asignacion:<cuenta y movimiento>` (de quién es esa entrada, o que no es una aportación). Quitar es marcar. Viaja
+ * entre móviles: de cada ajuste gana el último cambio.
+ */
+@Entity(tableName = "pair_settings", primaryKeys = ["id"])
+data class AjusteParejaE(
+    val id: String,
+    val value: String,
     @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
     val origen: String,
     val borrado: Boolean = false,

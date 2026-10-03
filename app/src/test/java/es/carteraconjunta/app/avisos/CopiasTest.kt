@@ -2,14 +2,25 @@ package es.carteraconjunta.app.avisos
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.DIA
 import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.MIERCOLES
+import es.carteraconjunta.app.cartera.RepositorioPanel
+import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.objetivos.RepositorioObjetivos
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClavePrivada
 import es.carteraconjunta.core.seguridad.AlmacenSecretos
 import es.carteraconjunta.core.seguridad.CifradorAesGcm
 import es.carteraconjunta.core.seguridad.Secretos
 import es.carteraconjunta.core.seguridad.Soporte
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.objetivos.IconoObjetivo
+import es.carteraconjunta.core.objetivos.Objetivo
+import es.carteraconjunta.core.objetivos.QueCuenta
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -28,7 +39,10 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.security.KeyPairGenerator
+import java.time.LocalDate
 import java.util.Base64
 import java.util.zip.ZipInputStream
 import javax.crypto.KeyGenerator
@@ -70,7 +84,19 @@ class CopiasTest {
             mapOf("date" to "2026-10-01", "portfolio_value_cents" to 1_000_000L, "invested_cents" to 900_000L, "p1_value_cents" to 1L, "p2_value_cents" to 2L, "cash_cents" to 3L, "estimated" to true),
         )
         d.ejecucion("bancos", MIERCOLES, ok = false, nota = "nota de error inventada")
+        // Dos objetivos de ahorro: uno vivo, con fecha, y otro borrado, sin fecha y contando una cuenta.
+        d.insertar("goals", objetivo("obj-1", "Entrada del piso", 6_000_000, "2028-06-30", "total", "todo", null, "casa", creado = 10, actualizado = 10))
+        d.insertar("goals", objetivo("obj-2", "Colchón; \"seis\" meses", 1_200_000, null, "conjunta", "cuenta", "c1", "colchon", creado = 11, actualizado = 12, borrado = true))
     }
+
+    private fun objetivo(
+        id: String, nombre: String, centimos: Long, fecha: String?, vista: String, cuenta: String, cuentaId: String?, icono: String,
+        creado: Long, actualizado: Long, borrado: Boolean = false,
+    ) = mapOf(
+        "id" to id, "name" to nombre, "target_cents" to centimos, "deadline" to fecha, "scope" to vista, "counts" to cuenta,
+        "account_id" to cuentaId, "icon" to icono, "created_at" to creado, "actualizado_en" to actualizado,
+        "origen" to DatosDePrueba.ORIGEN, "borrado" to borrado,
+    )
 
     private fun exportar(d: DatosDePrueba, preferencias: Map<String, String> = mapOf("yo" to "p1")): ByteArray =
         ByteArrayOutputStream().also { Copias(d.db).exportar(it, preferencias, MIERCOLES) }.toByteArray()
@@ -131,7 +157,7 @@ class CopiasTest {
         assertEquals(Copias.FORMATO, (json["formato"] as JsonPrimitive).content)
         val tablas = json.getValue("tablas").jsonObject
         assertFalse(tablas.containsKey("sync_runs"))
-        assertTrue(tablas.keys.containsAll(listOf("accounts", "movements", "funds", "prices", "holdings", "snapshots", "people", "category_rules")))
+        assertTrue(tablas.keys.containsAll(listOf("accounts", "movements", "funds", "prices", "holdings", "snapshots", "people", "category_rules", "goals")))
         assertEquals(3, (tablas.getValue("movements") as JsonObject).getValue("filas").jsonArray.size)
         assertEquals(2, (tablas.getValue("accounts") as JsonObject).getValue("filas").jsonArray.size)
 
@@ -250,6 +276,49 @@ class CopiasTest {
         }
     }
 
+    @Test
+    fun losObjetivosVanEnLaExportacionYSeRestauran() {
+        sembrar(origen)
+        // El destino tenía otro objetivo: restaurar lo sustituye.
+        destino.insertar("goals", objetivo("obj-viejo", "De antes", 100, null, "p1", "cuentas", null, "meta", creado = 1, actualizado = 1))
+
+        val zip = exportar(origen)
+        val json = entradas(zip).getValue(Copias.DATOS)
+        val enJson = Json.parseToJsonElement(json).jsonObject.getValue("tablas").jsonObject.getValue("goals").jsonObject
+        assertEquals(2, enJson.getValue("filas").jsonArray.size)
+        val exportacion = leer(zip)
+        assertEquals(2, exportacion.filas("goals"))
+        assertEquals(1, exportacion.vivas("goals"))
+        Copias(destino.db).restaurar(exportacion)
+
+        assertEquals(volcado(origen).getValue("goals"), volcado(destino).getValue("goals"))
+        assertEquals(0, destino.contar("goals", "id = 'obj-viejo'"))
+        // La app lo lee como el objetivo que era, y el borrado conserva su marca para que el borrado siga viajando.
+        val repo = RepositorioObjetivos(destino.db, { DatosDePrueba.ORIGEN }, { MIERCOLES }, RepositorioPanel(destino.db, { DatosDePrueba.ORIGEN }, { MIERCOLES }))
+        assertEquals(
+            listOf(Objetivo("obj-1", "Entrada del piso", Dinero(6_000_000), LocalDate.of(2028, 6, 30), Vista.TOTAL, QueCuenta.TODO, null, IconoObjetivo.CASA, 10)),
+            runBlocking { repo.objetivos.first() },
+        )
+        assertEquals(1, destino.contar("goals", "id = 'obj-2' AND borrado = 1 AND account_id = 'c1' AND deadline IS NULL"))
+
+        // Una exportación de antes de los objetivos (esquema anterior, sin su tabla) se restaura y deja la tabla vacía.
+        val esquema = origen.db.openHelper.writableDatabase.version
+        val raiz = Json.parseToJsonElement(json.replace("\"esquema\":$esquema", "\"esquema\":${esquema - 1}")).jsonObject
+        val sinObjetivos = JsonObject(raiz + ("tablas" to JsonObject(raiz.getValue("tablas").jsonObject - "goals")))
+        Copias(destino.db).restaurar(leer(sinObjetivos.toString().toByteArray()))
+        assertEquals(0, destino.contar("goals"))
+        assertEquals(volcado(origen).filterKeys { it != "goals" }, volcado(destino).filterKeys { it != "goals" })
+
+        // Del esquema de ahora, en cambio, la tabla tiene que venir.
+        val deAhoraSinTabla = JsonObject(sinObjetivos + ("esquema" to JsonPrimitive(esquema)))
+        try {
+            leer(deAhoraSinTabla.toString().toByteArray())
+            fail()
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.OTRA_VERSION, e.message)
+        }
+    }
+
     /** La exportación [json] sin las columnas [fuera] de [tabla], como la haría una versión de la app que no las tenía. */
     private fun sinColumnas(json: String, tabla: String, fuera: Set<String>): JsonObject {
         val raiz = Json.parseToJsonElement(json).jsonObject
@@ -360,6 +429,26 @@ class CopiasTest {
             assertEquals(Copias.NO_SE_PUDO, e.message)
         }
         assertEquals(antes, volcado(destino))
+    }
+
+    @Test
+    fun exportarBienApuntaCuandoFueYUnaExportacionFallidaNo() {
+        val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+        assertEquals(0L, app.preferencias.ultimaExportacion)
+
+        // Una salida que falla al escribir (sin sitio, archivo retirado): no se apunta nada.
+        val rota = object : OutputStream() {
+            override fun write(b: Int) = throw IOException("sin sitio")
+        }
+        assertTrue(runCatching { runBlocking { CopiasApp.exportarYApuntar(app, rota) } }.isFailure)
+        assertEquals(0L, app.preferencias.ultimaExportacion)
+
+        // Bien exportada: queda la hora, que es la que enseña la fila de Ajustes («Última exportación hace…»).
+        val antes = System.currentTimeMillis()
+        val salida = ByteArrayOutputStream()
+        runBlocking { CopiasApp.exportarYApuntar(app, salida) }
+        assertTrue(salida.size() > 0)
+        assertTrue(Preferencias(app).ultimaExportacion >= antes)
     }
 
     @Test

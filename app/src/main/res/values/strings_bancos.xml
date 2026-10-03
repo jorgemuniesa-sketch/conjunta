@@ -1,27 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pestaña Cuentas -->
+    <!-- Lista de cuentas -->
     <string name="bancos_actualizar">Actualizar</string>
     <string name="bancos_conectar">Conectar banco</string>
     <string name="bancos_leyendo">Leyendo los bancos…</string>
     <string name="bancos_esperando_red">Se leerán los bancos en cuanto haya conexión.</string>
     <string name="bancos_ultima_pasada">Última lectura: %1$s</string>
     <string name="bancos_sin_cuentas">Aún no hay cuentas. Toca «Conectar banco»: cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.</string>
-    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Impórtala en Ajustes → Bancos → Importar .pem, con el archivo .pem de tu aplicación de Enable Banking y su ID. La clave del otro llega a este móvil al sincronizar.</string>
-    <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisa Ajustes → Bancos.</string>
-    <string name="bancos_conectada_por">%1$s · conectada por %2$s</string>
+    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Impórtala en Ajustes → Claves de los bancos → Importar .pem, con el archivo .pem de tu aplicación de Enable Banking y su ID. La clave del otro llega a este móvil al sincronizar.</string>
+    <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisa Ajustes → Claves de los bancos.</string>
     <string name="bancos_iban">%1$s ···%2$s</string>
     <string name="bancos_sin_saldo">Sin saldo todavía</string>
     <string name="bancos_titular">Titular</string>
     <string name="bancos_conjunta">Conjunta</string>
     <string name="bancos_permiso_caducado">Permiso caducado o revocado: vuelve a conectarla.</string>
-    <string name="bancos_estado_error">La última lectura falló por la clave o la aplicación de Enable Banking: revísalas en Ajustes.</string>
+    <string name="bancos_estado_error">Fue por la clave o la aplicación de Enable Banking: revísalas en Ajustes. Si están bien, vuelve a conectar la cuenta.</string>
     <plurals name="bancos_permiso_hasta">
         <item quantity="one">Permiso hasta el %1$s (queda %2$d día)</item>
+        <item quantity="many">Permiso hasta el %1$s (quedan %2$d días)</item>
         <item quantity="other">Permiso hasta el %1$s (quedan %2$d días)</item>
     </plurals>
     <string name="bancos_permiso_sin_fecha">Permiso sin fecha de caducidad conocida</string>
-    <string name="bancos_ultima_lectura">Leída el %1$s</string>
     <string name="bancos_nunca_leida">Aún sin leer</string>
     <string name="bancos_alias">Alias</string>
     <string name="bancos_cambiar_alias">Cambiar alias</string>
@@ -37,20 +36,74 @@
     <string name="bancos_conectando">Abriendo el banco…</string>
     <string name="bancos_url_no_segura">El banco devolvió una dirección que no es https y no se ha abierto. Vuelve a intentarlo más tarde.</string>
     <string name="bancos_vacio_titulo">Conecta vuestros bancos</string>
-    <string name="bancos_saldo_total">Saldo en cuentas</string>
+    <string name="bancos_saldo_total">Saldo total</string>
     <string name="bancos_gestionar">Gestionar</string>
     <string name="bancos_inicio_sin_cuentas">Aún no hay cuentas. Toca «Gestionar» para conectar un banco.</string>
     <string name="bancos_inicio_sin_cuentas_vista">No hay cuentas en esta vista.</string>
-    <string name="bancos_inicio_renovar">Hay que renovar su permiso</string>
     <string name="bancos_inicio_sin_saldo">Sin saldo</string>
     <plurals name="bancos_numero_cuentas">
         <item quantity="one">%1$d cuenta conectada</item>
+        <item quantity="many">%1$d cuentas conectadas</item>
         <item quantity="other">%1$d cuentas conectadas</item>
     </plurals>
     <string name="bancos_sin_navegador">No hay ningún navegador para abrir el banco.</string>
     <string name="bancos_pegar_vuelta">Pegar la dirección de vuelta</string>
     <string name="bancos_pegar_vuelta_ayuda">Si al terminar en el banco el navegador no vuelve solo a la app, copia la dirección completa de la página en la que se quedó (la que lleva code= y state=) y pégala aquí.</string>
     <string name="bancos_pegar_vuelta_campo">Dirección completa</string>
+    <string name="bancos_pegar_vuelta_cuando">¿Has entrado en el banco y el navegador no ha vuelto a la app?</string>
+    <string name="bancos_a_medias_titulo">Conexión con %1$s a medias</string>
+    <string name="bancos_a_medias_texto">Si al terminar en el banco el navegador no ha vuelto solo a la app, pega aquí la dirección de la página en la que se quedó.</string>
+    <string name="bancos_a_medias_pegar">Pegar la dirección</string>
+    <string name="bancos_a_medias_descartar">Descartar</string>
+    <string name="bancos_sin_titular">Sin titular</string>
+    <string name="bancos_abrir_cuenta">abrir la cuenta</string>
+
+    <!-- Lo que hay que avisar de una cuenta -->
+    <plurals name="bancos_aviso_por_caducar">
+        <item quantity="one">El permiso caduca en %1$d día</item>
+        <item quantity="many">El permiso caduca en %1$d días</item>
+        <item quantity="other">El permiso caduca en %1$d días</item>
+    </plurals>
+    <string name="bancos_aviso_caducada">Permiso caducado</string>
+    <string name="bancos_aviso_error">La última lectura falló</string>
+    <string name="bancos_aviso_por_caducar_texto">Vuelve a conectarla antes de que caduque y se seguirá leyendo sola.</string>
+    <string name="bancos_aviso_caducada_texto">El banco ya no deja leerla. Vuelve a conectarla para seguir viendo su saldo y sus movimientos.</string>
+
+    <!-- Pantalla de una cuenta -->
+    <string name="bancos_cuenta_saldo">Saldo</string>
+    <string name="bancos_cuenta_leer_ahora">Leer ahora</string>
+    <string name="bancos_cuenta_leida">Leída %1$s</string>
+    <string name="bancos_cuenta_ultimo_saldo">Último saldo</string>
+    <string name="bancos_cuenta_ultimo_saldo_el">Último saldo · %1$s</string>
+    <string name="bancos_cuenta_desde">desde el %1$s</string>
+    <string name="bancos_cuenta_sin_grafico">El gráfico del saldo aparece cuando hay movimientos guardados de al menos dos días.</string>
+    <string name="bancos_cuenta_grafico_resumen">Saldo de %1$s: de %2$s el %3$s a %4$s el %5$s. Máximo %6$s y mínimo %7$s. Toca el gráfico para ver el saldo de un día.</string>
+    <plurals name="bancos_cuenta_grafico_nota">
+        <item quantity="one">Último día. El saldo de cada día se calcula hacia atrás desde el último, con los movimientos guardados.</item>
+        <item quantity="many">Últimos %1$d días. El saldo de cada día se calcula hacia atrás desde el último, con los movimientos guardados.</item>
+        <item quantity="other">Últimos %1$d días. El saldo de cada día se calcula hacia atrás desde el último, con los movimientos guardados.</item>
+    </plurals>
+    <string name="bancos_cuenta_grafico_nota_corto">Desde el primer movimiento guardado. El saldo de cada día se calcula hacia atrás desde el último.</string>
+    <string name="bancos_cuenta_minimo">Saldo más bajo</string>
+    <string name="bancos_cuenta_maximo">Saldo más alto</string>
+    <string name="bancos_cuenta_este_mes">Este mes</string>
+    <string name="bancos_cuenta_ha_entrado">Ha entrado</string>
+    <string name="bancos_cuenta_ha_salido">Ha salido</string>
+    <string name="bancos_cuenta_diferencia">Diferencia</string>
+    <string name="bancos_cuenta_movimientos">Últimos movimientos</string>
+    <string name="bancos_cuenta_sin_movimientos">Aún no hay movimientos guardados de esta cuenta.</string>
+    <string name="bancos_cuenta_ver_mas">Ver más</string>
+    <string name="bancos_cuenta_sin_concepto">Sin concepto</string>
+    <string name="bancos_cuenta_sin_categoria">Sin categoría</string>
+    <string name="bancos_cuenta_traspaso">Traspaso</string>
+    <string name="bancos_cuenta_conexion">Conexión con el banco</string>
+    <string name="bancos_cuenta_ultima_lectura">Última lectura</string>
+    <string name="bancos_cuenta_conectada_por">Conectada por</string>
+    <string name="bancos_cuenta_ajustes">Alias y titular</string>
+    <string name="bancos_cuenta_nombre">Nombre</string>
+    <string name="bancos_cuenta_sin_alias">Es el nombre que le da el banco. Con un alias la reconoceréis mejor.</string>
+    <string name="bancos_cuenta_nombre_banco">Es el alias que le pusisteis. En el banco: %1$s</string>
+    <string name="bancos_cuenta_titular_ayuda">El titular decide en qué vistas salen la cuenta y sus movimientos.</string>
 
     <!-- Vuelta del banco -->
     <string name="bancos_vuelta_titulo">Conexión con el banco</string>
@@ -60,14 +113,17 @@
     <string name="bancos_vuelta_fallo">No se pudo conectar: %1$s</string>
     <plurals name="bancos_vuelta_conectadas">
         <item quantity="one">%1$s conectado: %2$d cuenta.</item>
+        <item quantity="many">%1$s conectado: %2$d cuentas.</item>
         <item quantity="other">%1$s conectado: %2$d cuentas.</item>
     </plurals>
     <plurals name="bancos_vuelta_movimientos">
         <item quantity="one">%1$d movimiento descargado.</item>
+        <item quantity="many">%1$d movimientos descargados.</item>
         <item quantity="other">%1$d movimientos descargados.</item>
     </plurals>
     <plurals name="bancos_vuelta_sin_acceso">
         <item quantity="one">%1$d cuenta no da acceso y no se leerá.</item>
+        <item quantity="many">%1$d cuentas no dan acceso y no se leerán.</item>
         <item quantity="other">%1$d cuentas no dan acceso y no se leerán.</item>
     </plurals>
     <string name="bancos_vuelta_cancelada">El banco no autorizó la conexión. %1$s</string>

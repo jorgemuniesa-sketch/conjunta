@@ -2,6 +2,7 @@ package es.carteraconjunta.app.analisis
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +38,7 @@ import es.carteraconjunta.core.analisis.AnalisisMes
 import es.carteraconjunta.core.analisis.Comercio
 import es.carteraconjunta.core.analisis.GastoCategoria
 import es.carteraconjunta.core.analisis.Variacion
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import java.time.YearMonth
 
@@ -92,17 +98,23 @@ fun RankingCategorias(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: 
     if (analisis == null) CargandoAnalisis(modifier) else RankingCategorias(analisis.resumen.categorias, modifier)
 }
 
+/** Con [alVer], tocar una categoría lo llama (en Movimientos abre sus movimientos del mes). */
 @Composable
-fun RankingCategorias(categorias: List<GastoCategoria>, modifier: Modifier = Modifier) {
+fun RankingCategorias(categorias: List<GastoCategoria>, modifier: Modifier = Modifier, alVer: ((Categoria) -> Unit)? = null) {
     val conGasto = categorias.filter { it.gasto.centimos > 0 }
+    val verMovimientos = stringResource(R.string.analisis_ver_movimientos)
     TarjetaAnalisis(stringResource(R.string.analisis_categorias_titulo), modifier) {
         if (conGasto.isEmpty()) Secundario(stringResource(R.string.analisis_sin_gastos))
         val maximo = conGasto.maxOfOrNull { it.gasto }
         conGasto.forEach { c ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.tocable(alVer?.let { { it(c.categoria) } }, verMovimientos, MaterialTheme.shapes.small),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(c.categoria.nombre, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(c.gasto.formatear(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    if (alVer != null) Flecha()
                 }
                 Barra(FormatoAnalisis.fraccion(c.gasto, maximo ?: c.gasto), MaterialTheme.colorScheme.primary)
                 Row {
@@ -123,12 +135,18 @@ fun TopComercios(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Modif
     if (analisis == null) CargandoAnalisis(modifier) else TopComercios(analisis.comercios, modifier)
 }
 
+/** Con [alVer], tocar un comercio lo llama (en Movimientos abre sus movimientos del mes). */
 @Composable
-fun TopComercios(comercios: List<Comercio>, modifier: Modifier = Modifier) {
+fun TopComercios(comercios: List<Comercio>, modifier: Modifier = Modifier, alVer: ((Comercio) -> Unit)? = null) {
+    val verMovimientos = stringResource(R.string.analisis_ver_movimientos)
     TarjetaAnalisis(stringResource(R.string.analisis_comercios_titulo), modifier) {
         if (comercios.isEmpty()) Secundario(stringResource(R.string.analisis_sin_gastos))
         comercios.forEachIndexed { i, c ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.tocable(alVer?.let { { it(c) } }, verMovimientos, MaterialTheme.shapes.small),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Box(
                     Modifier.size(32.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -150,12 +168,31 @@ fun TopComercios(comercios: List<Comercio>, modifier: Modifier = Modifier) {
                     Text(c.total.formatear(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                     Secundario(FormatoAnalisis.porcentaje(c.peso))
                 }
+                if (alVer != null) Flecha()
             }
         }
     }
 }
 
 // ---- Piezas comunes ----
+
+/**
+ * Si hay [alTocar], la fila se puede tocar: toda ella, con su onda recortada con [forma]. [accion] dice a quien no ve
+ * qué pasa al tocarla.
+ */
+internal fun Modifier.tocable(alTocar: (() -> Unit)?, accion: String, forma: Shape): Modifier =
+    if (alTocar == null) this else clip(forma).clickable(onClickLabel = accion, onClick = alTocar).padding(vertical = 4.dp)
+
+/** La flecha que dice que la fila lleva a otra pantalla. */
+@Composable
+internal fun Flecha() {
+    Icon(
+        painterResource(R.drawable.ic_chevron_derecha),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp).size(18.dp),
+    )
+}
 
 /** Tarjeta con título de todas las piezas del análisis. */
 @Composable

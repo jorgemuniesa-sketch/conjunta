@@ -107,6 +107,62 @@ class RepositorioAnalisisTest {
         assertEquals(Dinero(5_000), flujo.filterNotNull().first { it.resumen.totales.gastos != Dinero(3_000) }.resumen.totales.gastos)
     }
 
+    // ---- El resumen del año ----
+
+    @Test
+    fun elResumenDelAnoSumaElAnoDeLaVistaSinTraspasosNiInversion() = runTest {
+        val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
+        val r = repo.calcularAno(Vista.CONJUNTA, 2026)
+
+        assertEquals(Dinero(510_000), r.ingresos)
+        assertEquals(Dinero(95_196), r.gastos)
+        assertEquals(Dinero(20_000), r.invertido)
+        assertEquals(Dinero(414_804), r.ahorro)
+        assertEquals(listOf(Categoria.SUPERMERCADO, Categoria.SUSCRIPCIONES), r.categorias.map { it.categoria })
+        assertEquals(listOf(Dinero(90_000), Dinero(5_196)), r.categorias.map { it.gasto })
+        assertEquals(12, r.meses.size)
+        assertEquals(Dinero(51_299), r.meses[8].gastos)
+        // Hay movimientos de la cuenta desde 2025: cuentan los meses cerrados de 2026, de enero a agosto.
+        assertEquals((1..8).map { YearMonth.of(2026, it) }, r.mesesContados)
+        assertEquals(Dinero(5_487), r.mediaGastos)
+        assertEquals(YearMonth.of(2026, 8), r.mesMasGasto?.mes)
+        assertEquals(YearMonth.of(2026, 1), r.mesMenosGasto?.mes)
+    }
+
+    @Test
+    fun elResumenDelAnoRespetaLaVistaYDesdeCuandoTieneDatos() = runTest {
+        val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
+        // La cuenta de p1 solo tiene un movimiento, de este mes: no hay meses cerrados y cuenta el mes en curso.
+        val deP1 = repo.calcularAno(Vista.P1, 2026)
+        assertEquals(Dinero(3_000), deP1.gastos)
+        assertEquals(listOf(sep), deP1.mesesContados)
+        assertEquals(Dinero(3_000), deP1.mediaGastos)
+        assertEquals(null, deP1.mesMasGasto)
+        // El total suma las cuentas vivas de todos; la cuenta borrada no cuenta.
+        assertEquals(Dinero(98_196), repo.calcularAno(Vista.TOTAL, 2026).gastos)
+        // Un año anterior, entero.
+        val anterior = repo.calcularAno(Vista.CONJUNTA, 2025)
+        assertEquals(Dinero(9_900), anterior.gastos)
+        assertEquals(12, anterior.mesesContados.size)
+        assertEquals(Dinero(825), anterior.mediaGastos)
+        // Y uno sin nada.
+        assertEquals(false, repo.calcularAno(Vista.P2, 2026).hayDatos)
+    }
+
+    @Test
+    fun losAnosVanDelPrimeroConMovimientosAlActualYElResumenSigueVivo() = runTest {
+        val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
+        assertEquals(listOf(2026, 2025), repo.anos().first())
+
+        val flujo = repo.resumenAnual(Vista.P1, 2026)
+        assertEquals(Dinero(3_000), flujo.first().gastos)
+        db.runInTransaction { movimiento("p1", "p2", "2026-03-15", -2_000, "OTRO BAR INVENTADO", "restaurantes") }
+        val despues = flujo.first { it.gastos != Dinero(3_000) }
+        assertEquals(Dinero(5_000), despues.gastos)
+        // Ahora la cuenta tiene datos desde marzo: cuentan los meses cerrados desde entonces.
+        assertEquals((3..8).map { YearMonth.of(2026, it) }, despues.mesesContados)
+    }
+
     private fun cuenta(id: String, titular: String, borrado: Boolean = false) {
         sql.execSQL(
             "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +

@@ -82,6 +82,14 @@ object Categorizador {
      * igual que en las compras, para que una ejecución no se cuente dos veces.
      */
     private fun inversiones(movimientos: List<Movimiento>, cuentas: List<Cuenta>, planes: List<Plan>): Set<Pair<String, String>> {
+        val reparto = repartoInversion(movimientos, cuentas, planes)
+        return reparto.porTexto + reparto.porPlan.keys
+    }
+
+    /** Las inversiones de la regla 3: las que lo son por su texto y, de las demás, el plan que le toca a cada una. */
+    private class RepartoInversion(val porTexto: Set<Pair<String, String>>, val porPlan: Map<Pair<String, String>, Plan>)
+
+    private fun repartoInversion(movimientos: List<Movimiento>, cuentas: List<Cuenta>, planes: List<Plan>): RepartoInversion {
         val salidas = movimientos.filter { it.importe.centimos < 0 }
         val textos = salidas.associate { Traspasos.clave(it) to texto(it) }
         val manuales = salidas.filter { it.origenCategoria == OrigenCategoria.MANUAL }.map { Traspasos.clave(it) }.toSet()
@@ -98,10 +106,24 @@ object Categorizador {
                     else -> clave in porTexto || textos.getValue(clave).isEmpty()
                 }
             }
-            ComprasAutomaticas.repartir(suyas, planes.filter { it.persona == persona }) { Traspasos.clave(it) }.keys
-        }.filter { it !in manuales && it !in porTexto }
+            ComprasAutomaticas.repartir(suyas, planes.filter { it.persona == persona }) { Traspasos.clave(it) }.entries
+        }.filter { it.key !in manuales && it.key !in porTexto }.associate { it.key to it.value }
 
-        return porTexto + porPlan
+        return RepartoInversion(porTexto, porPlan)
+    }
+
+    /**
+     * El plan cuya ejecución hace de [m] una inversión (regla 3), o null si no lo es por un plan: lo es por su texto,
+     * se puso a mano o no es una inversión. [movimientos] son todos, como en [aplicar]: el reparto depende de las demás
+     * salidas. Sirve a la app para explicar por qué un movimiento tiene su categoría.
+     */
+    fun planDe(m: Movimiento, movimientos: List<Movimiento>, cuentas: List<Cuenta>, planes: List<Plan>): Plan? =
+        repartoInversion(movimientos, cuentas, planes).porPlan[Traspasos.clave(m)]
+
+    /** Si [m] es una salida que dice en su texto que es de un plan de inversión (regla 3). */
+    fun esInversionPorTexto(m: Movimiento): Boolean {
+        val texto = texto(m)
+        return m.importe.centimos < 0 && TEXTOS_INVERSION.any { texto.contains(it) }
     }
 
     /**

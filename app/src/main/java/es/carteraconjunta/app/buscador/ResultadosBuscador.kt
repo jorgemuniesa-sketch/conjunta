@@ -1,29 +1,23 @@
 package es.carteraconjunta.app.buscador
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Dinero
@@ -78,7 +72,12 @@ internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, al
         textoCategoria(m),
     ).joinToString(" · ")
     Tarjeta(alTocar = alTocar, relleno = 0.dp) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = Espacio.l, vertical = Espacio.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            IconoCategoria(m.categoria)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(concepto(m), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -93,46 +92,9 @@ internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, al
                 conSigno(m.importe),
                 style = MaterialTheme.typography.titleSmall,
                 color = if (esTraspaso) MaterialTheme.colorScheme.onSurfaceVariant else colorDe(m.importe) ?: Color.Unspecified,
-                modifier = Modifier.padding(start = 12.dp),
             )
         }
     }
-}
-
-/** Elegir la categoría de un movimiento; si se cambió a mano, también volver a la automática. */
-@Composable
-internal fun DialogoCategoria(
-    m: Movimiento,
-    alCerrar: () -> Unit,
-    alElegir: (Categoria) -> Unit,
-    alVolverAAutomatica: (() -> Unit)?,
-) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.buscador_cambiar_categoria)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${concepto(m)} · ${conSigno(m.importe)}", style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(Categoria.entries, key = { it.id }) { cat ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { alElegir(cat) }.padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = m.categoria == cat, onClick = { alElegir(cat) })
-                            Text(cat.nombre, fontWeight = if (m.categoria == cat) FontWeight.Bold else null)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (alVolverAAutomatica != null) {
-                TextButton(onClick = alVolverAAutomatica) { Text(stringResource(R.string.buscador_volver_automatica)) }
-            }
-        },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.buscador_cancelar)) } },
-    )
 }
 
 @Composable
@@ -155,16 +117,13 @@ private fun Cifra(etiqueta: String, valor: String, color: Color?, destacada: Boo
     }
 }
 
-/** Verde si entra dinero, el color de error si sale; null si es cero. */
+/** Los colores de la app para lo que entra y lo que sale, como en la lista del mes; null si es cero. */
 @Composable
 private fun colorDe(importe: Dinero): Color? = when {
-    importe.centimos > 0 -> if (isSystemInDarkTheme()) VERDE_OSCURO else VERDE
-    importe.centimos < 0 -> MaterialTheme.colorScheme.error
+    importe.centimos > 0 -> Conjunta.colores.positivo
+    importe.centimos < 0 -> Conjunta.colores.negativo
     else -> null
 }
-
-private val VERDE = Color(0xFF2E7D32)
-private val VERDE_OSCURO = Color(0xFF81C784)
 
 private val MESES = listOf(
     "enero", "febrero", "marzo", "abril", "mayo", "junio",

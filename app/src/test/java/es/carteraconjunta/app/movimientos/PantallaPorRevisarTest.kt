@@ -1,0 +1,206 @@
+package es.carteraconjunta.app.movimientos
+
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.Persona
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * La bandeja «Por revisar»: la lista del mes dice cuántos movimientos no ha sabido clasificar la app y lleva a ellos,
+ * agrupados por comercio. Elegir la categoría de un grupo crea su regla y lo saca de la bandeja; dejarlo como está,
+ * también. Cuando no queda ninguno, la fila de la lista desaparece. Datos inventados, ya clasificados por la app.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h1600dp")
+class PantallaPorRevisarTest {
+
+    @get:Rule
+    val pantalla = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+    private val hoy = AppConjunta.hoyMadridFecha()
+
+    @Before
+    fun datos() {
+        app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        cuenta("conjunta", "Banco Inventado", "conjunta")
+        cuenta("de-ana", "Banco Inventado", "p1")
+        cuenta("broker", "Trade Republic", "p2")
+    }
+
+    @Test
+    fun sinNadaPorRevisarLaListaNoLoDice() {
+        movimiento("conjunta", "m1", -1_250, "MERCADONA INVENTADA")
+        // Trade Republic no da concepto: no hay comercio que revisar.
+        movimiento("broker", "m2", -3_000, "")
+        clasificar()
+        abrir()
+        esperar("MERCADONA INVENTADA")
+        assertEquals(0, pantalla.onAllNodesWithText("por revisar", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun laListaDiceCuantosHayYLaBandejaLosAgrupaPorComercioDeMayorAMenor() {
+        tresComercios()
+        abrir()
+        esperar("4 movimientos por revisar")
+        pantalla.onNodeWithText("4 movimientos por revisar").performClick()
+
+        esperar("Por revisar")
+        esperar("FRUTERIA INVENTADA")
+        // Cada comercio, una sola vez, con cuántos movimientos son y lo que suman.
+        assertEquals(1, pantalla.onAllNodesWithText("FRUTERIA INVENTADA").fetchSemanticsNodes().size)
+        esperar("2 movimientos · último, ${Fechas.corta(hoy)}")
+        esperar("-29,00 €")
+        esperar("-9,00 €")
+        esperar("+120,00 €")
+        // De mayor a menor importe.
+        val alturas = listOf("TRANSFERENCIA DE UN AMIGO INVENTADO", "FRUTERIA INVENTADA", "QUIOSCO INVENTADO").map {
+            pantalla.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y
+        }
+        assertEquals(alturas.sorted(), alturas)
+
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+    }
+
+    @Test
+    fun elegirLaCategoriaDeUnGrupoCreaLaReglaYLoSacaDeLaBandeja() {
+        tresComercios()
+        abrir()
+        esperar("4 movimientos por revisar")
+        pantalla.onNodeWithText("4 movimientos por revisar").performClick()
+        esperar("FRUTERIA INVENTADA")
+        pantalla.onNodeWithText("FRUTERIA INVENTADA").performClick()
+
+        esperar("Regla nueva")
+        pantalla.onNode(hasText("Supermercado") and hasClickAction()).performClick()
+        esperar("Cambiarán 2 movimientos")
+        pantalla.onNode(hasText("Guardar") and hasClickAction()).performClick()
+
+        // De vuelta en la bandeja, el grupo ya no está y los demás siguen.
+        esperar("Por revisar")
+        esperarQueNoEste("FRUTERIA INVENTADA")
+        esperar("QUIOSCO INVENTADO")
+        assertEquals("supermercado" to "regla", categoriaDe("f1"))
+        assertEquals("supermercado" to "regla", categoriaDe("f2"))
+
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("2 movimientos por revisar")
+    }
+
+    @Test
+    fun dejarUnGrupoComoEstaLoSacaDeLaBandejaSinCambiarSuCategoria() {
+        movimiento("conjunta", "q1", -900, "QUIOSCO INVENTADO 0001")
+        clasificar()
+        abrir()
+        esperar("1 movimiento por revisar")
+        pantalla.onNodeWithText("1 movimiento por revisar").performClick()
+        esperar("QUIOSCO INVENTADO 0001")
+        pantalla.onNodeWithText("QUIOSCO INVENTADO 0001").performClick()
+
+        esperar("Es otros gastos, dejarlo así")
+        pantalla.onNodeWithText("Es otros gastos, dejarlo así").performClick()
+
+        // Sigue en otros gastos, pero ya por una regla: la bandeja queda vacía y la fila de la lista desaparece.
+        esperar("Todo clasificado")
+        pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("q1") == ("otros_gastos" to "regla") }
+        val regla = runBlocking { app.db.movimientos().reglas() }.single { it.keyword == "quiosco inventado" }
+        assertEquals("otros_gastos", regla.category)
+        assertEquals(RepositorioMovimientos.PRIORIDAD_DEJAR, regla.priority)
+
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+        esperar("QUIOSCO INVENTADO 0001")
+        assertEquals(0, pantalla.onAllNodesWithText("por revisar", substring = true).fetchSemanticsNodes().size)
+
+        // Lo que se dejó así se ve, y se puede deshacer, en las palabras clave.
+        pantalla.onNodeWithText("Palabras clave").performClick()
+        esperar("mercadona")
+        pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("quiosco inventado"))
+        esperar("quiosco inventado")
+        assertTrue(pantalla.onAllNodesWithText("Otros gastos").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun laBandejaEsLaDeLaVistaElegida() {
+        tresComercios()
+        abrir()
+        esperar("4 movimientos por revisar")
+        pantalla.onNodeWithText("4 movimientos por revisar").performClick()
+        esperar("FRUTERIA INVENTADA")
+
+        // En la vista de Ana solo está lo de su cuenta.
+        pantalla.onNodeWithText("Ana").performClick()
+        esperarQueNoEste("FRUTERIA INVENTADA")
+        esperar("TRANSFERENCIA DE UN AMIGO INVENTADO")
+        // Benito no tiene nada por revisar: se dice, en vez de enseñar lo de otra vista.
+        pantalla.onNodeWithText("Benito").performClick()
+        esperar("Todo clasificado")
+    }
+
+    /** Dos pagos en una frutería y uno en un quiosco con la cuenta conjunta, y una entrada en la de Ana. */
+    private fun tresComercios() {
+        movimiento("conjunta", "f1", -2_000, "FRUTERIA INVENTADA")
+        movimiento("conjunta", "f2", -900, "COMPRA TARJ. 0002 FRUTERIA INVENTADA")
+        movimiento("conjunta", "q1", -900, "QUIOSCO INVENTADO")
+        movimiento("de-ana", "t1", 12_000, "TRANSFERENCIA DE UN AMIGO INVENTADO")
+        movimiento("conjunta", "s1", -4_000, "MERCADONA INVENTADA")
+        clasificar()
+    }
+
+    private fun clasificar() = runBlocking { app.alCambiarMovimientos() }
+
+    private fun abrir() {
+        pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("Buscar")
+    }
+
+    private fun categoriaDe(id: String): Pair<String?, String?> =
+        runBlocking { app.db.movimientos().buscarMovimiento("conjunta", id) }!!.let { it.category to it.categorySource }
+
+    private fun cuenta(id: String, banco: String, titular: String) {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES (?, ?, 'ES', ?, NULL, 'EUR', ?, 'p1', NULL, NULL, NULL, NULL, " +
+                "'activa', NULL, ?, NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(id, banco, "Cuenta $id", titular, "hash-$id"),
+        )
+    }
+
+    private fun movimiento(cuenta: String, id: String, centimos: Long, descripcion: String) {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', NULL, NULL, " +
+                "NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(cuenta, id, hoy.toString(), centimos, descripcion),
+        )
+    }
+
+    private fun esperar(texto: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun esperarQueNoEste(texto: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
+    }
+}

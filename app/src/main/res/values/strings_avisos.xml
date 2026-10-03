@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Avisos -->
-    <string name="avisos_seccion">Avisos</string>
-    <string name="avisos_explicacion">Te avisamos cuando el permiso de un banco caduca en 14 y en 3 días, si una cuenta deja de leerse, si la lectura de los bancos falla dos veces seguidas, si los móviles llevan 7 días sin sincronizarse y cada domingo con el resumen de la semana.</string>
+    <string name="avisos_explicacion">La app avisa si el permiso de un banco va a caducar, si algo deja de leerse o de sincronizarse, y cada domingo con el resumen de la semana.</string>
     <string name="avisos_detalle_bloqueado">Mostrar el detalle con el móvil bloqueado</string>
-    <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Cartera conjunta: tienes un aviso»; el banco, la cuenta y los importes aparecen al desbloquear.</string>
+    <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Tienes un aviso»: el banco, la cuenta y los importes salen al desbloquear.</string>
     <string name="avisos_activados">Avisos activados.</string>
     <string name="avisos_desactivados">Avisos desactivados.</string>
     <string name="avisos_activar">Activar avisos</string>
@@ -30,12 +29,12 @@
     <string name="avisos_titulo_resumen">Resumen de la semana</string>
 
     <plurals name="avisos_permiso">
-        <item quantity="one">El permiso de %1$s caduca en %2$d día. Renuévalo en Inicio → Cuentas → Gestionar.</item>
-        <item quantity="many">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio → Cuentas → Gestionar.</item>
-        <item quantity="other">El permiso de %1$s caduca en %2$d días. Renuévalo en Inicio → Cuentas → Gestionar.</item>
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. Toca la cuenta en Inicio y pulsa Reconectar.</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. Toca la cuenta en Inicio y pulsa Reconectar.</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. Toca la cuenta en Inicio y pulsa Reconectar.</item>
     </plurals>
-    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Vuelve a conectarla en Inicio → Cuentas → Gestionar.</string>
-    <string name="avisos_cuenta_error">%1$s da error al leerse. Revísala en Inicio → Cuentas → Gestionar.</string>
+    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Toca la cuenta en Inicio y pulsa Reconectar.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Toca la cuenta en Inicio para ver por qué y reconectarla.</string>
     <plurals name="avisos_lecturas">
         <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abre la app para reintentarlo.</item>
         <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
@@ -49,9 +48,9 @@
     <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
 
     <!-- Copias -->
-    <string name="copias_seccion">Copias de los datos</string>
-    <string name="copias_explicacion">Exportar datos guarda un archivo .zip con todos los datos de la app: un JSON para restaurarlos y CSV para abrirlos con una hoja de cálculo. Guárdalo en un sitio seguro: va sin cifrar y lleva tus movimientos y saldos.</string>
-    <string name="copias_sin_claves">La exportación no lleva claves, token ni sesiones de banco. Tras restaurar en un móvil nuevo, vuelve a importar las claves en Ajustes o recíbelas al emparejar con el otro móvil.</string>
+    <string name="copias_explicacion">Un archivo .zip con todos los datos de la app, para restaurarlos o abrirlos en una hoja de cálculo.</string>
+    <string name="copias_sin_cifrar">Va sin cifrar y lleva vuestros movimientos y saldos: guárdalo en un sitio seguro.</string>
+    <string name="copias_sin_claves">La exportación no lleva claves ni sesiones de banco: en un móvil nuevo se importan otra vez o llegan al emparejar.</string>
     <string name="copias_exportar">Exportar datos</string>
     <string name="copias_restaurar">Restaurar desde una exportación</string>
     <string name="copias_trabajando">Un momento…</string>

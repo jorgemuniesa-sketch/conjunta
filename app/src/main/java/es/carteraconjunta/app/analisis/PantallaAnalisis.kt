@@ -5,23 +5,33 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.analisis.Comercio
 import es.carteraconjunta.core.analisis.GastoRecurrente
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.suma
 import java.time.YearMonth
@@ -77,6 +87,9 @@ private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
  * Todo el análisis del mes en una columna desplazable: resumen, ritmo de gasto, categorías, comercios, evolución
  * del año y suscripciones. Lista para usar como pestaña o como pantalla desde el resumen mensual. [antes] deja a
  * quien la usa poner tarjetas propias debajo del título (en Movimientos, los presupuestos y sus gráficos).
+ *
+ * Si se dan, tocar una categoría llama a [alVerCategoria] y tocar un comercio a [alVerComercio] (en Movimientos abren
+ * sus movimientos de ese mes), y debajo del título sale la entrada al resumen del año de ese mes ([alVerAno]).
  */
 @Composable
 fun PantallaAnalisis(
@@ -84,6 +97,9 @@ fun PantallaAnalisis(
     vista: Vista,
     mes: YearMonth,
     modifier: Modifier = Modifier,
+    alVerCategoria: ((Categoria) -> Unit)? = null,
+    alVerComercio: ((Comercio) -> Unit)? = null,
+    alVerAno: (() -> Unit)? = null,
     antes: (@Composable () -> Unit)? = null,
 ) {
     val analisis = recordarAnalisis(app, vista, mes).value
@@ -94,17 +110,39 @@ fun PantallaAnalisis(
         Text(
             stringResource(R.string.analisis_titulo_pantalla, FormatoAnalisis.mes(mes)),
             style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
         )
+        if (alVerAno != null) EntradaAlAno(mes.year, alVerAno)
         antes?.invoke()
         if (analisis == null) {
             CargandoAnalisis()
         } else {
             ResumenMensual(analisis)
             GraficoGastoAcumulado(analisis.acumulado)
-            RankingCategorias(analisis.resumen.categorias)
-            TopComercios(analisis.comercios)
+            RankingCategorias(analisis.resumen.categorias, alVer = alVerCategoria)
+            TopComercios(analisis.comercios, alVer = alVerComercio)
             EvolucionAnual(analisis.evolucion)
             ListaSuscripciones(app, vista)
+        }
+    }
+}
+
+/** La fila que lleva del análisis de un mes al resumen de su año. */
+@Composable
+private fun EntradaAlAno(ano: Int, alVer: () -> Unit) {
+    Tarjeta(alTocar = alVer, relleno = Espacio.m) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(R.drawable.ic_calendario, MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.analisis_ano_titulo, ano), style = MaterialTheme.typography.titleSmall)
+                Secundario(stringResource(R.string.analisis_ano_entrada))
+            }
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

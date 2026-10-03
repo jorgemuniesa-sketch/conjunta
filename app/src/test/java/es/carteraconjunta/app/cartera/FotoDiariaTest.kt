@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.WORLD
+import es.carteraconjunta.app.datos.db.FotoE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.FuentePrecio
@@ -31,7 +32,7 @@ class FotoDiariaTest {
 
     /** Jueves 1 de octubre de 2026 a las 23:00 de Madrid; cada prueba mueve el reloj. */
     private var instante: Instant = Instant.parse("2026-10-01T21:00:00Z")
-    private val panel = RepositorioPanel(base.db, base.ahora) { instante }
+    private val panel = RepositorioPanel(base.db, base.origen, base.ahora) { instante }
     private val cartera = RepositorioCartera(base.db, base.origen, base.ahora)
     private val precios = RepositorioPrecios(base.db, base.origen, base.ahora)
     private val hoy = LocalDate.parse("2026-10-01")
@@ -84,6 +85,55 @@ class FotoDiariaTest {
         val datos = panel.datos.first()
         assertEquals(Dinero(22000), datos.fotos.single().valorCartera)
         assertEquals(mapOf(WORLD.isin to WORLD.nombre), datos.nombres)
+    }
+
+    @Test
+    fun laFotoLlevaLaHoraYElMovilQueLaHizoYSoloSeReescribeSiCambianLasCifras() = runTest {
+        conCarteraYCuenta()
+        base.reloj = 5_000
+        panel.hacerFoto()
+        val primera = base.db.cartera().foto(hoy.toString())!!
+        assertEquals("movil-a", primera.origen)
+        assertTrue(primera.actualizadoEn >= 5_000)
+
+        // Llega del otro móvil la foto de hoy con las mismas cifras: se queda la suya, sin volver a escribirla.
+        val delOtro = primera.copy(actualizadoEn = 9_000, origen = "movil-b")
+        base.db.cartera().guardarFoto(delOtro)
+        panel.hacerFoto()
+        assertEquals(delOtro, base.db.cartera().foto(hoy.toString()))
+
+        // Si la que llega trae otras cifras, este móvil la rehace con las suyas y vuelve a ser de él.
+        base.db.cartera().guardarFoto(delOtro.copy(cashCents = 1))
+        base.reloj = 12_000
+        panel.hacerFoto()
+        val rehecha = base.db.cartera().foto(hoy.toString())!!
+        assertEquals(primera.cashCents, rehecha.cashCents)
+        assertEquals("movil-a", rehecha.origen)
+        assertTrue(rehecha.actualizadoEn >= 12_000)
+
+        // Y una que llega borrada no cuenta como hecha: se vuelve a hacer.
+        base.db.cartera().guardarFoto(rehecha.copy(borrado = true, actualizadoEn = 20_000, origen = "movil-b"))
+        assertFalse(panel.hayFoto(hoy))
+        assertTrue(panel.fotos.first().isEmpty())
+        base.reloj = 30_000
+        panel.hacerFoto()
+        assertTrue(panel.hayFoto(hoy))
+        assertEquals(1, base.contar("snapshots"))
+    }
+
+    @Test
+    fun lasFotosDeAntesDeQueViajaranQuedanSelladasComoDeEsteMovil() = runTest {
+        conCarteraYCuenta()
+        base.db.cartera().guardarFoto(FotoE("2026-07-03", 1_000_000, 900_000, 600_000, 400_000, 123_456, false))
+        base.db.cartera().guardarFoto(FotoE("2026-08-03", 1_100_000, 950_000, 650_000, 450_000, 100_000, true, 77, "movil-b"))
+        base.reloj = 5_000
+        panel.hacerFoto()
+        val fotos = base.db.cartera().fotos().first()
+        assertEquals(listOf("movil-a", "movil-b", "movil-a"), fotos.map { it.origen })
+        // La que no tenía origen lleva la hora de ahora, para que salga hacia el otro; la del otro móvil no se toca.
+        assertEquals(5_000L, fotos[0].actualizadoEn)
+        assertEquals(77L, fotos[1].actualizadoEn)
+        assertEquals(123_456L, fotos[0].cashCents)
     }
 
     @Test

@@ -100,9 +100,11 @@ fun DialogoPlan(
     alCerrar: () -> Unit,
     alGuardar: (Plan) -> Unit,
     alBorrar: (() -> Unit)?,
+    /** En un plan nuevo, el ETF que sale ya elegido (cuando se añade desde la pantalla de ese ETF). */
+    isinInicial: String? = null,
 ) {
     var persona by remember { mutableStateOf(inicial?.persona ?: Persona.P1) }
-    var isin by remember { mutableStateOf(inicial?.isin ?: fondos.singleOrNull()?.isin) }
+    var isin by remember { mutableStateOf(inicial?.isin ?: isinInicial ?: fondos.singleOrNull()?.isin) }
     var importe by remember { mutableStateOf(inicial?.importe?.aEuros()?.let(Decimales::formatear).orEmpty()) }
     var dia by remember { mutableIntStateOf(inicial?.diaSemana ?: 1) }
     var inicio by remember { mutableStateOf(Fechas.corta(inicial?.inicio ?: hoy)) }
@@ -248,6 +250,18 @@ fun DialogoDatosDePartida(
                 onClick = { (lectura as? DatosDePartida.Lectura.Valida)?.let { alImportar(it.datos) } },
             ) { Text(stringResource(R.string.cartera_partida_importar_boton)) }
         },
+        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
+    )
+}
+
+/** Antes de borrar un ETF se pregunta: se hace desde su pantalla, con un botón a la vista. */
+@Composable
+fun DialogoBorrarFondo(fondo: Fondo, alCerrar: () -> Unit, alBorrar: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text(stringResource(R.string.cartera_borrar_fondo_titulo, fondo.nombre)) },
+        text = { Text(stringResource(R.string.cartera_borrar_fondo_texto)) },
+        confirmButton = { TextButton(onClick = alBorrar) { Text(stringResource(R.string.borrar)) } },
         dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
     )
 }

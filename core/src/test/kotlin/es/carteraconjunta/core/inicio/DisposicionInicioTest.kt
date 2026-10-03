@@ -1,11 +1,15 @@
 package es.carteraconjunta.core.inicio
 
+import es.carteraconjunta.core.inicio.TarjetaInicio.CONJUNTA
 import es.carteraconjunta.core.inicio.TarjetaInicio.CUENTAS
+import es.carteraconjunta.core.inicio.TarjetaInicio.DESTACADOS
 import es.carteraconjunta.core.inicio.TarjetaInicio.DETALLE
 import es.carteraconjunta.core.inicio.TarjetaInicio.ESTE_MES
 import es.carteraconjunta.core.inicio.TarjetaInicio.EVOLUCION
 import es.carteraconjunta.core.inicio.TarjetaInicio.GANANCIA
+import es.carteraconjunta.core.inicio.TarjetaInicio.OBJETIVOS
 import es.carteraconjunta.core.inicio.TarjetaInicio.PATRIMONIO
+import es.carteraconjunta.core.inicio.TarjetaInicio.PROXIMOS
 import es.carteraconjunta.core.inicio.TarjetaInicio.REPARTO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +31,7 @@ class DisposicionInicioTest {
     fun ocultarQuitaLaTarjetaPeroLeGuardaElSitio() {
         val sinEvolucion = fabrica.mostrar(EVOLUCION, false)
         assertFalse(sinEvolucion.estaVisible(EVOLUCION))
-        assertEquals(listOf(PATRIMONIO, ESTE_MES, CUENTAS, REPARTO, GANANCIA, DETALLE), sinEvolucion.visibles)
+        assertEquals(TarjetaInicio.entries - EVOLUCION, sinEvolucion.visibles)
         assertEquals(fabrica.orden, sinEvolucion.orden)
         assertEquals(fabrica, sinEvolucion.mostrar(EVOLUCION, true))
         // Ocultar dos veces o mostrar la que ya se ve no cambia nada.
@@ -37,22 +41,22 @@ class DisposicionInicioTest {
 
     @Test
     fun subirYBajarCambianConLaVecinaYNoSeSalenDeLaLista() {
-        val arriba = fabrica.subir(ESTE_MES)
-        assertEquals(listOf(ESTE_MES, PATRIMONIO, CUENTAS, EVOLUCION, REPARTO, GANANCIA, DETALLE), arriba.orden)
-        assertFalse(arriba.puedeSubir(ESTE_MES))
-        assertEquals(arriba, arriba.subir(ESTE_MES))
-        assertEquals(fabrica, arriba.bajar(ESTE_MES))
+        val arriba = fabrica.subir(DESTACADOS)
+        assertEquals(listOf(DESTACADOS, PATRIMONIO) + TarjetaInicio.entries.drop(2), arriba.orden)
+        assertFalse(arriba.puedeSubir(DESTACADOS))
+        assertEquals(arriba, arriba.subir(DESTACADOS))
+        assertEquals(fabrica, arriba.bajar(DESTACADOS))
 
         assertFalse(fabrica.puedeBajar(DETALLE))
         assertEquals(fabrica, fabrica.bajar(DETALLE))
         assertTrue(fabrica.puedeBajar(PATRIMONIO))
-        assertEquals(listOf(PATRIMONIO, ESTE_MES, CUENTAS, EVOLUCION, REPARTO, DETALLE, GANANCIA), fabrica.subir(DETALLE).orden)
+        assertEquals(TarjetaInicio.entries.dropLast(2) + listOf(DETALLE, GANANCIA), fabrica.subir(DETALLE).orden)
     }
 
     @Test
     fun seGuardaComoTextoYVuelveIgual() {
         val mia = fabrica.subir(ESTE_MES).mostrar(GANANCIA, false).bajar(PATRIMONIO).mostrar(DETALLE, false)
-        assertEquals("este_mes,cuentas,patrimonio,evolucion,reparto,-ganancia,-detalle", mia.aTexto())
+        assertEquals("este_mes,patrimonio,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,-ganancia,-detalle", mia.aTexto())
         assertEquals(mia, DisposicionInicio.deTexto(mia.aTexto()))
         assertEquals(fabrica, DisposicionInicio.deTexto(fabrica.aTexto()))
     }
@@ -67,13 +71,19 @@ class DisposicionInicioTest {
 
         // Guardado cuando solo había tres tarjetas: las que llegaron después entran detrás de su anterior de fábrica.
         val antigua = DisposicionInicio.deTexto("reparto,patrimonio,-evolucion")
-        assertEquals(listOf(REPARTO, GANANCIA, DETALLE, PATRIMONIO, ESTE_MES, CUENTAS, EVOLUCION), antigua.orden)
+        assertEquals(
+            listOf(REPARTO, GANANCIA, DETALLE, PATRIMONIO, DESTACADOS, ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, EVOLUCION),
+            antigua.orden,
+        )
         assertEquals(setOf(EVOLUCION), antigua.ocultas)
         assertTrue(antigua.estaVisible(ESTE_MES))
 
         // Lo que guardó la versión anterior, cuando las cuentas tenían su pestaña: la tarjeta nueva entra tras «Este mes».
         val sinCuentas = DisposicionInicio.deTexto("este_mes,patrimonio,-evolucion,reparto,ganancia,detalle")
-        assertEquals(listOf(ESTE_MES, CUENTAS, PATRIMONIO, EVOLUCION, REPARTO, GANANCIA, DETALLE), sinCuentas.orden)
+        assertEquals(
+            listOf(ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, DESTACADOS, EVOLUCION, REPARTO, GANANCIA, DETALLE),
+            sinCuentas.orden,
+        )
         assertTrue(sinCuentas.estaVisible(CUENTAS))
     }
 }

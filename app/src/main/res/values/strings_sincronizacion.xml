@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
-    <string name="sinc_titulo">Sincronizar</string>
     <string name="sinc_emparejado_con">Emparejado con el móvil de %1$s.</string>
     <string name="sinc_emparejado_otro">Emparejado con el otro móvil.</string>
     <string name="sinc_sin_emparejar">Este móvil aún no está emparejado. Juntad los dos móviles y tocad Emparejar en los dos.</string>
-    <string name="sinc_automatica">Los cambios viajan solos por el buzón cifrado, con cualquier conexión a internet y sin tener que coincidir. Las claves y los permisos de los bancos no pasan por el buzón: llegan al otro móvil cuando los dos tenéis la app abierta a la vez en la wifi de casa, o tocando Sincronizar ahora en los dos estando juntos.</string>
+    <string name="sinc_automatica">Los cambios viajan solos por el buzón cifrado; las claves y los permisos de los bancos solo pasan de móvil a móvil, en la wifi de casa o con Sincronizar ahora estando juntos.</string>
     <string name="sinc_ultima_bien">Última sincronización: %1$s, por %2$s. Enviados: %3$d · Recibidos: %4$d.</string>
     <string name="sinc_ultima_mal">Última sincronización: %1$s, por %2$s. No se pudo completar.</string>
     <string name="sinc_nunca">Todavía no se ha sincronizado.</string>
@@ -12,9 +11,9 @@
     <string name="sinc_via_wifi">la wifi de casa</string>
     <string name="sinc_via_buzon">el buzón cifrado</string>
 
-    <string name="sinc_automatica_sin_buzon">Estando juntos, tocad Sincronizar ahora en los dos. En la wifi de casa los móviles también se sincronizan solos cuando los dos tenéis la app abierta a la vez.</string>
+    <string name="sinc_automatica_sin_buzon">Los móviles se sincronizan estando juntos, con Sincronizar ahora en los dos, o solos en la wifi de casa con la app abierta en los dos.</string>
     <string name="sinc_buzon_comprobar">Comprobar el buzón</string>
-    <string name="sinc_buzon_sin_configurar">Buzón cifrado: esta versión de la app aún no lo tiene configurado. De momento se sincroniza estando juntos.</string>
+    <string name="sinc_buzon_sin_configurar">Buzón cifrado: esta versión de la app aún no lo tiene configurado.</string>
     <string name="sinc_buzon_nunca">Buzón cifrado: aún no se ha usado. La primera pasada se hace sola en cuanto hay conexión.</string>
     <string name="sinc_buzon_en_curso">Buzón cifrado: comprobando…</string>
     <string name="sinc_buzon_al_dia">Buzón cifrado: al día, comprobado el %1$s.</string>

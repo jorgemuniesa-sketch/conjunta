@@ -58,8 +58,6 @@
     <string name="buscador_exportado">CSV guardado.</string>
     <string name="buscador_no_exportado">No se pudo guardar el CSV.</string>
 
-    <string name="buscador_cambiar_categoria">Cambiar categoría</string>
-    <string name="buscador_volver_automatica">Volver a la automática</string>
     <string name="buscador_a_mano">%1$s (a mano)</string>
     <string name="buscador_sin_categoria">Sin categoría</string>
     <string name="buscador_sin_concepto">Sin concepto</string>

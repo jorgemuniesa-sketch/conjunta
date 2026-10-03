@@ -30,32 +30,38 @@ Varios agentes pueden trabajar a la vez, cada uno en su worktree y su rama, y so
 
 | Paquete de `core` | Contenido |
 | --- | --- |
-| `core/.../banco/` | Cliente de Enable Banking: JWT, bancos, autorización, sesiones, cuentas, saldos y movimientos |
+| `core/.../banco/` | Cliente de Enable Banking: JWT, bancos, autorización, sesiones, cuentas, saldos y movimientos; saldo de cada día de una cuenta y el tiempo dicho en palabras |
 | `core/.../precios/` | Cliente de EODHD, festivos de Xetra y precios |
-| `core/.../categorias/` | Categorías, traspasos, inversión, totales y vistas |
-| `core/.../inversiones/` | Compras automáticas, detección de planes, valoración y CSV de Trade Republic |
+| `core/.../categorias/` | Categorías, traspasos, inversión, totales y vistas; el porqué de una categoría y lo que cambia una regla nueva |
+| `core/.../analisis/` | Análisis del mes, por revisar y resumen del año; próximos cargos y destacados de Inicio |
+| `core/.../inversiones/` | Compras automáticas, detección de planes, valoración, coste anual, proyección y CSV de Trade Republic |
+| `core/.../objetivos/` | Objetivos de ahorro: progreso, plazo, ritmo y formulario |
+| `core/.../pareja/` | Aportaciones a la conjunta: de quién es cada una, equilibrio y cifras por periodo |
 | `core/.../sincronizacion/` | Emparejamiento, cifrado, unión de cambios entre móviles y buzón cifrado (claves, sobre, pasada y cliente HTTP) |
 
 En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconjunta/app/`:
 
 | Paquete de `app` | Fases | Contenido |
 | --- | --- | --- |
-| `bancos/` | 5 y 6 | Pestaña Cuentas, conexión, vuelta del banco, sesiones, lecturas automáticas |
-| `movimientos/` | 8 y 10 | Pestaña Movimientos, categorías, palabras clave, resumen mensual por vista |
-| `cartera/` | 4, 9 y 10 | Pestañas Inicio (panel) y Cartera, precios, compras automáticas, planes detectados, CSV, fotos |
+| `bancos/` | 5, 6 y versión 2 | Tarjeta de cuentas de Inicio, lista de cuentas, pantalla de una cuenta, conexión, vuelta del banco, sesiones, lecturas automáticas |
+| `movimientos/` | 8, 10 y versión 2 | Pestaña Movimientos, categorías, palabras clave, detalle de un movimiento, reglas con un comercio, por revisar y tarjeta «Este mes» de Inicio |
+| `cartera/` | 4, 9, 10 y versión 2 | Pestañas Inicio (panel) y Cartera, pantalla de un ETF, precios, compras automáticas, planes detectados, CSV, fotos |
+| `destacados/` | Versión 2 | Tarjetas «Destacado» y «Próximos cargos» de Inicio |
+| `pareja/` | Versión 2 | Tarjeta «Cuenta conjunta» de Inicio y su pantalla; lo que la pareja acuerda, en `AcuerdosPareja` (tabla `pair_settings`) |
+| `objetivos/` | Versión 2 | Tarjeta de Inicio y pantalla de objetivos de ahorro |
 | `sincronizacion/` | 7 | Emparejar, transporte por Nearby y por la wifi de casa, y pasadas automáticas por el buzón cifrado (`BuzonApp.kt`, con la dirección del servicio) |
 | `avisos/` | 11 | Notificaciones locales, exportar y restaurar los datos |
 
-- Cada módulo tiene en su paquete un archivo de enganches (`Bancos.kt`, `Movimientos.kt`, `cartera/Enganches.kt`, `sincronizacion/Sincronizacion.kt`) con su DAO, su pantalla, su `programar` y, si toca, su `recalcular`. Los rellena el agente del módulo sin cambiar las firmas.
+- Cada módulo tiene en su paquete un archivo de enganches (`Bancos.kt`, `Movimientos.kt`, `cartera/Enganches.kt`, `sincronizacion/Sincronizacion.kt`, `destacados/Destacados.kt`, `pareja/Pareja.kt`, `objetivos/Objetivos.kt`) con su DAO, su pantalla o sus tarjetas de Inicio, su `programar` y, si toca, su `recalcular`. Los rellena el agente del módulo sin cambiar las firmas.
 - Sus textos van en `res/values/strings_<modulo>.xml`; sus pruebas, en `app/src/test/.../<modulo>/`. En el manifiesto, solo dentro de su bloque `<!-- inicio: modulo -->`.
 - Repositorios y clientes se crean con `app.servicio("modulo.algo") { ... }` desde su paquete.
-- Cada módulo escribe solo sus tablas: `bancos` en `accounts` y en `movements` (lo que viene del banco); `movimientos` en `movements.category*`/`pair_id` y en `category_rules`; `cartera` en `funds`, `prices`, `plans`, `plan_rejections`, `purchases`, `holdings`, `tr_trades`, `imports` y `snapshots`; `sincronizacion` aplica lo que llega del otro móvil a cualquier tabla. Leer, todos pueden leer todo.
+- Cada módulo escribe solo sus tablas: `bancos` en `accounts` y en `movements` (lo que viene del banco); `movimientos` en `movements.category*`/`pair_id` y en `category_rules`; `cartera` en `funds`, `prices`, `plans`, `plan_rejections`, `purchases`, `holdings`, `tr_trades`, `imports` y `snapshots`; `objetivos` en `goals`; `pareja` en `pair_settings`; `destacados` solo lee; `sincronizacion` aplica lo que llega del otro móvil a cualquier tabla. Leer, todos pueden leer todo.
 - Tras cambiar movimientos (lectura de bancos, CSV o sincronización) se llama a `app.alCambiarMovimientos()`.
 - Cada escritura en una tabla que viaja sella `actualizado_en` con la hora y `origen` con `app.preferencias.origen`; borrar es poner `borrado = 1`.
 
 Lo compartido (`core/.../modelo/`, `core/.../seguridad/`, `Dinero`, `Persona`, `Decimales`, `Fechas`, `AppConjunta`, `MainActivity`, `ui/`, `datos/`, el esquema de Room y sus entidades, los archivos de Gradle, `strings.xml`, `docs/`, `CLAUDE.md` y `README.md`) es del integrador. Si a un agente le falta algo ahí, lo pide en vez de tocarlo.
 
-- Cada paquete se prueba con JUnit y respuestas grabadas, sin red real. Room se prueba con Robolectric, y la navegación entre pantallas con `createComposeRule` sobre Robolectric (ejemplo: `NavegacionMovimientosTest`).
+- Cada paquete se prueba con JUnit y respuestas grabadas, sin red real. Room se prueba con Robolectric, y la navegación entre pantallas con `createComposeRule` sobre Robolectric (ejemplos: `NavegacionMovimientosTest` y, para el recorrido de la app entera, `RecorridoTest`).
 - En Windows, `JAVA_TOOL_OPTIONS` necesita además `-Djava.io.tmpdir=C:\tmp\robo -Dmaven.repo.local=C:\m2repo` para Robolectric (la ruta del usuario tiene un espacio).
 - Antes de cada commit, comprobar que no hay archivos vacíos ni sueltos que no sean del trabajo (`git status`).
 
@@ -65,7 +71,7 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 
 - `.github/workflows/cache-dev.yml` empaqueta lo que Gradle descarga (dependencias, SDK, JDK y Gradle) y lo deja como borrador `herramientas-cache` en *Releases*. Solo corre al empujar una rama `herramientas/...`; hay que repetirlo cuando cambian las versiones de `gradle/libs.versions.toml`.
 - `herramientas/descargar-paquete.sh` lo baja y lo monta en `/opt/android-dev`; `herramientas/gradle-local.sh <tareas>` ejecuta Gradle sin conexión desde el repo o un worktree, de una en una. Antes de abrir un PR se pasa en local todo lo que ejecuta CI.
-- Para ver la app sin móvil: `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests '*CapturasTest' --rerun` pinta cada pantalla con datos inventados, en claro y en oscuro, y deja los PNG en `app/build/capturas/`. Sin esa variable la prueba se salta: no corre en CI.
+- Para ver la app sin móvil: `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests 'es.carteraconjunta.app.capturas.*' --rerun` pinta cada pantalla con datos inventados, en claro y en oscuro, y deja los PNG en `app/build/capturas/` (con `CAPTURAS_ALTAS=1`, además, las pantallas que se desplazan enteras). Cada módulo tiene su clase `Capturas<Modulo>Test`, que hereda de `CapturasBase`; `CapturasTest` lleva las pantallas comunes. Sin esa variable las pruebas se saltan: no corren en CI, pero tienen que compilar.
 - Varios agentes en paralelo trabajan cada uno en su worktree, no abren PR y los junta un integrador en una sola rama: un PR por tanda en vez de uno por rama, y se explica en el PR.
 
 ## Estructura
