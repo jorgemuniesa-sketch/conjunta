@@ -43,6 +43,18 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
 
     suspend fun leerCuentas(): List<CuentaE> = dao.leerCuentas()
 
+    // ---- Lectura para la pantalla de una cuenta ----
+
+    /** Movimientos vivos de la cuenta desde [desde] (incluido), del más reciente al más antiguo. */
+    fun movimientosDesde(cuentaId: String, desde: LocalDate): Flow<List<MovimientoE>> =
+        dao.movimientosVivosDesde(cuentaId, desde.toString())
+
+    /** Los [limite] movimientos vivos más recientes de la cuenta. */
+    fun ultimosMovimientos(cuentaId: String, limite: Int): Flow<List<MovimientoE>> = dao.ultimosMovimientos(cuentaId, limite)
+
+    /** Fecha (`YYYY-MM-DD`) del movimiento vivo más antiguo de la cuenta; null si no tiene ninguno. */
+    fun primerMovimiento(cuentaId: String): Flow<String?> = dao.primerMovimiento(cuentaId)
+
     suspend fun cuenta(id: String): CuentaE? = dao.cuenta(id)
 
     /**

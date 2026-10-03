@@ -1,11 +1,12 @@
 package es.carteraconjunta.app.bancos
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -24,20 +25,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 
 /*
- * Las cuentas fuera de su antigua pestaña: una tarjeta en Inicio con los saldos y la pantalla de siempre (conectar,
- * renovar, alias, titular) como pantalla interior de Inicio o de Ajustes.
+ * Las cuentas fuera de su antigua pestaña: una tarjeta en Inicio con los saldos, desde la que se abre cada cuenta, y la
+ * lista de cuentas (conectar, actualizar) como pantalla interior de Inicio o de Ajustes.
  */
 
 /**
@@ -50,7 +48,8 @@ fun recordarCuentasDeInicio(app: AppConjunta): State<List<CuentaE>?> =
 
 /**
  * Tarjeta de Inicio con las cuentas de [vista]: nombre, saldo y, si hay que renovar su permiso, el aviso. [todas] son
- * las de [recordarCuentasDeInicio] (null si aún se están leyendo). [alGestionar] abre la pantalla de cuentas.
+ * las de [recordarCuentasDeInicio] (null si aún se están leyendo). Tocar una cuenta abre su pantalla con
+ * [alAbrirCuenta] (recibe su identificador); [alGestionar] abre la lista de cuentas.
  */
 @Composable
 fun TarjetaCuentasInicio(
@@ -64,9 +63,11 @@ fun TarjetaCuentasInicio(
     val cuentas = remember(todas, vista) {
         todas.orEmpty().filter { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) ?: false }
     }
-    Tarjeta(modifier, separacion = Espacio.s) {
+    // Sin relleno: cada fila llega hasta los bordes de la tarjeta, para que se vea entera al tocarla.
+    Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
         CabeceraSeccion(
             stringResource(R.string.cuentas),
+            Modifier.padding(start = Espacio.l, end = Espacio.s, top = Espacio.s),
             icono = R.drawable.ic_cuentas,
             accion = { TextButton(onClick = alGestionar) { Text(stringResource(R.string.bancos_gestionar)) } },
         )
@@ -74,56 +75,54 @@ fun TarjetaCuentasInicio(
         if (todas != null && cuentas.isEmpty()) {
             Text(
                 stringResource(if (todas.isEmpty()) R.string.bancos_inicio_sin_cuentas else R.string.bancos_inicio_sin_cuentas_vista),
+                Modifier.padding(start = Espacio.l, end = Espacio.l, bottom = Espacio.l),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         cuentas.forEachIndexed { i, c ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            FilaCuentaInicio(c, ahora)
+            if (i > 0) HorizontalDivider(Modifier.padding(start = SANGRIA_DIVISOR), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            FilaCuentaInicio(c, ahora, alAbrirCuenta?.let { abrir -> { abrir(c.id) } })
         }
+        if (cuentas.isNotEmpty()) Column(Modifier.padding(bottom = Espacio.xs)) {}
     }
 }
 
+/** Icono de 36 dp, su separación y el relleno de la fila: el divisor empieza donde el texto. */
+private val SANGRIA_DIVISOR = 64.dp
+
 @Composable
-private fun FilaCuentaInicio(c: CuentaE, ahora: Long) {
-    val dias = c.consentUntil?.let { FormatoCuentas.diasRestantes(it, ahora) }
-    val renovar = c.status == EstadoCuenta.CADUCADA.id || c.status == EstadoCuenta.ERROR.id ||
-        (dias != null && dias <= FormatoCuentas.DIAS_AVISO)
-    val esBroker = c.bank.contains("Trade Republic", ignoreCase = true)
+private fun FilaCuentaInicio(c: CuentaE, ahora: Long, alAbrir: (() -> Unit)?) {
+    val aviso = FormatoCuentas.aviso(c, ahora)
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        Modifier
+            .fillMaxWidth()
+            .then(if (alAbrir != null) Modifier.clickable(onClick = alAbrir) else Modifier.semantics(mergeDescendants = true) {})
+            .heightIn(min = 60.dp)
+            .padding(horizontal = Espacio.l, vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        IconoCirculo(
-            if (esBroker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas,
-            if (esBroker) Conjunta.colores.serie(1) else MaterialTheme.colorScheme.primary,
-            tamano = 36.dp,
-        )
+        IconoCuenta(c, tamano = 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(c.alias?.takeIf { it.isNotBlank() } ?: c.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val banco = c.ibanLast4?.let { stringResource(R.string.bancos_iban, c.bank, it) } ?: c.bank
-            if (renovar) {
-                Text(
-                    stringResource(R.string.bancos_inicio_renovar),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
+            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (aviso != null) {
+                LineaAviso(aviso)
             } else {
-                Text(banco, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(bancoYCifras(c), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(
-            c.balanceCents?.let { Dinero(it).formatear() } ?: stringResource(R.string.bancos_inicio_sin_saldo),
+            c.balanceCents?.let { Dinero(it).enPantalla() } ?: stringResource(R.string.bancos_inicio_sin_saldo),
             style = MaterialTheme.typography.titleSmall,
         )
     }
 }
 
 /**
- * La pantalla de cuentas como pantalla interior, con la vuelta arriba y el botón atrás del móvil. [volverA] es el
- * nombre de la pantalla a la que se vuelve.
+ * Las cuentas como pantalla interior, con la vuelta arriba y el botón atrás del móvil. [volverA] es el nombre de la
+ * pantalla a la que se vuelve. Con [cuentaInicial] (el identificador de una cuenta) se abre directamente la pantalla
+ * de esa cuenta, y al volver de ella se vuelve a [volverA], sin pasar por la lista.
  */
 @Composable
 fun PantallaCuentasInterior(
@@ -134,8 +133,5 @@ fun PantallaCuentasInterior(
     cuentaInicial: String? = null,
 ) {
     BackHandler(onBack = alVolver)
-    Column(modifier.fillMaxSize()) {
-        BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
-        ContenidoCuentas(app, Modifier.weight(1f))
-    }
+    ContenidoCuentas(app, modifier, volverA = volverA, alVolver = alVolver, cuentaInicial = cuentaInicial)
 }
