@@ -97,7 +97,8 @@ private fun Barra(fraccion: Float, color: Color, haciaLaDerecha: Boolean) {
 
 /**
  * Barras agrupadas por mes: ingresos (verde) y gastos (coral) de cada mes, con rejilla y meses debajo. Tocar un mes lo
- * elige ([alSeleccionar]); el mes elegido se ve entero y el resto, más suave.
+ * elige ([alSeleccionar]); el mes elegido se ve entero y el resto, más suave. Con [colores], las dos series se pintan
+ * con ellos en vez de con el verde y el coral: para comparar dos cosas que no son ganar y perder.
  */
 @Composable
 fun BarrasMensuales(
@@ -109,8 +110,10 @@ fun BarrasMensuales(
     descripcion: String,
     modifier: Modifier = Modifier,
     altura: Dp = 180.dp,
+    colores: Pair<Color, Color>? = null,
 ) {
     val c = Conjunta.colores
+    val (colorIngresos, colorGastos) = colores ?: (c.positivo to c.negativo)
     val escala = remember(ingresos, gastos) { Escalas.de(ingresos + gastos, objetivo = 3, desdeCero = true) }
     val medidor = rememberTextMeasurer()
     val estilo = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -163,8 +166,8 @@ fun BarrasMensuales(
         meses.indices.forEach { i ->
             val centro = hueco * i + hueco / 2f
             val suave = seleccion != null && seleccion != i
-            barra(centro - anchoBarra - 1.dp.toPx(), anchoBarra, cero, y(ingresos[i]), progreso.value, c.positivo.copy(alpha = if (suave) 0.35f else 1f))
-            barra(centro + 1.dp.toPx(), anchoBarra, cero, y(gastos[i]), progreso.value, c.negativo.copy(alpha = if (suave) 0.35f else 1f))
+            barra(centro - anchoBarra - 1.dp.toPx(), anchoBarra, cero, y(ingresos[i]), progreso.value, colorIngresos.copy(alpha = if (suave) 0.35f else 1f))
+            barra(centro + 1.dp.toPx(), anchoBarra, cero, y(gastos[i]), progreso.value, colorGastos.copy(alpha = if (suave) 0.35f else 1f))
             if ((meses.lastIndex - i) % salto == 0 || i == seleccion) {
                 val m = if (i == seleccion) nombresElegidos[i] else nombres[i]
                 drawText(m, topLeft = Offset(centro - m.size.width / 2f, size.height - m.size.height))
@@ -189,12 +192,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.barra(x: Float, anc
     drawPath(camino, color)
 }
 
-/** Leyenda de dos colores para [BarrasMensuales]. */
+/** Leyenda de dos colores para [BarrasMensuales]; con [colores], los mismos que se le pasen a las barras. */
 @Composable
-fun LeyendaIngresosGastos(ingresos: String, gastos: String) {
+fun LeyendaIngresosGastos(ingresos: String, gastos: String, colores: Pair<Color, Color>? = null) {
     val c = Conjunta.colores
+    val (colorIngresos, colorGastos) = colores ?: (c.positivo to c.negativo)
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalAlignment = Alignment.CenterVertically) {
-        listOf(ingresos to c.positivo, gastos to c.negativo).forEach { (texto, color) ->
+        listOf(ingresos to colorIngresos, gastos to colorGastos).forEach { (texto, color) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Canvas(Modifier.width(10.dp).height(10.dp)) { drawRoundRect(color, size = Size(size.width, size.height), cornerRadius = CornerRadius(3.dp.toPx())) }
                 Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
