@@ -109,9 +109,10 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Análisis")
             esperar("Dónde más gastáis")
             foto("movimientos-analisis-con-ano")
-            pulsar("Supermercado", indice = 1)
+            // Compras no tiene presupuesto: su primera fila que se puede tocar es la del reparto de gastos.
+            pulsar("Compras")
             esperar("Septiembre de 2026 · Total")
-            esperar("MERCADONA AVDA. GOYA", enLista = true)
+            esperar("IKEA", enLista = true)
             foto("movimientos-categoria-del-mes", alta = true)
         }
         escena {

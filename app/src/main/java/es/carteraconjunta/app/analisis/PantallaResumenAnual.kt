@@ -94,7 +94,9 @@ fun PantallaResumenAnual(
     val leido by recordarResumenAnual(app, vista, ano)
     // Lo calculado para otro año u otra vista no se enseña como si fuera de estos.
     val resumen = leido?.takeIf { it.ano == ano && it.vista == vista }
-    val anos by remember(app) { app.analisis.anos() }.collectAsStateWithLifecycle(listOf(ano))
+    val conDatos by remember(app) { app.analisis.anos() }.collectAsStateWithLifecycle(listOf(ano))
+    // El año que se está viendo está siempre entre los que se pueden elegir, aunque sea anterior a los datos.
+    val anos = remember(conDatos, ano) { (conDatos + ano).distinct().sortedDescending() }
     val mesEnCurso = YearMonth.from(AppConjunta.hoyMadridFecha())
 
     Column(modifier.fillMaxSize()) {

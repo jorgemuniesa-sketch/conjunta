@@ -168,7 +168,17 @@ private fun TarjetaGrupo(grupo: GrupoPorRevisar, alTocar: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCategoria(grupo.categoria)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(grupo.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // El importe va en la línea del nombre: así lo de debajo tiene todo el ancho y no se parte.
+                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                    Text(
+                        grupo.nombre,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(conSigno(importe), style = MaterialTheme.typography.titleSmall, color = colorImporte(importe) ?: Color.Unspecified)
+                }
                 Text(
                     pluralStringResource(
                         R.plurals.movimientos_por_revisar_grupo,
@@ -180,7 +190,6 @@ private fun TarjetaGrupo(grupo: GrupoPorRevisar, alTocar: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(conSigno(importe), style = MaterialTheme.typography.titleSmall, color = colorImporte(importe) ?: Color.Unspecified)
             Icon(
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,

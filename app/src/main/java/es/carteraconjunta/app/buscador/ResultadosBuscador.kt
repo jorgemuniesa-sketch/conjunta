@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.buscador
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +15,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Dinero
@@ -70,7 +72,12 @@ internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, al
         textoCategoria(m),
     ).joinToString(" · ")
     Tarjeta(alTocar = alTocar, relleno = 0.dp) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = Espacio.l, vertical = Espacio.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            IconoCategoria(m.categoria)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(concepto(m), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -85,7 +92,6 @@ internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, al
                 conSigno(m.importe),
                 style = MaterialTheme.typography.titleSmall,
                 color = if (esTraspaso) MaterialTheme.colorScheme.onSurfaceVariant else colorDe(m.importe) ?: Color.Unspecified,
-                modifier = Modifier.padding(start = 12.dp),
             )
         }
     }
@@ -111,16 +117,13 @@ private fun Cifra(etiqueta: String, valor: String, color: Color?, destacada: Boo
     }
 }
 
-/** Verde si entra dinero, el color de error si sale; null si es cero. */
+/** Los colores de la app para lo que entra y lo que sale, como en la lista del mes; null si es cero. */
 @Composable
 private fun colorDe(importe: Dinero): Color? = when {
-    importe.centimos > 0 -> if (isSystemInDarkTheme()) VERDE_OSCURO else VERDE
-    importe.centimos < 0 -> MaterialTheme.colorScheme.error
+    importe.centimos > 0 -> Conjunta.colores.positivo
+    importe.centimos < 0 -> Conjunta.colores.negativo
     else -> null
 }
-
-private val VERDE = Color(0xFF2E7D32)
-private val VERDE_OSCURO = Color(0xFF81C784)
 
 private val MESES = listOf(
     "enero", "febrero", "marzo", "abril", "mayo", "junio",

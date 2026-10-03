@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -112,7 +113,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
     val alCambiarVista = { nueva: Vista -> app.preferencias.elegirVista(nueva) }
     var mesTexto by rememberSaveable { mutableStateOf(mesActual.toString()) }
     val mes = YearMonth.parse(mesTexto)
-    var ano by rememberSaveable { mutableStateOf(mesActual.year) }
+    var ano by rememberSaveable { mutableIntStateOf(mesActual.year) }
     // Los movimientos de una categoría o de un comercio que se han pedido ver, y la pantalla desde la que se pidieron.
     var filtro by rememberSaveable(stateSaver = GuardaFiltroLista) { mutableStateOf<FiltroLista?>(null) }
     var filtroDesde by rememberSaveable { mutableStateOf(Subpantalla.ANALISIS) }
