@@ -34,7 +34,7 @@ class PantallaAvisosTest {
     @Test
     fun elDetalleConElMovilBloqueadoVieneApagadoYSeEnciendeConElInterruptor() {
         assertFalse(app.preferencias.avisosConDetalle)
-        pantalla.setContent { TemaConjunta { SeccionAvisos(app) } }
+        pantalla.setContent { TemaConjunta { PantallaAvisos(app) } }
         val interruptor = hasContentDescription("Mostrar el detalle con el móvil bloqueado") and isToggleable()
 
         pantalla.onNode(interruptor).assertIsOff().performClick()

@@ -31,14 +31,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 
 /**
- * Ajustes > Avisos: qué se avisa, activar los avisos (permiso de Android 13 o posterior), un aviso de prueba y si los
- * avisos enseñan su detalle con el móvil bloqueado.
+ * Ajustes > Avisos: activar los avisos (permiso de Android 13 o posterior), un aviso de prueba y si los avisos enseñan
+ * su detalle con el móvil bloqueado. El título y la frase que dice de qué se avisa los pone la pantalla interior de
+ * Ajustes.
  */
 @Composable
 internal fun PantallaAvisos(app: AppConjunta) {
@@ -62,10 +65,16 @@ internal fun PantallaAvisos(app: AppConjunta) {
     }
 
     Tarjeta(separacion = 8.dp) {
-        CabeceraSeccion(stringResource(R.string.avisos_seccion), icono = R.drawable.ic_info)
-        Text(stringResource(R.string.avisos_explicacion), style = MaterialTheme.typography.bodyMedium)
-        val estado = if (activados) R.string.avisos_activados else R.string.avisos_desactivados
-        Text(stringResource(estado), style = MaterialTheme.typography.bodyMedium)
+        // La campana dice cómo están: en verde si la app puede avisar.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(
+                R.drawable.ic_avisos,
+                if (activados) Conjunta.colores.positivo else MaterialTheme.colorScheme.outline,
+                tamano = 36.dp,
+            )
+            val estado = if (activados) R.string.avisos_activados else R.string.avisos_desactivados
+            Text(stringResource(estado), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        }
         mensaje?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!activados) {

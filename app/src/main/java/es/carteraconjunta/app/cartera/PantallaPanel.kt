@@ -58,15 +58,19 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.destacados.TarjetaDestacados
 import es.carteraconjunta.app.destacados.TarjetaProximosCargos
+import es.carteraconjunta.app.destacados.recordarDestacadosDeInicio
 import es.carteraconjunta.app.objetivos.PantallaObjetivos
 import es.carteraconjunta.app.objetivos.TarjetaObjetivos
+import es.carteraconjunta.app.objetivos.objetivosDeInicioListos
 import es.carteraconjunta.app.pareja.PantallaConjunta
 import es.carteraconjunta.app.pareja.TarjetaConjunta
+import es.carteraconjunta.app.pareja.recordarConjuntaDeInicio
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
 import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.movimientos.TarjetaEsteMes
+import es.carteraconjunta.app.movimientos.recordarPresupuestosDelMes
 import es.carteraconjunta.app.movimientos.recordarTotalesDelMes
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -163,6 +167,7 @@ internal fun PanelInicio(
     val estado by flujoEstado.collectAsStateWithLifecycle(null)
     // Las cifras del mes y las cuentas se leen una sola vez para las cuatro vistas: al cambiar de vista ya están ahí.
     val totalesDelMes by recordarTotalesDelMes(app, mes)
+    val presupuestosDelMes by recordarPresupuestosDelMes(app, mes)
     val cuentas by recordarCuentasDeInicio(app)
     // Lo que espera una decisión en Cartera: planes detectados sin ETF y compras sin asignar. Se avisa aquí, que es
     // donde se entra a la app.
@@ -231,8 +236,23 @@ internal fun PanelInicio(
     val susPasos = pasos
     val susCuentas = cuentas
     val listo = estado.takeIf { totalesDelMes != null }
+    // También se espera al presupuesto del mes y a las tarjetas de otros módulos que calculan lo suyo aparte, si la
+    // persona las tiene a la vista: llegarían un instante después y empujarían a las demás. No son lo principal: si algo
+    // de esto tarda o falla, Inicio sale sin ello al cabo de un momento y aparece cuando llegue.
+    val visibles = disposicion.visibles
+    val faltaPresupuesto = TarjetaInicio.ESTE_MES in visibles && presupuestosDelMes == null
+    val faltaDestacados = (TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles) &&
+        recordarDestacadosDeInicio(app).value == null
+    val faltaConjunta = TarjetaInicio.CONJUNTA in visibles && recordarConjuntaDeInicio(app).value == null
+    val faltanObjetivos = TarjetaInicio.OBJETIVOS in visibles && !objetivosDeInicioListos(app)
+    var esperaAgotada by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(ESPERA_TARJETAS_MS)
+        esperaAgotada = true
+    }
+    val faltanTarjetas = !esperaAgotada && (faltaPresupuesto || faltaDestacados || faltaConjunta || faltanObjetivos)
 
-    if (listo == null || susPasos == null || susCuentas == null) {
+    if (listo == null || susPasos == null || susCuentas == null || faltanTarjetas) {
         // Aún no hay nada calculado: se pinta el esqueleto de Inicio en vez de ceros y «aún no hay ETF», que no es
         // verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el contenido,
         // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
@@ -304,7 +324,6 @@ internal fun PanelInicio(
                     ) { v ->
                         // Todo lo de la vista ya está calculado: aquí solo se elige, y el fundido no enseña nada a medias.
                         val cifras = listo.cifras.getValue(v)
-                        val visibles = disposicion.visibles
                         // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista conjunta no
                         // tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de ellas que se vea.
                         val sinDatosDeCartera = !cifras.conCartera || (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO)
@@ -319,7 +338,12 @@ internal fun PanelInicio(
                                             FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
                                         }
                                     }
-                                    TarjetaInicio.ESTE_MES -> TarjetaEsteMes(app, v, mes, totalesDelMes?.get(v), alAbrir = alAbrirMovimientos)
+                                    TarjetaInicio.ESTE_MES -> TarjetaEsteMes(
+                                        mes,
+                                        totalesDelMes?.get(v),
+                                        presupuestosDelMes?.get(v),
+                                        alAbrir = alAbrirMovimientos,
+                                    )
                                     TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
                                         cuentas,
                                         v,
@@ -381,6 +405,9 @@ private val TARJETAS_DE_CARTERA = setOf(TarjetaInicio.REPARTO, TarjetaInicio.GAN
 
 /** Lo que dura a la vista el resultado de una actualización antes de irse solo. */
 private const val DURACION_RESULTADO_MS = 4_000L
+
+/** Lo más que Inicio espera al presupuesto del mes y a las tarjetas de otros módulos antes de salir sin ellos. */
+private const val ESPERA_TARJETAS_MS = 2_000L
 
 /**
  * Una línea muy discreta debajo del selector de vista: lo frescos que están los datos de las cuentas de [vista]

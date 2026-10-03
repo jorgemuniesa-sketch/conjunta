@@ -129,10 +129,24 @@ fun PantallaAjustes(
         SeccionAjustes.NOMBRES -> PantallaNombres(app, ajustes, alMenu, modifier)
         SeccionAjustes.CUENTAS -> PantallaCuentasInterior(app, ajustes, alVolver = alMenu, modifier = modifier)
         SeccionAjustes.PRESUPUESTOS -> PantallaPresupuestos(app, ajustes, alVolver = alMenu, modifier = modifier)
-        // Estas tres traen su título en su propia tarjeta: aquí solo va la vuelta.
-        SeccionAjustes.SINCRONIZAR -> PantallaInterior(ajustes, alMenu, modifier) { PantallaSincronizacion(app) }
-        SeccionAjustes.COPIAS -> PantallaInterior(ajustes, alMenu, modifier) { PantallaCopias(app) }
-        SeccionAjustes.AVISOS -> PantallaInterior(ajustes, alMenu, modifier) { PantallaAvisos(app) }
+        // Lo de dentro de estas tres es de sus módulos; el título, y la frase que dice qué son, van aquí como en las demás.
+        SeccionAjustes.SINCRONIZAR -> PantallaInterior(ajustes, alMenu, modifier, titulo = stringResource(R.string.ajustes_sincronizar)) {
+            PantallaSincronizacion(app)
+        }
+        SeccionAjustes.COPIAS -> PantallaInterior(
+            ajustes,
+            alMenu,
+            modifier,
+            titulo = stringResource(R.string.ajustes_copias),
+            descripcion = stringResource(R.string.copias_explicacion),
+        ) { PantallaCopias(app) }
+        SeccionAjustes.AVISOS -> PantallaInterior(
+            ajustes,
+            alMenu,
+            modifier,
+            titulo = stringResource(R.string.ajustes_avisos),
+            descripcion = stringResource(R.string.avisos_explicacion),
+        ) { PantallaAvisos(app) }
         SeccionAjustes.CLAVES -> PantallaClaves(app, secretos, ajustes, alMenu, modifier)
         SeccionAjustes.PRECIOS -> PantallaPrecios(secretos, ajustes, alMenu, modifier)
         SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu, modifier)

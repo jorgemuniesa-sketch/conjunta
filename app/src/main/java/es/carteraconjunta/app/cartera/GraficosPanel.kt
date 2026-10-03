@@ -45,16 +45,11 @@ import es.carteraconjunta.app.ui.graficos.FilaDivergente
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.GraficoDonut
 import es.carteraconjunta.app.ui.graficos.Parte
-import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.Reparto
-import es.carteraconjunta.app.ui.graficos.SerieEvolucion
-import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Fondo
-import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.Indice
-import java.time.LocalDate
 
 /*
  * Gráficos del panel de Inicio: reparto de la cartera (por ETF y por índice), ganancia por ETF y detalle de cada ETF.
@@ -213,27 +208,4 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
             }
         }
     }
-}
-
-/** Pestaña Cartera: lo aportado (invertido acumulado) frente al valor de la cartera, con las fotos diarias. */
-@Composable
-internal fun AportadoVsValor(fotos: List<Foto>, hoy: LocalDate) {
-    if (fotos.size < 2) return
-    val valor = MaterialTheme.colorScheme.primary
-    val aportado = Conjunta.colores.serie(2)
-    val textoValor = stringResource(R.string.diseno_valor)
-    val textoAportado = stringResource(R.string.diseno_aportado)
-    val series = remember(valor, aportado, textoValor, textoAportado) {
-        listOf(SerieEvolucion(textoValor, valor), SerieEvolucion(textoAportado, aportado, conArea = false, discontinua = true))
-    }
-    val puntos = remember(fotos) {
-        fotos.sortedBy { it.fecha }.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido), it.estimada) }
-    }
-    TarjetaEvolucion(
-        titulo = stringResource(R.string.diseno_aportado_vs_valor),
-        subtitulo = stringResource(R.string.diseno_aportado_vs_valor_ayuda),
-        series = series,
-        puntos = puntos,
-        hoy = hoy,
-    )
 }

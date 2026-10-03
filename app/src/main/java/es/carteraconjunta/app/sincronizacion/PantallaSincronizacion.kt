@@ -42,7 +42,6 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Persona
@@ -78,6 +77,10 @@ private fun permisosQueFaltan(context: Context): List<String> =
 private val FORMATO_FECHA = DateTimeFormatter.ofPattern("d 'de' MMMM, HH:mm", Locale.forLanguageTag("es-ES"))
     .withZone(AppConjunta.MADRID)
 
+/**
+ * Ajustes > Sincronizar: con quién está emparejado este móvil, cómo fue la última sincronización y el buzón, y los
+ * botones de emparejar, sincronizar ahora y desemparejar. El título lo pone la pantalla interior de Ajustes.
+ */
 @Composable
 internal fun PantallaSincronizacion(app: AppConjunta) {
     val context = LocalContext.current
@@ -109,7 +112,6 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     }
 
     Tarjeta {
-        CabeceraSeccion(stringResource(R.string.sinc_titulo), icono = R.drawable.ic_sincronizar)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCirculo(
                 if (emparejado) R.drawable.ic_check_circulo else R.drawable.ic_info,

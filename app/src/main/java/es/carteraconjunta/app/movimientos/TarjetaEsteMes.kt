@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +49,7 @@ import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import java.time.YearMonth
 
@@ -69,29 +69,40 @@ fun recordarTotalesDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vista, To
 }
 
 /**
- * Tarjeta de Inicio con el mes en curso de [vista]: ingresos, gastos, ahorro e invertido y, si esa vista tiene un
+ * El presupuesto del gasto total de [mes] en cada vista (sin entrada en las que no lo tienen), calculado fuera del hilo
+ * de la pantalla; null mientras llega la primera lectura. Inicio lo recuerda una sola vez para las cuatro vistas, como
+ * las cifras del mes: así la tarjeta sale entera y al cambiar de vista ya está ahí.
+ */
+@Composable
+fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vista, ProgresoPresupuesto>?> {
+    val repo = app.presupuestos
+    val calculo = LocalCalculo.current
+    val flujo = remember(repo, mes, calculo) {
+        // Los de cada categoría se ven en Movimientos: aquí solo cuenta el del gasto total.
+        combine(Vista.entries.map { vista -> repo.progreso(vista, mes).map { lista -> vista to lista.firstOrNull { it.categoria == null } } }) { deCadaVista ->
+            deCadaVista.mapNotNull { (vista, delTotal) -> delTotal?.let { vista to it } }.toMap()
+        }.flowOn(calculo)
+    }
+    return flujo.collectAsStateWithLifecycle(null)
+}
+
+/**
+ * Tarjeta de Inicio con el mes en curso de una vista: ingresos, gastos, ahorro e invertido y, si esa vista tiene un
  * presupuesto para el gasto total, cómo va y cuánto queda. Las cifras son las mismas de la pestaña Movimientos.
- * [totales] son las de [vista] en [mes] (ver [recordarTotalesDelMes]), o null si aún se están calculando.
- * [alAbrir] lleva a esa pestaña.
+ * [totales] son las de la vista en [mes] (ver [recordarTotalesDelMes]), o null si aún se están calculando, y
+ * [presupuesto], el de su gasto total (ver [recordarPresupuestosDelMes]). [alAbrir] lleva a esa pestaña.
  *
  * Con los importes ocultos ([LocalImportesOcultos]) las cifras van tapadas y se quedan los porcentajes: la tasa de
  * ahorro y lo gastado del presupuesto.
  */
 @Composable
 fun TarjetaEsteMes(
-    app: AppConjunta,
-    vista: Vista,
     mes: YearMonth,
     totales: TotalesMes?,
+    presupuesto: ProgresoPresupuesto?,
     modifier: Modifier = Modifier,
     alAbrir: (() -> Unit)? = null,
 ) {
-    val presupuestos = app.presupuestos
-    val calculo = LocalCalculo.current
-    val flujoProgreso = remember(presupuestos, vista, mes, calculo) { presupuestos.progreso(vista, mes).flowOn(calculo) }
-    val progreso by flujoProgreso.collectAsStateWithLifecycle(null)
-    // El presupuesto del gasto total de la vista, si lo hay: los de cada categoría se ven en Movimientos.
-    val delTotal = progreso?.firstOrNull { it.categoria == null }
     val ocultos = LocalImportesOcultos.current
 
     val accion: (@Composable () -> Unit)? = if (alAbrir == null) {
@@ -107,8 +118,8 @@ fun TarjetaEsteMes(
             ocultos -> ResumenMesOculto(totales)
             else -> ResumenMes(totales)
         }
-        if (delTotal != null) {
-            if (ocultos) PresupuestoOculto(delTotal) else TarjetaPresupuesto(delTotal)
+        if (presupuesto != null) {
+            if (ocultos) PresupuestoOculto(presupuesto) else TarjetaPresupuesto(presupuesto)
         }
     }
 }

@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.sincronizacion
 
-import androidx.compose.runtime.Composable
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.work.WorkManager
@@ -11,7 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /*
  * Puntos de enganche del módulo de sincronización (fase 7: emparejar y sincronizar los dos móviles).
- * Este paquete es del agente "app-sincronizacion".
+ * Este paquete es del agente "app-sincronizacion". Su pantalla ([PantallaSincronizacion]) se abre desde el menú de Ajustes.
  */
 
 /**
@@ -109,10 +108,4 @@ object ProgramacionSincronizacion {
 
     /** Nombres de todas las tareas de WorkManager de este módulo. */
     internal val TAREAS = listOf(TrabajoWifi.NOMBRE, TrabajoBuzon.UNA, TrabajoBuzon.PERIODICA)
-}
-
-/** Sección de Ajustes: emparejar, sincronizar ahora, el buzón cifrado y estado de la última sincronización. */
-@Composable
-fun SeccionSincronizacion(app: AppConjunta) {
-    PantallaSincronizacion(app)
 }

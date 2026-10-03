@@ -2,9 +2,11 @@ package es.carteraconjunta.app.avisos
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.DIA
 import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.MIERCOLES
 import es.carteraconjunta.app.cartera.RepositorioPanel
+import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.app.objetivos.RepositorioObjetivos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
@@ -37,6 +39,8 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.security.KeyPairGenerator
 import java.time.LocalDate
 import java.util.Base64
@@ -425,6 +429,26 @@ class CopiasTest {
             assertEquals(Copias.NO_SE_PUDO, e.message)
         }
         assertEquals(antes, volcado(destino))
+    }
+
+    @Test
+    fun exportarBienApuntaCuandoFueYUnaExportacionFallidaNo() {
+        val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+        assertEquals(0L, app.preferencias.ultimaExportacion)
+
+        // Una salida que falla al escribir (sin sitio, archivo retirado): no se apunta nada.
+        val rota = object : OutputStream() {
+            override fun write(b: Int) = throw IOException("sin sitio")
+        }
+        assertTrue(runCatching { runBlocking { CopiasApp.exportarYApuntar(app, rota) } }.isFailure)
+        assertEquals(0L, app.preferencias.ultimaExportacion)
+
+        // Bien exportada: queda la hora, que es la que enseña la fila de Ajustes («Última exportación hace…»).
+        val antes = System.currentTimeMillis()
+        val salida = ByteArrayOutputStream()
+        runBlocking { CopiasApp.exportarYApuntar(app, salida) }
+        assertTrue(salida.size() > 0)
+        assertTrue(Preferencias(app).ultimaExportacion >= antes)
     }
 
     @Test

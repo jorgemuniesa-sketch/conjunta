@@ -1,12 +1,14 @@
 package es.carteraconjunta.app.pareja
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.pareja.ResumenPareja
 
 /*
  * Enganches del módulo de pareja con Inicio. Las firmas no se cambian: las usa `PantallaPanel`.
@@ -20,6 +22,13 @@ val AppConjunta.pareja: RepositorioPareja
     }
 
 /**
+ * El resumen que pinta la tarjeta, o null mientras se calcula. Quien pinta Inicio lo recuerda antes de enseñar nada,
+ * para que la tarjeta salga con todo lo demás.
+ */
+@Composable
+fun recordarConjuntaDeInicio(app: AppConjunta): State<ResumenPareja?> = app.pareja.resumen.collectAsStateWithLifecycle()
+
+/**
  * Tarjeta «Cuenta conjunta» de Inicio: lo que ha puesto cada uno en la conjunta. Solo tiene sentido en las vistas
  * conjunta y total; en las demás, o si no hay cuenta conjunta, no pinta nada. [alAbrir] abre [PantallaConjunta].
  */
@@ -27,7 +36,7 @@ val AppConjunta.pareja: RepositorioPareja
 fun TarjetaConjunta(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrir: () -> Unit) {
     if (vista != Vista.CONJUNTA && vista != Vista.TOTAL) return
     // Mientras no se sabe si hay cuenta conjunta no se pinta nada: ni ceros ni un hueco que luego desaparezca.
-    val resumen by app.pareja.resumen.collectAsStateWithLifecycle()
+    val resumen by recordarConjuntaDeInicio(app)
     val listo = resumen?.takeIf { it.hayConjunta } ?: return
     TarjetaAportaciones(listo, { app.preferencias.nombre(it) }, modifier, alAbrir)
 }
