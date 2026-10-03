@@ -50,7 +50,7 @@
     <!-- Copias -->
     <string name="copias_explicacion">Un archivo .zip con todos los datos de la app, para restaurarlos o abrirlos en una hoja de cálculo.</string>
     <string name="copias_sin_cifrar">Va sin cifrar y lleva vuestros movimientos y saldos: guárdalo en un sitio seguro.</string>
-    <string name="copias_sin_claves">No lleva claves ni sesiones de banco: en un móvil nuevo se importan otra vez o llegan al emparejar.</string>
+    <string name="copias_sin_claves">La exportación no lleva claves ni sesiones de banco: en un móvil nuevo se importan otra vez o llegan al emparejar.</string>
     <string name="copias_exportar">Exportar datos</string>
     <string name="copias_restaurar">Restaurar desde una exportación</string>
     <string name="copias_trabajando">Un momento…</string>

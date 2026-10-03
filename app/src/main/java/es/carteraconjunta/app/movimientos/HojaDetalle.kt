@@ -364,9 +364,9 @@ internal fun diasEnPlural(diaSemana: Int): String =
 /** `Viernes, 2 de octubre de 2026`. */
 internal fun fechaLarga(fecha: LocalDate): String = Formato.dia(fecha) + " de " + fecha.year
 
-/** `Ibercaja ··7740`, o solo el banco si no se sabe el final del IBAN. */
+/** `Ibercaja ···7740`, como en las pantallas de las cuentas, o solo el banco si no se sabe el final del IBAN. */
 private fun bancoDe(cuenta: Cuenta): String? =
-    listOfNotNull(cuenta.banco.takeIf { it.isNotBlank() }, cuenta.ibanUltimos4?.takeIf { it.isNotBlank() }?.let { "··$it" })
+    listOfNotNull(cuenta.banco.takeIf { it.isNotBlank() }, cuenta.ibanUltimos4?.takeIf { it.isNotBlank() }?.let { "···$it" })
         .joinToString(" ").takeIf { it.isNotEmpty() }
 
 /** Elegir la categoría a mano, dentro de la misma hoja: todas a la vista, en dos columnas, con la actual marcada. */

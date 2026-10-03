@@ -260,7 +260,7 @@ class CapturasExperienciaTest : CapturasBase() {
             foto("exp-ajustes-copias", alta = true)
             pestana("Ajustes")
             pulsar("Cuentas")
-            esperar("Saldo en cuentas")
+            esperar("Saldo total")
             foto("exp-ajustes-cuentas")
             pestana("Ajustes")
             pulsar("Presupuestos")

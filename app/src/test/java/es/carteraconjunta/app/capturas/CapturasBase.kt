@@ -24,30 +24,18 @@ import androidx.test.core.app.ActivityScenario
 import java.util.concurrent.TimeUnit
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
-import es.carteraconjunta.app.sincronizacion.Emparejados
-import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
-import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
-import es.carteraconjunta.app.sincronizacion.Via
-import es.carteraconjunta.app.ui.PantallaBloqueo
-import es.carteraconjunta.app.ui.PantallaPrimerArranque
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClavePrivada
-import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
-import es.carteraconjunta.core.sincronizacion.Emparejado
+import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.security.KeyPairGenerator
 import java.util.Base64
@@ -57,7 +45,7 @@ import java.util.Base64
  * en `app/build/capturas/`, en claro y en oscuro. Cada módulo puede tener su clase de capturas heredando de esta.
  *
  * No corre en CI: solo con la variable de entorno `CAPTURAS=1`, y entonces es lenta:
- * `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests '*CapturasTest' --rerun`.
+ * `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests 'es.carteraconjunta.app.capturas.*' --rerun`.
  *
  * Las capturas son a tamaño de móvil (411 × 891 dp). Con `CAPTURAS_ALTAS=1` (o la propiedad `capturas.altas`), las
  * pantallas con desplazamiento se guardan además enteras, con `-alto` en el nombre.
@@ -109,9 +97,11 @@ abstract class CapturasBase {
      */
     protected fun escena(contenido: @Composable () -> Unit = { PantallaPrincipal(app) }, pasos: Escena.() -> Unit) {
         for (oscuro in listOf(false, true)) {
+            reponer()
             val altas = montar(ALTO_MOVIL, oscuro, contenido) { Escena(it, oscuro, null).apply(pasos).altas }
             if (!ALTAS) continue
             altas.forEach { (nombre, alto) ->
+                reponer()
                 montar(alto, oscuro, contenido) {
                     try {
                         Escena(it, oscuro, nombre).pasos()
@@ -121,6 +111,15 @@ abstract class CapturasBase {
                 }
             }
         }
+    }
+
+    /**
+     * Cada pasada empieza igual: con la vista total y los importes a la vista. Los dos se recuerdan en el móvil, y una
+     * pasada que se corta en una foto alta (o que acaba en otra vista) los dejaría cambiados para la siguiente.
+     */
+    private fun reponer() {
+        app.preferencias.elegirVista(Vista.TOTAL)
+        app.preferencias.ocultarImportes(false)
     }
 
     /** Espresso llega con las pruebas de Compose pero no está a la vista al compilar: se le habla por reflexión. */
@@ -272,8 +271,18 @@ abstract class CapturasBase {
         }
 
         private fun desplazar(contenedor: SemanticsNode, distancia: Float) {
-            pantalla.onNode(SemanticsMatcher("el contenedor que se desplaza") { it.id == contenedor.id })
-                .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distancia) }
+            val suNodo = pantalla.onNode(SemanticsMatcher("el contenedor que se desplaza") { it.id == contenedor.id })
+            suNodo.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distancia) }
+            // El desplazamiento va animado y, cuanto más larga la pantalla, más tarda: un toque dado con la pantalla aún
+            // moviéndose solo la detiene y no llega a lo que se quería pulsar. Se espera a que lleve unos fotogramas quieta.
+            var anterior = Float.NaN
+            var quietos = 0
+            hasta("que la pantalla deje de moverse") {
+                val posicion = suNodo.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+                quietos = if (posicion == anterior) quietos + 1 else 0
+                anterior = posicion
+                quietos >= FOTOGRAMAS_QUIETA
+            }
             reposar()
         }
 
@@ -310,6 +319,9 @@ abstract class CapturasBase {
         const val ALTO_LISTAS = 2600
         const val ALTO_MAXIMO = 6000
         const val MARGEN_ARRIBA_PX = 24f
+
+        /** Fotogramas seguidos sin moverse con los que un desplazamiento se da por terminado. */
+        const val FOTOGRAMAS_QUIETA = 5
 
         /** Lo que se deja pasar tras cada gesto, y antes de cada foto para que acaben los gráficos (el más lento, 900 ms). */
         const val PASO_MS = 400L

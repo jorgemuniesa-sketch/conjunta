@@ -100,7 +100,8 @@ class CapturasCuentasTest : CapturasBase() {
             AutorizacionPendiente("estado-inventado", Persona.P1, "Ibercaja", "ES", emptyList(), System.currentTimeMillis() - 4 * 60_000),
         )
         escena {
-            pulsar("Gestionar")
+            // Con la app aún vacía Inicio son los primeros pasos: el del banco lleva a la lista de cuentas.
+            pulsar("Conecta un banco")
             esperar("Conecta vuestros bancos")
             foto("cuentas-vacio-conexion-a-medias", alta = true)
         }
