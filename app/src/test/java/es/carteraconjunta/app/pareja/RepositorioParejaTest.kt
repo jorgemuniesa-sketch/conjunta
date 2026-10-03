@@ -26,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.YearMonth
 
-/** El resumen de la cuenta conjunta leído de Room con los ajustes de este móvil. Datos inventados. */
+/** El resumen de la cuenta conjunta leído de Room con los acuerdos de la pareja. Datos inventados. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class RepositorioParejaTest {
@@ -79,8 +79,8 @@ class RepositorioParejaTest {
     }
 
     @Test
-    fun losAjustesDeEsteMovilCambianElResumen() {
-        app.pareja.preferencias.apply {
+    fun losAcuerdosDeLaParejaCambianElResumen() {
+        app.pareja.acuerdos.apply {
             asignar(ClaveMovimiento(CASA, "nadie"), AsignacionManual.P2)
             asignar(ClaveMovimiento(CASA, "interes"), AsignacionManual.P1)
             asignar(ClaveMovimiento(CASA, "luis"), AsignacionManual.NO_ES)
@@ -97,7 +97,7 @@ class RepositorioParejaTest {
 
     @Test
     fun unaPalabraPropiaIdentificaLoQueElNombreNo() {
-        assertEquals(ResultadoPalabraPropia.ANADIDA, app.pareja.preferencias.anadirPalabra(Persona.P1, "transferencia recibida"))
+        assertEquals(ResultadoPalabraPropia.ANADIDA, app.pareja.acuerdos.anadirPalabra(Persona.P1, "transferencia recibida"))
         val mes = resumen().de(Periodo.ESTE_MES)
         assertEquals(Dinero(115_000), mes.de(Persona.P1))
         assertEquals(Dinero.CERO, mes.sinIdentificar)
@@ -133,7 +133,7 @@ class RepositorioParejaTest {
         val primero = withTimeout(10_000) { repo.resumen.first { it != null } }!!
         assertEquals(Dinero(30_000), primero.de(Periodo.ESTE_MES).sinIdentificar)
 
-        repo.preferencias.asignar(ClaveMovimiento(CASA, "nadie"), AsignacionManual.P2)
+        repo.acuerdos.asignar(ClaveMovimiento(CASA, "nadie"), AsignacionManual.P2)
         val asignado = withTimeout(10_000) { repo.resumen.first { it?.de(Periodo.ESTE_MES)?.sinIdentificar == Dinero.CERO } }!!
         assertEquals(Dinero(110_000), asignado.de(Periodo.ESTE_MES).de(Persona.P2))
 

@@ -89,7 +89,7 @@ class CapturasParejaTest : CapturasBase() {
         configurar()
         sembrar()
         conEntradasSueltas()
-        app.pareja.preferencias.apply {
+        app.pareja.acuerdos.apply {
             anadirPalabra(Persona.P1, "Talleres del Ebro")
             anadirPalabra(Persona.P2, "gastos de casa")
             anadirPalabra(Persona.P2, "fontanería inventada")

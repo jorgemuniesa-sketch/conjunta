@@ -153,7 +153,7 @@ class PantallaConjuntaTest {
         esperar("Luis ha puesto 250,00 € más")
         assertEquals(0, pantalla.onAllNodesWithText("Es de Luis").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Hay 300,00 € sin identificar que no cuentan aquí.").fetchSemanticsNodes().size)
-        assertEquals(AsignacionManual.P2, app.pareja.preferencias.ajustes.value.asignaciones[ClaveMovimiento(CASA, "nadie")])
+        assertEquals(AsignacionManual.P2, app.pareja.acuerdos.ajustes.value.asignaciones[ClaveMovimiento(CASA, "nadie")])
     }
 
     @Test
@@ -175,7 +175,7 @@ class PantallaConjuntaTest {
         pantalla.onNodeWithText("Volver a automático").performClick()
         esperar("Luis, por el texto", subcadena = true)
         esperar("3 aportaciones")
-        assertEquals(emptyMap<ClaveMovimiento, AsignacionManual>(), app.pareja.preferencias.ajustes.value.asignaciones)
+        assertEquals(emptyMap<ClaveMovimiento, AsignacionManual>(), app.pareja.acuerdos.ajustes.value.asignaciones)
     }
 
     @Test
@@ -187,7 +187,7 @@ class PantallaConjuntaTest {
         // «Es de Luis» está también en el botón de la aportación pendiente: se toca la opción del diálogo.
         pantalla.onNode(hasText("Es de Luis") and isSelectable()).performClick()
         esperar("¿De quién es?", falta = true)
-        assertEquals(emptyMap<ClaveMovimiento, AsignacionManual>(), app.pareja.preferencias.ajustes.value.asignaciones)
+        assertEquals(emptyMap<ClaveMovimiento, AsignacionManual>(), app.pareja.acuerdos.ajustes.value.asignaciones)
         esperar("Luis, por el texto", subcadena = true)
     }
 
@@ -217,16 +217,16 @@ class PantallaConjuntaTest {
         esperar("Reparto acordado: Ana 60 % · Luis 40 %")
         // Con 850 € de Ana a Luis le tocaban 566,67 €.
         esperar("Luis ha puesto 233,33 € más de lo acordado")
-        assertEquals(Reparto(60), app.pareja.preferencias.ajustes.value.reparto)
+        assertEquals(Reparto(60), app.pareja.acuerdos.ajustes.value.reparto)
         pantalla.onNodeWithContentDescription("Menos para Ana").performClick()
         pantalla.onNodeWithContentDescription("Más para Luis").performClick()
         esperar("Reparto acordado: Ana 40 % · Luis 60 %")
-        assertEquals(Reparto(40), app.pareja.preferencias.ajustes.value.reparto)
+        assertEquals(Reparto(40), app.pareja.acuerdos.ajustes.value.reparto)
     }
 
     @Test
     fun lasPalabrasPropiasSeVenYSeQuitan() {
-        app.pareja.preferencias.anadirPalabra(Persona.P2, "Transferencia recibida")
+        app.pareja.acuerdos.anadirPalabra(Persona.P2, "Transferencia recibida")
         abrir()
         // Con la palabra, la transferencia que no decía de quién era es de Luis.
         esperar("transferencia recibida")
@@ -238,7 +238,7 @@ class PantallaConjuntaTest {
         pantalla.onNodeWithText("Quitar").performClick()
         esperar("Ana ha puesto 50,00 € más")
         esperar("Sin identificar")
-        assertEquals(emptyList<String>(), app.pareja.preferencias.ajustes.value.palabrasDe(Persona.P2))
+        assertEquals(emptyList<String>(), app.pareja.acuerdos.ajustes.value.palabrasDe(Persona.P2))
         assertEquals(1, pantalla.onAllNodesWithContentDescription("Nueva palabra de Luis").fetchSemanticsNodes().size)
     }
 

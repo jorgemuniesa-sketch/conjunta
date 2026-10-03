@@ -21,7 +21,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.Preferencias
-import es.carteraconjunta.app.pareja.PreferenciasPareja
+import es.carteraconjunta.app.pareja.AcuerdosPareja
 import es.carteraconjunta.app.pareja.RepositorioPareja
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.SeccionAjustes
@@ -185,7 +185,7 @@ class InicioTest {
         // Una tarjeta de otro módulo que tarda en calcular lo suyo bastante más que el patrimonio: la de la conjunta.
         app.servicio("pareja.repo") {
             val nombre = { persona: Persona -> app.preferencias.nombre(persona) }
-            RepositorioPareja(app.db, PreferenciasPareja(app, nombre), nombre, app.ambito) {
+            RepositorioPareja(app.db, AcuerdosPareja(app.db, app.ambito, { app.preferencias.origen }, app::ahora, nombre), nombre, app.ambito) {
                 Thread.sleep(400)
                 AppConjunta.hoyMadridFecha()
             }

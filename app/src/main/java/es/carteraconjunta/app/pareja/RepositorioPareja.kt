@@ -25,32 +25,33 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * Las aportaciones a la cuenta conjunta (core.pareja) leídas de Room. Este módulo solo lee: consultas propias sobre
- * `movements` y `accounts`, sin tocar los DAO de otros módulos ni escribir en ninguna tabla. Lo que se elige a mano va
- * en [PreferenciasPareja].
+ * Las aportaciones a la cuenta conjunta (core.pareja) leídas de Room. De `movements` y `accounts` solo lee, con
+ * consultas propias y sin tocar los DAO de otros módulos. Lo que la pareja acuerda y marca a mano va en
+ * [AcuerdosPareja], que escribe la única tabla de este módulo (`pair_settings`).
  */
 class RepositorioPareja(
     private val db: BaseDatos,
-    val preferencias: PreferenciasPareja,
+    val acuerdos: AcuerdosPareja,
     private val nombre: (Persona) -> String,
     ambito: CoroutineScope,
     private val hoy: () -> LocalDate,
 ) {
 
     /**
-     * El resumen de hoy, vivo: se vuelve a calcular al cambiar los movimientos, las cuentas, los nombres o los ajustes
-     * de este móvil, fuera del hilo de la pantalla. null mientras llega el primero. Lo comparten la tarjeta de Inicio
+     * El resumen de hoy, vivo: se vuelve a calcular al cambiar los movimientos, las cuentas, los nombres o los acuerdos
+     * de la pareja (aquí o en el otro móvil), fuera del hilo de la pantalla. null mientras llega el primero. Lo comparten la tarjeta de Inicio
      * y la pantalla, así que al pasar de una a otra ya está calculado.
      */
     val resumen: StateFlow<ResumenPareja?> =
-        combine(db.invalidationTracker.createFlow(TABLA_MOVIMIENTOS, TABLA_CUENTAS, TABLA_PERSONAS), preferencias.ajustes) { _, ajustes -> ajustes }
+        combine(db.invalidationTracker.createFlow(TABLA_MOVIMIENTOS, TABLA_CUENTAS, TABLA_PERSONAS), acuerdos.leidos) { _, ajustes -> ajustes }
             // Un fallo inesperado deja el último resumen en vez de cortar el flujo para siempre.
             .mapNotNull { ajustes -> runCatching { calcular(ajustes) }.getOrNull() }
             .flowOn(Dispatchers.IO)
             .stateIn(ambito, SharingStarted.WhileSubscribed(SEGUIR_MS), null)
 
-    /** Lee lo que hace falta (el año natural y los últimos doce meses) y lo resume con los ajustes de este móvil. */
-    suspend fun calcular(ajustes: AjustesPareja = preferencias.ajustes.value): ResumenPareja = withContext(Dispatchers.IO) {
+    /** Lee lo que hace falta (el año natural y los últimos doce meses) y lo resume con los acuerdos de la pareja. */
+    suspend fun calcular(acordado: AjustesPareja? = null): ResumenPareja = withContext(Dispatchers.IO) {
+        val ajustes = acordado ?: acuerdos.esperar()
         val mes = YearMonth.from(hoy())
         val (desde, hasta) = ResumenPareja.ventana(mes)
         val reglas = ajustes.reglas(Persona.entries.associateWith(nombre))

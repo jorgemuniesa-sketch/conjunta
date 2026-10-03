@@ -44,7 +44,7 @@ class RepositorioObjetivosTest {
     private val base = BaseDePrueba()
     private val db = base.db
     private val hoy = LocalDate.of(2026, 10, 3)
-    private val panel = RepositorioPanel(db, base.ahora)
+    private val panel = RepositorioPanel(db, base.origen, base.ahora)
     private val repo = RepositorioObjetivos(db, base.origen, base.ahora, panel) { hoy }
     private val cartera = RepositorioCartera(db, base.origen, base.ahora)
     private val precios = RepositorioPrecios(db, base.origen, base.ahora)

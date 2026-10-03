@@ -294,7 +294,7 @@ class CopiasTest {
         assertEquals(volcado(origen).getValue("goals"), volcado(destino).getValue("goals"))
         assertEquals(0, destino.contar("goals", "id = 'obj-viejo'"))
         // La app lo lee como el objetivo que era, y el borrado conserva su marca para que el borrado siga viajando.
-        val repo = RepositorioObjetivos(destino.db, { DatosDePrueba.ORIGEN }, { MIERCOLES }, RepositorioPanel(destino.db, { MIERCOLES }))
+        val repo = RepositorioObjetivos(destino.db, { DatosDePrueba.ORIGEN }, { MIERCOLES }, RepositorioPanel(destino.db, { DatosDePrueba.ORIGEN }, { MIERCOLES }))
         assertEquals(
             listOf(Objetivo("obj-1", "Entrada del piso", Dinero(6_000_000), LocalDate.of(2028, 6, 30), Vista.TOTAL, QueCuenta.TODO, null, IconoObjetivo.CASA, 10)),
             runBlocking { repo.objetivos.first() },

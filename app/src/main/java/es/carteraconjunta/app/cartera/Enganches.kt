@@ -27,7 +27,7 @@ internal val AppConjunta.importadorCsv: ImportadorCsv
     get() = servicio("cartera.csv") { ImportadorCsv(db, { preferencias.origen }, ::ahora) }
 
 internal val AppConjunta.panel: RepositorioPanel
-    get() = servicio("cartera.panel") { RepositorioPanel(db, ::ahora) }
+    get() = servicio("cartera.panel") { RepositorioPanel(db, { preferencias.origen }, ::ahora) }
 
 /** Cliente HTTP solo para EODHD, sin interceptores de log: la clave va en la URL. */
 private val AppConjunta.httpPrecios: OkHttpClient

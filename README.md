@@ -46,20 +46,19 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 **Lo primero**
 
-- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 5 (objetivos de ahorro) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
+- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 5 (objetivos de ahorro, acuerdos de la pareja y fotos diarias que viajan) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
 - **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
 - **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Gestión* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que se detectan como planes de cualquier día y salen arriba de la pestaña.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic. Los *Primeros pasos* de Inicio la llevan por orden.
 
 **Sin probar en un móvil real** (todo lo de la versión 2 está probado con Robolectric y mirado en capturas, no en un móvil):
 
-- La migración de la base de datos a la versión 5 sobre los datos de verdad, y que los objetivos viajan entre los dos móviles.
+- La migración de la base de datos a la versión 5 sobre los datos de verdad, y que los objetivos, los acuerdos de la cuenta conjunta (palabras, reparto y lo asignado a mano) y las fotos diarias viajan entre los dos móviles.
 - El tema elegido en *Apariencia*: el arranque en frío y las pantallas del sistema (huella, selector de archivos) siguen el tema del móvil.
 - Tirar para actualizar con bancos reales (las esperas de 45 s y 20 s) y la línea de frescura.
 - La hoja del detalle de un movimiento y los diálogos con campos de texto (alias, pegar la dirección de vuelta, añadir ETF, plan, precio a mano, palabra nueva): en las pruebas no llegan a abrirse o solo se fotografían.
 - *Próximos cargos* y *Destacado* con movimientos reales: si reconocen bien los recibos y no dan falsos avisos de saldo en negativo. Con Trade Republic sin CSV los movimientos llegan sin concepto.
 - *Cuenta conjunta* con los textos reales de las transferencias: puede hacer falta añadir palabras propias en *Cómo se reconocen*.
-- El ritmo de los objetivos que cuentan cartera: las fotos diarias no viajan, así que puede verse en un móvil y no en el otro.
 - El rendimiento de Inicio con un año de movimientos reales, y las tarjetas con textos largos de banco.
 - Sigue pendiente de la tanda anterior: la wifi de casa, los avisos con el móvil bloqueado y que tras la v1.0.5x desaparecen los duplicados de Trade Republic.
 

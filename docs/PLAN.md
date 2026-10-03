@@ -246,7 +246,7 @@ Decidido por el dueño tras la revisión de la app:
 
 ### Versión 2 · La app, a fondo
 
-Una tanda sobre la app ya completa, pedida por el dueño: Inicio cuenta lo importante del mes, cada cuenta y cada ETF tienen su pantalla, Movimientos explica cada categoría y deja corregirla desde el propio movimiento, y Ajustes es un menú. Las reglas de cada cosa están en *Modelo de datos y reglas*. La base de datos pasa a la versión 5 (tabla `goals`): los dos móviles tienen que actualizar para volver a pasarse cambios (ver *Buzón cifrado*).
+Una tanda sobre la app ya completa, pedida por el dueño: Inicio cuenta lo importante del mes, cada cuenta y cada ETF tienen su pantalla, Movimientos explica cada categoría y deja corregirla desde el propio movimiento, y Ajustes es un menú. Las reglas de cada cosa están en *Modelo de datos y reglas*. La base de datos pasa a la versión 5 (tablas `goals` y `pair_settings`, y `snapshots` empieza a viajar entre móviles): los dos móviles tienen que actualizar para volver a pasarse cambios (ver *Buzón cifrado*).
 
 #### Inicio
 
@@ -295,7 +295,7 @@ La pestaña Cartera es donde se entiende la inversión de un vistazo y se llega 
 
 #### Hecha cuando
 
-Las pruebas de `core` cubren las reglas nuevas (saldo de cada día, coste anual, proyección y precio medio, por revisar, resumen del año, próximos cargos, destacados, objetivos y aportaciones a la conjunta); las de pantalla, cada pantalla nueva y el recorrido completo de la app (de Inicio a una cuenta, a la cuenta conjunta y a los objetivos, de un movimiento a su detalle, de la cartera a un ETF y cada fila de Ajustes, con su vuelta), que con los importes ocultos ninguna tarjeta de Inicio enseña una cifra, y la migración de la base de datos a la versión 5; y todas las pantallas salen con datos inventados en claro y en oscuro.
+Las pruebas de `core` cubren las reglas nuevas (saldo de cada día, coste anual, proyección y precio medio, por revisar, resumen del año, próximos cargos, destacados, objetivos y aportaciones a la conjunta); las de pantalla, cada pantalla nueva y el recorrido completo de la app (de Inicio a una cuenta, a la cuenta conjunta y a los objetivos, de un movimiento a su detalle, de la cartera a un ETF y cada fila de Ajustes, con su vuelta), que con los importes ocultos ninguna tarjeta de Inicio enseña una cifra, la migración de la base de datos a la versión 5 y que los objetivos, los acuerdos de la pareja y las fotos diarias llegan de un móvil al otro; y todas las pantallas salen con datos inventados en claro y en oscuro.
 
 ## Prompts para pegar en Claude Code
 
@@ -346,7 +346,8 @@ Todas las tablas que se editan a mano o se sincronizan llevan `updated_at` y `de
 | `category_rules` | Palabras clave que asignan categoría | `id`, `keyword`, `category`, `priority` |
 | `budgets` | Presupuestos mensuales de gasto (desde la versión 2 de la base de datos) | `id` (vista, categoría y mes de inicio), `scope` (p1, p2, conjunta, total), `category` (una categoría de gasto, o `todos` para el gasto total), `amount_cents`, `desde` (`YYYY-MM`) |
 | `goals` | Objetivos de ahorro (desde la versión 5 de la base de datos) | `id` (aleatorio), `name`, `target_cents`, `deadline` (`YYYY-MM-DD`, opcional), `scope` (p1, p2, conjunta, total), `counts` (todo, cuentas, cartera, cuenta), `account_id` (solo si cuenta una cuenta), `icon` (meta, casa, colchon, viaje, coche, estudios), `created_at` |
-| `snapshots` | Foto diaria del patrimonio | `date`, `portfolio_value`, `invested`, `p1_value`, `p2_value`, `cash`, `estimated` |
+| `pair_settings` | Lo que la pareja acuerda sobre la cuenta conjunta (desde la versión 5 de la base de datos) | `id` (`reparto`, `palabra:<palabra>` o `asignacion:<cuenta y movimiento>`), `value` (el porcentaje de la persona 1; `p1` o `p2`; `p1`, `p2` o `no`) |
+| `snapshots` | Foto diaria del patrimonio. Viaja entre móviles desde la versión 5 de la base de datos | `date`, `portfolio_value`, `invested`, `p1_value`, `p2_value`, `cash`, `estimated` |
 | `sync_runs` | Registro de cada tarea automática | `id`, `kind` (precios, bancos, foto, avisos, sincronizar), `started_at`, `ok`, `note` |
 
 Ninguna tabla guarda claves, contraseñas, el PIN de Trade Republic ni los identificadores de sesión de los bancos. Esos secretos van en el almacén cifrado de la fase 2: claves de Enable Banking de p1 y p2 (con su ID de aplicación), clave de EODHD y una entrada por sesión de banco (`session_id`, banco, quién la conectó y `valid_until`).
@@ -559,7 +560,7 @@ Un objetivo de ahorro dice para qué se ahorra, cuánto y, si se quiere, para cu
 - **Cuándo no se da el ritmo.** Si el objetivo está conseguido; si de alguna cuenta con saldo que cuenta no hay ningún movimiento de ese día o anterior, o su saldo es de ese día o anterior; si no hay foto; o si las participaciones de partida de esa vista se cambiaron el día de la foto o después (la foto no sabía lo que hoy se sabe). Nunca se inventa una cifra.
 - **A dónde lleva.** Si no ha crecido, se dice solo eso. Con fecha por delante: se llega a tiempo si a ese ritmo lo que falta se cubre antes de ese día; si no, se dice cuánto faltaría ese día. Sin fecha, o con la fecha pasada: el mes en que se llegaría, o «más de 30 años» si pasa de ahí.
 - **Orden.** Primero los pendientes (los que tienen fecha, por fecha, y después por antigüedad) y al final los conseguidos. En Inicio salen los de la vista elegida (en el total, todos), dos como mucho, y de los demás se dice cuántos son. La pantalla de objetivos los lista todos.
-- **Entre móviles.** El id es aleatorio: dos objetivos creados a la vez en los dos móviles son dos filas. Editar conserva el id y `created_at`; borrar es marcar. Las fotos no viajan, así que el ritmo de un objetivo que cuenta cartera puede verse en un móvil y no en el otro.
+- **Entre móviles.** El id es aleatorio: dos objetivos creados a la vez en los dos móviles son dos filas. Editar conserva el id y `created_at`; borrar es marcar. Las fotos diarias viajan también (ver *Foto diaria entre móviles*), así que los dos móviles dan el mismo ritmo.
 
 ### Cuenta conjunta de la pareja
 
@@ -576,7 +577,11 @@ Lo que sale de la conjunta hacia una cuenta personal no resta de lo aportado.
 
 **Equilibrio.** Hay un reparto acordado: el tanto por ciento que le toca a cada persona, de 10 en 10 entre 10 y 90, y 50/50 de fábrica. Solo cuentan las aportaciones identificadas. La referencia es lo que ha puesto la otra persona: con un reparto r₁/r₂ y aportaciones a₁ y a₂, va por delante la persona 1 si a₁·r₂ > a₂·r₁ (y al revés). Lo que ha puesto **de más** quien va por delante es lo suyo menos lo que le tocaba por lo de la otra (a₁ − a₂·r₁/r₂), y lo que le **falta** a la otra para estar a la par es a₁·r₂/r₁ − a₂; las dos cifras se redondean al céntimo con la mitad hacia arriba. A partes iguales las dos son la diferencia entre lo que ha puesto cada uno. Van **a la par** si la proporción es exacta o si alguna de las dos cifras redondea a cero.
 
-**Dónde se guarda.** Las palabras propias de cada persona, el reparto acordado y las asignaciones a mano son ajustes de cada móvil: van en un archivo de preferencias propio (`pareja`), no viajan al otro móvil y no entran en las copias. Una palabra no puede ser de las dos personas ni repetir un nombre. Este módulo solo lee `movements` y `accounts`: no escribe en ninguna tabla.
+**Dónde se guarda.** Las palabras propias de cada persona, el reparto acordado y las asignaciones a mano son de los dos: van en la tabla `pair_settings`, una fila por cosa (el reparto, cada palabra con de quién es, cada entrada asignada a mano), viajan al otro móvil como las demás tablas y entran en las copias. De cada fila gana el último cambio; quitar una palabra o devolver una entrada a que se decida sola es marcar la fila como borrada. Una palabra no puede ser de las dos personas ni repetir un nombre: como la fila es de la palabra, si cada uno se la pone a una persona sin haberse visto, queda de quien la puso más tarde, igual en los dos móviles. Un cambio se ve al momento en el móvil que lo hace y se guarda en segundo plano, en orden; lo que llega del otro se ve en cuanto se guarda. De `movements` y `accounts` este módulo solo lee.
+
+### Foto diaria entre móviles
+
+La foto diaria (`snapshots`) la hace cada móvil con sus datos y viaja al otro como las demás tablas, para que los dos enseñen la misma evolución y el mismo ritmo de los objetivos aunque uno se instalara meses después. De cada día se queda la foto que se hizo más tarde. Un móvil solo reescribe la foto de hoy si sus cifras son distintas de las que tiene guardadas, las hiciera él o llegaran del otro: con los mismos datos los dos calculan lo mismo y ninguno pisa al otro. Las fotos de antes de la versión 5 no dicen de qué móvil son; cada móvil las sella como suyas la primera vez que hace una foto con la versión nueva, y desde entonces viajan. El registro de tareas (`sync_runs`) sigue siendo de cada móvil.
 
 ### Buzón cifrado
 

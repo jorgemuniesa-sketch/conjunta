@@ -14,11 +14,11 @@ import es.carteraconjunta.core.pareja.ResumenPareja
  * Enganches del módulo de pareja con Inicio. Las firmas no se cambian: las usa `PantallaPanel`.
  */
 
-/** Las aportaciones a la conjunta y los ajustes de este móvil con los que se reparten entre las dos personas. */
+/** Las aportaciones a la conjunta y los acuerdos de la pareja con los que se reparten entre las dos personas. */
 val AppConjunta.pareja: RepositorioPareja
     get() = servicio("pareja.repo") {
         val nombre = { persona: Persona -> preferencias.nombre(persona) }
-        RepositorioPareja(db, PreferenciasPareja(this, nombre), nombre, ambito) { AppConjunta.hoyMadridFecha() }
+        RepositorioPareja(db, AcuerdosPareja(db, ambito, { preferencias.origen }, ::ahora, nombre), nombre, ambito) { AppConjunta.hoyMadridFecha() }
     }
 
 /**

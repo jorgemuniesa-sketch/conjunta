@@ -53,11 +53,21 @@ class DatosRoomTest {
     }
 
     @Test
-    fun lasFotosYElRegistroDeTareasNoViajan() {
-        a.insertar("snapshots", mapOf("date" to "2026-09-30", "portfolio_value_cents" to 100L, "invested_cents" to 90L, "p1_value_cents" to 50L, "p2_value_cents" to 50L, "cash_cents" to 7L, "estimated" to true))
+    fun elRegistroDeTareasNoViajaYLasFotosSi() {
         a.insertar("sync_runs", mapOf("kind" to "precios", "started_at" to 1L, "ok" to true, "note" to null))
         assertTrue(a.datos.registrosDesde(MarcaDeAgua()).toList().isEmpty())
-        assertNull(a.datos.leer("snapshots", "2026-09-30"))
+        assertNull(a.datos.leer("sync_runs", "1"))
+
+        val foto = mapOf(
+            "date" to "2026-09-30", "portfolio_value_cents" to 100L, "invested_cents" to 90L, "p1_value_cents" to 50L,
+            "p2_value_cents" to 50L, "cash_cents" to 7L, "estimated" to true, "actualizado_en" to 5_000L, "origen" to a.id, "borrado" to false,
+        )
+        a.insertar("snapshots", foto)
+        val registros = a.datos.registrosDesde(MarcaDeAgua()).toList()
+        assertEquals(listOf("snapshots" to "2026-09-30"), registros.map { it.tabla to it.clave })
+        b.datos.aplicar(a.id, registros, emptyMap(), MarcaDeAgua())
+        assertEquals(a.volcar("snapshots"), b.volcar("snapshots"))
+        assertEquals(7L, b.volcar("snapshots").single()["cash_cents"])
     }
 
     @Test

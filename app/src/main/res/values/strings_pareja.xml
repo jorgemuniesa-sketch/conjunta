@@ -100,7 +100,7 @@
     <string name="pareja_reparto_mas">Más para %1$s</string>
     <string name="pareja_reparto_menos">Menos para %1$s</string>
     <string name="pareja_reparto_valor">%1$d %%</string>
-    <string name="pareja_este_movil">Las palabras, el reparto y lo que asignas a mano son ajustes de este móvil: no pasan al otro.</string>
+    <string name="pareja_en_los_dos">Las palabras, el reparto y lo que asignáis a mano valen para los dos: pasan al otro móvil al sincronizar.</string>
 
     <!-- Estados vacíos -->
     <string name="pareja_sin_conjunta_titulo">Aún no hay cuenta conjunta</string>

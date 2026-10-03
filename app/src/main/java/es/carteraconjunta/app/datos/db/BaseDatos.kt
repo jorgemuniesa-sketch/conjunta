@@ -8,6 +8,7 @@ import es.carteraconjunta.app.cartera.ParticipacionesDao
 import es.carteraconjunta.app.cartera.PlanesDao
 import es.carteraconjunta.app.movimientos.MovimientosDao
 import es.carteraconjunta.app.objetivos.ObjetivosDao
+import es.carteraconjunta.app.pareja.ParejaDao
 import es.carteraconjunta.app.presupuestos.PresupuestosDao
 import es.carteraconjunta.app.sincronizacion.SincronizacionDao
 import androidx.room.Dao
@@ -58,12 +59,23 @@ private val SELLO_DE_AJUSTES = listOf(
     "ALTER TABLE `accounts` ADD COLUMN `ajustes_origen` TEXT NOT NULL DEFAULT ''",
 )
 
-/** Versión 5: tabla `goals` de objetivos de ahorro, tal como la crea Room (ver `schemas/.../5.json`). */
-private const val CREAR_GOALS =
+/**
+ * Versión 5, tal como la crea Room (ver `schemas/.../5.json`): la tabla `goals` de objetivos de ahorro, la tabla
+ * `pair_settings` con lo que la pareja acuerda sobre la cuenta conjunta, y en `snapshots` las tres columnas con las
+ * que una tabla viaja entre móviles. Las fotos que ya había se quedan con la hora a 0 y sin origen: el móvil las sella
+ * como suyas la primera vez que hace una foto (`RepositorioPanel.hacerFoto`), porque aquí no se sabe qué móvil es.
+ */
+private val VERSION_5 = listOf(
     "CREATE TABLE IF NOT EXISTS `goals` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `target_cents` INTEGER NOT NULL, " +
         "`deadline` TEXT, `scope` TEXT NOT NULL, `counts` TEXT NOT NULL, `account_id` TEXT, `icon` TEXT NOT NULL, " +
         "`created_at` INTEGER NOT NULL, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, " +
-        "`borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+        "`borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `pair_settings` (`id` TEXT NOT NULL, `value` TEXT NOT NULL, " +
+        "`actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "ALTER TABLE `snapshots` ADD COLUMN `actualizado_en` INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE `snapshots` ADD COLUMN `origen` TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE `snapshots` ADD COLUMN `borrado` INTEGER NOT NULL DEFAULT 0",
+)
 
 @Database(
     version = 5,
@@ -75,6 +87,7 @@ private const val CREAR_GOALS =
         FotoE::class, EjecucionE::class,
         PresupuestoE::class,
         ObjetivoE::class,
+        AjusteParejaE::class,
     ],
 )
 abstract class BaseDatos : RoomDatabase() {
@@ -90,6 +103,7 @@ abstract class BaseDatos : RoomDatabase() {
     abstract fun sincronizacion(): SincronizacionDao
     abstract fun presupuestos(): PresupuestosDao
     abstract fun objetivos(): ObjetivosDao
+    abstract fun pareja(): ParejaDao
 
     companion object {
         const val NOMBRE = "cartera.db"
@@ -113,10 +127,13 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = SELLO_DE_AJUSTES.forEach { connection.execSQL(it) }
         }
 
-        /** Versión 5: tabla `goals` de objetivos de ahorro. Solo crea la tabla; no toca nada de la versión 4. */
+        /**
+         * Versión 5: tablas `goals` y `pair_settings`, y `snapshots` pasa a viajar entre móviles. Crea las dos tablas
+         * y añade tres columnas a las fotos; las filas que había no cambian.
+         */
         val MIGRACION_4_5 = object : Migration(4, 5) {
-            override fun migrate(db: SupportSQLiteDatabase) = db.execSQL(CREAR_GOALS)
-            override fun migrate(connection: SQLiteConnection) = connection.execSQL(CREAR_GOALS)
+            override fun migrate(db: SupportSQLiteDatabase) = VERSION_5.forEach { db.execSQL(it) }
+            override fun migrate(connection: SQLiteConnection) = VERSION_5.forEach { connection.execSQL(it) }
         }
 
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */

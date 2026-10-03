@@ -174,11 +174,16 @@ interface CarteraDao {
 
     // --- Fotos diarias y registro de tareas ---
 
-    @Query("SELECT * FROM snapshots ORDER BY date")
+    @Query("SELECT * FROM snapshots WHERE borrado = 0 ORDER BY date")
     fun fotos(): Flow<List<FotoE>>
 
+    /** La fila de ese día tal como está, también si llegó borrada del otro móvil. */
     @Query("SELECT * FROM snapshots WHERE date = :fecha")
     suspend fun foto(fecha: String): FotoE?
+
+    /** Las fotos de antes de la versión 5 no dicen de qué móvil son: pasan a ser de este, con la hora de ahora. */
+    @Query("UPDATE snapshots SET actualizado_en = :ahora, origen = :origen WHERE origen = ''")
+    suspend fun sellarFotosSinOrigen(ahora: Long, origen: String): Int
 
     @Upsert
     suspend fun guardarFoto(foto: FotoE)

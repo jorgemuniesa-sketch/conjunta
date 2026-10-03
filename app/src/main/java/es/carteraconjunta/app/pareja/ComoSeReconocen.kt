@@ -45,10 +45,10 @@ import es.carteraconjunta.core.pareja.Reparto
 
 /**
  * «Cómo se reconocen»: la regla en dos frases, el nombre y las palabras propias de cada persona (se añaden y se
- * quitan) y el reparto acordado, de 10 en 10. Son ajustes de este móvil, y así se dice.
+ * quitan) y el reparto acordado, de 10 en 10. Valen para los dos móviles, y así se dice.
  */
 @Composable
-internal fun ComoSeReconocen(preferencias: PreferenciasPareja, ajustes: AjustesPareja, nombre: (Persona) -> String) {
+internal fun ComoSeReconocen(acuerdos: AcuerdosPareja, ajustes: AjustesPareja, nombre: (Persona) -> String) {
     var anadiendo by remember { mutableStateOf<Persona?>(null) }
     var quitando by remember { mutableStateOf<Pair<Persona, String>?>(null) }
 
@@ -72,7 +72,7 @@ internal fun ComoSeReconocen(preferencias: PreferenciasPareja, ajustes: AjustesP
         }
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             Persona.entries.forEach { persona ->
-                FilaReparto(nombre(persona), colorDe(persona), persona, ajustes.reparto, preferencias::cambiarReparto)
+                FilaReparto(nombre(persona), colorDe(persona), persona, ajustes.reparto, acuerdos::cambiarReparto)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -82,12 +82,12 @@ internal fun ComoSeReconocen(preferencias: PreferenciasPareja, ajustes: AjustesP
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
             )
-            TextoSuave(stringResource(R.string.pareja_este_movil))
+            TextoSuave(stringResource(R.string.pareja_en_los_dos))
         }
     }
 
     anadiendo?.let { persona ->
-        DialogoPalabra(preferencias, persona, nombre) { anadiendo = null }
+        DialogoPalabra(acuerdos, persona, nombre) { anadiendo = null }
     }
 
     quitando?.let { (persona, palabra) ->
@@ -97,7 +97,7 @@ internal fun ComoSeReconocen(preferencias: PreferenciasPareja, ajustes: AjustesP
             text = { Text(stringResource(R.string.pareja_quitar_palabra_texto)) },
             confirmButton = {
                 TextButton(onClick = {
-                    preferencias.quitarPalabra(persona, palabra)
+                    acuerdos.quitarPalabra(persona, palabra)
                     quitando = null
                 }) { Text(stringResource(R.string.pareja_quitar)) }
             },
@@ -205,7 +205,7 @@ private fun FilaReparto(nombre: String, color: Color, persona: Persona, reparto:
 
 /** Añadir una palabra propia de [persona]: lo que suelen llevar sus transferencias cuando no llevan su nombre. */
 @Composable
-private fun DialogoPalabra(preferencias: PreferenciasPareja, persona: Persona, nombre: (Persona) -> String, alCerrar: () -> Unit) {
+private fun DialogoPalabra(acuerdos: AcuerdosPareja, persona: Persona, nombre: (Persona) -> String, alCerrar: () -> Unit) {
     var texto by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val textoVacia = stringResource(R.string.pareja_palabra_vacia)
@@ -220,7 +220,7 @@ private fun DialogoPalabra(preferencias: PreferenciasPareja, persona: Persona, n
             OutlinedTextField(
                 value = texto,
                 onValueChange = {
-                    texto = it.take(PreferenciasPareja.LARGO_MAXIMO)
+                    texto = it.take(AcuerdosPareja.LARGO_MAXIMO)
                     error = null
                 },
                 label = { Text(stringResource(R.string.pareja_palabra)) },
@@ -232,7 +232,7 @@ private fun DialogoPalabra(preferencias: PreferenciasPareja, persona: Persona, n
         },
         confirmButton = {
             TextButton(onClick = {
-                when (preferencias.anadirPalabra(persona, texto)) {
+                when (acuerdos.anadirPalabra(persona, texto)) {
                     ResultadoPalabraPropia.ANADIDA -> alCerrar()
                     ResultadoPalabraPropia.VACIA -> error = textoVacia
                     ResultadoPalabraPropia.YA_ESTA -> error = textoYaEsta

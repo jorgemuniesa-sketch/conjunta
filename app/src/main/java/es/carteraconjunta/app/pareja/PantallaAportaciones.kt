@@ -67,7 +67,7 @@ internal fun ContenidoConjunta(app: AppConjunta, alVolver: () -> Unit, modifier:
     BackHandler(onBack = alVolver)
     val repo = app.pareja
     val resumen by repo.resumen.collectAsStateWithLifecycle()
-    val ajustes by repo.preferencias.ajustes.collectAsStateWithLifecycle()
+    val ajustes by repo.acuerdos.ajustes.collectAsStateWithLifecycle()
     var periodo by rememberSaveable { mutableStateOf(Periodo.ESTE_MES) }
     var elegida by remember { mutableStateOf<EntradaElegida?>(null) }
     val nombre = { persona: Persona -> app.preferencias.nombre(persona) }
@@ -111,7 +111,7 @@ internal fun ContenidoConjunta(app: AppConjunta, alVolver: () -> Unit, modifier:
                     }
                     // Lo que ha entrado y no cuenta (intereses, abonos…), por si alguna sí era una aportación.
                     EntradasAparte(listo.de(Periodo.DOCE_MESES).aparte) { elegida = it }
-                    ComoSeReconocen(repo.preferencias, ajustes, nombre)
+                    ComoSeReconocen(repo.acuerdos, ajustes, nombre)
                 }
                 else -> {
                     val cifras = listo.de(periodo)
@@ -120,8 +120,8 @@ internal fun ContenidoConjunta(app: AppConjunta, alVolver: () -> Unit, modifier:
                     TarjetaEquilibrio(cifras, nombre)
                     // El eje del gráfico lleva importes: con los importes ocultos no se pinta.
                     if (!LocalImportesOcultos.current) MesAMes(listo, periodo, nombre)
-                    ListaAportaciones(cifras, nombre, alElegir = { elegida = it }, alAsignar = repo.preferencias::asignar)
-                    ComoSeReconocen(repo.preferencias, ajustes, nombre)
+                    ListaAportaciones(cifras, nombre, alElegir = { elegida = it }, alAsignar = repo.acuerdos::asignar)
+                    ComoSeReconocen(repo.acuerdos, ajustes, nombre)
                 }
             }
         }
@@ -133,7 +133,7 @@ internal fun ContenidoConjunta(app: AppConjunta, alVolver: () -> Unit, modifier:
             nombre = nombre,
             alElegir = { asignacion ->
                 // Elegir lo que ya decía la regla no lo convierte en una asignación a mano.
-                if (entrada.aMano || asignacion != entrada.actual) repo.preferencias.asignar(entrada.clave, asignacion)
+                if (entrada.aMano || asignacion != entrada.actual) repo.acuerdos.asignar(entrada.clave, asignacion)
                 elegida = null
             },
             alCerrar = { elegida = null },

@@ -46,7 +46,7 @@ class ObjetivosEntreMovilesTest {
     private val enA = repositorio(a)
     private val enB = repositorio(b)
 
-    private fun repositorio(m: Movil) = RepositorioObjetivos(m.db, { m.id }, { m.reloj++ }, RepositorioPanel(m.db, { m.reloj }))
+    private fun repositorio(m: Movil) = RepositorioObjetivos(m.db, { m.id }, { m.reloj++ }, RepositorioPanel(m.db, { m.id }, { m.reloj }))
 
     @Before
     fun emparejar() {

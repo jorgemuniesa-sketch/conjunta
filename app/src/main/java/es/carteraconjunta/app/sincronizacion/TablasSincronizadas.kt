@@ -16,11 +16,11 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 
 /**
- * Tablas que viajan entre los dos móviles. `snapshots` y `sync_runs` no viajan: cada móvil calcula y registra lo suyo.
+ * Tablas que viajan entre los dos móviles. `sync_runs` no viaja: es el registro de las tareas de cada móvil.
  */
 val TABLAS_SINCRONIZADAS = listOf(
     "people", "funds", "prices", "plans", "plan_rejections", "purchases", "tr_trades", "imports", "holdings",
-    "accounts", "movements", "category_rules", "budgets", "goals",
+    "accounts", "movements", "category_rules", "budgets", "goals", "pair_settings", "snapshots",
 )
 
 /** Columnas de unión que tiene toda tabla que viaja (ver `datos/db/Entidades.kt`). */
