@@ -120,15 +120,18 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
                 Leyenda(colorValor, textoValor, punto.valor.formatear())
                 Leyenda(colorAportado, textoAportado, punto.aportado.formatear())
             }
-            Text(
-                if (punto.rendimiento.centimos == 0L) {
-                    stringResource(R.string.cartera_proyeccion_sin_rendimiento)
-                } else {
-                    stringResource(R.string.cartera_proyeccion_rendimiento, Panel.conSigno(punto.rendimiento))
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Hoy aún no hay nada que comparar: la frase es para los años que vienen.
+            if (punto.anos > 0) {
+                Text(
+                    if (punto.rendimiento.centimos == 0L) {
+                        stringResource(R.string.cartera_proyeccion_sin_rendimiento)
+                    } else {
+                        stringResource(R.string.cartera_proyeccion_rendimiento, Panel.conSigno(punto.rendimiento))
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         GraficoLineas(

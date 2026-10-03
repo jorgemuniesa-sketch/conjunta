@@ -49,11 +49,11 @@ import es.carteraconjunta.app.ui.graficos.Periodo
 import es.carteraconjunta.app.ui.graficos.SelectorPeriodo
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.FuentePrecio
+import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Precio
 import java.math.BigDecimal
@@ -94,7 +94,7 @@ internal fun PantallaEtf(
                 listOfNotNull(
                     fondo.isin,
                     fondo.ticker,
-                    nombreIndice(fondo.indice),
+                    indiceDelEtf(fondo.indice),
                     fondo.ter?.let { stringResource(R.string.cartera_etf_ter, porcentajeCorto(it)) }
                         ?: stringResource(R.string.cartera_etf_sin_ter),
                 ).joinToString(" · "),
@@ -112,6 +112,19 @@ internal fun PantallaEtf(
         AccionesDelEtf(fondo, acciones)
     }
 }
+
+/** El índice que sigue el ETF, con el nombre corto de los gráficos de reparto. */
+@Composable
+private fun indiceDelEtf(indice: Indice): String = stringResource(
+    when (indice) {
+        Indice.SP500 -> R.string.diseno_indice_sp500
+        Indice.WORLD -> R.string.diseno_indice_world
+        Indice.EUROPE -> R.string.diseno_indice_europa
+        Indice.EM -> R.string.diseno_indice_emergentes
+        Indice.WORLD_EW -> R.string.diseno_indice_world_ew
+        Indice.OTRO -> R.string.diseno_indice_otro
+    },
+)
 
 /** La posición total, en la tarjeta verde, y debajo la de cada persona si la tienen las dos. */
 @Composable
@@ -145,13 +158,17 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String) {
             ChipVariacion(total.ganancia, total.rentabilidad, sobreDestacado = true)
             if (total.estimada) MarcaEstimado(sobreDestacado = true)
         }
-        Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            CifraPosicion(stringResource(R.string.cartera_participaciones), textoParticipaciones(total), Modifier.weight(1f))
-            CifraPosicion(stringResource(R.string.panel_invertido), total.invertido.formatear(), Modifier.weight(1f))
+        // Tres cifras en una fila; si alguna es muy larga o el móvil es estrecho, la última baja a otra línea entera.
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = Espacio.s),
+            horizontalArrangement = Arrangement.spacedBy(Espacio.xl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.s),
+        ) {
+            CifraPosicion(stringResource(R.string.cartera_participaciones), textoParticipaciones(total))
+            CifraPosicion(stringResource(R.string.panel_invertido), total.invertido.formatear())
             CifraPosicion(
                 stringResource(R.string.cartera_etf_precio_medio),
                 total.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
-                Modifier.weight(1f),
             )
         }
         if (total.sinPrecio) {
@@ -197,8 +214,8 @@ private fun textoParticipaciones(posicion: PosicionDeEtf): String =
     Decimales.formatear(posicion.participaciones.setScale(6, RoundingMode.HALF_UP))
 
 @Composable
-private fun CifraPosicion(etiqueta: String, valor: String, modifier: Modifier) {
-    Column(modifier) {
+private fun CifraPosicion(etiqueta: String, valor: String) {
+    Column {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
         Text(valor, style = MaterialTheme.typography.titleSmall, color = Color.White)
     }

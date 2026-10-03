@@ -23,6 +23,7 @@ import es.carteraconjunta.core.modelo.Precio
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -251,6 +252,100 @@ class PantallaCarteraTest {
         assertEquals(3, pantalla.onAllNodesWithText("14.326,00 €").fetchSemanticsNodes().size)
         // El aviso está a la vista, con todas las letras.
         pantalla.onNodeWithText("No es una recomendación.", substring = true).assertExists()
+    }
+
+    /** Un plan que la app ha detectado en las salidas de Benito y al que aún no se le ha elegido ETF. */
+    private fun conPlanDetectado() {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO plans (id, person, isin, amount_cents, weekday, start, `end`, source, actualizado_en, origen, borrado) " +
+                "VALUES ('plan-detectado', 'p2', NULL, 2500, 4, ?, NULL, 'detectado', 1, 'movil-a', 0)",
+            arrayOf<Any>(hoy.minusDays(28).toString()),
+        )
+    }
+
+    /** Una salida de 20 € de la cuenta de Trade Republic de Benito marcada a mano como inversión: una compra sin ETF. */
+    private fun conCompraSinAsignar() {
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES ('tr-p2', 'Trade Republic', 'DE', 'Cuenta inventada', NULL, 'EUR', " +
+                "'p2', 'p2', NULL, 10000, NULL, NULL, 'activa', NULL, 'hash-tr-p2', NULL, 1, 'movil-a', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('tr-p2', 'suelta', ?, -2000, '', NULL, " +
+                "'banco', 'inversion', 'manual', NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(hoy.minusDays(5).toString()),
+        )
+        runBlocking { Inversiones.recalcular(app) }
+    }
+
+    @Test
+    fun loPendienteVaLoPrimeroYSeResuelveDesdeAhi() {
+        conPosiciones()
+        conPlanDetectado()
+        conCompraSinAsignar()
+        abrir()
+        esperar("Planes detectados")
+        esperar("Compras sin asignar")
+        esperar("Vuestros ETF")
+
+        // Lo pendiente, encima del resumen y de los ETF.
+        fun altura(texto: String) = pantalla.onNodeWithText(texto).fetchSemanticsNode().positionInRoot.y
+        assertTrue(altura("Planes detectados") < altura("Compras sin asignar"))
+        assertTrue(altura("Compras sin asignar") < altura("Cartera · Total"))
+        assertTrue(altura("Cartera · Total") < altura("Vuestros ETF"))
+        assertTrue(altura("Vuestros ETF") < altura("Gestión"))
+
+        // La compra sin ETF se asigna desde la tarjeta de lo pendiente.
+        pantalla.onNode(hasText("Asignar ETF") and hasClickAction()).performClick()
+        esperar("ETF de la compra del ${fecha(hoy.minusDays(5))}")
+        pantalla.onNodeWithText("MSCI World inventado · EUNL").performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            runBlocking { app.db.cartera().compra("p2", "suelta") }?.isin == BaseDePrueba.WORLD.isin
+        }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Compras sin asignar").fetchSemanticsNodes().isEmpty() }
+
+        // Y al plan detectado se le elige el ETF: deja de estar pendiente y pasa a ser un plan más.
+        pantalla.onNodeWithText("Elegir ETF").performClick()
+        esperar("¿Qué ETF compra este plan?")
+        pantalla.onNodeWithText("S&P 500 inventado · SXR8").performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().isEmpty() }
+        assertEquals(BaseDePrueba.SP500.isin, runBlocking { app.db.planes().buscar("plan-detectado") }?.isin)
+        esperar("2 activos · 75,00 € a la semana")
+    }
+
+    @Test
+    fun descartarUnPlanDetectadoLoQuitaDeLoPendiente() {
+        conPlanDetectado()
+        abrir()
+        esperar("Planes detectados")
+        pantalla.onNodeWithText("Benito · 25,00 €").assertExists()
+
+        pantalla.onNodeWithText("Descartar").performClick()
+
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().isEmpty() }
+        assertEquals(true, runBlocking { app.db.planes().buscar("plan-detectado") }?.borrado)
+        assertEquals(listOf("plan-detectado"), runBlocking { app.db.cartera().descartes() }.map { it.id })
+    }
+
+    @Test
+    fun siElEtfEsDeUnaSolaPersonaLaPosicionDiceDeQuienEs() {
+        runBlocking {
+            app.cartera.guardarParticipaciones(
+                Participaciones(Persona.P1, BaseDePrueba.WORLD.isin, BigDecimal("10"), BigDecimal("80"), hoy.minusDays(40), OrigenParticipaciones.MANUAL),
+            )
+        }
+        abrir()
+        esperar("Vuestros ETF")
+        pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
+
+        esperar("Posición · Ana")
+        assertEquals(0, pantalla.onAllNodesWithText("De cada uno").fetchSemanticsNodes().size)
+        // Sin planes ni compras, lo dice.
+        pantalla.onNodeWithText("Ningún plan semanal compra este ETF.").assertExists()
+        pantalla.onNodeWithText("Aún no hay compras deducidas de este ETF.").assertExists()
     }
 
     private fun fecha(dia: LocalDate) = es.carteraconjunta.core.Fechas.corta(dia)
