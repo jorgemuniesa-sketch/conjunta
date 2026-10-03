@@ -126,12 +126,12 @@ La clave de firma de la APK la genera Claude en tu PC sin mostrarla: la sube com
 
 ### Antes de la fase 4
 
-4. **Clave de precios.** Regístrate gratis en eodhd.com, copia tu API token y pégalo en la app → *Ajustes* → *Precios* en tu móvil. Llega al otro móvil al sincronizar.
+4. **Clave de precios.** Regístrate gratis en eodhd.com, copia tu API token y pégalo en la app → *Ajustes* → *Precios de los ETF* en tu móvil. Llega al otro móvil al sincronizar.
 
 ### Antes de la fase 5, cada uno
 
 5. **Crea tu aplicación de Enable Banking.** En enablebanking.com, entra en el *Control Panel* con tu email y registra una aplicación de *Production* llamada `Cartera conjunta`. La dirección de vuelta exacta la fija la fase 5 tras comprobar qué acepta Enable Banking; se puede cambiar después en el panel. Genera la clave en el navegador y se descargará un archivo `.pem`. Después usa *Activate by linking accounts* y vincula tus cuentas: cada uno su Trade Republic, y la Ibercaja conjunta solo uno de los dos, porque admite una sola sesión activa.
-6. **Importa tu clave en tu móvil.** En la app → *Ajustes* → *Bancos* → *Importar clave*, elige el `.pem` y escribe el ID de tu aplicación. Después borra el `.pem` de *Descargas* y guárdalo en tu gestor de contraseñas. No lo mandes por chat, email ni nube: la clave de cada uno llega al otro móvil al sincronizar.
+6. **Importa tu clave en tu móvil.** En la app → *Ajustes* → *Claves de los bancos* → *Importar .pem*, elige el `.pem` y escribe el ID de tu aplicación. Después borra el `.pem` de *Descargas* y guárdalo en tu gestor de contraseñas. No lo mandes por chat, email ni nube: la clave de cada uno llega al otro móvil al sincronizar.
 
 ### Cuando se fusione la fase 5
 
@@ -235,14 +235,67 @@ Añadidos sobre las once fases, todos en la pestaña Movimientos y con las regla
 
 Decidido por el dueño tras la revisión de la app:
 
-- **Inicio a tu gusto:** Inicio está hecho de tarjetas (patrimonio, este mes, cuentas, evolución, reparto, ganancia por ETF y detalle por ETF). Cada persona elige en su móvil cuáles salen y en qué orden desde *Personalizar Inicio*; se guarda en las preferencias de ese móvil y no viaja al otro. Una tarjeta que la app añada después entra visible detrás de la que la precede de fábrica.
+- **Inicio a tu gusto:** Inicio está hecho de tarjetas (patrimonio, destacado, este mes, próximos cargos, cuentas, cuenta conjunta, objetivos, evolución, reparto, ganancia por ETF y detalle por ETF). Cada persona elige en su móvil cuáles salen y en qué orden desde *Personalizar Inicio*; se guarda en las preferencias de ese móvil y no viaja al otro. Una tarjeta que la app añada después entra visible detrás de la que la precede de fábrica.
 - **Este mes en Inicio:** ingresos, gastos, ahorro e invertido del mes en curso de la vista elegida, con las reglas de *Totales*, y el presupuesto del gasto total de esa vista si lo hay. Lleva a Movimientos.
 - **Rentabilidad anual:** además de la ganancia sobre lo aportado, la tarjeta del patrimonio da la rentabilidad que cuenta cuándo entró cada euro (TIR, en `core/.../inversiones/Tir.kt`). Las participaciones de partida cuentan por lo que valían en su fecha, no por lo que costaron, y las compras por su importe. Se busca la rentabilidad diaria con la que esas aportaciones suman el valor de hoy, con `BigDecimal`. Con un año de datos o más se da al año; con menos, la acumulada desde la primera aportación, sin anualizar; con menos de una semana, o sin precio en la fecha de una partida, no se da.
-- **Cuatro pestañas:** Inicio, Movimientos, Cartera y Ajustes. Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio (las de la vista elegida, con el aviso de renovar el permiso) y su pantalla de siempre, para conectar un banco, renovar, cambiar el alias o el titular y pedir una lectura, se abre con *Gestionar* desde esa tarjeta o desde Ajustes. La lectura de bancos al abrir la app, que antes hacía la pestaña Cuentas, la hace ahora la app al entrar.
+- **Cuatro pestañas:** Inicio, Movimientos, Cartera y Ajustes. Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio (las de la vista elegida, con el aviso de su permiso) y cada una se abre tocándola. La lista de cuentas, para conectar un banco o pedir una lectura, se abre con *Gestionar* desde esa tarjeta o desde Ajustes. La lectura de bancos al abrir la app, que antes hacía la pestaña Cuentas, la hace ahora la app al entrar.
 - **Una sola vista:** la vista elegida (persona 1, persona 2, conjunta o total) es la misma en toda la app: Inicio, Movimientos, el análisis del mes, el buscador y los presupuestos pintan esa, y cualquiera de sus selectores la cambia para todos. Se guarda en las preferencias de ese móvil, se recuerda al volver a abrir la app (la primera vez es la total) y no viaja al otro.
 - **Pendiente en Cartera:** si hay planes detectados sin ETF o compras sin asignar, Inicio lo dice arriba, en una tarjeta que lleva a Cartera, donde se resuelven.
 - **Un solo estilo:** el mismo chip de elegir en toda la app (el elegido, en verde y con marca), las mismas tarjetas en el buscador y en Ajustes, y la misma vuelta arriba en todas las pantallas interiores. En Inicio cada cuenta sale por su nombre o alias, con el banco debajo.
-- **Sin tirones:** los cálculos de Inicio, Movimientos, el buscador y Cartera se hacen fuera del hilo de la pantalla; mientras llegan se ve «Cargando…» y no ceros ni un «no hay» falso. El buscador busca un cuarto de segundo después de la última tecla.
+- **Sin tirones:** los cálculos de Inicio, Movimientos, el buscador y Cartera se hacen fuera del hilo de la pantalla; mientras llegan se ve el esqueleto de la pantalla y no ceros ni un «no hay» falso. El buscador busca un cuarto de segundo después de la última tecla.
+
+### Versión 2 · La app, a fondo
+
+Una tanda sobre la app ya completa, pedida por el dueño: Inicio cuenta lo importante del mes, cada cuenta y cada ETF tienen su pantalla, Movimientos explica cada categoría y deja corregirla desde el propio movimiento, y Ajustes es un menú. Las reglas de cada cosa están en *Modelo de datos y reglas*. La base de datos pasa a la versión 5 (tabla `goals`): los dos móviles tienen que actualizar para volver a pasarse cambios (ver *Buzón cifrado*).
+
+#### Inicio
+
+- **Destacado y próximos cargos:** dos tarjetas más en Inicio, de la vista elegida. *Destacado* dice en como mucho tres frases, con sus cifras y sin consejos, lo más importante del mes (ver *Destacados*); al tocarla se va a Movimientos. *Próximos cargos* enseña los recibos y suscripciones que quedan por llegar este mes, los ingresos que faltan y el saldo previsto a fin de mes, y avisa si alguna cuenta se quedaría en negativo (ver *Próximos cargos*). Si no tienen nada que decir, no salen.
+- **Cuenta conjunta:** quién pone qué en la cuenta común. En las vistas conjunta y total y solo si hay alguna cuenta de titular conjunta, la tarjeta *Cuenta conjunta* enseña lo que ha puesto cada uno este mes y, en una frase, cómo van en el año. Al tocarla se abre su pantalla: el periodo (este mes, este año, 12 meses), lo aportado por cada uno, los gastos de la conjunta, el equilibrio frente al reparto acordado, las barras por mes y la lista de aportaciones, con las que no se sabe de quién son arriba para decirlo con un toque. Las reglas están en *Cuenta conjunta de la pareja*.
+- **Objetivos:** una tarjeta de Inicio con el progreso de los objetivos de ahorro de la vista elegida, según *Objetivos*, y su pantalla para crearlos, cambiarlos y borrarlos. Sin objetivos, la tarjeta es una línea que invita a crear el primero.
+- **Tirar para actualizar:** tirando de Inicio se leen los bancos (la misma lectura con la persona delante que *Actualizar*), los cierres que falten y se hace una pasada por el buzón, en ese orden. Si ya hay una lectura en marcha no se pide otra: se espera a esa. Sin conexión no se intenta nada. Se espera como mucho 45 s a los bancos y 20 s a los precios; lo que no ha terminado sigue en segundo plano. El resultado se dice en una línea debajo del selector de vista que se va sola a los 4 s; manda, por este orden: un banco que no se ha podido leer, la falta de conexión, lo que sigue en segundo plano, un fallo del buzón, «todo al día» y «aún no hay nada que actualizar».
+- **Frescura:** debajo del selector de vista, «Actualizado hace 35 min»: la lectura más antigua de las cuentas de esa vista que se siguen leyendo. No cuentan las cuentas con el permiso caducado ni las que aún no se han leído. Menos de un minuto es «ahora mismo»; después, minutos, horas, «ayer» y días, siempre hacia abajo.
+- **Primeros pasos:** mientras falte alguno, lo primero de Inicio es su lista: tener en el móvil una clave de Enable Banking (importada o recibida al emparejar), conectar un banco, añadir algún ETF, emparejar con el otro móvil y activar los avisos. Cada paso pendiente lleva a donde se hace. Con la app aún vacía (sin cuentas ni cartera) Inicio es solo el saludo y esa lista, entera; con datos, la lista va encima de las tarjetas y solo con lo que falta. *Ya lo haré* la cierra en ese móvil; sigue en *Ajustes* → *Primeros pasos* mientras quede alguno, y cuando están todos desaparece de los dos sitios.
+- **La espera:** mientras llegan las primeras cifras se ve el esqueleto de la pantalla, con un brillo suave que no se mueve si el móvil tiene las animaciones quitadas; los lectores de pantalla leen «Cargando…». Inicio sale entero de una vez, cuando ya están sus cifras, las del mes, las cuentas y los primeros pasos; al presupuesto del mes y a las tarjetas de destacado, próximos cargos, cuenta conjunta y objetivos que estén a la vista los espera como mucho 2 s, y lo que no haya llegado aparece después.
+- **Con estimaciones:** el interruptor de Inicio solo sale si hay compras deducidas que quitar.
+- **Ocultar importes:** el ojo de la cabecera de Inicio, o el interruptor de *Apariencia*, tapa con `••••` los importes de las tarjetas de Inicio; se recuerda en ese móvil y no viaja. Se quedan los porcentajes (rentabilidad, tasa de ahorro, presupuesto gastado) y la forma de los gráficos, sin cifras en los ejes; las participaciones también se tapan. Solo afecta a las tarjetas de Inicio: sus pantallas interiores (cuentas, cuenta conjunta, objetivos) y las demás pestañas enseñan siempre los importes, y ahí no hay ojo.
+
+#### Las cuentas
+
+- **Lista de cuentas** (*Gestionar*): arriba el saldo total y los botones *Actualizar* y *Conectar banco*; debajo, cada cuenta en una fila (nombre o alias, banco y últimas cifras, saldo) agrupadas por titular en este orden: conjunta, persona 1, persona 2, con el subtotal de cada grupo. Una fila solo lleva aviso si a su permiso le quedan 14 días o menos, si ha caducado (lo diga el estado de la cuenta o su fecha) o si su última lectura falló por la clave. Al final, cuándo fue la última lectura y su nota. Tocar una fila abre la pantalla de la cuenta.
+- **Pantalla de una cuenta:** el nombre o alias, el banco, las últimas cifras y el titular; el saldo con su fecha y cuándo se leyó; el gráfico del saldo de los últimos 90 días (ver *Saldo de cada día de una cuenta*) con el saldo más bajo y el más alto; lo que ha entrado y salido este mes; los últimos 20 movimientos por día, con *Ver más* que carga 20 más; el estado del permiso (hasta cuándo y cuántos días quedan), la última lectura y quién la conectó; y el alias y el titular. *Leer ahora* lanza la misma pasada que *Actualizar*: lee todas las cuentas. *Reconectar* solo sale cuando la cuenta lleva aviso, arriba del todo, y abre el diálogo de conexión con quien la conectó y su banco ya elegidos.
+- **Desde Inicio:** cada fila de la tarjeta de cuentas abre directamente la pantalla de esa cuenta, y de ella se vuelve a Inicio. Desde la lista, se vuelve a la lista.
+- **Pegar la dirección de vuelta:** solo hace falta si el navegador no vuelve solo a la app al terminar en el banco. Está al final de la lista, en pequeño. Si en este móvil hay una conexión empezada que aún vale (una hora), se ofrece arriba, en la lista y en la pantalla de la cuenta, junto con *Descartar*, que olvida esa conexión.
+- **Cuándo pasó algo** se dice como lo diría una persona, con los días de Madrid: «ahora mismo» (menos de un minuto), «hace 35 minutos», «hace 3 horas» (menos de seis), «hoy a las 8:15», «ayer a las 20:10», «anteayer a las 20:10», «el lunes a las 9:30» (de tres a seis días), «el 12 de septiembre» y, si es de otro año, «el 12 de septiembre de 2025» (`core/.../banco/TiempoDicho.kt`).
+- **Avisos:** los de un permiso que caduca, una cuenta caducada o una que da error al leerse dicen dónde se arregla: se toca la cuenta en Inicio y se pulsa *Reconectar*.
+
+#### Movimientos
+
+- **Detalle de un movimiento:** tocar un movimiento (en la lista del mes, en el buscador o en los movimientos de una categoría) abre su detalle: el concepto entero, el importe, la fecha, la cuenta, la categoría y por qué la tiene (la palabra clave que la puso, un cambio a mano, el traspaso con la otra cuenta y su fecha, o el plan cuya ejecución es) y, si es una compra de ETF deducida, el ETF, las participaciones y el cierre con el que se calcularon, marcados como estimados. Desde ahí se cambia la categoría, se vuelve a la automática o se crea una regla con su comercio.
+- **Regla con un comercio:** la app propone la palabra clave a partir del texto del banco (el comercio, sin las palabras de relleno de delante ni los números de operación, las fechas o la ciudad de detrás), se puede cambiar, y antes de guardar enseña cuántos movimientos cambian de categoría y cuáles, contados con el mismo categorizador que la aplicará.
+- **Por revisar:** la lista del mes dice cuántos movimientos no ha sabido clasificar la app y lleva a ellos, agrupados por comercio, según *Por revisar*.
+- **Del análisis a los movimientos:** tocar una categoría (en el reparto de gastos o en la lista frente a la media) o un comercio de «Dónde más gastáis» abre sus movimientos de ese mes con su total, que es la misma cifra del análisis.
+- **Resumen del año:** desde el análisis, el año natural en curso y los anteriores con datos, según *Resumen del año*.
+
+#### Cartera
+
+La pestaña Cartera es donde se entiende la inversión de un vistazo y se llega a cada ETF. Pinta la vista elegida, la misma de toda la app; la conjunta no tiene cartera y lo dice.
+
+- **La pestaña, de arriba abajo:** lo pendiente (planes detectados sin ETF y compras sin asignar, en todas las vistas), el resumen de la vista (valor, ganancia en euros y en porcentaje, invertido, coste al año, día de los cierres y marca de estimado), el gráfico «Aportado y valor», los ETF de la vista como filas que se tocan (valor de la posición, peso en la cartera y ganancia; debajo, las compras sin ETF a coste y los ETF dados de alta sin participaciones, con su último precio), lo que cuesta al año, la cuenta de «¿Y si sigo así?» y, debajo, la gestión.
+- **Gestión plegada:** planes semanales, participaciones de partida, compras deducidas, CSV de Trade Republic y precios van en una tarjeta, cada sección en una línea que resume lo que hay y se abre al tocarla. No se pierde ninguna acción: añadir, editar y borrar planes y participaciones, importar los datos de partida, importar el CSV, asignar el ETF de una compra y poner un precio a mano.
+- **La pantalla de un ETF:** se abre al tocar su fila y se vuelve con «Cartera» o con atrás. Lleva el nombre, ISIN, ticker, índice y TER; la posición total y la de cada persona (participaciones, valor, invertido, precio medio y ganancia); el gráfico de su precio con los rangos 1M, 3M, 1A y Todo, el último cierre con su fecha y el aviso de precio antiguo; sus compras deducidas, con las participaciones estimadas marcadas con «≈»; los planes que lo compran; lo que cuesta al año; y las acciones que antes estaban en la lista: precio a mano, editar y borrar, que ahora pregunta antes.
+- **Lo que cuesta al año** y **«¿Y si sigo así?»** siguen los apartados *Coste anual de la cartera* y *Proyección*.
+
+#### Ajustes y apariencia
+
+- **Ajustes es un menú:** filas agrupadas (*Vosotros*: nombres, cuentas y presupuestos; *Datos*: sincronizar y copias; *Conexiones*: claves de los bancos y precios de los ETF; *La app*: apariencia, avisos y primeros pasos), cada una con una línea que dice cómo está eso ahora y, si pide atención, en ámbar. Cada fila abre su pantalla interior, con la vuelta arriba; tocar la pestaña Ajustes estando dentro vuelve al menú. Toda la pestaña va con `FLAG_SECURE`. Si las claves guardadas no se pueden descifrar, el menú lo avisa arriba y deja borrarlas; el resto de Ajustes sigue a mano.
+- **Sincronizar, copias y avisos:** cada una de esas pantallas lleva el título de su fila y, en una frase, lo que hay que saber: que las claves y los permisos de los bancos no pasan por el buzón, que la exportación va sin cifrar y sin claves ni sesiones, y de qué avisa la app. Al exportar bien se apunta la fecha en ese móvil, y la fila de *Copias de los datos* dice hace cuánto fue la última exportación.
+- **Tema:** como el móvil, claro u oscuro, en *Ajustes* → *Apariencia*. Se guarda en las preferencias de ese móvil, se aplica al momento en toda la app (también en la pantalla de la vuelta del banco) y no viaja al otro. Las pantallas del sistema (huella, selector de archivos) siguen el tema del móvil.
+- **Primer arranque:** la pantalla dice que los nombres van en el mismo orden en los dos móviles, porque la persona 1 tiene que ser la misma en los dos, y que de quién es el móvil no se cambia después.
+
+#### Hecha cuando
+
+Las pruebas de `core` cubren las reglas nuevas (saldo de cada día, coste anual, proyección y precio medio, por revisar, resumen del año, próximos cargos, destacados, objetivos y aportaciones a la conjunta); las de pantalla, cada pantalla nueva y el recorrido completo de la app (de Inicio a una cuenta, a la cuenta conjunta y a los objetivos, de un movimiento a su detalle, de la cartera a un ETF y cada fila de Ajustes, con su vuelta), que con los importes ocultos ninguna tarjeta de Inicio enseña una cifra, y la migración de la base de datos a la versión 5; y todas las pantallas salen con datos inventados en claro y en oscuro.
 
 ## Prompts para pegar en Claude Code
 
@@ -292,6 +345,7 @@ Todas las tablas que se editan a mano o se sincronizan llevan `updated_at` y `de
 | `movements` | Movimientos de las cuentas | `account_id`, `id`, `date`, `amount` (con signo), `description`, `counterparty`, `source` (banco o csv), `category`, `category_source` (auto, regla, manual, traspaso), `pair_id` |
 | `category_rules` | Palabras clave que asignan categoría | `id`, `keyword`, `category`, `priority` |
 | `budgets` | Presupuestos mensuales de gasto (desde la versión 2 de la base de datos) | `id` (vista, categoría y mes de inicio), `scope` (p1, p2, conjunta, total), `category` (una categoría de gasto, o `todos` para el gasto total), `amount_cents`, `desde` (`YYYY-MM`) |
+| `goals` | Objetivos de ahorro (desde la versión 5 de la base de datos) | `id` (aleatorio), `name`, `target_cents`, `deadline` (`YYYY-MM-DD`, opcional), `scope` (p1, p2, conjunta, total), `counts` (todo, cuentas, cartera, cuenta), `account_id` (solo si cuenta una cuenta), `icon` (meta, casa, colchon, viaje, coche, estudios), `created_at` |
 | `snapshots` | Foto diaria del patrimonio | `date`, `portfolio_value`, `invested`, `p1_value`, `p2_value`, `cash`, `estimated` |
 | `sync_runs` | Registro de cada tarea automática | `id`, `kind` (precios, bancos, foto, avisos, sincronizar), `started_at`, `ok`, `note` |
 
@@ -303,7 +357,7 @@ Ninguna tabla guarda claves, contraseñas, el PIN de Trade Republic ni los ident
 
 Trade Republic no deja leer las participaciones por ninguna API legal, pero cada compra saca dinero de la cuenta de efectivo y esa salida llega por Enable Banking. Para cada persona:
 
-1. **Punto de partida.** Las participaciones de `holdings`: las que metéis a mano una vez (lo que teníais en la fecha del primer movimiento descargado) o las de un CSV. Si no hay, se parte de cero. `as_of` es la fecha de ese punto de partida. Para no teclearlas una a una, *Cartera* → *Participaciones de partida* → *Importar los datos de partida* admite un archivo `.csv`, o su texto pegado, con una línea por dato (`ETF;ISIN;ticker;nombre;índice;TER` y `PARTIDA;persona;ISIN;participaciones;precio medio;fecha`, con `yo`, `p1` o `p2` como persona): pasa por la misma validación que los formularios y, si una línea no vale, no se importa nada.
+1. **Punto de partida.** Las participaciones de `holdings`: las que metéis a mano una vez (lo que teníais en la fecha del primer movimiento descargado) o las de un CSV. Si no hay, se parte de cero. `as_of` es la fecha de ese punto de partida. Para no teclearlas una a una, *Cartera* → *Gestión* → *Participaciones de partida* → *Importar los datos de partida* (o el botón de la cartera aún vacía) admite un archivo `.csv`, o su texto pegado, con una línea por dato (`ETF;ISIN;ticker;nombre;índice;TER` y `PARTIDA;persona;ISIN;participaciones;precio medio;fecha`, con `yo`, `p1` o `p2` como persona): pasa por la misma validación que los formularios y, si una línea no vale, no se importa nada.
 2. **Compras.** Cada movimiento de la cuenta de efectivo de Trade Republic de esa persona con categoría inversión y fecha posterior a `as_of` es una compra.
 3. **ETF de cada compra.** Si la persona lo asignó a mano, ese. Si no, el plan activo de esa persona (`start` ≤ fecha ≤ `end`) con el mismo importe (con un margen de medio céntimo) cuyo día de la semana sea el de la fecha del movimiento o uno de los 3 días anteriores, porque los festivos y la contabilización desplazan la fecha. Si varios planes encajan con varios movimientos del mismo día, se reparten por orden de plan, uno a cada uno. A un plan de cualquier día (`weekday` 0) le toca como mucho una salida de su importe en cada semana, de lunes a domingo, si el plan estaba activo en esa fecha; con varios planes de cualquier día del mismo importe, las salidas de la semana se reparten por orden de plan, una a cada uno. El reparto es el mismo que usan las categorías: las salidas van por fecha e identificador y a cada una le toca el primer plan libre por fecha de inicio e identificador; cada ejecución (un plan en su día, o en su semana si es de cualquier día) se lleva una sola salida, y el plan tiene que estar activo el día de la ejecución, no el del apunte. Por eso una salida sin texto que es inversión por un plan tiene siempre la compra de ese plan. Solo quedan *sin asignar*, a coste, las salidas marcadas a mano como inversión o con texto de plan a las que no les toca ninguno.
 4. **Precio de compra.** El cierre de Xetra de ese día; si no hay, el último anterior. Si no hay ninguno, la compra cuenta a coste y se recalcula cuando llegue un precio.
@@ -338,6 +392,20 @@ Sirve para tener cifras exactas. Trade Republic no publica el formato, pero se c
 
 En Trade Republic, Enable Banking solo da fecha, importe y dirección de cada movimiento. Si se importa el CSV, completa el concepto y la contraparte (ver *CSV de Trade Republic*).
 
+### Saldo de cada día de una cuenta
+
+El banco solo da el saldo de ahora. El de los días anteriores se reconstruye hacia atrás con los movimientos guardados (`core/.../banco/SaldoReconstruido.kt`); no se guarda en ninguna tabla.
+
+- El saldo de un día es el saldo guardado de la cuenta (`balance`, de fecha `balance_date`) menos todo lo que se movió después de ese día. El saldo de un día cuenta todos los movimientos de ese día. Solo cuentan los movimientos no borrados.
+- Si el saldo no tiene fecha, o la trae posterior a hoy, vale como de hoy. Si es de un día anterior, los días siguientes suman lo que se movió después de su fecha. Los movimientos con fecha posterior a hoy no cuentan.
+- La serie va de hoy menos 90 días hasta hoy, con un punto por día. Un día sin movimientos repite el saldo del día anterior.
+- Si el movimiento más antiguo guardado de la cuenta es posterior al principio del periodo, la serie empieza ese día: de antes no hay datos y no se pinta un saldo plano que no se conoce.
+- Sin ningún movimiento guardado solo se conoce el saldo de hoy y no hay gráfico; sin saldo, tampoco.
+- Es una reconstrucción: los movimientos pendientes no se guardan, así que el saldo de un día puede diferir en lo que el banco tuviera retenido.
+- El saldo grande de la pantalla es siempre el guardado, con su fecha.
+
+**Lo que entra y sale de una cuenta en un mes** (`EntradasYSalidas`) es su extracto: cuenta todo lo que se mueve en ella, también los traspasos entre cuentas vuestras y lo que sale a invertir, que en *Totales* no son ingreso ni gasto. Así la diferencia es justo lo que ha cambiado el saldo de la cuenta en el mes.
+
 ### Categorías
 
 Se aplican en este orden y gana la primera que encaja, comparando sin mayúsculas ni tildes sobre la descripción más la contraparte.
@@ -345,7 +413,7 @@ Se aplican en este orden y gana la primera que encaja, comparando sin mayúscula
 1. **Cambio manual vuestro.** Siempre gana y nunca se recalcula.
 2. **Traspaso entre cuentas.** Una salida en una cuenta y una entrada en otra cuenta vuestra, del mismo importe (con un margen de medio céntimo) y a 3 días o menos. Las dos quedan enlazadas por `pair_id` y no cuentan como ingreso ni gasto. Una salida que es inversión (regla 3) no se empareja: la ejecución de un plan no se pierde porque esos días entre el mismo importe en otra cuenta.
 3. **Inversión.** Salidas de la cuenta de efectivo de Trade Republic sin descripción a las que les toca la ejecución de un plan del dueño de la cuenta, dado de alta o detectado, en el mismo reparto que las compras (ver *Compras automáticas de ETF*, punto 3): mismo importe, día de la semana del plan en la fecha del movimiento o en uno de los 3 días anteriores, plan activo el día de la ejecución y una sola salida por ejecución. También textos como plan de inversión, savings plan o sparplan. Una salida igual fuera de esos días, o que llega cuando la ejecución ya tiene su salida, es un gasto.
-4. **Reglas por palabra clave.** Nómina, intereses, supermercado, restaurantes, transporte, hogar y suministros, teléfono e internet, suscripciones, compras, salud, seguros, impuestos y tasas, efectivo y Bizum. La tabla `category_rules` empieza con las palabras clave de la tabla siguiente, y podéis añadir más desde la propia app.
+4. **Reglas por palabra clave.** Nómina, intereses, supermercado, restaurantes, transporte, hogar y suministros, teléfono e internet, suscripciones, compras, salud, seguros, impuestos y tasas, efectivo y Bizum. La tabla `category_rules` empieza con las palabras clave de la tabla siguiente, y podéis añadir más desde la propia app. Al crear una regla desde un comercio se puede elegir además inversión o traspaso (para lo que la app no ve sola: una aportación a un bróker que no es Trade Republic o un traspaso a una cuenta que no está en la app); esas palabras van en el último bloque de prioridad. Si la palabra ya asignaba otra categoría, cambia de sitio: una palabra solo asigna una categoría. Una palabra de otros gastos u otros ingresos sirve para dejar un comercio como está (ver *Por revisar*) y lleva la prioridad más baja: cualquier otra le gana.
 5. **Sin regla.** Otros ingresos si es positivo y otros gastos si es negativo.
 
 | Categoría | Palabras clave iniciales |
@@ -385,6 +453,31 @@ Cada cuenta tiene titular (persona 1, persona 2 o conjunta) y cada cifra se ve e
 - **Conjunta:** solo la Ibercaja conjunta, entera, sin repartir entre las personas.
 - **Total:** todo junto. Los traspasos entre vuestras cuentas no cuentan, aunque sean entre una cuenta personal y la conjunta.
 
+### Posición en un ETF
+
+- **Peso:** lo que vale la posición entre el valor de la cartera de la vista (compras sin ETF incluidas), en tanto por ciento con un decimal. Se redondea por el método del mayor resto, como el reparto de Inicio, para que todas las partes sumen 100,0.
+- **Precio medio:** lo pagado por las participaciones conocidas entre esas participaciones, con 4 decimales (HALF_UP): las de partida cuentan a su precio medio y las compradas, por su importe. Una compra que aún cuenta a coste (sin precio y, por tanto, sin participaciones) no entra. En pantalla se enseña con 2 decimales.
+- **Aportado y valor de una persona:** la foto diaria solo guarda lo invertido de los dos juntos. En la vista de una persona, el valor de cada día es el de la foto y lo aportado se calcula con los datos de ahora: sus participaciones de partida a su precio medio más el importe de sus compras hasta ese día. En el total se usa lo invertido que guardó la foto.
+
+### Coste anual de la cartera
+
+El TER de un ETF no es un cargo aparte: la gestora lo descuenta cada día del precio. La app hace la cuenta de lo que ya va dentro del precio, y lo dice; no compara productos.
+
+- **Un ETF:** lo que vale la posición por su TER entre 100, redondeado a céntimos una sola vez (las mitades, hacia arriba, como `Dinero`).
+- **La cartera de una vista:** la suma de los ETF ya redondeados, para que el total cuadre con las filas.
+- **TER medio:** Σ (valor × TER) / Σ valor de los ETF con TER, con 2 decimales (HALF_UP).
+- **Lo que no cuenta:** un ETF sin TER no entra ni en el coste ni en la media, y la pantalla dice cuál falta. Las compras sin ETF asignado tampoco.
+
+### Proyección
+
+«¿Y si sigo así?» es una cuenta con un supuesto, no una previsión ni una recomendación, y la pantalla lo dice a la vista: nadie sabe lo que rendirá el mercado.
+
+- **De dónde parte:** lo que vale hoy la cartera de la vista y la suma de los importes de sus planes semanales activos hoy que tienen ETF.
+- **Lo que se elige:** el plazo (5, 10, 20 o 30 años) y la rentabilidad anual supuesta (0 %, 3 %, 5 % o 7 %). Se abre con 10 años y el 5 %.
+- **La cuenta:** el año tiene 52 semanas y cada aportación entra al final de su semana. La rentabilidad es anual efectiva: lo que hay al empezar un año vale al acabarlo × (1 + r), y el factor de una semana es su raíz 52.ª. Las 52 aportaciones de un año valen al acabarlo aportación × r / (factor semanal − 1), o 52 aportaciones justas con un 0 %. De un año al siguiente: valor × (1 + r) más lo de las aportaciones del año.
+- **Lo que enseña:** para cada año, lo aportado (lo que vale hoy más las aportaciones hasta entonces) y el valor, redondeados a céntimos (HALF_UP); la diferencia es lo que pondría la rentabilidad supuesta.
+- **Sin `Double`:** todo con `BigDecimal`; lo de hoy crece con multiplicaciones exactas y la raíz se calcula con 40 cifras.
+
 ### Presupuestos
 
 Un presupuesto es un límite de gasto al mes para una vista y una categoría de gasto, o para el gasto total del mes. No hay presupuestos de ingresos, traspasos ni inversión.
@@ -395,6 +488,95 @@ Un presupuesto es un límite de gasto al mes para una vista y una categoría de 
 - **Ritmo diario.** Lo que queda entre los días que quedan del mes, hoy incluido.
 - **Previsión.** La de *Totales*, con lo gastado y la media de los meses previos del gasto total o de la categoría del presupuesto; es la misma cifra que da el análisis del mes. Si pasa del límite, la app avisa antes de que ocurra.
 - **Entre móviles.** El id sale de la vista, la categoría y el mes de inicio, así que el mismo presupuesto creado en los dos móviles es una sola fila.
+
+### Por revisar
+
+Los movimientos que la app no ha sabido clasificar: los de otros gastos u otros ingresos puestos por la app (regla 5; no los puestos a mano ni por una palabra clave) que tienen algún texto, de los últimos 90 días (hoy incluido) y de la vista elegida. Los de Trade Republic sin concepto no entran: no hay comercio que reconocer.
+
+- **Comercio.** Se agrupan por el texto del banco (la contraparte si la hay; si no, la descripción) sin mayúsculas, tildes, cifras, signos ni palabras de relleno, quedándose con las dos primeras palabras: es el mismo comercio que en «Dónde más gastáis». Un texto sin letras se agrupa por su texto entero. Los gastos y los ingresos de un mismo comercio van en grupos distintos.
+- **Orden.** De mayor a menor importe del grupo; a igualdad, por nombre. El nombre es el texto más repetido y, a igualdad, el más corto.
+- **Palabra propuesta.** Un trozo seguido del texto normalizado, para que la regla lo encuentre: las dos primeras palabras del comercio si van seguidas (entre ellas solo puede haber espacios, artículos y preposiciones) o, si no, la primera. Para un grupo, la que está en más de sus movimientos; a igualdad, la más larga. Como mucho 40 caracteres.
+- **Elegir una categoría** crea la regla con esa palabra y sus movimientos salen de la bandeja (los de todas las fechas cambian de categoría, no solo los de los 90 días).
+- **Dejarlo como está** se recuerda sin tabla nueva: es una palabra clave de otros gastos u otros ingresos con la prioridad más baja. Los movimientos del comercio, también los que lleguen después, pasan a estar clasificados por una regla y dejan de salir; viaja al otro móvil como cualquier palabra clave y se borra desde *Palabras clave*.
+
+### Resumen del año
+
+Un año natural en una vista, con las reglas de *Totales*: los traspasos no cuentan y la inversión va aparte de los gastos.
+
+- **Cifras del año.** Ingresos, gastos, ahorro, tasa de ahorro (ahorro entre ingresos, con un decimal) e invertido de todo el año; en el año en curso, hasta hoy. Las categorías, de mayor a menor gasto con su parte del gasto del año.
+- **Meses que cuentan.** Las medias y el mes de más y de menos gasto salen de los meses del año desde el primer mes con movimientos de la vista (un mes de antes de usar la app no es un mes sin gastos) y, en el año en curso, hasta el último mes cerrado: el mes en curso está a medias y no cuenta, salvo que sea el único.
+- **Media mensual.** Ingresos y gastos de los meses que cuentan entre cuántos son, redondeada al céntimo; el ahorro medio es su diferencia.
+- **Mes de más y de menos gasto.** Solo con dos o más meses que cuenten y algún gasto. El de menos gasto se busca entre los demás; a igualdad gana el más antiguo.
+- **Años.** Se puede elegir del año del movimiento más antiguo al actual.
+
+### Próximos cargos
+
+Lo que falta por llegar en el mes en curso a las cuentas de una vista, y cómo quedan sus saldos. Nada de esto se guarda: se calcula con los movimientos de los últimos 12 meses.
+
+- **Clases.** Un *cargo* es un gasto de *Totales* (sale dinero y no es traspaso ni inversión); un *ingreso*, una entrada que no es traspaso. Los *traspasos* y la *inversión* no son cargos ni ingresos, pero mueven el saldo de su cuenta.
+- **Qué se repite.** Los gastos recurrentes del análisis del mes (mismo comercio y cuenta, importe a menos de un 10 % de su mediana, cada mes, tres meses) y, de lo que esa detección no recoge, los movimientos de la misma cuenta, clase y comercio que llegan cada mes, cada dos o cada tres: la mediana de días entre cobros en 25–35, 55–67 u 85–98, al menos 7 de cada 10 huecos en 20–40, 50–72 u 80–103, el último a no más de 45, 76 o 107 días, y al menos 7 de cada 10 de los seis últimos a 5 días o menos de su día habitual del mes.
+- **Cuántos cobros.** Tres si el importe es fijo y mensual. Si el importe varía: cuatro en las categorías de recibos (hogar y suministros, teléfono e internet, seguros, impuestos y tasas, suscripciones, nómina, intereses, traspasos e inversión), seis en las demás y nunca en las del gasto de cada día (supermercado, restaurantes, transporte, compras, efectivo y Bizum). Cada dos o tres meses: tres en las categorías de recibos y cuatro en las demás. Los cargos de una vez al año no se prevén.
+- **Sin concepto.** Los movimientos sin texto (Trade Republic sin CSV) solo forman serie si su importe es exactamente el mismo.
+- **Importe esperado.** El último. Si alguno de los tres últimos se aparta más de un 10 % de su mediana, se espera esa mediana y el importe se marca como aproximado (`≈`).
+- **Día esperado.** El día del mes en que suele llegar (la mediana de los seis últimos), en el mes más cercano al último cobro más su cadencia: uno que se retrasó al día 2 no mueve el siguiente al mes de después, y uno que se adelantó al 30 no se espera otra vez el día 1.
+- **Llegado.** Lo está si el último de la serie ya es el de este ciclo. Un cargo fijo también se da por llegado si, desde 10 días antes de su día, el mismo comercio ha cobrado otro importe en esa cuenta.
+- **Retraso.** Pasado su día sigue pendiente 7 días, marcado «con retraso», y cuenta para el saldo desde hoy. Después ese ciclo se da por perdido y se espera el siguiente.
+- **Traspasos.** Cada pata se prevé en su cuenta. Si la otra pata está en la vista y no tiene serie propia (llega sin concepto), se pone sola con el mismo día e importe: en la vista total un traspaso entre vuestras cuentas no cambia el saldo.
+- **Planes.** Las ejecuciones de los planes que quedan en el mes salen de la cuenta de Trade Republic de su persona, si la vista tiene una y solo una. Una ejecución está hecha si hay una salida de inversión de ese importe ese día o en los 3 siguientes; un plan sin día fijo cuenta una por semana, de lunes a domingo.
+- **Saldo previsto.** Cada cuenta parte de su saldo leído y de la fecha de ese saldo (lo esperado desde entonces que no ha llegado cuenta), y suma lo previsto día a día. El de la vista es la suma de sus cuentas con saldo. Una cuenta *se quedaría en negativo* si algún día acaba por debajo de cero; se da el primer día y el saldo más bajo. El saldo se mira al acabar el día: un ingreso y un recibo del mismo día no dan aviso.
+- **Tarjeta.** Enseña cuántos cargos quedan y cuánto suman, los cuatro más próximos (el resto, al pedirlo), los ingresos que faltan, los traspasos e inversión si mueven el saldo de la vista, el saldo previsto y el aviso de cada cuenta que se quedaría en negativo. No sale si no quedan cargos ni ingresos, lo demás deja la vista como estaba y ninguna cuenta se queda en negativo.
+
+### Destacados
+
+Los hechos del mes en curso de una vista, cada uno con su gravedad (alerta, aviso, bueno o neutro) y sus cifras. Lo gastado, los ingresos, lo invertido y las medias son los del análisis del mes; los presupuestos, su progreso de *Presupuestos*; los saldos y recibos, los de *Próximos cargos*. La tarjeta enseña los tres primeros.
+
+| Destacado | Cuándo | Gravedad |
+| --- | --- | --- |
+| Saldo en negativo | Una cuenta se quedaría en negativo antes de fin de mes, o ya lo está | Alerta |
+| Presupuesto superado | Lo gastado pasa del límite | Alerta |
+| Presupuesto que se va a superar | No se ha pasado, pero la previsión de fin de mes de *Totales* pasa del límite | Aviso |
+| Ingreso que no llega | Un ingreso que se repite, o un traspaso que entra desde fuera de la vista, lleva 3 días o más de retraso | Aviso |
+| Cierre del mes anterior | Del día 1 al 7: ahorro del mes anterior y su parte de los ingresos. No se da en la vista conjunta, que se llena con traspasos | Bueno si hubo ahorro, aviso si se gastó más de lo que entró |
+| Gasto frente a la media | Desde el día 5 y con dos meses previos o más: lo gastado se aparta al menos un 15 % y 50 € de la media de lo que se llevaba gastado el mismo día en los meses previos (hasta 6) | Aviso si es más, bueno si es menos |
+| Recibo más caro | Un recibo que se repite ha llegado este mes al menos un 25 % y 5 € más caro que la mediana de los tres anteriores (o que su importe fijo) | Aviso |
+| Categoría desviada | Como el gasto frente a la media, por categoría, con un 25 % y 30 €: solo la que más se aparta, y no una cuyo presupuesto ya avisa | Aviso si es más, bueno si es menos |
+| Cargo nuevo | Un cargo fijo de cada mes cumple este mes su tercer cobro y antes no había nada de ese comercio | Neutro |
+| Gasto grande | El mayor gasto del mes que no es de una serie, si llega a 150 € y al 10 % del gasto medio mensual | Neutro |
+| Invertido | Hay inversión en el mes | Neutro |
+
+- **Margen.** Para ir por encima de la media hay que superar también lo que se llevaba gastado tres días después, y para ir por debajo, lo de tres días antes: un recibo que llega un par de días antes o después que otros meses no es una desviación. El último día del mes se compara con los meses previos enteros.
+- **Orden.** Primero las alertas. Después, lo primero de cada tipo: los avisos y luego lo bueno y lo neutro. Al final, lo repetido (el segundo presupuesto que se va a superar). Dentro de cada grupo, en el orden de la tabla; los del mismo tipo, del mayor al menor (el primer día en negativo, el mayor exceso, el más caro).
+- **Frases.** Hechos con sus cifras, sin consejos. Los importes se pueden ocultar como los demás de Inicio.
+
+### Objetivos
+
+Un objetivo de ahorro dice para qué se ahorra, cuánto y, si se quiere, para cuándo. Es de una vista (persona 1, persona 2, conjunta o total) y para su progreso cuenta una de cuatro cosas: todo el patrimonio de esa vista, solo sus cuentas, solo su cartera o el saldo de una cuenta concreta. La conjunta no tiene cartera: solo cuentan sus cuentas o una de ellas. La app no aparta ni mueve dinero: mide lo que ya hay.
+
+- **Lo que hay.** Las mismas cifras que Inicio: los saldos de las cuentas de la vista y su cartera valorada con estimaciones (ver *Totales*). Si cuenta una cartera con compras deducidas, la cifra se marca como estimada. Si la cuenta elegida ya no existe, el objetivo lo dice y no se mide.
+- **Progreso.** Tanto por ciento redondeado hacia abajo: 100 solo cuando lo que hay llega al importe. Conseguido: lo que hay es igual o mayor que el importe. La barra no pasa de llena.
+- **Fecha.** Los meses que quedan cuentan entero el que está en curso, como poco uno. Lo que hay que apartar al mes es lo que falta entre esos meses, redondeado al céntimo hacia arriba. Con la fecha pasada no se pide nada.
+- **Ritmo.** Lo que hay hoy menos lo que había hace tres meses, entre tres. El saldo de entonces de una cuenta es el de hoy menos sus movimientos posteriores (hasta la fecha del saldo). La cartera de entonces es la de la foto diaria de ese día o la más cercana, a 7 días como mucho; con otra fecha, las cuentas se rehacen a esa fecha y el ritmo se ajusta a los días pasados. Es una cuenta con lo pasado, no una previsión ni un consejo, y la pantalla lo dice.
+- **Cuándo no se da el ritmo.** Si el objetivo está conseguido; si de alguna cuenta con saldo que cuenta no hay ningún movimiento de ese día o anterior, o su saldo es de ese día o anterior; si no hay foto; o si las participaciones de partida de esa vista se cambiaron el día de la foto o después (la foto no sabía lo que hoy se sabe). Nunca se inventa una cifra.
+- **A dónde lleva.** Si no ha crecido, se dice solo eso. Con fecha por delante: se llega a tiempo si a ese ritmo lo que falta se cubre antes de ese día; si no, se dice cuánto faltaría ese día. Sin fecha, o con la fecha pasada: el mes en que se llegaría, o «más de 30 años» si pasa de ahí.
+- **Orden.** Primero los pendientes (los que tienen fecha, por fecha, y después por antigüedad) y al final los conseguidos. En Inicio salen los de la vista elegida (en el total, todos), dos como mucho, y de los demás se dice cuántos son. La pantalla de objetivos los lista todos.
+- **Entre móviles.** El id es aleatorio: dos objetivos creados a la vez en los dos móviles son dos filas. Editar conserva el id y `created_at`; borrar es marcar. Las fotos no viajan, así que el ritmo de un objetivo que cuenta cartera puede verse en un móvil y no en el otro.
+
+### Cuenta conjunta de la pareja
+
+Una **aportación** es una entrada de dinero en una cuenta de titular conjunta. Para cada entrada gana lo primero que encaja:
+
+1. **A mano.** Lo que alguien ha dicho en la app: es de la persona 1, es de la persona 2 o no es una aportación. Gana a todo y se puede deshacer («volver a automático»).
+2. **Traspaso emparejado.** Si es la entrada de un traspaso (`pair_id`) cuya salida está en una cuenta de una persona, es de esa persona, diga lo que diga el texto. Si la salida está en otra cuenta conjunta, no es una aportación. Si la otra pata no está (su cuenta ya no existe o quedó fuera de lo leído), se sigue por las reglas siguientes.
+3. **Lo que no es aportación.** Las entradas con categoría intereses; las que tienen una categoría de gasto (supermercado, compras, impuestos y tasas, otros gastos…), que son el abono de un comercio o de un organismo; y las que llevan en el texto `devoluc`, `reembols`, `refund`, `anulacion`, `retroces`, `bonificac` o `cashback`. Pueden ser aportación las entradas con categoría nómina, Bizum, efectivo, traspaso sin par, otros ingresos o sin categoría.
+4. **Texto.** Sobre la descripción más la contraparte, sin mayúsculas ni tildes: si lleva el nombre de una persona o una de sus palabras propias, es de esa persona. Los nombres y las palabras solo cuentan como palabra completa (`ana` no está en `mariana` ni `luis` en `luisa`), y si la de una persona aparece dentro de una más larga de la otra (`ana` dentro de `ana maría`), ahí manda la larga. Si encajan las dos personas o ninguna, la aportación queda **sin identificar**.
+
+Lo que sale de la conjunta hacia una cuenta personal no resta de lo aportado.
+
+**Cifras.** Por mes, por año natural (de enero al mes en curso) y de los últimos 12 meses (el mes en curso y los once anteriores): lo aportado por cada persona, lo sin identificar, los gastos de la vista conjunta según *Totales* y el equilibrio. Todo en céntimos.
+
+**Equilibrio.** Hay un reparto acordado: el tanto por ciento que le toca a cada persona, de 10 en 10 entre 10 y 90, y 50/50 de fábrica. Solo cuentan las aportaciones identificadas. La referencia es lo que ha puesto la otra persona: con un reparto r₁/r₂ y aportaciones a₁ y a₂, va por delante la persona 1 si a₁·r₂ > a₂·r₁ (y al revés). Lo que ha puesto **de más** quien va por delante es lo suyo menos lo que le tocaba por lo de la otra (a₁ − a₂·r₁/r₂), y lo que le **falta** a la otra para estar a la par es a₁·r₂/r₁ − a₂; las dos cifras se redondean al céntimo con la mitad hacia arriba. A partes iguales las dos son la diferencia entre lo que ha puesto cada uno. Van **a la par** si la proporción es exacta o si alguna de las dos cifras redondea a cero.
+
+**Dónde se guarda.** Las palabras propias de cada persona, el reparto acordado y las asignaciones a mano son ajustes de cada móvil: van en un archivo de preferencias propio (`pareja`), no viajan al otro móvil y no entran en las copias. Una palabra no puede ser de las dos personas ni repetir un nombre. Este módulo solo lee `movements` y `accounts`: no escribe en ninguna tabla.
 
 ### Buzón cifrado
 
@@ -454,11 +636,11 @@ Los dos móviles se pasan los cambios por un buzón en internet sin tener que co
 | Cada | Quién | Qué |
 | --- | --- | --- |
 | Cambio que quieras | Tú y Claude | Un prompt de cambio y un PR; al fusionar, instalas la APK nueva |
-| Mes | Uno de los dos | Exportar una copia de los datos |
-| 90 días | Cada uno | Renovar el permiso de su Trade Republic desde la app cuando avise |
-| 180 días | Quien conectó Ibercaja | Renovar el permiso desde la app cuando avise y sincronizar |
+| Mes | Uno de los dos | Exportar una copia de los datos (*Ajustes* → *Copias de los datos*) |
+| 90 días | Cada uno | Renovar el permiso de su Trade Republic cuando la app avise: tocar la cuenta en *Inicio* y pulsar *Reconectar* |
+| 180 días | Quien conectó Ibercaja | Renovar el permiso igual cuando la app avise y sincronizar |
 | Si se pierde un móvil | El dueño de cada clave | En el panel de Enable Banking, generar una clave nueva para su aplicación, importarla en el móvil que queda y volver a conectar los bancos |
-| Año (o al caducar) | Tú | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios* |
+| Año (o al caducar) | Tú | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios de los ETF* |
 | Mes | Claude o tú | Fusionar el PR de Dependabot si CI está en verde |
 | Cuando cambie `buzon/` | Nadie | Cloudflare vuelve a desplegar el buzón solo al fusionar a `main` |
 | Tras renovar un permiso o cambiar una clave | Los dos, si queréis | *Sincronizar* estando juntos para que el otro móvil también tenga la sesión o la clave nueva; no es obligatorio |
