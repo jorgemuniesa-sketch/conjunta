@@ -28,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -256,9 +257,24 @@ private fun TarjetaEquilibrio(cifras: CifrasPeriodo, nombre: (Persona) -> String
                     ),
                     marca = reparto.de(Persona.P1) / 100f,
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.pareja_parte, p1, parteP1), style = MaterialTheme.typography.labelMedium, color = colorDe(Persona.P1))
-                    Text(stringResource(R.string.pareja_parte, p2, parteP2), style = MaterialTheme.typography.labelMedium, color = colorDe(Persona.P2))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                    Text(
+                        stringResource(R.string.pareja_parte, p1, parteP1),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorDe(Persona.P1),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        stringResource(R.string.pareja_parte, p2, parteP2),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorDe(Persona.P2),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             Text(

@@ -52,12 +52,11 @@ class CapturasParejaTest : CapturasBase() {
             foto("pareja-como-se-reconocen")
         }
         escena {
-            esperar("MSCI World Acc")
+            // La vista elegida se recuerda de una pasada a otra: se espera algo que está en todas.
+            esperar("Personalizar Inicio")
             pulsar("Conjunta")
             esperar("Patrimonio · Conjunta")
             foto("pareja-inicio-conjunta", alta = true)
-            // La vista elegida se recuerda: se deja como estaba para la pasada en oscuro.
-            pulsar("Total")
         }
     }
 
