@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -129,10 +130,13 @@ fun CabeceraSeccion(
     }
 }
 
-/** Vuelta desde una pantalla interior de una pestaña: una flecha y el nombre de la pantalla a la que se vuelve. */
+/**
+ * Vuelta desde una pantalla interior de una pestaña: una flecha y el nombre de la pantalla a la que se vuelve. La
+ * flecha queda alineada con el borde del contenido de debajo: el relleno del botón se saca hacia fuera.
+ */
 @Composable
 fun BotonVolver(texto: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = alVolver, modifier = modifier) {
+    TextButton(onClick = alVolver, modifier = modifier.offset(x = -Espacio.m)) {
         Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.xs))
     }
@@ -151,7 +155,7 @@ fun IconoCirculo(@DrawableRes icono: Int, color: Color, modifier: Modifier = Mod
 
 /**
  * Variación con flecha y signo (no solo color): `▲ +1.234,56 € · +5,23 %`. En [sobreDestacado] va en blanco translúcido
- * para leerse sobre el degradado verde.
+ * para leerse sobre el degradado verde. Con los importes ocultos ([LocalImportesOcultos]) deja solo el porcentaje.
  */
 @Composable
 fun ChipVariacion(importe: Dinero, porcentaje: BigDecimal?, modifier: Modifier = Modifier, sobreDestacado: Boolean = false) {
@@ -163,7 +167,7 @@ fun ChipVariacion(importe: Dinero, porcentaje: BigDecimal?, modifier: Modifier =
         signo < 0 -> c.negativoSuave to c.negativo
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val texto = textoVariacion(importe, porcentaje)
+    val texto = variacionEnPantalla(importe, porcentaje)
     val descripcion = stringResource(
         when {
             signo > 0 -> R.string.diseno_sube

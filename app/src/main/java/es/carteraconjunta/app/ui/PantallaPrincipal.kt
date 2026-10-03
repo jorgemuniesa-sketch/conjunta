@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -18,9 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -29,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.ProgramacionBancos
@@ -36,6 +40,7 @@ import es.carteraconjunta.app.cartera.PantallaCartera
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.movimientos.PantallaMovimientos
 import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
+import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.LogoConjunta
 
 private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: Int) {
@@ -48,11 +53,19 @@ private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: I
 /**
  * La app ya desbloqueada y configurada: cuatro pestañas abajo y el contenido de cada una, con un fundido al cambiar.
  * Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio y su pantalla se abre desde ahí o desde Ajustes.
+ *
+ * La cabecera de Inicio lleva el ojo que tapa los importes de sus tarjetas ([LocalImportesOcultos]): se recuerda en este
+ * móvil y también se cambia en Ajustes > Apariencia.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaPrincipal(app: AppConjunta) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.INICIO) }
+    // La pantalla de Ajustes que está abierta (null, su menú). Vive aquí para que Inicio pueda llevar a una en concreto.
+    var seccionAjustes by rememberSaveable { mutableStateOf<SeccionAjustes?>(null) }
+    // Si Inicio tiene abierta una pantalla interior: ahí los importes se ven siempre y el ojo no pinta nada.
+    var interiorDeInicio by remember { mutableStateOf(false) }
+    val importesOcultos by app.preferencias.importesOcultos.collectAsStateWithLifecycle()
     // Cada pestaña conserva lo que tenía (la vista, el mes, la pantalla interior) al ir a otra y volver.
     val estados = rememberSaveableStateHolder()
     // El botón atrás del móvil vuelve a Inicio desde cualquier otra pestaña; desde Inicio sale de la app.
@@ -76,6 +89,11 @@ fun PantallaPrincipal(app: AppConjunta) {
                         )
                     }
                 },
+                actions = {
+                    if (pestana == Pestana.INICIO && !interiorDeInicio) {
+                        BotonOcultarImportes(importesOcultos) { app.preferencias.ocultarImportes(!importesOcultos) }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -84,7 +102,11 @@ fun PantallaPrincipal(app: AppConjunta) {
                 Pestana.entries.forEach { p ->
                     NavigationBarItem(
                         selected = pestana == p,
-                        onClick = { pestana = p },
+                        onClick = {
+                            // Tocar Ajustes estando ya en Ajustes vuelve a su menú, como en las apps del móvil.
+                            if (p == Pestana.AJUSTES && pestana == p) seccionAjustes = null
+                            pestana = p
+                        },
                         icon = { Icon(painterResource(p.icono), contentDescription = null) },
                         label = { Text(stringResource(p.titulo), maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
@@ -101,17 +123,43 @@ fun PantallaPrincipal(app: AppConjunta) {
         Crossfade(targetState = pestana, animationSpec = tween(220), label = "pestana") { actual ->
             estados.SaveableStateProvider(actual.name) {
                 when (actual) {
-                    Pestana.INICIO -> PantallaPanel(
-                        app,
-                        modificador,
-                        alAbrirMovimientos = { pestana = Pestana.MOVIMIENTOS },
-                        alAbrirCartera = { pestana = Pestana.CARTERA },
-                    )
+                    // Ocultar los importes es cosa de Inicio, que es lo que se ve al abrir la app delante de otros.
+                    Pestana.INICIO -> CompositionLocalProvider(LocalImportesOcultos provides importesOcultos) {
+                        PantallaPanel(
+                            app,
+                            modificador,
+                            alAbrirMovimientos = { pestana = Pestana.MOVIMIENTOS },
+                            alAbrirCartera = { pestana = Pestana.CARTERA },
+                            alAbrirAjustes = { seccion ->
+                                seccionAjustes = seccion
+                                pestana = Pestana.AJUSTES
+                            },
+                            alCambiarInterior = { interiorDeInicio = it },
+                        )
+                    }
                     Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
                     Pestana.CARTERA -> PantallaCartera(app, modificador)
-                    Pestana.AJUSTES -> PantallaAjustes(app, modificador)
+                    Pestana.AJUSTES -> PantallaAjustes(
+                        app,
+                        seccionAjustes,
+                        alIrA = { seccionAjustes = it },
+                        modificador,
+                        alAbrirCartera = { pestana = Pestana.CARTERA },
+                    )
                 }
             }
         }
+    }
+}
+
+/** El ojo de la cabecera de Inicio: abierto si los importes se ven, tachado si van tapados. Dice lo que hará al tocarlo. */
+@Composable
+private fun BotonOcultarImportes(ocultos: Boolean, alCambiar: () -> Unit) {
+    IconButton(onClick = alCambiar) {
+        Icon(
+            painterResource(if (ocultos) R.drawable.ic_importes_ocultos else R.drawable.ic_importes_visibles),
+            contentDescription = stringResource(if (ocultos) R.string.inicio_mostrar_importes else R.string.inicio_ocultar_importes),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

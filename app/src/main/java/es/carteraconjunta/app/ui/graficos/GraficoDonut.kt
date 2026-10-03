@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.enPantalla
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -157,7 +158,7 @@ private fun FilaLeyenda(p: Porcion, color: Color, @DrawableRes icono: Int?, eleg
         if (icono != null) IconoCirculo(icono, color, tamano = 32.dp) else Box(Modifier.size(12.dp).clip(CircleShape).background(color))
         Text(p.etiqueta, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Column(horizontalAlignment = Alignment.End) {
-            Text(p.importe.formatear(), style = MaterialTheme.typography.labelLarge)
+            Text(p.importe.enPantalla(), style = MaterialTheme.typography.labelLarge)
             Text(Formato.porcentaje(p.porcentaje), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

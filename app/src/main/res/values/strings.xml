@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Cartera conjunta</string>
-    <string name="inicio_version">Versión %1$s</string>
 
     <string name="persona_1">Persona 1</string>
     <string name="persona_2">Persona 2</string>
@@ -12,28 +11,89 @@
     <string name="aceptar">Aceptar</string>
     <string name="siguiente">Siguiente</string>
 
+    <!-- Bloqueo -->
     <string name="bloqueo_titulo">Cartera conjunta</string>
     <string name="bloqueo_subtitulo">Desbloquea para ver vuestras cuentas</string>
     <string name="bloqueo_desbloquear">Desbloquear</string>
-    <string name="bloqueo_reintentar">Ya lo he configurado</string>
+    <string name="bloqueo_reintentar">Ya lo he puesto</string>
     <string name="bloqueo_abrir_seguridad">Abrir ajustes de seguridad</string>
-    <string name="bloqueo_sin_bloqueo">Este móvil no tiene bloqueo de pantalla. La app guarda las claves de vuestros bancos, así que pide huella, PIN o patrón para abrirse. Configura uno en los ajustes de seguridad del móvil.</string>
+    <string name="bloqueo_sin_bloqueo_titulo">Este móvil no tiene bloqueo de pantalla</string>
+    <string name="bloqueo_sin_bloqueo">La app guarda las claves de vuestros bancos y solo se abre con huella, PIN o patrón. Pon uno en los ajustes de seguridad del móvil.</string>
 
+    <!-- Primer arranque -->
     <string name="inicio_bienvenida">Bienvenidos</string>
-    <string name="inicio_explicacion">La app guarda todo en este móvil y solo lo comparte con el móvil de tu pareja. Primero, vuestros nombres y de quién es este móvil.</string>
+    <string name="inicio_explicacion">Todo se guarda en este móvil y solo se comparte, cifrado, con el móvil de tu pareja.</string>
+    <string name="inicio_nombres">Vuestros nombres</string>
+    <string name="inicio_nombres_ayuda">En el mismo orden en los dos móviles</string>
     <string name="inicio_nombre_p1">Nombre de la persona 1</string>
     <string name="inicio_nombre_p2">Nombre de la persona 2</string>
     <string name="inicio_quien_eres">¿De quién es este móvil?</string>
     <string name="inicio_empezar">Empezar</string>
+    <string name="inicio_despues">Los nombres se pueden cambiar después en Ajustes; de quién es el móvil, no.</string>
 
-    <string name="ajustes_personas">Personas</string>
+    <!-- Ajustes: el menú -->
+    <string name="ajustes_grupo_vosotros">Vosotros</string>
+    <string name="ajustes_grupo_datos">Datos</string>
+    <string name="ajustes_grupo_conexiones">Conexiones</string>
+    <string name="ajustes_grupo_app">La app</string>
+    <string name="ajustes_nombres">Nombres</string>
+    <string name="ajustes_nombres_estado">%1$s y %2$s · este móvil es de %3$s</string>
+    <string name="ajustes_cuentas_ninguna">Sin bancos conectados</string>
+    <plurals name="ajustes_cuentas_conectadas">
+        <item quantity="one">%1$d cuenta conectada</item>
+        <item quantity="many">%1$d cuentas conectadas</item>
+        <item quantity="other">%1$d cuentas conectadas</item>
+    </plurals>
+    <plurals name="ajustes_cuentas_por_renovar">
+        <item quantity="one">%1$d permiso por renovar</item>
+        <item quantity="many">%1$d permisos por renovar</item>
+        <item quantity="other">%1$d permisos por renovar</item>
+    </plurals>
+    <string name="ajustes_dos_estados">%1$s · %2$s</string>
+    <string name="ajustes_presupuestos_ninguno">Sin límites de gasto</string>
+    <plurals name="ajustes_presupuestos_limites">
+        <item quantity="one">%1$d límite de gasto al mes</item>
+        <item quantity="many">%1$d límites de gasto al mes</item>
+        <item quantity="other">%1$d límites de gasto al mes</item>
+    </plurals>
+    <string name="ajustes_sincronizar">Sincronizar</string>
+    <string name="ajustes_sinc_sin_emparejar">Sin emparejar con el otro móvil</string>
+    <string name="ajustes_sinc_emparejado">Emparejado con el móvil de %1$s</string>
+    <string name="ajustes_sinc_emparejado_otro">Emparejado con el otro móvil</string>
+    <string name="ajustes_sinc_emparejado_fallo">Emparejado con el móvil de %1$s · la última vez falló</string>
+    <string name="ajustes_copias">Copias de los datos</string>
+    <string name="ajustes_copias_ultima">Última exportación %1$s</string>
+    <string name="ajustes_copias_sin_saber">Exportar o restaurar los datos</string>
+    <string name="ajustes_bancos">Claves de los bancos</string>
+    <string name="ajustes_claves_ninguna">Falta la clave de Enable Banking</string>
+    <string name="ajustes_claves_una">Clave de %1$s importada</string>
+    <string name="ajustes_claves_dos">Claves de %1$s y %2$s importadas</string>
+    <string name="ajustes_claves_ilegibles">No se pueden leer</string>
+    <string name="ajustes_precios">Precios de los ETF</string>
+    <string name="ajustes_precios_con_clave">Clave de EODHD guardada</string>
+    <string name="ajustes_precios_sin_clave">Sin clave de EODHD</string>
+    <string name="ajustes_apariencia">Apariencia</string>
+    <string name="ajustes_tema_sistema">Tema del móvil</string>
+    <string name="ajustes_tema_claro">Tema claro</string>
+    <string name="ajustes_tema_oscuro">Tema oscuro</string>
+    <string name="ajustes_apariencia_ocultos">%1$s · importes ocultos</string>
+    <string name="ajustes_avisos">Avisos</string>
+    <string name="ajustes_avisos_activados">Activados</string>
+    <string name="ajustes_avisos_desactivados">Desactivados</string>
+    <string name="ajustes_pie">La app solo lee: nunca mueve dinero. Vuestros datos viven en vuestros dos móviles.</string>
+    <string name="ajustes_version">Cartera conjunta · versión %1$s</string>
+
+    <!-- Ajustes: nombres y apariencia -->
     <string name="ajustes_este_movil">Este móvil es de %1$s.</string>
-    <string name="ajustes_cuentas_ayuda">Conectar un banco, renovar un permiso, cambiar el alias o el titular de una cuenta y pedir una lectura. Los saldos se ven en Inicio.</string>
-    <string name="ajustes_cuentas_gestionar">Gestionar las cuentas</string>
-    <string name="ajustes_presupuestos_ayuda">Un límite de gasto al mes por categoría, para cada uno o para los dos. Cómo va cada límite se ve en Movimientos.</string>
-    <string name="ajustes_presupuestos_editar">Editar presupuestos</string>
-    <string name="ajustes_bancos">Bancos (Enable Banking)</string>
-    <string name="ajustes_bancos_ayuda">Cada uno importa el archivo .pem de su aplicación de Enable Banking. La clave se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
+    <string name="ajustes_tema">Tema</string>
+    <string name="ajustes_tema_opcion_sistema">Como el móvil</string>
+    <string name="ajustes_tema_opcion_claro">Claro</string>
+    <string name="ajustes_tema_opcion_oscuro">Oscuro</string>
+    <string name="ajustes_ocultar_importes">Ocultar los importes de Inicio</string>
+    <string name="ajustes_ocultar_importes_ayuda">Para abrir la app delante de otros. También se cambia con el ojo de Inicio.</string>
+
+    <!-- Ajustes: claves -->
+    <string name="ajustes_bancos_ayuda">Cada uno importa el .pem de su aplicación de Enable Banking. Se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
     <string name="ajustes_clave_de">Clave de %1$s</string>
     <string name="ajustes_sin_clave">Sin clave</string>
     <string name="ajustes_clave_importada">Guardada el %1$s</string>
@@ -46,16 +106,24 @@
     <string name="ajustes_app_id_ayuda">El ID de la aplicación es el nombre del archivo .pem que descargó Enable Banking, sin el .pem.</string>
     <string name="ajustes_app_id">ID de la aplicación</string>
     <string name="ajustes_archivo_no_legible">No se puede leer el archivo o es demasiado grande para ser un .pem</string>
-    <string name="ajustes_precios">Precios (EODHD)</string>
+    <string name="ajustes_precios_ayuda">La clave de EODHD trae el cierre diario de cada ETF. Se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
+    <string name="ajustes_clave_eodhd">Clave de EODHD</string>
     <string name="ajustes_token_eodhd">API token de EODHD</string>
-    <string name="ajustes_acerca">Acerca de</string>
     <string name="ajustes_borrar_titulo">¿Borrar la clave?</string>
     <string name="ajustes_borrar_texto">Se borra de este móvil. Para volver a usarla tendrás que importarla otra vez.</string>
     <string name="ajustes_ilegibles_titulo">No se pueden leer las claves</string>
     <string name="ajustes_ilegibles_texto">Las claves guardadas ya no se pueden descifrar en este móvil. Hay que borrarlas y volver a importarlas.</string>
     <string name="ajustes_ilegibles_borrar">Borrar las claves guardadas</string>
 
+    <!-- Inicio -->
     <string name="inicio">Inicio</string>
+    <string name="inicio_ocultar_importes">Ocultar importes</string>
+    <string name="inicio_mostrar_importes">Mostrar importes</string>
+    <string name="inicio_actualizado">Actualizado %1$s</string>
+    <string name="inicio_leyendo_bancos">Leyendo los bancos…</string>
+    <string name="inicio_vacio_titulo">Aún no hay nada que enseñar</string>
+    <string name="inicio_vacio_texto">Conecta un banco o añade tus ETF y aquí saldrá vuestro patrimonio.</string>
+    <string name="inicio_vacio_accion">Ver los primeros pasos</string>
     <string name="inicio_este_mes">Este mes</string>
     <string name="inicio_ver_movimientos">Ver movimientos</string>
     <string name="inicio_personalizar">Personalizar Inicio</string>
@@ -77,6 +145,32 @@
     <string name="inicio_tarjeta_reparto">Reparto de la cartera</string>
     <string name="inicio_tarjeta_ganancia">Ganancia por ETF</string>
     <string name="inicio_tarjeta_detalle">Detalle por ETF</string>
+
+    <!-- Inicio: tirar para actualizar -->
+    <string name="actualizar_en_curso">Actualizando…</string>
+    <string name="actualizar_al_dia">Todo al día</string>
+    <string name="actualizar_nada">Aún no hay nada que actualizar</string>
+    <string name="actualizar_sin_conexion">Sin conexión: no se ha podido actualizar</string>
+    <string name="actualizar_bancos_fallo">Algún banco no se ha podido leer. Míralo en Cuentas.</string>
+    <string name="actualizar_sigue">Tarda más de lo normal: sigue en segundo plano</string>
+    <string name="actualizar_buzon_fallo">Bancos al día. El buzón cifrado ha fallado y se reintenta solo.</string>
+
+    <!-- Primeros pasos -->
+    <string name="pasos_titulo">Primeros pasos</string>
+    <string name="pasos_progreso">Llevas %1$d de %2$d</string>
+    <string name="pasos_cerrar">Ya lo haré</string>
+    <string name="pasos_hecho">Hecho</string>
+    <string name="pasos_clave">Importa tu clave de Enable Banking</string>
+    <string name="pasos_clave_detalle">O recíbela del otro móvil al emparejar.</string>
+    <string name="pasos_banco">Conecta un banco</string>
+    <string name="pasos_banco_detalle">Das el permiso en la web del banco y la app empieza a leerlo.</string>
+    <string name="pasos_cartera">Añade tus ETF</string>
+    <string name="pasos_cartera_detalle">O tus participaciones de partida, en Cartera.</string>
+    <string name="pasos_emparejar">Empareja con el otro móvil</string>
+    <string name="pasos_emparejar_detalle">Juntad los dos móviles: se pasan las claves y los datos.</string>
+    <string name="pasos_avisos">Activa los avisos</string>
+    <string name="pasos_avisos_detalle">Para enterarte si un permiso caduca o una lectura falla.</string>
+
     <string name="cartera">Cartera</string>
     <string name="movimientos">Movimientos</string>
     <string name="cuentas">Cuentas</string>
