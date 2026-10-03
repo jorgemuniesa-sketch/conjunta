@@ -177,15 +177,17 @@ class PorRevisarTest {
     }
 
     @Test
-    fun unTextoSinLetrasSeAgrupaPorSuTextoYNoProponePalabra() {
+    fun unTextoSinLetrasSeAgrupaPorSuTextoYSeProponeEntero() {
         val grupos = bandeja(
-            mov("2026-09-01", -1_000, "0049 1234"),
-            mov("2026-09-02", -1_000, "0049 1234"),
-            mov("2026-09-03", -1_000, "7781"),
+            mov("2026-09-01", -3_000, "0049 1234"),
+            mov("2026-09-02", -3_000, "0049 1234"),
+            mov("2026-09-03", -2_000, "7781"),
+            // Demasiado corto para servir de regla: no se propone nada.
+            mov("2026-09-04", -1_000, "77"),
         )
-        assertEquals(2, grupos.size)
-        assertEquals(listOf("", ""), grupos.map { it.palabra })
-        assertEquals(setOf("0049 1234", "7781"), grupos.map { it.clave }.toSet())
+        assertEquals(listOf("0049 1234", "7781", "77"), grupos.map { it.clave })
+        assertEquals(listOf("0049 1234", "7781", ""), grupos.map { it.palabra })
+        assertEquals(listOf(2, 1, 1), grupos.map { it.cantidad })
     }
 
     // ---- La palabra clave que se propone ----

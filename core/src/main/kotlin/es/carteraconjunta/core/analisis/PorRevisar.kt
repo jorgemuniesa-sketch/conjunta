@@ -25,7 +25,10 @@ data class GrupoPorRevisar(
     val movimientos: List<Movimiento>,
     /** Lo que suman, en positivo. */
     val total: Dinero,
-    /** La palabra clave propuesta: está en el texto de los movimientos del grupo. Vacía si el texto no da para una. */
+    /**
+     * La palabra clave propuesta: está en el texto de los movimientos del grupo. Vacía si el texto no da para una (es
+     * demasiado corto para servir de regla).
+     */
     val palabra: String,
 ) {
     val cantidad: Int get() = movimientos.size
@@ -46,6 +49,9 @@ object PorRevisar {
 
     /** Largo máximo de una palabra clave (el de `category_rules`). */
     const val LARGO_MAXIMO = 40
+
+    /** Lo más corto que puede ser un texto sin palabras para proponerlo entero como palabra clave. */
+    private const val MINIMO_SIN_PALABRAS = 4
 
     /** Palabras de los bancos y de enlace que no dicen quién cobra. Las mismas que quita [Comercios.clave]. */
     private val RUIDO = setOf(
@@ -104,7 +110,8 @@ object PorRevisar {
             nombre = Comercios.masRepetido(ordenados.map { Comercios.texto(it).ifBlank { textoCompleto(it).trim() } }).orEmpty(),
             movimientos = ordenados,
             total = total,
-            palabra = palabraPara(ordenados),
+            // Un texto sin palabras (solo un número) se propone entero: es lo que tienen en común los del grupo.
+            palabra = palabraPara(ordenados).ifEmpty { clave.take(LARGO_MAXIMO).trim().takeIf { it.length >= MINIMO_SIN_PALABRAS }.orEmpty() },
         )
     }
 

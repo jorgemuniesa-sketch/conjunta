@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.room.withTransaction
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.MovimientoE
@@ -7,7 +8,11 @@ import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.app.datos.db.ReglaE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.analisis.PorRevisar
 import es.carteraconjunta.core.categorias.Categorizador
+import es.carteraconjunta.core.categorias.Motivo
+import es.carteraconjunta.core.categorias.Motivos
+import es.carteraconjunta.core.categorias.ReglaNueva
 import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.modelo.Categoria
@@ -20,8 +25,11 @@ import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.ReglaCategoria
 import es.carteraconjunta.core.modelo.Titular
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -34,6 +42,45 @@ sealed interface ResultadoPalabra {
     /** La palabra ya asigna otra categoría: hay que borrarla de allí primero. */
     data class EnOtra(val categoria: Categoria) : ResultadoPalabra
 }
+
+/** La compra de ETF que la app dedujo de una salida de Trade Republic. Sus participaciones son estimadas. */
+data class CompraDeEtf(
+    /** null si la compra está sin asignar a un ETF. */
+    val isin: String?,
+    val nombre: String?,
+    val ticker: String?,
+    /** null si aún no hay precio: la compra cuenta a coste. */
+    val participaciones: BigDecimal?,
+    val precio: BigDecimal?,
+    val fechaPrecio: LocalDate?,
+)
+
+/** Todo lo que enseña el detalle de un movimiento. */
+data class DetalleMovimiento(
+    val movimiento: Movimiento,
+    val cuenta: Cuenta?,
+    /** Por qué tiene su categoría. */
+    val motivo: Motivo,
+    /** La cuenta de la otra pata, si es un traspaso. */
+    val otraCuenta: Cuenta?,
+    /** Si es una compra de ETF, cuál y cuántas participaciones. */
+    val compra: CompraDeEtf?,
+    /** La palabra clave que se propone para hacer una regla con su comercio; vacía si su texto no da para una. */
+    val palabra: String,
+)
+
+/** Lo que pasaría al guardar una palabra clave: se enseña antes de guardarla. */
+data class Simulacion(
+    /** La palabra como se guardaría: sin mayúsculas ni tildes. */
+    val palabra: String,
+    val categoria: Categoria,
+    /** Los movimientos que cambiarían de categoría, ya con la nueva, del más reciente al más antiguo. */
+    val cambios: List<Movimiento>,
+    /** La palabra ya es de esa categoría: no hay nada que guardar. */
+    val yaEsta: Boolean,
+    /** La categoría que la palabra asigna hoy, si es otra: al guardar pasa a la nueva. */
+    val enOtra: Categoria?,
+)
 
 /**
  * Categorías de los movimientos y palabras clave (`category_rules`). Este módulo solo escribe
@@ -59,6 +106,51 @@ class RepositorioMovimientos(
 
     val reglas: Flow<List<ReglaCategoria>> = dao.reglasVivas().map { filas -> filas.mapNotNull(::aRegla) }
 
+    /** Movimientos vivos entre dos fechas, las dos incluidas, del más reciente al más antiguo. */
+    fun movimientosEntre(desde: LocalDate, hasta: LocalDate): Flow<List<Movimiento>> =
+        dao.delPeriodo(desde.toString(), hasta.toString()).map { filas -> filas.mapNotNull(::aMovimiento) }
+
+    /** Los movimientos entre los que se busca lo que está por revisar: los de los últimos [PorRevisar.DIAS] días hasta [hoy]. */
+    fun recientes(hoy: LocalDate): Flow<List<Movimiento>> = movimientosEntre(PorRevisar.desde(hoy), hoy)
+
+    /**
+     * El detalle de un movimiento, vivo: se vuelve a leer al cambiar su categoría, las palabras clave, los planes o las
+     * compras. Emite null si el movimiento ya no está. Se lee y se calcula fuera del hilo de la pantalla.
+     */
+    fun detalle(cuentaId: String, id: String): Flow<DetalleMovimiento?> =
+        db.invalidationTracker.createFlow("movements", "accounts", "plans", "category_rules", "purchases", "funds")
+            .map { leerDetalle(cuentaId, id) }
+            .flowOn(Dispatchers.IO)
+
+    suspend fun leerDetalle(cuentaId: String, id: String): DetalleMovimiento? {
+        val m = dao.buscarMovimiento(cuentaId, id)?.takeIf { !it.borrado }?.let(::aMovimiento) ?: return null
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val cuenta = cuentas.firstOrNull { it.id == cuentaId }
+        // La otra pata de un traspaso y el plan de una inversión salen de los demás movimientos; el resto, no.
+        val hacenFaltaTodos = m.origenCategoria == OrigenCategoria.TRASPASO ||
+            (m.categoria == Categoria.INVERSION && m.origenCategoria == OrigenCategoria.AUTO)
+        val todos = if (hacenFaltaTodos) movimientosVivos(cuentas) else listOf(m)
+        val motivo = Motivos.de(m, todos, cuentas, dao.planes().mapNotNull(::aPlan), dao.reglas().mapNotNull(::aRegla))
+        val persona = cuenta?.takeIf { it.esTradeRepublic }?.titular?.takeIf { it != Titular.CONJUNTA }
+        val compra = persona?.takeIf { m.categoria == Categoria.INVERSION && m.importe.esNegativo }?.let { dao.compra(it.id, id) }
+        return DetalleMovimiento(
+            movimiento = m,
+            cuenta = cuenta,
+            motivo = motivo,
+            otraCuenta = (motivo as? Motivo.Traspaso)?.otra?.let { otra -> cuentas.firstOrNull { it.id == otra.cuentaId } },
+            compra = compra?.let { c ->
+                val fondo = c.isin?.let { dao.fondo(it) }
+                CompraDeEtf(c.isin, fondo?.name, fondo?.ticker, c.shares?.let(::decimal), c.price?.let(::decimal), c.priceDate?.let(::fecha))
+            },
+            palabra = PorRevisar.palabraPara(listOf(m)),
+        )
+    }
+
+    /** La fecha del primer movimiento de cada cuenta: dice desde cuándo hay datos en cada vista. */
+    val primerasFechas: Flow<Map<String, LocalDate>> = dao.primerasFechas().map { filas ->
+        filas.mapNotNull { fila -> fecha(fila.fecha)?.let { fila.cuenta to it } }.toMap()
+    }
+
     // ---- Reglas ----
 
     /**
@@ -80,18 +172,71 @@ class RepositorioMovimientos(
      * palabra, para que la misma palabra añadida en los dos móviles sea una sola regla.
      */
     suspend fun anadirPalabra(categoria: Categoria, texto: String): ResultadoPalabra {
-        val palabra = Texto.normalizar(texto).take(LARGO_MAXIMO)
+        val palabra = palabraDe(texto)
         if (palabra.isEmpty()) return ResultadoPalabra.Vacia
         val existente = dao.reglas().firstOrNull { Texto.normalizar(it.keyword) == palabra }
         if (existente != null) {
             return if (existente.category == categoria.id) ResultadoPalabra.YaEsta
             else ResultadoPalabra.EnOtra(Categoria.entries.firstOrNull { it.id == existente.category } ?: Categoria.OTROS_GASTOS)
         }
-        val id = ReglasIniciales.reglas
-            .firstOrNull { it.categoria == categoria && Texto.normalizar(it.palabra) == palabra }?.id
-            ?: "propia-${categoria.id}-$palabra"
-        dao.guardarRegla(ReglaE(id, palabra, categoria.id, prioridadDe(categoria), ahora(), origen()))
+        dao.guardarRegla(ReglaE(idDe(categoria, palabra), palabra, categoria.id, prioridadDe(categoria), ahora(), origen()))
         return ResultadoPalabra.Anadida
+    }
+
+    /** La palabra como se guarda: sin mayúsculas ni tildes y con el largo máximo. */
+    private fun palabraDe(texto: String): String = Texto.normalizar(texto).take(LARGO_MAXIMO).trim()
+
+    /** El id de la regla: el de la inicial si la palabra es una de las iniciales de esa categoría; si no, el propio. */
+    private fun idDe(categoria: Categoria, palabra: String): String =
+        ReglasIniciales.reglas.firstOrNull { it.categoria == categoria && Texto.normalizar(it.palabra) == palabra }?.id
+            ?: "propia-${categoria.id}-$palabra"
+
+    /**
+     * Pone [texto] como palabra clave de [categoria] desde el detalle de un movimiento o la bandeja «Por revisar». Como
+     * [anadirPalabra], pero si la palabra ya asignaba otra categoría la cambia de sitio en vez de negarse: quien crea
+     * la regla desde un comercio ya ha visto qué movimientos cambian.
+     *
+     * La categoría puede ser cualquiera. Con otros gastos u otros ingresos la palabra sirve para dejar un comercio de
+     * «Por revisar» como está y que no vuelva a salir. Se recuerda así, sin tabla nueva: los movimientos del comercio
+     * (también los que lleguen después) pasan a estar clasificados por una regla, la palabra viaja al otro móvil como
+     * cualquier otra, lleva la prioridad más baja ([PRIORIDAD_DEJAR]) para que cualquier otra le gane y se puede borrar
+     * desde *Palabras clave*.
+     */
+    suspend fun ponerPalabra(categoria: Categoria, texto: String): ResultadoPalabra = db.withTransaction {
+        val palabra = palabraDe(texto)
+        if (palabra.isEmpty()) return@withTransaction ResultadoPalabra.Vacia
+        val existente = dao.reglas().firstOrNull { Texto.normalizar(it.keyword) == palabra }
+        if (existente != null) {
+            if (existente.category == categoria.id) return@withTransaction ResultadoPalabra.YaEsta
+            borrarRegla(existente.id)
+        }
+        dao.guardarRegla(ReglaE(idDe(categoria, palabra), palabra, categoria.id, prioridadDe(categoria), ahora(), origen()))
+        ResultadoPalabra.Anadida
+    }
+
+    /**
+     * Lo que pasaría al guardar [texto] como palabra clave de [categoria] con [ponerPalabra]: los movimientos que
+     * cambiarían de categoría, contados con el mismo [Categorizador] que hará el recálculo. null si la palabra queda
+     * vacía. Recorre todos los movimientos: se llama fuera del hilo de la pantalla.
+     */
+    suspend fun simular(categoria: Categoria, texto: String): Simulacion? {
+        val palabra = palabraDe(texto)
+        if (palabra.isEmpty()) return null
+        val filas = dao.reglas()
+        val existente = filas.firstOrNull { Texto.normalizar(it.keyword) == palabra }
+        if (existente?.category == categoria.id) return Simulacion(palabra, categoria, emptyList(), yaEsta = true, enOtra = null)
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val nueva = ReglaCategoria(idDe(categoria, palabra), palabra, categoria, prioridadDe(categoria))
+        val cambios = ReglaNueva.cambios(
+            movimientosVivos(cuentas), cuentas, dao.planes().mapNotNull(::aPlan), filas.mapNotNull(::aRegla), nueva,
+        )
+        return Simulacion(
+            palabra = palabra,
+            categoria = categoria,
+            cambios = cambios.sortedWith(compareByDescending<Movimiento> { it.fecha }.thenBy { it.cuentaId }.thenBy { it.id }),
+            yaEsta = false,
+            enOtra = existente?.let { fila -> Categoria.entries.firstOrNull { it.id == fila.category } },
+        )
     }
 
     suspend fun borrarRegla(id: String) {
@@ -120,9 +265,7 @@ class RepositorioMovimientos(
     suspend fun recalcular(): Int {
         sembrarReglas()
         val cuentas = dao.cuentas().mapNotNull(::aCuenta)
-        val idsCuentas = cuentas.mapTo(HashSet()) { it.id }
-        val filas = dao.movimientos().filter { it.accountId in idsCuentas }
-        val pares = filas.mapNotNull { fila -> aMovimiento(fila)?.let { fila to it } }
+        val pares = filasVivas(cuentas).mapNotNull { fila -> aMovimiento(fila)?.let { fila to it } }
         val planes = dao.planes().mapNotNull(::aPlan)
         val reglas = dao.reglas().mapNotNull(::aRegla)
 
@@ -138,6 +281,14 @@ class RepositorioMovimientos(
         if (cambios.isNotEmpty()) dao.ponerCategoriasAutomaticas(cambios, ahora(), origen())
         return cambios.size
     }
+
+    /** Las filas de los movimientos vivos de cuentas vivas: los que se categorizan. */
+    private suspend fun filasVivas(cuentas: List<Cuenta>): List<MovimientoE> {
+        val idsCuentas = cuentas.mapTo(HashSet()) { it.id }
+        return dao.movimientos().filter { it.accountId in idsCuentas }
+    }
+
+    private suspend fun movimientosVivos(cuentas: List<Cuenta>): List<Movimiento> = filasVivas(cuentas).mapNotNull(::aMovimiento)
 
     // ---- Conversión desde Room. Indulgente: una fila rara se salta en vez de tumbar la app. ----
 
@@ -189,20 +340,36 @@ class RepositorioMovimientos(
 
     private fun fecha(texto: String): LocalDate? = runCatching { LocalDate.parse(texto) }.getOrNull()
 
+    private fun decimal(texto: String): BigDecimal? = runCatching { BigDecimal(texto) }.getOrNull()
+
     companion object {
         /** `actualizado_en` de las reglas sembradas: más antiguo que cualquier cambio real. */
         const val SIEMBRA = 0L
 
-        const val LARGO_MAXIMO = 40
+        const val LARGO_MAXIMO = PorRevisar.LARGO_MAXIMO
+
+        /** Prioridad de las palabras que dejan un comercio en otros gastos u otros ingresos: cualquier otra les gana. */
+        const val PRIORIDAD_DEJAR = 0
 
         /** Categorías que se asignan por palabra clave, en el orden de la tabla del plan. */
         val CATEGORIAS_CON_PALABRAS: List<Categoria> = ReglasIniciales.reglas.map { it.categoria }.distinct()
 
         /**
-         * Las palabras añadidas desde la app van en el bloque de prioridad de su categoría, como las
-         * iniciales: dentro del bloque gana la palabra más larga.
+         * Categorías que se pueden elegir al crear una regla desde un comercio: todas menos otros ingresos y otros
+         * gastos, que son lo que queda cuando ninguna regla encaja. Inversión y traspaso valen para lo que la app no
+         * ve sola: una aportación a un bróker que no es Trade Republic o un traspaso a una cuenta que no está en la app.
          */
-        fun prioridadDe(categoria: Categoria): Int =
-            ReglasIniciales.reglas.firstOrNull { it.categoria == categoria }?.prioridad ?: ReglasIniciales.PASO
+        val CATEGORIAS_DE_REGLA: List<Categoria> =
+            Categoria.entries.filter { it != Categoria.OTROS_INGRESOS && it != Categoria.OTROS_GASTOS }
+
+        /**
+         * Las palabras añadidas desde la app van en el bloque de prioridad de su categoría, como las
+         * iniciales: dentro del bloque gana la palabra más larga. Inversión y traspaso, que no tienen palabras
+         * iniciales, van en el último bloque; otros gastos y otros ingresos, por debajo de todas.
+         */
+        fun prioridadDe(categoria: Categoria): Int = when (categoria) {
+            Categoria.OTROS_GASTOS, Categoria.OTROS_INGRESOS -> PRIORIDAD_DEJAR
+            else -> ReglasIniciales.reglas.firstOrNull { it.categoria == categoria }?.prioridad ?: ReglasIniciales.PASO
+        }
     }
 }

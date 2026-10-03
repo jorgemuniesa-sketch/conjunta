@@ -1,0 +1,435 @@
+package es.carteraconjunta.app.movimientos
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.MarcaEstimado
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.core.Decimales
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.categorias.Motivo
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
+import es.carteraconjunta.core.modelo.Plan
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/*
+ * El detalle de un movimiento: una hoja que sube desde abajo, para llegar a todo con una mano. Sirve igual en la lista
+ * del mes, en el buscador y en las listas a las que lleva el análisis: basta envolver la lista en [ConDetalle].
+ */
+
+private const val SEPARADOR = "\u0000"
+
+/**
+ * Envuelve una lista de movimientos para que tocar uno abra su detalle y, desde él, la pantalla de crear una regla con
+ * su comercio. [contenido] recibe lo que hay que llamar al tocar un movimiento. Mientras se crea la regla, la lista deja
+ * de pintarse pero conserva su estado (el sitio, los filtros), y [volverA] es el nombre con el que se vuelve a ella.
+ * [modifier] es el de la pantalla: lo usa la de la regla; la lista lo recibe por su cuenta.
+ */
+@Composable
+fun ConDetalle(
+    app: AppConjunta,
+    volverA: String,
+    modifier: Modifier = Modifier,
+    contenido: @Composable (alTocar: (Movimiento) -> Unit) -> Unit,
+) {
+    var abierto by rememberSaveable { mutableStateOf<String?>(null) }
+    var regla by rememberSaveable(stateSaver = GuardaBorrador) { mutableStateOf<BorradorRegla?>(null) }
+    val estados = rememberSaveableStateHolder()
+    val borrador = regla
+
+    if (borrador != null) {
+        PantallaRegla(app, borrador, volverA, modifier, alCerrar = { regla = null })
+        return
+    }
+    estados.SaveableStateProvider("lista") {
+        contenido { m -> abierto = m.cuentaId + SEPARADOR + m.id }
+    }
+    abierto?.split(SEPARADOR)?.takeIf { it.size == 2 }?.let { (cuentaId, id) ->
+        HojaDetalle(
+            app = app,
+            cuentaId = cuentaId,
+            id = id,
+            alCerrar = { abierto = null },
+            alCrearRegla = {
+                abierto = null
+                regla = it
+            },
+        )
+    }
+}
+
+/** Lo leído de un movimiento: [detalle] es null si ya no está (lo dio de baja el banco mientras se miraba). */
+private class Leido(val detalle: DetalleMovimiento?)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar: () -> Unit, alCrearRegla: (BorradorRegla) -> Unit) {
+    val repo = app.movimientos
+    val flujo = remember(repo, cuentaId, id) { repo.detalle(cuentaId, id).map(::Leido) }
+    // Se lee aquí, en la composición de la pantalla, y no solo dentro de la hoja: la hoja se compone aparte y más tarde,
+    // y un valor que llegara justo entonces desde otro hilo (pasa en las pruebas) podría quedarse sin pintar.
+    val leido = flujo.collectAsStateWithLifecycle(null).value
+    var eligiendo by rememberSaveable { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    val textoCambiada = stringResource(R.string.movimientos_categoria_cambiada)
+
+    ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        val detalle = leido?.detalle
+        when {
+            leido == null -> Cargando()
+            detalle == null -> LaunchedEffect(Unit) { alCerrar() }
+            eligiendo -> {
+                BackHandler { eligiendo = false }
+                ElegirCategoria(
+                    actual = detalle.movimiento.categoria,
+                    alVolver = { eligiendo = false },
+                    alElegir = { categoria ->
+                        eligiendo = false
+                        app.ambito.launch {
+                            repo.ponerManual(cuentaId, id, categoria)
+                            app.alCambiarMovimientos()
+                        }
+                        Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+            else -> ContenidoDetalle(
+                detalle = detalle,
+                alCambiar = { eligiendo = true },
+                alVolverAAutomatica = {
+                    app.ambito.launch {
+                        repo.quitarManual(cuentaId, id)
+                        app.alCambiarMovimientos()
+                    }
+                },
+                alCrearRegla = {
+                    val m = detalle.movimiento
+                    alCrearRegla(
+                        BorradorRegla(
+                            comercio = textoDelBanco(m),
+                            palabra = detalle.palabra,
+                            // Si ya se le puso una categoría a mano, lo normal es querer esa misma para la regla.
+                            categoria = m.categoria?.takeIf {
+                                m.origenCategoria == OrigenCategoria.MANUAL && it in RepositorioMovimientos.CATEGORIAS_DE_REGLA
+                            },
+                            dejarEn = null,
+                        ),
+                    )
+                },
+            )
+        }
+    }
+}
+
+/** El texto del banco de un movimiento, entero: la descripción y, si dice otra cosa, la contraparte. */
+internal fun textoDelBanco(m: Movimiento): String =
+    listOfNotNull(m.descripcion.trim().takeIf { it.isNotEmpty() }, m.contraparte?.trim()?.takeIf { it.isNotEmpty() })
+        .distinct().joinToString(" · ")
+
+@Composable
+private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, alVolverAAutomatica: () -> Unit, alCrearRegla: () -> Unit) {
+    val m = detalle.movimiento
+    val esTraspaso = m.categoria == Categoria.TRASPASO
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Espacio.xl)
+            .padding(bottom = Espacio.xl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+        ) {
+            Text(
+                conSigno(m.importe),
+                style = MaterialTheme.typography.displaySmall,
+                color = if (esTraspaso) MaterialTheme.colorScheme.onSurface else colorImporte(m.importe) ?: Color.Unspecified,
+                textAlign = TextAlign.Center,
+            )
+            // El concepto entero, sin cortar: es lo que no cabe en la lista.
+            Text(conceptoDe(m), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(
+                fechaLarga(m.fecha),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+            Dato(
+                etiqueta = stringResource(R.string.movimientos_elegir_categoria),
+                valor = when {
+                    esTraspaso -> stringResource(R.string.movimientos_traspaso)
+                    else -> m.categoria?.nombre ?: stringResource(R.string.movimientos_sin_categoria)
+                },
+                detalle = textoMotivo(detalle),
+            ) { IconoCategoria(m.categoria) }
+            detalle.compra?.let { compra ->
+                Separador()
+                DatoCompra(compra)
+            }
+            detalle.cuenta?.let { cuenta ->
+                Separador()
+                Dato(
+                    etiqueta = stringResource(R.string.movimientos_detalle_cuenta),
+                    valor = nombreCuenta(cuenta),
+                    detalle = bancoDe(cuenta),
+                ) { IconoDato(R.drawable.ic_cuentas) }
+            }
+            // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
+            m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
+                Separador()
+                Dato(stringResource(R.string.movimientos_detalle_contraparte), contraparte, null) { IconoDato(R.drawable.ic_persona) }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            FilledTonalButton(onClick = alCambiar, modifier = Modifier.fillMaxWidth()) {
+                Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.movimientos_detalle_cambiar), Modifier.padding(start = Espacio.s))
+            }
+            // Sin texto del banco (Trade Republic no lo da) no hay comercio con el que hacer una regla.
+            if (textoDelBanco(m).isNotEmpty()) {
+                OutlinedButton(onClick = alCrearRegla, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.movimientos_detalle_regla), Modifier.padding(start = Espacio.s))
+                }
+            }
+            if (m.origenCategoria == OrigenCategoria.MANUAL) {
+                TextButton(onClick = alVolverAAutomatica, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.movimientos_volver_automatica), Modifier.padding(start = Espacio.s))
+                }
+            }
+        }
+    }
+}
+
+/** Un dato del detalle: su icono, qué es, lo que vale y, debajo, una explicación. */
+@Composable
+private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Composable () -> Unit)? = null, icono: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        icono()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(valor, style = MaterialTheme.typography.titleSmall)
+            if (detalle != null) {
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            extra?.invoke()
+        }
+    }
+}
+
+/** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, que son estimadas. */
+@Composable
+private fun DatoCompra(compra: CompraDeEtf) {
+    val participaciones = compra.participaciones
+    val precio = compra.precio
+    val fechaPrecio = compra.fechaPrecio
+    val conPrecio = if (compra.isin != null && participaciones != null && precio != null && fechaPrecio != null) {
+        stringResource(
+            R.string.movimientos_etf_participaciones,
+            Decimales.formatear(participaciones), Decimales.formatear(precio), Fechas.corta(fechaPrecio),
+        )
+    } else {
+        null
+    }
+    Dato(
+        etiqueta = stringResource(R.string.movimientos_detalle_etf),
+        valor = when {
+            compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar)
+            compra.nombre != null && compra.ticker != null -> stringResource(R.string.movimientos_etf_nombre, compra.nombre, compra.ticker)
+            else -> compra.nombre ?: compra.isin
+        },
+        detalle = when {
+            compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
+            else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
+        },
+        extra = if (conPrecio != null) {
+            { MarcaEstimado(Modifier.padding(top = Espacio.xs)) }
+        } else {
+            null
+        },
+    ) { IconoDato(R.drawable.ic_cartera) }
+}
+
+@Composable
+private fun IconoDato(@DrawableRes icono: Int) = IconoCirculo(icono, MaterialTheme.colorScheme.primary)
+
+@Composable
+private fun Separador() =
+    HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+/** Por qué el movimiento tiene su categoría, dicho en una línea. */
+@Composable
+private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo = detalle.motivo) {
+    Motivo.AMano -> stringResource(R.string.movimientos_motivo_mano)
+    Motivo.SinClasificar -> stringResource(R.string.movimientos_motivo_sin_clasificar)
+    Motivo.SinRegla -> stringResource(R.string.movimientos_motivo_sin_regla)
+    Motivo.Automatica -> stringResource(R.string.movimientos_motivo_automatica)
+    Motivo.PorTextoDeInversion -> stringResource(R.string.movimientos_motivo_texto_inversion)
+    is Motivo.PorPalabra -> stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
+    is Motivo.PorPlan -> textoPlan(motivo.plan)
+    is Motivo.Traspaso -> {
+        val otra = motivo.otra
+        val cuenta = detalle.otraCuenta
+        if (otra != null && cuenta != null) {
+            stringResource(R.string.movimientos_motivo_traspaso, nombreCuenta(cuenta), Fechas.corta(otra.fecha))
+        } else {
+            stringResource(R.string.movimientos_motivo_traspaso_sin_par)
+        }
+    }
+}
+
+@Composable
+private fun textoPlan(plan: Plan): String =
+    if (plan.diaFijo) {
+        stringResource(R.string.movimientos_motivo_plan, importeCorto(plan.importe), diasEnPlural(plan.diaSemana))
+    } else {
+        stringResource(R.string.movimientos_motivo_plan_cualquier_dia, importeCorto(plan.importe))
+    }
+
+/** `50 €` si no lleva céntimos; si los lleva, `49,90 €`. */
+internal fun importeCorto(importe: Dinero): String = importe.formatear().replace(",00 €", " €")
+
+/** `lunes` (1) … `domingos` (7): el día de la semana como se dice de algo que pasa todas las semanas. */
+internal fun diasEnPlural(diaSemana: Int): String =
+    Fechas.DIAS[(diaSemana - 1).coerceIn(0, 6)].let { if (it.endsWith("s")) it else it + "s" }
+
+/** `Viernes, 2 de octubre de 2026`. */
+internal fun fechaLarga(fecha: LocalDate): String = Formato.dia(fecha) + " de " + fecha.year
+
+/** `Ibercaja ··7740`, o solo el banco si no se sabe el final del IBAN. */
+private fun bancoDe(cuenta: Cuenta): String? =
+    listOfNotNull(cuenta.banco.takeIf { it.isNotBlank() }, cuenta.ibanUltimos4?.takeIf { it.isNotBlank() }?.let { "··$it" })
+        .joinToString(" ").takeIf { it.isNotEmpty() }
+
+/** Elegir la categoría a mano, dentro de la misma hoja: todas a la vista, en dos columnas, con la actual marcada. */
+@Composable
+private fun ElegirCategoria(actual: Categoria?, alVolver: () -> Unit, alElegir: (Categoria) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = alVolver) {
+                Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.movimientos_detalle_volver))
+            }
+            Text(
+                stringResource(R.string.movimientos_elegir_categoria),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        RejillaCategorias(Categoria.entries, actual, alElegir)
+    }
+}
+
+/** Las categorías en dos columnas, cada una con su icono; la elegida, resaltada y con su marca. */
+@Composable
+internal fun RejillaCategorias(categorias: List<Categoria>, elegida: Categoria?, alElegir: (Categoria) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        categorias.chunked(2).forEach { fila ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                fila.forEach { c -> CeldaCategoria(c, c == elegida, Modifier.weight(1f)) { alElegir(c) } }
+                if (fila.size == 1) Row(Modifier.weight(1f)) {}
+            }
+        }
+    }
+}
+
+@Composable
+private fun CeldaCategoria(categoria: Categoria, elegida: Boolean, modifier: Modifier, alElegir: () -> Unit) {
+    Row(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (elegida) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .selectable(selected = elegida, onClick = alElegir, role = Role.RadioButton)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = Espacio.s, vertical = Espacio.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        IconoCategoria(categoria, tamano = 36.dp)
+        Text(
+            categoria.nombre,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (elegida) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+        )
+        if (elegida) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}

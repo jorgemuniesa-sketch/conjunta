@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.PantallaAnalisis
+import es.carteraconjunta.app.analisis.PantallaResumenAnual
 import es.carteraconjunta.app.buscador.PantallaBuscador
 import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.presupuestos.TarjetasPresupuesto
@@ -68,13 +70,14 @@ import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Vista
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /** Lo que se ve en la pestaña Movimientos: la lista del mes o una de las pantallas interiores a las que lleva. */
-private enum class Subpantalla { LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS }
+private enum class Subpantalla { LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS, POR_REVISAR, RESUMEN_ANUAL, FILTRADOS }
 
 /**
  * El mes en la vista, vivo: se vuelve a calcular al cambiar los movimientos o las cuentas. null mientras llega la
@@ -94,9 +97,11 @@ private fun recordarMes(app: AppConjunta, vista: Vista, mes: YearMonth): MesEnVi
 }
 
 /**
- * La lista del mes nada más entrar y, desde ella, el buscador, el análisis del mes (con los presupuestos y los
- * gráficos) y las palabras clave. El mes y la posición de la lista se conservan al entrar en una pantalla interior y
- * volver; la vista es la de toda la app. Siembra las reglas iniciales la primera vez.
+ * La lista del mes nada más entrar y, desde ella, el buscador, lo que queda por revisar, el análisis del mes (con los
+ * presupuestos, los gráficos y el resumen del año) y las palabras clave. El mes y la posición de la lista se conservan
+ * al entrar en una pantalla interior y volver, y cada pantalla interior conserva lo suyo mientras se entra en otra desde
+ * ella (el análisis sigue donde estaba al volver de los movimientos de una categoría); la vista es la de toda la app.
+ * Siembra las reglas iniciales la primera vez.
  */
 @Composable
 internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
@@ -107,51 +112,118 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
     val alCambiarVista = { nueva: Vista -> app.preferencias.elegirVista(nueva) }
     var mesTexto by rememberSaveable { mutableStateOf(mesActual.toString()) }
     val mes = YearMonth.parse(mesTexto)
+    var ano by rememberSaveable { mutableStateOf(mesActual.year) }
+    // Los movimientos de una categoría o de un comercio que se han pedido ver, y la pantalla desde la que se pidieron.
+    var filtro by rememberSaveable(stateSaver = GuardaFiltroLista) { mutableStateOf<FiltroLista?>(null) }
+    var filtroDesde by rememberSaveable { mutableStateOf(Subpantalla.ANALISIS) }
     val estadoLista = rememberLazyListState()
-    val volver = { subpantalla = Subpantalla.LISTA }
-    // Se recuerda aquí, por encima de las pantallas interiores: al volver de una, la lista ya tiene sus datos y sigue
+    val estados = rememberSaveableStateHolder()
+    // Entrar en una pantalla interior conserva la que se deja; salir de ella hacia atrás la olvida.
+    val abrir = { destino: Subpantalla -> subpantalla = destino }
+    val volver = { destino: Subpantalla ->
+        estados.removeState(subpantalla.name)
+        subpantalla = destino
+    }
+    // Se recuerdan aquí, por encima de las pantallas interiores: al volver de una, la lista ya tiene sus datos y sigue
     // donde estaba en vez de volver arriba.
     val delMes = recordarMes(app, vista, mes)
+    val bandeja = recordarBandeja(app, vista)
+    val volverAMovimientos = stringResource(R.string.movimientos_volver)
+    val volverAAnalisis = stringResource(R.string.movimientos_analisis)
+    val volverAAno = stringResource(R.string.analisis_ano_titulo, ano)
 
     LaunchedEffect(Unit) { app.ambito.launch { app.movimientos.sembrarReglas() } }
-    when (subpantalla) {
-        Subpantalla.LISTA -> ListaMovimientos(
-            app = app,
-            modifier = modifier,
-            vista = vista,
-            mes = mes,
-            mesActual = mesActual,
-            delMes = delMes,
-            estadoLista = estadoLista,
-            alCambiarVista = alCambiarVista,
-            alCambiarMes = { mesTexto = it.toString() },
-            alAbrir = { subpantalla = it },
-        )
-        Subpantalla.PALABRAS -> {
-            BackHandler(onBack = volver)
-            EditorPalabras(app, modifier, alVolver = volver)
+    estados.SaveableStateProvider(subpantalla.name) {
+        when (subpantalla) {
+            Subpantalla.LISTA -> ConDetalle(app, volverAMovimientos, modifier) { alTocar ->
+                ListaMovimientos(
+                    app = app,
+                    modifier = modifier,
+                    vista = vista,
+                    mes = mes,
+                    mesActual = mesActual,
+                    delMes = delMes,
+                    porRevisar = bandeja?.takeIf { it.vista == vista }?.cantidad ?: 0,
+                    estadoLista = estadoLista,
+                    alCambiarVista = alCambiarVista,
+                    alCambiarMes = { mesTexto = it.toString() },
+                    alAbrir = abrir,
+                    alTocar = alTocar,
+                )
+            }
+            Subpantalla.PALABRAS -> {
+                BackHandler { volver(Subpantalla.LISTA) }
+                EditorPalabras(app, modifier, alVolver = { volver(Subpantalla.LISTA) })
+            }
+            // El buscador ya gestiona el botón atrás.
+            Subpantalla.BUSCADOR -> PantallaBuscador(app, alCerrar = { volver(Subpantalla.LISTA) }, modifier = modifier)
+            Subpantalla.POR_REVISAR -> PantallaPorRevisar(app, modifier, vista, bandeja, alCambiarVista, alVolver = { volver(Subpantalla.LISTA) })
+            Subpantalla.ANALISIS -> AnalisisDelMes(
+                app = app,
+                modifier = modifier,
+                vista = vista,
+                mes = mes,
+                mesActual = mesActual,
+                delMes = delMes,
+                alCambiarVista = alCambiarVista,
+                alCambiarMes = { mesTexto = it.toString() },
+                alEditarPresupuestos = { abrir(Subpantalla.PRESUPUESTOS) },
+                alVerFiltrados = {
+                    filtro = it
+                    filtroDesde = Subpantalla.ANALISIS
+                    abrir(Subpantalla.FILTRADOS)
+                },
+                alVerAno = {
+                    ano = mes.year
+                    abrir(Subpantalla.RESUMEN_ANUAL)
+                },
+                alVolver = { volver(Subpantalla.LISTA) },
+            )
+            // A los presupuestos se llega desde el análisis, y allí se vuelve.
+            Subpantalla.PRESUPUESTOS -> PantallaPresupuestos(
+                app,
+                volverAAnalisis,
+                alVolver = { volver(Subpantalla.ANALISIS) },
+                modifier = modifier,
+            )
+            // Al resumen del año también se llega desde el análisis.
+            Subpantalla.RESUMEN_ANUAL -> PantallaResumenAnual(
+                app = app,
+                vista = vista,
+                ano = ano,
+                volverA = volverAAnalisis,
+                modifier = modifier,
+                alCambiarVista = alCambiarVista,
+                alElegirAno = { ano = it },
+                alVerCategoria = { categoria ->
+                    filtro = FiltroLista.deCategoria(categoria, ano)
+                    filtroDesde = Subpantalla.RESUMEN_ANUAL
+                    abrir(Subpantalla.FILTRADOS)
+                },
+                alVerMes = { elegido ->
+                    mesTexto = elegido.toString()
+                    // Se vuelve al análisis, pero al de ese mes y desde arriba.
+                    estados.removeState(Subpantalla.ANALISIS.name)
+                    volver(Subpantalla.ANALISIS)
+                },
+                alVolver = { volver(Subpantalla.ANALISIS) },
+            )
+            Subpantalla.FILTRADOS -> {
+                val pedido = filtro
+                if (pedido == null) {
+                    LaunchedEffect(Unit) { volver(Subpantalla.ANALISIS) }
+                } else {
+                    PantallaFiltrados(
+                        app = app,
+                        modifier = modifier,
+                        vista = vista,
+                        filtro = pedido,
+                        volverA = if (filtroDesde == Subpantalla.RESUMEN_ANUAL) volverAAno else volverAAnalisis,
+                        alVolver = { volver(filtroDesde) },
+                    )
+                }
+            }
         }
-        // El buscador ya gestiona el botón atrás.
-        Subpantalla.BUSCADOR -> PantallaBuscador(app, alCerrar = volver, modifier = modifier)
-        Subpantalla.ANALISIS -> AnalisisDelMes(
-            app = app,
-            modifier = modifier,
-            vista = vista,
-            mes = mes,
-            mesActual = mesActual,
-            delMes = delMes,
-            alCambiarVista = alCambiarVista,
-            alCambiarMes = { mesTexto = it.toString() },
-            alEditarPresupuestos = { subpantalla = Subpantalla.PRESUPUESTOS },
-            alVolver = volver,
-        )
-        // A los presupuestos se llega desde el análisis, y allí se vuelve.
-        Subpantalla.PRESUPUESTOS -> PantallaPresupuestos(
-            app,
-            stringResource(R.string.movimientos_analisis),
-            alVolver = { subpantalla = Subpantalla.ANALISIS },
-            modifier = modifier,
-        )
     }
 }
 
@@ -171,6 +243,8 @@ private fun AnalisisDelMes(
     alCambiarVista: (Vista) -> Unit,
     alCambiarMes: (YearMonth) -> Unit,
     alEditarPresupuestos: () -> Unit,
+    alVerFiltrados: (FiltroLista) -> Unit,
+    alVerAno: () -> Unit,
     alVolver: () -> Unit,
 ) {
     BackHandler(onBack = alVolver)
@@ -192,7 +266,15 @@ private fun AnalisisDelMes(
             BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
             SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
         }
-        PantallaAnalisis(app, vista, mes, Modifier.weight(1f)) {
+        PantallaAnalisis(
+            app,
+            vista,
+            mes,
+            Modifier.weight(1f),
+            alVerCategoria = { alVerFiltrados(FiltroLista.deCategoria(it, mes)) },
+            alVerComercio = { alVerFiltrados(FiltroLista.deComercio(it.clave, it.nombre, mes)) },
+            alVerAno = alVerAno,
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 CabeceraSeccion(
                     stringResource(R.string.presupuestos_titulo),
@@ -205,7 +287,9 @@ private fun AnalisisDelMes(
                 )
                 TarjetasPresupuesto(app, vista, mes)
             }
-            if (totales != null && totales.gastosPorCategoria.isNotEmpty()) GastosPorCategoria(totales)
+            if (totales != null && totales.gastosPorCategoria.isNotEmpty()) {
+                GastosPorCategoria(totales) { alVerFiltrados(FiltroLista.deCategoria(it, mes)) }
+            }
             porMes?.let { IngresosYGastos(it, mes, alCambiarMes) }
         }
     }
@@ -219,15 +303,16 @@ private fun ListaMovimientos(
     mes: YearMonth,
     mesActual: YearMonth,
     delMes: MesEnVista?,
+    porRevisar: Int,
     estadoLista: LazyListState,
     alCambiarVista: (Vista) -> Unit,
     alCambiarMes: (YearMonth) -> Unit,
     alAbrir: (Subpantalla) -> Unit,
+    alTocar: (Movimiento) -> Unit,
 ) {
     val repo = app.movimientos
 
     val hay by repo.hayMovimientos.collectAsStateWithLifecycle(true)
-    var tocado by remember { mutableStateOf<Movimiento?>(null) }
     val nombres = nombresVista { app.preferencias.nombre(it) }
 
     if (!hay) {
@@ -269,6 +354,8 @@ private fun ListaMovimientos(
         item { AccionesLista(alAbrir) }
         // Las cifras del mes en una línea: el desglose, los presupuestos y los gráficos están en Análisis.
         item { ResumenCompacto(delMes.totales) { alAbrir(Subpantalla.ANALISIS) } }
+        // Lo que la app no ha sabido clasificar: una fila discreta que desaparece cuando no queda nada.
+        if (porRevisar > 0) item { FilaPorRevisar(porRevisar) { alAbrir(Subpantalla.POR_REVISAR) } }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -286,46 +373,27 @@ private fun ListaMovimientos(
             item { TextoSuave(stringResource(R.string.movimientos_vacio_mes)) }
         }
         items(delMes.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Text(
-                    Formato.dia(fecha),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = Espacio.xs),
-                )
-                Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                    movimientos.forEachIndexed { i, m ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        FilaMovimiento(m, delMes.cuentasPorId[m.cuentaId]) { tocado = m }
-                    }
-                }
-            }
+            DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, alTocar)
         }
     }
+}
 
-    tocado?.let { m ->
-        DialogoCategoria(
-            movimiento = m,
-            alCerrar = { tocado = null },
-            alElegir = { categoria ->
-                tocado = null
-                app.ambito.launch {
-                    repo.ponerManual(m.cuentaId, m.id, categoria)
-                    app.alCambiarMovimientos()
-                }
-            },
-            alVolverAAutomatica = if (m.origenCategoria == OrigenCategoria.MANUAL) {
-                {
-                    tocado = null
-                    app.ambito.launch {
-                        repo.quitarManual(m.cuentaId, m.id)
-                        app.alCambiarMovimientos()
-                    }
-                }
-            } else {
-                null
-            },
+/** Los movimientos de un día en una tarjeta, con el día encima. Tocar uno abre su detalle. */
+@Composable
+internal fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, cuentasPorId: Map<String, Cuenta>, alTocar: (Movimiento) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Text(
+            Formato.dia(fecha),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = Espacio.xs),
         )
+        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+            movimientos.forEachIndexed { i, m ->
+                if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                FilaMovimiento(m, cuentasPorId[m.cuentaId]) { alTocar(m) }
+            }
+        }
     }
 }
 

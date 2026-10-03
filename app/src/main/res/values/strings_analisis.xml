@@ -41,5 +41,33 @@
     <string name="analisis_suscripciones_total">%1$s al mes · %2$s al año</string>
     <string name="analisis_proximo_cobro">Próximo cobro: %1$s</string>
     <string name="analisis_al_ano">%1$s al año</string>
+    <!-- De una categoría o un comercio a sus movimientos -->
+    <string name="analisis_ver_movimientos">Ver sus movimientos</string>
+
+    <!-- El resumen del año -->
+    <string name="analisis_ano_titulo">Resumen de %1$d</string>
+    <string name="analisis_ano_entrada">El año entero, mes a mes</string>
+    <string name="analisis_ano_vacio_titulo">Sin movimientos en %1$d</string>
+    <string name="analisis_ano_vacio_texto">En esta vista no hay ingresos ni gastos ese año.</string>
+    <string name="analisis_ano_ahorro">Ahorro de %1$d</string>
+    <string name="analisis_ano_ahorro_en_curso">Ahorro en lo que va de %1$d</string>
+    <string name="analisis_ano_tasa">Tasa de ahorro: %1$s</string>
+    <string name="analisis_ano_invertido">Invertido</string>
+    <string name="analisis_ano_meses">Mes a mes</string>
+    <string name="analisis_ano_meses_ayuda">Toca un mes para ver sus cifras</string>
+    <string name="analisis_ano_barras">Ingresos y gastos de cada mes de %1$d. %2$s.</string>
+    <string name="analisis_ano_ver_mes">Ver el mes</string>
+    <string name="analisis_ano_media">Media mensual</string>
+    <string name="analisis_ano_media_en_curso">Con lo que va de mes</string>
+    <plurals name="analisis_ano_media_meses">
+        <item quantity="one">De %1$d mes completo</item>
+        <item quantity="many">De %1$d meses completos</item>
+        <item quantity="other">De %1$d meses completos</item>
+    </plurals>
+    <string name="analisis_ano_mes_mas">El mes de más gasto</string>
+    <string name="analisis_ano_mes_menos">El mes de menos gasto</string>
+    <string name="analisis_ano_categorias">Categorías del año</string>
+    <string name="analisis_ano_categorias_ayuda">De mayor a menor · toca una para ver sus movimientos</string>
+
     <string name="analisis_sin_suscripciones">Aún no se ve ningún gasto que se repita cada mes. Aparece aquí cuando el mismo cobro llega, con un importe parecido, en al menos tres meses.</string>
 </resources>

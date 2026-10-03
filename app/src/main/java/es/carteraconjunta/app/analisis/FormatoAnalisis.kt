@@ -21,6 +21,10 @@ object FormatoAnalisis {
         mes.month.getDisplayName(TextStyle.FULL_STANDALONE, ESPANOL).replaceFirstChar { it.titlecase(ESPANOL) } +
             " " + mes.year
 
+    /** `Septiembre`, sin el año: para cuando el año ya está dicho. */
+    fun soloMes(mes: YearMonth): String =
+        mes.month.getDisplayName(TextStyle.FULL_STANDALONE, ESPANOL).replaceFirstChar { it.titlecase(ESPANOL) }
+
     /** Inicial del mes para el eje del gráfico anual: `E`, `F`, `M`… */
     fun inicialMes(mes: YearMonth): String =
         mes.month.getDisplayName(TextStyle.NARROW_STANDALONE, ESPANOL).uppercase(ESPANOL)
