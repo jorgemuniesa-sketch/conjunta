@@ -1,15 +1,29 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.FuentePrecio
+import es.carteraconjunta.core.modelo.OrigenParticipaciones
+import es.carteraconjunta.core.modelo.OrigenPlan
+import es.carteraconjunta.core.modelo.Participaciones
+import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Precio
+import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -20,8 +34,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /**
- * La pestaña Cartera: el último precio de cada ETF se busca fuera del hilo de la pantalla, y de un ETF solo se dice
- * que no tiene precio cuando ya se sabe. Datos inventados.
+ * La pestaña Cartera: lo pendiente arriba, el resumen de la vista, los ETF como filas que abren su pantalla, lo que
+ * cuesta al año, la cuenta de «¿Y si sigo así?» y la gestión plegada debajo, sin perder ninguna acción. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -31,33 +45,310 @@ class PantallaCarteraTest {
     val pantalla = createComposeRule()
 
     private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+    private val hoy = AppConjunta.hoyMadridFecha()
 
     @Before
     fun datos() {
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        app.preferencias.elegirVista(Vista.TOTAL)
         runBlocking {
             app.cartera.guardarFondo(BaseDePrueba.WORLD)
             app.cartera.guardarFondo(BaseDePrueba.SP500)
             app.precios.guardar(
                 listOf(
-                    Precio(BaseDePrueba.WORLD.isin, LocalDate.parse("2026-09-29"), BigDecimal("101.25"), FuentePrecio.EODHD),
-                    Precio(BaseDePrueba.WORLD.isin, LocalDate.parse("2026-09-30"), BigDecimal("110.5"), FuentePrecio.EODHD),
+                    Precio(BaseDePrueba.WORLD.isin, hoy.minusDays(40), BigDecimal("100"), FuentePrecio.EODHD),
+                    Precio(BaseDePrueba.WORLD.isin, hoy.minusDays(2), BigDecimal("101.25"), FuentePrecio.EODHD),
+                    Precio(BaseDePrueba.WORLD.isin, hoy.minusDays(1), BigDecimal("110.5"), FuentePrecio.EODHD),
                 ),
             )
         }
     }
 
+    /** Ana tiene 10 participaciones del MSCI World a 80 € y un plan de 50 € los lunes; Benito, 2 a 100 €. */
+    private fun conPosiciones() = runBlocking {
+        val world = BaseDePrueba.WORLD.isin
+        app.cartera.guardarParticipaciones(
+            Participaciones(Persona.P1, world, BigDecimal("10"), BigDecimal("80"), hoy.minusDays(40), OrigenParticipaciones.MANUAL),
+        )
+        app.cartera.guardarParticipaciones(
+            Participaciones(Persona.P2, world, BigDecimal("2"), BigDecimal("100"), hoy.minusDays(40), OrigenParticipaciones.MANUAL),
+        )
+        app.cartera.guardarPlan(Plan("plan-ana", Persona.P1, world, Dinero(5_000), 1, hoy.minusDays(30), null, OrigenPlan.MANUAL))
+    }
+
+    private fun abrir() = pantalla.setContent { TemaConjunta { PantallaCartera(app) } }
+
     @Test
-    fun cadaEtfSaleConSuUltimoPrecioYElQueNoTieneLoDice() {
-        pantalla.setContent { TemaConjunta { PantallaCartera(app) } }
+    fun sinPosicionesCadaEtfSaleConSuUltimoPrecioYElQueNoTieneLoDice() {
+        abrir()
 
         esperar("MSCI World inventado")
-        // El más reciente de los dos precios del primer ETF; el segundo ETF no tiene ninguno.
-        esperar("Último precio: 110,5 € del 30/09/2026")
-        esperar("Aún sin precio")
+        // El más reciente de los precios del primer ETF; el segundo ETF no tiene ninguno.
+        esperar("EUNL · Último precio: 110,50 € del ${fecha(hoy.minusDays(1))}")
+        esperar("SXR8 · Aún sin precio")
         assertEquals(1, pantalla.onAllNodesWithText("Último precio", substring = true).fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Aún sin precio", substring = true).fetchSemanticsNodes().size)
+        // Sin participaciones no hay resumen con ceros: se dice qué falta.
+        pantalla.onNodeWithText("Aún no hay participaciones").assertExists()
+        assertEquals(0, pantalla.onAllNodesWithText("Cartera · Total").fetchSemanticsNodes().size)
     }
+
+    @Test
+    fun elResumenDaElValorLoInvertidoLaGananciaYLoQueCuestaAlAno() {
+        conPosiciones()
+        abrir()
+
+        // 12 participaciones a 110,50 € son 1.326 €; costaron 800 € + 200 €.
+        esperar("Cartera · Total")
+        pantalla.onNodeWithText("1.000,00 €").assertExists()
+        pantalla.onNodeWithText("Con los cierres del ${fecha(hoy.minusDays(1))}").assertExists()
+        assertEquals(2, pantalla.onAllNodesWithText("1.326,00 €").fetchSemanticsNodes().size)
+        // El 0,20 % de 1.326 € son 2,652 €: en el resumen, en la tarjeta del coste y en su fila.
+        assertEquals(3, pantalla.onAllNodesWithText("2,65 €").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("TER medio del 0,20 % sobre lo que valen los ETF").assertExists()
+        pantalla.onNodeWithText("El TER ya va descontado del precio", substring = true).assertExists()
+        // El único ETF con posición pesa el 100 %.
+        pantalla.onNodeWithText("EUNL · 100,0 % de la cartera").assertExists()
+    }
+
+    @Test
+    fun cadaVistaEnsenaSuCarteraYLaConjuntaDiceQueNoTiene() {
+        conPosiciones()
+        abrir()
+        esperar("Vuestros ETF")
+
+        pantalla.onNode(hasText("Benito") and hasClickAction()).performClick()
+        esperar("ETF de Benito")
+        // 2 participaciones a 110,50 €: en el resumen, en la fila del ETF y, como Benito no tiene planes, también como
+        // lo aportado de la cuenta de «¿Y si sigo así?», que no suma aportaciones.
+        esperar("Cartera · Benito")
+        assertEquals(3, pantalla.onAllNodesWithText("221,00 €").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("No hay planes semanales activos", substring = true).assertExists()
+        assertEquals(Vista.P2, app.preferencias.vista.value)
+
+        pantalla.onNode(hasText("Conjunta") and hasClickAction()).performClick()
+        esperar("La cuenta conjunta no tiene ETF.")
+        assertEquals(0, pantalla.onAllNodesWithText("¿Y si sigo así?").fetchSemanticsNodes().size)
+        // La gestión sigue ahí en todas las vistas.
+        pantalla.onNodeWithText("Planes semanales").assertExists()
+    }
+
+    @Test
+    fun tocarUnEtfAbreSuPantallaYSeVuelveALaCartera() {
+        conPosiciones()
+        abrir()
+        esperar("Vuestros ETF")
+
+        pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
+
+        esperar("Posición · Total")
+        pantalla.onNodeWithText("IE00B4L5Y983 · EUNL · MSCI World · TER 0,20 %").assertExists()
+        // La posición de las dos personas juntas y la de cada una.
+        pantalla.onNodeWithText("De cada uno").assertExists()
+        pantalla.onNodeWithText("10 part. · invertido 800,00 € · precio medio 80,00 €").assertExists()
+        pantalla.onNodeWithText("2 part. · invertido 200,00 € · precio medio 100,00 €").assertExists()
+        // El último cierre con su fecha, los planes que lo compran y lo que cuesta al año.
+        pantalla.onNodeWithText("110,50 €").assertExists()
+        pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
+        pantalla.onNodeWithText("Ana · activo").assertExists()
+        pantalla.onNodeWithText("Un TER del 0,20 % sobre los 1.326,00 € que vale la posición").assertExists()
+        assertEquals(0, pantalla.onAllNodesWithText("Vuestros ETF").fetchSemanticsNodes().size)
+
+        pantalla.onNodeWithText("Cartera").performClick()
+        esperar("Vuestros ETF")
+    }
+
+    @Test
+    fun lasAccionesDeUnEtfEstanEnSuPantalla() {
+        abrir()
+        esperar("Sin participaciones")
+        pantalla.onNode(hasText("S&P 500 inventado") and hasClickAction()).performClick()
+        esperar("IE00B5BMR087 · SXR8 · S&P 500 · TER sin poner")
+
+        // Sin precio, la tarjeta del precio ofrece ponerlo a mano; y abajo están precio a mano, editar y borrar.
+        assertEquals(2, pantalla.onAllNodes(hasText("Precio a mano") and hasClickAction()).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Editar").performScrollTo().assertIsDisplayed()
+
+        pantalla.onNodeWithText("Borrar").performScrollTo().performClick()
+        esperar("¿Borrar S&P 500 inventado?")
+        pantalla.onAllNodes(hasText("Borrar") and hasClickAction())[1].performClick()
+
+        // Borrado: se vuelve a la pestaña y el ETF ya no está.
+        esperar("Vuestros ETF")
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodesWithText("S&P 500 inventado").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
+    fun unEtfConPlanesNoSeBorraYSeDicePorQue() {
+        conPosiciones()
+        abrir()
+        esperar("Vuestros ETF")
+        pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
+        esperar("Posición · Total")
+
+        pantalla.onNodeWithText("Borrar").performScrollTo().performClick()
+        esperar("¿Borrar MSCI World inventado?")
+        pantalla.onAllNodes(hasText("Borrar") and hasClickAction())[1].performClick()
+
+        esperar("No se puede borrar: hay planes o participaciones con este ETF.")
+    }
+
+    @Test
+    fun laGestionVaPlegadaYCadaSeccionSeAbreConSusAcciones() {
+        conPosiciones()
+        abrir()
+        esperar("Gestión")
+
+        // Plegada: lo que hay en una línea, sin las filas.
+        pantalla.onNodeWithText("1 activo · 50,00 € a la semana").assertExists()
+        pantalla.onNodeWithText("2 posiciones de partida").assertExists()
+        pantalla.onNodeWithText("Ninguna todavía").assertExists()
+        pantalla.onNodeWithText("Opcional: para tener cifras exactas").assertExists()
+        assertEquals(0, pantalla.onAllNodesWithText("Añadir plan").fetchSemanticsNodes().size)
+
+        pantalla.onNodeWithText("Planes semanales").performScrollTo().performClick()
+        esperar("Añadir plan")
+        pantalla.onNodeWithText("Ana · MSCI World inventado").assertExists()
+
+        pantalla.onNodeWithText("Participaciones de partida").performScrollTo().performClick()
+        esperar("Añadir participaciones")
+        pantalla.onNodeWithText("Importar los datos de partida").assertExists()
+        pantalla.onNodeWithText("Benito · MSCI World inventado").assertExists()
+
+        pantalla.onNodeWithText("CSV de Trade Republic").performScrollTo().performClick()
+        esperar("Importar CSV")
+
+        pantalla.onNodeWithText("Precios").performScrollTo().performClick()
+        esperar("110,50 € · cierre del ${fecha(hoy.minusDays(1))}")
+
+        // Y se pliega otra vez.
+        pantalla.onNodeWithText("Planes semanales").performScrollTo().performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Añadir plan").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun anadirUnEtfSigueArribaEnLaLista() {
+        abrir()
+        esperar("Sin participaciones")
+        // El formulario es un diálogo con campos de texto, que en Robolectric no llega a reposar: basta con el botón.
+        pantalla.onNode(hasContentDescription("Añadir ETF") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun laCuentaDeSiSigoAsiCambiaConElPlazoYLaRentabilidad() {
+        conPosiciones()
+        abrir()
+        esperar("¿Y si sigo así?")
+
+        pantalla.onNodeWithText("Con los 1.326,00 € que vale hoy la cartera y los 50,00 € a la semana de los planes activos.").assertExists()
+        pantalla.onNodeWithText("Dentro de 10 años, con un 5 % al año").assertExists()
+        // Sin rentabilidad solo está lo aportado: 1.326 € + 5 años × 52 semanas × 50 €.
+        pantalla.onNodeWithText("0 %").performScrollTo().performClick()
+        pantalla.onNode(hasContentDescription("5 años")).performScrollTo().performClick()
+        esperar("Dentro de 5 años, con un 0 % al año")
+        pantalla.onNodeWithText("Sin rentabilidad, solo está lo aportado.").assertExists()
+        assertEquals(3, pantalla.onAllNodesWithText("14.326,00 €").fetchSemanticsNodes().size)
+        // El aviso está a la vista, con todas las letras.
+        pantalla.onNodeWithText("No es una recomendación.", substring = true).assertExists()
+    }
+
+    /** Un plan que la app ha detectado en las salidas de Benito y al que aún no se le ha elegido ETF. */
+    private fun conPlanDetectado() {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO plans (id, person, isin, amount_cents, weekday, start, `end`, source, actualizado_en, origen, borrado) " +
+                "VALUES ('plan-detectado', 'p2', NULL, 2500, 4, ?, NULL, 'detectado', 1, 'movil-a', 0)",
+            arrayOf<Any>(hoy.minusDays(28).toString()),
+        )
+    }
+
+    /** Una salida de 20 € de la cuenta de Trade Republic de Benito marcada a mano como inversión: una compra sin ETF. */
+    private fun conCompraSinAsignar() {
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES ('tr-p2', 'Trade Republic', 'DE', 'Cuenta inventada', NULL, 'EUR', " +
+                "'p2', 'p2', NULL, 10000, NULL, NULL, 'activa', NULL, 'hash-tr-p2', NULL, 1, 'movil-a', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('tr-p2', 'suelta', ?, -2000, '', NULL, " +
+                "'banco', 'inversion', 'manual', NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(hoy.minusDays(5).toString()),
+        )
+        runBlocking { Inversiones.recalcular(app) }
+    }
+
+    @Test
+    fun loPendienteVaLoPrimeroYSeResuelveDesdeAhi() {
+        conPosiciones()
+        conPlanDetectado()
+        conCompraSinAsignar()
+        abrir()
+        esperar("Planes detectados")
+        esperar("Compras sin asignar")
+        esperar("Vuestros ETF")
+
+        // Lo pendiente, encima del resumen y de los ETF.
+        fun altura(texto: String) = pantalla.onNodeWithText(texto).fetchSemanticsNode().positionInRoot.y
+        assertTrue(altura("Planes detectados") < altura("Compras sin asignar"))
+        assertTrue(altura("Compras sin asignar") < altura("Cartera · Total"))
+        assertTrue(altura("Cartera · Total") < altura("Vuestros ETF"))
+        assertTrue(altura("Vuestros ETF") < altura("Gestión"))
+
+        // La compra sin ETF se asigna desde la tarjeta de lo pendiente.
+        pantalla.onNode(hasText("Asignar ETF") and hasClickAction()).performClick()
+        esperar("ETF de la compra del ${fecha(hoy.minusDays(5))}")
+        pantalla.onNodeWithText("MSCI World inventado · EUNL").performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            runBlocking { app.db.cartera().compra("p2", "suelta") }?.isin == BaseDePrueba.WORLD.isin
+        }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Compras sin asignar").fetchSemanticsNodes().isEmpty() }
+
+        // Y al plan detectado se le elige el ETF: deja de estar pendiente y pasa a ser un plan más.
+        pantalla.onNodeWithText("Elegir ETF").performClick()
+        esperar("¿Qué ETF compra este plan?")
+        pantalla.onNodeWithText("S&P 500 inventado · SXR8").performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().isEmpty() }
+        assertEquals(BaseDePrueba.SP500.isin, runBlocking { app.db.planes().buscar("plan-detectado") }?.isin)
+        esperar("2 activos · 75,00 € a la semana")
+    }
+
+    @Test
+    fun descartarUnPlanDetectadoLoQuitaDeLoPendiente() {
+        conPlanDetectado()
+        abrir()
+        esperar("Planes detectados")
+        pantalla.onNodeWithText("Benito · 25,00 €").assertExists()
+
+        pantalla.onNodeWithText("Descartar").performClick()
+
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().isEmpty() }
+        assertEquals(true, runBlocking { app.db.planes().buscar("plan-detectado") }?.borrado)
+        assertEquals(listOf("plan-detectado"), runBlocking { app.db.cartera().descartes() }.map { it.id })
+    }
+
+    @Test
+    fun siElEtfEsDeUnaSolaPersonaLaPosicionDiceDeQuienEs() {
+        runBlocking {
+            app.cartera.guardarParticipaciones(
+                Participaciones(Persona.P1, BaseDePrueba.WORLD.isin, BigDecimal("10"), BigDecimal("80"), hoy.minusDays(40), OrigenParticipaciones.MANUAL),
+            )
+        }
+        abrir()
+        esperar("Vuestros ETF")
+        pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
+
+        esperar("Posición · Ana")
+        assertEquals(0, pantalla.onAllNodesWithText("De cada uno").fetchSemanticsNodes().size)
+        // Sin planes ni compras, lo dice.
+        pantalla.onNodeWithText("Ningún plan semanal compra este ETF.").assertExists()
+        pantalla.onNodeWithText("Aún no hay compras deducidas de este ETF.").assertExists()
+    }
+
+    private fun fecha(dia: LocalDate) = es.carteraconjunta.core.Fechas.corta(dia)
 
     /** Espera a que haya en pantalla un texto que lo contenga: los datos llegan de Room, fuera del hilo principal. */
     private fun esperar(texto: String) {

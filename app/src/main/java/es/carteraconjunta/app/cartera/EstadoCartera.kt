@@ -1,0 +1,274 @@
+package es.carteraconjunta.app.cartera
+
+import es.carteraconjunta.app.ui.graficos.Parte
+import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
+import es.carteraconjunta.app.ui.graficos.Reparto
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.CosteAnual
+import es.carteraconjunta.core.inversiones.CosteCartera
+import es.carteraconjunta.core.inversiones.Posicion
+import es.carteraconjunta.core.inversiones.ValoracionEtf
+import es.carteraconjunta.core.inversiones.ValoracionTotal
+import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.Foto
+import es.carteraconjunta.core.modelo.OrigenPlan
+import es.carteraconjunta.core.modelo.Participaciones
+import es.carteraconjunta.core.modelo.Plan
+import es.carteraconjunta.core.modelo.Precio
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.suma
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.map
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+
+/*
+ * Lo que la pestaña Cartera y la pantalla de un ETF pintan, ya calculado fuera del hilo de la pantalla. Sin Android ni
+ * Compose, para probarlo con JUnit. Las cuentas de dinero son las de core ([es.carteraconjunta.core.inversiones]).
+ */
+
+/** Un ETF con posición en la vista: una fila de «Tus ETF». */
+internal data class FilaCartera(
+    val etf: FilaEtf,
+    /** Sus datos; null si el ETF ya no está en la lista (se borró y quedan compras suyas). */
+    val fondo: Fondo?,
+    /** Lo que pesa en la cartera de la vista, en tanto por ciento con un decimal. Todas las filas suman 100,0. */
+    val peso: BigDecimal,
+    /** Su color: el mismo que tiene en el reparto de Inicio. */
+    val color: Int,
+)
+
+/** La cartera de una vista. La conjunta no tiene. */
+internal data class CarteraDeVista(
+    val cifras: CifrasPanel,
+    /** Los ETF con posición, del que más vale al que menos. */
+    val filas: List<FilaCartera>,
+    /** Los ETF dados de alta que no tienen posición en esta vista. */
+    val sinPosicion: List<Fondo>,
+    val coste: CosteCartera,
+    /** Lo que aportan cada semana los planes activos hoy de las personas de la vista. */
+    val aportacionSemanal: Dinero,
+    val planesActivos: Int,
+    /** Los puntos del gráfico «Aportado y valor»: el valor y lo aportado hasta cada día. */
+    val evolucion: List<PuntoEvolucion>,
+) {
+    /** Si hay algo que enseñar: alguna posición o alguna compra a coste. */
+    val conPosiciones: Boolean get() = filas.isNotEmpty() || cifras.sinAsignar != Dinero.CERO
+}
+
+/** La posición en un ETF, de una persona o de las dos. */
+internal data class PosicionDeEtf(
+    val participaciones: BigDecimal,
+    val valor: Dinero,
+    val invertido: Dinero,
+    val ganancia: Dinero,
+    val rentabilidad: BigDecimal?,
+    /** Lo que ha costado de media cada participación ([Posicion.precioMedio]). */
+    val precioMedio: BigDecimal?,
+    val estimada: Boolean,
+    /** No hay ningún precio: todo cuenta a coste. */
+    val sinPrecio: Boolean,
+)
+
+/** Todo lo de un ETF para su pantalla. */
+internal data class FichaEtf(
+    val fondo: Fondo,
+    /** La posición de las dos personas juntas; null si nadie tiene. */
+    val total: PosicionDeEtf?,
+    /** La de cada persona que tiene. */
+    val porPersona: Map<Persona, PosicionDeEtf>,
+    /** Sus cierres, del más antiguo al más reciente. */
+    val precios: List<Precio>,
+    val estadoPrecio: EstadoPrecio,
+    /** Sus compras deducidas, de la más reciente a la más antigua. */
+    val compras: List<Compra>,
+    /** Los planes que lo compran. */
+    val planes: List<Plan>,
+    /** Lo que cuesta al año la posición total; null sin TER o sin posición. */
+    val costeAlAno: Dinero?,
+)
+
+internal data class EstadoCartera(
+    val hoy: LocalDate,
+    val fondos: List<Fondo>,
+    /** Los planes dados de alta o ya aceptados. */
+    val planes: List<Plan>,
+    /** Los que la app ha detectado y esperan que alguien les elija el ETF. */
+    val detectados: List<Plan>,
+    val partidas: List<Participaciones>,
+    /** Todas las compras deducidas, de la más reciente a la más antigua. */
+    val compras: List<Compra>,
+    /** El último precio de cada ETF y si está antiguo. */
+    val precios: Map<String, EstadoPrecio>,
+    val vistas: Map<Vista, CarteraDeVista>,
+    val fichas: Map<String, FichaEtf>,
+) {
+    /** Las compras que esperan que alguien les asigne el ETF. */
+    val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
+
+    fun nombreFondo(isin: String?): String = fondos.firstOrNull { it.isin == isin }?.nombre ?: isin.orEmpty()
+
+    companion object {
+
+        fun de(datos: DatosPanel, fondos: List<Fondo>, todosLosPlanes: List<Plan>, hoy: LocalDate, ahora: Instant): EstadoCartera {
+            val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
+            val planes = todosLosPlanes - detectados.toSet()
+            // Como en Inicio: siempre con las compras deducidas, que es lo que hay de verdad en la cartera.
+            val valoracion = Panel.valorar(datos, hoy, conEstimadas = true)
+            val nombres = fondos.associate { it.isin to it.nombre }
+            val fotos = datos.fotos.sortedBy { it.fecha }
+            val preciosPorIsin = datos.precios.groupBy { it.isin }.mapValues { (_, lista) -> lista.sortedBy { it.fecha } }
+            val estadoPrecios = EstadoPrecios.de(fondos.map { it.isin }, datos.precios, ahora)
+            val compras = datos.compras.sortedWith(compareByDescending<Compra> { it.fecha }.thenBy { it.movimientoId })
+            return EstadoCartera(
+                hoy = hoy,
+                fondos = fondos,
+                planes = planes,
+                detectados = detectados,
+                partidas = datos.partida,
+                compras = compras,
+                precios = estadoPrecios,
+                vistas = Vista.entries.associateWith { vista ->
+                    carteraDe(vista, valoracion, datos, fondos, nombres, planes, fotos, hoy)
+                },
+                fichas = fondos.associate { fondo ->
+                    fondo.isin to ficha(
+                        fondo, valoracion, datos, compras, planes, preciosPorIsin[fondo.isin].orEmpty(),
+                        estadoPrecios.getValue(fondo.isin),
+                    )
+                },
+            )
+        }
+
+        private fun carteraDe(
+            vista: Vista,
+            valoracion: ValoracionTotal,
+            datos: DatosPanel,
+            fondos: List<Fondo>,
+            nombres: Map<String, String>,
+            planes: List<Plan>,
+            fotos: List<Foto>,
+            hoy: LocalDate,
+        ): CarteraDeVista {
+            // Sin cuentas: aquí solo interesa la cartera, no el patrimonio.
+            val cifras = Panel.cifras(valoracion, emptyList(), vista, nombres)
+            val personas = personasDe(vista)
+            val porIsin = fondos.associateBy { it.isin }
+            val partes = cifras.etfs.map { Parte(it.isin, it.nombre, it.valor) } +
+                listOfNotNull(Parte(SIN_ASIGNAR, SIN_ASIGNAR, cifras.sinAsignar).takeIf { it.importe.centimos > 0 })
+            val pesos = Reparto.porciones(partes, Reparto.OTROS, maximo = Int.MAX_VALUE).associate { it.clave to it.porcentaje }
+            // El color de cada ETF es el de su porción en el reparto de Inicio, que junta los más pequeños en «Otros».
+            val claves = Reparto.porciones(partes, Reparto.OTROS).map { it.clave }
+            val filas = cifras.etfs.sortedWith(compareByDescending<FilaEtf> { it.valor.centimos }.thenBy { it.nombre }).map { etf ->
+                FilaCartera(
+                    etf = etf,
+                    fondo = porIsin[etf.isin],
+                    peso = pesos[etf.isin] ?: BigDecimal.ZERO.setScale(1),
+                    color = claves.indexOf(etf.isin).takeIf { it >= 0 } ?: claves.indexOf(Reparto.OTROS).coerceAtLeast(0),
+                )
+            }
+            val conPosicion = cifras.etfs.mapTo(HashSet()) { it.isin }
+            val activos = planes.filter { it.isin != null && it.persona in personas && it.activoEn(hoy) }
+            return CarteraDeVista(
+                cifras = cifras,
+                filas = filas,
+                sinPosicion = if (vista == Vista.CONJUNTA) emptyList() else fondos.filter { it.isin !in conPosicion },
+                coste = CosteAnual.deCartera(filas.map { it.etf.isin to it.etf.valor }) { porIsin[it]?.ter },
+                aportacionSemanal = activos.map { it.importe }.suma(),
+                planesActivos = activos.size,
+                evolucion = evolucion(vista, fotos, datos),
+            )
+        }
+
+        /**
+         * El valor y lo aportado hasta cada día con foto. En el total, lo que guardó la foto; en cada persona, su valor
+         * de la foto y lo que lleva aportado hasta ese día con los datos de ahora ([Posicion.aportadoHasta]), porque
+         * la foto no guarda lo invertido de cada uno.
+         */
+        private fun evolucion(vista: Vista, fotos: List<Foto>, datos: DatosPanel): List<PuntoEvolucion> {
+            val persona = when (vista) {
+                Vista.TOTAL -> return fotos.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido), it.estimada) }
+                Vista.CONJUNTA -> return emptyList()
+                Vista.P1 -> Persona.P1
+                Vista.P2 -> Persona.P2
+            }
+            val partida = datos.partida.filter { it.persona == persona }
+            val compras = datos.compras.filter { it.persona == persona }
+            return fotos.map { foto ->
+                val valor = if (persona == Persona.P1) foto.valorP1 else foto.valorP2
+                val estimado = compras.any { !it.fecha.isAfter(foto.fecha) }
+                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras)), estimado)
+            }
+        }
+
+        private fun ficha(
+            fondo: Fondo,
+            valoracion: ValoracionTotal,
+            datos: DatosPanel,
+            compras: List<Compra>,
+            planes: List<Plan>,
+            precios: List<Precio>,
+            estadoPrecio: EstadoPrecio,
+        ): FichaEtf {
+            val suPartida = datos.partida.filter { it.isin == fondo.isin }
+            val susCompras = compras.filter { it.isin == fondo.isin }
+            fun posicion(etf: ValoracionEtf?, personas: Set<Persona>): PosicionDeEtf? {
+                if (etf == null || (etf.participaciones.signum() == 0 && etf.invertido == Dinero.CERO)) return null
+                return PosicionDeEtf(
+                    participaciones = etf.participaciones,
+                    valor = etf.valor,
+                    invertido = etf.invertido,
+                    ganancia = etf.ganancia,
+                    rentabilidad = etf.rentabilidad,
+                    precioMedio = Posicion.precioMedio(suPartida.filter { it.persona in personas }, susCompras.filter { it.persona in personas }),
+                    estimada = etf.estimada,
+                    sinPrecio = etf.sinPrecio,
+                )
+            }
+            val total = posicion(valoracion.etfs.firstOrNull { it.isin == fondo.isin }, Persona.entries.toSet())
+            return FichaEtf(
+                fondo = fondo,
+                total = total,
+                porPersona = Persona.entries.mapNotNull { persona ->
+                    posicion(valoracion.de(persona).etfs.firstOrNull { it.isin == fondo.isin }, setOf(persona))?.let { persona to it }
+                }.toMap(),
+                precios = precios,
+                estadoPrecio = estadoPrecio,
+                compras = susCompras,
+                planes = planes.filter { it.isin == fondo.isin }
+                    .sortedWith(compareBy<Plan> { it.persona }.thenBy { it.inicio }.thenBy { it.id }),
+                costeAlAno = total?.let { CosteAnual.deEtf(it.valor, fondo.ter) },
+            )
+        }
+
+        private fun personasDe(vista: Vista): Set<Persona> = when (vista) {
+            Vista.P1 -> setOf(Persona.P1)
+            Vista.P2 -> setOf(Persona.P2)
+            Vista.TOTAL -> setOf(Persona.P1, Persona.P2)
+            Vista.CONJUNTA -> emptySet()
+        }
+
+        private const val SIN_ASIGNAR = "sin-asignar"
+    }
+}
+
+/**
+ * Los estados de la pestaña Cartera con cada cambio de los datos. Son cuentas sobre todas las compras y todos los
+ * precios: quien lo recoge lo pasa a otro hilo con `flowOn`. Si los datos cambian a mitad, se termina con los que había
+ * y se sigue con los más recientes.
+ */
+internal fun estadosDeCartera(
+    datos: Flow<DatosPanel>,
+    fondos: Flow<List<Fondo>>,
+    planes: Flow<List<Plan>>,
+    hoy: LocalDate,
+    ahora: () -> Instant = { Instant.now() },
+): Flow<EstadoCartera> =
+    combine(datos, fondos, planes) { deDatos, deFondos, dePlanes -> Triple(deDatos, deFondos, dePlanes) }
+        .conflate()
+        .map { (deDatos, deFondos, dePlanes) -> EstadoCartera.de(deDatos, deFondos, dePlanes, hoy, ahora()) }
