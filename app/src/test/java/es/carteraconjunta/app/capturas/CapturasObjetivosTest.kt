@@ -46,14 +46,23 @@ class CapturasObjetivosTest : CapturasBase() {
         )
     }
 
+    /**
+     * Espera a que Inicio esté entero (sus tarjetas llegan de una en una y lo de debajo se mueve mientras tanto) y deja
+     * a la vista la tarjeta de los objetivos, debajo de la de las cuentas.
+     */
+    private fun Escena.enInicio(textoDeLaTarjeta: String) {
+        esperar("MSCI World Acc")
+        esperar("Gasto total del mes")
+        esperar(textoDeLaTarjeta)
+        arriba("Gestionar")
+    }
+
     @Test
     fun sinObjetivos() {
         configurar()
         sembrar()
         escena {
-            esperar("MSCI World Acc")
-            esperar("Ponle nombre y cifra a lo que ahorráis.")
-            arriba("Gestionar")
+            enInicio("Ponle nombre y cifra a lo que ahorráis.")
             foto("objetivos-inicio-invitacion")
             pulsar("Crear")
             esperar("Nuevo objetivo")
@@ -63,7 +72,7 @@ class CapturasObjetivosTest : CapturasBase() {
             foto("objetivos-nuevo-errores", alta = true)
         }
         escena {
-            esperar("Ponle nombre y cifra a lo que ahorráis.")
+            enInicio("Ponle nombre y cifra a lo que ahorráis.")
             pulsar("Ponle nombre y cifra a lo que ahorráis.")
             esperar("Aún no hay objetivos")
             foto("objetivos-vacio")
@@ -76,9 +85,7 @@ class CapturasObjetivosTest : CapturasBase() {
         sembrar()
         sembrarObjetivos()
         escena {
-            esperar("MSCI World Acc")
-            esperar("Ver todos")
-            arriba("Gestionar")
+            enInicio("Ver todos")
             foto("objetivos-inicio")
             pulsar("Ver todos")
             esperar("Añadir")
@@ -91,7 +98,7 @@ class CapturasObjetivosTest : CapturasBase() {
             foto("objetivos-fecha")
         }
         escena {
-            esperar("Ver todos")
+            enInicio("Ver todos")
             pulsar("Ver todos")
             esperar("Añadir")
             pulsar("Colchón de la casa")
@@ -102,12 +109,17 @@ class CapturasObjetivosTest : CapturasBase() {
             foto("objetivos-borrar")
         }
         escena {
-            esperar("Ver todos")
+            enInicio("Ver todos")
             pulsar("Luis")
             esperar("Patrimonio · Luis")
             esperar("Coche de Luis")
             arriba("Gestionar")
             foto("objetivos-inicio-luis")
+            pulsar("Ana")
+            esperar("Patrimonio · Ana")
+            esperar("Viaje a Japón")
+            arriba("Gestionar")
+            foto("objetivos-inicio-ana")
             pulsar("Conjunta")
             esperar("Patrimonio · Conjunta")
             esperar("Colchón de la casa")

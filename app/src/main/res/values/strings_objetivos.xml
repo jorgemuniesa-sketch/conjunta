@@ -67,6 +67,7 @@
     <string name="objetivos_quitar_fecha">Quitar</string>
     <string name="objetivos_campo_de_quien">De quién es</string>
     <string name="objetivos_campo_que_cuenta">Qué cuenta</string>
+    <string name="objetivos_o_una_cuenta">O solo una cuenta:</string>
     <string name="objetivos_hoy_hay">Hoy hay %1$s.</string>
     <string name="objetivos_campo_icono">Icono</string>
     <string name="objetivos_icono_meta">Meta</string>

@@ -224,11 +224,20 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
                             },
                         )
                     }
-                    elegibles.forEach { cuenta ->
-                        ChipOpcion(nombreDeCuenta(cuenta), queCuenta == QueCuenta.CUENTA && cuentaId == cuenta.id, {
-                            queCuenta = QueCuenta.CUENTA
-                            cuentaId = cuenta.id
-                        })
+                }
+                if (elegibles.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.objetivos_o_una_cuenta),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        elegibles.forEach { cuenta ->
+                            ChipOpcion(nombreDeCuenta(cuenta), queCuenta == QueCuenta.CUENTA && cuentaId == cuenta.id, {
+                                queCuenta = QueCuenta.CUENTA
+                                cuentaId = cuenta.id
+                            })
+                        }
                     }
                 }
                 errores[FormularioObjetivo.CUENTA]?.let { TextoDeError(it) }
