@@ -102,7 +102,7 @@ class InicioTest {
         pantalla.waitUntil(timeoutMillis = 10_000) {
             pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals("patrimonio,-este_mes,cuentas,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,destacados,-este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -113,12 +113,12 @@ class InicioTest {
         esperar("Restablecer")
 
         pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
-        assertEquals("este_mes,patrimonio,cuentas,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
         pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
-        assertEquals("este_mes,patrimonio,cuentas,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,este_mes,destacados,proximos,cuentas,conjunta,objetivos,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
 
         pantalla.onNodeWithText("Restablecer").performClick()
-        assertEquals("patrimonio,este_mes,cuentas,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,destacados,este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test

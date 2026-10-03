@@ -69,6 +69,10 @@
     <string name="inicio_tarjeta_patrimonio">Patrimonio</string>
     <string name="inicio_tarjeta_este_mes">Este mes</string>
     <string name="inicio_tarjeta_cuentas">Cuentas</string>
+    <string name="inicio_tarjeta_destacados">Destacado</string>
+    <string name="inicio_tarjeta_proximos">Próximos cargos</string>
+    <string name="inicio_tarjeta_conjunta">Cuenta conjunta</string>
+    <string name="inicio_tarjeta_objetivos">Objetivos</string>
     <string name="inicio_tarjeta_evolucion">Evolución</string>
     <string name="inicio_tarjeta_reparto">Reparto de la cartera</string>
     <string name="inicio_tarjeta_ganancia">Ganancia por ETF</string>

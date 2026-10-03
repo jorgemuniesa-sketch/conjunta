@@ -46,6 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.destacados.TarjetaDestacados
+import es.carteraconjunta.app.destacados.TarjetaProximosCargos
+import es.carteraconjunta.app.objetivos.PantallaObjetivos
+import es.carteraconjunta.app.objetivos.TarjetaObjetivos
+import es.carteraconjunta.app.pareja.PantallaConjunta
+import es.carteraconjunta.app.pareja.TarjetaConjunta
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
 import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
@@ -98,7 +104,10 @@ internal fun PanelInicio(
     var conEstimaciones by rememberSaveable { mutableStateOf(true) }
     var disposicion by remember { mutableStateOf(DisposicionInicio.deTexto(app.preferencias.disposicionInicio)) }
     var personalizando by rememberSaveable { mutableStateOf(false) }
-    var enCuentas by rememberSaveable { mutableStateOf(false) }
+    // La pantalla interior de Inicio que está abierta (cuentas, conjunta, objetivos), o ninguna.
+    var interior by rememberSaveable { mutableStateOf<InteriorInicio?>(null) }
+    // Si se llega a las cuentas tocando una en concreto, su identificador: la pantalla se abre en su detalle.
+    var cuentaInterior by rememberSaveable { mutableStateOf<String?>(null) }
     val desplazamiento = rememberScrollState()
     val hoy = remember { AppConjunta.hoyMadridFecha() }
     val mes = remember(hoy) { YearMonth.from(hoy) }
@@ -125,10 +134,27 @@ internal fun PanelInicio(
 
     LaunchedEffect(Unit) { ProgramacionCartera.alAbrir(app) }
 
-    // La pantalla de cuentas (conectar, renovar, alias) es interior de Inicio: al volver, Inicio sigue donde estaba.
-    if (enCuentas) {
-        PantallaCuentasInterior(app, stringResource(R.string.inicio), alVolver = { enCuentas = false }, modifier = modifier)
-        return
+    // Las pantallas interiores de Inicio se pintan en su lugar: al volver, Inicio sigue donde estaba.
+    when (interior) {
+        InteriorInicio.CUENTAS -> {
+            PantallaCuentasInterior(
+                app,
+                stringResource(R.string.inicio),
+                alVolver = { interior = null },
+                modifier = modifier,
+                cuentaInicial = cuentaInterior,
+            )
+            return
+        }
+        InteriorInicio.CONJUNTA -> {
+            PantallaConjunta(app, alVolver = { interior = null }, modifier = modifier)
+            return
+        }
+        InteriorInicio.OBJETIVOS -> {
+            PantallaObjetivos(app, alVolver = { interior = null }, modifier = modifier)
+            return
+        }
+        null -> Unit
     }
 
     val nombres = nombresVista { app.preferencias.nombre(it) }
@@ -173,7 +199,22 @@ internal fun PanelInicio(
                                 FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
                             }
                             TarjetaInicio.ESTE_MES -> TarjetaEsteMes(app, v, mes, totalesDelMes?.get(v), alAbrir = alAbrirMovimientos)
-                            TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(cuentas, v, alGestionar = { enCuentas = true })
+                            TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
+                                cuentas,
+                                v,
+                                alAbrirCuenta = {
+                                    cuentaInterior = it
+                                    interior = InteriorInicio.CUENTAS
+                                },
+                                alGestionar = {
+                                    cuentaInterior = null
+                                    interior = InteriorInicio.CUENTAS
+                                },
+                            )
+                            TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
+                            TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v)
+                            TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
+                            TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
                             TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
                             TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
                                 if (sinDatosDeCartera) {
@@ -210,6 +251,9 @@ internal fun PanelInicio(
     }
 }
 
+/** Las pantallas que se abren dentro de la pestaña Inicio, en lugar de ella. */
+internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS }
+
 private val TARJETAS_DE_CARTERA = setOf(TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE)
 
 /** Aviso en lugar de las tarjetas de la cartera: la vista conjunta no tiene cartera, o aún no hay ningún ETF. */
@@ -231,6 +275,10 @@ private fun nombreTarjeta(tarjeta: TarjetaInicio): String = stringResource(
         TarjetaInicio.PATRIMONIO -> R.string.inicio_tarjeta_patrimonio
         TarjetaInicio.ESTE_MES -> R.string.inicio_tarjeta_este_mes
         TarjetaInicio.CUENTAS -> R.string.inicio_tarjeta_cuentas
+        TarjetaInicio.DESTACADOS -> R.string.inicio_tarjeta_destacados
+        TarjetaInicio.PROXIMOS -> R.string.inicio_tarjeta_proximos
+        TarjetaInicio.CONJUNTA -> R.string.inicio_tarjeta_conjunta
+        TarjetaInicio.OBJETIVOS -> R.string.inicio_tarjeta_objetivos
         TarjetaInicio.EVOLUCION -> R.string.inicio_tarjeta_evolucion
         TarjetaInicio.REPARTO -> R.string.inicio_tarjeta_reparto
         TarjetaInicio.GANANCIA -> R.string.inicio_tarjeta_ganancia

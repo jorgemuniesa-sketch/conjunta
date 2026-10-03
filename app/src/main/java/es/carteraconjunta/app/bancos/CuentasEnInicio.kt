@@ -53,7 +53,13 @@ fun recordarCuentasDeInicio(app: AppConjunta): State<List<CuentaE>?> =
  * las de [recordarCuentasDeInicio] (null si aún se están leyendo). [alGestionar] abre la pantalla de cuentas.
  */
 @Composable
-fun TarjetaCuentasInicio(todas: List<CuentaE>?, vista: Vista, modifier: Modifier = Modifier, alGestionar: () -> Unit) {
+fun TarjetaCuentasInicio(
+    todas: List<CuentaE>?,
+    vista: Vista,
+    modifier: Modifier = Modifier,
+    alAbrirCuenta: ((String) -> Unit)? = null,
+    alGestionar: () -> Unit,
+) {
     val ahora = remember { System.currentTimeMillis() }
     val cuentas = remember(todas, vista) {
         todas.orEmpty().filter { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) ?: false }
@@ -120,7 +126,13 @@ private fun FilaCuentaInicio(c: CuentaE, ahora: Long) {
  * nombre de la pantalla a la que se vuelve.
  */
 @Composable
-fun PantallaCuentasInterior(app: AppConjunta, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
+fun PantallaCuentasInterior(
+    app: AppConjunta,
+    volverA: String,
+    alVolver: () -> Unit,
+    modifier: Modifier = Modifier,
+    cuentaInicial: String? = null,
+) {
     BackHandler(onBack = alVolver)
     Column(modifier.fillMaxSize()) {
         BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
