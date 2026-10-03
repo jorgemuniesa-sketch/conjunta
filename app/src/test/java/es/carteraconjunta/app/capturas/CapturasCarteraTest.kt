@@ -1,0 +1,212 @@
+package es.carteraconjunta.app.capturas
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Las capturas de la pestaña Cartera y de la pantalla de un ETF, con los datos inventados de [DatosCapturas]: dos ETF,
+ * un plan, compras, y, donde toca, una compra sin asignar y un plan detectado. Cómo ejecutarlas, en [CapturasBase].
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CapturasCarteraTest : CapturasBase() {
+
+    @Test
+    fun pestana() {
+        configurar()
+        sembrar()
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            foto("cartera", alta = true)
+            arriba("Vuestros ETF")
+            foto("cartera-etf")
+            arriba("Lo que cuesta al año")
+            foto("cartera-coste")
+            arriba("¿Y si sigo así?")
+            foto("cartera-proyeccion")
+            pulsar("30 años")
+            pulsar("7 %")
+            arriba("¿Y si sigo así?")
+            foto("cartera-proyeccion-30-anos")
+        }
+    }
+
+    @Test
+    fun vistas() {
+        configurar()
+        sembrar()
+        escena {
+            pestana("Cartera")
+            // La vista elegida se recuerda de una pasada a la siguiente: se empieza siempre por el total.
+            esperar("Gestión")
+            pulsar("Total")
+            esperar("Vuestros ETF")
+            pulsar("Luis")
+            esperar("ETF de Luis")
+            foto("cartera-luis", alta = true)
+            pulsar("Ana")
+            esperar("ETF de Ana")
+            foto("cartera-ana", alta = true)
+            pulsar("Conjunta")
+            esperar("La cuenta conjunta no tiene ETF.")
+            foto("cartera-conjunta", alta = true)
+        }
+    }
+
+    @Test
+    fun gestion() {
+        configurar()
+        sembrar()
+        escena {
+            irAGestion()
+            pulsar("Planes semanales")
+            esperar("Luis · MSCI World Acc")
+            pulsar("Participaciones de partida")
+            esperar("Importar los datos de partida")
+            arriba("Gestión")
+            foto("cartera-gestion-planes-y-partida")
+        }
+        escena {
+            irAGestion()
+            pulsar("Compras deducidas")
+            esperar("Salidas de inversión de Trade Republic", subcadena = true)
+            arriba("Compras deducidas")
+            foto("cartera-compras")
+        }
+        escena {
+            irAGestion()
+            pulsar("CSV de Trade Republic")
+            pulsar("Precios")
+            esperar("Última lectura de precios", subcadena = true)
+            arriba("CSV de Trade Republic")
+            foto("cartera-gestion-csv-y-precios")
+            pulsar("Importar CSV")
+            esperar("¿De quién es el CSV?")
+            foto("cartera-importar-csv")
+        }
+    }
+
+    /**
+     * Baja hasta la gestión y espera a que la pantalla se quede quieta (con la foto): un toque dado mientras la pantalla
+     * aún se desplaza la para, en vez de pulsar.
+     */
+    private fun Escena.irAGestion() {
+        pestana("Cartera")
+        esperar("Vuestros ETF")
+        arriba("Gestión")
+        foto("cartera-gestion")
+    }
+
+    @Test
+    fun dialogosDeGestion() {
+        configurar()
+        sembrar()
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("Añadir ETF")
+            fotoDeDialogoConCampos("cartera-anadir-etf")
+        }
+        escena {
+            irAGestion()
+            pulsar("Planes semanales")
+            pulsar("Añadir plan")
+            fotoDeDialogoConCampos("cartera-plan-nuevo")
+        }
+        escena {
+            irAGestion()
+            pulsar("Participaciones de partida")
+            pulsar("Añadir participaciones")
+            fotoDeDialogoConCampos("cartera-participaciones-de-partida")
+        }
+        escena {
+            irAGestion()
+            pulsar("Participaciones de partida")
+            pulsar("Importar los datos de partida")
+            fotoDeDialogoConCampos("cartera-importar-datos-de-partida")
+        }
+    }
+
+    @Test
+    fun unEtf() {
+        configurar()
+        sembrar()
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("MSCI World Acc")
+            esperar("Posición · Total")
+            foto("cartera-un-etf", alta = true)
+            arriba("Precio")
+            foto("cartera-un-etf-precio")
+            pulsar("el último año")
+            arriba("Precio")
+            foto("cartera-un-etf-precio-un-ano")
+            arriba("Compras")
+            foto("cartera-un-etf-compras")
+            arriba("Planes que lo compran")
+            foto("cartera-un-etf-planes-y-coste")
+            pulsar("Borrar")
+            esperar("¿Borrar MSCI World Acc?")
+            foto("cartera-un-etf-borrar")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("S&P 500 Acc")
+            esperar("Posición · Total")
+            foto("cartera-otro-etf", alta = true)
+            pulsar("Precio a mano")
+            fotoDeDialogoConCampos("cartera-un-etf-precio-a-mano")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("MSCI World Acc")
+            esperar("Posición · Total")
+            pulsar("Editar")
+            fotoDeDialogoConCampos("cartera-un-etf-editar")
+        }
+    }
+
+    @Test
+    fun conPendientes() {
+        configurar()
+        sembrar()
+        runBlocking {
+            DatosCapturas.conPlanDetectado(app)
+            DatosCapturas.conCompraSinAsignar(app)
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Planes detectados")
+            foto("cartera-con-pendientes", alta = true)
+            pulsar("Elegir ETF")
+            esperar("¿Qué ETF compra este plan?")
+            foto("cartera-plan-detectado-elegir-etf")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Compras sin asignar")
+            pulsar("Asignar ETF")
+            esperar("ETF de la compra", subcadena = true)
+            foto("cartera-compra-sin-asignar-elegir-etf")
+        }
+    }
+
+    @Test
+    fun recienInstalada() {
+        configurar()
+        escena {
+            pestana("Cartera")
+            esperar("Aún no hay ETF")
+            foto("cartera-vacia", alta = true)
+        }
+    }
+}

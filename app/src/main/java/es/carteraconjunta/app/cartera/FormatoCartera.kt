@@ -1,0 +1,34 @@
+package es.carteraconjunta.app.cartera
+
+import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.cartera.FormularioPlan
+import es.carteraconjunta.core.modelo.Plan
+import java.math.BigDecimal
+
+/*
+ * Cómo se escriben en la pestaña Cartera los precios, el TER y los planes. Funciones puras, sin Android.
+ */
+
+/** Un precio en euros con dos decimales como poco y los que tenga de más: `110,50 €`, `112,4567 €`, `1.204,00 €`. */
+internal fun precioEnEuros(valor: BigDecimal): String = conDecimales(valor, 2) + " €"
+
+/** Un tanto por ciento con dos decimales como poco: `0,20 %`, `0,07 %`, `0,125 %`. */
+internal fun porcentajeCorto(valor: BigDecimal): String = conDecimales(valor, 2) + " %"
+
+/** A la española, con [minimo] decimales como poco y sin ceros de sobra más allá. */
+private fun conDecimales(valor: BigDecimal, minimo: Int): String {
+    val limpio = valor.stripTrailingZeros()
+    val plano = limpio.setScale(maxOf(minimo, limpio.scale())).toPlainString()
+    val negativo = plano.startsWith("-")
+    val entera = plano.removePrefix("-").substringBefore('.')
+    val decimal = plano.substringAfter('.', "")
+    val miles = entera.reversed().chunked(3).joinToString(".").reversed()
+    return (if (negativo) "-" else "") + miles + if (decimal.isEmpty()) "" else ",$decimal"
+}
+
+/** `50,00 € los lunes desde el 27/07/2026`, con su fin si lo tiene. */
+internal fun cuandoPlan(plan: Plan): String = buildString {
+    append(plan.importe.formatear()).append(" ").append(FormularioPlan.cuando(plan.diaSemana))
+    append(" desde el ").append(Fechas.corta(plan.inicio))
+    plan.fin?.let { append(" hasta el ").append(Fechas.corta(it)) }
+}
