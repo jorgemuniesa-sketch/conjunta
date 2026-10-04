@@ -226,6 +226,13 @@ internal fun ContenidoCuentas(
             alEditarAlias = { editandoAlias = cuentaAbierta },
             // Se guarda aunque se salga de la pantalla nada más tocar.
             alCambiarTitular = { t -> app.ambito.launch { servicio.repo.cambiarTitular(cuentaAbierta.id, t) } },
+            // Cambia qué salidas son inversión: después se vuelven a poner las categorías y a deducir las compras.
+            alCambiarSoloInversion = { solo ->
+                app.ambito.launch {
+                    servicio.repo.cambiarSoloInversion(cuentaAbierta.id, solo)
+                    app.alCambiarMovimientos()
+                }
+            },
             modifier = modifier,
         )
 

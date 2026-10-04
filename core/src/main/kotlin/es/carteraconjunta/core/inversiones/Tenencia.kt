@@ -17,6 +17,8 @@ data class EstadoTenencia(
     val invertido: Dinero,
     /** Lo mismo sin redondear, en euros: para el precio medio. */
     val pagado: BigDecimal,
+    /** De ellas, las que vienen de compras posteriores al último dato real: la parte que es una estimación. */
+    val compradas: BigDecimal,
     /** Compras posteriores al último dato real que aún no tienen precio: cuentan a coste, sin participaciones. */
     val aCoste: Dinero,
     /** Hay compras deducidas después del último dato real: las participaciones son una estimación. */
@@ -115,8 +117,10 @@ class Tenencia(
         val conPrecio = posteriores.filter { it.participaciones != null }
         val aCoste = posteriores.filter { it.participaciones == null }.map { it.importe }.suma()
         val importes = (incluidas + conPrecio).map { it.importe }.suma()
+        val compradas = conPrecio.fold(BigDecimal.ZERO) { suma, c -> suma + c.participaciones!! }
         return EstadoTenencia(
-            participaciones = conPrecio.fold(base) { suma, c -> suma + c.participaciones!! },
+            participaciones = base + compradas,
+            compradas = compradas,
             invertido = invertidoBase + importes + aCoste,
             pagado = pagadoBase + importes.aEuros(),
             aCoste = aCoste,

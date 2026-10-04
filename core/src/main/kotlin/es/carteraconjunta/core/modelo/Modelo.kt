@@ -141,13 +141,20 @@ data class Cuenta(
      */
     val soloInversion: Boolean? = null,
 ) {
-    val esTradeRepublic: Boolean get() = banco.contains("Trade Republic", ignoreCase = true)
+    val esTradeRepublic: Boolean get() = esTradeRepublic(banco)
 
     /**
      * Cuenta solo para invertir: de ella no se paga nada, así que una salida sin texto que no es un traspaso es una
      * inversión y no un gasto (ver *Categorías* en docs/PLAN.md). De fábrica lo son las de Trade Republic.
      */
-    val paraInvertir: Boolean get() = soloInversion ?: esTradeRepublic
+    val paraInvertir: Boolean get() = paraInvertir(banco, soloInversion)
+
+    companion object {
+        fun esTradeRepublic(banco: String): Boolean = banco.contains("Trade Republic", ignoreCase = true)
+
+        /** La regla de [Cuenta.paraInvertir] para quien solo tiene el banco y lo que se ha elegido. */
+        fun paraInvertir(banco: String, soloInversion: Boolean?): Boolean = soloInversion ?: esTradeRepublic(banco)
+    }
 }
 
 enum class OrigenMovimiento(val id: String) { BANCO("banco"), CSV("csv") }

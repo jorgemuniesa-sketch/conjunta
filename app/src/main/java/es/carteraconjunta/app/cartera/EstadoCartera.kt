@@ -11,9 +11,11 @@ import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.Posicion
+import es.carteraconjunta.core.inversiones.Tenencia
 import es.carteraconjunta.core.inversiones.ValoracionEtf
 import es.carteraconjunta.core.inversiones.ValoracionTotal
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.OrigenPlan
@@ -78,6 +80,8 @@ internal data class PosicionDeEtf(
     val estimada: Boolean,
     /** No hay ningún precio: todo cuenta a coste. */
     val sinPrecio: Boolean,
+    /** El día del cuadre con Trade Republic que manda en la posición; null si aún manda la partida. */
+    val cuadre: LocalDate? = null,
 )
 
 /** Todo lo de un ETF para su pantalla. */
@@ -98,6 +102,19 @@ internal data class FichaEtf(
     val costeAlAno: Dinero?,
 )
 
+/** Lo que la app sabe hoy de un ETF de una persona, para cuadrarlo con lo que dice Trade Republic. */
+internal data class PosicionACuadrar(
+    val fondo: Fondo,
+    /** Las participaciones que calcula la app. */
+    val participaciones: BigDecimal,
+    /** De ellas, las que vienen de compras deducidas después del último dato real. */
+    val estimadas: BigDecimal,
+    /** El día del último cuadre, o null si aún manda la partida (o no hay nada). */
+    val cuadre: LocalDate?,
+) {
+    val estimada: Boolean get() = estimadas.signum() != 0
+}
+
 internal data class EstadoCartera(
     val hoy: LocalDate,
     val fondos: List<Fondo>,
@@ -112,6 +129,10 @@ internal data class EstadoCartera(
     val precios: Map<String, EstadoPrecio>,
     val vistas: Map<Vista, CarteraDeVista>,
     val fichas: Map<String, FichaEtf>,
+    /** Los cuadres con Trade Republic, del más reciente al más antiguo. */
+    val cuadres: List<Cuadre> = emptyList(),
+    /** Los ETF de cada persona tal como los calcula la app hoy: primero los que tiene, del que más vale al que menos. */
+    val paraCuadrar: Map<Persona, List<PosicionACuadrar>> = emptyMap(),
 ) {
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
@@ -148,6 +169,27 @@ internal data class EstadoCartera(
                         estadoPrecios.getValue(fondo.isin),
                     )
                 },
+                cuadres = datos.cuadres.sortedWith(compareByDescending<Cuadre> { it.fecha }.thenBy { it.persona }.thenBy { it.isin }),
+                paraCuadrar = Persona.entries.associateWith { paraCuadrar(it, fondos, datos, valoracion, hoy) },
+            )
+        }
+
+        /** Todos los ETF dados de alta, con lo que la app calcula hoy para [persona]: delante, los que tiene. */
+        private fun paraCuadrar(
+            persona: Persona,
+            fondos: List<Fondo>,
+            datos: DatosPanel,
+            valoracion: ValoracionTotal,
+            hoy: LocalDate,
+        ): List<PosicionACuadrar> {
+            val valor = valoracion.de(persona).etfs.associate { it.isin to it.valor.centimos }
+            return fondos.map { fondo ->
+                val estado = Tenencia(persona, fondo.isin, datos.partida, datos.compras, datos.cuadres).estado(hoy)
+                PosicionACuadrar(fondo, estado.participaciones, estado.compradas, estado.cuadre)
+            }.sortedWith(
+                compareByDescending<PosicionACuadrar> { it.participaciones.signum() != 0 }
+                    .thenByDescending { valor[it.fondo.isin] ?: 0L }
+                    .thenBy { it.fondo.nombre },
             )
         }
 
@@ -242,6 +284,7 @@ internal data class EstadoCartera(
                     ),
                     estimada = etf.estimada,
                     sinPrecio = etf.sinPrecio,
+                    cuadre = etf.cuadre,
                 )
             }
             val total = posicion(valoracion.etfs.firstOrNull { it.isin == fondo.isin }, Persona.entries.toSet())

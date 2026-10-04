@@ -57,6 +57,8 @@ data class FilaEtf(
     val sinPrecio: Boolean,
     /** Va con un cierre anterior al día de la valoración: lleva más de una semana sin precio (ver [ValoracionTotal.atrasados]). */
     val precioAtrasado: Boolean = false,
+    /** El día del cuadre con Trade Republic que manda en la posición; null si aún manda la partida. */
+    val cuadre: LocalDate? = null,
 )
 
 data class CifrasPanel(
@@ -104,7 +106,7 @@ object Panel {
         val filas = etfs.filter { it.participaciones.signum() != 0 || it.invertido != Dinero.CERO }.map { e ->
             FilaEtf(
                 e.isin, nombres[e.isin] ?: e.isin, e.participaciones, e.valor, e.invertido, e.ganancia,
-                e.rentabilidad, e.estimada, e.sinPrecio, e.isin in valoracion.atrasados,
+                e.rentabilidad, e.estimada, e.sinPrecio, e.isin in valoracion.atrasados, e.cuadre,
             )
         }
         return CifrasPanel(

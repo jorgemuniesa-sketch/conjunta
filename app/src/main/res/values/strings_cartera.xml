@@ -230,4 +230,37 @@
         <item quantity="many">%1$d compras sin asignar</item>
         <item quantity="other">%1$d compras sin asignar</item>
     </plurals>
+
+    <!-- Cuadrar con Trade Republic -->
+    <string name="cartera_cuadrar">Cuadrar</string>
+    <string name="cartera_cuadre_estimadas">Participaciones estimadas</string>
+    <string name="cartera_cuadre_estimadas_ayuda">Las compras se calculan con el cierre de su día. Copia las que pone Trade Republic y serán las de verdad.</string>
+    <string name="cartera_cuadre_exactas">Participaciones de verdad</string>
+    <string name="cartera_cuadre_exactas_desde">Cuadradas con Trade Republic el %1$s, sin compras después.</string>
+    <string name="cartera_cuadre_exactas_partida">Son las de partida o las del último cuadre, sin compras después.</string>
+    <string name="cartera_cuadre_titulo">Cuadrar con Trade Republic</string>
+    <string name="cartera_cuadre_ayuda">Abre Trade Republic y copia aquí las participaciones que pone en cada ETF. Desde hoy la app cuenta con esas y solo estima las compras que lleguen después. Lo que dejes en blanco no se toca.</string>
+    <string name="cartera_cuadre_hoy">Lo que hay a día de hoy, %1$s.</string>
+    <string name="cartera_cuadre_calcula">La app calcula %1$s</string>
+    <string name="cartera_cuadre_calcula_cuadrado">La app calcula %1$s · cuadrado el %2$s</string>
+    <string name="cartera_cuadre_campo">En Trade Republic</string>
+    <string name="cartera_cuadre_coincide">Coincide</string>
+    <string name="cartera_cuadre_precio">Precio medio de compra (opcional)</string>
+    <string name="cartera_cuadre_precio_ayuda">El que da Trade Republic en el ETF. Con él, lo invertido pasa a ser el suyo.</string>
+    <string name="cartera_cuadre_igual">Coincide con lo que calculaba la app.</string>
+    <string name="cartera_cuadre_mas">%1$s participaciones más de las que calculaba la app.</string>
+    <string name="cartera_cuadre_menos">%1$s participaciones menos de las que calculaba la app.</string>
+    <string name="cartera_cuadre_grande">Es más de lo que explica calcular con el cierre del día: puede faltar una compra o una venta. Mira si en Movimientos hay alguna salida de Trade Republic sin su ETF.</string>
+    <string name="cartera_cuadre_guardar">Guardar el cuadre</string>
+    <string name="cartera_cuadre_sin_etf_titulo">Aún no hay ETF</string>
+    <string name="cartera_cuadre_sin_etf">Da de alta primero los ETF que tenéis.</string>
+    <string name="cartera_cuadre_otros">ETF que %1$s no tiene</string>
+    <string name="cartera_cuadre_anteriores">Cuadres anteriores</string>
+    <string name="cartera_cuadre_anterior">%1$s · %2$s</string>
+    <string name="cartera_cuadre_anterior_partes">%1$s participaciones</string>
+    <string name="cartera_cuadre_anterior_precio">%1$s participaciones · precio medio %2$s</string>
+    <string name="cartera_cuadre_borrar">Borrar el cuadre del %1$s de %2$s</string>
+    <string name="cartera_cuadre_hecho">Cuadre guardado. Las participaciones de %1$s ya son las de Trade Republic.</string>
+    <string name="cartera_etf_cuadrado">Cuadrado con Trade Republic el %1$s.</string>
+    <string name="cartera_etf_estimado">Las participaciones son estimadas: cuádralas con lo que pone Trade Republic.</string>
 </resources>
