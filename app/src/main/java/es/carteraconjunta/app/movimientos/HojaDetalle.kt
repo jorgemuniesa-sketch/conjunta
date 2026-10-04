@@ -333,6 +333,7 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     Motivo.SinRegla -> stringResource(R.string.movimientos_motivo_sin_regla)
     Motivo.Automatica -> stringResource(R.string.movimientos_motivo_automatica)
     Motivo.PorTextoDeInversion -> stringResource(R.string.movimientos_motivo_texto_inversion)
+    Motivo.PorCuentaDeInversion -> stringResource(R.string.movimientos_motivo_cuenta_inversion)
     is Motivo.PorPalabra -> stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
     is Motivo.PorPlan -> textoPlan(motivo.plan)
     is Motivo.Traspaso -> {

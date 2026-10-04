@@ -46,6 +46,7 @@
     <string name="movimientos_motivo_plan">Por el plan de %1$s de los %2$s</string>
     <string name="movimientos_motivo_plan_cualquier_dia">Por el plan semanal de %1$s</string>
     <string name="movimientos_motivo_texto_inversion">Su texto dice que es de un plan de inversión</string>
+    <string name="movimientos_motivo_cuenta_inversion">Sale de una cuenta solo para invertir</string>
     <string name="movimientos_motivo_sin_regla">Automática: ninguna palabra clave la reconoce</string>
     <string name="movimientos_motivo_automatica">Automática</string>
     <string name="movimientos_motivo_sin_clasificar">Aún sin clasificar</string>

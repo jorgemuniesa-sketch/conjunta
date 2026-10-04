@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Upsert
 import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.CuadreE
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.datos.db.FilaTrE
@@ -97,6 +98,20 @@ interface CarteraDao {
 
     @Upsert
     suspend fun guardarParticipaciones(filas: List<ParticipacionesE>)
+
+    // --- Cuadres con Trade Republic ---
+
+    @Query("SELECT * FROM share_checks WHERE borrado = 0 ORDER BY date, person, isin")
+    fun cuadres(): Flow<List<CuadreE>>
+
+    @Query("SELECT * FROM share_checks WHERE borrado = 0 ORDER BY date, person, isin")
+    suspend fun leerCuadres(): List<CuadreE>
+
+    @Query("SELECT * FROM share_checks WHERE person = :persona AND isin = :isin AND date = :fecha")
+    suspend fun cuadre(persona: String, isin: String, fecha: String): CuadreE?
+
+    @Upsert
+    suspend fun guardarCuadres(cuadres: List<CuadreE>)
 
     // --- Precios ---
 

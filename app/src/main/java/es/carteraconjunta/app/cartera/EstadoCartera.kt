@@ -199,10 +199,11 @@ internal data class EstadoCartera(
             }
             val partida = datos.partida.filter { it.persona == persona }
             val compras = datos.compras.filter { it.persona == persona }
+            val cuadres = datos.cuadres.filter { it.persona == persona }
             return fotos.map { foto ->
                 val valor = if (persona == Persona.P1) foto.valorP1 else foto.valorP2
                 val estimado = compras.any { !it.fecha.isAfter(foto.fecha) }
-                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras)), estimado)
+                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras, cuadres)), estimado)
             }
         }
 
@@ -217,6 +218,7 @@ internal data class EstadoCartera(
         ): FichaEtf {
             val suPartida = datos.partida.filter { it.isin == fondo.isin }
             val susCompras = compras.filter { it.isin == fondo.isin }
+            val susCuadres = datos.cuadres.filter { it.isin == fondo.isin }
             fun posicion(etf: ValoracionEtf?, personas: Set<Persona>): PosicionDeEtf? {
                 if (etf == null || (etf.participaciones.signum() == 0 && etf.invertido == Dinero.CERO)) return null
                 return PosicionDeEtf(
@@ -225,7 +227,11 @@ internal data class EstadoCartera(
                     invertido = etf.invertido,
                     ganancia = etf.ganancia,
                     rentabilidad = etf.rentabilidad,
-                    precioMedio = Posicion.precioMedio(suPartida.filter { it.persona in personas }, susCompras.filter { it.persona in personas }),
+                    precioMedio = Posicion.precioMedio(
+                        suPartida.filter { it.persona in personas },
+                        susCompras.filter { it.persona in personas },
+                        susCuadres.filter { it.persona in personas },
+                    ),
                     estimada = etf.estimada,
                     sinPrecio = etf.sinPrecio,
                 )

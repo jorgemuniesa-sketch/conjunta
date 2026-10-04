@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.CuadreE
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.FilaTrE
 import es.carteraconjunta.app.datos.db.FondoE
@@ -15,6 +16,7 @@ import es.carteraconjunta.core.inversiones.OperacionCsv
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Fondo
@@ -129,8 +131,17 @@ internal fun CuentaE.aModelo(): Cuenta? {
         estado = EstadoCuenta.entries.firstOrNull { it.id == status } ?: EstadoCuenta.ACTIVA,
         ultimaLectura = lastSync?.let(Instant::ofEpochMilli),
         hashIdentificacion = identificationHash,
+        soloInversion = investOnly,
     )
 }
+
+internal fun CuadreE.aModelo(): Cuadre? = runCatching {
+    Cuadre(Persona.deId(person), isin, LocalDate.parse(date), BigDecimal(shares), avgPrice?.let(::BigDecimal))
+}.getOrNull()
+
+internal fun Cuadre.aFila(ahora: Long, origen: String) = CuadreE(
+    persona.id, isin, fecha.toString(), participaciones.toPlainString(), precioMedio?.toPlainString(), ahora, origen,
+)
 
 internal fun MovimientoE.aModelo(): Movimiento? {
     val fecha = runCatching { LocalDate.parse(date) }.getOrNull() ?: return null

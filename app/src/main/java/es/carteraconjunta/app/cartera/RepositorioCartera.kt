@@ -5,6 +5,7 @@ import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.ParticipacionesE
 import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
@@ -59,5 +60,22 @@ class RepositorioCartera(private val db: BaseDatos, private val origen: () -> St
     suspend fun borrarParticipaciones(persona: Persona, isin: String) {
         val fila = db.participaciones().buscar(persona.id, isin) ?: return
         db.participaciones().guardar(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen()))
+    }
+
+    /** Los cuadres con Trade Republic, del más antiguo al más reciente. */
+    val cuadres: Flow<List<Cuadre>> = db.cartera().cuadres().map { filas -> filas.mapNotNull { it.aModelo() } }
+
+    /** Guarda los cuadres de un día de una vez. El del mismo día, persona y ETF se sustituye. */
+    suspend fun guardarCuadres(cuadres: List<Cuadre>) {
+        if (cuadres.isEmpty()) return
+        val t = ahora()
+        val o = origen()
+        db.cartera().guardarCuadres(cuadres.map { it.aFila(t, o) })
+    }
+
+    /** Borrar es marcar: el cuadre deja de contar en los dos móviles. */
+    suspend fun borrarCuadre(cuadre: Cuadre) {
+        val fila = db.cartera().cuadre(cuadre.persona.id, cuadre.isin, cuadre.fecha.toString()) ?: return
+        db.cartera().guardarCuadres(listOf(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen())))
     }
 }

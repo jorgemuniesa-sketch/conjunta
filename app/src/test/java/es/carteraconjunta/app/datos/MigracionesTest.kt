@@ -8,15 +8,20 @@ import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import es.carteraconjunta.app.bancos.RepositorioBancos
+import es.carteraconjunta.app.cartera.RepositorioCartera
 import es.carteraconjunta.app.cartera.RepositorioPanel
+import es.carteraconjunta.app.cartera.aModelo
 import es.carteraconjunta.app.datos.db.AjusteParejaE
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.CuadreE
 import es.carteraconjunta.app.datos.db.FotoE
 import es.carteraconjunta.app.datos.db.ObjetivoE
 import es.carteraconjunta.app.objetivos.RepositorioObjetivos
 import es.carteraconjunta.app.pareja.AcuerdosPareja
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.objetivos.IconoObjetivo
 import es.carteraconjunta.core.objetivos.Objetivo
@@ -25,6 +30,7 @@ import es.carteraconjunta.core.pareja.Reparto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -32,6 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 
@@ -97,7 +104,7 @@ class MigracionesTest {
         try {
             val dao = db.cartera()
             // Pasa por todas las migraciones que hay desde la 2.
-            assertEquals(5, db.openHelper.writableDatabase.version)
+            assertEquals(6, db.openHelper.writableDatabase.version)
             val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
             assertEquals("plan-inventado", deP1.planId)
             assertEquals("0.500000", deP1.shares)
@@ -175,7 +182,7 @@ class MigracionesTest {
             .build()
         try {
             val dao = db.bancos()
-            assertEquals(5, db.openHelper.writableDatabase.version)
+            assertEquals(6, db.openHelper.writableDatabase.version)
             assertEquals(2, dao.leerCuentas().size)
             val antes = dao.cuenta("cta-1")!!
             assertEquals("Casa", antes.alias)
@@ -284,7 +291,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(5, db.openHelper.writableDatabase.version)
+            assertEquals(6, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("Casa", db.bancos().cuenta("cta-1")!!.alias)
             assertEquals(260_000L, db.presupuestos().buscar("total:todos:2026-09")!!.amountCents)
@@ -321,6 +328,125 @@ class MigracionesTest {
             assertTrue(repo.borrar("obj-1"))
             assertEquals(emptyList<Objetivo>(), repo.objetivos.first())
             assertTrue(db.objetivos().buscar("obj-1")!!.borrado)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Una base de la versión 5, con cuentas, una partida, una compra deducida y una foto. */
+    private fun crearVersion5() {
+        migraciones.createDatabase(5).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(
+                "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, balance_cents, " +
+                    "balance_date, consent_until, status, last_sync, identification_hash, psu_headers, actualizado_en, origen, borrado, " +
+                    "ajustes_en, ajustes_origen) VALUES ('tr-1', 'Trade Republic', 'ES', 'Efectivo', NULL, 'EUR', 'p1', 'p1', 'Bolsa', " +
+                    "50000, '2026-10-01', NULL, 'activa', 50, 'hash-tr-1', NULL, 60, 'movil-a', 0, 77, 'movil-b')",
+            )
+            execSQL(
+                "INSERT INTO holdings (person, isin, shares, avg_price, as_of, source, actualizado_en, origen, borrado) " +
+                    "VALUES ('p1', 'IE00B4L5Y983', '10', '90', '2026-09-01', 'manual', 10, 'movil-a', 0)",
+            )
+            execSQL(compra("h:una-compra", "p1"))
+            execSQL(
+                "INSERT INTO snapshots (date, portfolio_value_cents, invested_cents, p1_value_cents, p2_value_cents, cash_cents, " +
+                    "estimated, actualizado_en, origen, borrado) VALUES ('2026-07-03', 1000000, 900000, 600000, 400000, 123456, 0, 5, 'movil-a', 0)",
+            )
+            close()
+        }
+    }
+
+    @Test
+    fun deLaVersion5ALa6ElEsquemaEsElExportado() {
+        crearVersion5()
+        val conexion = migraciones.runMigrationsAndValidate(6, listOf(BaseDatos.MIGRACION_5_6))
+        // La tabla de los cuadres está y vacía, y admite un cuadre con y sin precio medio, y uno borrado.
+        conexion.prepare("SELECT COUNT(*) FROM share_checks").use {
+            assertTrue(it.step())
+            assertEquals(0L, it.getLong(0))
+        }
+        conexion.execSQL(
+            "INSERT INTO share_checks (person, isin, date, shares, avg_price, actualizado_en, origen, borrado) VALUES " +
+                "('p1', 'IE00B4L5Y983', '2026-10-04', '147.1016', NULL, 10, 'movil-a', 0), " +
+                "('p1', 'IE00B4L5Y983', '2026-10-11', '147.6021', '90.1234', 11, 'movil-a', 0), " +
+                "('p2', 'IE00B4L5Y983', '2026-10-04', '3', NULL, 12, 'movil-b', 1)",
+        )
+        conexion.prepare("SELECT date, shares, avg_price, borrado FROM share_checks ORDER BY person, date").use {
+            assertTrue(it.step())
+            assertEquals("147.1016", it.getText(1))
+            assertTrue(it.isNull(2))
+            assertTrue(it.step())
+            assertEquals("2026-10-11", it.getText(0))
+            assertEquals("90.1234", it.getText(2))
+            assertTrue(it.step())
+            assertEquals(1L, it.getLong(3))
+        }
+        // Las cuentas que había no dicen si son solo para invertir, y conservan su alias y su sello de ajustes.
+        conexion.prepare("SELECT id, alias, ajustes_en, ajustes_origen, invest_only FROM accounts ORDER BY id").use {
+            assertTrue(it.step())
+            assertEquals("cta-1", it.getText(0))
+            assertTrue(it.isNull(4))
+            assertTrue(it.step())
+            assertEquals("Bolsa", it.getText(1))
+            assertEquals(77L, it.getLong(2))
+            assertEquals("movil-b", it.getText(3))
+            assertTrue(it.isNull(4))
+        }
+        conexion.execSQL("UPDATE accounts SET invest_only = 0 WHERE id = 'tr-1'")
+        // Lo demás sigue como estaba.
+        for (tabla in listOf("holdings", "purchases", "snapshots")) {
+            conexion.prepare("SELECT COUNT(*) FROM $tabla").use {
+                assertTrue(it.step())
+                assertEquals(tabla, 1L, it.getLong(0))
+            }
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun laAppAbreUnaBaseDeLaVersion5YGuardaCuadres() = runTest {
+        crearVersion5()
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(6, db.openHelper.writableDatabase.version)
+            // Los datos de antes siguen ahí.
+            assertEquals("10", db.cartera().participaciones().single().shares)
+            assertEquals(1, db.cartera().leerCompras().size)
+            assertEquals(123_456L, db.cartera().foto("2026-07-03")!!.cashCents)
+            // Las cuentas no dicen nada: la de Trade Republic es solo para invertir y la otra no.
+            val cuentas = db.cartera().leerCuentas().mapNotNull { it.aModelo() }.associateBy { it.id }
+            assertNull(cuentas.getValue("tr-1").soloInversion)
+            assertTrue(cuentas.getValue("tr-1").paraInvertir)
+            assertFalse(cuentas.getValue("cta-1").paraInvertir)
+
+            // Un cuadre se guarda, se lee y se borra con marca, como los usa la app.
+            val repo = RepositorioCartera(db, { "movil-b" }, { 100L })
+            val cuadre = Cuadre(Persona.P1, "IE00B4L5Y983", LocalDate.of(2026, 10, 4), BigDecimal("147.1016"), BigDecimal("90.12"))
+            repo.guardarCuadres(listOf(cuadre))
+            assertEquals(listOf(cuadre), repo.cuadres.first())
+            assertEquals(
+                CuadreE("p1", "IE00B4L5Y983", "2026-10-04", "147.1016", "90.12", 100, "movil-b"),
+                db.cartera().cuadre("p1", "IE00B4L5Y983", "2026-10-04"),
+            )
+            // El del mismo día se sustituye.
+            repo.guardarCuadres(listOf(cuadre.copy(participaciones = BigDecimal("147.2"), precioMedio = null)))
+            assertEquals(listOf(BigDecimal("147.2")), repo.cuadres.first().map { it.participaciones })
+            repo.borrarCuadre(cuadre)
+            assertEquals(emptyList<Cuadre>(), repo.cuadres.first())
+            assertTrue(db.cartera().cuadre("p1", "IE00B4L5Y983", "2026-10-04")!!.borrado)
+
+            // Decir que con la cuenta también se paga lleva su sello de ajustes y no toca lo del banco.
+            val bancos = RepositorioBancos(db, { "movil-b" }, { 200L })
+            bancos.cambiarSoloInversion("tr-1", false)
+            val fila = db.bancos().cuenta("tr-1")!!
+            assertEquals(false, fila.investOnly)
+            assertEquals(200L, fila.ajustesEn)
+            assertEquals("movil-b", fila.ajustesOrigen)
+            assertEquals(60L, fila.actualizadoEn)
+            assertEquals("Bolsa", fila.alias)
         } finally {
             db.close()
         }
