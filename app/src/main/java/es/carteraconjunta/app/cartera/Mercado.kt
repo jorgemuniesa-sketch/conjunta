@@ -1,9 +1,60 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.ChipOpcion
+import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.MarcaEstimado
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.esOscuro
+import es.carteraconjunta.app.ui.componentes.importeEnPantalla
+import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.inversiones.EtfEnMercado
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
+import java.math.BigDecimal
 
 /*
  * «Cómo va la bolsa»: lo que han hecho los ETF de la cartera de la vista, sin contar lo aportado (ver *Cómo va la
@@ -19,6 +70,64 @@ import es.carteraconjunta.core.inversiones.PeriodoMercado
  */
 @Composable
 internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifier: Modifier = Modifier) {
+    val mercado = cartera.mercado
+    val deFabrica = TextosMercado.periodoDeFabrica(mercado) ?: return
+    // El periodo elegido se recuerda. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
+    var elegido by rememberSaveable { mutableStateOf<PeriodoMercado?>(null) }
+    val periodo = elegido?.takeIf { it in mercado } ?: deFabrica
+    val datos = mercado.getValue(periodo)
+    // De quién se habla lo dice el nombre de la vista: en el total son los dos.
+    val deLosDos = nombreVista == stringResource(R.string.diseno_vista_total)
+    val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta)
+
+    Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
+        CabeceraSeccion(
+            stringResource(R.string.mercado_titulo),
+            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.l),
+            icono = R.drawable.ic_cat_intereses,
+            subtitulo = if (deLosDos) {
+                stringResource(R.string.mercado_subtitulo_vuestros)
+            } else {
+                stringResource(R.string.mercado_subtitulo_de, nombreVista)
+            },
+        )
+        // Los periodos llegan hasta el borde de la tarjeta: así se ve que la fila sigue y se desplaza.
+        Row(
+            Modifier.fillMaxWidth().padding(top = Espacio.xs).horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.l),
+            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+        ) {
+            PeriodoMercado.entries.filter { it in mercado }.forEach { p ->
+                ChipOpcion(nombrePeriodo(p), p == periodo, { elegido = p })
+            }
+        }
+        Column(
+            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.s, bottom = Espacio.l),
+            verticalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            CifrasDelPeriodo(datos, cartera.cifras.estimada)
+            if (datos.recortado) Aviso(stringResource(R.string.mercado_recortado, desde))
+            LineaDeMercado(datos.serie)
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Detalle(stringResource(R.string.mercado_valor_inicial, datos.valorInicial.formatear()))
+                if (datos.aportado.centimos > 0) Detalle(stringResource(R.string.mercado_aportado, datos.aportado.formatear()))
+            }
+            Linea()
+            val filas = cartera.filas.associateBy { it.etf.isin }
+            val colores = Conjunta.colores
+            datos.etfs.forEach { etf ->
+                val fila = filas[etf.isin]
+                FilaDeMercado(
+                    etf = etf,
+                    // Un ETF que tuvo participaciones en el periodo y ya no tiene no está entre las filas de la cartera.
+                    nombre = fila?.etf?.nombre ?: cartera.sinPosicion.firstOrNull { it.isin == etf.isin }?.nombre ?: etf.isin,
+                    color = fila?.let { colores.serie(it.color) } ?: MaterialTheme.colorScheme.outlineVariant,
+                    periodoEntero = datos.recortado,
+                )
+            }
+            Linea()
+            Detalle(stringResource(R.string.mercado_nota) + " " + stringResource(R.string.mercado_cierres, hasta))
+        }
+    }
 }
 
 /**
@@ -27,4 +136,240 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
  */
 @Composable
 internal fun TarjetaMercado(mercado: Map<PeriodoMercado, MercadoDePeriodo>, modifier: Modifier = Modifier, alAbrir: (() -> Unit)? = null) {
+    val celdas = PERIODOS_DE_INICIO.mapNotNull { mercado[it] }
+    if (celdas.isEmpty()) return
+    val flecha: (@Composable () -> Unit)? = if (alAbrir == null) {
+        null
+    } else {
+        {
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+    Tarjeta(modifier, alTocar = alAbrir) {
+        CabeceraSeccion(stringResource(R.string.mercado_titulo), subtitulo = stringResource(R.string.mercado_inicio_subtitulo), accion = flecha)
+        // Con una o dos celdas, cada una se queda con su parte del ancho; todas miden lo mismo de alto.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            celdas.forEach { CeldaDeMercado(it, Modifier.weight(1f).fillMaxHeight()) }
+        }
+    }
 }
+
+/** Lo que Inicio enseña de un vistazo, por su orden. */
+private val PERIODOS_DE_INICIO = listOf(PeriodoMercado.DIA, PeriodoMercado.MES, PeriodoMercado.ANO_EN_CURSO)
+
+@Composable
+private fun nombrePeriodo(periodo: PeriodoMercado): String = stringResource(
+    when (periodo) {
+        PeriodoMercado.DIA -> R.string.mercado_periodo_dia
+        PeriodoMercado.SEMANA -> R.string.mercado_periodo_semana
+        PeriodoMercado.MES -> R.string.mercado_periodo_mes
+        PeriodoMercado.TRES_MESES -> R.string.mercado_periodo_tres_meses
+        PeriodoMercado.ANO_EN_CURSO -> R.string.mercado_periodo_ano
+        PeriodoMercado.DOCE_MESES -> R.string.mercado_periodo_doce_meses
+        PeriodoMercado.TODO -> R.string.mercado_periodo_todo
+    },
+)
+
+/** De cuándo a cuándo va la cuenta: «Del 2 de septiembre al 2 de octubre»; en el día, el del cierre y el anterior. */
+@Composable
+private fun cuando(datos: MercadoDePeriodo): String {
+    val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta)
+    return if (datos.periodo == PeriodoMercado.DIA) {
+        stringResource(R.string.mercado_cuando_dia, Formato.dia(datos.hasta), desde)
+    } else {
+        stringResource(R.string.mercado_cuando, desde, hasta)
+    }
+}
+
+/** Lo que ha hecho el mercado con la cartera en el periodo: los euros, grandes, y al lado el tanto por ciento. */
+@Composable
+private fun CifrasDelPeriodo(datos: MercadoDePeriodo, estimada: Boolean) {
+    val cuando = cuando(datos)
+    val voz = stringResource(R.string.mercado_voz_periodo, cuando, vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = voz },
+        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+    ) {
+        Text(cuando, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                Panel.conSigno(datos.ganancia),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colorDeSigno(java.lang.Long.signum(datos.ganancia.centimos)),
+                maxLines = 1,
+            )
+            ChipPorcentaje(datos.rentabilidad)
+            // Las participaciones de las compras deducidas son estimadas, y los euros que salen de ellas también.
+            if (estimada) MarcaEstimado()
+        }
+    }
+}
+
+/**
+ * Un tanto por ciento con flecha y signo, como [es.carteraconjunta.app.ui.componentes.ChipVariacion] pero sin el
+ * importe, que aquí va al lado y en grande, y con dos decimales.
+ */
+@Composable
+private fun ChipPorcentaje(valor: BigDecimal) {
+    val c = Conjunta.colores
+    val signo = valor.signum()
+    val (fondo, tinta) = when {
+        signo > 0 -> c.positivoSuave to c.positivo
+        signo < 0 -> c.negativoSuave to c.negativo
+        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(color = fondo, contentColor = tinta, shape = CircleShape) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (signo != 0) {
+                Icon(
+                    painterResource(if (signo > 0) R.drawable.ic_flecha_subida else R.drawable.ic_flecha_bajada),
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                )
+                Box(Modifier.size(4.dp))
+            }
+            Text(Panel.porcentaje(valor), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+    }
+}
+
+/** Una fila por ETF: lo que ha supuesto en euros para la cartera y, debajo, lo que ha cambiado su precio. */
+@Composable
+private fun FilaDeMercado(etf: EtfEnMercado, nombre: String, color: Color, periodoEntero: Boolean) {
+    val variacion = etf.variacion
+    val cambio = Panel.porcentaje(variacion)
+    val tinta = colorDeSigno(variacion?.signum() ?: 0)
+    val textoPrecio = stringResource(if (periodoEntero) R.string.mercado_etf_precio_periodo else R.string.mercado_etf_precio, cambio)
+    val voz = if (variacion == null) {
+        stringResource(R.string.mercado_voz_etf_sin_precio, nombre, vozImporte(etf.ganancia))
+    } else {
+        stringResource(R.string.mercado_voz_etf, nombre, vozPorcentaje(variacion), vozImporte(etf.ganancia))
+    }
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = voz },
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+            Text(nombre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                Panel.conSigno(etf.ganancia),
+                style = MaterialTheme.typography.titleSmall,
+                color = colorDeSigno(java.lang.Long.signum(etf.ganancia.centimos)),
+                maxLines = 1,
+            )
+        }
+        // El tanto por ciento va con su color y su signo; lo de antes, en el gris del detalle.
+        val corte = textoPrecio.lastIndexOf(cambio).coerceAtLeast(0)
+        Text(
+            buildAnnotatedString {
+                append(textoPrecio.substring(0, corte))
+                withStyle(SpanStyle(color = tinta, fontWeight = FontWeight.Medium)) { append(textoPrecio.substring(corte)) }
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = SANGRIA),
+        )
+    }
+}
+
+/** Una celda de la tarjeta de Inicio: el tanto por ciento del periodo, grande, y debajo los euros y desde cuándo. */
+@Composable
+private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
+    val signo = datos.rentabilidad.signum()
+    val etiqueta = stringResource(
+        when (datos.periodo) {
+            PeriodoMercado.DIA -> R.string.mercado_inicio_dia
+            PeriodoMercado.MES -> R.string.mercado_inicio_mes
+            else -> R.string.mercado_inicio_ano
+        },
+    )
+    // El día se dice con su fecha; los demás, desde cuándo cuentan (que es más tarde si la cartera empieza después).
+    val fecha = if (datos.periodo == PeriodoMercado.DIA) {
+        TextosMercado.diaCorto(datos.hasta)
+    } else {
+        stringResource(R.string.mercado_inicio_desde, Formato.fechaCorta(datos.desde))
+    }
+    val voz = if (LocalImportesOcultos.current) {
+        stringResource(R.string.mercado_voz_celda_oculta, etiqueta, fecha, vozPorcentaje(datos.rentabilidad))
+    } else {
+        stringResource(R.string.mercado_voz_celda, etiqueta, fecha, vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
+    }
+    val tinte = if (signo == 0) MaterialTheme.colorScheme.onSurfaceVariant else colorDeSigno(signo)
+    Column(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(tinte.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
+            .padding(Espacio.m)
+            .semantics(mergeDescendants = true) { contentDescription = voz },
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(Panel.porcentaje(datos.rentabilidad), style = MaterialTheme.typography.titleMedium, color = colorDeSigno(signo), maxLines = 1)
+        Text(
+            importeEnPantalla(Panel.conSigno(datos.ganancia)),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** Algo que hay que saber para leer bien las cifras: con su icono, para que no pase por un detalle más. */
+@Composable
+private fun Aviso(texto: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Icon(
+            painterResource(R.drawable.ic_info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 1.dp).size(16.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+private fun Detalle(texto: String) {
+    Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Linea() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+/** Verde si sube, rojo si baja y, si no se mueve, el color del texto: el cero no es ni lo uno ni lo otro. */
+@Composable
+private fun colorDeSigno(signo: Int): Color = when {
+    signo > 0 -> Conjunta.colores.positivo
+    signo < 0 -> Conjunta.colores.negativo
+    else -> MaterialTheme.colorScheme.onSurface
+}
+
+/** «sube un 1,46 %», «baja un 0,30 %» o «no cambia»: el color y el signo, dichos con palabras. */
+@Composable
+private fun vozPorcentaje(valor: BigDecimal): String = when (valor.signum()) {
+    1 -> stringResource(R.string.mercado_voz_sube, TextosMercado.porcentajeSinSigno(valor))
+    -1 -> stringResource(R.string.mercado_voz_baja, TextosMercado.porcentajeSinSigno(valor))
+    else -> stringResource(R.string.mercado_voz_igual)
+}
+
+/** «gana 412,30 €», «pierde 12,00 €» o «ni gana ni pierde». */
+@Composable
+private fun vozImporte(importe: Dinero): String = when {
+    importe.centimos > 0 -> stringResource(R.string.mercado_voz_gana, TextosMercado.importeSinSigno(importe))
+    importe.centimos < 0 -> stringResource(R.string.mercado_voz_pierde, TextosMercado.importeSinSigno(importe))
+    else -> stringResource(R.string.mercado_voz_ni_gana)
+}
+
+/** Lo que entra el detalle de un ETF respecto a su punto de color, como en «Tus ETF». */
+private val SANGRIA = 18.dp

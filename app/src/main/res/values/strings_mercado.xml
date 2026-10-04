@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Cómo va la bolsa»: lo que han hecho los ETF de la cartera, sin contar lo aportado (pestaña Cartera e Inicio). -->
+<resources>
+    <string name="mercado_titulo">Cómo va la bolsa</string>
+    <string name="mercado_subtitulo_de">Lo que han hecho los ETF de %1$s, sin contar lo aportado</string>
+    <string name="mercado_subtitulo_vuestros">Lo que han hecho vuestros ETF, sin contar lo que aportáis</string>
+
+    <!-- Los periodos que se eligen en la pestaña Cartera -->
+    <string name="mercado_periodo_dia">Día</string>
+    <string name="mercado_periodo_semana">Semana</string>
+    <string name="mercado_periodo_mes">Mes</string>
+    <string name="mercado_periodo_tres_meses">3 meses</string>
+    <string name="mercado_periodo_ano">Este año</string>
+    <string name="mercado_periodo_doce_meses">12 meses</string>
+    <string name="mercado_periodo_todo">Todo</string>
+
+    <!-- De cuándo a cuándo va la cuenta: «Del 2 de septiembre al 2 de octubre» -->
+    <string name="mercado_cuando">Del %1$s al %2$s</string>
+    <string name="mercado_cuando_dia">%1$s, frente al cierre del %2$s</string>
+    <string name="mercado_recortado">La cuenta empieza el %1$s: antes no había participaciones en esta cartera.</string>
+    <string name="mercado_valor_inicial">Al empezar, la cartera valía %1$s.</string>
+    <string name="mercado_aportado">En ese tiempo se han aportado %1$s, que no cuentan como ganancia.</string>
+
+    <!-- Una fila por ETF -->
+    <string name="mercado_etf_precio">Su precio: %1$s</string>
+    <string name="mercado_etf_precio_periodo">Su precio en el periodo entero: %1$s</string>
+
+    <string name="mercado_nota">El porcentaje de cada ETF es lo que ha cambiado su precio en el mercado. El de arriba es lo que ha rendido la cartera entera esos días, se aporte más o menos.</string>
+    <string name="mercado_cierres">Con los cierres de Xetra hasta el %1$s.</string>
+
+    <!-- La tarjeta de Inicio -->
+    <string name="mercado_inicio_subtitulo">Los ETF, sin contar lo aportado</string>
+    <string name="mercado_inicio_dia">Último día</string>
+    <string name="mercado_inicio_mes">Un mes</string>
+    <string name="mercado_inicio_ano">Este año</string>
+    <string name="mercado_inicio_desde">desde el %1$s</string>
+
+    <!-- Lo que se lee a quien no ve la pantalla: «sube un 1,46 %» y «gana 412,30 €» -->
+    <string name="mercado_voz_sube">sube un %1$s</string>
+    <string name="mercado_voz_baja">baja un %1$s</string>
+    <string name="mercado_voz_igual">no cambia</string>
+    <string name="mercado_voz_gana">gana %1$s</string>
+    <string name="mercado_voz_pierde">pierde %1$s</string>
+    <string name="mercado_voz_ni_gana">ni gana ni pierde</string>
+    <string name="mercado_voz_periodo">%1$s: la cartera %2$s y %3$s.</string>
+    <string name="mercado_voz_etf">%1$s: su precio %2$s; la posición %3$s.</string>
+    <string name="mercado_voz_etf_sin_precio">%1$s: no hay precios tan atrás; la posición %2$s.</string>
+    <string name="mercado_voz_celda">%1$s, %2$s: %3$s y %4$s.</string>
+    <string name="mercado_voz_celda_oculta">%1$s, %2$s: %3$s. El importe está oculto.</string>
+    <string name="mercado_voz_linea">Línea de la cartera en el periodo, partiendo de cero: lo más alto, %1$s el %2$s; lo más bajo, %3$s el %4$s; acaba en %5$s.</string>
+</resources>
