@@ -77,9 +77,9 @@ class ResumenParejaTest {
 
     @Test
     fun laVentanaQueSeLeeCubreLosTresPeriodosConMargenParaLosTraspasos() {
-        assertEquals(LocalDate.parse("2025-10-29") to LocalDate.parse("2026-11-03"), ResumenPareja.ventana(octubre))
+        assertEquals(LocalDate.parse("2025-10-27") to LocalDate.parse("2026-11-05"), ResumenPareja.ventana(octubre))
         // En diciembre el año natural y los doce meses empiezan a la vez.
-        assertEquals(LocalDate.parse("2025-12-29") to LocalDate.parse("2027-01-03"), ResumenPareja.ventana(YearMonth.of(2026, 12)))
+        assertEquals(LocalDate.parse("2025-12-27") to LocalDate.parse("2027-01-05"), ResumenPareja.ventana(YearMonth.of(2026, 12)))
     }
 
     // ---- Cifras ----

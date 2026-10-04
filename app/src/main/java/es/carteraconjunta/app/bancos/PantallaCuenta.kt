@@ -504,8 +504,8 @@ private fun TarjetaAjustes(
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         Text(stringResource(R.string.bancos_cuenta_uso), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // Sin elegir nada, una cuenta de Trade Republic es solo para invertir y las demás no (ver `Cuenta.paraInvertir`).
-        val paraInvertir = Cuenta.paraInvertir(cuenta.bank, cuenta.investOnly)
+        // Sin elegir nada, con la cuenta también se paga (ver `Cuenta.paraInvertir`).
+        val paraInvertir = Cuenta.paraInvertir(cuenta.investOnly)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             ChipOpcion(stringResource(R.string.bancos_cuenta_uso_invertir), paraInvertir, { alCambiarSoloInversion(true) })
             ChipOpcion(stringResource(R.string.bancos_cuenta_uso_pagar), !paraInvertir, { alCambiarSoloInversion(false) })

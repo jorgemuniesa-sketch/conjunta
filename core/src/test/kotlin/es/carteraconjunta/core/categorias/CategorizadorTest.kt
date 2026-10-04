@@ -1,5 +1,6 @@
 package es.carteraconjunta.core.categorias
 
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.categorias.Datos.CUENTAS
 import es.carteraconjunta.core.categorias.Datos.CUENTAS_DE_INVERSION
@@ -14,9 +15,13 @@ import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.ReglaCategoria
+import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
+import java.time.YearMonth
 
 class CategorizadorTest {
 
@@ -67,15 +72,82 @@ class CategorizadorTest {
     }
 
     @Test
-    fun traspasoACuatroDiasNoSeEmpareja() {
+    fun traspasoACuatroDiasDeDiarioNoSeEmpareja() {
+        // De lunes a viernes: cuatro días hábiles.
         val (s, e) = categorizar(
-            mov("s", IBERCAJA, "2026-09-10", -30_000, "TRANSFERENCIA A TR"),
-            mov("e", TR_P1, "2026-09-14", 30_000),
+            mov("s", IBERCAJA, "2026-09-07", -30_000, "TRANSFERENCIA A TR"),
+            mov("e", TR_P1, "2026-09-11", 30_000),
         )
         assertEquals(Categoria.OTROS_GASTOS, s.categoria)
         assertEquals(Categoria.OTROS_INGRESOS, e.categoria)
         assertNull(s.parId)
         assertNull(e.parId)
+    }
+
+    @Test
+    fun elFinDeSemanaNoCuentaEnLosDiasDeUnTraspaso() {
+        // Sale el viernes por la tarde y llega el martes: cuatro días naturales, dos hábiles.
+        val (s, e) = categorizar(
+            mov("s", IBERCAJA, "2026-09-11", -100_000, "TRANSFERENCIA A TR"),
+            mov("e", TR_P1, "2026-09-15", 100_000),
+        )
+        assertEquals(Categoria.TRASPASO, s.categoria)
+        assertEquals(Categoria.TRASPASO, e.categoria)
+        assertEquals(s.parId, e.parId)
+
+        // Del jueves al martes, con un festivo por medio: tres hábiles. Del jueves al miércoles ya son cuatro.
+        val (s2, e2) = categorizar(mov("s", TR_P1, "2026-09-10", -40_000), mov("e", IBERCAJA, "2026-09-15", 40_000, "TRANSFERENCIA"))
+        assertEquals(s2.parId, e2.parId)
+        assertEquals(Categoria.TRASPASO, e2.categoria)
+        val (s3, e3) = categorizar(mov("s", TR_P1, "2026-09-10", -40_000), mov("e", IBERCAJA, "2026-09-16", 40_000, "TRANSFERENCIA"))
+        assertNull(s3.parId)
+        assertEquals(Categoria.OTROS_INGRESOS, e3.categoria)
+    }
+
+    @Test
+    fun losDiasHabilesSeCuentanIgualEnLosDosSentidos() {
+        fun dias(una: String, otra: String) = Traspasos.diasHabiles(LocalDate.parse(una), LocalDate.parse(otra))
+        assertEquals(0, dias("2026-09-11", "2026-09-11"))
+        assertEquals(1, dias("2026-09-11", "2026-09-14")) // de viernes a lunes
+        assertEquals(1, dias("2026-09-14", "2026-09-11"))
+        assertEquals(0, dias("2026-09-12", "2026-09-13")) // de sábado a domingo
+        assertEquals(3, dias("2026-09-11", "2026-09-16")) // de viernes a miércoles
+        assertEquals(4, dias("2026-09-07", "2026-09-11")) // de lunes a viernes
+        assertEquals(Int.MAX_VALUE, dias("2026-09-11", "2026-09-17")) // seis días naturales: ya no se cuenta
+        assertEquals(Int.MAX_VALUE, dias("2026-09-01", "2026-09-30"))
+    }
+
+    @Test
+    fun conUnCandidatoDeEntreSemanaYOtroTrasElFinDeSemanaGanaElMasCercano() {
+        val r = categorizar(
+            mov("s", IBERCAJA, "2026-09-11", -100_000, "TRANSFERENCIA A TR"),
+            mov("lunes", TR_P1, "2026-09-14", 100_000),
+            mov("martes", TR_P2, "2026-09-15", 100_000),
+        ).associateBy { it.id }
+        assertEquals(r.getValue("s").parId, r.getValue("lunes").parId)
+        assertNull(r.getValue("martes").parId)
+        assertEquals(Categoria.OTROS_INGRESOS, r.getValue("martes").categoria)
+    }
+
+    @Test
+    fun unaTransferenciaDeMilEurosEntreIbercajaYTradeRepublicNoEsGastoNiIngresoEnNingunaVista() {
+        val mes = YearMonth.parse("2026-09")
+        val movimientos = categorizar(
+            mov("sale", IBERCAJA, "2026-09-10", -100_000, "TRANSFERENCIA A FAVOR DE PERSONA UNO"),
+            mov("llega", TR_P1, "2026-09-10", 100_000),
+            mov("super", IBERCAJA, "2026-09-10", -4_550, "MERCADONA VALENCIA"),
+            mov("tarjeta", TR_P1, "2026-09-12", -1_990),
+        )
+        for (vista in Vista.entries) {
+            val totales = Totales.delMes(movimientos, CUENTAS, vista, mes)
+            assertEquals(vista.name, Dinero.CERO, totales.ingresos)
+            assertEquals(vista.name, Dinero.CERO, totales.invertido)
+        }
+        // Lo demás sí cuenta: el súper en la conjunta y el pago con la tarjeta de Trade Republic en su dueño.
+        assertEquals(Dinero(4_550), Totales.delMes(movimientos, CUENTAS, Vista.CONJUNTA, mes).gastos)
+        assertEquals(Dinero(1_990), Totales.delMes(movimientos, CUENTAS, Vista.P1, mes).gastos)
+        assertEquals(Dinero.CERO, Totales.delMes(movimientos, CUENTAS, Vista.P2, mes).gastos)
+        assertEquals(Dinero(6_540), Totales.delMes(movimientos, CUENTAS, Vista.TOTAL, mes).gastos)
     }
 
     @Test
@@ -250,7 +322,21 @@ class CategorizadorTest {
         assertEquals(Categoria.OTROS_GASTOS, r.getValue("b").categoria)
     }
 
-    // 3 bis. Cuenta solo para invertir: de fábrica, las de Trade Republic
+    // 3 bis. Cuenta solo para invertir: la que alguien marca en su pantalla
+
+    @Test
+    fun deFabricaConTradeRepublicTambienSePagaYLoQueNoEsDeUnPlanEsUnGasto() {
+        assertNull(TR_P1.soloInversion)
+        assertFalse(TR_P1.paraInvertir)
+        // Lunes: la ejecución del plan. Viernes: un pago con la tarjeta.
+        val r = categorizar(
+            mov("plan", TR_P1, "2026-09-07", -5_000),
+            mov("tarjeta", TR_P1, "2026-09-11", -1_990),
+            planes = listOf(plan("plan-1", Persona.P1, 5_000)),
+        ).associateBy { it.id }
+        assertEquals(Categoria.INVERSION, r.getValue("plan").categoria)
+        assertEquals(Categoria.OTROS_GASTOS, r.getValue("tarjeta").categoria)
+    }
 
     private fun enCuentaDeInversion(vararg movimientos: Movimiento, planes: List<Plan> = emptyList()) =
         Categorizador.aplicar(movimientos.toList(), CUENTAS_DE_INVERSION, planes, ReglasIniciales.reglas).associateBy { it.id }

@@ -21,14 +21,14 @@ internal object Datos {
     val TR_P2 = cuenta("cta-tr-p2", "Trade Republic", Titular.P2, saldo = 80_000)
     val CUENTAS = listOf(IBERCAJA, TR_P1, TR_P2)
 
-    /** Las mismas, con las de Trade Republic solo para invertir, que es como vienen de fábrica. */
-    val CUENTAS_DE_INVERSION: List<Cuenta> by lazy { CUENTAS.map { it.copy(soloInversion = null) } }
+    /** Las mismas, con las de Trade Republic marcadas como solo para invertir. */
+    val CUENTAS_DE_INVERSION: List<Cuenta> by lazy { CUENTAS.map { if (it.esTradeRepublic) it.copy(soloInversion = true) else it } }
 
     /**
-     * [soloInversion] va a false de fábrica: son cuentas de Trade Republic con las que también se paga, y así las
+     * Sin [soloInversion], que es como vienen de fábrica: con las cuentas de Trade Republic también se paga, y así las
      * pruebas distinguen la ejecución de un plan de un gasto del mismo importe.
      */
-    fun cuenta(id: String, banco: String, titular: Titular, saldo: Long? = null, soloInversion: Boolean? = false) = Cuenta(
+    fun cuenta(id: String, banco: String, titular: Titular, saldo: Long? = null, soloInversion: Boolean? = null) = Cuenta(
         id = id,
         banco = banco,
         pais = "ES",

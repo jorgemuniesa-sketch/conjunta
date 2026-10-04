@@ -326,23 +326,23 @@ class PantallaCuentasTest {
     }
 
     @Test
-    fun unaCuentaDeTradeRepublicEsSoloParaInvertirHastaQueAlguienDiceQueTambienSePagaConElla() {
+    fun conUnaCuentaDeTradeRepublicTambienSePagaHastaQueAlguienDiceQueEsSoloParaInvertir() {
         montarCuentas(cuentaInicial = BROKER)
         esperar("Para qué se usa", enLista = true)
-        // Nadie ha elegido nada: de fábrica, solo para invertir.
-        esperar("Lo que sale sin concepto y no es un traspaso cuenta como inversión", subcadena = true, enLista = true)
+        // Nadie ha elegido nada: de fábrica, también para pagar.
+        esperar("Lo que sale sin concepto es un gasto, salvo las ejecuciones de los planes de inversión.", enLista = true)
         assertEquals(null, runBlocking { dao.cuenta(BROKER) }!!.investOnly)
 
-        pantalla.onNode(hasText("También para pagar") and hasClickAction()).performClick()
-        pantalla.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.cuenta(BROKER) }!!.investOnly == false }
-        esperar("Lo que sale sin concepto es un gasto, salvo las ejecuciones de los planes de inversión.", enLista = true)
+        pantalla.onNode(hasText("Solo para invertir") and hasClickAction()).performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.cuenta(BROKER) }!!.investOnly == true }
+        esperar("Lo que sale sin concepto y no es un traspaso cuenta como inversión", subcadena = true, enLista = true)
         // Es un ajuste de la cuenta: lleva su sello y no toca lo que viene del banco.
         val fila = runBlocking { dao.cuenta(BROKER) }!!
         assertTrue(fila.ajustesEn > 0)
         assertEquals(126_408L, fila.balanceCents)
 
-        pantalla.onNode(hasText("Solo para invertir") and hasClickAction()).performClick()
-        pantalla.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.cuenta(BROKER) }!!.investOnly == true }
+        pantalla.onNode(hasText("También para pagar") and hasClickAction()).performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.cuenta(BROKER) }!!.investOnly == false }
     }
 
     @Test

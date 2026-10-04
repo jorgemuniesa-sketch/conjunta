@@ -20,7 +20,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Buzón cifrado para sincronizar por internet | Servicio (`buzon/`) y app hechos; falta desplegar el servicio en Cloudflare y poner su dirección en la app (`URL_BUZON`) |
 | Revisión de la app (seguridad, buzón, fiabilidad, cálculos, diseño y presentación) | Hecha. Arreglado lo urgente: las compras de las dos personas ya no se pisan (base de datos versión 3), el buzón endurecido y varios cierres de la app. Queda la lista de abajo |
 | Versión 2 · La app, a fondo | Hecha (base de datos versión 5). Probada con Robolectric y con capturas de cada pantalla; falta verla en los dos móviles |
-| Inversiones al céntimo | Hecha (base de datos versión 6): lo que sale de Trade Republic cuenta como inversión, *Cuadrar con Trade Republic* y *Cómo va la bolsa*. Falta verla con los datos reales |
+| Inversiones al céntimo | Hecha (base de datos versión 6): las ejecuciones de los planes de Trade Republic suman participaciones solas, *Cuadrar con Trade Republic* y *Cómo va la bolsa*. Falta verla con los datos reales |
 
 ## Instalación y actualizaciones
 
@@ -39,7 +39,8 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 **Inversiones al céntimo, que es lo último** (el detalle, en *Después de la versión 2 · Inversiones al céntimo* de [`docs/PLAN.md`](docs/PLAN.md)):
 
-- **Lo que sale de Trade Republic es inversión, no gasto.** Una cuenta de Trade Republic es, de fábrica, *solo para invertir*: lo que sale de ella sin ser un traspaso a otra cuenta propia cuenta como inversión. Si encaja con un plan, suma participaciones a su ETF sin tocar nada; si no, queda como *compra sin asignar* hasta que se le pone el ETF. Quien pague con la tarjeta de Trade Republic lo cambia en la pantalla de la cuenta: *Para qué se usa* → *También para pagar*.
+- **Lo que Trade Republic invierte es inversión, no gasto.** Una salida de Trade Republic que encaja con un plan suma participaciones a su ETF sin tocar nada. Con Trade Republic también se paga, así que las demás salidas son un gasto hasta que se marcan como inversión en el detalle del movimiento (y entonces se les elige el ETF en Cartera). Quien no pague nunca con ella puede decirlo en la pantalla de la cuenta, *Para qué se usa* → *Solo para invertir*: todas sus salidas pasan a ser inversión.
+- **Las transferencias entre vuestras cuentas no cuentan.** Una salida en una cuenta y una entrada del mismo importe en otra, a tres días o menos sin contar el fin de semana, son un traspaso: ni gasto ni ingreso en ninguna vista.
 - **Cuadrar con Trade Republic.** Las participaciones que la app deduce de un importe y un precio de cierre son una estimación. En *Cartera* → *Cuadrar* se copian las que enseña Trade Republic (y, si se quiere, el precio medio de compra): desde ese día son las de verdad y la posición deja de ir marcada como estimada hasta la siguiente compra.
 - **Cada ETF, desde su fecha.** Las compras de un ETF cuentan desde el día de sus participaciones de partida, no desde la fecha más reciente de toda la cartera.
 - **Cómo va la bolsa.** Tarjeta en Cartera y en Inicio con lo que la bolsa ha hecho ganar o perder hoy, en la semana, el mes, tres meses, el año y desde el principio: en euros, en porcentaje y ETF a ETF. Lo que se aporta no cuenta como ganancia.
@@ -57,7 +58,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 6 (los cuadres con Trade Republic y para qué se usa cada cuenta; la 5 trajo los objetivos de ahorro, los acuerdos de la pareja y las fotos diarias que viajan) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
 - **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
 - **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Gestión* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que se detectan como planes de cualquier día y salen arriba de la pestaña. Y, una vez, *Cartera* → *Cuadrar* con las participaciones que enseña Trade Republic: a partir de ahí cada compra suma sola y basta con cuadrar de vez en cuando.
-- **Decir si alguno paga con la tarjeta de Trade Republic.** Si es así, en la pantalla de esa cuenta: *Para qué se usa* → *También para pagar*. Si no, sus compras con tarjeta saldrían como inversión.
+- **Marcar como inversión las compras sueltas de ETF** (las que no son de un plan): llegan sin concepto y la app no las distingue de un pago con tarjeta. Se cambia la categoría a *Inversión* en el detalle del movimiento y se le elige el ETF en Cartera.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic. Los *Primeros pasos* de Inicio la llevan por orden.
 
 **Sin probar en un móvil real** (todo lo de la versión 2 y lo de las inversiones está probado con Robolectric y mirado en capturas, no en un móvil):
