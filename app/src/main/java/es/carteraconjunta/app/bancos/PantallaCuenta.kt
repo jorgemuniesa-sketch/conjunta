@@ -68,6 +68,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.SaldoDia
 import es.carteraconjunta.core.banco.SaldoReconstruido
 import es.carteraconjunta.core.banco.SerieSaldo
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -442,7 +443,8 @@ private fun FilaMovimiento(m: Movimiento) {
         Text(
             importeEnPantalla(conSigno(m.importe)),
             style = MaterialTheme.typography.titleSmall,
-            color = if (esTraspaso) MaterialTheme.colorScheme.onSurfaceVariant else colorImporte(m.importe) ?: Color.Unspecified,
+            // Un traspaso o una inversión no son un gasto ni un ingreso: el dinero solo cambia de sitio.
+            color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurfaceVariant else colorImporte(m.importe) ?: Color.Unspecified,
         )
     }
 }

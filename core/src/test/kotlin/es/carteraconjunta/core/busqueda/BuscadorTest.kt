@@ -133,7 +133,8 @@ class BuscadorTest {
         assertEquals(Dinero(250000), t.ingresos)
         assertEquals(Dinero(4550 + 1250 + 999), t.gastos)
         assertEquals(Dinero(5000), t.invertido)
-        assertEquals(Dinero(250000 - 4550 - 1250 - 999 - 5000), t.neto)
+        // Lo invertido no resta del neto: pasa del efectivo a la cartera.
+        assertEquals(Dinero(250000 - 4550 - 1250 - 999), t.neto)
         assertEquals(6, t.cantidad)
     }
 
@@ -143,6 +144,14 @@ class BuscadorTest {
         val dias = Buscador.agrupar(lista, Orden.FECHA_RECIENTE)
         assertEquals(listOf("2026-10-10", "2026-10-05", "2026-10-02"), dias.map { it.fecha.toString() })
         assertEquals(Dinero(250000 - 4550), dias.last().neto)
+        // El día 5 solo hay una inversión: pasa del efectivo a la cartera y el neto del día es cero.
+        assertEquals(Dinero.CERO, dias[1].neto)
+        // Y lo que vuelve de la cartera tampoco es un ingreso.
+        val venta = mov("p2", "v", "2026-10-06", 3000, "", categoria = Categoria.INVERSION)
+        assertEquals(TipoMovimiento.INVERSION, TipoMovimiento.de(venta))
+        val conVenta = Buscador.totales(lista + venta)
+        assertEquals(Dinero(250000), conVenta.ingresos)
+        assertEquals(Dinero(5000), conVenta.invertido)
         val unico = Buscador.agrupar(lista, Orden.IMPORTE_MAYOR)
         assertEquals(1, unico.size)
         assertNull(unico.single().fecha)

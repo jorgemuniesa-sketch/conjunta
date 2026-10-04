@@ -46,7 +46,8 @@ object Buscador {
             when (TipoMovimiento.de(m)) {
                 TipoMovimiento.INGRESO -> ingresos += m.importe
                 TipoMovimiento.GASTO -> gastos -= m.importe
-                TipoMovimiento.INVERSION -> invertido -= m.importe
+                // Lo que vuelve de la cartera no resta de lo invertido, como en *Totales*.
+                TipoMovimiento.INVERSION -> if (m.importe.centimos < 0) invertido -= m.importe
                 TipoMovimiento.TRASPASO -> Unit
             }
         }

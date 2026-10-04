@@ -23,7 +23,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.busqueda.TotalesFiltro
-import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
@@ -65,7 +65,6 @@ internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero) {
 
 @Composable
 internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, alTocar: () -> Unit) {
-    val esTraspaso = m.categoria == Categoria.TRASPASO
     val detalle = listOfNotNull(
         if (conFecha) Fechas.corta(m.fecha) else null,
         cuenta?.let(::nombreCuenta),
@@ -91,7 +90,8 @@ internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, al
             Text(
                 conSigno(m.importe),
                 style = MaterialTheme.typography.titleSmall,
-                color = if (esTraspaso) MaterialTheme.colorScheme.onSurfaceVariant else colorDe(m.importe) ?: Color.Unspecified,
+                // Un traspaso o una inversión no son un gasto ni un ingreso: el dinero solo cambia de sitio.
+                color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurfaceVariant else colorDe(m.importe) ?: Color.Unspecified,
             )
         }
     }

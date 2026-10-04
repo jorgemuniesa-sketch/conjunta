@@ -64,6 +64,23 @@ class NavegacionMovimientosTest {
     }
 
     @Test
+    fun unaInversionNoEsUnGastoPasaDelEfectivoALaCartera() {
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', 'm2', ?, -3000, " +
+                "'', NULL, 'banco', 'inversion', 'auto', NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(AppConjunta.hoyMadrid()),
+        )
+        abrir()
+        // En la lista dice adónde va el dinero, y no cuenta en los gastos ni baja el ahorro del mes.
+        esperar("Cuenta inventada · Inversión, pasa a la cartera")
+        esperar("-30,00 €")
+        assertEquals(0, pantalla.onAllNodesWithText("-42,50 €").fetchSemanticsNodes().size)
+        // Los 12,50 € del súper salen tres veces: en su fila, en los gastos y en el ahorro.
+        assertEquals(3, pantalla.onAllNodesWithText("-12,50 €").fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun elBuscadorSeAbreDesdeLaListaYSeCierra() {
         abrir()
         pantalla.onNodeWithText("Buscar").performClick()
