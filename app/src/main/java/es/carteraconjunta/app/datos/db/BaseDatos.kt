@@ -77,8 +77,20 @@ private val VERSION_5 = listOf(
     "ALTER TABLE `snapshots` ADD COLUMN `borrado` INTEGER NOT NULL DEFAULT 0",
 )
 
+/**
+ * Versión 6, tal como la crea Room (ver `schemas/.../6.json`): la tabla `share_checks` con los cuadres con Trade
+ * Republic, y en `accounts` la columna `invest_only`, que empieza sin valor: nadie ha dicho nada y la cuenta es solo
+ * para invertir si es de Trade Republic.
+ */
+private val VERSION_6 = listOf(
+    "CREATE TABLE IF NOT EXISTS `share_checks` (`person` TEXT NOT NULL, `isin` TEXT NOT NULL, `date` TEXT NOT NULL, " +
+        "`shares` TEXT NOT NULL, `avg_price` TEXT, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, " +
+        "`borrado` INTEGER NOT NULL, PRIMARY KEY(`person`, `isin`, `date`))",
+    "ALTER TABLE `accounts` ADD COLUMN `invest_only` INTEGER",
+)
+
 @Database(
-    version = 5,
+    version = 6,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -88,6 +100,7 @@ private val VERSION_5 = listOf(
         PresupuestoE::class,
         ObjetivoE::class,
         AjusteParejaE::class,
+        CuadreE::class,
     ],
 )
 abstract class BaseDatos : RoomDatabase() {
@@ -136,8 +149,17 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = VERSION_5.forEach { connection.execSQL(it) }
         }
 
+        /**
+         * Versión 6: tabla `share_checks` y columna `accounts.invest_only`. Crea la tabla y añade la columna; las
+         * filas que había no cambian.
+         */
+        val MIGRACION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) = VERSION_6.forEach { db.execSQL(it) }
+            override fun migrate(connection: SQLiteConnection) = VERSION_6.forEach { connection.execSQL(it) }
+        }
+
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
-        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
+        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
 
         fun crear(context: Context): BaseDatos =
             Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)

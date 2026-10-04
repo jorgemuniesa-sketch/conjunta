@@ -100,6 +100,20 @@ data class Participaciones(
     val origen: OrigenParticipaciones,
 )
 
+/**
+ * Cuadre: las participaciones que una persona tiene de verdad en un ETF un día, copiadas de Trade Republic (ver
+ * *Cuadrar con Trade Republic* en docs/PLAN.md). Desde ese día las participaciones dejan de ser una estimación: son
+ * estas más las de las compras posteriores. Con [precioMedio] (el precio medio de compra que da Trade Republic ese
+ * día) también lo invertido pasa a ser el que dice el bróker.
+ */
+data class Cuadre(
+    val persona: Persona,
+    val isin: String,
+    val fecha: LocalDate,
+    val participaciones: BigDecimal,
+    val precioMedio: BigDecimal? = null,
+)
+
 enum class EstadoCuenta(val id: String) { ACTIVA("activa"), CADUCADA("caducada"), ERROR("error") }
 
 data class Cuenta(
@@ -121,8 +135,26 @@ data class Cuenta(
     val ultimaLectura: Instant?,
     /** `identification_hash` de Enable Banking: empareja la cuenta al reconectar. */
     val hashIdentificacion: String,
+    /**
+     * Lo que alguien ha elegido sobre si la cuenta es solo para invertir; null si nadie ha elegido, y entonces lo es
+     * si es de Trade Republic ([paraInvertir]).
+     */
+    val soloInversion: Boolean? = null,
 ) {
-    val esTradeRepublic: Boolean get() = banco.contains("Trade Republic", ignoreCase = true)
+    val esTradeRepublic: Boolean get() = esTradeRepublic(banco)
+
+    /**
+     * Cuenta solo para invertir: de ella no se paga nada, así que una salida sin texto que no es un traspaso es una
+     * inversión y no un gasto (ver *Categorías* en docs/PLAN.md). De fábrica lo son las de Trade Republic.
+     */
+    val paraInvertir: Boolean get() = paraInvertir(banco, soloInversion)
+
+    companion object {
+        fun esTradeRepublic(banco: String): Boolean = banco.contains("Trade Republic", ignoreCase = true)
+
+        /** La regla de [Cuenta.paraInvertir] para quien solo tiene el banco y lo que se ha elegido. */
+        fun paraInvertir(banco: String, soloInversion: Boolean?): Boolean = soloInversion ?: esTradeRepublic(banco)
+    }
 }
 
 enum class OrigenMovimiento(val id: String) { BANCO("banco"), CSV("csv") }

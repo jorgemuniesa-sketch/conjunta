@@ -47,7 +47,8 @@ class RepositorioMovimientosTest {
     fun datos() {
         cuenta("ibercaja", "Ibercaja", "conjunta")
         cuenta("tr-p1", "Trade Republic", "p1")
-        cuenta("tr-p2", "Trade Republic", "p2")
+        // Con la de p2 también se paga: alguien lo ha dicho en la pantalla de la cuenta. La de p1 es solo para invertir.
+        cuenta("tr-p2", "Trade Republic", "p2", soloInversion = false)
         cuenta("vieja", "Banco Inventado", "p1", borrado = true)
     }
 
@@ -105,6 +106,29 @@ class RepositorioMovimientosTest {
         assertEquals(salida.pairId, entrada.pairId)
         // Un movimiento de una cuenta borrada ni se toca ni empareja la inversión de m4 como traspaso.
         assertNull(dao.buscarMovimiento("vieja", "m9")!!.category)
+    }
+
+    @Test
+    fun enUnaCuentaSoloParaInvertirUnaSalidaSinTextoEsInversionYAlCambiarLaCuentaVuelveASerGasto() = runTest {
+        datosDeSeptiembre()
+        // Una salida suelta en la Trade Republic de p1, que nadie ha tocado: de fábrica es solo para invertir.
+        movimiento("tr-p1", "suelta", "2026-09-18", -7_777, "")
+        repo.recalcular()
+        assertCategoria("suelta", "tr-p1", Categoria.INVERSION, "auto")
+        assertEquals(Motivo.PorCuentaDeInversion, repo.leerDetalle("tr-p1", "suelta")!!.motivo)
+        // La ejecución del plan sigue siendo del plan, y el pago de p2, un gasto: con su cuenta también se paga.
+        assertEquals("plan-p1", (repo.leerDetalle("tr-p1", "m4")!!.motivo as Motivo.PorPlan).plan.id)
+        assertCategoria("m6", "tr-p2", Categoria.OTROS_GASTOS, "auto")
+
+        // p1 dice que con la suya también paga: la salida suelta pasa a ser un gasto.
+        sql.execSQL("UPDATE accounts SET invest_only = 0 WHERE id = 'tr-p1'")
+        repo.recalcular()
+        assertCategoria("suelta", "tr-p1", Categoria.OTROS_GASTOS, "auto")
+        assertCategoria("m4", "tr-p1", Categoria.INVERSION, "auto")
+        // Y p2, que la suya es solo para invertir.
+        sql.execSQL("UPDATE accounts SET invest_only = 1 WHERE id = 'tr-p2'")
+        repo.recalcular()
+        assertCategoria("m6", "tr-p2", Categoria.INVERSION, "auto")
     }
 
     @Test
@@ -486,13 +510,13 @@ class RepositorioMovimientosTest {
         movimiento("vieja", "m9", "2026-09-07", 5_000, "")
     }
 
-    private fun cuenta(id: String, banco: String, titular: String, borrado: Boolean = false) {
+    private fun cuenta(id: String, banco: String, titular: String, borrado: Boolean = false, soloInversion: Boolean? = null) {
         sql.execSQL(
             "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
                 "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
-                "actualizado_en, origen, borrado) VALUES (?, ?, 'ES', ?, NULL, 'EUR', ?, 'p1', NULL, NULL, NULL, " +
-                "NULL, 'activa', NULL, ?, NULL, 1, 'movil-a', ?)",
-            arrayOf<Any>(id, banco, "Cuenta $id", titular, "hash-$id", if (borrado) 1 else 0),
+                "actualizado_en, origen, borrado, invest_only) VALUES (?, ?, 'ES', ?, NULL, 'EUR', ?, 'p1', NULL, NULL, NULL, " +
+                "NULL, 'activa', NULL, ?, NULL, 1, 'movil-a', ?, ?)",
+            arrayOf<Any?>(id, banco, "Cuenta $id", titular, "hash-$id", if (borrado) 1 else 0, soloInversion?.let { if (it) 1 else 0 }),
         )
     }
 

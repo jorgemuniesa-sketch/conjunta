@@ -253,6 +253,8 @@ class PantallaCuentasTest {
         val primero = hoy.minusDays(90)
         val resumen = "Saldo de Cuenta de casa: de 2.732,15 € el ${Formato.fecha(primero)} a 3.482,15 € el ${Formato.fecha(hoy)}. " +
             "Máximo 3.532,15 € y mínimo 2.532,15 €. Toca el gráfico para ver el saldo de un día."
+        // El saldo de cada día se calcula fuera del hilo de la pantalla: el gráfico llega un instante después.
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodes(hasContentDescription(resumen)).fetchSemanticsNodes().isNotEmpty() }
         val grafico = pantalla.onNode(hasContentDescription(resumen))
         grafico.assertExists()
         esperar("desde el ${Formato.fecha(primero)}")
@@ -321,6 +323,35 @@ class PantallaCuentasTest {
         esperar("Es el alias que le pusisteis. En el banco: Cuenta nómina", enLista = true)
         pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Banco Inventado ···4821 · Ana"))
         assertTrue(cuantos("La de Ana") >= 1)
+    }
+
+    @Test
+    fun unaCuentaDeTradeRepublicEsSoloParaInvertirHastaQueAlguienDiceQueTambienSePagaConElla() {
+        montarCuentas(cuentaInicial = BROKER)
+        esperar("Para qué se usa", enLista = true)
+        // Nadie ha elegido nada: de fábrica, solo para invertir.
+        esperar("Lo que sale sin concepto y no es un traspaso cuenta como inversión", subcadena = true, enLista = true)
+        assertEquals(null, runBlocking { dao.cuenta(BROKER) }!!.investOnly)
+
+        pantalla.onNode(hasText("También para pagar") and hasClickAction()).performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.cuenta(BROKER) }!!.investOnly == false }
+        esperar("Lo que sale sin concepto es un gasto, salvo las ejecuciones de los planes de inversión.", enLista = true)
+        // Es un ajuste de la cuenta: lleva su sello y no toca lo que viene del banco.
+        val fila = runBlocking { dao.cuenta(BROKER) }!!
+        assertTrue(fila.ajustesEn > 0)
+        assertEquals(126_408L, fila.balanceCents)
+
+        pantalla.onNode(hasText("Solo para invertir") and hasClickAction()).performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.cuenta(BROKER) }!!.investOnly == true }
+    }
+
+    @Test
+    fun unaCuentaDeOtroBancoNoEsSoloParaInvertirSalvoQueSeDiga() {
+        montarCuentas(cuentaInicial = AHORRO)
+        esperar("Para qué se usa", enLista = true)
+        esperar("Lo que sale sin concepto es un gasto, salvo las ejecuciones de los planes de inversión.", enLista = true)
+        pantalla.onNode(hasText("Solo para invertir") and hasClickAction()).performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.cuenta(AHORRO) }!!.investOnly == true }
     }
 
     @Test

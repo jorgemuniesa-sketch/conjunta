@@ -132,8 +132,8 @@ data class ParticipacionesE(
 
 /**
  * La fila lleva dos cosas que cambian por separado: lo que viene del banco (saldo, estado, última lectura), con
- * `actualizado_en` y `origen`, y lo que elige una persona (`alias` y `owner`), con su propia hora y su propio móvil en
- * `ajustes_en` y `ajustes_origen`. Así la unión entre móviles toma cada parte de quien la cambió más tarde: una lectura
+ * `actualizado_en` y `origen`, y lo que elige una persona (`alias`, `owner` e `invest_only`), con su propia hora y su
+ * propio móvil en `ajustes_en` y `ajustes_origen`. Así la unión entre móviles toma cada parte de quien la cambió más tarde: una lectura
  * del banco no devuelve un alias anterior, ni un cambio de alias un saldo anterior. Con `ajustes_en` a 0 nadie ha
  * cambiado el alias ni el titular aparte y siguen al resto de la fila.
  */
@@ -167,6 +167,12 @@ data class CuentaE(
     @ColumnInfo(name = "ajustes_en", defaultValue = "0") val ajustesEn: Long = 0,
     /** Móvil que hizo ese cambio; vacío si nadie los ha cambiado. */
     @ColumnInfo(name = "ajustes_origen", defaultValue = "''") val ajustesOrigen: String = "",
+    /**
+     * Si alguien ha dicho que la cuenta es solo para invertir (1) o que también se paga con ella (0). Sin valor,
+     * nadie lo ha dicho y lo es si es de Trade Republic (ver `Cuenta.paraInvertir` en core). Es un ajuste más: lleva
+     * la hora y el móvil de `ajustes_en` y `ajustes_origen`.
+     */
+    @ColumnInfo(name = "invest_only") val investOnly: Boolean? = null,
 )
 
 @Entity(
@@ -295,6 +301,23 @@ data class ObjetivoE(
 data class AjusteParejaE(
     val id: String,
     val value: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/**
+ * Cuadre con Trade Republic (ver *Cuadrar con Trade Republic* en docs/PLAN.md): las participaciones que una persona
+ * tiene de verdad en un ETF un día, copiadas del bróker, y si se apuntó, su precio medio de compra. Hay una fila por
+ * persona, ETF y día; repetir el cuadre del mismo día lo sustituye. Viaja entre móviles.
+ */
+@Entity(tableName = "share_checks", primaryKeys = ["person", "isin", "date"])
+data class CuadreE(
+    val person: String,
+    val isin: String,
+    val date: String,
+    val shares: String,
+    @ColumnInfo(name = "avg_price") val avgPrice: String?,
     @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
     val origen: String,
     val borrado: Boolean = false,

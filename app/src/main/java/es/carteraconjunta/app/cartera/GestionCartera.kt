@@ -72,6 +72,8 @@ internal class AccionesCartera(
     val elegirEtfDePlan: (Plan) -> Unit,
     val descartarPlan: (Plan) -> Unit,
     val asignarCompra: (Compra) -> Unit,
+    /** Abre la pantalla de cuadrar con Trade Republic; con una persona, con ella ya elegida. */
+    val cuadrar: (Persona?) -> Unit = {},
 )
 
 /** Las cinco secciones de gestión en una tarjeta. [importando] es que se está leyendo un CSV. */

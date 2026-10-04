@@ -3,6 +3,7 @@ package es.carteraconjunta.app.cartera
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.Precio
@@ -30,16 +31,17 @@ class RepositorioPanel(
     val compras: Flow<List<Compra>> = dao.compras().map { filas -> filas.mapNotNull { it.aModelo() } }
     val cuentas: Flow<List<Cuenta>> = dao.cuentas().map { filas -> filas.mapNotNull { it.aModelo() } }
     val fotos: Flow<List<Foto>> = dao.fotos().map { filas -> filas.map { it.aModelo() } }
+    val cuadres: Flow<List<Cuadre>> = dao.cuadres().map { filas -> filas.mapNotNull { it.aModelo() } }
 
     /** Todo lo que pinta el panel, cada vez que cambia algo. */
     val datos: Flow<DatosPanel> = combine(
-        db.participaciones().todas().map { filas -> filas.mapNotNull { it.aModelo() } },
+        combine(db.participaciones().todas().map { filas -> filas.mapNotNull { it.aModelo() } }, cuadres) { partida, cuadres -> partida to cuadres },
         compras,
         precios,
         cuentas,
         combine(fotos, db.fondos().todos()) { f, fondos -> f to fondos.associate { it.isin to it.name } },
-    ) { partida, compras, precios, cuentas, (fotos, nombres) ->
-        DatosPanel(partida, compras, precios, cuentas, fotos, nombres)
+    ) { (partida, cuadres), compras, precios, cuentas, (fotos, nombres) ->
+        DatosPanel(partida, compras, precios, cuentas, fotos, nombres, cuadres)
     }
 
     suspend fun leerDatos(): DatosPanel = DatosPanel(
@@ -47,6 +49,7 @@ class RepositorioPanel(
         compras = dao.leerCompras().mapNotNull { it.aModelo() },
         precios = dao.leerPrecios().mapNotNull { it.aModelo() },
         cuentas = dao.leerCuentas().mapNotNull { it.aModelo() },
+        cuadres = dao.leerCuadres().mapNotNull { it.aModelo() },
     )
 
     suspend fun hayFoto(fecha: LocalDate): Boolean = dao.foto(fecha.toString())?.borrado == false

@@ -168,6 +168,56 @@ class ComprasAutomaticasTest {
     }
 
     @Test
+    fun cadaEtfCuentaDesdeSuPropiaPartida() {
+        // El 2 de enero apuntó todo lo que tenía: solo World. El 20 dio de alta la partida de un ETF nuevo, el S&P 500.
+        val partida = listOf(partida(WORLD, "10", "90", "2026-01-02"), partida(SP500, "3", "40", "2026-01-20"))
+        // Lunes 5, 12, 19 y 26 de enero: un plan de 50 € al World y otro de 30 € al S&P 500.
+        val planes = listOf(plan("w", WORLD, "50.00", 1), plan("s", SP500, "30.00", 1))
+        val movimientos = listOf("2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26").flatMap { dia ->
+            listOf(mov("w-$dia", dia, "-50.00"), mov("s-$dia", dia, "-30.00"))
+        } + mov("suelta", "2026-01-14", "-75.00")
+        val compras = deducir(movimientos, planes, partida = partida)
+        // Las del World cuentan todas: la partida del S&P 500, que es posterior, no se las lleva por delante.
+        assertEquals(
+            listOf("w-2026-01-05", "w-2026-01-12", "w-2026-01-19", "w-2026-01-26"),
+            compras.filter { it.isin == WORLD }.map { it.movimientoId },
+        )
+        // Las del S&P 500, solo la posterior a su partida: las otras ya van en sus 3 participaciones.
+        assertEquals(listOf("s-2026-01-26"), compras.filter { it.isin == SP500 }.map { it.movimientoId })
+        // Una compra que aún no tiene ETF cuenta desde el día en que apuntó todo, el 2 de enero.
+        assertEquals(listOf("suelta"), compras.filter { it.isin == null }.map { it.movimientoId })
+        assertEquals(d("2026-01-02"), ComprasAutomaticas.puntoDePartida(Persona.P1, null, partida))
+        assertEquals(d("2026-01-02"), ComprasAutomaticas.puntoDePartida(Persona.P1, WORLD, partida))
+        assertEquals(d("2026-01-20"), ComprasAutomaticas.puntoDePartida(Persona.P1, SP500, partida))
+        assertNull(ComprasAutomaticas.puntoDePartida(Persona.P2, WORLD, partida))
+    }
+
+    @Test
+    fun unaCompraAsignadaAManoAUnEtfCuentaDesdeLaPartidaDeEseEtf() {
+        val partida = listOf(partida(WORLD, "10", "90", "2026-01-02"), partida(SP500, "3", "40", "2026-01-20"))
+        val movimientos = listOf(mov("antes", "2026-01-14", "-75.00"), mov("despues", "2026-01-21", "-75.00"))
+        val aMano = listOf(
+            compra("antes", "2026-01-14", "75.00", SP500, null, asignadaPor = AsignacionCompra.MANUAL),
+            compra("despues", "2026-01-21", "75.00", SP500, null, asignadaPor = AsignacionCompra.MANUAL),
+        )
+        assertEquals(listOf("despues"), deducir(movimientos, emptyList(), partida = partida, existentes = aMano).map { it.movimientoId })
+        // Sin asignar, las dos son posteriores al día en que apuntó todo.
+        assertEquals(listOf("antes", "despues"), deducir(movimientos, emptyList(), partida = partida).map { it.movimientoId })
+    }
+
+    @Test
+    fun elRepartoEntrePlanesNoCambiaSegunDondeCaigaElPuntoDePartida() {
+        // Un plan de cualquier día: una salida por semana. En la semana del 5 de enero hay dos de 30 €, una antes y
+        // otra después del punto de partida (el miércoles 7). A la segunda no le toca el plan: ya se ejecutó el lunes.
+        val planes = listOf(plan("v", WORLD, "30.00", Plan.CUALQUIER_DIA))
+        val movimientos = listOf(mov("lunes", "2026-01-05", "-30.00"), mov("jueves", "2026-01-08", "-30.00"))
+        val compra = deducir(movimientos, planes, partida = listOf(partida(WORLD, "10", "90", "2026-01-07"))).single()
+        assertEquals("jueves", compra.movimientoId)
+        assertNull(compra.planId)
+        assertNull(compra.isin)
+    }
+
+    @Test
     fun planDetectadoSinEtfAsignaElPlanPeroNoElEtf() {
         val compra = deducir(listOf(mov("m1", "2026-01-05", "-50.00")), listOf(plan("d", null, "50.00", 1))).single()
         assertEquals("d", compra.planId)

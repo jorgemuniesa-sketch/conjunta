@@ -2,6 +2,7 @@ package es.carteraconjunta.core.inversiones
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.suma
 import java.math.BigDecimal
@@ -21,19 +22,16 @@ object Posicion {
      * Lo que ha costado de media cada participación: lo pagado por las participaciones conocidas entre esas
      * participaciones, con [DECIMALES_PRECIO] decimales (HALF_UP). Las de partida cuentan a su precio medio y las
      * compradas por su importe; una compra que aún cuenta a coste (sin precio, y por tanto sin participaciones) no
-     * entra. null si no hay participaciones.
+     * entra. Con un cuadre, las participaciones son las de verdad y lo pagado no cambia, salvo que el cuadre traiga el
+     * precio medio de Trade Republic ([Tenencia]). null si no hay participaciones.
      */
-    fun precioMedio(partida: Iterable<Participaciones>, compras: Iterable<Compra>): BigDecimal? {
+    fun precioMedio(partida: Iterable<Participaciones>, compras: Iterable<Compra>, cuadres: Iterable<Cuadre> = emptyList()): BigDecimal? {
         var participaciones = BigDecimal.ZERO
         var pagado = BigDecimal.ZERO
-        for (p in partida) {
-            participaciones += p.participaciones
-            pagado += p.participaciones * p.precioMedio
-        }
-        for (c in compras) {
-            val suyas = c.participaciones ?: continue
-            participaciones += suyas
-            pagado += c.importe.aEuros()
+        for (tenencia in Tenencia.todas(partida, compras, cuadres)) {
+            val estado = tenencia.estado(LocalDate.MAX)
+            participaciones += estado.participaciones
+            pagado += estado.pagado
         }
         if (participaciones.signum() <= 0) return null
         return pagado.divide(participaciones, DECIMALES_PRECIO, RoundingMode.HALF_UP)
@@ -42,9 +40,14 @@ object Posicion {
     /**
      * Lo aportado hasta [fecha], con la misma cuenta que el invertido de la valoración ([Valoracion]): las
      * participaciones de partida a su precio medio (cada una redondeada a céntimos) más el importe de las compras
-     * hechas hasta ese día.
+     * hechas hasta ese día, tengan ETF o no.
      */
-    fun aportadoHasta(fecha: LocalDate, partida: Iterable<Participaciones>, compras: Iterable<Compra>): Dinero =
-        partida.map { Dinero.deEuros(it.participaciones * it.precioMedio) }.suma() +
-            compras.filter { !it.fecha.isAfter(fecha) }.map { it.importe }.suma()
+    fun aportadoHasta(
+        fecha: LocalDate,
+        partida: Iterable<Participaciones>,
+        compras: Iterable<Compra>,
+        cuadres: Iterable<Cuadre> = emptyList(),
+    ): Dinero =
+        Tenencia.todas(partida, compras, cuadres).map { it.estado(fecha).invertido }.suma() +
+            compras.filter { it.isin == null && !it.fecha.isAfter(fecha) }.map { it.importe }.suma()
 }

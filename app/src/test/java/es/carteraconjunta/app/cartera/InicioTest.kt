@@ -128,7 +128,7 @@ class InicioTest {
         pantalla.waitUntil(timeoutMillis = 10_000) {
             pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals("patrimonio,destacados,-este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,destacados,-este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -139,12 +139,12 @@ class InicioTest {
         esperar("Restablecer")
 
         pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
-        assertEquals("patrimonio,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
         pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
-        assertEquals("patrimonio,este_mes,destacados,proximos,cuentas,conjunta,objetivos,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
 
         pantalla.onNodeWithText("Restablecer").performClick()
-        assertEquals("patrimonio,destacados,este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,destacados,este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -307,7 +307,7 @@ class InicioTest {
                 ),
             )
         }
-        app.preferencias.disposicionInicio = "patrimonio,este_mes,-cuentas,evolucion,reparto,ganancia,detalle"
+        app.preferencias.disposicionInicio = "patrimonio,mercado,este_mes,-cuentas,evolucion,reparto,ganancia,detalle"
         var ocultos by mutableStateOf(false)
         pantalla.setContent {
             TemaConjunta { CompositionLocalProvider(LocalImportesOcultos provides ocultos) { PantallaPanel(app) } }

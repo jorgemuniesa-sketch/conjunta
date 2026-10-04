@@ -95,6 +95,7 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
                 // El alias y el titular siguen siendo los que eligió alguien, con la hora y el móvil de ese cambio.
                 ajustesEn = previa?.ajustesEn ?: 0,
                 ajustesOrigen = previa?.ajustesOrigen ?: "",
+                investOnly = previa?.investOnly,
             ),
         )
         id
@@ -221,7 +222,8 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
     }
 
     /*
-     * El alias y el titular los elige una persona y la misma fila la reescribe cada lectura del banco. Por eso llevan
+     * El alias, el titular y si la cuenta es solo para invertir los elige una persona, y la misma fila la reescribe
+     * cada lectura del banco. Por eso llevan
      * su propia hora y su propio móvil (`ajustes_en`, `ajustes_origen`) y la unión entre móviles los toma de quien los
      * cambió más tarde: si el otro móvil lee el banco antes de recibir el cambio, su fila es más reciente pero no
      * devuelve el alias anterior (ver `Union.unir` en core).
@@ -242,6 +244,16 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
         val previa = dao.cuenta(cuentaId) ?: return@withTransaction
         if (previa.owner == titular.id) return@withTransaction
         dao.guardarCuenta(previa.copy(owner = titular.id, ajustesEn = ahora(), ajustesOrigen = origen()))
+    }
+
+    /**
+     * Dice si la cuenta es solo para invertir (sus salidas sin texto son inversión) o si también se paga con ella
+     * (son gastos, salvo las ejecuciones de los planes). Quien lo cambia recalcula después las categorías.
+     */
+    suspend fun cambiarSoloInversion(cuentaId: String, soloInversion: Boolean) = db.withTransaction {
+        val previa = dao.cuenta(cuentaId) ?: return@withTransaction
+        if (previa.investOnly == soloInversion) return@withTransaction
+        dao.guardarCuenta(previa.copy(investOnly = soloInversion, ajustesEn = ahora(), ajustesOrigen = origen()))
     }
 
     suspend fun registrar(inicio: Long, ok: Boolean, nota: String) =

@@ -69,6 +69,7 @@ import es.carteraconjunta.core.banco.SaldoDia
 import es.carteraconjunta.core.banco.SaldoReconstruido
 import es.carteraconjunta.core.banco.SerieSaldo
 import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.flow.flowOn
@@ -97,6 +98,7 @@ internal fun PantallaCuenta(
     alReconectar: () -> Unit,
     alEditarAlias: () -> Unit,
     alCambiarTitular: (Titular) -> Unit,
+    alCambiarSoloInversion: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = alVolver)
@@ -155,7 +157,7 @@ internal fun PantallaCuenta(
             }
 
             item(key = "conexion") { TarjetaConexion(cuenta, ahora, nombre, Modifier.padding(top = Espacio.s)) }
-            item(key = "ajustes") { TarjetaAjustes(cuenta, nombre, alEditarAlias, alCambiarTitular) }
+            item(key = "ajustes") { TarjetaAjustes(cuenta, nombre, alEditarAlias, alCambiarTitular, alCambiarSoloInversion) }
         }
     }
 }
@@ -460,9 +462,15 @@ private fun TarjetaConexion(cuenta: CuentaE, ahora: Long, nombre: (Persona) -> S
     }
 }
 
-/** El alias y el titular: lo que elige una persona de la cuenta. */
+/** El alias, el titular y si la cuenta es solo para invertir: lo que elige una persona de la cuenta. */
 @Composable
-private fun TarjetaAjustes(cuenta: CuentaE, nombre: (Persona) -> String, alEditarAlias: () -> Unit, alCambiarTitular: (Titular) -> Unit) {
+private fun TarjetaAjustes(
+    cuenta: CuentaE,
+    nombre: (Persona) -> String,
+    alEditarAlias: () -> Unit,
+    alCambiarTitular: (Titular) -> Unit,
+    alCambiarSoloInversion: (Boolean) -> Unit,
+) {
     val alias = cuenta.alias?.takeIf { it.isNotBlank() }
     Tarjeta {
         CabeceraSeccion(stringResource(R.string.bancos_cuenta_ajustes), icono = R.drawable.ic_ajustes)
@@ -491,6 +499,19 @@ private fun TarjetaAjustes(cuenta: CuentaE, nombre: (Persona) -> String, alEdita
         }
         Text(
             stringResource(R.string.bancos_cuenta_titular_ayuda),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        Text(stringResource(R.string.bancos_cuenta_uso), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Sin elegir nada, una cuenta de Trade Republic es solo para invertir y las demás no (ver `Cuenta.paraInvertir`).
+        val paraInvertir = Cuenta.paraInvertir(cuenta.bank, cuenta.investOnly)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            ChipOpcion(stringResource(R.string.bancos_cuenta_uso_invertir), paraInvertir, { alCambiarSoloInversion(true) })
+            ChipOpcion(stringResource(R.string.bancos_cuenta_uso_pagar), !paraInvertir, { alCambiarSoloInversion(false) })
+        }
+        Text(
+            stringResource(if (paraInvertir) R.string.bancos_cuenta_uso_invertir_ayuda else R.string.bancos_cuenta_uso_pagar_ayuda),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

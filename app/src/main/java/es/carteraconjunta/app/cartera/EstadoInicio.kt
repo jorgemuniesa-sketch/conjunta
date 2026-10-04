@@ -2,6 +2,9 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
+import es.carteraconjunta.core.inversiones.HistoricoPrecios
+import es.carteraconjunta.core.inversiones.MercadoDePeriodo
+import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Foto
@@ -36,6 +39,8 @@ internal data class EstadoInicio(
      * quitar las estimaciones no cambia nada y Inicio no enseña el interruptor.
      */
     val hayEstimaciones: Boolean = false,
+    /** Cómo le ha ido la bolsa a la cartera de cada vista en cada periodo que se puede contar ([Panel.mercado]). */
+    val mercado: Map<Vista, Map<PeriodoMercado, MercadoDePeriodo>> = emptyMap(),
 )
 
 /**
@@ -58,12 +63,14 @@ internal fun estadosDeInicio(
     datos.conflate().collect { leidos ->
         val valoracion = Panel.valorar(leidos, hoy, conEstimaciones)
         val ordenadas = leidos.fotos.sortedBy { it.fecha }
+        val historico = HistoricoPrecios(leidos.precios)
         val estado = EstadoInicio(
             cifras = Vista.entries.associateWith { Panel.cifras(valoracion, leidos.cuentas, it, leidos.nombres) },
             rentabilidad = rentabilidad,
             evolucionPatrimonio = ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera + it.efectivo), it.estimada) },
             evolucionCartera = Vista.entries.associateWith { puntosDeCartera(ordenadas, it) },
             hayEstimaciones = leidos.compras.isNotEmpty(),
+            mercado = Vista.entries.associateWith { Panel.mercado(leidos, valoracion, it, historico) },
         )
         emit(estado)
         val primera = vistaActual()

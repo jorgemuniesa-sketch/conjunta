@@ -104,6 +104,11 @@
     <string name="bancos_cuenta_sin_alias">Es el nombre que le da el banco. Con un alias la reconoceréis mejor.</string>
     <string name="bancos_cuenta_nombre_banco">Es el alias que le pusisteis. En el banco: %1$s</string>
     <string name="bancos_cuenta_titular_ayuda">El titular decide en qué vistas salen la cuenta y sus movimientos.</string>
+    <string name="bancos_cuenta_uso">Para qué se usa</string>
+    <string name="bancos_cuenta_uso_invertir">Solo para invertir</string>
+    <string name="bancos_cuenta_uso_pagar">También para pagar</string>
+    <string name="bancos_cuenta_uso_invertir_ayuda">Lo que sale sin concepto y no es un traspaso cuenta como inversión, no como gasto. Si no es de un plan, en Cartera se le elige el ETF.</string>
+    <string name="bancos_cuenta_uso_pagar_ayuda">Lo que sale sin concepto es un gasto, salvo las ejecuciones de los planes de inversión.</string>
 
     <!-- Vuelta del banco -->
     <string name="bancos_vuelta_titulo">Conexión con el banco</string>

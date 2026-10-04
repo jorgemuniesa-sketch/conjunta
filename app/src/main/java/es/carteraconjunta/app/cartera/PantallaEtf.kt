@@ -49,6 +49,7 @@ import es.carteraconjunta.app.ui.graficos.Periodo
 import es.carteraconjunta.app.ui.graficos.SelectorPeriodo
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.modelo.Fondo
@@ -104,7 +105,7 @@ internal fun PantallaEtf(
             )
         }
 
-        PosicionEnElEtf(ficha, nombre)
+        PosicionEnElEtf(ficha, nombre, acciones.cuadrar)
         PrecioDelEtf(ficha, hoy) { acciones.precioAMano(fondo) }
         ComprasDelEtf(ficha, nombre, acciones)
         PlanesDelEtf(ficha, hoy, nombre, acciones)
@@ -126,9 +127,13 @@ private fun indiceDelEtf(indice: Indice): String = stringResource(
     },
 )
 
-/** La posición total, en la tarjeta verde, y debajo la de cada persona si la tienen las dos. */
+/**
+ * La posición total, en la tarjeta verde, y debajo la de cada persona si la tienen las dos. Si las participaciones son
+ * estimadas, o ya se cuadraron con Trade Republic, se dice y se ofrece cuadrarlas ([alCuadrar], con la persona si el ETF
+ * es de una sola).
+ */
 @Composable
-private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String) {
+private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuadrar: (Persona?) -> Unit) {
     val total = ficha.total
     if (total == null) {
         Tarjeta {
@@ -205,6 +210,26 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String) {
                     }
                 }
             }
+        }
+    }
+    val cuadre = total.cuadre
+    if (total.estimada || cuadre != null) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Espacio.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+        ) {
+            Text(
+                if (total.estimada || cuadre == null) {
+                    stringResource(R.string.cartera_etf_estimado)
+                } else {
+                    stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre))
+                },
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = { alCuadrar(unica) }) { Text(stringResource(R.string.cartera_cuadrar)) }
         }
     }
 }

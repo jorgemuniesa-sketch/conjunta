@@ -3,6 +3,7 @@ package es.carteraconjunta.core.inversiones
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Precio
 import es.carteraconjunta.core.modelo.Vista
@@ -33,7 +34,7 @@ data class Resumen(override val valor: Dinero, override val invertido: Dinero, o
 
 data class ValoracionEtf(
     val isin: String,
-    /** Participaciones de partida más las compradas con precio conocido. */
+    /** Las del último dato real (la partida o un cuadre) más las compradas después con precio conocido. */
     val participaciones: BigDecimal,
     /**
      * Precio actual: el cierre del día de la valoración ([ValoracionTotal.fechaPrecios]) o, si el ETF va atrasado,
@@ -45,6 +46,11 @@ data class ValoracionEtf(
     /** Parte del valor que cuenta a coste: compras sin precio o, si el fondo no tiene precio, todo. */
     val aCoste: Dinero,
     override val estimada: Boolean,
+    /**
+     * Día del cuadre con Trade Republic que manda en esta posición; null si aún manda la partida. Juntando las dos
+     * personas, el más antiguo de los dos, y null si a alguna le falta.
+     */
+    val cuadre: LocalDate? = null,
 ) : Cifras {
     val sinPrecio: Boolean get() = precio == null
 }
@@ -92,6 +98,7 @@ data class ValoracionTotal(
                 invertido = lista.map { it.invertido }.suma(),
                 aCoste = lista.map { it.aCoste }.suma(),
                 estimada = lista.any { it.estimada },
+                cuadre = lista.map { it.cuadre }.takeIf { fechas -> fechas.all { it != null } }?.minOfOrNull { it!! },
             )
         }
 
@@ -117,36 +124,43 @@ class CierresValoracion(
 /**
  * Valoración de la cartera (ver *Compras automáticas de ETF*, puntos 6 y 7, y *Totales* en docs/PLAN.md).
  *
- * - Valor por ETF: (partida + compradas) × precio actual, redondeado a céntimos una sola vez (HALF_UP), más lo
- *   que cuente a coste. Los totales suman las cifras ya redondeadas de cada ETF, así que cuadran con las filas.
+ * - Participaciones de cada persona en cada ETF: las de su último dato real (la partida o un cuadre con Trade
+ *   Republic) más las de las compras posteriores ([Tenencia]).
+ * - Valor por ETF: participaciones × precio actual, redondeado a céntimos una sola vez (HALF_UP), más lo que cuente
+ *   a coste. Los totales suman las cifras ya redondeadas de cada ETF, así que cuadran con las filas.
  * - Precio actual: todos los ETF se valoran con el cierre del mismo día ([cierres]), para no mezclar cierres de
  *   días distintos cuando el de hoy solo ha llegado para algunos.
- * - Invertido por ETF: partida × precio medio (redondeado a céntimos, HALF_UP) más el importe de las compras.
- * - Sin estimaciones ([conEstimadas] = false) solo cuentan las participaciones de partida.
+ * - Invertido por ETF: partida × precio medio (redondeado a céntimos, HALF_UP) más el importe de las compras; con
+ *   un cuadre que trae el precio medio del bróker, lo de ese día más las compras posteriores.
+ * - Sin estimaciones ([conEstimadas] = false) solo cuenta el último dato real de cada posición.
  */
 object Valoracion {
 
     /** Días naturales, hacia atrás desde el cierre más reciente, en los que se busca un día con cierre de todos los ETF. */
     const val DIAS_FECHA_COMUN = 7L
 
-    /** Las compras posteriores a [fecha] no cuentan, para poder rehacer fotos de días pasados. */
+    /** Las compras y los cuadres posteriores a [fecha] no cuentan, para poder rehacer fotos de días pasados. */
     fun valorar(
         fecha: LocalDate,
         partida: Iterable<Participaciones>,
         compras: Iterable<Compra>,
         precios: HistoricoPrecios,
         conEstimadas: Boolean = true,
+        cuadres: Iterable<Cuadre> = emptyList(),
     ): ValoracionTotal {
-        val cuentan = if (conEstimadas) compras.filter { !it.fecha.isAfter(fecha) } else emptyList()
-        val conParticipaciones = conParticipaciones(partida, cuentan)
+        val estados = Tenencia.todas(partida, compras, cuadres).map { it to it.estado(fecha, conEstimadas) }
+            // Un ETF del que ese día no cuenta nada (solo tiene compras y se valora sin estimaciones) no sale.
+            .filter { (_, e) -> e.participaciones.signum() != 0 || e.invertido != Dinero.CERO || e.estimada || e.cuadre != null }
+        val conParticipaciones = estados.filter { (_, e) -> e.participaciones.signum() != 0 }.mapTo(HashSet()) { (t, _) -> t.isin }
         val cierres = cierres(conParticipaciones, fecha, precios)
         // Un ETF sin participaciones (solo compras a coste) no cuenta para elegir el día: su precio no cambia el valor.
         val precioDe = { isin: String ->
             if (isin in conParticipaciones) cierres.porIsin[isin] else precios.cierreEnOAntes(isin, cierres.fecha ?: fecha)?.takeIf(::valido)
         }
+        val sinAsignar = if (conEstimadas) compras.filter { it.isin == null && !it.fecha.isAfter(fecha) } else emptyList()
         return ValoracionTotal(
-            p1 = valorarPersona(Persona.P1, partida, cuentan, precioDe),
-            p2 = valorarPersona(Persona.P2, partida, cuentan, precioDe),
+            p1 = valorarPersona(Persona.P1, estados, sinAsignar, precioDe),
+            p2 = valorarPersona(Persona.P2, estados, sinAsignar, precioDe),
             fechaPrecios = cierres.fecha,
             atrasados = cierres.atrasados,
         )
@@ -163,7 +177,8 @@ object Valoracion {
         compras: Iterable<Compra>,
         precios: HistoricoPrecios,
         conEstimadas: Boolean = true,
-    ): ValoracionPersona = valorar(fecha, partida, compras, precios, conEstimadas).de(persona)
+        cuadres: Iterable<Cuadre> = emptyList(),
+    ): ValoracionPersona = valorar(fecha, partida, compras, precios, conEstimadas, cuadres).de(persona)
 
     /**
      * Con qué cierre se valora cada ETF de [isins] (los que tienen participaciones) a fecha [hasta].
@@ -188,54 +203,30 @@ object Valoracion {
 
     private fun valido(precio: Precio) = precio.precio.signum() > 0
 
-    /** ISIN con participaciones entre las dos personas: las de partida más las de las compras con precio. */
-    private fun conParticipaciones(partida: Iterable<Participaciones>, compras: List<Compra>): Set<String> {
-        val total = HashMap<String, BigDecimal>()
-        partida.forEach { total.merge(it.isin, it.participaciones, BigDecimal::add) }
-        compras.forEach { c ->
-            val isin = c.isin
-            val participaciones = c.participaciones
-            if (isin != null && participaciones != null) total.merge(isin, participaciones, BigDecimal::add)
-        }
-        return total.filterValues { it.signum() != 0 }.keys
-    }
-
-    /** [compras] son ya las que cuentan: las de todas las personas hasta la fecha de la valoración. */
+    /** [estados] son los de todas las personas el día de la valoración y [sinAsignar], las compras sin ETF que cuentan. */
     private fun valorarPersona(
         persona: Persona,
-        partida: Iterable<Participaciones>,
-        compras: List<Compra>,
+        estados: List<Pair<Tenencia, EstadoTenencia>>,
+        sinAsignar: List<Compra>,
         precioDe: (String) -> Precio?,
     ): ValoracionPersona {
-        val susPartidas = partida.filter { it.persona == persona }
-        val susCompras = compras.filter { it.persona == persona }
-        val isins = (susPartidas.map { it.isin } + susCompras.mapNotNull { it.isin }).toSortedSet()
-        val etfs = isins.map { isin ->
-            valorarEtf(isin, susPartidas.filter { it.isin == isin }, susCompras.filter { it.isin == isin }, precioDe(isin))
-        }
+        val etfs = estados.filter { (t, _) -> t.persona == persona }.map { (t, e) -> valorarEtf(t.isin, e, precioDe(t.isin)) }
+        val suyas = sinAsignar.filter { it.persona == persona }
         return ValoracionPersona(
             persona = persona,
             etfs = etfs,
-            sinAsignar = susCompras.filter { it.isin == null }.map { it.importe }.suma(),
-            estimada = susCompras.isNotEmpty(),
+            sinAsignar = suyas.map { it.importe }.suma(),
+            estimada = suyas.isNotEmpty() || etfs.any { it.estimada },
         )
     }
 
-    private fun valorarEtf(isin: String, partida: List<Participaciones>, compras: List<Compra>, precio: Precio?): ValoracionEtf {
-        val conPrecio = compras.filter { it.participaciones != null }
-        val sinPrecio = compras.filter { it.participaciones == null }.map { it.importe }.suma()
-        val participaciones = (partida.map { it.participaciones } + conPrecio.map { it.participaciones!! })
-            .fold(BigDecimal.ZERO, BigDecimal::add)
-        val invertidoPartida = partida.map { Dinero.deEuros(it.participaciones * it.precioMedio) }.suma()
-        val invertidoCompras = conPrecio.map { it.importe }.suma()
-        val invertido = invertidoPartida + invertidoCompras + sinPrecio
-        return if (precio == null) {
-            ValoracionEtf(isin, participaciones, null, invertido, invertido, invertido, compras.isNotEmpty())
+    private fun valorarEtf(isin: String, estado: EstadoTenencia, precio: Precio?): ValoracionEtf =
+        if (precio == null) {
+            ValoracionEtf(isin, estado.participaciones, null, estado.invertido, estado.invertido, estado.invertido, estado.estimada, estado.cuadre)
         } else {
-            val valor = Dinero.deEuros(participaciones * precio.precio) + sinPrecio
-            ValoracionEtf(isin, participaciones, precio, valor, invertido, sinPrecio, compras.isNotEmpty())
+            val valor = Dinero.deEuros(estado.participaciones * precio.precio) + estado.aCoste
+            ValoracionEtf(isin, estado.participaciones, precio, valor, estado.invertido, estado.aCoste, estado.estimada, estado.cuadre)
         }
-    }
 
     fun rentabilidad(ganancia: Dinero, invertido: Dinero): BigDecimal? {
         if (invertido.centimos <= 0) return null

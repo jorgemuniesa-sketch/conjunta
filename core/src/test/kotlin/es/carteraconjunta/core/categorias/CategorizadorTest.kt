@@ -2,6 +2,7 @@ package es.carteraconjunta.core.categorias
 
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.categorias.Datos.CUENTAS
+import es.carteraconjunta.core.categorias.Datos.CUENTAS_DE_INVERSION
 import es.carteraconjunta.core.categorias.Datos.IBERCAJA
 import es.carteraconjunta.core.categorias.Datos.TR_P1
 import es.carteraconjunta.core.categorias.Datos.TR_P2
@@ -247,6 +248,87 @@ class CategorizadorTest {
         ).associateBy { it.id }
         assertEquals(Categoria.INVERSION, r.getValue("a").categoria)
         assertEquals(Categoria.OTROS_GASTOS, r.getValue("b").categoria)
+    }
+
+    // 3 bis. Cuenta solo para invertir: de fábrica, las de Trade Republic
+
+    private fun enCuentaDeInversion(vararg movimientos: Movimiento, planes: List<Plan> = emptyList()) =
+        Categorizador.aplicar(movimientos.toList(), CUENTAS_DE_INVERSION, planes, ReglasIniciales.reglas).associateBy { it.id }
+
+    @Test
+    fun enUnaCuentaSoloParaInvertirUnaSalidaSinTextoEsInversionAunqueNoLeToquePlan() {
+        // Lunes: la ejecución del plan. Martes: otra salida igual. Viernes: una compra suelta de otro importe.
+        val r = enCuentaDeInversion(
+            mov("plan", TR_P1, "2026-09-07", -5_000),
+            mov("repetida", TR_P1, "2026-09-08", -5_000),
+            mov("suelta", TR_P1, "2026-09-11", -12_345),
+            planes = listOf(plan("plan-1", Persona.P1, 5_000)),
+        )
+        for (id in listOf("plan", "repetida", "suelta")) {
+            assertEquals(id, Categoria.INVERSION, r.getValue(id).categoria)
+            assertEquals(id, OrigenCategoria.AUTO, r.getValue(id).origenCategoria)
+        }
+    }
+
+    @Test
+    fun enUnaCuentaSoloParaInvertirLoQueEntraYLoQueTraeTextoSigueSusReglas() {
+        val r = enCuentaDeInversion(
+            mov("entra", TR_P1, "2026-09-08", 30_000),
+            mov("con-texto", TR_P1, "2026-09-09", -1_250, "MERCADONA VALENCIA"),
+            mov("otro-texto", TR_P1, "2026-09-10", -990, "ALGO QUE NADIE CONOCE"),
+            mov("ibercaja", IBERCAJA, "2026-09-10", -990),
+        )
+        assertEquals(Categoria.OTROS_INGRESOS, r.getValue("entra").categoria)
+        assertEquals(Categoria.SUPERMERCADO, r.getValue("con-texto").categoria)
+        assertEquals(Categoria.OTROS_GASTOS, r.getValue("otro-texto").categoria)
+        // La Ibercaja no es una cuenta solo para invertir.
+        assertEquals(Categoria.OTROS_GASTOS, r.getValue("ibercaja").categoria)
+    }
+
+    @Test
+    fun enUnaCuentaSoloParaInvertirSacarElDineroAOtraCuentaVuestraEsUnTraspaso() {
+        val r = enCuentaDeInversion(
+            mov("sale", TR_P1, "2026-09-10", -20_000),
+            mov("llega", IBERCAJA, "2026-09-11", 20_000, "TRANSFERENCIA RECIBIDA"),
+        )
+        assertEquals(Categoria.TRASPASO, r.getValue("sale").categoria)
+        assertEquals(Categoria.TRASPASO, r.getValue("llega").categoria)
+        assertEquals(r.getValue("sale").parId, r.getValue("llega").parId)
+    }
+
+    @Test
+    fun laEjecucionDeUnPlanNoSeEmparejaComoTraspasoPeroUnaSalidaSueltaSi() {
+        // El lunes sale la ejecución del plan y otra salida igual, y ese día entran 50 € en la conjunta.
+        val r = enCuentaDeInversion(
+            mov("a", TR_P1, "2026-09-07", -5_000),
+            mov("b", TR_P1, "2026-09-07", -5_000),
+            mov("llega", IBERCAJA, "2026-09-07", 5_000, "TRANSFERENCIA RECIBIDA"),
+            planes = listOf(plan("plan-1", Persona.P1, 5_000)),
+        )
+        assertEquals(Categoria.INVERSION, r.getValue("a").categoria)
+        assertEquals(Categoria.TRASPASO, r.getValue("b").categoria)
+        assertEquals(Categoria.TRASPASO, r.getValue("llega").categoria)
+    }
+
+    @Test
+    fun siAlguienDiceQueTambienSePagaConEllaVuelveASerUnGasto() {
+        val conTarjeta = CUENTAS_DE_INVERSION.map { if (it.id == TR_P1.id) it.copy(soloInversion = false) else it }
+        val r = Categorizador.aplicar(
+            listOf(mov("p1", TR_P1, "2026-09-11", -1_990), mov("p2", TR_P2, "2026-09-11", -1_990)),
+            conTarjeta, emptyList(), ReglasIniciales.reglas,
+        ).associateBy { it.id }
+        assertEquals(Categoria.OTROS_GASTOS, r.getValue("p1").categoria)
+        assertEquals(Categoria.INVERSION, r.getValue("p2").categoria)
+        // Y al revés: cualquier cuenta se puede marcar como solo para invertir (otro bróker, por ejemplo).
+        val otroBroker = CUENTAS.map { if (it.id == IBERCAJA.id) it.copy(soloInversion = true) else it }
+        val enIbercaja = Categorizador.aplicar(listOf(mov("i", IBERCAJA, "2026-09-11", -1_990)), otroBroker, emptyList(), ReglasIniciales.reglas)
+        assertEquals(Categoria.INVERSION, enIbercaja.single().categoria)
+    }
+
+    @Test
+    fun unCambioManualEnUnaCuentaSoloParaInvertirSeRespeta() {
+        val aMano = mov("m", TR_P1, "2026-09-11", -1_990, categoria = Categoria.RESTAURANTES, origen = OrigenCategoria.MANUAL)
+        assertEquals(aMano, enCuentaDeInversion(aMano).getValue("m"))
     }
 
     @Test

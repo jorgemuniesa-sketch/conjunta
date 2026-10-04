@@ -7,6 +7,7 @@ import es.carteraconjunta.core.inicio.TarjetaInicio.DETALLE
 import es.carteraconjunta.core.inicio.TarjetaInicio.ESTE_MES
 import es.carteraconjunta.core.inicio.TarjetaInicio.EVOLUCION
 import es.carteraconjunta.core.inicio.TarjetaInicio.GANANCIA
+import es.carteraconjunta.core.inicio.TarjetaInicio.MERCADO
 import es.carteraconjunta.core.inicio.TarjetaInicio.OBJETIVOS
 import es.carteraconjunta.core.inicio.TarjetaInicio.PATRIMONIO
 import es.carteraconjunta.core.inicio.TarjetaInicio.PROXIMOS
@@ -41,11 +42,11 @@ class DisposicionInicioTest {
 
     @Test
     fun subirYBajarCambianConLaVecinaYNoSeSalenDeLaLista() {
-        val arriba = fabrica.subir(DESTACADOS)
-        assertEquals(listOf(DESTACADOS, PATRIMONIO) + TarjetaInicio.entries.drop(2), arriba.orden)
-        assertFalse(arriba.puedeSubir(DESTACADOS))
-        assertEquals(arriba, arriba.subir(DESTACADOS))
-        assertEquals(fabrica, arriba.bajar(DESTACADOS))
+        val arriba = fabrica.subir(MERCADO)
+        assertEquals(listOf(MERCADO, PATRIMONIO) + TarjetaInicio.entries.drop(2), arriba.orden)
+        assertFalse(arriba.puedeSubir(MERCADO))
+        assertEquals(arriba, arriba.subir(MERCADO))
+        assertEquals(fabrica, arriba.bajar(MERCADO))
 
         assertFalse(fabrica.puedeBajar(DETALLE))
         assertEquals(fabrica, fabrica.bajar(DETALLE))
@@ -56,7 +57,7 @@ class DisposicionInicioTest {
     @Test
     fun seGuardaComoTextoYVuelveIgual() {
         val mia = fabrica.subir(ESTE_MES).mostrar(GANANCIA, false).bajar(PATRIMONIO).mostrar(DETALLE, false)
-        assertEquals("este_mes,patrimonio,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,-ganancia,-detalle", mia.aTexto())
+        assertEquals("mercado,patrimonio,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,-ganancia,-detalle", mia.aTexto())
         assertEquals(mia, DisposicionInicio.deTexto(mia.aTexto()))
         assertEquals(fabrica, DisposicionInicio.deTexto(fabrica.aTexto()))
     }
@@ -72,7 +73,7 @@ class DisposicionInicioTest {
         // Guardado cuando solo había tres tarjetas: las que llegaron después entran detrás de su anterior de fábrica.
         val antigua = DisposicionInicio.deTexto("reparto,patrimonio,-evolucion")
         assertEquals(
-            listOf(REPARTO, GANANCIA, DETALLE, PATRIMONIO, DESTACADOS, ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, EVOLUCION),
+            listOf(REPARTO, GANANCIA, DETALLE, PATRIMONIO, MERCADO, DESTACADOS, ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, EVOLUCION),
             antigua.orden,
         )
         assertEquals(setOf(EVOLUCION), antigua.ocultas)
@@ -81,7 +82,7 @@ class DisposicionInicioTest {
         // Lo que guardó la versión anterior, cuando las cuentas tenían su pestaña: la tarjeta nueva entra tras «Este mes».
         val sinCuentas = DisposicionInicio.deTexto("este_mes,patrimonio,-evolucion,reparto,ganancia,detalle")
         assertEquals(
-            listOf(ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, DESTACADOS, EVOLUCION, REPARTO, GANANCIA, DETALLE),
+            listOf(ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, MERCADO, DESTACADOS, EVOLUCION, REPARTO, GANANCIA, DETALLE),
             sinCuentas.orden,
         )
         assertTrue(sinCuentas.estaVisible(CUENTAS))

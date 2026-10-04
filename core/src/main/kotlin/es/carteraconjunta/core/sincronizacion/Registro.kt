@@ -149,9 +149,12 @@ data class MarcaDeAgua(val porOrigen: Map<String, Long> = emptyMap()) {
  */
 object Union {
 
-    /** Tablas con campos que se unen aparte: en `accounts`, el alias y el titular, que elige una persona. */
+    /**
+     * Tablas con campos que se unen aparte: en `accounts`, lo que elige una persona (el alias, el titular y si la
+     * cuenta es solo para invertir).
+     */
     val APARTE: Map<String, CamposAparte> = mapOf(
-        "accounts" to CamposAparte(setOf("alias", "owner"), hora = "ajustes_en", origen = "ajustes_origen"),
+        "accounts" to CamposAparte(setOf("alias", "owner", "invest_only"), hora = "ajustes_en", origen = "ajustes_origen"),
     )
 
     /** Positivo si [a] gana a [b], negativo si pierde y 0 si son el mismo cambio. */

@@ -5,6 +5,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.FuentePrecio
@@ -35,12 +36,20 @@ object Datos {
 
     fun euros(texto: String) = Dinero.deEuros(texto)
 
-    fun cuenta(id: String, banco: String, titular: Titular, saldo: String?) = Cuenta(
+    /**
+     * [soloInversion] va a false de fábrica: son cuentas de Trade Republic con las que también se paga, y así las
+     * pruebas de los planes distinguen una ejecución de un gasto del mismo importe. Las de una cuenta solo para
+     * invertir lo dicen.
+     */
+    fun cuenta(id: String, banco: String, titular: Titular, saldo: String?, soloInversion: Boolean? = false) = Cuenta(
         id = id, banco = banco, pais = "ES", nombre = id, ibanUltimos4 = null, moneda = "EUR", titular = titular,
         conectadaPor = if (titular == Titular.P2) Persona.P2 else Persona.P1, alias = null,
         saldo = saldo?.let { euros(it) }, fechaSaldo = null, permisoHasta = null, estado = EstadoCuenta.ACTIVA,
-        ultimaLectura = null, hashIdentificacion = "hash-$id",
+        ultimaLectura = null, hashIdentificacion = "hash-$id", soloInversion = soloInversion,
     )
+
+    /** Las mismas cuentas, con las de Trade Republic solo para invertir, que es como vienen de fábrica. */
+    val CUENTAS_DE_INVERSION: List<Cuenta> by lazy { CUENTAS.map { it.copy(soloInversion = null) } }
 
     fun mov(
         id: String,
@@ -72,6 +81,9 @@ object Datos {
 
     fun partida(isin: String, participaciones: String, precioMedio: String, aFecha: String, persona: Persona = Persona.P1) =
         Participaciones(persona, isin, BigDecimal(participaciones), BigDecimal(precioMedio), d(aFecha), OrigenParticipaciones.MANUAL)
+
+    fun cuadre(isin: String, fecha: String, participaciones: String, precioMedio: String? = null, persona: Persona = Persona.P1) =
+        Cuadre(persona, isin, d(fecha), BigDecimal(participaciones), precioMedio?.let { BigDecimal(it) })
 
     fun compra(
         movimientoId: String,

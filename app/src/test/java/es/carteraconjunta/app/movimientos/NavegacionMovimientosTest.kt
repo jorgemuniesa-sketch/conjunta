@@ -253,15 +253,25 @@ class NavegacionMovimientosTest {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Dónde más gastáis")
-        pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).performScrollTo()
-        val antes = pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).fetchSemanticsNode().positionInRoot.y
-        pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).performClick()
+        val comercio = hasText("SUPER INVENTADO") and hasClickAction()
+        fun altura() = pantalla.onAllNodes(comercio).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
+        pantalla.onNode(comercio).performScrollTo()
+        // El análisis se pinta por partes: se mide cuando lo de arriba ya no se mueve.
+        var antes = altura()
+        var seguidas = 0
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            val ahora = altura()
+            seguidas = if (ahora != null && ahora == antes) seguidas + 1 else 0
+            antes = ahora
+            seguidas >= 5
+        }
+        pantalla.onNode(comercio).performClick()
         esperar("1 movimiento")
 
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Dónde más gastáis")
-        pantalla.waitForIdle()
-        assertEquals(antes, pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).fetchSemanticsNode().positionInRoot.y)
+        pantalla.waitUntil(timeoutMillis = 10_000) { altura() == antes }
+        assertEquals(antes, altura())
     }
 
     private fun abrir() {

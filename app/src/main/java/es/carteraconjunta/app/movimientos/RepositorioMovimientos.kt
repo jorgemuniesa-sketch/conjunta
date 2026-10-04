@@ -305,6 +305,7 @@ class RepositorioMovimientos(
             estado = EstadoCuenta.entries.firstOrNull { it.id == e.status } ?: EstadoCuenta.ACTIVA,
             ultimaLectura = e.lastSync?.let(Instant::ofEpochMilli),
             hashIdentificacion = e.identificationHash,
+            soloInversion = e.investOnly,
         )
     }
 

@@ -89,6 +89,8 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     // El ETF cuya pantalla está abierta, o ninguno. Mientras tanto la pestaña conserva su sitio y lo que tenía elegido
     // (las secciones abiertas, el periodo del gráfico, el plazo de la cuenta).
     var etfAbierto by rememberSaveable { mutableStateOf<String?>(null) }
+    // La persona cuyos ETF se están cuadrando con Trade Republic, o nadie. Se vuelve a donde se estaba: la pestaña o un ETF.
+    var cuadrando by rememberSaveable { mutableStateOf<Persona?>(null) }
     val desplazamiento = rememberScrollState()
     val guardado = rememberSaveableStateHolder()
 
@@ -150,6 +152,16 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             }
         },
         asignarCompra = { compra -> conFondos { etfDeCompra = compra } },
+        cuadrar = { persona ->
+            // En el total se abre con quien usa el móvil, salvo que solo la otra persona tenga algo estimado.
+            val yo = app.preferencias.yo ?: Persona.P1
+            val conEstimadas = Persona.entries.filter { p -> estado?.paraCuadrar?.get(p).orEmpty().any { it.estimada } }
+            cuadrando = persona ?: when (vista) {
+                Vista.P1 -> Persona.P1
+                Vista.P2 -> Persona.P2
+                else -> if (yo in conEstimadas) yo else conEstimadas.firstOrNull() ?: yo
+            }
+        },
     )
 
     val listo = estado
@@ -161,6 +173,28 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     when {
         // Aún no hay nada calculado: se dice que está cargando en vez de pintar ceros y «aún no hay ETF».
         listo == null -> Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { Cargando() }
+        cuadrando != null -> PantallaCuadre(
+            estado = listo,
+            personaInicial = cuadrando ?: Persona.P1,
+            nombre = nombre,
+            alGuardar = { cuadres ->
+                val persona = cuadres.firstOrNull()?.persona
+                cuadrando = null
+                app.ambito.launch {
+                    repo.guardarCuadres(cuadres)
+                    app.alCambiarMovimientos()
+                }
+                if (persona != null) aviso = app.getString(R.string.cartera_cuadre_hecho, nombre(persona))
+            },
+            alBorrar = { cuadre ->
+                app.ambito.launch {
+                    repo.borrarCuadre(cuadre)
+                    app.alCambiarMovimientos()
+                }
+            },
+            alVolver = { cuadrando = null },
+            modifier = modifier,
+        )
         ficha != null -> PantallaEtf(ficha, hoy, nombre, acciones, alVolver = { etfAbierto = null }, modifier = modifier)
         else -> guardado.SaveableStateProvider(CLAVE_PESTANA) {
             ContenidoCartera(
@@ -318,6 +352,7 @@ private fun ContenidoCartera(
             else -> {
                 if (cartera.conPosiciones) {
                     ResumenCartera(cartera, nombres.getValue(vista))
+                    EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
                 } else {
                     Tarjeta {
                         EstadoVacio(
@@ -330,6 +365,7 @@ private fun ContenidoCartera(
                 }
                 // Los ETF van antes que el gráfico: son lo que se viene a ver y a tocar, y así caben en la primera pantalla.
                 TusEtf(vista, nombres.getValue(vista), cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo)
+                ComoVaLaBolsa(cartera, nombres.getValue(vista))
                 if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
                 CosteDeLaCartera(cartera.coste, estado::nombreFondo)
                 TarjetaProyeccion(cartera.cifras.valor, cartera.aportacionSemanal, estado.hoy)
