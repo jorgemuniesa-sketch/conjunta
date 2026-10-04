@@ -446,8 +446,8 @@ private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, alTocar: () -> Unit) 
     val categoria = when {
         esTraspaso -> stringResource(R.string.movimientos_traspaso)
         actual == null -> stringResource(R.string.movimientos_sin_categoria)
-        m.origenCategoria == OrigenCategoria.MANUAL -> stringResource(R.string.movimientos_a_mano, actual.nombre)
-        else -> actual.nombre
+        m.origenCategoria == OrigenCategoria.MANUAL -> stringResource(R.string.movimientos_a_mano, nombreDeCategoria(m, actual))
+        else -> nombreDeCategoria(m, actual)
     }
     val detalle = listOfNotNull(cuenta?.let(::nombreCuenta), categoria).joinToString(" · ")
     Row(
@@ -467,9 +467,21 @@ private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, alTocar: () -> Unit) 
         Text(
             conSigno(m.importe),
             style = MaterialTheme.typography.titleSmall,
-            color = if (esTraspaso) MaterialTheme.colorScheme.onSurfaceVariant else colorImporte(m.importe) ?: Color.Unspecified,
+            // Un traspaso o una inversión no son un gasto ni un ingreso: el dinero solo cambia de sitio, y no va en color.
+            color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurfaceVariant else colorImporte(m.importe) ?: Color.Unspecified,
         )
     }
+}
+
+/**
+ * El nombre de [categoria] para [m]. Una inversión dice además hacia dónde va el dinero, porque no es un gasto: pasa del
+ * efectivo a la cartera (o vuelve de ella, si entra).
+ */
+@Composable
+internal fun nombreDeCategoria(m: Movimiento, categoria: Categoria): String = when {
+    categoria != Categoria.INVERSION -> categoria.nombre
+    m.importe.centimos > 0 -> stringResource(R.string.movimientos_inversion_entra)
+    else -> stringResource(R.string.movimientos_inversion_sale)
 }
 
 /** La descripción; si no hay, la contraparte; si tampoco, «Sin concepto» (Trade Republic no da concepto). */

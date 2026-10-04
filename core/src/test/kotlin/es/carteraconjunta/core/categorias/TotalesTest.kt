@@ -13,6 +13,7 @@ import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.YearMonth
 
@@ -127,7 +128,7 @@ class TotalesTest {
     @Test
     fun cambiosManualesYMovimientosSinCategoria() {
         val otros = listOf(
-            // Venta marcada a mano como inversión: entra dinero, cuenta como ingreso.
+            // Venta marcada a mano como inversión: vuelve de la cartera al efectivo. No es un ingreso ni resta de lo invertido.
             mov("v", TR_P1, "2026-09-02", 7_000, categoria = Categoria.INVERSION, origen = OrigenCategoria.MANUAL),
             // Compra suelta de un ETF marcada a mano: va a invertido, no a gastos.
             mov("s", TR_P1, "2026-09-03", -2_000, categoria = Categoria.INVERSION, origen = OrigenCategoria.MANUAL),
@@ -140,11 +141,14 @@ class TotalesTest {
             mov("x", Datos.cuenta("desconocida", "Otro", Titular.P1), "2026-09-07", -999_999),
         )
         val t = Totales.delMes(otros, CUENTAS, Vista.P1, septiembre)
-        assertEquals(Dinero(7_300), t.ingresos)
-        assertEquals(mapOf(Categoria.INVERSION to Dinero(7_000), Categoria.OTROS_INGRESOS to Dinero(300)), t.ingresosPorCategoria)
+        assertEquals(Dinero(300), t.ingresos)
+        assertEquals(mapOf(Categoria.OTROS_INGRESOS to Dinero(300)), t.ingresosPorCategoria)
         assertEquals(Dinero(400), t.gastos)
         assertEquals(mapOf(Categoria.OTROS_GASTOS to Dinero(400)), t.gastosPorCategoria)
         assertEquals(Dinero(2_000), t.invertido)
+        // Lo invertido no baja el ahorro: sigue siendo vuestro, solo ha cambiado de sitio.
+        assertEquals(Dinero(300 - 400), t.ahorro)
+        assertTrue(otros.filter(Totales::cambiaDeSitio).map { it.id } == listOf("v", "s", "t"))
     }
 
     @Test

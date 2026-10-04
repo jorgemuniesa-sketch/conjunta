@@ -59,6 +59,7 @@ import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Motivo
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -202,7 +203,7 @@ private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, 
             Text(
                 conSigno(m.importe),
                 style = MaterialTheme.typography.displaySmall,
-                color = if (esTraspaso) MaterialTheme.colorScheme.onSurface else colorImporte(m.importe) ?: Color.Unspecified,
+                color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurface else colorImporte(m.importe) ?: Color.Unspecified,
                 textAlign = TextAlign.Center,
             )
             // El concepto entero, sin cortar: es lo que no cabe en la lista.
@@ -220,7 +221,7 @@ private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, 
                 etiqueta = stringResource(R.string.movimientos_elegir_categoria),
                 valor = when {
                     esTraspaso -> stringResource(R.string.movimientos_traspaso)
-                    else -> m.categoria?.nombre ?: stringResource(R.string.movimientos_sin_categoria)
+                    else -> m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria)
                 },
                 detalle = textoMotivo(detalle),
             ) { IconoCategoria(m.categoria) }

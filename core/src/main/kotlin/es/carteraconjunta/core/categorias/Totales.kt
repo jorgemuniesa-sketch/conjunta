@@ -14,11 +14,11 @@ import java.time.YearMonth
  */
 data class TotalesMes(
     val mes: YearMonth,
-    /** Entradas que no son traspasos. */
+    /** Entradas que no son traspasos ni vuelven de la cartera. */
     val ingresos: Dinero,
     /** Salidas que no son traspasos ni inversión. */
     val gastos: Dinero,
-    /** Salidas de inversión, aparte de los gastos. */
+    /** Lo que ha pasado del efectivo a la cartera: las salidas de inversión. No es un gasto y va aparte. */
     val invertido: Dinero,
     /** Desglose de [ingresos], en el orden de [Categoria]. */
     val ingresosPorCategoria: Map<Categoria, Dinero>,
@@ -30,6 +30,12 @@ data class TotalesMes(
 
 /** *Totales* de docs/PLAN.md, por vista y por mes. Sin efectos secundarios. */
 object Totales {
+
+    /**
+     * Dinero que cambia de sitio sin dejar de ser vuestro: un traspaso entre vuestras cuentas, o lo que pasa del
+     * efectivo a la cartera (una inversión) o vuelve de ella. No es un gasto ni un ingreso.
+     */
+    fun cambiaDeSitio(m: Movimiento): Boolean = m.categoria == Categoria.TRASPASO || m.categoria == Categoria.INVERSION
 
     /** Movimientos de las cuentas que entran en la vista; los de cuentas desconocidas no cuentan. */
     fun deLaVista(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista): List<Movimiento> {
@@ -60,10 +66,12 @@ object Totales {
         val gastos = HashMap<Categoria, Dinero>()
         var invertido = Dinero.CERO
         for (m in movimientos) {
-            if (m.categoria == Categoria.TRASPASO) continue
             when {
+                m.categoria == Categoria.TRASPASO -> Unit
+                // La inversión pasa del efectivo a la cartera: no es un gasto. Y lo que vuelve de la cartera (una
+                // venta marcada como inversión) no es un ingreso ni resta de lo invertido.
+                m.categoria == Categoria.INVERSION -> if (m.importe.centimos < 0) invertido -= m.importe
                 m.importe.centimos > 0 -> ingresos.sumar(m.categoria ?: Categoria.OTROS_INGRESOS, m.importe)
-                m.importe.centimos < 0 && m.categoria == Categoria.INVERSION -> invertido -= m.importe
                 m.importe.centimos < 0 -> gastos.sumar(m.categoria ?: Categoria.OTROS_GASTOS, -m.importe)
             }
         }

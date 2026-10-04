@@ -1,6 +1,7 @@
 package es.carteraconjunta.core.busqueda
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
@@ -15,8 +16,8 @@ enum class TipoMovimiento {
     companion object {
         fun de(m: Movimiento): TipoMovimiento = when {
             m.categoria == Categoria.TRASPASO -> TRASPASO
-            m.importe.centimos > 0 -> INGRESO
             m.categoria == Categoria.INVERSION -> INVERSION
+            m.importe.centimos > 0 -> INGRESO
             else -> GASTO
         }
     }
@@ -73,20 +74,23 @@ data class Filtro(
             minimo != null, maximo != null).count { it }
 }
 
-/** Cifras de lo filtrado, en positivo salvo [neto]. Los traspasos no cuentan. */
+/**
+ * Cifras de lo filtrado, en positivo salvo [neto]. Los traspasos no cuentan, y la inversión va aparte: es dinero que
+ * pasa del efectivo a la cartera, no un gasto.
+ */
 data class TotalesFiltro(
     val ingresos: Dinero,
     val gastos: Dinero,
     val invertido: Dinero,
     val cantidad: Int,
 ) {
-    /** Lo que entró menos lo que salió (gastos e inversión). */
-    val neto: Dinero get() = ingresos - gastos - invertido
+    /** Lo que entró menos lo que se gastó. Lo invertido no resta: sigue siendo vuestro. */
+    val neto: Dinero get() = ingresos - gastos
 }
 
 /** Un día de la lista, o todo el resultado en un solo grupo sin [fecha] cuando se ordena por importe. */
 data class Grupo(val fecha: LocalDate?, val movimientos: List<Movimiento>) {
-    /** Suma con signo del grupo, sin traspasos. */
+    /** Suma con signo del grupo, sin traspasos ni inversión: lo que entró menos lo que se gastó. */
     val neto: Dinero
-        get() = movimientos.filter { it.categoria != Categoria.TRASPASO }.map { it.importe }.suma()
+        get() = movimientos.filterNot(Totales::cambiaDeSitio).map { it.importe }.suma()
 }

@@ -298,8 +298,8 @@ object ProximosCargos {
     /** La clase de un movimiento, con las reglas de *Totales*. */
     fun clase(m: Movimiento): ClasePrevisto = when {
         m.categoria == Categoria.TRASPASO -> ClasePrevisto.TRASPASO
-        m.importe.centimos > 0 -> ClasePrevisto.INGRESO
         m.categoria == Categoria.INVERSION -> ClasePrevisto.INVERSION
+        m.importe.centimos > 0 -> ClasePrevisto.INGRESO
         else -> ClasePrevisto.CARGO
     }
 
