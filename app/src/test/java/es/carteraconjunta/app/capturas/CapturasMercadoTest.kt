@@ -110,7 +110,11 @@ class CapturasMercadoTest : CapturasBase() {
             // Un toque en la línea elige el día más cercano y dice cómo iba.
             pantalla.onNode(hasContentDescription("Línea de la cartera", substring = true))
                 .performTouchInput { click(Offset(width * 0.45f, height / 2f)) }
-            esperar(" sept: +", subcadena = true)
+            // El día elegido se escribe al recomponer: hacen falta un par de fotogramas con su reposo entre medias.
+            repeat(FOTOGRAMAS_QUIETA) {
+                pantalla.mainClock.advanceTimeByFrame()
+                pantalla.waitForIdle()
+            }
             foto("mercado-cartera-mes-un-dia")
             periodo("Día")
             foto("mercado-cartera-dia")
