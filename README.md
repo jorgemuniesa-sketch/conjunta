@@ -20,6 +20,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Buzón cifrado para sincronizar por internet | Servicio (`buzon/`) y app hechos; falta desplegar el servicio en Cloudflare y poner su dirección en la app (`URL_BUZON`) |
 | Revisión de la app (seguridad, buzón, fiabilidad, cálculos, diseño y presentación) | Hecha. Arreglado lo urgente: las compras de las dos personas ya no se pisan (base de datos versión 3), el buzón endurecido y varios cierres de la app. Queda la lista de abajo |
 | Versión 2 · La app, a fondo | Hecha (base de datos versión 5). Probada con Robolectric y con capturas de cada pantalla; falta verla en los dos móviles |
+| Inversiones al céntimo | Hecha (base de datos versión 6): lo que sale de Trade Republic cuenta como inversión, *Cuadrar con Trade Republic* y *Cómo va la bolsa*. Falta verla con los datos reales |
 
 ## Instalación y actualizaciones
 
@@ -34,9 +35,16 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
 - Para descargarla hay que tener acceso al repositorio. A quien no lo tenga se le invita en GitHub, en *Settings* → *Collaborators*.
 
-## Siguiente sesión (pendiente a 3 de octubre de 2026)
+## Siguiente sesión (pendiente a 4 de octubre de 2026)
 
-**La versión 2, que es lo nuevo** (el detalle, en *Versión 2* de [`docs/PLAN.md`](docs/PLAN.md)):
+**Inversiones al céntimo, que es lo último** (el detalle, en *Después de la versión 2 · Inversiones al céntimo* de [`docs/PLAN.md`](docs/PLAN.md)):
+
+- **Lo que sale de Trade Republic es inversión, no gasto.** Una cuenta de Trade Republic es, de fábrica, *solo para invertir*: lo que sale de ella sin ser un traspaso a otra cuenta propia cuenta como inversión. Si encaja con un plan, suma participaciones a su ETF sin tocar nada; si no, queda como *compra sin asignar* hasta que se le pone el ETF. Quien pague con la tarjeta de Trade Republic lo cambia en la pantalla de la cuenta: *Para qué se usa* → *También para pagar*.
+- **Cuadrar con Trade Republic.** Las participaciones que la app deduce de un importe y un precio de cierre son una estimación. En *Cartera* → *Cuadrar* se copian las que enseña Trade Republic (y, si se quiere, el precio medio de compra): desde ese día son las de verdad y la posición deja de ir marcada como estimada hasta la siguiente compra.
+- **Cada ETF, desde su fecha.** Las compras de un ETF cuentan desde el día de sus participaciones de partida, no desde la fecha más reciente de toda la cartera.
+- **Cómo va la bolsa.** Tarjeta en Cartera y en Inicio con lo que la bolsa ha hecho ganar o perder hoy, en la semana, el mes, tres meses, el año y desde el principio: en euros, en porcentaje y ETF a ETF. Lo que se aporta no cuenta como ganancia.
+
+**La versión 2** (el detalle, en *Versión 2* de [`docs/PLAN.md`](docs/PLAN.md)):
 
 - **Inicio**: dos tarjetas que cuentan lo importante del mes (*Destacado* y *Próximos cargos*, con el saldo previsto y el aviso de una cuenta que se quedaría en negativo), la *Cuenta conjunta* (quién pone qué), los *Objetivos* de ahorro, tirar para actualizar, lo frescos que están los datos, los primeros pasos y el ojo que oculta los importes.
 - **Cuentas**: cada cuenta tiene su pantalla (se abre tocándola en Inicio) con el saldo de los últimos 90 días, lo que entra y sale en el mes, sus movimientos, el permiso y *Reconectar*.
@@ -46,13 +54,17 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 **Lo primero**
 
-- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 5 (objetivos de ahorro, acuerdos de la pareja y fotos diarias que viajan) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
+- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 6 (los cuadres con Trade Republic y para qué se usa cada cuenta; la 5 trajo los objetivos de ahorro, los acuerdos de la pareja y las fotos diarias que viajan) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
 - **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
-- **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Gestión* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que se detectan como planes de cualquier día y salen arriba de la pestaña.
+- **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Gestión* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que se detectan como planes de cualquier día y salen arriba de la pestaña. Y, una vez, *Cartera* → *Cuadrar* con las participaciones que enseña Trade Republic: a partir de ahí cada compra suma sola y basta con cuadrar de vez en cuando.
+- **Decir si alguno paga con la tarjeta de Trade Republic.** Si es así, en la pantalla de esa cuenta: *Para qué se usa* → *También para pagar*. Si no, sus compras con tarjeta saldrían como inversión.
 - **nerea**: instalar la APK, crear su aplicación de Enable Banking, importar su `.pem`, emparejar los móviles y conectar su Trade Republic. Los *Primeros pasos* de Inicio la llevan por orden.
 
-**Sin probar en un móvil real** (todo lo de la versión 2 está probado con Robolectric y mirado en capturas, no en un móvil):
+**Sin probar en un móvil real** (todo lo de la versión 2 y lo de las inversiones está probado con Robolectric y mirado en capturas, no en un móvil):
 
+- La migración a la versión 6 sobre los datos de verdad, y que los cuadres y el uso de cada cuenta viajan entre los dos móviles.
+- Las inversiones con movimientos reales de Trade Republic: que la fecha con la que el banco apunta una compra no caiga después del día en que se cuadró (se contaría dos veces hasta el siguiente cuadre) y cuánto se separan las participaciones estimadas de las de verdad.
+- *Cómo va la bolsa* con un año de precios reales: las capturas solo tienen unos ocho meses inventados.
 - La migración de la base de datos a la versión 5 sobre los datos de verdad, y que los objetivos, los acuerdos de la cuenta conjunta (palabras, reparto y lo asignado a mano) y las fotos diarias viajan entre los dos móviles.
 - El tema elegido en *Apariencia*: el arranque en frío y las pantallas del sistema (huella, selector de archivos) siguen el tema del móvil.
 - Tirar para actualizar con bancos reales (las esperas de 45 s y 20 s) y la línea de frescura.
@@ -68,7 +80,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - Si las palabras propias y el reparto acordado de la *Cuenta conjunta* deben viajar al otro móvil (hoy cada uno los pone en el suyo).
 - En la vista conjunta, «Este mes» cuenta como ingreso la transferencia de quien la manda desde una cuenta que no está en la app (no se empareja como traspaso), y no la del otro.
 
-**Conocido y sin arreglar**: una compra con el ETF puesto a mano pierde esa asignación si el banco corrige la fecha de su movimiento (pasa a otro identificador); si una ventana de lectura no cabe nunca en 30 páginas, esa cuenta reintenta en cada pasada; `tr_trades` no guarda la hora de cada operación; los cargos de una vez al año no se prevén en *Próximos cargos*; *Leer ahora* en una cuenta lee todas.
+**Conocido y sin arreglar**: la tarjeta *Cómo va la bolsa* de Inicio no lleva la marca de «estimado» (la de Cartera sí); cuando un periodo empieza después de su principio porque aún no había cartera, el porcentaje de cada ETF es el de su precio en el periodo entero y los euros, desde que se tenía (la pantalla lo dice); una compra con el ETF puesto a mano pierde esa asignación si el banco corrige la fecha de su movimiento (pasa a otro identificador); si una ventana de lectura no cabe nunca en 30 páginas, esa cuenta reintenta en cada pasada; `tr_trades` no guarda la hora de cada operación; los cargos de una vez al año no se prevén en *Próximos cargos*; *Leer ahora* en una cuenta lee todas.
 
 ## Mantenimiento
 

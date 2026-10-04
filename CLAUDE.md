@@ -34,7 +34,7 @@ Varios agentes pueden trabajar a la vez, cada uno en su worktree y su rama, y so
 | `core/.../precios/` | Cliente de EODHD, festivos de Xetra y precios |
 | `core/.../categorias/` | Categorías, traspasos, inversión, totales y vistas; el porqué de una categoría y lo que cambia una regla nueva |
 | `core/.../analisis/` | Análisis del mes, por revisar y resumen del año; próximos cargos y destacados de Inicio |
-| `core/.../inversiones/` | Compras automáticas, detección de planes, valoración, coste anual, proyección y CSV de Trade Republic |
+| `core/.../inversiones/` | Compras automáticas, detección de planes, cuadres con Trade Republic (`Tenencia`), valoración, cómo va la bolsa (`Mercado`), coste anual, proyección y CSV de Trade Republic |
 | `core/.../objetivos/` | Objetivos de ahorro: progreso, plazo, ritmo y formulario |
 | `core/.../pareja/` | Aportaciones a la conjunta: de quién es cada una, equilibrio y cifras por periodo |
 | `core/.../sincronizacion/` | Emparejamiento, cifrado, unión de cambios entre móviles y buzón cifrado (claves, sobre, pasada y cliente HTTP) |
@@ -45,7 +45,7 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 | --- | --- | --- |
 | `bancos/` | 5, 6 y versión 2 | Tarjeta de cuentas de Inicio, lista de cuentas, pantalla de una cuenta, conexión, vuelta del banco, sesiones, lecturas automáticas |
 | `movimientos/` | 8, 10 y versión 2 | Pestaña Movimientos, categorías, palabras clave, detalle de un movimiento, reglas con un comercio, por revisar y tarjeta «Este mes» de Inicio |
-| `cartera/` | 4, 9, 10 y versión 2 | Pestañas Inicio (panel) y Cartera, pantalla de un ETF, precios, compras automáticas, planes detectados, CSV, fotos |
+| `cartera/` | 4, 9, 10 y versión 2 | Pestañas Inicio (panel) y Cartera, pantalla de un ETF, precios, compras automáticas, planes detectados, cuadrar con Trade Republic, «Cómo va la bolsa», CSV, fotos |
 | `destacados/` | Versión 2 | Tarjetas «Destacado» y «Próximos cargos» de Inicio |
 | `pareja/` | Versión 2 | Tarjeta «Cuenta conjunta» de Inicio y su pantalla; lo que la pareja acuerda, en `AcuerdosPareja` (tabla `pair_settings`) |
 | `objetivos/` | Versión 2 | Tarjeta de Inicio y pantalla de objetivos de ahorro |
@@ -55,7 +55,7 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 - Cada módulo tiene en su paquete un archivo de enganches (`Bancos.kt`, `Movimientos.kt`, `cartera/Enganches.kt`, `sincronizacion/Sincronizacion.kt`, `destacados/Destacados.kt`, `pareja/Pareja.kt`, `objetivos/Objetivos.kt`) con su DAO, su pantalla o sus tarjetas de Inicio, su `programar` y, si toca, su `recalcular`. Los rellena el agente del módulo sin cambiar las firmas.
 - Sus textos van en `res/values/strings_<modulo>.xml`; sus pruebas, en `app/src/test/.../<modulo>/`. En el manifiesto, solo dentro de su bloque `<!-- inicio: modulo -->`.
 - Repositorios y clientes se crean con `app.servicio("modulo.algo") { ... }` desde su paquete.
-- Cada módulo escribe solo sus tablas: `bancos` en `accounts` y en `movements` (lo que viene del banco); `movimientos` en `movements.category*`/`pair_id` y en `category_rules`; `cartera` en `funds`, `prices`, `plans`, `plan_rejections`, `purchases`, `holdings`, `tr_trades`, `imports` y `snapshots`; `objetivos` en `goals`; `pareja` en `pair_settings`; `destacados` solo lee; `sincronizacion` aplica lo que llega del otro móvil a cualquier tabla. Leer, todos pueden leer todo.
+- Cada módulo escribe solo sus tablas: `bancos` en `accounts` (también `invest_only`, para qué se usa la cuenta) y en `movements` (lo que viene del banco); `movimientos` en `movements.category*`/`pair_id` y en `category_rules`; `cartera` en `funds`, `prices`, `plans`, `plan_rejections`, `purchases`, `holdings`, `share_checks`, `tr_trades`, `imports` y `snapshots`; `objetivos` en `goals`; `pareja` en `pair_settings`; `destacados` solo lee; `sincronizacion` aplica lo que llega del otro móvil a cualquier tabla. Leer, todos pueden leer todo.
 - Tras cambiar movimientos (lectura de bancos, CSV o sincronización) se llama a `app.alCambiarMovimientos()`.
 - Cada escritura en una tabla que viaja sella `actualizado_en` con la hora y `origen` con `app.preferencias.origen`; borrar es poner `borrado = 1`.
 
