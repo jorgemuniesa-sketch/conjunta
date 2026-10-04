@@ -21,7 +21,14 @@ internal object Datos {
     val TR_P2 = cuenta("cta-tr-p2", "Trade Republic", Titular.P2, saldo = 80_000)
     val CUENTAS = listOf(IBERCAJA, TR_P1, TR_P2)
 
-    fun cuenta(id: String, banco: String, titular: Titular, saldo: Long? = null) = Cuenta(
+    /** Las mismas, con las de Trade Republic solo para invertir, que es como vienen de fábrica. */
+    val CUENTAS_DE_INVERSION: List<Cuenta> by lazy { CUENTAS.map { it.copy(soloInversion = null) } }
+
+    /**
+     * [soloInversion] va a false de fábrica: son cuentas de Trade Republic con las que también se paga, y así las
+     * pruebas distinguen la ejecución de un plan de un gasto del mismo importe.
+     */
+    fun cuenta(id: String, banco: String, titular: Titular, saldo: Long? = null, soloInversion: Boolean? = false) = Cuenta(
         id = id,
         banco = banco,
         pais = "ES",
@@ -37,6 +44,7 @@ internal object Datos {
         estado = EstadoCuenta.ACTIVA,
         ultimaLectura = null,
         hashIdentificacion = "hash-$id",
+        soloInversion = soloInversion,
     )
 
     fun mov(

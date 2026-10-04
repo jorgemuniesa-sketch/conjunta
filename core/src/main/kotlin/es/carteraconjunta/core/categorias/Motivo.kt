@@ -25,6 +25,9 @@ sealed interface Motivo {
     /** Regla 3: su texto dice que es de un plan de inversión. */
     data object PorTextoDeInversion : Motivo
 
+    /** Regla 3: sale, sin texto, de una cuenta solo para invertir y no le toca ningún plan. */
+    data object PorCuentaDeInversion : Motivo
+
     /** Regla 4: su texto lleva la palabra clave de [regla]. */
     data class PorPalabra(val regla: ReglaCategoria) : Motivo
 
@@ -60,7 +63,8 @@ object Motivos {
         }
         m.categoria == Categoria.INVERSION -> when {
             Categorizador.esInversionPorTexto(m) -> Motivo.PorTextoDeInversion
-            else -> Categorizador.planDe(m, movimientos, cuentas, planes)?.let(Motivo::PorPlan) ?: Motivo.Automatica
+            else -> Categorizador.planDe(m, movimientos, cuentas, planes)?.let(Motivo::PorPlan)
+                ?: if (Categorizador.esInversionPorCuenta(m, cuentas)) Motivo.PorCuentaDeInversion else Motivo.Automatica
         }
         m.categoria == Categoria.OTROS_GASTOS || m.categoria == Categoria.OTROS_INGRESOS -> Motivo.SinRegla
         else -> Motivo.Automatica

@@ -17,7 +17,9 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  * 3. Inversión: salida sin texto de la cuenta de efectivo de Trade Republic a la que le toca la ejecución de un
  *    plan de su dueño (el mismo reparto que las compras, [ComprasAutomaticas.repartir]), o salida con un texto de
  *    plan de inversión. Una inversión no se empareja como traspaso: la ejecución semanal de un plan no se pierde
- *    porque ese día entre el mismo importe en otra cuenta.
+ *    porque ese día entre el mismo importe en otra cuenta. Y, en una cuenta solo para invertir
+ *    ([Cuenta.paraInvertir]), cualquier otra salida sin texto que no sea un traspaso: de esa cuenta no se paga nada,
+ *    así que el dinero que sale va a la cartera. Esa sí se empareja antes como traspaso si lo es.
  * 4. Palabra clave de `category_rules`.
  * 5. Sin regla: otros ingresos u otros gastos según el signo.
  *
@@ -49,6 +51,7 @@ object Categorizador {
             .flatMap { listOf(Traspasos.clave(it.salida) to it.parId, Traspasos.clave(it.entrada) to it.parId) }
             .toMap()
         val ordenadas = ordenar(reglas)
+        val paraInvertir = cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id }
 
         return movimientos.map { m ->
             if (m.origenCategoria == OrigenCategoria.MANUAL) return@map m
@@ -57,7 +60,7 @@ object Categorizador {
             if (parId != null) {
                 m.copy(categoria = Categoria.TRASPASO, origenCategoria = OrigenCategoria.TRASPASO, parId = parId)
             } else {
-                val (categoria, origen) = sinTraspaso(m, clave in inversiones, ordenadas)
+                val (categoria, origen) = sinTraspaso(m, clave in inversiones || esSalidaDeInversion(m, paraInvertir), ordenadas)
                 m.copy(categoria = categoria, origenCategoria = origen, parId = null)
             }
         }
@@ -74,6 +77,17 @@ object Categorizador {
     }
 
     private fun texto(m: Movimiento) = Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte).joinToString(" "))
+
+    /** Si [m] es una salida sin texto de una de las cuentas solo para invertir ([paraInvertir], sus ids). */
+    private fun esSalidaDeInversion(m: Movimiento, paraInvertir: Set<String>): Boolean =
+        m.importe.centimos < 0 && m.cuentaId in paraInvertir && texto(m).isEmpty()
+
+    /**
+     * Si [m] es inversión solo porque sale, sin texto, de una cuenta solo para invertir (regla 3). Sirve a la app
+     * para explicar por qué un movimiento tiene su categoría.
+     */
+    fun esInversionPorCuenta(m: Movimiento, cuentas: List<Cuenta>): Boolean =
+        esSalidaDeInversion(m, cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id })
 
     /**
      * Claves de los movimientos no manuales que son inversión (regla 3): los que lo dicen en su texto y, en la

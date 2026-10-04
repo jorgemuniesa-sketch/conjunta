@@ -105,6 +105,21 @@ class MotivoYReglaNuevaTest {
     }
 
     @Test
+    fun enUnaCuentaSoloParaInvertirLaInversionSinPlanDiceQueEsPorLaCuenta() {
+        val delPlan = plan("plan-1", Persona.P1, 5_000)
+        val todos = Categorizador.aplicar(
+            listOf(mov("a", TR_P1, "2026-09-07", -5_000), mov("c", TR_P1, "2026-09-09", -7_777)),
+            Datos.CUENTAS_DE_INVERSION, listOf(delPlan), reglas,
+        )
+        fun motivo(m: Movimiento) = Motivos.de(m, todos, Datos.CUENTAS_DE_INVERSION, listOf(delPlan), reglas)
+        assertEquals(Motivo.PorPlan(delPlan), motivo(todos[0]))
+        assertEquals(Categoria.INVERSION, todos[1].categoria)
+        assertEquals(Motivo.PorCuentaDeInversion, motivo(todos[1]))
+        // Si la cuenta deja de ser solo para invertir y aún no se ha recalculado, no se inventa el motivo.
+        assertEquals(Motivo.Automatica, Motivos.de(todos[1], todos, CUENTAS, listOf(delPlan), reglas))
+    }
+
+    @Test
     fun sinClasificarOConReglasQueYaNoEstan() {
         val recien = mov("m", IBERCAJA, "2026-09-10", -1_000, "ALGO")
         assertEquals(Motivo.SinClasificar, motivo(recien, listOf(recien)))

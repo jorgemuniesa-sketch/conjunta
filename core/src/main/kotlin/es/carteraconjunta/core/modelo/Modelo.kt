@@ -135,8 +135,19 @@ data class Cuenta(
     val ultimaLectura: Instant?,
     /** `identification_hash` de Enable Banking: empareja la cuenta al reconectar. */
     val hashIdentificacion: String,
+    /**
+     * Lo que alguien ha elegido sobre si la cuenta es solo para invertir; null si nadie ha elegido, y entonces lo es
+     * si es de Trade Republic ([paraInvertir]).
+     */
+    val soloInversion: Boolean? = null,
 ) {
     val esTradeRepublic: Boolean get() = banco.contains("Trade Republic", ignoreCase = true)
+
+    /**
+     * Cuenta solo para invertir: de ella no se paga nada, así que una salida sin texto que no es un traspaso es una
+     * inversión y no un gasto (ver *Categorías* en docs/PLAN.md). De fábrica lo son las de Trade Republic.
+     */
+    val paraInvertir: Boolean get() = soloInversion ?: esTradeRepublic
 }
 
 enum class OrigenMovimiento(val id: String) { BANCO("banco"), CSV("csv") }

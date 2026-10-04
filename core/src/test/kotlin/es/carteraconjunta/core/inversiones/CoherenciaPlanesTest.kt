@@ -15,6 +15,7 @@ import es.carteraconjunta.core.inversiones.Datos.plan
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
@@ -43,10 +44,11 @@ class CoherenciaPlanesTest {
         planes: List<Plan>,
         partida: List<Participaciones> = emptyList(),
         aMano: List<Compra> = emptyList(),
+        cuentas: List<Cuenta> = CUENTAS,
     ): Estado {
-        val categorizados = Categorizador.aplicar(movimientos, CUENTAS, planes, ReglasIniciales.reglas)
+        val categorizados = Categorizador.aplicar(movimientos, cuentas, planes, ReglasIniciales.reglas)
         val compras = Persona.entries.flatMap {
-            ComprasAutomaticas.deducir(it, CUENTAS, categorizados, partida, planes, HistoricoPrecios.VACIO, aMano)
+            ComprasAutomaticas.deducir(it, cuentas, categorizados, partida, planes, HistoricoPrecios.VACIO, aMano)
         }
         return Estado(categorizados, compras)
     }
@@ -204,6 +206,46 @@ class CoherenciaPlanesTest {
 
         // Nada que proponer: las ejecuciones anteriores al punto de partida ya son de sus planes.
         assertTrue(proponer(estado, planes).isEmpty())
+    }
+
+    @Test
+    fun enCuentasSoloParaInvertirLoQueNoEsDeUnPlanEsUnaCompraSinAsignarYLosPlanesSeDetectanIgual() {
+        // Las mismas ocho semanas, más un plan de 20 € los jueves que nadie ha dado de alta, en cuentas de Trade
+        // Republic con las que no se paga nada, que es como vienen de fábrica.
+        val jueves = (2..6).map { nuevo("d$it", d("2026-01-08").plusWeeks(it.toLong()).toString(), "-20.00") }
+        val conTarjeta = calcular(movimientos + jueves, planes, partida, asignadaAMano)
+        val estado = calcular(movimientos + jueves, planes, partida, asignadaAMano, Datos.CUENTAS_DE_INVERSION)
+
+        // El reparto entre los planes no cambia: cada ejecución se lleva la misma salida.
+        fun conPlan(e: Estado) = e.compras.filter { it.planId != null }.associate { (it.persona to it.movimientoId) to it.planId }
+        assertEquals(conPlan(conTarjeta), conPlan(estado))
+
+        // Lo que en una cuenta con tarjeta era un gasto sin texto, aquí es inversión.
+        val antes = categoriasDeP1(conTarjeta)
+        val ahora = categoriasDeP1(estado)
+        val sinTexto = estado.movimientos.filter { it.cuentaId == "tr-p1" && sinTexto(it) }.map { it.id }.toSet()
+        val eranGasto = antes.filterValues { it == Categoria.OTROS_GASTOS }.keys
+        assertTrue(eranGasto.any { it in sinTexto })
+        for (id in eranGasto) {
+            assertEquals(id, if (id in sinTexto) Categoria.INVERSION else Categoria.OTROS_GASTOS, ahora[id])
+        }
+        assertEquals(antes - eranGasto, ahora - eranGasto)
+
+        // Y cada una de esas tiene su compra, sin plan y sin ETF: cuenta a coste hasta que alguien le elige el ETF.
+        val deP1 = estado.compras.filter { it.persona == Persona.P1 }.associateBy { it.movimientoId }
+        for (id in eranGasto.filter { it in sinTexto }) {
+            val compra = deP1.getValue(id)
+            assertNull(id, compra.planId)
+            assertNull(id, compra.isin)
+        }
+        assertTrue(jueves.all { it.id in deP1 })
+
+        // El plan de los jueves se propone igual, y al aceptarlo sus cinco salidas pasan a ser suyas.
+        val propuesto = proponer(estado, planes).single()
+        assertEquals("detectado-p1-2000-4-2026-01-22-1", propuesto.id)
+        val despues = calcular(estado.movimientos, planes + propuesto, partida, asignadaAMano, Datos.CUENTAS_DE_INVERSION)
+        assertEquals(jueves.map { it.id }.toSet(), despues.compras.filter { it.planId == propuesto.id }.map { it.movimientoId }.toSet())
+        assertTrue(proponer(despues, planes + propuesto).isEmpty())
     }
 
     @Test
