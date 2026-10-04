@@ -1,9 +1,13 @@
 package es.carteraconjunta.app.capturas
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.PrecioE
 import kotlinx.coroutines.runBlocking
@@ -76,11 +80,18 @@ class CapturasMercadoTest : CapturasBase() {
         arriba("Cómo va la bolsa")
     }
 
-    /** Elige un periodo: los últimos quedan fuera de la fila, así que primero se trae el suyo a la vista. */
+    /**
+     * Elige un periodo: los últimos quedan fuera de la fila, así que primero se trae el suyo a la vista. Ese
+     * desplazamiento necesita que el reloj corra solo: con él parado no llega a moverse y la prueba no acaba nunca.
+     */
     private fun Escena.periodo(nombre: String) {
-        pantalla.onAllNodes(hasText(nombre) and hasClickAction()).onFirst().performScrollTo()
-        pantalla.mainClock.advanceTimeBy(ANIMACIONES_MS)
-        pantalla.waitForIdle()
+        pantalla.mainClock.autoAdvance = true
+        try {
+            pantalla.onAllNodes(hasText(nombre) and hasClickAction()).onFirst().performScrollTo()
+            pantalla.waitForIdle()
+        } finally {
+            pantalla.mainClock.autoAdvance = false
+        }
         pulsar(nombre)
         arriba("Cómo va la bolsa")
     }
@@ -96,6 +107,11 @@ class CapturasMercadoTest : CapturasBase() {
             foto("mercado-cartera", alta = true)
             arriba("Cómo va la bolsa")
             foto("mercado-cartera-mes")
+            // Un toque en la línea elige el día más cercano y dice cómo iba.
+            pantalla.onNode(hasContentDescription("Línea de la cartera", substring = true))
+                .performTouchInput { click(Offset(width * 0.45f, height / 2f)) }
+            esperar(" sept: +", subcadena = true)
+            foto("mercado-cartera-mes-un-dia")
             periodo("Día")
             foto("mercado-cartera-dia")
             periodo("Semana")

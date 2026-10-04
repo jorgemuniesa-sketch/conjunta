@@ -108,7 +108,8 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             if (datos.recortado) Aviso(stringResource(R.string.mercado_recortado, desde))
             LineaDeMercado(datos.serie)
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Detalle(stringResource(R.string.mercado_valor_inicial, datos.valorInicial.formatear()))
+                val valia = if (periodo == PeriodoMercado.DIA) R.string.mercado_valor_anterior else R.string.mercado_valor_inicial
+                Detalle(stringResource(valia, datos.valorInicial.formatear()))
                 if (datos.aportado.centimos > 0) Detalle(stringResource(R.string.mercado_aportado, datos.aportado.formatear()))
             }
             Linea()
@@ -125,7 +126,10 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
                 )
             }
             Linea()
-            Detalle(stringResource(R.string.mercado_nota) + " " + stringResource(R.string.mercado_cierres, hasta))
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Detalle(stringResource(R.string.mercado_nota))
+                Detalle(stringResource(R.string.mercado_cierres, hasta))
+            }
         }
     }
 }

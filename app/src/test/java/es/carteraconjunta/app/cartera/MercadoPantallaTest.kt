@@ -4,9 +4,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.core.Dinero
@@ -118,7 +121,7 @@ class MercadoPantallaTest {
         enCartera(cartera(dia, mes, ano))
 
         pantalla.onNodeWithText("Cómo va la bolsa").assertExists()
-        pantalla.onNodeWithText("Lo que han hecho los ETF de Ana, sin contar lo aportado").assertExists()
+        pantalla.onNodeWithText("Los ETF de Ana, sin contar lo aportado").assertExists()
         pantalla.onNode(hasText("Mes") and hasClickAction()).assertIsSelected()
         pantalla.onNodeWithText("Del 2 de septiembre al 2 de octubre").assertExists()
         pantalla.onNodeWithText("+412,30 €").assertExists()
@@ -218,7 +221,7 @@ class MercadoPantallaTest {
     fun enElTotalSeHablaDeLosDos() {
         enCartera(cartera(mes), nombreVista = "Total")
 
-        pantalla.onNodeWithText("Lo que han hecho vuestros ETF, sin contar lo que aportáis").assertExists()
+        pantalla.onNodeWithText("Vuestros ETF, sin contar lo que aportáis").assertExists()
     }
 
     @Test
@@ -239,12 +242,33 @@ class MercadoPantallaTest {
         assertTrue(voces.toString(), "Del 2 de septiembre al 2 de octubre: la cartera sube un 2,71 % y gana 412,30 €." in voces)
         assertTrue(voces.toString(), "MSCI World inventado: su precio sube un 3,21 %; la posición gana 310,12 €." in voces)
         // La línea del periodo también se cuenta.
-        assertTrue(voces.toString(), voces.any { it.startsWith("Línea de la cartera en el periodo") && it.endsWith("acaba en +2,71 %.") })
+        assertTrue(voces.toString(), voces.any { it.startsWith("Línea de la cartera en el periodo") && "acaba en +2,71 %." in it })
 
         pantalla.onNode(hasText("Día") and hasClickAction()).performClick()
         assertTrue(voces().toString(), "MSCI World inventado: su precio baja un 0,40 %; la posición pierde 50,20 €." in voces())
         // Con dos puntos no hay línea que enseñar.
         assertEquals(0, voces().count { it.startsWith("Línea de la cartera") })
+    }
+
+    @Test
+    fun tocarLaLineaDiceComoIbaUnDia() {
+        enCartera(cartera(mes))
+        assertEquals(0, hay("3 sept: +1,10 %"))
+
+        // Los puntos son del 2 y el 3 de septiembre y del 2 de octubre: cerca del principio, el más cercano es el 3.
+        val linea = pantalla.onNode(hasContentDescription("Línea de la cartera", substring = true))
+        linea.performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
+        pantalla.onNodeWithText("3 sept: +1,10 %").assertExists()
+        // Tocar otra vez el mismo día lo suelta.
+        linea.performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
+        assertEquals(0, hay("3 sept: +1,10 %"))
+    }
+
+    @Test
+    fun enElDiaSeDiceLoQueValiaAlCierreAnterior() {
+        enCartera(cartera(dia))
+
+        pantalla.onNodeWithText("Al cierre anterior, la cartera valía 15.548,00 €.").assertExists()
     }
 
     @Test

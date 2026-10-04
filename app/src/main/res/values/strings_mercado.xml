@@ -2,8 +2,8 @@
 <!-- «Cómo va la bolsa»: lo que han hecho los ETF de la cartera, sin contar lo aportado (pestaña Cartera e Inicio). -->
 <resources>
     <string name="mercado_titulo">Cómo va la bolsa</string>
-    <string name="mercado_subtitulo_de">Lo que han hecho los ETF de %1$s, sin contar lo aportado</string>
-    <string name="mercado_subtitulo_vuestros">Lo que han hecho vuestros ETF, sin contar lo que aportáis</string>
+    <string name="mercado_subtitulo_de">Los ETF de %1$s, sin contar lo aportado</string>
+    <string name="mercado_subtitulo_vuestros">Vuestros ETF, sin contar lo que aportáis</string>
 
     <!-- Los periodos que se eligen en la pestaña Cartera -->
     <string name="mercado_periodo_dia">Día</string>
@@ -19,6 +19,7 @@
     <string name="mercado_cuando_dia">%1$s, frente al cierre del %2$s</string>
     <string name="mercado_recortado">La cuenta empieza el %1$s: antes no había participaciones en esta cartera.</string>
     <string name="mercado_valor_inicial">Al empezar, la cartera valía %1$s.</string>
+    <string name="mercado_valor_anterior">Al cierre anterior, la cartera valía %1$s.</string>
     <string name="mercado_aportado">En ese tiempo se han aportado %1$s, que no cuentan como ganancia.</string>
 
     <!-- Una fila por ETF -->
@@ -47,5 +48,7 @@
     <string name="mercado_voz_etf_sin_precio">%1$s: no hay precios tan atrás; la posición %2$s.</string>
     <string name="mercado_voz_celda">%1$s, %2$s: %3$s y %4$s.</string>
     <string name="mercado_voz_celda_oculta">%1$s, %2$s: %3$s. El importe está oculto.</string>
-    <string name="mercado_voz_linea">Línea de la cartera en el periodo, partiendo de cero: lo más alto, %1$s el %2$s; lo más bajo, %3$s el %4$s; acaba en %5$s.</string>
+    <string name="mercado_voz_linea">Línea de la cartera en el periodo, partiendo de cero: lo más alto, %1$s el %2$s; lo más bajo, %3$s el %4$s; acaba en %5$s. Toca la línea para ver cómo iba un día.</string>
+    <!-- El día elegido en la línea: «17 sept: +0,82 %» -->
+    <string name="mercado_linea_dia">%1$s: %2$s</string>
 </resources>
