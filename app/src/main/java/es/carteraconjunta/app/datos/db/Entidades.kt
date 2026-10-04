@@ -169,7 +169,7 @@ data class CuentaE(
     @ColumnInfo(name = "ajustes_origen", defaultValue = "''") val ajustesOrigen: String = "",
     /**
      * Si alguien ha dicho que la cuenta es solo para invertir (1) o que también se paga con ella (0). Sin valor,
-     * nadie lo ha dicho y lo es si es de Trade Republic (ver `Cuenta.paraInvertir` en core). Es un ajuste más: lleva
+     * nadie lo ha dicho y no lo es (ver `Cuenta.paraInvertir` en core). Es un ajuste más: lleva
      * la hora y el móvil de `ajustes_en` y `ajustes_origen`.
      */
     @ColumnInfo(name = "invest_only") val investOnly: Boolean? = null,

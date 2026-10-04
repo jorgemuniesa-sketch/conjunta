@@ -109,18 +109,23 @@ class RepositorioMovimientosTest {
     }
 
     @Test
-    fun enUnaCuentaSoloParaInvertirUnaSalidaSinTextoEsInversionYAlCambiarLaCuentaVuelveASerGasto() = runTest {
+    fun conTradeRepublicTambienSePagaYEnUnaCuentaSoloParaInvertirUnaSalidaSinTextoEsInversion() = runTest {
         datosDeSeptiembre()
-        // Una salida suelta en la Trade Republic de p1, que nadie ha tocado: de fábrica es solo para invertir.
+        // Una salida suelta en la Trade Republic de p1, que nadie ha tocado: de fábrica con ella también se paga.
         movimiento("tr-p1", "suelta", "2026-09-18", -7_777, "")
         repo.recalcular()
-        assertCategoria("suelta", "tr-p1", Categoria.INVERSION, "auto")
-        assertEquals(Motivo.PorCuentaDeInversion, repo.leerDetalle("tr-p1", "suelta")!!.motivo)
-        // La ejecución del plan sigue siendo del plan, y el pago de p2, un gasto: con su cuenta también se paga.
+        assertCategoria("suelta", "tr-p1", Categoria.OTROS_GASTOS, "auto")
+        // La ejecución del plan sí es inversión, y el pago de p2, un gasto.
         assertEquals("plan-p1", (repo.leerDetalle("tr-p1", "m4")!!.motivo as Motivo.PorPlan).plan.id)
         assertCategoria("m6", "tr-p2", Categoria.OTROS_GASTOS, "auto")
 
-        // p1 dice que con la suya también paga: la salida suelta pasa a ser un gasto.
+        // p1 dice que la suya es solo para invertir: la salida suelta pasa a ser una inversión.
+        sql.execSQL("UPDATE accounts SET invest_only = 1 WHERE id = 'tr-p1'")
+        repo.recalcular()
+        assertCategoria("suelta", "tr-p1", Categoria.INVERSION, "auto")
+        assertEquals(Motivo.PorCuentaDeInversion, repo.leerDetalle("tr-p1", "suelta")!!.motivo)
+        assertCategoria("m4", "tr-p1", Categoria.INVERSION, "auto")
+        // Y si dice que con ella también paga, vuelve a ser un gasto.
         sql.execSQL("UPDATE accounts SET invest_only = 0 WHERE id = 'tr-p1'")
         repo.recalcular()
         assertCategoria("suelta", "tr-p1", Categoria.OTROS_GASTOS, "auto")

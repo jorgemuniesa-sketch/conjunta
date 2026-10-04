@@ -416,10 +416,10 @@ class MigracionesTest {
             assertEquals("10", db.cartera().participaciones().single().shares)
             assertEquals(1, db.cartera().leerCompras().size)
             assertEquals(123_456L, db.cartera().foto("2026-07-03")!!.cashCents)
-            // Las cuentas no dicen nada: la de Trade Republic es solo para invertir y la otra no.
+            // Las cuentas no dicen nada: con las dos también se paga, la de Trade Republic incluida.
             val cuentas = db.cartera().leerCuentas().mapNotNull { it.aModelo() }.associateBy { it.id }
             assertNull(cuentas.getValue("tr-1").soloInversion)
-            assertTrue(cuentas.getValue("tr-1").paraInvertir)
+            assertFalse(cuentas.getValue("tr-1").paraInvertir)
             assertFalse(cuentas.getValue("cta-1").paraInvertir)
 
             // Un cuadre se guarda, se lee y se borra con marca, como los usa la app.

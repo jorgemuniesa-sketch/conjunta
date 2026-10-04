@@ -136,8 +136,8 @@ data class Cuenta(
     /** `identification_hash` de Enable Banking: empareja la cuenta al reconectar. */
     val hashIdentificacion: String,
     /**
-     * Lo que alguien ha elegido sobre si la cuenta es solo para invertir; null si nadie ha elegido, y entonces lo es
-     * si es de Trade Republic ([paraInvertir]).
+     * Lo que alguien ha elegido sobre si la cuenta es solo para invertir; null si nadie ha elegido, y entonces no lo
+     * es ([paraInvertir]).
      */
     val soloInversion: Boolean? = null,
 ) {
@@ -145,15 +145,16 @@ data class Cuenta(
 
     /**
      * Cuenta solo para invertir: de ella no se paga nada, así que una salida sin texto que no es un traspaso es una
-     * inversión y no un gasto (ver *Categorías* en docs/PLAN.md). De fábrica lo son las de Trade Republic.
+     * inversión y no un gasto (ver *Categorías* en docs/PLAN.md). De fábrica no lo es ninguna, tampoco las de Trade
+     * Republic, con las que también se paga: lo es la que alguien marca en su pantalla.
      */
-    val paraInvertir: Boolean get() = paraInvertir(banco, soloInversion)
+    val paraInvertir: Boolean get() = paraInvertir(soloInversion)
 
     companion object {
         fun esTradeRepublic(banco: String): Boolean = banco.contains("Trade Republic", ignoreCase = true)
 
-        /** La regla de [Cuenta.paraInvertir] para quien solo tiene el banco y lo que se ha elegido. */
-        fun paraInvertir(banco: String, soloInversion: Boolean?): Boolean = soloInversion ?: esTradeRepublic(banco)
+        /** La regla de [Cuenta.paraInvertir] para quien solo tiene lo que se ha elegido. */
+        fun paraInvertir(soloInversion: Boolean?): Boolean = soloInversion == true
     }
 }
 
