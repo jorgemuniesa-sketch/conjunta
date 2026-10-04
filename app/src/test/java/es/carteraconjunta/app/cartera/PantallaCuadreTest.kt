@@ -72,9 +72,25 @@ class PantallaCuadreTest {
             app.cartera.guardarParticipaciones(
                 Participaciones(Persona.P2, world, BigDecimal("2"), BigDecimal("100"), hoy.minusDays(40), OrigenParticipaciones.MANUAL),
             )
+            // La compra sale de una salida de la Trade Republic de Ana marcada como inversión en ese ETF: así sigue ahí
+            // cada vez que la app vuelve a deducir las compras.
+            val sql = app.db.openHelper.writableDatabase
+            sql.execSQL(
+                "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                    "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                    "actualizado_en, origen, borrado) VALUES ('tr-p1', 'Trade Republic', 'DE', 'Cuenta inventada', NULL, 'EUR', " +
+                    "'p1', 'p1', NULL, 10000, NULL, NULL, 'activa', NULL, 'hash-tr-p1', NULL, 1, 'movil-a', 0)",
+            )
+            sql.execSQL(
+                "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                    "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('tr-p1', 'm1', ?, -5000, '', NULL, " +
+                    "'banco', 'inversion', 'manual', NULL, 1, 'movil-a', 0)",
+                arrayOf<Any>(hoy.minusDays(10).toString()),
+            )
             app.db.cartera().guardarCompras(
                 listOf(CompraE("m1", "p1", world, null, hoy.minusDays(10).toString(), 5_000, "100", hoy.minusDays(40).toString(), "0.500000", "manual", 1, "movil-a")),
             )
+            Inversiones.recalcular(app)
         }
     }
 
@@ -174,8 +190,11 @@ class PantallaCuadreTest {
     @Test
     fun elPrecioMedioDelBrokerSeGuardaConElCuadre() {
         abrirCuadre()
+        // El precio medio sale al escribir las participaciones.
+        assertEquals(0, pantalla.onAllNodesWithText("Precio medio de compra (opcional)").fetchSemanticsNodes().size)
         campo().performTextInput("10,5")
-        pantalla.onAllNodes(hasText("Precio medio de compra (opcional)") and hasSetTextAction())[0].performTextInput("81,20")
+        esperar("Precio medio de compra (opcional)")
+        pantalla.onNode(hasText("Precio medio de compra (opcional)") and hasSetTextAction()).performTextInput("81,20")
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) { cuadres().isNotEmpty() }
         assertEquals(listOf(Cuadre(Persona.P1, world, hoy, BigDecimal("10.5"), BigDecimal("81.20"))), cuadres())

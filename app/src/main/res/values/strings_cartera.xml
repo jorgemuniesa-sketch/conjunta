@@ -234,12 +234,12 @@
     <!-- Cuadrar con Trade Republic -->
     <string name="cartera_cuadrar">Cuadrar</string>
     <string name="cartera_cuadre_estimadas">Participaciones estimadas</string>
-    <string name="cartera_cuadre_estimadas_ayuda">Las compras se calculan con el cierre de su día. Copia las que pone Trade Republic y serán las de verdad.</string>
+    <string name="cartera_cuadre_estimadas_ayuda">Copia las que pone Trade Republic y serán las de verdad.</string>
     <string name="cartera_cuadre_exactas">Participaciones de verdad</string>
     <string name="cartera_cuadre_exactas_desde">Cuadradas con Trade Republic el %1$s, sin compras después.</string>
     <string name="cartera_cuadre_exactas_partida">Son las de partida o las del último cuadre, sin compras después.</string>
     <string name="cartera_cuadre_titulo">Cuadrar con Trade Republic</string>
-    <string name="cartera_cuadre_ayuda">Abre Trade Republic y copia aquí las participaciones que pone en cada ETF. Desde hoy la app cuenta con esas y solo estima las compras que lleguen después. Lo que dejes en blanco no se toca.</string>
+    <string name="cartera_cuadre_ayuda">Copia las participaciones que pone Trade Republic en cada ETF. Desde hoy la app cuenta con esas y solo estima las compras que lleguen después. Lo que dejes en blanco no se toca.</string>
     <string name="cartera_cuadre_hoy">Lo que hay a día de hoy, %1$s.</string>
     <string name="cartera_cuadre_calcula">La app calcula %1$s</string>
     <string name="cartera_cuadre_calcula_cuadrado">La app calcula %1$s · cuadrado el %2$s</string>

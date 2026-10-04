@@ -38,6 +38,23 @@ class CapturasCarteraTest : CapturasBase() {
     }
 
     @Test
+    fun cuadrar() {
+        configurar()
+        sembrar()
+        escena {
+            pestana("Cartera")
+            esperar("Participaciones estimadas")
+            foto("cartera-estimadas")
+            pulsar("Cuadrar")
+            esperar("Cuadrar con Trade Republic")
+            foto("cartera-cuadrar", alta = true)
+            escribir(null, "147,05")
+            esperar("de las que calculaba la app", subcadena = true)
+            foto("cartera-cuadrar-escrito")
+        }
+    }
+
+    @Test
     fun vistas() {
         configurar()
         sembrar()

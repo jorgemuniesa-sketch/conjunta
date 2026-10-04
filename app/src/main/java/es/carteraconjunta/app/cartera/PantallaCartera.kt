@@ -153,10 +153,13 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         },
         asignarCompra = { compra -> conFondos { etfDeCompra = compra } },
         cuadrar = { persona ->
+            // En el total se abre con quien usa el móvil, salvo que solo la otra persona tenga algo estimado.
+            val yo = app.preferencias.yo ?: Persona.P1
+            val conEstimadas = Persona.entries.filter { p -> estado?.paraCuadrar?.get(p).orEmpty().any { it.estimada } }
             cuadrando = persona ?: when (vista) {
                 Vista.P1 -> Persona.P1
                 Vista.P2 -> Persona.P2
-                else -> app.preferencias.yo ?: Persona.P1
+                else -> if (yo in conEstimadas) yo else conEstimadas.firstOrNull() ?: yo
             }
         },
     )

@@ -214,13 +214,16 @@ private fun LineaDeCuadre(
         Decimales.parsear(partes)?.takeIf { it.signum() >= 0 }?.let { reales ->
             TextoDiferencia(FormularioCuadre.diferencia(posicion.participaciones.setScale(FormularioCuadre.DECIMALES, RoundingMode.HALF_UP), posicion.estimadas, reales))
         }
-        CampoDeCuadre(
-            etiqueta = stringResource(R.string.cartera_cuadre_precio),
-            valor = escrito[clavePrecio].orEmpty(),
-            error = errores[FormularioCuadre.campoPrecio(isin)],
-            ayuda = stringResource(R.string.cartera_cuadre_precio_ayuda),
-            modifier = Modifier.fillMaxWidth(),
-        ) { escrito[clavePrecio] = it.take(MAXIMO_LARGO) }
+        // El precio medio es opcional y solo tiene sentido con las participaciones: sale al escribirlas.
+        if (partes.isNotBlank() || escrito[clavePrecio].orEmpty().isNotBlank()) {
+            CampoDeCuadre(
+                etiqueta = stringResource(R.string.cartera_cuadre_precio),
+                valor = escrito[clavePrecio].orEmpty(),
+                error = errores[FormularioCuadre.campoPrecio(isin)],
+                ayuda = stringResource(R.string.cartera_cuadre_precio_ayuda),
+                modifier = Modifier.fillMaxWidth(),
+            ) { escrito[clavePrecio] = it.take(MAXIMO_LARGO) }
+        }
     }
 }
 
