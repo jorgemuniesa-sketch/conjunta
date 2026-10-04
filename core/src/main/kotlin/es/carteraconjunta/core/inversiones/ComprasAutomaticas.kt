@@ -33,28 +33,28 @@ object ComprasAutomaticas {
         cuentas.filter { it.esTradeRepublic && it.titular == Titular.de(persona) }
 
     /**
-     * `as_of` del punto de partida de la persona: la fecha más reciente de sus participaciones de partida
-     * (un CSV las deja todas con la misma). null si no hay: se parte de cero y cuentan todas las salidas.
+     * Desde cuándo cuentan las compras de la persona en el ETF [isin] (`as_of`): la fecha de su partida en ese ETF.
+     * Si no tiene partida en él, o la compra aún no tiene ETF, la más antigua de sus partidas, que es el día en que
+     * apuntó todo lo que tenía: así dar de alta más tarde la partida de un ETF nuevo no se lleva por delante las
+     * compras de los demás. null si la persona no tiene ninguna partida: se parte de cero y cuentan todas.
      */
-    fun puntoDePartida(persona: Persona, partida: Iterable<Participaciones>): LocalDate? =
-        partida.filter { it.persona == persona }.maxOfOrNull { it.aFecha }
+    fun puntoDePartida(persona: Persona, isin: String?, partida: Iterable<Participaciones>): LocalDate? {
+        val suyas = partida.filter { it.persona == persona }
+        return suyas.filter { it.isin == isin }.maxOfOrNull { it.aFecha } ?: suyas.minOfOrNull { it.aFecha }
+    }
 
-    /** Salidas de inversión de la cuenta de Trade Republic de la persona posteriores a `as_of`, por fecha e id. */
-    fun salidasDeInversion(
-        persona: Persona,
-        cuentas: Iterable<Cuenta>,
-        movimientos: Iterable<Movimiento>,
-        asOf: LocalDate?,
-    ): List<Movimiento> {
+    /** Salidas de inversión de la cuenta de Trade Republic de la persona, por fecha e id. */
+    fun salidasDeInversion(persona: Persona, cuentas: Iterable<Cuenta>, movimientos: Iterable<Movimiento>): List<Movimiento> {
         val ids = cuentasTradeRepublic(persona, cuentas).map { it.id }.toSet()
         return movimientos
             .filter { it.cuentaId in ids && it.categoria == Categoria.INVERSION && it.importe.esNegativo }
-            .filter { asOf == null || it.fecha.isAfter(asOf) }
             .sortedWith(compareBy({ it.fecha }, { it.id }))
     }
 
     /**
-     * Compras de la persona.
+     * Compras de la persona: sus salidas de inversión posteriores al punto de partida del ETF que les toca
+     * ([puntoDePartida]). El reparto entre planes se hace con todas las salidas, también las anteriores, igual que en
+     * las categorías: así la ejecución de una semana no cambia de plan según dónde caiga el punto de partida.
      *
      * @param existentes compras guardadas: las asignadas a mano (`MANUAL`) ganan a los planes.
      */
@@ -67,19 +67,22 @@ object ComprasAutomaticas {
         precios: HistoricoPrecios,
         existentes: Iterable<Compra> = emptyList(),
     ): List<Compra> {
-        val asOf = puntoDePartida(persona, partida)
         val manuales = existentes
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
             .associateBy { it.movimientoId }
-        val salidas = salidasDeInversion(persona, cuentas, movimientos, asOf)
+        val salidas = salidasDeInversion(persona, cuentas, movimientos)
         val reparto = repartir(salidas.filter { it.id !in manuales }, planes.filter { it.persona == persona }) { it.id }
+        val desde = HashMap<String?, LocalDate?>()
 
-        return salidas.map { mov ->
+        return salidas.mapNotNull { mov ->
             val manual = manuales[mov.id]
             val plan = reparto[mov.id]
+            val isin = if (manual != null) manual.isin else plan?.isin
+            val asOf = desde.getOrPut(isin) { puntoDePartida(persona, isin, partida) }
             when {
-                manual != null -> compra(mov, persona, manual.isin, null, AsignacionCompra.MANUAL, precios)
-                plan != null -> compra(mov, persona, plan.isin, plan.id, AsignacionCompra.PLAN, precios)
+                asOf != null && !mov.fecha.isAfter(asOf) -> null
+                manual != null -> compra(mov, persona, isin, null, AsignacionCompra.MANUAL, precios)
+                plan != null -> compra(mov, persona, isin, plan.id, AsignacionCompra.PLAN, precios)
                 else -> compra(mov, persona, null, null, AsignacionCompra.PLAN, precios)
             }
         }

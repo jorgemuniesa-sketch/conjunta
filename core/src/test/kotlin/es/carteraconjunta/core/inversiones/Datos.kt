@@ -5,6 +5,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.FuentePrecio
@@ -72,6 +73,9 @@ object Datos {
 
     fun partida(isin: String, participaciones: String, precioMedio: String, aFecha: String, persona: Persona = Persona.P1) =
         Participaciones(persona, isin, BigDecimal(participaciones), BigDecimal(precioMedio), d(aFecha), OrigenParticipaciones.MANUAL)
+
+    fun cuadre(isin: String, fecha: String, participaciones: String, precioMedio: String? = null, persona: Persona = Persona.P1) =
+        Cuadre(persona, isin, d(fecha), BigDecimal(participaciones), precioMedio?.let { BigDecimal(it) })
 
     fun compra(
         movimientoId: String,

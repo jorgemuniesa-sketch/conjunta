@@ -100,6 +100,20 @@ data class Participaciones(
     val origen: OrigenParticipaciones,
 )
 
+/**
+ * Cuadre: las participaciones que una persona tiene de verdad en un ETF un día, copiadas de Trade Republic (ver
+ * *Cuadrar con Trade Republic* en docs/PLAN.md). Desde ese día las participaciones dejan de ser una estimación: son
+ * estas más las de las compras posteriores. Con [precioMedio] (el precio medio de compra que da Trade Republic ese
+ * día) también lo invertido pasa a ser el que dice el bróker.
+ */
+data class Cuadre(
+    val persona: Persona,
+    val isin: String,
+    val fecha: LocalDate,
+    val participaciones: BigDecimal,
+    val precioMedio: BigDecimal? = null,
+)
+
 enum class EstadoCuenta(val id: String) { ACTIVA("activa"), CADUCADA("caducada"), ERROR("error") }
 
 data class Cuenta(

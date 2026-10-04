@@ -2,6 +2,7 @@ package es.carteraconjunta.core.inversiones
 
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.Participaciones
@@ -27,9 +28,10 @@ object FotoDiaria {
         compras: Iterable<Compra>,
         precios: HistoricoPrecios,
         cuentas: Iterable<Cuenta>,
+        cuadres: Iterable<Cuadre> = emptyList(),
     ): Foto {
         val fecha = fecha(instante)
-        return construir(fecha, Valoracion.valorar(fecha, partida, compras, precios), cuentas)
+        return construir(fecha, Valoracion.valorar(fecha, partida, compras, precios, cuadres = cuadres), cuentas)
     }
 
     /**

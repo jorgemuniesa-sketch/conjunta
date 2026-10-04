@@ -64,7 +64,7 @@ class CoherenciaPlanesTest {
         var comprobadas = 0
         for (persona in Persona.entries) {
             val ids = ComprasAutomaticas.cuentasTradeRepublic(persona, CUENTAS).map { it.id }.toSet()
-            val asOf = ComprasAutomaticas.puntoDePartida(persona, partida)
+            val asOf = ComprasAutomaticas.puntoDePartida(persona, null, partida)
             val suyas = estado.compras.filter { it.persona == persona }.associateBy { it.movimientoId }
             estado.movimientos
                 .filter { it.cuentaId in ids && it.categoria == Categoria.INVERSION && it.origenCategoria == OrigenCategoria.AUTO }
