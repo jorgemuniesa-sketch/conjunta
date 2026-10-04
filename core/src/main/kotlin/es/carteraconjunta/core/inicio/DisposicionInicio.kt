@@ -3,6 +3,7 @@ package es.carteraconjunta.core.inicio
 /** Las tarjetas de la pestaña Inicio, en su orden de fábrica. El [id] es lo que se guarda: no se cambia. */
 enum class TarjetaInicio(val id: String) {
     PATRIMONIO("patrimonio"),
+    MERCADO("mercado"),
     DESTACADOS("destacados"),
     ESTE_MES("este_mes"),
     PROXIMOS("proximos"),

@@ -338,6 +338,7 @@ internal fun PanelInicio(
                                             FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
                                         }
                                     }
+                                    TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), alAbrir = alAbrirCartera)
                                     TarjetaInicio.ESTE_MES -> TarjetaEsteMes(
                                         mes,
                                         totalesDelMes?.get(v),
@@ -512,6 +513,7 @@ private fun SinCartera(conCartera: Boolean) {
 private fun nombreTarjeta(tarjeta: TarjetaInicio): String = stringResource(
     when (tarjeta) {
         TarjetaInicio.PATRIMONIO -> R.string.inicio_tarjeta_patrimonio
+        TarjetaInicio.MERCADO -> R.string.inicio_tarjeta_mercado
         TarjetaInicio.ESTE_MES -> R.string.inicio_tarjeta_este_mes
         TarjetaInicio.CUENTAS -> R.string.inicio_tarjeta_cuentas
         TarjetaInicio.DESTACADOS -> R.string.inicio_tarjeta_destacados

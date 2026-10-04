@@ -7,6 +7,9 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.inversiones.CosteCartera
+import es.carteraconjunta.core.inversiones.HistoricoPrecios
+import es.carteraconjunta.core.inversiones.MercadoDePeriodo
+import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.Posicion
 import es.carteraconjunta.core.inversiones.ValoracionEtf
 import es.carteraconjunta.core.inversiones.ValoracionTotal
@@ -56,6 +59,8 @@ internal data class CarteraDeVista(
     val planesActivos: Int,
     /** Los puntos del gráfico «Aportado y valor»: el valor y lo aportado hasta cada día. */
     val evolucion: List<PuntoEvolucion>,
+    /** Cómo le ha ido la bolsa a esta cartera en cada periodo que se puede contar; vacío si no hay nada que contar. */
+    val mercado: Map<PeriodoMercado, MercadoDePeriodo> = emptyMap(),
 ) {
     /** Si hay algo que enseñar: alguna posición o alguna compra a coste. */
     val conPosiciones: Boolean get() = filas.isNotEmpty() || cifras.sinAsignar != Dinero.CERO
@@ -121,6 +126,7 @@ internal data class EstadoCartera(
             // Como en Inicio: siempre con las compras deducidas, que es lo que hay de verdad en la cartera.
             val valoracion = Panel.valorar(datos, hoy, conEstimadas = true)
             val nombres = fondos.associate { it.isin to it.nombre }
+            val historico = HistoricoPrecios(datos.precios)
             val fotos = datos.fotos.sortedBy { it.fecha }
             val preciosPorIsin = datos.precios.groupBy { it.isin }.mapValues { (_, lista) -> lista.sortedBy { it.fecha } }
             val estadoPrecios = EstadoPrecios.de(fondos.map { it.isin }, datos.precios, ahora)
@@ -134,7 +140,7 @@ internal data class EstadoCartera(
                 compras = compras,
                 precios = estadoPrecios,
                 vistas = Vista.entries.associateWith { vista ->
-                    carteraDe(vista, valoracion, datos, fondos, nombres, planes, fotos, hoy)
+                    carteraDe(vista, valoracion, datos, fondos, nombres, planes, fotos, hoy, historico)
                 },
                 fichas = fondos.associate { fondo ->
                     fondo.isin to ficha(
@@ -154,6 +160,7 @@ internal data class EstadoCartera(
             planes: List<Plan>,
             fotos: List<Foto>,
             hoy: LocalDate,
+            historico: HistoricoPrecios,
         ): CarteraDeVista {
             // Sin cuentas: aquí solo interesa la cartera, no el patrimonio.
             val cifras = Panel.cifras(valoracion, emptyList(), vista, nombres)
@@ -182,6 +189,7 @@ internal data class EstadoCartera(
                 aportacionSemanal = activos.map { it.importe }.suma(),
                 planesActivos = activos.size,
                 evolucion = evolucion(vista, fotos, datos),
+                mercado = Panel.mercado(datos, valoracion, vista, historico),
             )
         }
 

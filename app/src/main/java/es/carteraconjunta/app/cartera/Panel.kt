@@ -6,6 +6,9 @@ import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.inversiones.Cifras
 import es.carteraconjunta.core.inversiones.FotoDiaria
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
+import es.carteraconjunta.core.inversiones.Mercado
+import es.carteraconjunta.core.inversiones.MercadoDePeriodo
+import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.inversiones.Tir
 import es.carteraconjunta.core.inversiones.Valoracion
@@ -146,6 +149,21 @@ object Panel {
     /** Si un cuadre de su persona y su ETF hecho hasta [hoy] ya recoge la compra [c]: es de su día o anterior. */
     private fun recogida(c: Compra, cuadres: List<Cuadre>, hoy: LocalDate): Boolean =
         cuadres.any { it.persona == c.persona && it.isin == c.isin && !it.fecha.isAfter(hoy) && !c.fecha.isAfter(it.fecha) }
+
+    /**
+     * Cómo le ha ido la bolsa a la cartera de la vista en cada periodo que se puede contar ([Mercado]), hasta el día
+     * de los cierres de la [valoracion]. Vacío en la conjunta, que no tiene cartera, o si no hay precios.
+     */
+    fun mercado(datos: DatosPanel, valoracion: ValoracionTotal, vista: Vista, precios: HistoricoPrecios): Map<PeriodoMercado, MercadoDePeriodo> {
+        val personas = when (vista) {
+            Vista.P1 -> setOf(Persona.P1)
+            Vista.P2 -> setOf(Persona.P2)
+            Vista.TOTAL -> setOf(Persona.P1, Persona.P2)
+            Vista.CONJUNTA -> return emptyMap()
+        }
+        val hasta = valoracion.fechaPrecios ?: return emptyMap()
+        return Mercado.calcular(personas, datos.partida, datos.compras, datos.cuadres, precios, hasta)
+    }
 
     /** Valor de la cartera de la vista en cada foto. La conjunta no tiene cartera: serie vacía. */
     fun serie(fotos: List<Foto>, vista: Vista): List<Pair<LocalDate, Dinero>> = fotos.sortedBy { it.fecha }.mapNotNull { f ->
