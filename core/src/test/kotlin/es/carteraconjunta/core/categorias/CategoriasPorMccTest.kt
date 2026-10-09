@@ -1,0 +1,86 @@
+package es.carteraconjunta.core.categorias
+
+import es.carteraconjunta.core.modelo.Categoria
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** La tabla de tipos de comercio (ISO 18245) a las categorías de la app. */
+class CategoriasPorMccTest {
+
+    private fun categoria(mcc: String) = CategoriasPorMcc.categoria(mcc)
+
+    @Test
+    fun `los tipos de comercio de cada dia van a su categoria`() {
+        val esperado = mapOf(
+            "5411" to Categoria.SUPERMERCADO, "5499" to Categoria.SUPERMERCADO, "5462" to Categoria.SUPERMERCADO,
+            "5812" to Categoria.RESTAURANTES, "5813" to Categoria.RESTAURANTES, "5814" to Categoria.RESTAURANTES,
+            "5541" to Categoria.TRANSPORTE, "5542" to Categoria.TRANSPORTE, "7523" to Categoria.TRANSPORTE,
+            "4111" to Categoria.TRANSPORTE, "4121" to Categoria.TRANSPORTE, "4784" to Categoria.TRANSPORTE,
+            "7538" to Categoria.TRANSPORTE, "4511" to Categoria.TRANSPORTE,
+            "4900" to Categoria.HOGAR, "6513" to Categoria.HOGAR, "1711" to Categoria.HOGAR,
+            "4814" to Categoria.TELEFONO, "4812" to Categoria.TELEFONO,
+            "4899" to Categoria.SUSCRIPCIONES, "5815" to Categoria.SUSCRIPCIONES, "5817" to Categoria.SUSCRIPCIONES,
+            "5818" to Categoria.SUSCRIPCIONES, "5968" to Categoria.SUSCRIPCIONES,
+            "5311" to Categoria.COMPRAS, "5651" to Categoria.COMPRAS, "5732" to Categoria.COMPRAS,
+            "5712" to Categoria.COMPRAS, "5999" to Categoria.COMPRAS, "5942" to Categoria.COMPRAS,
+            "5912" to Categoria.SALUD, "8011" to Categoria.SALUD, "8021" to Categoria.SALUD, "8043" to Categoria.SALUD,
+            "6300" to Categoria.SEGUROS, "5960" to Categoria.SEGUROS,
+            "9311" to Categoria.IMPUESTOS, "9222" to Categoria.IMPUESTOS, "9399" to Categoria.IMPUESTOS,
+            "6011" to Categoria.EFECTIVO, "6010" to Categoria.EFECTIVO,
+        )
+        for ((mcc, c) in esperado) assertEquals(mcc, c, categoria(mcc))
+    }
+
+    @Test
+    fun `cada uno con lo que es, en minusculas`() {
+        assertEquals(TipoDeComercio("5411", "supermercados", Categoria.SUPERMERCADO), CategoriasPorMcc.tipo("5411"))
+        assertEquals("aparcamientos", CategoriasPorMcc.tipo("7523")!!.descripcion)
+        assertEquals("cajeros automáticos", CategoriasPorMcc.tipo("6011")!!.descripcion)
+        assertEquals("veterinarios", CategoriasPorMcc.tipo("0742")!!.descripcion)
+    }
+
+    @Test
+    fun `aerolineas, alquiler de coches y hoteles van por rangos`() {
+        for (mcc in listOf("3000", "3058", "3350")) assertEquals(mcc, "aerolíneas", CategoriasPorMcc.tipo(mcc)!!.descripcion)
+        assertEquals(Categoria.TRANSPORTE, categoria("3001"))
+        assertEquals("alquiler de coches", CategoriasPorMcc.tipo("3351")!!.descripcion)
+        assertEquals(Categoria.TRANSPORTE, categoria("3500"))
+        assertEquals("hoteles y alojamientos", CategoriasPorMcc.tipo("3501")!!.descripcion)
+        assertNull(categoria("3999"))
+    }
+
+    @Test
+    fun `lo que no tiene categoria en la app se queda sin ella pero se sabe que es`() {
+        for (mcc in listOf("7011", "7832", "8220", "7230", "6012", "6051", "6211", "4829", "0742", "7995")) {
+            assertTrue(mcc, CategoriasPorMcc.tipo(mcc) != null)
+            assertNull(mcc, categoria(mcc))
+        }
+    }
+
+    @Test
+    fun `lo que no es un tipo de comercio conocido no da nada`() {
+        for (mcc in listOf("1234", "0000", "9999", "541", "54111", "54A1", "", " 5411")) assertNull(mcc, CategoriasPorMcc.tipo(mcc))
+        assertNull(CategoriasPorMcc.tipo(null))
+    }
+
+    @Test
+    fun `la tabla no repite codigos ni da categorias que no son de gasto`() {
+        val todos = CategoriasPorMcc.todos()
+        assertEquals(todos.size, todos.map { it.mcc }.toSet().size)
+        val deGasto = setOf(
+            Categoria.SUPERMERCADO, Categoria.RESTAURANTES, Categoria.TRANSPORTE, Categoria.HOGAR, Categoria.TELEFONO,
+            Categoria.SUSCRIPCIONES, Categoria.COMPRAS, Categoria.SALUD, Categoria.SEGUROS, Categoria.IMPUESTOS,
+            Categoria.EFECTIVO,
+        )
+        for (t in todos) {
+            assertTrue(t.mcc, t.categoria == null || t.categoria in deGasto)
+            assertTrue(t.mcc, t.descripcion.isNotBlank() && t.descripcion == t.descripcion.trim())
+            // En minúsculas, salvo las siglas.
+            assertTrue(t.mcc, t.descripcion.first().isLowerCase() || t.descripcion.substringBefore(' ').all { it.isUpperCase() })
+            assertEquals(t, CategoriasPorMcc.tipo(t.mcc))
+        }
+        assertTrue(todos.size > 1_000)
+    }
+}

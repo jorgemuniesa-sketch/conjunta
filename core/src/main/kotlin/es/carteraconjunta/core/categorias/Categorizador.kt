@@ -19,9 +19,13 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  *    plan de inversión. Una inversión no se empareja como traspaso: la ejecución semanal de un plan no se pierde
  *    porque ese día entre el mismo importe en otra cuenta. Y, en una cuenta solo para invertir
  *    ([Cuenta.paraInvertir]), cualquier otra salida sin texto que no sea un traspaso: de esa cuenta no se paga nada,
- *    así que el dinero que sale va a la cartera. Esa sí se empareja antes como traspaso si lo es.
+ *    así que el dinero que sale va a la cartera. Esa sí se empareja antes como traspaso si lo es, igual que una salida
+ *    que el banco dice que es una compra de valores ([SegunElBanco.esDeValores]), que también es inversión. Lo que el
+ *    banco dice que es otra cosa (un pago con tarjeta, una retirada de efectivo: [SegunElBanco.noEsInversion]) no es
+ *    la ejecución de un plan ni dinero que va a la cartera.
  * 4. Palabra clave de `category_rules`.
- * 5. Sin regla: otros ingresos u otros gastos según el signo.
+ * 5. Lo que dice el banco: la categoría de su tipo de comercio o de su operación ([SegunElBanco.categoria]).
+ * 6. Sin regla: otros ingresos u otros gastos según el signo.
  *
  * Sin efectos secundarios e idempotente: los movimientos que no son manuales se recalculan desde cero
  * cada vez, así que aplicarlo dos veces da lo mismo.
@@ -60,27 +64,35 @@ object Categorizador {
             if (parId != null) {
                 m.copy(categoria = Categoria.TRASPASO, origenCategoria = OrigenCategoria.TRASPASO, parId = parId)
             } else {
-                val (categoria, origen) = sinTraspaso(m, clave in inversiones || esSalidaDeInversion(m, paraInvertir), ordenadas)
+                val esInversion = clave in inversiones || esSalidaDeInversion(m, paraInvertir) || esSalidaDeValores(m)
+                val (categoria, origen) = sinTraspaso(m, esInversion, ordenadas)
                 m.copy(categoria = categoria, origenCategoria = origen, parId = null)
             }
         }
     }
 
-    /** Reglas 3 a 5 para un movimiento suelto. [reglas] ya en orden de [ordenar]. */
+    /** Reglas 3 a 6 para un movimiento suelto. [reglas] ya en orden de [ordenar]. */
     private fun sinTraspaso(m: Movimiento, esInversion: Boolean, reglas: List<ReglaNormalizada>): Pair<Categoria, OrigenCategoria> {
         if (esInversion) return Categoria.INVERSION to OrigenCategoria.AUTO
         val texto = texto(m)
         val regla = reglas.firstOrNull { Texto.contiene(texto, it.palabra, it.completa) }
         if (regla != null) return regla.categoria to OrigenCategoria.REGLA
+        SegunElBanco.categoria(m)?.let { return it to OrigenCategoria.AUTO }
         val porSigno = if (m.importe.centimos >= 0) Categoria.OTROS_INGRESOS else Categoria.OTROS_GASTOS
         return porSigno to OrigenCategoria.AUTO
     }
 
     private fun texto(m: Movimiento) = Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte).joinToString(" "))
 
-    /** Si [m] es una salida sin texto de una de las cuentas solo para invertir ([paraInvertir], sus ids). */
+    /**
+     * Si [m] es una salida sin texto de una de las cuentas solo para invertir ([paraInvertir], sus ids) y el banco no
+     * dice que sea otra cosa (un pago con tarjeta, por ejemplo).
+     */
     private fun esSalidaDeInversion(m: Movimiento, paraInvertir: Set<String>): Boolean =
-        m.importe.centimos < 0 && m.cuentaId in paraInvertir && texto(m).isEmpty()
+        m.importe.centimos < 0 && m.cuentaId in paraInvertir && texto(m).isEmpty() && !SegunElBanco.noEsInversion(m)
+
+    /** Si [m] es una salida que el banco dice que es una compra de valores (regla 3), de cualquier cuenta. */
+    private fun esSalidaDeValores(m: Movimiento): Boolean = m.importe.centimos < 0 && SegunElBanco.esDeValores(m)
 
     /**
      * Si [m] es inversión solo porque sale, sin texto, de una cuenta solo para invertir (regla 3). Sirve a la app
@@ -90,10 +102,17 @@ object Categorizador {
         esSalidaDeInversion(m, cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id })
 
     /**
+     * Si [m] es inversión porque el banco dice que es una compra de valores (regla 3). Sirve a la app para explicar por
+     * qué un movimiento tiene su categoría.
+     */
+    fun esInversionPorValores(m: Movimiento): Boolean = esSalidaDeValores(m)
+
+    /**
      * Claves de los movimientos no manuales que son inversión (regla 3): los que lo dicen en su texto y, en la
      * cuenta de efectivo de Trade Republic de cada persona, las salidas sin texto a las que les toca la ejecución
-     * de un plan suyo. En el reparto entran también las que ya son inversión por otra vía (a mano o por su texto),
-     * igual que en las compras, para que una ejecución no se cuente dos veces.
+     * de un plan suyo. En el reparto entran también las que ya son inversión por otra vía (a mano, por su texto o
+     * porque el banco dice que son una compra de valores), igual que en las compras, para que una ejecución no se
+     * cuente dos veces. No entran las que el banco dice que son otra cosa ([SegunElBanco.noEsInversion]).
      */
     private fun inversiones(movimientos: List<Movimiento>, cuentas: List<Cuenta>, planes: List<Plan>): Set<Pair<String, String>> {
         val reparto = repartoInversion(movimientos, cuentas, planes)
@@ -117,7 +136,8 @@ object Categorizador {
                 val clave = Traspasos.clave(m)
                 m.cuentaId in ids && when {
                     clave in manuales -> m.categoria == Categoria.INVERSION
-                    else -> clave in porTexto || textos.getValue(clave).isEmpty()
+                    clave in porTexto -> true
+                    else -> (textos.getValue(clave).isEmpty() || SegunElBanco.esDeValores(m)) && !SegunElBanco.noEsInversion(m)
                 }
             }
             ComprasAutomaticas.repartir(suyas, planes.filter { it.persona == persona }) { Traspasos.clave(it) }.entries
