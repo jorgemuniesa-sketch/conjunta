@@ -19,7 +19,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 enum class Modo { EMPAREJAR, SINCRONIZAR }
 
 /** Por qué no salió. La pantalla lo convierte en un texto. */
-enum class MotivoFallo { NO_ENCONTRADO, NEARBY, NO_COINCIDE, CANCELADO_OTRO, NO_EMPAREJADO, VERSION, OCUPADO, CONEXION }
+enum class MotivoFallo {
+    NO_ENCONTRADO, NEARBY, BLUETOOTH_APAGADO, UBICACION_APAGADA, SIN_PERMISO,
+    NO_COINCIDE, CANCELADO_OTRO, NO_EMPAREJADO, VERSION, OCUPADO, CONEXION,
+}
 
 /** Estado de la sección de Ajustes mientras se empareja o sincroniza por Nearby. */
 sealed interface EstadoNearby {
@@ -30,7 +33,8 @@ sealed interface EstadoNearby {
     data object EsperandoAlOtro : EstadoNearby
     data object Sincronizando : EstadoNearby
     data class Hecho(val modo: Modo, val enviados: Int, val recibidos: Int) : EstadoNearby
-    data class Fallo(val motivo: MotivoFallo) : EstadoNearby
+    /** [codigo]: el código de Nearby cuando no pudo empezar, para poder decir exactamente qué pasó. */
+    data class Fallo(val motivo: MotivoFallo, val codigo: Int? = null) : EstadoNearby
 }
 
 /**
@@ -89,11 +93,17 @@ class ControladorNearby(private val app: AppConjunta) {
         conexion = nearby
         var dijoQueNo = false
         try {
+            if (!bluetoothEncendido()) {
+                _estado.value = EstadoNearby.Fallo(MotivoFallo.BLUETOOTH_APAGADO)
+                return
+            }
             _estado.value = EstadoNearby.Buscando(modo)
             try {
                 withContext(Dispatchers.IO) { nearby.empezar() }
+            } catch (e: ConexionNearby.NoEmpieza) {
+                _estado.value = EstadoNearby.Fallo(motivoAlEmpezar(e.codigo), e.codigo)
+                return
             } catch (e: java.io.IOException) {
-                // Falta un permiso o el Bluetooth o la wifi están apagados.
                 _estado.value = EstadoNearby.Fallo(MotivoFallo.NEARBY)
                 return
             }
@@ -139,7 +149,26 @@ class ControladorNearby(private val app: AppConjunta) {
         }
     }
 
+    /** Si el Bluetooth del móvil está encendido. Sin poder saberlo (sin Bluetooth en el móvil), se intenta igual. */
+    private fun bluetoothEncendido(): Boolean = try {
+        (app.getSystemService(android.content.Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager)
+            ?.adapter?.isEnabled ?: true
+    } catch (e: SecurityException) {
+        true
+    }
+
     companion object {
+        /**
+         * Por qué Nearby no pudo empezar, según su código de estado (`ConnectionsStatusCodes`): un permiso que falta, la
+         * ubicación apagada (algunos móviles la piden para buscar por Bluetooth), el Bluetooth apagado o algo distinto.
+         */
+        fun motivoAlEmpezar(codigo: Int?): MotivoFallo = when (codigo) {
+            8025 -> MotivoFallo.UBICACION_APAGADA
+            8007 -> MotivoFallo.BLUETOOTH_APAGADO
+            8029, 8030, 8031, 8032, 8033, 8034, 8036, 8037, 8038, 8039 -> MotivoFallo.SIN_PERMISO
+            else -> MotivoFallo.NEARBY
+        }
+
         /** Cuánto se busca al otro móvil antes de rendirse. */
         const val BUSQUEDA_MS = 60_000L
 

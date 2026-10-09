@@ -23,6 +23,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.busqueda.TotalesFiltro
+import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -106,7 +107,8 @@ private fun textoCategoria(m: Movimiento): String {
 /** La descripción; si no hay, la contraparte; si tampoco, «Sin concepto». */
 @Composable
 private fun concepto(m: Movimiento): String =
-    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { stringResource(R.string.buscador_sin_concepto) }
+    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { SegunElBanco.concepto(m).orEmpty() }
+        .ifBlank { stringResource(R.string.buscador_sin_concepto) }
 
 @Composable
 private fun Cifra(etiqueta: String, valor: String, color: Color?, destacada: Boolean = false) {

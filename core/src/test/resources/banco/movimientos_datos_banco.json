@@ -1,0 +1,93 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "TR-0001",
+      "transaction_amount": {"currency": "EUR", "amount": "23.80"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-28",
+      "merchant_category_code": "5812",
+      "bank_transaction_code": {"code": "CCRD", "sub_code": "POSD", "description": "Card transaction"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "60.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-28",
+      "merchant_category_code": 6011,
+      "bank_transaction_code": {"code": "PMNT-CCRD-CWDL"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "150.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-29",
+      "bank_transaction_code": {"code": "SECU", "sub_code": "SETT", "description": "Compra de valores"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "3.12"},
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "merchant_category_code": null,
+      "bank_transaction_code": {"code": "INTR", "sub_code": null, "description": "  Abono   de intereses "}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "12.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "merchant_category_code": 742,
+      "bank_transaction_code": "PMNT-RCDT-ESCT"
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "8.40"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "merchant_category_code": "54A1",
+      "bank_transaction_code": ["PMNT", "CCRD"]
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "9.90"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "merchant_category_code": {"code": "5411"},
+      "bank_transaction_code": {"code": null, "sub_code": null, "description": null}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "4.75"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "merchant_category_code": " 5411 ",
+      "bank_transaction_code": {"code": 17, "sub_code": "02/B", "description": "Liquidación periódica"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "1.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "merchant_category_code": "0000",
+      "bank_transaction_code": "Transferencia recibida"
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "2.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-09-30",
+      "merchant_category_code": "12345",
+      "bank_transaction_code": {"description": "Pago con tarjeta en un comercio con un nombre larguísimo que no cabe entero en la columna del código del banco, así que se corta al guardarlo"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "5.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "PDNG",
+      "transaction_date": "2026-10-01",
+      "merchant_category_code": "5411",
+      "bank_transaction_code": {"code": "CCRD", "sub_code": "POSD"}
+    }
+  ],
+  "continuation_key": null
+}

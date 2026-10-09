@@ -132,7 +132,6 @@
     <string name="inicio_personalizar">Personalizar Inicio</string>
     <string name="inicio_personalizar_ayuda">Elige qué tarjetas salen en Inicio y en qué orden. Se guarda en este móvil.</string>
     <string name="inicio_personalizar_hecho">Hecho</string>
-    <string name="inicio_personalizar_restablecer">Restablecer</string>
     <string name="inicio_subir">Subir %1$s</string>
     <string name="inicio_bajar">Bajar %1$s</string>
     <string name="inicio_tir_anual">Rentabilidad anual (TIR): %1$s</string>
