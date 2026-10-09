@@ -37,11 +37,22 @@ fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modif
 
 /**
  * Tarjeta «Próximos cargos» de Inicio: los recibos y suscripciones que quedan por llegar este mes en [vista] y el
- * saldo que quedará. Si no hay ninguno previsto, no pinta nada.
+ * saldo que quedará. Si no hay ninguno previsto, no pinta nada. Al pie, «Ver todos los recibos» llama a [alVerRecibos],
+ * que abre [PantallaRecibos].
  */
 @Composable
-fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier) {
+fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alVerRecibos: () -> Unit = {}) {
     val inicio by recordarDestacadosDeInicio(app)
     val datos = inicio?.get(vista) ?: return
-    ProximosCargosDeVista(datos, modifier)
+    ProximosCargosDeVista(datos, modifier, alVerRecibos)
+}
+
+/**
+ * Pantalla interior de Inicio con todos los recibos y suscripciones de la vista elegida: lo que suman al mes y al año,
+ * cada uno por secciones con su próxima fecha y si sube de precio o es nuevo, los que parecen cancelados y los que no
+ * cuentan como recibos; tocar uno abre su detalle. [alVolver] vuelve a Inicio.
+ */
+@Composable
+fun PantallaRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) {
+    ContenidoRecibos(app, alVolver, modifier)
 }

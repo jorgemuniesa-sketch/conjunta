@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
@@ -56,7 +57,7 @@ internal const val CARGOS_A_LA_VISTA = 4
  * cuenta se quedaría en negativo. Sin nada que contar ([PrevisionDelMes.hayQueContar]), no pinta nada.
  */
 @Composable
-internal fun ProximosCargosDeVista(datos: InicioDeVista, modifier: Modifier = Modifier) {
+internal fun ProximosCargosDeVista(datos: InicioDeVista, modifier: Modifier = Modifier, alVerRecibos: (() -> Unit)? = null) {
     val prevision = datos.prevision
     if (!prevision.hayQueContar) return
     var entera by rememberSaveable(datos.vista) { mutableStateOf(false) }
@@ -97,6 +98,20 @@ internal fun ProximosCargosDeVista(datos: InicioDeVista, modifier: Modifier = Mo
             }
         }
         Cierre(prevision, datos.cuentas)
+        if (alVerRecibos != null) EnlaceRecibos(alVerRecibos)
+    }
+}
+
+/** Al pie de la tarjeta, la entrada a la pantalla con todos los recibos y suscripciones. */
+@Composable
+private fun EnlaceRecibos(alVerRecibos: () -> Unit) {
+    TextButton(onClick = alVerRecibos, modifier = Modifier.offset(x = -Espacio.m)) {
+        Text(stringResource(R.string.proximos_ver_recibos))
+        Icon(
+            painterResource(R.drawable.ic_chevron_derecha),
+            contentDescription = null,
+            modifier = Modifier.padding(start = Espacio.xs).size(18.dp),
+        )
     }
 }
 
@@ -151,7 +166,11 @@ private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>) {
 private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?) {
     val notas = listOfNotNull(
         cuenta?.let { nombreDeCuenta(it) },
-        pluralStringResource(R.plurals.proximos_cada_meses, cargo.cadaMeses, cargo.cadaMeses).takeIf { cargo.cadaMeses > 1 },
+        when (cargo.cadaMeses) {
+            0, 1 -> null
+            12 -> stringResource(R.string.proximos_cada_ano)
+            else -> pluralStringResource(R.plurals.proximos_cada_meses, cargo.cadaMeses, cargo.cadaMeses)
+        },
         stringResource(R.string.proximos_con_retraso).takeIf { cargo.atrasado },
     )
     Row(
