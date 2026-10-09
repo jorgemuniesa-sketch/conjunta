@@ -183,7 +183,6 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                 alVolver = { pagina = PaginaDetalle.DETALLE },
             )
             else -> ContenidoDetalle(
-                app = app,
                 detalle = detalle,
                 anotacion = notaEscrita?.let { Anotacion(it, anotacion?.etiquetas.orEmpty()) } ?: anotacion,
                 alEditarNota = { pagina = PaginaDetalle.NOTA },
@@ -222,7 +221,6 @@ internal fun textoDelBanco(m: Movimiento): String =
 
 @Composable
 private fun ContenidoDetalle(
-    app: AppConjunta,
     detalle: DetalleMovimiento,
     anotacion: Anotacion?,
     alEditarNota: () -> Unit,
@@ -276,7 +274,6 @@ private fun ContenidoDetalle(
                 Separador()
                 DatoCompra(compra)
             }
-            SeccionesDeOtrosModulos(app, m)
             detalle.cuenta?.let { cuenta ->
                 Separador()
                 Dato(
@@ -320,17 +317,6 @@ private fun ContenidoDetalle(
             }
         }
     }
-}
-
-/**
- * Hueco para lo que otros módulos enseñan de un movimiento dentro de la tarjeta de datos, entre la categoría (o la
- * compra de ETF) y la cuenta. Lo llena el integrador: aquí irán los datos que da el banco (el tipo de operación,
- * `Movimiento.codigoBanco`, y el tipo de comercio, `Movimiento.mcc`). Cada dato es una fila más de la tarjeta: va
- * precedido de `Separador()` y se pinta con `Dato(...)` y su `IconoDato`, como la cuenta. Sin nada que enseñar, no pinta nada.
- */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-private fun SeccionesDeOtrosModulos(app: AppConjunta, movimiento: Movimiento) {
 }
 
 /** Un dato del detalle: su icono, qué es, lo que vale y, debajo, una explicación. */
