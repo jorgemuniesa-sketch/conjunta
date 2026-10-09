@@ -88,6 +88,13 @@ internal fun ProgresoNearby(
                 stringResource(if (estado.modo == Modo.EMPAREJAR) R.string.sinc_buscando_emparejar else R.string.sinc_buscando_sincronizar) +
                     " " + stringResource(R.string.sinc_buscando_rato),
             )
+            if (estado.ubicacionApagada) {
+                Text(
+                    stringResource(R.string.sinc_buscando_sin_ubicacion),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             TextButton(onClick = alCancelar) { Text(stringResource(R.string.sinc_cancelar)) }
         }
         else -> {

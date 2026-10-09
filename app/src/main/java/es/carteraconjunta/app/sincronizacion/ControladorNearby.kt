@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -53,7 +54,8 @@ enum class MotivoFallo {
 /** Estado de la sección de Ajustes mientras se empareja o sincroniza por Nearby. */
 sealed interface EstadoNearby {
     data object Inactivo : EstadoNearby
-    data class Buscando(val modo: Modo) : EstadoNearby
+    /** [ubicacionApagada]: en algunos móviles sin ella no se encuentra al otro, así que la pantalla lo avisa. */
+    data class Buscando(val modo: Modo, val ubicacionApagada: Boolean = false) : EstadoNearby
 
     /** Ya se ve al otro móvil o ya hay conexión, y se está abriendo la sesión cifrada. */
     data object Conectando : EstadoNearby
@@ -74,13 +76,14 @@ sealed interface EstadoNearby {
  * Emparejar y "Sincronizar ahora" por Nearby Connections. Vive con el proceso (no con la pantalla) para que girar el
  * móvil no corte nada. Nunca deja Nearby encendido fuera de una búsqueda: al terminar, fallar o cancelar se para.
  *
- * Antes de buscar mira que el Bluetooth esté encendido; luego busca al otro móvil durante [BUSQUEDA_MS], así que da
+ * Antes de buscar mira que el Bluetooth esté encendido; luego busca al otro móvil durante [busquedaMs], así que da
  * igual cuál de los dos toque antes el botón mientras no pase ese rato. Si no sale, dice por qué con un [MotivoFallo]
  * y el código de Nearby.
  */
 class ControladorNearby(
     private val app: AppConjunta,
     private val crearCliente: () -> ConnectionsClient = { Nearby.getConnectionsClient(app) },
+    private val busquedaMs: Long = BUSQUEDA_MS,
 ) {
 
     private val _estado = MutableStateFlow<EstadoNearby>(EstadoNearby.Inactivo)
@@ -139,7 +142,7 @@ class ControladorNearby(
         val conectado = CompletableDeferred<ConexionEstablecida>()
         val nearby = ConexionNearby(cliente, servicio, conectado) {
             // Visto el otro móvil: lo que queda es conectar, y la pantalla lo dice.
-            _estado.compareAndSet(EstadoNearby.Buscando(modo), EstadoNearby.Conectando)
+            _estado.update { if (it is EstadoNearby.Buscando) EstadoNearby.Conectando else it }
         }
         conexion = nearby
         var dijoQueNo = false
@@ -148,7 +151,7 @@ class ControladorNearby(
                 _estado.value = EstadoNearby.Fallo(MotivoFallo.BLUETOOTH_APAGADO)
                 return
             }
-            _estado.value = EstadoNearby.Buscando(modo)
+            _estado.value = EstadoNearby.Buscando(modo, ubicacionApagada = !ubicacionEncendida())
             try {
                 withContext(Dispatchers.IO) { nearby.empezar() }
             } catch (e: ConexionNearby.NoEmpieza) {
@@ -158,7 +161,7 @@ class ControladorNearby(
                 _estado.value = EstadoNearby.Fallo(motivoAlEmpezar((e as? FalloNearby)?.codigo), (e as? FalloNearby)?.codigo)
                 return
             }
-            val c = withTimeoutOrNull(BUSQUEDA_MS) { conectado.await() }
+            val c = withTimeoutOrNull(busquedaMs) { conectado.await() }
             if (c == null) {
                 _estado.value = EstadoNearby.Fallo(
                     if (nearby.seVioAlOtro) MotivoFallo.NO_CONECTA else MotivoFallo.NO_ENCONTRADO,

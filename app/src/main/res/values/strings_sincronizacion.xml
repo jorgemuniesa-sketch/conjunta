@@ -106,6 +106,7 @@
     <string name="sinc_buscando_emparejar">Tocad Emparejar también en el otro móvil y mantenedlos cerca. No hace falta wifi ni datos.</string>
     <string name="sinc_buscando_sincronizar">Tocad Sincronizar ahora también en el otro móvil y mantenedlos cerca. No hace falta wifi ni datos.</string>
     <string name="sinc_buscando_rato">Se sigue buscando durante minuto y medio, así que da igual cuál de los dos lo toque antes.</string>
+    <string name="sinc_buscando_sin_ubicacion">La ubicación de este móvil está apagada. Si el otro no aparece, actívala un momento: algunos móviles la necesitan para buscar por Bluetooth.</string>
     <string name="sinc_conectando">Conectando con el otro móvil…</string>
     <string name="sinc_conectando_detalle">Ya se ven. No separéis los móviles.</string>
     <string name="sinc_codigo_titulo">Comprobad que este código es el mismo en los dos móviles:</string>
