@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La cuenta conjunta, en bruto: lo que entra, lo que sale y lo que queda, con sus movimientos. Sin repartir ni comparar a nadie. -->
+    <string name="pareja_titulo">Cuenta conjunta</string>
+    <string name="pareja_subtitulo">Todo lo que entra y sale de vuestra cuenta común, tal como lo da el banco.</string>
+    <string name="pareja_sin_concepto">Sin concepto</string>
+    <string name="pareja_sin_categoria">Sin categoría</string>
+    <string name="pareja_entra">Entra</string>
+    <string name="pareja_sale">Sale</string>
+    <string name="pareja_queda">Queda</string>
+    <string name="pareja_cifra_de">%1$s: %2$s</string>
+    <string name="pareja_saldo_hoy">Saldo hoy</string>
+
+    <!-- Tarjeta de Inicio -->
+    <string name="pareja_mes_sin_movimiento">Este mes aún no ha entrado ni salido nada.</string>
+    <string name="pareja_salido_parte">Ha salido el %1$s de lo que ha entrado.</string>
+    <string name="pareja_salido_mas">Ha salido más de lo que ha entrado.</string>
+    <string name="pareja_nada_entra_mes">Este mes aún no ha entrado nada.</string>
+    <string name="pareja_ano_queda">En %1$d han quedado %2$s de lo que ha entrado.</string>
+    <string name="pareja_ano_sale_mas">En %1$d han salido %2$s más de lo que ha entrado.</string>
+    <string name="pareja_ano_igual">En %1$d ha salido lo mismo que ha entrado.</string>
+
+    <!-- Pantalla: periodo y lo que queda -->
+    <string name="pareja_periodo_mes">Este mes</string>
+    <string name="pareja_periodo_ano">Este año</string>
+    <string name="pareja_periodo_doce">12 meses</string>
+    <string name="pareja_queda_mes">Queda en %1$s</string>
+    <string name="pareja_queda_ano">Queda en %1$d</string>
+    <string name="pareja_queda_doce">Queda en los últimos 12 meses</string>
+
+    <!-- Pantalla: gráfico -->
+    <string name="pareja_mes_a_mes">Mes a mes</string>
+    <string name="pareja_mes_a_mes_ayuda">Toca un mes para ver sus cifras</string>
+    <string name="pareja_grafico_descripcion">Lo que entra y lo que sale de la conjunta cada mes. %1$s.</string>
+    <string name="pareja_grafico_mes">%1$s: entra %2$s, sale %3$s, queda %4$s</string>
+
+    <!-- Pantalla: por categoría -->
+    <string name="pareja_entradas_titulo">De dónde viene</string>
+    <string name="pareja_entradas_ayuda">Lo que ha entrado, por categoría</string>
+    <string name="pareja_nada_entra">En este periodo no ha entrado nada.</string>
+    <string name="pareja_salidas_titulo">En qué se va</string>
+    <string name="pareja_salidas_ayuda">Lo que ha salido, por categoría, con traspasos e inversión</string>
+    <string name="pareja_nada_sale">En este periodo no ha salido nada.</string>
+    <string name="pareja_ver_todas">Ver las %1$d</string>
+    <string name="pareja_ver_menos">Ver menos</string>
+
+    <!-- Pantalla: movimientos -->
+    <string name="pareja_movimientos">Movimientos</string>
+    <plurals name="pareja_cuantos_movimientos">
+        <item quantity="one">%1$d movimiento en el periodo</item>
+        <item quantity="many">%1$d movimientos en el periodo</item>
+        <item quantity="other">%1$d movimientos en el periodo</item>
+    </plurals>
+    <string name="pareja_periodo_sin_movimientos">En este periodo no hay movimientos.</string>
+    <plurals name="pareja_ver_mas">
+        <item quantity="one">Ver %1$d más</item>
+        <item quantity="many">Ver %1$d más</item>
+        <item quantity="other">Ver %1$d más</item>
+    </plurals>
+
+    <!-- Estados vacíos -->
+    <string name="pareja_sin_conjunta_titulo">Aún no hay cuenta conjunta</string>
+    <string name="pareja_sin_conjunta_texto">Conecta vuestra cuenta común y ponle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que entra, lo que sale y lo que queda.</string>
+    <string name="pareja_sin_movimiento_titulo">Aún no ha entrado ni salido nada</string>
+    <string name="pareja_sin_movimiento_texto">Cuando se mueva dinero en la cuenta conjunta se verá aquí lo que entra, lo que sale y lo que queda, con cada movimiento.</string>
+</resources>

@@ -55,9 +55,8 @@
     <string name="cartera_etf_posicion_de">Posición · %1$s</string>
     <string name="cartera_etf_precio_medio">Precio medio</string>
     <string name="cartera_etf_a_coste">Aún no hay precio: la posición cuenta por lo que costó.</string>
-    <string name="cartera_etf_en_cada_cuenta">En cada cuenta</string>
-    <string name="cartera_etf_cuenta_de">Trade Republic de %1$s</string>
-    <string name="cartera_etf_en_cuenta_detalle">%1$s participaciones</string>
+    <string name="cartera_etf_de_cada_uno">De cada uno</string>
+    <string name="cartera_etf_posicion_detalle">%1$s part. · invertido %2$s · precio medio %3$s</string>
     <string name="cartera_etf_sin_posicion_titulo">Sin participaciones</string>
     <string name="cartera_etf_sin_posicion_texto">Nadie tiene participaciones de este ETF todavía. Aparecerán con las de partida o con la primera compra de un plan.</string>
     <string name="cartera_precio_grafico">Precio</string>

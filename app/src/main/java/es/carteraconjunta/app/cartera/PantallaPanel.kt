@@ -57,6 +57,9 @@ import es.carteraconjunta.app.destacados.recordarDestacadosDeInicio
 import es.carteraconjunta.app.objetivos.PantallaObjetivos
 import es.carteraconjunta.app.objetivos.TarjetaObjetivos
 import es.carteraconjunta.app.objetivos.objetivosDeInicioListos
+import es.carteraconjunta.app.pareja.PantallaConjunta
+import es.carteraconjunta.app.pareja.TarjetaConjunta
+import es.carteraconjunta.app.pareja.recordarConjuntaDeInicio
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
 import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
@@ -125,7 +128,7 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * [alAbrirMovimientos] y [alAbrirCartera] llevan a esas pestañas; [alAbrirAjustes], a una pantalla de Ajustes.
  * [alTenerImportes] avisa de si Inicio está enseñando sus tarjetas, que es cuando hay importes que ocultar: no con una
- * pantalla interior abierta (cuentas, objetivos) ni con la app aún vacía.
+ * pantalla interior abierta (cuentas, conjunta, objetivos) ni con la app aún vacía.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,7 +147,7 @@ internal fun PanelInicio(
     // Qué tarjetas salen y en qué orden: se cambia aquí abajo o en Ajustes > Apariencia, y se ve al momento.
     val disposicion = recordarDisposicion(app, PantallaPersonalizable.INICIO)
     var personalizando by rememberSaveable { mutableStateOf(false) }
-    // La pantalla interior de Inicio que está abierta (cuentas, objetivos), o ninguna.
+    // La pantalla interior de Inicio que está abierta (cuentas, conjunta, objetivos), o ninguna.
     var interior by rememberSaveable { mutableStateOf<InteriorInicio?>(null) }
     // Si se llega a las cuentas tocando una en concreto, su identificador: la pantalla se abre en su detalle.
     var cuentaInterior by rememberSaveable { mutableStateOf<String?>(null) }
@@ -200,6 +203,9 @@ internal fun PanelInicio(
                         cuentaInicial = cuentaInterior,
                     )
                 }
+                InteriorInicio.CONJUNTA -> {
+                    PantallaConjunta(app, alVolver = { interior = null }, modifier = modifier)
+                }
                 InteriorInicio.OBJETIVOS -> {
                     PantallaObjetivos(app, alVolver = { interior = null }, modifier = modifier)
                 }
@@ -237,13 +243,14 @@ internal fun PanelInicio(
     val faltaPresupuesto = TarjetaInicio.ESTE_MES in visibles && presupuestosDelMes == null
     val faltaDestacados = (TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles) &&
         recordarDestacadosDeInicio(app).value == null
+    val faltaConjunta = TarjetaInicio.CONJUNTA in visibles && recordarConjuntaDeInicio(app).value == null
     val faltanObjetivos = TarjetaInicio.OBJETIVOS in visibles && !objetivosDeInicioListos(app)
     var esperaAgotada by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(ESPERA_TARJETAS_MS)
         esperaAgotada = true
     }
-    val faltanTarjetas = !esperaAgotada && (faltaPresupuesto || faltaDestacados || faltanObjetivos)
+    val faltanTarjetas = !esperaAgotada && (faltaPresupuesto || faltaDestacados || faltaConjunta || faltanObjetivos)
 
     if (listo == null || susPasos == null || susCuentas == null || faltanTarjetas) {
         // Aún no hay nada calculado: se pinta el esqueleto de Inicio en vez de ceros y «aún no hay ETF», que no es
@@ -352,6 +359,7 @@ internal fun PanelInicio(
                                     )
                                     TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
                                     TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v)
+                                    TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
                                     TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
                                     TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
                                     TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
@@ -384,7 +392,7 @@ internal fun PanelInicio(
 }
 
 /** Las pantallas que se abren dentro de la pestaña Inicio, en lugar de ella. */
-internal enum class InteriorInicio { CUENTAS, OBJETIVOS }
+internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS }
 
 private val TARJETAS_DE_CARTERA = setOf(TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE)
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.pareja.RepositorioPareja
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.SeccionAjustes
 import es.carteraconjunta.app.ui.TemaConjunta
@@ -126,7 +127,7 @@ class InicioTest {
         pantalla.waitUntil(timeoutMillis = 10_000) {
             pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals("patrimonio,mercado,destacados,-este_mes,proximos,cuentas,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,destacados,-este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -137,12 +138,12 @@ class InicioTest {
         esperar("Volver a lo de fábrica")
 
         pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
-        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
         pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
-        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,objetivos,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
 
         pantalla.onNodeWithText("Volver a lo de fábrica").performClick()
-        assertEquals("patrimonio,mercado,destacados,este_mes,proximos,cuentas,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,destacados,este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -180,6 +181,13 @@ class InicioTest {
     @Test
     fun inicioSaleEnteroDeUnaVezConElPresupuestoDelMesYLasTarjetasDeLosOtrosModulos() {
         runBlocking { app.presupuestos.guardar(Vista.TOTAL, null, Dinero(100_000), YearMonth.from(AppConjunta.hoyMadridFecha())) }
+        // Una tarjeta de otro módulo que tarda en calcular lo suyo bastante más que el patrimonio: la de la conjunta.
+        app.servicio("pareja.repo") {
+            RepositorioPareja(app.db, app.ambito) {
+                Thread.sleep(400)
+                AppConjunta.hoyMadridFecha()
+            }
+        }
         // El reloj de la pantalla lo lleva la prueba, y despacio: los cálculos van en otros hilos, y con el reloj
         // corriendo solo se agotaría lo que Inicio espera a las tarjetas de los otros módulos (2 s) antes de que lleguen.
         pantalla.mainClock.autoAdvance = false
@@ -191,9 +199,9 @@ class InicioTest {
             pantalla.mainClock.advanceTimeByFrame()
         }
 
-        // En el mismo fotograma que el patrimonio están ya el presupuesto del mes, las cuentas y los objetivos: nada
-        // llega después empujando lo de debajo, y nada sale cargando.
-        listOf("Gasto total del mes", "Banco Inventado", "Objetivos").forEach {
+        // En el mismo fotograma que el patrimonio están ya el presupuesto del mes, las cuentas, la cuenta conjunta y los
+        // objetivos: nada llega después empujando lo de debajo, y nada sale cargando.
+        listOf("Gasto total del mes", "Banco Inventado", "Cuenta conjunta", "Objetivos").forEach {
             assertTrue(it, pantalla.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty())
         }
         assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)

@@ -412,6 +412,7 @@ private fun nombreTarjetaInicio(tarjeta: TarjetaInicio): Int = when (tarjeta) {
     TarjetaInicio.CUENTAS -> R.string.inicio_tarjeta_cuentas
     TarjetaInicio.DESTACADOS -> R.string.inicio_tarjeta_destacados
     TarjetaInicio.PROXIMOS -> R.string.inicio_tarjeta_proximos
+    TarjetaInicio.CONJUNTA -> R.string.inicio_tarjeta_conjunta
     TarjetaInicio.OBJETIVOS -> R.string.inicio_tarjeta_objetivos
     TarjetaInicio.EVOLUCION -> R.string.inicio_tarjeta_evolucion
     TarjetaInicio.REPARTO -> R.string.inicio_tarjeta_reparto

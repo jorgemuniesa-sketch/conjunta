@@ -1,5 +1,6 @@
 package es.carteraconjunta.core.inicio
 
+import es.carteraconjunta.core.inicio.TarjetaInicio.CONJUNTA
 import es.carteraconjunta.core.inicio.TarjetaInicio.CUENTAS
 import es.carteraconjunta.core.inicio.TarjetaInicio.DESTACADOS
 import es.carteraconjunta.core.inicio.TarjetaInicio.DETALLE
@@ -56,7 +57,7 @@ class DisposicionInicioTest {
     @Test
     fun seGuardaComoTextoYVuelveIgual() {
         val mia = fabrica.subir(ESTE_MES).mostrar(GANANCIA, false).bajar(PATRIMONIO).mostrar(DETALLE, false)
-        assertEquals("mercado,patrimonio,este_mes,destacados,proximos,cuentas,objetivos,evolucion,reparto,-ganancia,-detalle", mia.aTexto())
+        assertEquals("mercado,patrimonio,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,-ganancia,-detalle", mia.aTexto())
         assertEquals(mia, DisposicionInicio.deTexto(mia.aTexto()))
         assertEquals(fabrica, DisposicionInicio.deTexto(fabrica.aTexto()))
     }
@@ -72,7 +73,7 @@ class DisposicionInicioTest {
         // Guardado cuando solo había tres tarjetas: las que llegaron después entran detrás de su anterior de fábrica.
         val antigua = DisposicionInicio.deTexto("reparto,patrimonio,-evolucion")
         assertEquals(
-            listOf(REPARTO, GANANCIA, DETALLE, PATRIMONIO, MERCADO, DESTACADOS, ESTE_MES, PROXIMOS, CUENTAS, OBJETIVOS, EVOLUCION),
+            listOf(REPARTO, GANANCIA, DETALLE, PATRIMONIO, MERCADO, DESTACADOS, ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, EVOLUCION),
             antigua.orden,
         )
         assertEquals(setOf(EVOLUCION), antigua.ocultas)
@@ -81,19 +82,9 @@ class DisposicionInicioTest {
         // Lo que guardó la versión anterior, cuando las cuentas tenían su pestaña: la tarjeta nueva entra tras «Este mes».
         val sinCuentas = DisposicionInicio.deTexto("este_mes,patrimonio,-evolucion,reparto,ganancia,detalle")
         assertEquals(
-            listOf(ESTE_MES, PROXIMOS, CUENTAS, OBJETIVOS, PATRIMONIO, MERCADO, DESTACADOS, EVOLUCION, REPARTO, GANANCIA, DETALLE),
+            listOf(ESTE_MES, PROXIMOS, CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, MERCADO, DESTACADOS, EVOLUCION, REPARTO, GANANCIA, DETALLE),
             sinCuentas.orden,
         )
         assertTrue(sinCuentas.estaVisible(CUENTAS))
-    }
-
-    @Test
-    fun laTarjetaDeLaCuentaConjuntaQueYaNoExisteSeSaltaSinMoverLasDemas() {
-        // Guardado con la versión 2, que tenía la tarjeta «Cuenta conjunta» (aquí, oculta): ya no sale y lo demás sigue igual.
-        val conLaVieja = DisposicionInicio.deTexto(
-            "patrimonio,mercado,destacados,este_mes,proximos,cuentas,-conjunta,objetivos,evolucion,reparto,ganancia,detalle",
-        )
-        assertEquals(DisposicionInicio.POR_DEFECTO, conLaVieja)
-        assertTrue(TarjetaInicio.entries.none { it.id == "conjunta" })
     }
 }

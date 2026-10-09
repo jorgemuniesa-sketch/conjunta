@@ -143,13 +143,10 @@ class PantallaCarteraTest {
 
         esperar("Posición · Total")
         pantalla.onNodeWithText("IE00B4L5Y983 · EUNL · MSCI World · TER 0,20 %").assertExists()
-        // La posición de las dos personas juntas y, en bruto, las participaciones que hay en cada cuenta: sin lo que
-        // ha invertido ni ganado cada uno.
-        pantalla.onNodeWithText("En cada cuenta").assertExists()
-        pantalla.onNodeWithText("Trade Republic de Ana").assertExists()
-        pantalla.onNodeWithText("10 participaciones").assertExists()
-        pantalla.onNodeWithText("2 participaciones").assertExists()
-        assertEquals(0, pantalla.onAllNodesWithText("invertido 800,00 €", substring = true).fetchSemanticsNodes().size)
+        // La posición de las dos personas juntas y la de cada una.
+        pantalla.onNodeWithText("De cada uno").assertExists()
+        pantalla.onNodeWithText("10 part. · invertido 800,00 € · precio medio 80,00 €").assertExists()
+        pantalla.onNodeWithText("2 part. · invertido 200,00 € · precio medio 100,00 €").assertExists()
         // El último cierre con su fecha, los planes que lo compran y lo que cuesta al año.
         pantalla.onNodeWithText("110,50 €").assertExists()
         pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
@@ -345,7 +342,7 @@ class PantallaCarteraTest {
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
 
         esperar("Posición · Ana")
-        assertEquals(0, pantalla.onAllNodesWithText("En cada cuenta").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("De cada uno").fetchSemanticsNodes().size)
         // Sin planes ni compras, lo dice.
         pantalla.onNodeWithText("Ningún plan semanal compra este ETF.").assertExists()
         pantalla.onNodeWithText("Aún no hay compras deducidas de este ETF.").assertExists()
