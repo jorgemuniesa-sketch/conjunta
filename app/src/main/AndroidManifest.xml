@@ -8,9 +8,12 @@
 
     <!-- inicio: sincronizacion (permisos de Nearby Connections y de la wifi de casa; solo los cambia ese módulo) -->
     <!-- Nearby Connections, según developers.google.com/nearby/connections/android/get-started. Los que tienen
-         maxSdkVersion solo existen en versiones antiguas; los nuevos no hacen nada en las que no los conocen. -->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" android:maxSdkVersion="31" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" android:maxSdkVersion="31" />
+         maxSdkVersion solo existen en versiones antiguas; los nuevos no hacen nada en las que no los conocen.
+         El estado de la wifi va sin límite de versión: con él limitado a Android 12, Nearby se negaba a empezar en
+         Android 13 o posterior (MISSING_PERMISSION_ACCESS_WIFI_STATE). Son permisos normales: Android los da al
+         instalar, sin preguntar, y no conectan el móvil a ninguna wifi. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <!-- Ubicación hasta Android 12 (la aproximada se pide con la precisa desde Android 12). -->
