@@ -218,13 +218,76 @@ class BuzonTest {
         val subidas = servicio.subidas
         val bajadas = servicio.bajadas
         val antes = a.registros.toMap()
+        val quieto = ResultadoBuzon(idB, bajado = false, recibidos = 0, cambiados = 0, subido = false, enviados = 0, otroEnElBuzon = true, alOtroLeFaltan = 0)
         repeat(3) {
-            assertEquals(ResultadoBuzon(idB, bajado = false, recibidos = 0, cambiados = 0, subido = false, enviados = 0), pasaA())
-            assertEquals(ResultadoBuzon(idA, bajado = false, recibidos = 0, cambiados = 0, subido = false, enviados = 0), pasaB())
+            assertEquals(quieto, pasaA())
+            assertEquals(quieto.copy(idOtro = idA), pasaB())
         }
         assertEquals(subidas, servicio.subidas)
         assertEquals(bajadas, servicio.bajadas)
         assertEquals(antes, a.registros)
+    }
+
+    @Test
+    fun elResultadoDiceSiElOtroPasaPorElBuzonYCuantoLeFalta() {
+        a.poner(r("plans", "p1", 100, idA), r("plans", "p2", 101, idA))
+
+        // B aún no ha pasado: no está en el buzón y le falta todo lo de A.
+        val primera = pasaA()
+        assertFalse(primera.otroEnElBuzon)
+        assertEquals(2, primera.alOtroLeFaltan)
+
+        // B lo baja y deja su bloque; A lo ve en su siguiente pasada: ya no le falta nada.
+        val deB = pasaB()
+        assertTrue(deB.otroEnElBuzon)
+        assertEquals(0, deB.alOtroLeFaltan)
+        val segunda = pasaA()
+        assertTrue(segunda.otroEnElBuzon)
+        assertEquals(0, segunda.alOtroLeFaltan)
+
+        // Un cambio nuevo en A le falta a B hasta que B vuelve a pasar.
+        a.poner(r("plans", "p3", 200, idA))
+        assertEquals(1, pasaA().alOtroLeFaltan)
+        pasaB()
+        assertEquals(0, pasaA().alOtroLeFaltan)
+        // Lo que hizo B no cuenta como algo que le falte a B.
+        b.poner(r("plans", "p4", 300, idB))
+        pasaB()
+        assertEquals(0, pasaA().alOtroLeFaltan)
+    }
+
+    @Test
+    fun conOtroServicioLaPrimeraPasadaSubeElBloqueYNadaSePierdeNiSeDuplica() {
+        a.poner(r("plans", "p1", 100, idA), r("movements", "m1", 110, idA))
+        b.poner(r("plans", "p2", 200, idB))
+        hastaQuedarQuietos()
+        val antes = a.registros.toMap()
+
+        // Los dos cambian a un servicio nuevo, vacío. Lo que recuerdan del buzón (marcas, etiquetas) sigue siendo suyo.
+        val nuevo = BuzonEnMemoria()
+        val enNuevoA = Buzon(a, idA, nuevo, estadoA, solapeMs = 0)
+        val enNuevoB = Buzon(b, idB, nuevo, estadoB, solapeMs = 0)
+        val subidasViejo = servicio.subidas
+
+        // La primera pasada de cada uno sube su bloque aunque no haya cambiado nada desde la última vez.
+        val ra = enNuevoA.pasada(idB, clave)
+        assertTrue(ra.subido)
+        assertFalse(ra.otroEnElBuzon)
+        val rb = enNuevoB.pasada(idA, clave)
+        assertTrue(rb.subido)
+        assertTrue(rb.otroEnElBuzon)
+        assertEquals(0, rb.cambiados)
+        assertEquals(2, nuevo.huecos.size)
+
+        // Nada cambia ni se duplica, y lo nuevo llega por el servicio nuevo, no por el viejo.
+        assertEquals(antes, a.registros)
+        assertEquals(a.registros, b.registros)
+        b.poner(r("plans", "p3", 300, idB))
+        enNuevoB.pasada(idA, clave)
+        assertEquals(1, enNuevoA.pasada(idB, clave).cambiados)
+        assertEquals(a.registros, b.registros)
+        assertEquals(4, a.registros.size)
+        assertEquals(subidasViejo, servicio.subidas)
     }
 
     @Test

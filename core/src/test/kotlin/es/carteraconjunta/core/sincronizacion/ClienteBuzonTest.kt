@@ -44,6 +44,12 @@ class ClienteBuzonTest {
     @Volatile
     private var destino: String? = null
 
+    /** Cómo contesta la raíz del servidor: como el buzón de ahora, como uno antiguo o como otra web. */
+    private enum class Raiz { BUZON, BUZON_ANTIGUO, OTRA_WEB, NADA }
+
+    @Volatile
+    private var raiz = Raiz.BUZON
+
     @Before
     fun arrancar() {
         servidor = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -64,6 +70,7 @@ class ClienteBuzonTest {
         val forzado = forzar
         when {
             forzado != null -> responder(x, forzado)
+            ruta == "/" && x.requestMethod == "GET" -> responderRaiz(x)
             x.requestHeaders.getFirst("Authorization") != "Bearer $token" -> responder(x, 401)
             x.requestMethod == "PUT" -> {
                 serie++
@@ -84,6 +91,17 @@ class ClienteBuzonTest {
             }
             else -> responder(x, 405)
         }
+    }
+
+    private fun responderRaiz(x: HttpExchange) = when (raiz) {
+        Raiz.BUZON -> {
+            x.responseHeaders.add("X-Buzon-Servicio", "cartera-conjunta")
+            x.responseHeaders.add("X-Buzon-Version", "1")
+            responder(x, 200, "Buzón de Cartera conjunta: en marcha.\n".toByteArray())
+        }
+        Raiz.BUZON_ANTIGUO -> responder(x, 200, "Buzón de Cartera conjunta: en marcha.\n".toByteArray())
+        Raiz.OTRA_WEB -> responder(x, 200, "<!doctype html><title>Otra web</title>".toByteArray())
+        Raiz.NADA -> responder(x, 404, "Not found".toByteArray())
     }
 
     private fun responder(x: HttpExchange, codigo: Int, cuerpo: ByteArray? = null, etag: String? = null) {
@@ -219,6 +237,39 @@ class ClienteBuzonTest {
         assertNull(e.cause)
         assertFalse(e.toString().contains(idBuzon))
         assertFalse(e.toString().contains(token))
+    }
+
+    @Test
+    fun laPruebaReconoceAlBuzonSinEnsenarleNada() {
+        val c = cliente()
+        assertEquals(PruebaBuzon.EsElBuzon, c.probar())
+        // Un buzón desplegado antes de que la raíz llevara su cabecera también vale: lo dice su texto.
+        raiz = Raiz.BUZON_ANTIGUO
+        assertEquals(PruebaBuzon.EsElBuzon, c.probar())
+        // Sin token ni identificador del buzón: solo la raíz.
+        assertEquals(listOf("GET / null", "GET / null"), vistas)
+    }
+
+    @Test
+    fun otraWebUnErrorOUnaRedireccionNoSonElBuzon() {
+        val c = ClienteBuzon(ClienteBuzon.httpPorDefecto(), "http://127.0.0.1:${servidor.address.port}")
+        raiz = Raiz.OTRA_WEB
+        assertEquals(PruebaBuzon.NoEsElBuzon(200), c.probar())
+        raiz = Raiz.NADA
+        assertEquals(PruebaBuzon.NoEsElBuzon(404), c.probar())
+        forzar = 301
+        destino = "http://127.0.0.1:${servidor.address.port}/otra"
+        assertEquals(PruebaBuzon.NoEsElBuzon(301), c.probar())
+        assertTrue(vistas.none { it.contains("/otra") })
+    }
+
+    @Test
+    fun sinServidorLaPruebaDiceQueNoRespondeSinLanzar() {
+        val c = cliente()
+        servidor.stop(0)
+        val prueba = c.probar()
+        assertTrue(prueba is PruebaBuzon.SinRespuesta)
+        assertFalse((prueba as PruebaBuzon.SinRespuesta).tipo.isEmpty())
     }
 
     @Test

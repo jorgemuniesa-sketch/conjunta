@@ -10,6 +10,21 @@ import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+/** Lo que se sabe de una dirección tras preguntar al servicio que hay en ella ([TransporteBuzon.probar]). */
+sealed class PruebaBuzon {
+    /** Es un buzón de Cartera conjunta en marcha. */
+    data object EsElBuzon : PruebaBuzon()
+
+    /** Responde, pero no es un buzón de esta app: otra web, una página de error o nada en esa dirección. [codigo] es el HTTP. */
+    data class NoEsElBuzon(val codigo: Int) : PruebaBuzon()
+
+    /**
+     * No se ha podido hablar con esa dirección: no existe, no hay conexión, tarda demasiado o la conexión segura falla.
+     * [tipo] es solo el nombre de la clase del error (`UnknownHostException`, `SocketTimeoutException`…).
+     */
+    data class SinRespuesta(val tipo: String) : PruebaBuzon()
+}
+
 /**
  * Cliente bloqueante del servicio del buzón (carpeta `buzon/` del repositorio). Solo envía y recibe bloques ya
  * cifrados: no ve claves ni datos. No escribe logs y sus errores nunca llevan la dirección, que incluye el
@@ -51,6 +66,30 @@ class ClienteBuzon(
         return ejecutar(peticion) { r ->
             if (r.code != 200) throw fallo(r.code)
             etiqueta(r) ?: throw ErrorBuzon.Servicio(r.code)
+        }
+    }
+
+    /**
+     * Pregunta al servicio, en su raíz, si es un buzón de Cartera conjunta. No lleva el token ni el identificador del
+     * buzón: no revela nada y vale antes de emparejar. Espera como mucho [ESPERA_PRUEBA_S] segundos y nunca lanza.
+     *
+     * Lo reconoce por la cabecera `X-Buzon-Servicio` y, en un servicio desplegado antes de que la raíz la llevara, por
+     * el principio de su texto. Una redirección no se sigue: el buzón no redirige.
+     */
+    override fun probar(): PruebaBuzon {
+        val llamada = http.newCall(Request.Builder().url(base).get().build())
+        llamada.timeout().timeout(ESPERA_PRUEBA_S, TimeUnit.SECONDS)
+        return try {
+            llamada.execute().use { r ->
+                when {
+                    r.code != 200 -> PruebaBuzon.NoEsElBuzon(r.code)
+                    r.header(CABECERA_SERVICIO) == NOMBRE_SERVICIO -> PruebaBuzon.EsElBuzon
+                    r.peekBody(TEXTO_RAIZ.length * 4L).string().startsWith(TEXTO_RAIZ) -> PruebaBuzon.EsElBuzon
+                    else -> PruebaBuzon.NoEsElBuzon(r.code)
+                }
+            }
+        } catch (e: IOException) {
+            PruebaBuzon.SinRespuesta(e.javaClass.simpleName.ifEmpty { "IOException" })
         }
     }
 
@@ -96,6 +135,16 @@ class ClienteBuzon(
     companion object {
         private val TIPO_BINARIO = "application/octet-stream".toMediaType()
         private val ETIQUETA = Regex("[0-9A-Za-z_-]{1,64}")
+
+        /** Cabecera con la que el servicio dice qué es, y su valor (ver `buzon/src/servicio.mjs`). */
+        const val CABECERA_SERVICIO = "X-Buzon-Servicio"
+        const val NOMBRE_SERVICIO = "cartera-conjunta"
+
+        /** Principio del texto de la raíz del servicio, también en las versiones que aún no llevaban la cabecera. */
+        const val TEXTO_RAIZ = "Buzón de Cartera conjunta"
+
+        /** Lo más que se espera a la prueba de una dirección: la persona está mirando. */
+        const val ESPERA_PRUEBA_S = 15L
 
         /**
          * Tiempos generosos (el primer bloque puede ocupar varios megas y subir por datos móviles) pero con un tope
