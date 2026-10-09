@@ -27,7 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -164,7 +164,7 @@ private fun Importes(recibo: Recibo, hoy: LocalDate) {
             Text(aproximado(recibo.importe.formatear(), recibo.variable), style = MaterialTheme.typography.headlineMedium)
             if (recibo.activo && !recibo.retrasado) {
                 Text(
-                    stringResource(R.string.recibos_proximo_cargo) + ": " + Formato.dia(recibo.siguiente).let {
+                    stringResource(R.string.recibos_proximo_cargo) + ": " + Formato.dia(recibo.siguiente).replaceFirstChar { it.lowercaseChar() }.let {
                         if (recibo.siguiente.year == hoy.year) it else it + " de " + recibo.siguiente.year
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -268,7 +268,7 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
  */
 @Composable
 private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Color) {
-    var elegida by rememberSaveable(cobros.size) { mutableStateOf(cobros.lastIndex) }
+    var elegida by rememberSaveable(cobros.size) { mutableIntStateOf(cobros.lastIndex) }
     val valores = remember(cobros) { cobros.map { it.importe.centimos } }
     val escala = remember(valores) { Escalas.de(valores, objetivo = 3, desdeCero = true) }
     val medidor = rememberTextMeasurer()

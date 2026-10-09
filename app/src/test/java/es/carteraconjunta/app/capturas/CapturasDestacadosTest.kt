@@ -16,8 +16,10 @@ import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.destacados.CARGOS_A_LA_VISTA
 import es.carteraconjunta.app.destacados.DestacadosDeVista
 import es.carteraconjunta.app.destacados.InicioDeVista
+import es.carteraconjunta.app.destacados.PantallaRecibos
 import es.carteraconjunta.app.destacados.ProximosCargosDeVista
 import es.carteraconjunta.app.destacados.destacados
+import es.carteraconjunta.app.destacados.recibosOcultos
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.core.Dinero
@@ -102,9 +104,12 @@ class CapturasDestacadosTest : CapturasBase() {
             foto("destacados-cuenta-justa")
             arriba("Próximos cargos")
             foto("destacados-cuenta-justa-proximos")
-            pulsar("y ${cargos - CARGOS_A_LA_VISTA} más")
-            arriba("Próximos cargos")
-            foto("destacados-cuenta-justa-proximos-entera")
+            // Según el día del mes pueden quedar menos cargos de los que caben: entonces no hay nada que desplegar.
+            if (cargos > CARGOS_A_LA_VISTA) {
+                pulsar("y ${cargos - CARGOS_A_LA_VISTA} más")
+                arriba("Próximos cargos")
+                foto("destacados-cuenta-justa-proximos-entera")
+            }
         }
     }
 
@@ -136,6 +141,94 @@ class CapturasDestacadosTest : CapturasBase() {
             esperar("Próximos cargos")
             foto("destacados-importes-ocultos", alta = true)
         }
+    }
+
+    /**
+     * La pantalla de recibos con lo de [DatosCapturas] y un poco más: Spotify que sube a 11,99 €, el seguro del coche
+     * y el del hogar de cada año (el del hogar toca este mes), una suscripción nueva, otra que dejó de llegar y Google
+     * Storage, que alguien ha dicho que no es un recibo.
+     */
+    private fun conRecibos() {
+        configurar()
+        sembrar()
+        runBlocking {
+            val hoy = AppConjunta.hoyMadridFecha()
+            val ahora = System.currentTimeMillis()
+            fun mov(cuenta: String, id: String, fecha: LocalDate, centimos: Long, texto: String, categoria: String) =
+                MovimientoE(cuenta, id, fecha.toString(), centimos, texto, null, "banco", categoria, "auto", null, ahora, "movil-capturas")
+            val septiembre = hoy.minusMonths(1).withDayOfMonth(11)
+            app.db.openHelper.writableDatabase.execSQL(
+                "UPDATE movements SET amount_cents = -1199 WHERE description = 'SPOTIFY' AND date = ?",
+                arrayOf<Any>(septiembre.toString()),
+            )
+            val diaHogar = minOf(hoy.dayOfMonth + 12, hoy.lengthOfMonth())
+            val lista = mutableListOf(
+                mov(DatosCapturas.NOMINA, "cap-mutua-24", YearMonth.from(hoy).minusMonths(12).let { m -> if (m.monthValue <= 3) m.withMonth(3).minusYears(1) else m.withMonth(3) }.atDay(17), -39_580, "MUTUA SEGURO COCHE", "seguros"),
+                mov(DatosCapturas.CASA, "cap-hogar-24", hoy.withDayOfMonth(diaHogar).minusYears(2), -28_640, "LINEA DIRECTA SEGURO HOGAR", "seguros"),
+                mov(DatosCapturas.CASA, "cap-hogar-25", hoy.withDayOfMonth(diaHogar).minusYears(1), -29_810, "LINEA DIRECTA SEGURO HOGAR", "seguros"),
+            )
+            (0L..2L).forEach { lista += mov(DatosCapturas.NOMINA, "cap-filmin-$it", hoy.minusDays(6).minusMonths(it), -799, "FILMIN", "suscripciones") }
+            (4L..9L).forEach { lista += mov(DatosCapturas.CASA, "cap-hbo-$it", hoy.minusMonths(it).withDayOfMonth(14), -999, "HBO MAX", "suscripciones") }
+            app.db.bancos().guardarMovimientos(lista)
+            val google = app.destacados.calcular().getValue(Vista.TOTAL).prevision.recibos.first { it.nombre == "GOOGLE STORAGE" }
+            app.recibosOcultos.ocultar(google)
+        }
+    }
+
+    @Test
+    fun recibos() {
+        conRecibos()
+        escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {
+            esperar("Recibos y suscripciones")
+            esperar("Suscripciones")
+            foto("recibos", alta = true)
+            arriba("Parece que ya no se cobran")
+            pulsar("Ver")
+            foto("recibos-final")
+        }
+        escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {
+            esperar("Spotify")
+            pulsar("Spotify")
+            esperar("Sube de 10,99 € a 11,99 €")
+            foto("recibos-detalle-subida", alta = true)
+        }
+        escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {
+            esperar("Mutua Seguro Coche")
+            pulsar("Mutua Seguro Coche")
+            esperar("Cada año")
+            foto("recibos-detalle-anual", alta = true)
+        }
+        escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {
+            esperar("Hbo Max")
+            pulsar("Hbo Max")
+            esperar("parece que ya no se cobra", subcadena = true)
+            foto("recibos-detalle-cancelado")
+        }
+    }
+
+    @Test
+    fun recibosEnInicio() {
+        conRecibos()
+        val inicio = runBlocking { app.destacados.calcular().getValue(Vista.TOTAL) }
+        val sube = Destacado.ReciboSube("SPOTIFY", Categoria.SUSCRIPCIONES, Dinero(1_099), Dinero(1_199), 1, LocalDate.of(2026, 9, 11))
+        val anual = Destacado.ReciboSube("MUTUA SEGURO COCHE", Categoria.SEGUROS, Dinero(39_580), Dinero(41_260), 12, LocalDate.of(2026, 3, 17))
+        escena(
+            contenido = {
+                Suelta {
+                    DestacadosDeVista(inicio.copy(destacados = listOf(sube, anual, BUENAS_Y_NEUTRAS[3]))) {}
+                    ProximosCargosDeVista(inicio, alVerRecibos = {})
+                }
+            },
+        ) {
+            esperar("Próximos cargos")
+            if (inicio.prevision.cargos.size > CARGOS_A_LA_VISTA) pulsar("y ${inicio.prevision.cargos.size - CARGOS_A_LA_VISTA} más")
+            foto("recibos-inicio", alta = true)
+        }
+    }
+
+    @Composable
+    private fun Fondo(contenido: @Composable () -> Unit) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { contenido() }
     }
 
     @Composable

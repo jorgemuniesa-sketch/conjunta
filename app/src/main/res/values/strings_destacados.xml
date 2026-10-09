@@ -110,7 +110,6 @@
     <string name="recibos_al_mes">Al mes</string>
     <string name="recibos_al_ano">Al año</string>
     <string name="recibos_al_mes_corto">%1$s al mes</string>
-    <string name="recibos_al_ano_corto">%1$s al año</string>
     <string name="recibos_cuantos_etiqueta">Se cobran</string>
     <plurals name="recibos_cuantos">
         <item quantity="one">%1$d recibo</item>
@@ -179,6 +178,6 @@
     <string name="recibos_cuenta">Cuenta</string>
     <string name="recibos_segun_el_banco">Según el banco</string>
     <string name="recibos_no_es">No es un recibo</string>
-    <string name="recibos_no_es_ayuda">Si no lo es, deja de esperarse en Próximos cargos y de salir aquí. Sus movimientos no cambian, y se puede deshacer.</string>
+    <string name="recibos_no_es_ayuda">Si no lo es, deja de esperarse en Próximos cargos y pasa al final de la lista, aparte. Sus movimientos no cambian, y se puede deshacer.</string>
     <string name="recibos_titular_conjunta">Conjunta</string>
 </resources>

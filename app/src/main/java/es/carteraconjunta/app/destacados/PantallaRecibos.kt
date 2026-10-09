@@ -340,7 +340,7 @@ private fun FilaApagada(recibo: Recibo, linea: String, accion: (@Composable () -
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         IconoCategoria(recibo.categoria)
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 nombreDeRecibo(recibo),
                 style = MaterialTheme.typography.titleSmall,
