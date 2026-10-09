@@ -124,8 +124,8 @@ internal fun ComprasSinAsignar(compras: List<Compra>, nombre: (Persona) -> Strin
 }
 
 /**
- * Compras deducidas, de la más reciente a la más antigua. Las participaciones son estimadas (salen del cierre del día)
- * y van con «≈»; las sin asignar se pueden asignar a un ETF a mano. Con [nombreFondo] cada fila dice de qué ETF es; en
+ * Compras deducidas, de la más reciente a la más antigua, con el día en que Trade Republic compró. Las participaciones
+ * salen del cierre de Xetra de ese día; las sin asignar se pueden asignar a un ETF a mano. Con [nombreFondo] cada fila dice de qué ETF es; en
  * la pantalla de un ETF no hace falta. Enseña [visibles] y, si hay más, un botón para verlas todas.
  */
 @Composable

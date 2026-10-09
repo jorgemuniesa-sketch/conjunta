@@ -44,7 +44,7 @@ sealed interface ResultadoPalabra {
     data class EnOtra(val categoria: Categoria) : ResultadoPalabra
 }
 
-/** La compra de ETF que la app dedujo de una salida de Trade Republic. Sus participaciones son estimadas. */
+/** La compra de ETF que la app dedujo de una salida de Trade Republic, con las participaciones al cierre de su día. */
 data class CompraDeEtf(
     /** null si la compra está sin asignar a un ETF. */
     val isin: String?,

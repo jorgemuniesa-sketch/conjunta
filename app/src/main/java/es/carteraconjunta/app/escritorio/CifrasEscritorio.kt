@@ -123,8 +123,6 @@ internal data class CifrasCartera(
     /** La vista de las cifras: la conjunta no tiene cartera, y con ella el widget enseña la total. */
     val vista: Vista,
     val valor: Dinero,
-    /** La cartera lleva compras deducidas de Trade Republic: la cifra es una estimación. */
-    val estimado: Boolean,
     /** La última sesión: del cierre anterior al último cierre ([dia]); null si aún no hay dos cierres. */
     val sesion: Sesion?,
     /** Los ETF que se han movido en la sesión, del que más ha movido en euros al que menos. */
@@ -180,20 +178,18 @@ internal object Escritorio {
     }
 
     /**
-     * La cartera de [vista]: [valor] y [estimado] son los de Inicio; [dia] y [mes], los periodos «día» y «mes» de
+     * La cartera de [vista]: [valor] es el de Inicio; [dia] y [mes], los periodos «día» y «mes» de
      * «Cómo va la bolsa» de esa vista (null si no se pueden contar). [nombres] da el nombre de cada ETF por su ISIN.
      */
     fun cartera(
         vista: Vista,
         valor: Dinero,
-        estimado: Boolean,
         dia: MercadoDePeriodo?,
         mes: MercadoDePeriodo?,
         nombres: Map<String, String>,
     ): CifrasCartera = CifrasCartera(
         vista = vista,
         valor = valor,
-        estimado = estimado,
         sesion = dia?.let { CifrasCartera.Sesion(it.hasta, it.ganancia, it.rentabilidad) },
         etfs = dia?.etfs.orEmpty()
             .filter { it.variacion != null || it.ganancia.centimos != 0L }

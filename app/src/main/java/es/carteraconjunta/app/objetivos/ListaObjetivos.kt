@@ -39,7 +39,6 @@ import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaDato
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
@@ -184,7 +183,6 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
                 }
             }
             BarraObjetivo(progreso, alto = 10.dp)
-            if (progreso.estimado) MarcaEstimado()
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

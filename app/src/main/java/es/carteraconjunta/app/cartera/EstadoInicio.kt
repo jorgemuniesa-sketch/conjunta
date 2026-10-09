@@ -34,17 +34,13 @@ internal data class EstadoInicio(
     val evolucionPatrimonio: List<PuntoEvolucion>,
     /** Los de la cartera de cada vista: en el total, valor e invertido; en cada persona, su valor; en la conjunta, nada. */
     val evolucionCartera: Map<Vista, List<PuntoEvolucion>>,
-    /**
-     * Si hay compras deducidas de las salidas de Trade Republic, que son las que hacen estimada una cifra. Sin ellas,
-     * quitar las estimaciones no cambia nada y Inicio no enseña el interruptor.
-     */
-    val hayEstimaciones: Boolean = false,
     /** Cómo le ha ido la bolsa a la cartera de cada vista en cada periodo que se puede contar ([Panel.mercado]). */
     val mercado: Map<Vista, Map<PeriodoMercado, MercadoDePeriodo>> = emptyMap(),
 )
 
 /**
- * Los estados de Inicio con cada cambio de [datos]. Son cálculos sobre todas las compras y todos los precios: quien lo
+ * Los estados de Inicio con cada cambio de [datos], valorados el día [hoy] (quien lo pide lo vuelve a pedir cuando
+ * cambia el día: ver [recordarHoy]). Son cálculos sobre todas las compras y todos los precios: quien lo
  * recoge lo pasa a otro hilo con `flowOn`. Primero salen las cifras de las cuatro vistas, para pintar cuanto antes;
  * después la rentabilidad de cada vista, que es lo más lento, empezando por la que se está viendo ([vistaActual]).
  * Si los datos cambian a mitad, se termina con los que había y se sigue con los más recientes: nunca al revés.
@@ -55,27 +51,25 @@ internal data class EstadoInicio(
 internal fun estadosDeInicio(
     datos: Flow<DatosPanel>,
     hoy: LocalDate,
-    conEstimaciones: Boolean,
     rentabilidadAnterior: () -> Map<Vista, RentabilidadCartera?> = { emptyMap() },
     vistaActual: () -> Vista,
 ): Flow<EstadoInicio> = flow {
     var rentabilidad = rentabilidadAnterior()
     datos.conflate().collect { leidos ->
-        val valoracion = Panel.valorar(leidos, hoy, conEstimaciones)
+        val valoracion = Panel.valorar(leidos, hoy)
         val ordenadas = leidos.fotos.sortedBy { it.fecha }
         val historico = HistoricoPrecios(leidos.precios)
         val estado = EstadoInicio(
             cifras = Vista.entries.associateWith { Panel.cifras(valoracion, leidos.cuentas, it, leidos.nombres) },
             rentabilidad = rentabilidad,
-            evolucionPatrimonio = ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera + it.efectivo), it.estimada) },
+            evolucionPatrimonio = ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera + it.efectivo)) },
             evolucionCartera = Vista.entries.associateWith { puntosDeCartera(ordenadas, it) },
-            hayEstimaciones = leidos.compras.isNotEmpty(),
             mercado = Vista.entries.associateWith { Panel.mercado(leidos, valoracion, it, historico) },
         )
         emit(estado)
         val primera = vistaActual()
         for (vista in listOf(primera) + Vista.entries.filter { it != primera }) {
-            rentabilidad = rentabilidad + (vista to Panel.rentabilidadAnual(leidos, valoracion, vista, hoy, conEstimaciones))
+            rentabilidad = rentabilidad + (vista to Panel.rentabilidadAnual(leidos, valoracion, vista, hoy))
             emit(estado.copy(rentabilidad = rentabilidad))
         }
     }
@@ -93,8 +87,8 @@ internal fun frescura(cuentas: List<CuentaE>, vista: Vista): Long? = cuentas
 
 /** Los puntos de la evolución de la cartera de [vista] con las fotos ya [ordenadas] por fecha. */
 private fun puntosDeCartera(ordenadas: List<Foto>, vista: Vista): List<PuntoEvolucion> = when (vista) {
-    Vista.TOTAL -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido), it.estimada) }
-    Vista.P1 -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorP1), it.estimada) }
-    Vista.P2 -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorP2), it.estimada) }
+    Vista.TOTAL -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido)) }
+    Vista.P1 -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorP1)) }
+    Vista.P2 -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorP2)) }
     Vista.CONJUNTA -> emptyList()
 }

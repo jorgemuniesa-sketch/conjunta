@@ -43,8 +43,8 @@ class CapturasCarteraTest : CapturasBase() {
         sembrar()
         escena {
             pestana("Cartera")
-            esperar("Participaciones estimadas")
-            foto("cartera-estimadas")
+            esperar("Con las compras de los planes")
+            foto("cartera-con-compras")
             pulsar("Cuadrar")
             esperar("Cuadrar con Trade Republic")
             foto("cartera-cuadrar", alta = true)

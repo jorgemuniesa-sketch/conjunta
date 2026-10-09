@@ -28,8 +28,22 @@ object Reparaciones {
             cambios = quitarDuplicadosPorPaginasRepetidas(db) || cambios
             prefs.edit { putBoolean(PAGINAS_REPETIDAS, true) }
         }
+        if (!prefs.getBoolean(COMPRAS_DIA_DE_EJECUCION, false)) {
+            // Nada que borrar: basta con volver a deducir las compras con las reglas nuevas, y quien llama lo hace.
+            cambios = true
+            prefs.edit { putBoolean(COMPRAS_DIA_DE_EJECUCION, true) }
+        }
         return cambios
     }
+
+    /**
+     * Hasta la 1.0.121 las compras de los planes eran del día del apunte del banco, con el cierre de ese día, y una compra
+     * suelta compraba participaciones también con el euro de comisión. Desde la siguiente son del día en que Trade
+     * Republic compró (ver *Compras automáticas de ETF* en docs/PLAN.md). Las compras guardadas se vuelven a deducir
+     * una vez al arrancar: el recálculo solo reescribe las que cambian, y el otro móvil llega a lo mismo con los mismos
+     * datos, así que no se pisan.
+     */
+    private const val COMPRAS_DIA_DE_EJECUCION = "compras_dia_de_ejecucion_v1"
 
     private const val PAGINAS_REPETIDAS = "paginas_repetidas_v1"
 

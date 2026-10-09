@@ -35,7 +35,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
@@ -150,7 +149,7 @@ internal fun GananciaPorEtf(cifras: CifrasPanel) {
 }
 
 /**
- * Cada ETF con su color del donut, participaciones, invertido, valor y ganancia; marcas de estimado, de a coste y de
+ * Cada ETF con su color del donut, participaciones, invertido, valor y ganancia; marcas de a coste y de
  * precio atrasado (el ETF va con un cierre anterior al del resto, ver [FilaEtf.precioAtrasado]).
  */
 @Composable
@@ -190,7 +189,6 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     ChipVariacion(fila.ganancia, fila.rentabilidad)
-                    if (fila.estimada) MarcaEstimado()
                     if (fila.sinPrecio) {
                         Text(stringResource(R.string.panel_a_coste), style = MaterialTheme.typography.labelMedium, color = colores.estimado)
                     }

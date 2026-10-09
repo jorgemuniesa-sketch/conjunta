@@ -77,11 +77,12 @@ internal data class PosicionDeEtf(
     val rentabilidad: BigDecimal?,
     /** Lo que ha costado de media cada participación ([Posicion.precioMedio]). */
     val precioMedio: BigDecimal?,
-    val estimada: Boolean,
     /** No hay ningún precio: todo cuenta a coste. */
     val sinPrecio: Boolean,
     /** El día del cuadre con Trade Republic que manda en la posición; null si aún manda la partida. */
     val cuadre: LocalDate? = null,
+    /** Hay compras deducidas desde el último dato real: cuadrar con Trade Republic las deja exactas. */
+    val conCompras: Boolean = false,
 )
 
 /** Todo lo de un ETF para su pantalla. */
@@ -107,12 +108,13 @@ internal data class PosicionACuadrar(
     val fondo: Fondo,
     /** Las participaciones que calcula la app. */
     val participaciones: BigDecimal,
-    /** De ellas, las que vienen de compras deducidas después del último dato real. */
-    val estimadas: BigDecimal,
+    /** De ellas, las que vienen de compras deducidas después del último dato real (la partida o el último cuadre). */
+    val deCompras: BigDecimal,
     /** El día del último cuadre, o null si aún manda la partida (o no hay nada). */
     val cuadre: LocalDate?,
 ) {
-    val estimada: Boolean get() = estimadas.signum() != 0
+    /** Hay compras desde el último dato real: cuadrar las deja como las pone Trade Republic. */
+    val conCompras: Boolean get() = deCompras.signum() != 0
 }
 
 internal data class EstadoCartera(
@@ -144,8 +146,8 @@ internal data class EstadoCartera(
         fun de(datos: DatosPanel, fondos: List<Fondo>, todosLosPlanes: List<Plan>, hoy: LocalDate, ahora: Instant): EstadoCartera {
             val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
             val planes = todosLosPlanes - detectados.toSet()
-            // Como en Inicio: siempre con las compras deducidas, que es lo que hay de verdad en la cartera.
-            val valoracion = Panel.valorar(datos, hoy, conEstimadas = true)
+            // Como en Inicio: con todo lo que se sabe, también las compras deducidas de Trade Republic.
+            val valoracion = Panel.valorar(datos, hoy)
             val nombres = fondos.associate { it.isin to it.nombre }
             val historico = HistoricoPrecios(datos.precios)
             val fotos = datos.fotos.sortedBy { it.fecha }
@@ -242,7 +244,7 @@ internal data class EstadoCartera(
          */
         private fun evolucion(vista: Vista, fotos: List<Foto>, datos: DatosPanel): List<PuntoEvolucion> {
             val persona = when (vista) {
-                Vista.TOTAL -> return fotos.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido), it.estimada) }
+                Vista.TOTAL -> return fotos.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido)) }
                 Vista.CONJUNTA -> return emptyList()
                 Vista.P1 -> Persona.P1
                 Vista.P2 -> Persona.P2
@@ -252,8 +254,7 @@ internal data class EstadoCartera(
             val cuadres = datos.cuadres.filter { it.persona == persona }
             return fotos.map { foto ->
                 val valor = if (persona == Persona.P1) foto.valorP1 else foto.valorP2
-                val estimado = compras.any { !it.fecha.isAfter(foto.fecha) }
-                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras, cuadres)), estimado)
+                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras, cuadres)))
             }
         }
 
@@ -282,9 +283,9 @@ internal data class EstadoCartera(
                         susCompras.filter { it.persona in personas },
                         susCuadres.filter { it.persona in personas },
                     ),
-                    estimada = etf.estimada,
                     sinPrecio = etf.sinPrecio,
                     cuadre = etf.cuadre,
+                    conCompras = etf.estimada,
                 )
             }
             val total = posicion(valoracion.etfs.firstOrNull { it.isin == fondo.isin }, Persona.entries.toSet())

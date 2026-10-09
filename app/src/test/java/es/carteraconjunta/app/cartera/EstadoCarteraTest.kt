@@ -81,7 +81,8 @@ class EstadoCarteraTest {
         assertEquals(euros("2395"), total.cifras.invertido)
         assertEquals(euros("585"), total.cifras.ganancia)
         assertEquals(euros("25"), total.cifras.sinAsignar)
-        assertTrue(total.cifras.estimada)
+        // Con las compras deducidas de Luis: el World de los dos tiene compras desde el último dato real.
+        assertTrue(total.filas.any { it.etf.conCompras })
         assertEquals(d("2026-09-30"), total.cifras.fechaPrecios)
         assertTrue(total.conPosiciones)
     }
@@ -122,7 +123,7 @@ class EstadoCarteraTest {
         assertEquals(listOf(BigDecimal("88.2"), BigDecimal("8.1")), luis.filas.map { it.peso })
         val ana = estado.vistas.getValue(Vista.P1)
         assertEquals(euros("2300"), ana.cifras.valor)
-        assertFalse(ana.cifras.estimada)
+        assertTrue(ana.filas.none { it.etf.conCompras })
     }
 
     @Test
@@ -160,8 +161,8 @@ class EstadoCarteraTest {
     fun aportadoYValorEnElTotalEsLoQueGuardoCadaFoto() {
         assertEquals(
             listOf(
-                PuntoEvolucion(d("2026-09-07"), listOf(euros("2600"), euros("2320")), false),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("2700"), euros("2395")), true),
+                PuntoEvolucion(d("2026-09-07"), listOf(euros("2600"), euros("2320"))),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("2700"), euros("2395"))),
             ),
             estado.vistas.getValue(Vista.TOTAL).evolucion,
         )
@@ -173,16 +174,15 @@ class EstadoCarteraTest {
         // Luis: 520 € de partida; el día 8 compra 50 € y el 9, 25 €.
         assertEquals(
             listOf(
-                PuntoEvolucion(d("2026-09-07"), listOf(euros("550"), euros("520")), false),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("600"), euros("595")), true),
+                PuntoEvolucion(d("2026-09-07"), listOf(euros("550"), euros("520"))),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("600"), euros("595"))),
             ),
             estado.vistas.getValue(Vista.P2).evolucion,
         )
-        // Ana no tiene compras deducidas: sus cifras no son estimadas.
         assertEquals(
             listOf(
-                PuntoEvolucion(d("2026-09-07"), listOf(euros("2050"), euros("1800")), false),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("2100"), euros("1800")), false),
+                PuntoEvolucion(d("2026-09-07"), listOf(euros("2050"), euros("1800"))),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("2100"), euros("1800"))),
             ),
             estado.vistas.getValue(Vista.P1).evolucion,
         )
@@ -199,18 +199,18 @@ class EstadoCarteraTest {
         assertEquals(BigDecimal("35.88"), total.rentabilidad)
         // 850 € entre 10,5 participaciones.
         assertEquals(BigDecimal("80.9524"), total.precioMedio)
-        assertTrue(total.estimada)
+        assertTrue(total.conCompras)
 
         assertEquals(listOf(Persona.P1, Persona.P2), ficha.porPersona.keys.toList())
         val ana = ficha.porPersona.getValue(Persona.P1)
         assertEquals(euros("1100"), ana.valor)
         assertEquals(BigDecimal("80.0000"), ana.precioMedio)
-        assertFalse(ana.estimada)
+        assertFalse(ana.conCompras)
         val luis = ficha.porPersona.getValue(Persona.P2)
         assertEquals(euros("55"), luis.valor)
         assertEquals(euros("50"), luis.invertido)
         assertEquals(BigDecimal("100.0000"), luis.precioMedio)
-        assertTrue(luis.estimada)
+        assertTrue(luis.conCompras)
     }
 
     @Test

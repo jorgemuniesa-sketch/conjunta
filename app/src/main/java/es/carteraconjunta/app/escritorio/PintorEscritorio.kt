@@ -283,8 +283,6 @@ internal object PintorEscritorio {
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_cartera))
         val conSubtitulo = v.cabecera(aspecto.nombreVista, ancho, alto)
         v.setTextViewText(R.id.escritorio_cifra, if (ocultos) IMPORTE_TAPADO else c.valor.formatear())
-        // «≈» delante: es una estimación porque lleva compras deducidas de Trade Republic.
-        v.visible(R.id.escritorio_estimado, c.estimado)
 
         // La última sesión: «+86,12 € · +0,30 % ayer»; tapado, solo el tanto por ciento.
         val sesion = c.sesion?.let { textoSesion(context, it, ocultos, ancho, aspecto.ahora.toLocalDate()) }

@@ -77,7 +77,7 @@ class RepositorioObjetivos(
             dao.cambiosDePartida(),
         ) { apuntes, primeros, cambios -> Triple(apuntes, primeros, cambios) }
         return combine(objetivos, panel.datos, paraElRitmo) { lista, leidos, (apuntes, primeros, cambios) ->
-            val valoracion = Panel.valorar(leidos, dia, conEstimadas = true)
+            val valoracion = Panel.valorar(leidos, dia)
             val datos = DatosObjetivos(
                 cuentas = leidos.cuentas,
                 cartera = Vista.entries.associateWith { valoracion.vista(it) },

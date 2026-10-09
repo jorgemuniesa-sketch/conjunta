@@ -150,7 +150,7 @@ class CifrasEscritorioTest {
         )
         val serie = listOf("100", "101.5", "99.25", "102.31").mapIndexed { i, v -> PuntoMercado(LocalDate.parse("2026-09-08").plusDays(i.toLong()), BigDecimal(v)) }
         val mes = dia.copy(periodo = PeriodoMercado.MES, rentabilidad = BigDecimal("2.31"), serie = serie)
-        val c = Escritorio.cartera(Vista.P1, Dinero(101_000), true, dia, mes, mapOf("IE0001" to "MSCI World"))
+        val c = Escritorio.cartera(Vista.P1, Dinero(101_000), dia, mes, mapOf("IE0001" to "MSCI World"))
         assertEquals(LocalDate.parse("2026-10-08"), c.sesion!!.dia)
         assertEquals(Dinero(1_000), c.sesion!!.ganancia)
         // Un ETF que no se ha movido ni tiene variación no sale.
@@ -158,7 +158,7 @@ class CifrasEscritorioTest {
         assertEquals(listOf(1_000_000L, 1_015_000L, 992_500L, 1_023_100L), c.linea)
         assertEquals(BigDecimal("2.31"), c.rentabilidadMes)
 
-        val sinPrecios = Escritorio.cartera(Vista.P1, Dinero(0), false, null, null, emptyMap())
+        val sinPrecios = Escritorio.cartera(Vista.P1, Dinero(0), null, null, emptyMap())
         assertNull(sinPrecios.sesion)
         assertTrue(sinPrecios.linea.isEmpty())
     }

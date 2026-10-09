@@ -46,7 +46,6 @@
     <string name="escritorio_ayer">ayer</string>
     <string name="escritorio_el_dia">el %1$s</string>
     <string name="escritorio_ultimo_mes">Último mes: %1$s</string>
-    <string name="escritorio_marca_estimado">≈</string>
     <string name="escritorio_tapado">••••</string>
     <string name="escritorio_bloqueado">Toca para ver las cifras</string>
     <string name="escritorio_cargando">Cargando…</string>

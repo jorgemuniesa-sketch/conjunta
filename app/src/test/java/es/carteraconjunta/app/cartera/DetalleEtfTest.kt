@@ -45,7 +45,7 @@ class DetalleEtfTest {
 
     private fun pintar(precioSp500: Precio) {
         val conPrecios = datos.copy(precios = datos.precios + precioSp500)
-        val cifras = Panel.cifras(Panel.valorar(conPrecios, hoy, conEstimadas = true), emptyList(), Vista.TOTAL, conPrecios.nombres)
+        val cifras = Panel.cifras(Panel.valorar(conPrecios, hoy), emptyList(), Vista.TOTAL, conPrecios.nombres)
         pantalla.setContent { TemaConjunta { DetalleEtf(cifras) } }
     }
 

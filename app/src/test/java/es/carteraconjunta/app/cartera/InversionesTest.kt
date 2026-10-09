@@ -89,7 +89,9 @@ class InversionesTest {
         repo.recalcular()
         m3 = dao.compra("p1", "m3")!!
         assertEquals("manual", m3.assignedBy)
-        assertEquals("0.050000", m3.shares)
+        // Una compra suelta: 1 € es la comisión de Trade Republic y 19 € compran participaciones a 400 €.
+        assertEquals("0.047500", m3.shares)
+        assertEquals(2000L, m3.amountCents)
     }
 
     @Test

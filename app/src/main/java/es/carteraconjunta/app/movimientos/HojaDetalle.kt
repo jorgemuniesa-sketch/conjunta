@@ -54,7 +54,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Decimales
@@ -344,7 +343,7 @@ private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Com
     }
 }
 
-/** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, que son estimadas. */
+/** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, con el cierre de Xetra del día de la compra. */
 @Composable
 private fun DatoCompra(compra: CompraDeEtf) {
     val participaciones = compra.participaciones
@@ -368,11 +367,6 @@ private fun DatoCompra(compra: CompraDeEtf) {
         detalle = when {
             compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
             else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
-        },
-        extra = if (conPrecio != null) {
-            { MarcaEstimado(Modifier.padding(top = Espacio.xs)) }
-        } else {
-            null
         },
     ) { IconoDato(R.drawable.ic_cartera) }
 }

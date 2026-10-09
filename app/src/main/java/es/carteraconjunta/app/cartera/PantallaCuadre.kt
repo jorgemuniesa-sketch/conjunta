@@ -38,7 +38,6 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Decimales
@@ -54,39 +53,40 @@ import java.math.RoundingMode
 
 /*
  * Cuadrar con Trade Republic (ver *Cuadrar con Trade Republic* en docs/PLAN.md): la persona copia las participaciones
- * que pone el bróker en cada ETF y la app deja de estimarlas. Las cuentas son de core ([FormularioCuadre] y
+ * que pone el bróker en cada ETF y desde ese día la app cuenta con esas. Las cuentas son de core ([FormularioCuadre] y
  * [es.carteraconjunta.core.inversiones.Tenencia]); aquí solo se escribe y se enseña la diferencia.
  */
 
 /**
  * Lo que se enseña en la pestaña Cartera, bajo el resumen, sobre de dónde salen las participaciones de la vista: si
- * hay compras deducidas son una estimación y se ofrece cuadrarlas; si no, se dice desde cuándo son las de verdad.
+ * hay compras desde el último dato real se han contado con el cierre de su día y se ofrece cuadrarlas; si no, se dice
+ * desde cuándo son las de Trade Republic.
  */
 @Composable
 internal fun EstadoDelCuadre(cartera: CarteraDeVista, alCuadrar: () -> Unit) {
     if (cartera.filas.isEmpty()) return
-    val estimada = cartera.filas.any { it.etf.estimada }
+    val conCompras = cartera.filas.any { it.etf.conCompras }
     val cuadres = cartera.filas.map { it.etf.cuadre }
     Tarjeta(relleno = Espacio.m, separacion = Espacio.s) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            if (estimada) {
-                IconoCirculo(R.drawable.ic_info, Conjunta.colores.estimado, tamano = 36.dp)
+            if (conCompras) {
+                IconoCirculo(R.drawable.ic_info, MaterialTheme.colorScheme.primary, tamano = 36.dp)
             } else {
                 IconoCirculo(R.drawable.ic_check_circulo, Conjunta.colores.positivo, tamano = 36.dp)
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(if (estimada) R.string.cartera_cuadre_estimadas else R.string.cartera_cuadre_exactas),
+                    stringResource(if (conCompras) R.string.cartera_cuadre_con_compras else R.string.cartera_cuadre_exactas),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 val detalle = when {
-                    estimada -> stringResource(R.string.cartera_cuadre_estimadas_ayuda)
+                    conCompras -> stringResource(R.string.cartera_cuadre_con_compras_ayuda)
                     cuadres.all { it != null } -> stringResource(R.string.cartera_cuadre_exactas_desde, Fechas.corta(cuadres.minOf { it!! }))
                     else -> stringResource(R.string.cartera_cuadre_exactas_partida)
                 }
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (estimada) {
+            if (conCompras) {
                 FilledTonalButton(onClick = alCuadrar) { Text(stringResource(R.string.cartera_cuadrar)) }
             } else {
                 TextButton(onClick = alCuadrar) { Text(stringResource(R.string.cartera_cuadrar)) }
@@ -185,10 +185,7 @@ private fun LineaDeCuadre(
     val partes = escrito[clavePartes].orEmpty()
     val calculadas = textoParticipaciones(posicion.participaciones)
     Tarjeta(separacion = Espacio.s) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Text(posicion.fondo.nombre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            if (posicion.estimada) MarcaEstimado()
-        }
+        Text(posicion.fondo.nombre, style = MaterialTheme.typography.titleSmall)
         val cuadre = posicion.cuadre
         Text(
             if (cuadre == null) {
@@ -206,13 +203,13 @@ private fun LineaDeCuadre(
                 error = errores[FormularioCuadre.campoParticipaciones(isin)],
                 modifier = Modifier.weight(1f),
             ) { escrito[clavePartes] = it.take(MAXIMO_LARGO) }
-            // Si lo que pone Trade Republic es lo mismo, basta un toque: también eso es un cuadre, y deja de ser estimado.
+            // Si lo que pone Trade Republic es lo mismo, basta un toque: también eso es un cuadre.
             TextButton(onClick = { escrito[clavePartes] = calculadas }, modifier = Modifier.padding(top = Espacio.xs)) {
                 Text(stringResource(R.string.cartera_cuadre_coincide))
             }
         }
         Decimales.parsear(partes)?.takeIf { it.signum() >= 0 }?.let { reales ->
-            TextoDiferencia(FormularioCuadre.diferencia(posicion.participaciones.setScale(FormularioCuadre.DECIMALES, RoundingMode.HALF_UP), posicion.estimadas, reales))
+            TextoDiferencia(FormularioCuadre.diferencia(posicion.participaciones.setScale(FormularioCuadre.DECIMALES, RoundingMode.HALF_UP), posicion.deCompras, reales))
         }
         // El precio medio es opcional y solo tiene sentido con las participaciones: sale al escribirlas.
         if (partes.isNotBlank() || escrito[clavePrecio].orEmpty().isNotBlank()) {

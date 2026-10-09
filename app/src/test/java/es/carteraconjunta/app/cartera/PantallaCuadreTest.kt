@@ -36,11 +36,11 @@ import org.robolectric.annotation.Config
 import java.math.BigDecimal
 
 /**
- * Cuadrar con Trade Republic desde la pestaña Cartera: se copia lo que pone el bróker en cada ETF y las participaciones
- * dejan de ser una estimación. Datos inventados.
+ * Cuadrar con Trade Republic desde la pestaña Cartera: se copia lo que pone el bróker en cada ETF y desde ese día la
+ * app cuenta con esas participaciones. Datos inventados.
  *
- * Ana tiene 10 participaciones del MSCI World de partida y una compra deducida de 50 € que la app estima en 0,5: calcula
- * 10,5. Benito tiene 2 de partida, sin compras.
+ * Ana tiene 10 participaciones del MSCI World de partida y una compra suelta de 51 € (1 € de comisión) que, con el
+ * cierre de su día, son 0,5: la app calcula 10,5. Benito tiene 2 de partida, sin compras.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -83,12 +83,12 @@ class PantallaCuadreTest {
             )
             sql.execSQL(
                 "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-                    "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('tr-p1', 'm1', ?, -5000, '', NULL, " +
+                    "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('tr-p1', 'm1', ?, -5100, '', NULL, " +
                     "'banco', 'inversion', 'manual', NULL, 1, 'movil-a', 0)",
                 arrayOf<Any>(hoy.minusDays(10).toString()),
             )
             app.db.cartera().guardarCompras(
-                listOf(CompraE("m1", "p1", world, null, hoy.minusDays(10).toString(), 5_000, "100", hoy.minusDays(40).toString(), "0.500000", "manual", 1, "movil-a")),
+                listOf(CompraE("m1", "p1", world, null, hoy.minusDays(10).toString(), 5_100, "100", hoy.minusDays(40).toString(), "0.500000", "manual", 1, "movil-a")),
             )
             Inversiones.recalcular(app)
         }
@@ -105,7 +105,7 @@ class PantallaCuadreTest {
     /** Abre la pantalla de cuadrar desde el aviso de la pestaña. */
     private fun abrirCuadre() {
         abrir()
-        esperar("Participaciones estimadas")
+        esperar("Con las compras de los planes")
         pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadrar con Trade Republic")
     }
@@ -124,7 +124,7 @@ class PantallaCuadreTest {
 
         campo().performTextInput("10,48")
         esperar("0,02 participaciones menos de las que calculaba la app.")
-        // 0,02 de 0,5 estimadas es un 4 %: lo explica haber calculado con el cierre del día.
+        // 0,02 de 0,5 compradas desde la partida es un 4 %: lo explica haber calculado con el cierre del día.
         assertEquals(0, pantalla.onAllNodesWithText("Es más de lo que explica", substring = true).fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
@@ -133,9 +133,9 @@ class PantallaCuadreTest {
 
         pantalla.waitUntil(timeoutMillis = 10_000) { cuadres().isNotEmpty() }
         assertEquals(listOf(Cuadre(Persona.P1, world, hoy, BigDecimal("10.48"))), cuadres())
-        // De vuelta en la pestaña, ya no son una estimación.
-        esperar("Participaciones de verdad")
-        assertEquals(0, pantalla.onAllNodesWithText("Participaciones estimadas").fetchSemanticsNodes().size)
+        // De vuelta en la pestaña, ya son las de Trade Republic.
+        esperar("Las de Trade Republic")
+        assertEquals(0, pantalla.onAllNodesWithText("Con las compras de los planes").fetchSemanticsNodes().size)
         // En el total están las de Ana, cuadradas hoy, y las de Benito, que siguen siendo las de partida.
         pantalla.onNodeWithText("Son las de partida o las del último cuadre, sin compras después.").assertExists()
         // 12,48 participaciones a 110 €.
@@ -205,8 +205,8 @@ class PantallaCuadreTest {
         val ayer = hoy.minusDays(1)
         runBlocking { app.cartera.guardarCuadres(listOf(Cuadre(Persona.P1, world, ayer, BigDecimal("10.47"), BigDecimal("81.20")))) }
         abrir()
-        // Cuadrada ayer y sin compras después: ya no es una estimación, y se puede volver a cuadrar.
-        esperar("Participaciones de verdad")
+        // Cuadrada ayer y sin compras después: son las de Trade Republic, y se puede volver a cuadrar.
+        esperar("Las de Trade Republic")
         pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadres anteriores")
         pantalla.onNodeWithText("La app calcula 10,47 · cuadrado el ${Fechas.corta(ayer)}").assertExists()
@@ -225,12 +225,12 @@ class PantallaCuadreTest {
         abrir()
         esperar("ETF de Ana")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performScrollTo().performClick()
-        esperar("Las participaciones son estimadas: cuádralas con lo que pone Trade Republic.")
+        esperar("Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.")
         pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadrar con Trade Republic")
         pantalla.onNodeWithText("La app calcula 10,5").assertExists()
         pantalla.onNodeWithText("Cartera").performClick()
         // Se vuelve al ETF, que es donde se estaba.
-        esperar("Las participaciones son estimadas: cuádralas con lo que pone Trade Republic.")
+        esperar("Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.")
     }
 }

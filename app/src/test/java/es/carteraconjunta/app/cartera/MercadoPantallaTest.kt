@@ -79,18 +79,21 @@ class MercadoPantallaTest {
         serie(d("2025-12-31"), "99.20", "112.46"),
     )
 
-    private fun fila(fondo: Fondo, color: Int) = FilaCartera(
-        FilaEtf(fondo.isin, fondo.nombre, BigDecimal("10"), euros("8000.00"), euros("7000.00"), euros("1000.00"), BigDecimal("14.29"), estimada = false, sinPrecio = false),
+    private fun fila(fondo: Fondo, color: Int, conCompras: Boolean = false) = FilaCartera(
+        FilaEtf(
+            fondo.isin, fondo.nombre, BigDecimal("10"), euros("8000.00"), euros("7000.00"), euros("1000.00"), BigDecimal("14.29"),
+            sinPrecio = false, conCompras = conCompras,
+        ),
         fondo,
         BigDecimal("50.0"),
         color,
     )
 
-    private fun cartera(vararg periodos: MercadoDePeriodo, estimada: Boolean = false, filas: List<FilaCartera> = listOf(fila(world, 0), fila(sp500, 1))) =
+    private fun cartera(vararg periodos: MercadoDePeriodo, filas: List<FilaCartera> = listOf(fila(world, 0), fila(sp500, 1))) =
         CarteraDeVista(
             cifras = CifrasPanel(
                 euros("16000.00"), Dinero.CERO, euros("16000.00"), euros("14000.00"), euros("2000.00"), BigDecimal("14.29"),
-                estimada, filas.map { it.etf }, Dinero.CERO, conCartera = true, fechaPrecios = hasta,
+                filas.map { it.etf }, Dinero.CERO, conCartera = true, fechaPrecios = hasta,
             ),
             filas = filas,
             sinPosicion = emptyList(),
@@ -138,10 +141,9 @@ class MercadoPantallaTest {
         // Solo salen los periodos que se pueden contar.
         assertEquals(0, hay("Semana"))
         assertEquals(0, hay("12 meses"))
-        // Sin aportaciones, sin recorte y sin estimaciones no se dice nada de ellos.
+        // Sin aportaciones ni recorte no se dice nada de ellos.
         assertEquals(0, hay("se han aportado", subcadena = true))
         assertEquals(0, hay("La cuenta empieza", subcadena = true))
-        assertEquals(0, hay("≈ Estimado"))
     }
 
     @Test
@@ -211,10 +213,13 @@ class MercadoPantallaTest {
     }
 
     @Test
-    fun conParticipacionesEstimadasLosEurosTambienLoSon() {
-        enCartera(cartera(mes, estimada = true))
+    fun conComprasDeducidasLasCifrasNoLlevanNingunaMarca() {
+        // Las compras de los planes cuentan con el cierre de su día: son las cifras, sin «≈» ni «estimado».
+        enCartera(cartera(mes, filas = listOf(fila(world, 0, conCompras = true), fila(sp500, 1))))
 
-        assertTrue(voces().any { it.startsWith("Cifra estimada") })
+        pantalla.onNodeWithText("+102,18 €").assertExists()
+        assertEquals(0, hay("≈", subcadena = true))
+        assertTrue(voces().none { it.contains("estimad", ignoreCase = true) })
     }
 
     @Test

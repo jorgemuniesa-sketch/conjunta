@@ -69,7 +69,7 @@ internal class CalculoEscritorio(
     private val movimientos: List<Movimiento>,
 ) {
     // Con estimaciones, como Inicio al abrirse.
-    private val valoracion by lazy { Panel.valorar(datos, hoy, conEstimadas = true) }
+    private val valoracion by lazy { Panel.valorar(datos, hoy) }
     private val historico by lazy { HistoricoPrecios(datos.precios) }
     private val delMes = HashMap<Vista, CifrasEsteMes>()
     private val deCartera = HashMap<Vista, CifrasCartera>()
@@ -105,7 +105,7 @@ internal class CalculoEscritorio(
             val personas = if (suya == Vista.P1) setOf(Persona.P1) else if (suya == Vista.P2) setOf(Persona.P2) else Persona.entries.toSet()
             val hasta = valoracion.fechaPrecios
             fun periodo(p: PeriodoMercado) = hasta?.let { Mercado.calcular(p, personas, datos.partida, datos.compras, datos.cuadres, historico, it) }
-            Escritorio.cartera(suya, cifras.valor, cifras.estimada, periodo(PeriodoMercado.DIA), periodo(PeriodoMercado.MES), datos.nombres)
+            Escritorio.cartera(suya, cifras.valor, periodo(PeriodoMercado.DIA), periodo(PeriodoMercado.MES), datos.nombres)
         }
     }
 }

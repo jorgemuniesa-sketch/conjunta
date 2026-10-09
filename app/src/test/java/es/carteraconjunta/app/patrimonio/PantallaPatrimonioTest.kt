@@ -52,7 +52,7 @@ class PantallaPatrimonioTest {
     /** El patrimonio que enseña Inicio en [vista], con las mismas cuentas y la misma cartera. */
     private fun deInicio(vista: Vista): String = runBlocking {
         val datos = app.panel.leerDatos()
-        Panel.cifras(Panel.valorar(datos, hoy, true), datos.cuentas, vista, emptyMap()).patrimonio.formatear()
+        Panel.cifras(Panel.valorar(datos, hoy), datos.cuentas, vista, emptyMap()).patrimonio.formatear()
     }
 
     @Test

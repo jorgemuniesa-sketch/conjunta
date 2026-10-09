@@ -73,7 +73,8 @@ import java.time.format.DateTimeFormatter
 fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     val repo = app.cartera
     val calculo = LocalCalculo.current
-    val hoy = remember { AppConjunta.hoyMadridFecha() }
+    // El día con el que se valora: cambia solo a medianoche aunque la pestaña siga abierta.
+    val hoy by recordarHoy()
     // La valoración, las filas de cada vista y la ficha de cada ETF son cuentas sobre todas las compras y todos los
     // precios (miles de filas): se hacen fuera del hilo de la pantalla. null mientras llega lo primero, para no decir
     // «sin precio» ni «no hay ETF» antes de saberlo.
@@ -161,13 +162,13 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         },
         asignarCompra = { compra -> conFondos { etfDeCompra = compra } },
         cuadrar = { persona ->
-            // En el total se abre con quien usa el móvil, salvo que solo la otra persona tenga algo estimado.
+            // En el total se abre con quien usa el móvil, salvo que solo la otra persona tenga compras sin cuadrar.
             val yo = app.preferencias.yo ?: Persona.P1
-            val conEstimadas = Persona.entries.filter { p -> estado?.paraCuadrar?.get(p).orEmpty().any { it.estimada } }
+            val conCompras = Persona.entries.filter { p -> estado?.paraCuadrar?.get(p).orEmpty().any { it.conCompras } }
             cuadrando = persona ?: when (vista) {
                 Vista.P1 -> Persona.P1
                 Vista.P2 -> Persona.P2
-                else -> if (yo in conEstimadas) yo else conEstimadas.firstOrNull() ?: yo
+                else -> if (yo in conCompras) yo else conCompras.firstOrNull() ?: yo
             }
         },
     )

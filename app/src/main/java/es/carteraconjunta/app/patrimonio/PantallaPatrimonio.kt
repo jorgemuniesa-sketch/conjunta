@@ -49,7 +49,6 @@ import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
@@ -210,7 +209,6 @@ private fun Hoy(patrimonio: PatrimonioDeVista, nombreVista: String) {
     TarjetaDestacada {
         Text(stringResource(R.string.patrimonio_de, nombreVista), style = MaterialTheme.typography.labelLarge, color = blanco.copy(alpha = 0.85f))
         Text(hoy.total.enPantalla(), style = MaterialTheme.typography.displaySmall, color = blanco)
-        if (hoy.estimado) MarcaEstimado(sobreDestacado = true)
         // Sin cartera (la vista conjunta) todo es efectivo: las dos cifras serían la misma que la de arriba.
         if (patrimonio.partes.any { it.tipo == TipoParte.CARTERA }) {
             Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
@@ -258,7 +256,7 @@ private fun Evolucion(patrimonio: PatrimonioDeVista, series: List<Serie>, nombre
         listOf(SerieEvolucion(total, principal)) + partes.map { SerieEvolucion(it.nombre, it.color, conArea = false) }
     }
     val puntos = remember(patrimonio, partes) {
-        patrimonio.evolucion.map { p -> PuntoEvolucion(p.fecha, listOf(p.total) + partes.map { it.valor(p) }, p.estimado) }
+        patrimonio.evolucion.map { p -> PuntoEvolucion(p.fecha, listOf(p.total) + partes.map { it.valor(p) }) }
     }
     TarjetaEvolucion(
         titulo = stringResource(R.string.patrimonio_evolucion),

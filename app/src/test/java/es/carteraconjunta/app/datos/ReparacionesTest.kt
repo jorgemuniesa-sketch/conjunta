@@ -118,4 +118,14 @@ class ReparacionesTest {
         assertFalse(Reparaciones.quitarDuplicadosPorPaginasRepetidas(db))
         assertEquals(3, contar("SELECT COUNT(*) FROM movements"))
     }
+
+    @Test
+    fun alActualizarSeVuelvenADeducirLasComprasUnaSolaVez() = runTest {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        // Sin nada que borrar, la primera vez pide recalcular (las compras pasan al día de la ejecución)…
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // …y las siguientes ya no.
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+    }
 }
