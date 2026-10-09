@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -257,7 +258,7 @@ internal fun abrir(context: Context, arreglo: Arreglo) {
         Arreglo.ACTIVAR_BLUETOOTH, Arreglo.ABRIR_BLUETOOTH -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
         Arreglo.UBICACION -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
         Arreglo.PERMISOS -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-        Arreglo.GOOGLE_PLAY -> Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$SERVICIOS_GOOGLE"))
+        Arreglo.GOOGLE_PLAY -> Intent(Intent.ACTION_VIEW, "market://details?id=$SERVICIOS_GOOGLE".toUri())
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(intent)

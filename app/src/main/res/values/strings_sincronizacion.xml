@@ -10,7 +10,6 @@
     <string name="sinc_emparejar_texto">Juntad los dos móviles y tocad Emparejar en los dos. Se hace una sola vez y, sin ello, ninguna de las tres formas funciona.</string>
     <string name="sinc_emparejamiento">Emparejamiento</string>
     <string name="sinc_emparejado_con">Emparejado con el móvil de %1$s.</string>
-    <string name="sinc_emparejado_otro">Emparejado con el otro móvil.</string>
     <string name="sinc_emparejamiento_texto">Si cambiáis de móvil, volved a emparejar estando juntos: la clave nueva sustituye a la anterior.</string>
     <string name="sinc_emparejar">Emparejar</string>
     <string name="sinc_volver_a_emparejar">Volver a emparejar</string>
