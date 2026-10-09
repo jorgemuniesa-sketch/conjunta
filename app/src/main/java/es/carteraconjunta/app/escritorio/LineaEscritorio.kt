@@ -10,8 +10,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * La línea de la evolución del patrimonio del widget, dibujada en un `Bitmap` de solo transparencia (`ALPHA_8`): el
- * color se lo pone la vista que la enseña (el blanco de la tarjeta verde, con `android:tint`), así ocupa la cuarta parte
+ * La línea del widget «Cartera» (lo que harían 100 € en el último mes) y la marca de la barra de «Este mes», dibujada en un `Bitmap` de solo transparencia (`ALPHA_8`): el
+ * color se lo pone la vista que la enseña (con `android:tint`), así ocupa la cuarta parte
  * que uno en color y se ve nítida a la densidad del móvil. Lo que viaja al escritorio tiene un límite de tamaño: por eso
  * no pasa de [MAX_ANCHO] × [MAX_ALTO] píxeles.
  *

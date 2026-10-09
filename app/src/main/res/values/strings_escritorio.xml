@@ -23,6 +23,8 @@
     <string name="escritorio_menos_que">%1$s menos que en %2$s</string>
     <string name="escritorio_mas_que_sin_cifra">Más que en %1$s</string>
     <string name="escritorio_menos_que_sin_cifra">Menos que en %1$s</string>
+    <string name="escritorio_mas_corto">%1$s más</string>
+    <string name="escritorio_menos_corto">%1$s menos</string>
     <string name="escritorio_igual_que">Lo mismo que en %1$s</string>
     <!-- «Septiembre a día 9: 1.100,00 €», y a lo ancho «· entero: 1.950,00 €». -->
     <string name="escritorio_pie_mes">%1$s a día %2$d: %3$s</string>
@@ -44,7 +46,7 @@
     <string name="escritorio_ayer">ayer</string>
     <string name="escritorio_el_dia">el %1$s</string>
     <string name="escritorio_ultimo_mes">Último mes: %1$s</string>
-    <string name="escritorio_estimado">≈ %1$s</string>
+    <string name="escritorio_marca_estimado">≈</string>
     <string name="escritorio_tapado">••••</string>
     <string name="escritorio_bloqueado">Toca para ver las cifras</string>
     <string name="escritorio_cargando">Cargando…</string>

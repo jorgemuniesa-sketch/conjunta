@@ -2,9 +2,6 @@ package es.carteraconjunta.app.escritorio
 
 import android.content.Context
 import android.os.Build
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.RelativeSizeSpan
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -95,7 +92,9 @@ internal object PintorEscritorio {
 
         // Frente al mes pasado a estas alturas.
         val frente = c.frenteAlPasado
-        val comparacion = frente?.let { textoComparacion(context, it, ocultos) }
+        // Muy bajo y estrecho no caben dos líneas: «2 % menos», sin el mes.
+        val corta = !ancho && alto < ALTO_COMPARACION_LARGA
+        val comparacion = frente?.let { textoComparacion(context, it, ocultos, corta) }
         v.visible(R.id.escritorio_comparacion, comparacion != null)
         v.visible(R.id.escritorio_barra, frente != null && alto >= (if (ancho) ALTO_BARRA_ANCHO else ALTO_BARRA))
         if (frente != null && comparacion != null) {
@@ -124,9 +123,10 @@ internal object PintorEscritorio {
             if (marca != null) v.setImageViewBitmap(R.id.escritorio_barra_marca, marca)
         }
         val pie = textoPieMes(context, c, ocultos, ancho)
-        v.setTextViewText(R.id.escritorio_pie, pie)
+        // El importe no se parte entre dos líneas: el espacio antes de «€» no se corta.
+        v.setTextViewText(R.id.escritorio_pie, pie.replace(" €", "\u00A0€"))
         v.visible(R.id.escritorio_pie, alto >= (if (ancho) ALTO_PIE_ANCHO else ALTO_PIE))
-        v.visible(R.id.escritorio_cifra_etiqueta, alto >= ALTO_ETIQUETA)
+        v.visible(R.id.escritorio_cifra_etiqueta, alto >= (if (ancho) ALTO_ETIQUETA else ALTO_ETIQUETA_ESTRECHO))
 
         // A lo ancho, también lo que ha entrado y lo que queda.
         v.visible(R.id.escritorio_columna_derecha, ancho)
@@ -150,12 +150,16 @@ internal object PintorEscritorio {
      * había gastado nada a estas alturas), «Lo mismo que en septiembre». Con los importes tapados solo el tanto por
      * ciento o, si no lo hay, «Más que en septiembre».
      */
-    fun textoComparacion(context: Context, f: FrenteAlMesPasado, ocultos: Boolean): String {
+    fun textoComparacion(context: Context, f: FrenteAlMesPasado, ocultos: Boolean, corta: Boolean = false): String {
         val mes = Escritorio.nombreMesMinuscula(f.mesPasado)
         if (f.sentido == 0) return context.getString(R.string.escritorio_igual_que, mes)
         val mas = f.sentido > 0
         val porcentaje = f.porcentaje
         return when {
+            corta && porcentaje != null -> context.getString(
+                if (mas) R.string.escritorio_mas_corto else R.string.escritorio_menos_corto,
+                context.getString(R.string.escritorio_porcentaje, porcentaje),
+            )
             porcentaje != null -> context.getString(
                 if (mas) R.string.escritorio_mas_que else R.string.escritorio_menos_que,
                 context.getString(R.string.escritorio_porcentaje, porcentaje),
@@ -187,7 +191,7 @@ internal object PintorEscritorio {
     private fun cuentas(context: Context, c: CifrasCuentas, aspecto: AspectoWidget, tamano: SizeF): RemoteViews {
         val ancho = tamano.width >= ANCHO_AMPLIO
         val alto = tamano.height
-        val v = RemoteViews(context.packageName, R.layout.escritorio_cuentas)
+        val v = RemoteViews(context.packageName, if (ancho) R.layout.escritorio_cuentas else R.layout.escritorio_cuentas_estrecho)
         val ocultos = aspecto.ocultos
         fun importe(d: Dinero?) = when {
             d == null -> context.getString(R.string.escritorio_sin_saldo)
@@ -198,11 +202,7 @@ internal object PintorEscritorio {
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_cuentas))
         v.setTextViewText(R.id.escritorio_subtitulo, aspecto.nombreVista)
         // La suma: a lo ancho, a la derecha de la cabecera; estrecho, debajo y en grande.
-        val total = importe(c.total)
-        v.setTextViewText(R.id.escritorio_total_derecha, total)
-        v.setTextViewText(R.id.escritorio_cifra, total)
-        v.visible(R.id.escritorio_total_derecha, ancho)
-        v.visible(R.id.escritorio_cifra, !ancho)
+        v.setTextViewText(if (ancho) R.id.escritorio_total_derecha else R.id.escritorio_cifra, importe(c.total))
 
         val pieLeido = c.leidoDesde?.let { textoLeido(context, it, aspecto.ahora) }
         val conPie = alto >= ALTO_PIE_CUENTAS
@@ -212,7 +212,12 @@ internal object PintorEscritorio {
         val queQuieren = minOf(c.filas.size, FILAS.size)
         // El banco de cada cuenta, debajo de su nombre, solo a lo ancho y si caben así todas las que se van a ver.
         val conBanco = ancho && disponible >= queQuieren * ALTO_FILA_ANCHA
-        val caben = floor(disponible / (if (conBanco) ALTO_FILA_ANCHA else ALTO_FILA)).toInt().coerceIn(0, FILAS.size)
+        val altoFila = when {
+            !ancho -> ALTO_FILA_ESTRECHA
+            conBanco -> ALTO_FILA_ANCHA
+            else -> ALTO_FILA
+        }
+        val caben = floor(disponible / altoFila).toInt().coerceIn(0, FILAS.size)
         val mostradas = minOf(caben, c.filas.size)
         FILAS.forEachIndexed { i, fila ->
             val cuenta = c.filas.getOrNull(i)
@@ -220,16 +225,19 @@ internal object PintorEscritorio {
             v.visible(fila.raiz, ver)
             if (!ver) return@forEachIndexed
             v.setTextViewText(fila.nombre, cuenta.nombre)
-            v.setTextViewText(
-                fila.banco,
-                cuenta.ultimas4?.let { context.getString(R.string.escritorio_banco_cifras, cuenta.banco, it) } ?: cuenta.banco,
-            )
-            v.visible(fila.banco, conBanco)
             v.setTextViewText(fila.saldo, importe(cuenta.saldo))
             v.colorDeTexto(context, fila.saldo, if (cuenta.saldo == null) R.color.escritorio_texto_suave else R.color.escritorio_texto)
-            v.setImageViewResource(fila.icono, if (cuenta.esBroker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas)
-            v.setInt(fila.icono, "setBackgroundResource", if (cuenta.esBroker) R.drawable.escritorio_circulo_broker else R.drawable.escritorio_circulo_banco)
-            v.colorDeImagen(context, fila.icono, if (cuenta.esBroker) R.color.escritorio_broker else R.color.escritorio_primario)
+            // El diseño estrecho no lleva ni icono ni banco: el nombre va encima del saldo.
+            if (ancho) {
+                v.setTextViewText(
+                    fila.banco,
+                    cuenta.ultimas4?.let { context.getString(R.string.escritorio_banco_cifras, cuenta.banco, it) } ?: cuenta.banco,
+                )
+                v.visible(fila.banco, conBanco)
+                v.setImageViewResource(fila.icono, if (cuenta.esBroker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas)
+                v.setInt(fila.icono, "setBackgroundResource", if (cuenta.esBroker) R.drawable.escritorio_circulo_broker else R.drawable.escritorio_circulo_banco)
+                v.colorDeImagen(context, fila.icono, if (cuenta.esBroker) R.color.escritorio_broker else R.color.escritorio_primario)
+            }
             // Tocar una cuenta abre su pantalla.
             v.setOnClickPendingIntent(fila.raiz, Widgets.alTocar(context, TipoWidget.CUENTAS, CODIGO_FILAS + i, cuenta.id))
         }
@@ -274,8 +282,9 @@ internal object PintorEscritorio {
 
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_cartera))
         val conSubtitulo = v.cabecera(aspecto.nombreVista, ancho, alto)
-        val cifra = if (ocultos) IMPORTE_TAPADO else c.valor.formatear()
-        v.setTextViewText(R.id.escritorio_cifra, if (c.estimado) conMarcaDeEstimado(context, cifra) else cifra)
+        v.setTextViewText(R.id.escritorio_cifra, if (ocultos) IMPORTE_TAPADO else c.valor.formatear())
+        // «≈» delante: es una estimación porque lleva compras deducidas de Trade Republic.
+        v.visible(R.id.escritorio_estimado, c.estimado)
 
         // La última sesión: «+86,12 € · +0,30 % ayer»; tapado, solo el tanto por ciento.
         val sesion = c.sesion?.let { textoSesion(context, it, ocultos, ancho, aspecto.ahora.toLocalDate()) }
@@ -360,15 +369,6 @@ internal object PintorEscritorio {
             porcentaje != null -> porcentaje
             ocultos -> IMPORTE_TAPADO
             else -> Escritorio.conSigno(e.ganancia)
-        }
-    }
-
-    /** «≈ 28.659,03 €», con la marca más pequeña: es una estimación porque lleva compras deducidas de Trade Republic. */
-    private fun conMarcaDeEstimado(context: Context, cifra: String): CharSequence {
-        val texto = context.getString(R.string.escritorio_estimado, cifra)
-        val marca = texto.indexOf(cifra)
-        return SpannableStringBuilder(texto).apply {
-            if (marca > 0) setSpan(RelativeSizeSpan(0.6f), 0, marca, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -482,6 +482,8 @@ internal object PintorEscritorio {
     private const val ALTO_SUBTITULO = 150f
     private const val ALTO_SUBTITULO_DP = 18f
     private const val ALTO_ETIQUETA = 120f
+    private const val ALTO_ETIQUETA_ESTRECHO = 200f
+    private const val ALTO_COMPARACION_LARGA = 140f
     private const val ALTO_BARRA = 160f
     private const val ALTO_BARRA_ANCHO = 130f
     private const val ALTO_PIE = 196f
@@ -494,6 +496,7 @@ internal object PintorEscritorio {
     private const val MARGEN_FILAS = 6f
     private const val ALTO_FILA = 28f
     private const val ALTO_FILA_ANCHA = 38f
+    private const val ALTO_FILA_ESTRECHA = 40f
     private const val ALTO_CIFRA_CARTERA = 44f
     private const val ALTO_SESION = 26f
     private const val ALTO_LINEA_DP = 40f

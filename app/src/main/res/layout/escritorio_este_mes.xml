@@ -110,13 +110,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
+                android:gravity="top"
                 android:orientation="horizontal">
 
                 <ImageView
                     android:id="@+id/escritorio_comparacion_flecha"
                     android:layout_width="14dp"
                     android:layout_height="14dp"
+                    android:layout_marginTop="1dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/escritorio_flecha_subida"
                     android:tint="@color/escritorio_negativo" />
@@ -130,7 +131,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:text="@string/escritorio_previa_comparacion"
                     android:textColor="@color/escritorio_negativo"
                     android:textSize="12sp" />
