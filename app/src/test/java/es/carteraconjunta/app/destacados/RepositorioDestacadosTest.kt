@@ -13,8 +13,11 @@ import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,8 +50,29 @@ class RepositorioDestacadosTest {
     private val presupuestos = RepositorioPresupuestos(db, { "movil-a" }, { reloj++ }, movimientos, analisis)
     private val cartera = RepositorioCartera(db, { "movil-a" }, { reloj++ })
 
-    private fun repositorio(ambito: CoroutineScope) =
-        RepositorioDestacados(db, ambito, analisis, presupuestos.presupuestos, movimientos.cuentas, cartera.planes) { hoy }
+    private fun repositorio(ambito: CoroutineScope, ocultos: Flow<Set<String>> = flowOf(emptySet())) =
+        RepositorioDestacados(db, ambito, analisis, presupuestos.presupuestos, movimientos.cuentas, cartera.planes, ocultos) { hoy }
+
+    @Test
+    fun seLeenDosAnosParaEsperarElCargoDeCadaAnoYLoQueNoEsUnReciboNoSeEspera() = runTest {
+        // El seguro del coche de los dos últimos octubres: el de este se espera el 20, y deja el saldo de casa en 45 €.
+        movimiento("casa", "seguro-24", "2024-10-21", -41_260, "SEGURO COCHE INVENTADO", "seguros")
+        movimiento("casa", "seguro-25", "2025-10-20", -45_500, "SEGURO COCHE INVENTADO", "seguros")
+        val ocultos = MutableStateFlow(emptySet<String>())
+        val repo = repositorio(backgroundScope, ocultos)
+        val conjunta = repo.inicio.filterNotNull().first().getValue(Vista.CONJUNTA).prevision
+        val seguro = conjunta.cargos.single()
+        assertEquals(LocalDate.parse("2026-10-20"), seguro.fecha)
+        assertEquals(12, seguro.cadaMeses)
+        assertEquals(Dinero(50_000 - 45_500), conjunta.saldoFinDeMes)
+        val recibo = conjunta.recibos.single { it.cadaMeses == 12 }
+        // Decir que no es un recibo lo saca de lo previsto al momento; el recibo sigue entre los de la vista.
+        ocultos.value = setOf(recibo.claveParaOcultar)
+        val sin = repo.inicio.filterNotNull().first { it.getValue(Vista.CONJUNTA).prevision.ocultos.isNotEmpty() }.getValue(Vista.CONJUNTA).prevision
+        assertTrue(sin.cargos.isEmpty())
+        assertEquals(Dinero(50_000), sin.saldoFinDeMes)
+        assertTrue(sin.recibos.any { it.id == recibo.id })
+    }
 
     @Before
     fun datos() {
