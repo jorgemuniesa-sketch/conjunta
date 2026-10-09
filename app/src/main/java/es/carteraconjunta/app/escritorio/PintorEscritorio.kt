@@ -196,20 +196,23 @@ internal object PintorEscritorio {
         }
 
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_cuentas))
-        val conSubtitulo = v.cabecera(aspecto.nombreVista, ancho, alto)
-        val una = c.filas.singleOrNull()
-        // Con una sola cuenta, la cifra grande es la suya y no hace falta su fila.
-        v.setTextViewText(
-            R.id.escritorio_cifra_etiqueta,
-            una?.nombre ?: context.getString(R.string.escritorio_saldo_total),
-        )
-        v.setTextViewText(R.id.escritorio_cifra, if (una != null) importe(una.saldo) else importe(c.total))
+        v.setTextViewText(R.id.escritorio_subtitulo, aspecto.nombreVista)
+        // La suma: a lo ancho, a la derecha de la cabecera; estrecho, debajo y en grande.
+        val total = importe(c.total)
+        v.setTextViewText(R.id.escritorio_total_derecha, total)
+        v.setTextViewText(R.id.escritorio_cifra, total)
+        v.visible(R.id.escritorio_total_derecha, ancho)
+        v.visible(R.id.escritorio_cifra, !ancho)
 
         val pieLeido = c.leidoDesde?.let { textoLeido(context, it, aspecto.ahora) }
-        // Lo que queda para las filas, de arriba abajo: relleno, cabecera, subtítulo, etiqueta y cifra, y el pie.
-        val fijo = 2 * RELLENO_DP + ALTO_CABECERA + (if (conSubtitulo) ALTO_SUBTITULO_DP else 0f) + ALTO_ETIQUETA_CUENTAS + ALTO_CIFRA_CUENTAS + ALTO_PIE_LINEA
-        val altoFila = if (ancho) ALTO_FILA_ANCHA else ALTO_FILA
-        val caben = if (una != null) 0 else floor((alto - fijo - MARGEN_FILAS) / altoFila).toInt().coerceIn(0, FILAS.size)
+        val conPie = alto >= ALTO_PIE_CUENTAS
+        // Lo que queda para las filas: el alto menos el relleno, la cabecera (y la suma si va debajo), el pie y el margen.
+        val disponible = alto - 2 * RELLENO_DP - ALTO_CABECERA_CUENTAS - (if (ancho) 0f else ALTO_CIFRA_CUENTAS) -
+            (if (conPie) ALTO_PIE_LINEA else 0f) - MARGEN_FILAS
+        val queQuieren = minOf(c.filas.size, FILAS.size)
+        // El banco de cada cuenta, debajo de su nombre, solo a lo ancho y si caben así todas las que se van a ver.
+        val conBanco = ancho && disponible >= queQuieren * ALTO_FILA_ANCHA
+        val caben = floor(disponible / (if (conBanco) ALTO_FILA_ANCHA else ALTO_FILA)).toInt().coerceIn(0, FILAS.size)
         val mostradas = minOf(caben, c.filas.size)
         FILAS.forEachIndexed { i, fila ->
             val cuenta = c.filas.getOrNull(i)
@@ -221,7 +224,7 @@ internal object PintorEscritorio {
                 fila.banco,
                 cuenta.ultimas4?.let { context.getString(R.string.escritorio_banco_cifras, cuenta.banco, it) } ?: cuenta.banco,
             )
-            v.visible(fila.banco, ancho)
+            v.visible(fila.banco, conBanco)
             v.setTextViewText(fila.saldo, importe(cuenta.saldo))
             v.colorDeTexto(context, fila.saldo, if (cuenta.saldo == null) R.color.escritorio_texto_suave else R.color.escritorio_texto)
             v.setImageViewResource(fila.icono, if (cuenta.esBroker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas)
@@ -232,14 +235,11 @@ internal object PintorEscritorio {
         }
         v.visible(R.id.escritorio_filas, mostradas > 0)
 
+        // Si no caben todas, el pie dice cuántas faltan; si caben, de cuándo son los saldos.
         val quedan = c.filas.size - mostradas
-        val pie = when {
-            una == null && quedan > 0 && mostradas > 0 -> context.resources.getQuantityString(R.plurals.escritorio_mas_cuentas, quedan, quedan)
-            else -> pieLeido
-        }
-        v.visible(R.id.escritorio_pie, pie != null && alto >= ALTO_PIE_CUENTAS)
+        val pie = if (quedan > 0 && mostradas > 0) context.resources.getQuantityString(R.plurals.escritorio_mas_cuentas, quedan, quedan) else pieLeido
+        v.visible(R.id.escritorio_pie, pie != null && conPie)
         if (pie != null) v.setTextViewText(R.id.escritorio_pie, pie)
-        v.visible(R.id.escritorio_cifra_etiqueta, alto >= ALTO_ETIQUETA || una != null)
 
         val partes = c.filas.joinToString(". ") { "${it.nombre}: ${importe(it.saldo)}" }
         val voz = context.getString(
@@ -487,12 +487,12 @@ internal object PintorEscritorio {
     private const val ALTO_PIE = 196f
     private const val ALTO_PIE_ANCHO = 160f
     private const val ALTO_MARCA_DP = 12f
-    private const val ALTO_ETIQUETA_CUENTAS = 26f
-    private const val ALTO_CIFRA_CUENTAS = 36f
+    private const val ALTO_CABECERA_CUENTAS = 36f
+    private const val ALTO_CIFRA_CUENTAS = 42f
     private const val ALTO_PIE_LINEA = 16f
-    private const val ALTO_PIE_CUENTAS = 120f
+    private const val ALTO_PIE_CUENTAS = 110f
     private const val MARGEN_FILAS = 6f
-    private const val ALTO_FILA = 32f
+    private const val ALTO_FILA = 28f
     private const val ALTO_FILA_ANCHA = 38f
     private const val ALTO_CIFRA_CARTERA = 44f
     private const val ALTO_SESION = 26f

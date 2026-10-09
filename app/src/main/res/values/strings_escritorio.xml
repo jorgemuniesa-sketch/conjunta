@@ -17,7 +17,6 @@
     <string name="escritorio_gastado">Gastado</string>
     <string name="escritorio_ingresos">Ingresos</string>
     <string name="escritorio_ahorro">Ahorro</string>
-    <string name="escritorio_saldo_total">Saldo total</string>
     <string name="escritorio_porcentaje">%1$d %%</string>
     <!-- «12 % más que en septiembre», «212,40 € menos que en septiembre». -->
     <string name="escritorio_mas_que">%1$s más que en %2$s</string>

@@ -19,8 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZonedDateTime
 
 /**
  * Pone al día los widgets de la pantalla de inicio: lee de Room lo que hace falta una sola vez, calcula fuera del hilo
@@ -30,11 +30,11 @@ import java.time.YearMonth
  * Los pedidos se juntan: una lectura de bancos escribe muchas filas seguidas, y cada una pide pintar; se espera
  * [ESPERA_MS] y, si mientras tanto ha llegado otro pedido, pinta él, con los datos de ese momento.
  *
- * [hoy] es el día de Madrid y [reloj], el monótono de [VentanaCifras]; las pruebas pueden fijarlos.
+ * [ahora] es la hora de Madrid y [reloj], el monótono de [VentanaCifras]; las pruebas pueden fijarlos.
  */
 internal class ServicioEscritorio(
     private val app: AppConjunta,
-    private val hoy: () -> LocalDate = { AppConjunta.hoyMadridFecha() },
+    private val ahora: () -> ZonedDateTime = { ZonedDateTime.now(AppConjunta.MADRID) },
     private val reloj: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
     /** Cuándo pueden verse cifras (ver [VentanaCifras]). */
@@ -98,6 +98,7 @@ internal class ServicioEscritorio(
             nombreVista = nombreVista(vista),
             bloqueado = !cifrasVisibles(),
             ocultos = app.preferencias.importesOcultos.value,
+            ahora = ahora(),
         )
     }
 
@@ -117,7 +118,7 @@ internal class ServicioEscritorio(
 
     /** Lo que leen los widgets, de una vez y fuera del hilo principal. */
     suspend fun leer(): CalculoEscritorio = withContext(Dispatchers.IO) {
-        val dia = hoy()
+        val dia = ahora().withZoneSameInstant(AppConjunta.MADRID).toLocalDate()
         val mes = YearMonth.from(dia)
         val nombres = app.db.fondos().todos().first().associate { it.isin to it.name }
         val datos = app.panel.leerDatos().copy(nombres = nombres)
