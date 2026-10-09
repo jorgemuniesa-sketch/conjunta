@@ -6,7 +6,9 @@ import com.google.android.gms.nearby.connection.AdvertisingOptions
 import com.google.android.gms.nearby.connection.ConnectionInfo
 import com.google.android.gms.nearby.connection.ConnectionLifecycleCallback
 import com.google.android.gms.nearby.connection.ConnectionResolution
+import com.google.android.gms.nearby.connection.ConnectionType
 import com.google.android.gms.nearby.connection.ConnectionsClient
+import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import com.google.android.gms.nearby.connection.DiscoveredEndpointInfo
 import com.google.android.gms.nearby.connection.DiscoveryOptions
 import com.google.android.gms.nearby.connection.EndpointDiscoveryCallback
@@ -14,6 +16,7 @@ import com.google.android.gms.nearby.connection.Payload
 import com.google.android.gms.nearby.connection.PayloadCallback
 import com.google.android.gms.nearby.connection.PayloadTransferUpdate
 import com.google.android.gms.nearby.connection.Strategy
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import es.carteraconjunta.core.sincronizacion.Limites
@@ -112,10 +115,47 @@ internal class ConexionNearby(
         override fun onEndpointLost(id: String) = Unit
     }
 
-    /** Empieza a anunciarse y a buscar. Lanza una excepción si Nearby no puede (permisos, Bluetooth o wifi apagados). */
+    /**
+     * Empieza a anunciarse y a buscar. Lanza [NoEmpieza] con el código de Nearby si no puede (un permiso que falta, el
+     * Bluetooth apagado, la ubicación apagada en los móviles que la piden).
+     *
+     * Va por Bluetooth: no hace falta estar en la misma wifi, ni en ninguna. La conexión es «no disruptiva»: Nearby no
+     * cambia la wifi del móvil para ir más rápido, así que nadie se queda sin su wifi mientras se sincroniza; lo que
+     * se pasa cabe de sobra por Bluetooth.
+     */
     fun empezar() {
-        esperar(cliente.startAdvertising(nombre, servicio, ciclo, AdvertisingOptions.Builder().setStrategy(ESTRATEGIA).build()))
-        esperar(cliente.startDiscovery(servicio, descubrimiento, DiscoveryOptions.Builder().setStrategy(ESTRATEGIA).build()))
+        // Lo que pudiera quedar de una búsqueda anterior que no se cerró bien haría fallar esta.
+        cliente.stopAdvertising()
+        cliente.stopDiscovery()
+        cliente.stopAllEndpoints()
+        empezarTarea(
+            cliente.startAdvertising(
+                nombre,
+                servicio,
+                ciclo,
+                AdvertisingOptions.Builder()
+                    .setStrategy(ESTRATEGIA)
+                    .setConnectionType(ConnectionType.NON_DISRUPTIVE)
+                    .setDisruptiveUpgrade(false)
+                    .build(),
+            ),
+            ConnectionsStatusCodes.STATUS_ALREADY_ADVERTISING,
+        )
+        empezarTarea(
+            cliente.startDiscovery(servicio, descubrimiento, DiscoveryOptions.Builder().setStrategy(ESTRATEGIA).build()),
+            ConnectionsStatusCodes.STATUS_ALREADY_DISCOVERING,
+        )
+    }
+
+    /** Espera a que Nearby empiece; si dice que ya estaba en marcha ([yaEnMarcha]), vale igual. */
+    private fun empezarTarea(tarea: Task<Void>, yaEnMarcha: Int) {
+        try {
+            Tasks.await(tarea, ESPERA_MS, TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            val codigo = codigoDe(e)
+            if (codigo == yaEnMarcha) return
+            throw NoEmpieza(codigo)
+        }
     }
 
     /** Ya conectados: deja de anunciarse y de buscar para no aceptar a nadie más. */
@@ -140,7 +180,17 @@ internal class ConexionNearby(
         throw IOException("Nearby no ha podido completar la operación")
     }
 
+    /**
+     * Nearby no ha podido empezar a anunciarse o a buscar. [codigo] es el de `ConnectionsStatusCodes` (null si no lo
+     * dio): dice qué falta, y la pantalla lo cuenta. No lleva nada del transporte ni de los datos.
+     */
+    class NoEmpieza(val codigo: Int?) : IOException("Nearby no ha podido empezar a buscar")
+
     companion object {
+        /** El código de estado de Nearby de un fallo, si lo trae (directamente o como causa). */
+        fun codigoDe(e: Throwable): Int? = generateSequence(e) { it.cause }.take(5)
+            .filterIsInstance<ApiException>().firstOrNull()?.statusCode
+
         /** Lo más que admite Nearby en un payload de bytes (`ConnectionsClient.MAX_BYTES_DATA_SIZE`, 32 KiB). */
         const val MAXIMO_BYTES = 32 * 1024
 

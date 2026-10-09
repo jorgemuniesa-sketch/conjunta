@@ -167,7 +167,20 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             }
             is EstadoNearby.Hecho, is EstadoNearby.Fallo -> {
                 Text(textoFinal(e), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = nearby::aceptarAviso) { Text(stringResource(R.string.sinc_vale)) }
+                if (e is EstadoNearby.Fallo && e.codigo != null) {
+                    // El código exacto de Nearby: con él se sabe qué ha fallado si hay que preguntar.
+                    Text(
+                        stringResource(R.string.sinc_fallo_codigo, e.codigo),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ajustesParaArreglar((e as? EstadoNearby.Fallo)?.motivo)?.let { (texto, accion) ->
+                        OutlinedButton(onClick = { abrirAjustes(context, accion) }) { Text(stringResource(texto)) }
+                    }
+                    TextButton(onClick = nearby::aceptarAviso) { Text(stringResource(R.string.sinc_vale)) }
+                }
             }
             else -> {
                 Text(textoEnCurso(e))
@@ -303,6 +316,26 @@ private fun comprobarBuzon(app: AppConjunta) {
     }
 }
 
+/** El ajuste de Android que arregla [motivo], con el texto de su botón; null si no hay uno. */
+private fun ajustesParaArreglar(motivo: MotivoFallo?): Pair<Int, String>? = when (motivo) {
+    MotivoFallo.BLUETOOTH_APAGADO -> R.string.sinc_abrir_bluetooth to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+    MotivoFallo.UBICACION_APAGADA -> R.string.sinc_abrir_ubicacion to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+    MotivoFallo.SIN_PERMISO, MotivoFallo.NEARBY -> R.string.sinc_abrir_permisos to android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+    else -> null
+}
+
+private fun abrirAjustes(context: Context, accion: String) {
+    val intent = android.content.Intent(accion).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (accion == android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS) {
+        intent.data = android.net.Uri.fromParts("package", context.packageName, null)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: android.content.ActivityNotFoundException) {
+        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
 @Composable
 private fun textoEnCurso(e: EstadoNearby): String = stringResource(
     when (e) {
@@ -324,6 +357,9 @@ private fun textoFinal(e: EstadoNearby): String = when (e) {
         when (e.motivo) {
             MotivoFallo.NO_ENCONTRADO -> R.string.sinc_fallo_no_encontrado
             MotivoFallo.NEARBY -> R.string.sinc_fallo_nearby
+            MotivoFallo.BLUETOOTH_APAGADO -> R.string.sinc_fallo_bluetooth
+            MotivoFallo.UBICACION_APAGADA -> R.string.sinc_fallo_ubicacion
+            MotivoFallo.SIN_PERMISO -> R.string.sinc_fallo_permiso
             MotivoFallo.NO_COINCIDE -> R.string.sinc_fallo_no_coincide
             MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro
             MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado
