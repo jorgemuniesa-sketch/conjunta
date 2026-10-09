@@ -1,5 +1,6 @@
 package es.carteraconjunta.core.inversiones
 
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
@@ -9,6 +10,7 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.precios.CalendarioXetra
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -27,6 +29,12 @@ object ComprasAutomaticas {
 
     /** Días anteriores a la fecha del movimiento en los que puede caer la ejecución del plan (festivos, contabilización). */
     const val DIAS_DESPLAZAMIENTO = 3L
+
+    /**
+     * Lo que cobra Trade Republic por una compra suelta (la «Fremdkostenpauschale»): sale de la cuenta con la compra,
+     * pero no compra participaciones. Las ejecuciones de los planes no llevan comisión.
+     */
+    val COMISION_COMPRA_SUELTA: Dinero = Dinero(100)
 
     /** Cuentas de efectivo de Trade Republic de la persona. */
     fun cuentasTradeRepublic(persona: Persona, cuentas: Iterable<Cuenta>): List<Cuenta> =
@@ -71,19 +79,25 @@ object ComprasAutomaticas {
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
             .associateBy { it.movimientoId }
         val salidas = salidasDeInversion(persona, cuentas, movimientos)
-        val reparto = repartir(salidas.filter { it.id !in manuales }, planes.filter { it.persona == persona }) { it.id }
+        val suyos = planes.filter { it.persona == persona }
+        val reparto = repartir(salidas.filter { it.id !in manuales }, suyos) { it.id }
+        // Qué salidas son la ejecución de un plan, contando también las asignadas a mano: esas no llevan comisión.
+        val ejecuciones = if (manuales.isEmpty()) reparto else repartir(salidas, suyos) { it.id }
         val desde = HashMap<String?, LocalDate?>()
 
         return salidas.mapNotNull { mov ->
             val manual = manuales[mov.id]
             val plan = reparto[mov.id]
             val isin = if (manual != null) manual.isin else plan?.isin
+            val dia = diaDeCompra(ejecuciones[mov.id], mov.fecha)
             val asOf = desde.getOrPut(isin) { puntoDePartida(persona, isin, partida) }
+            val comision = if (mov.id in ejecuciones) Dinero.CERO else COMISION_COMPRA_SUELTA
             when {
-                asOf != null && !mov.fecha.isAfter(asOf) -> null
-                manual != null -> compra(mov, persona, isin, null, AsignacionCompra.MANUAL, precios)
-                plan != null -> compra(mov, persona, isin, plan.id, AsignacionCompra.PLAN, precios)
-                else -> compra(mov, persona, null, null, AsignacionCompra.PLAN, precios)
+                // Lo ejecutado hasta el día de la partida ya va en ella, aunque el banco lo apunte después.
+                asOf != null && !dia.isAfter(asOf) -> null
+                manual != null -> compra(mov, dia, persona, isin, null, AsignacionCompra.MANUAL, precios, comision)
+                plan != null -> compra(mov, dia, persona, isin, plan.id, AsignacionCompra.PLAN, precios, comision)
+                else -> compra(mov, dia, persona, null, null, AsignacionCompra.PLAN, precios, comision)
             }
         }
     }
@@ -129,6 +143,18 @@ object ComprasAutomaticas {
             ?.takeIf { plan.activoEn(it) }
     }
 
+    /**
+     * Día en que Trade Republic compró: el de la ejecución del [plan] ([fechaEjecucion]) o, si Xetra no abre ese día,
+     * el siguiente en que abre, sin pasar de [fechaMovimiento]. El banco puede apuntar el cargo un día o dos después de
+     * la compra. Sin plan de día fijo (compra suelta o plan de cualquier día) no se sabe más que la fecha del apunte.
+     */
+    fun diaDeCompra(plan: Plan?, fechaMovimiento: LocalDate): LocalDate {
+        if (plan == null || !plan.diaFijo) return fechaMovimiento
+        var dia = fechaEjecucion(plan, fechaMovimiento) ?: return fechaMovimiento
+        while (dia.isBefore(fechaMovimiento) && !CalendarioXetra.esDiaDeNegociacion(dia)) dia = dia.plusDays(1)
+        return dia
+    }
+
     /** Lunes de la semana ISO (lunes a domingo) de la fecha. */
     fun lunesDe(fecha: LocalDate): LocalDate = fecha.minusDays(fecha.dayOfWeek.value - 1L)
 
@@ -136,26 +162,33 @@ object ComprasAutomaticas {
     fun participaciones(importe: BigDecimal, precio: BigDecimal): BigDecimal =
         importe.divide(precio, DECIMALES_PARTICIPACIONES, REDONDEO_PARTICIPACIONES)
 
+    /**
+     * La compra de la salida [mov], hecha el día [dia]. El precio es el cierre de Xetra de ese día o, si no hay, el
+     * último anterior; las participaciones, lo que se pagó sin la [comision] entre ese precio.
+     */
     private fun compra(
         mov: Movimiento,
+        dia: LocalDate,
         persona: Persona,
         isin: String?,
         planId: String?,
         asignadaPor: AsignacionCompra,
         precios: HistoricoPrecios,
+        comision: Dinero,
     ): Compra {
         val importe = -mov.importe
-        val precio = isin?.let { precios.cierreEnOAntes(it, mov.fecha) }?.takeIf { it.precio.signum() > 0 }
+        val precio = isin?.let { precios.cierreEnOAntes(it, dia) }?.takeIf { it.precio.signum() > 0 }
+        val comprado = if (importe > comision) importe - comision else importe
         return Compra(
             movimientoId = mov.id,
             persona = persona,
             isin = isin,
             planId = planId,
-            fecha = mov.fecha,
+            fecha = dia,
             importe = importe,
             precio = precio?.precio,
             fechaPrecio = precio?.fecha,
-            participaciones = precio?.let { participaciones(importe.aEuros(), it.precio) },
+            participaciones = precio?.let { participaciones(comprado.aEuros(), it.precio) },
             asignadaPor = asignadaPor,
         )
     }

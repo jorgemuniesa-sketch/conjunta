@@ -142,7 +142,7 @@ object Patrimonio {
         private val primerDia = leerDesde(hoy)
 
         fun valoracion(fecha: LocalDate): ValoracionTotal = valoraciones.getOrPut(fecha) {
-            Valoracion.valorar(fecha, datos.partida, datos.compras, datos.precios, conEstimadas = true, cuadres = datos.cuadres)
+            Valoracion.valorar(fecha, datos.partida, datos.compras, datos.precios, cuadres = datos.cuadres)
         }
 
         /** Las cuentas de [vista]: primero las conjuntas, luego las de la persona 1 y las de la 2, cada grupo por nombre. */

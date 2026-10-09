@@ -132,17 +132,15 @@ class CuadresTest {
     }
 
     @Test
-    fun sinEstimacionesCuentaElUltimoDatoReal() {
-        val etf = world(Valoracion.valorar(d("2026-01-31"), partidas, compras, historico, conEstimadas = false, cuadres = elVeinte))
-        igual("11.64", etf.participaciones)
-        assertEquals(euros("1164.00"), etf.valor)
-        // La partida y las tres compras que el cuadre ya recoge.
-        assertEquals(euros("1050.00"), etf.invertido)
+    fun laCompraDelDiaDelCuadreYaVaDentro() {
+        // Cuadre del 26, el mismo día en que Trade Republic compró c4: las 12,04 de verdad ya la llevan dentro.
+        val delVeintiseis = listOf(cuadre(WORLD, "2026-01-26", "12.04"))
+        val etf = world(Valoracion.valorar(d("2026-01-31"), partidas, compras, historico, cuadres = delVeintiseis))
+        igual("12.04", etf.participaciones)
+        assertEquals(euros("1204.00"), etf.valor)
+        // Lo invertido sigue siendo el dinero que salió: la partida y las cuatro compras.
+        assertEquals(euros("1100.00"), etf.invertido)
         assertFalse(etf.estimada)
-        // Sin cuadre, como siempre: solo la partida.
-        val sin = world(Valoracion.valorar(d("2026-01-31"), partidas, compras, historico, conEstimadas = false))
-        igual("10", sin.participaciones)
-        assertEquals(euros("900.00"), sin.invertido)
     }
 
     @Test

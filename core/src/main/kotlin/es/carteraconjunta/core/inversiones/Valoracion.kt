@@ -132,7 +132,8 @@ class CierresValoracion(
  *   días distintos cuando el de hoy solo ha llegado para algunos.
  * - Invertido por ETF: partida × precio medio (redondeado a céntimos, HALF_UP) más el importe de las compras; con
  *   un cuadre que trae el precio medio del bróker, lo de ese día más las compras posteriores.
- * - Sin estimaciones ([conEstimadas] = false) solo cuenta el último dato real de cada posición.
+ * - Siempre con todo lo que se sabe: la partida, los cuadres, las compras deducidas de las salidas de Trade Republic
+ *   y lo invertido que aún no tiene ETF, a su importe. Con los mismos datos da lo mismo en los dos móviles.
  */
 object Valoracion {
 
@@ -145,11 +146,10 @@ object Valoracion {
         partida: Iterable<Participaciones>,
         compras: Iterable<Compra>,
         precios: HistoricoPrecios,
-        conEstimadas: Boolean = true,
         cuadres: Iterable<Cuadre> = emptyList(),
     ): ValoracionTotal {
-        val estados = Tenencia.todas(partida, compras, cuadres).map { it to it.estado(fecha, conEstimadas) }
-            // Un ETF del que ese día no cuenta nada (solo tiene compras y se valora sin estimaciones) no sale.
+        val estados = Tenencia.todas(partida, compras, cuadres).map { it to it.estado(fecha) }
+            // Un ETF del que ese día no cuenta nada (solo tiene compras posteriores) no sale.
             .filter { (_, e) -> e.participaciones.signum() != 0 || e.invertido != Dinero.CERO || e.estimada || e.cuadre != null }
         val conParticipaciones = estados.filter { (_, e) -> e.participaciones.signum() != 0 }.mapTo(HashSet()) { (t, _) -> t.isin }
         val cierres = cierres(conParticipaciones, fecha, precios)
@@ -157,7 +157,7 @@ object Valoracion {
         val precioDe = { isin: String ->
             if (isin in conParticipaciones) cierres.porIsin[isin] else precios.cierreEnOAntes(isin, cierres.fecha ?: fecha)?.takeIf(::valido)
         }
-        val sinAsignar = if (conEstimadas) compras.filter { it.isin == null && !it.fecha.isAfter(fecha) } else emptyList()
+        val sinAsignar = compras.filter { it.isin == null && !it.fecha.isAfter(fecha) }
         return ValoracionTotal(
             p1 = valorarPersona(Persona.P1, estados, sinAsignar, precioDe),
             p2 = valorarPersona(Persona.P2, estados, sinAsignar, precioDe),
@@ -176,9 +176,8 @@ object Valoracion {
         partida: Iterable<Participaciones>,
         compras: Iterable<Compra>,
         precios: HistoricoPrecios,
-        conEstimadas: Boolean = true,
         cuadres: Iterable<Cuadre> = emptyList(),
-    ): ValoracionPersona = valorar(fecha, partida, compras, precios, conEstimadas, cuadres).de(persona)
+    ): ValoracionPersona = valorar(fecha, partida, compras, precios, cuadres).de(persona)
 
     /**
      * Con qué cierre se valora cada ETF de [isins] (los que tienen participaciones) a fecha [hasta].

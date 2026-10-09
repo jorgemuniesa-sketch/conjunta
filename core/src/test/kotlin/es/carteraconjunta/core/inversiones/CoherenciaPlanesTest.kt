@@ -62,15 +62,18 @@ class CoherenciaPlanesTest {
      * Toda salida sin texto que es inversión automática y posterior al punto de partida tiene compra, y con plan
      * (o con el ETF que alguien le puso a mano). Devuelve cuántas ha comprobado.
      */
-    private fun comprobarCoherencia(estado: Estado, partida: List<Participaciones>): Int {
+    private fun comprobarCoherencia(estado: Estado, partida: List<Participaciones>, planes: List<Plan>): Int {
         var comprobadas = 0
         for (persona in Persona.entries) {
             val ids = ComprasAutomaticas.cuentasTradeRepublic(persona, CUENTAS).map { it.id }.toSet()
             val asOf = ComprasAutomaticas.puntoDePartida(persona, null, partida)
             val suyas = estado.compras.filter { it.persona == persona }.associateBy { it.movimientoId }
+            val inversiones = estado.movimientos.filter { it.cuentaId in ids && it.categoria == Categoria.INVERSION && it.importe.esNegativo }
+            // Lo que Trade Republic ejecutó hasta el día de la partida ya va en ella, aunque el banco lo apunte después.
+            val ejecuciones = ComprasAutomaticas.repartir(inversiones, planes.filter { it.persona == persona }) { it.id }
             estado.movimientos
                 .filter { it.cuentaId in ids && it.categoria == Categoria.INVERSION && it.origenCategoria == OrigenCategoria.AUTO }
-                .filter { sinTexto(it) && (asOf == null || it.fecha.isAfter(asOf)) }
+                .filter { sinTexto(it) && (asOf == null || ComprasAutomaticas.diaDeCompra(ejecuciones[it.id], it.fecha).isAfter(asOf)) }
                 .forEach { m ->
                     val compra = suyas[m.id]
                     assertNotNull("La inversión ${m.id} del ${m.fecha} no tiene compra", compra)
@@ -178,7 +181,7 @@ class CoherenciaPlanesTest {
         assertEquals(Categoria.SUPERMERCADO, conjunta["s1"])
 
         // 26 salidas sin texto de p1 son inversión por un plan; las 3 de la semana 0 quedan antes del punto de partida.
-        assertEquals(23 + 8, comprobarCoherencia(estado, partida))
+        assertEquals(23 + 8, comprobarCoherencia(estado, partida, planes))
 
         val deP1 = estado.compras.filter { it.persona == Persona.P1 }.associateBy { it.movimientoId }
         assertEquals(26, deP1.size)
@@ -273,7 +276,7 @@ class CoherenciaPlanesTest {
 
         val conPlan = planes + propuesto
         val despues = calcular(antes.movimientos, conPlan, partida, asignadaAMano)
-        assertEquals(23 + 8 + 5, comprobarCoherencia(despues, partida))
+        assertEquals(23 + 8 + 5, comprobarCoherencia(despues, partida, conPlan))
         val suyas = despues.compras.filter { it.planId == propuesto.id }
         assertEquals(jueves.map { it.id }, suyas.map { it.movimientoId })
         assertTrue(suyas.all { it.isin == null })
@@ -357,7 +360,7 @@ class CoherenciaPlanesTest {
             var estado = calcular(movimientos, planes, partida, aMano)
             // Como la app: si se propone un plan, se da de alta sin ETF, se recategoriza y se vuelve a deducir.
             repeat(3) {
-                comprobadas += comprobarCoherencia(estado, partida)
+                comprobadas += comprobarCoherencia(estado, partida, planes)
                 val repetido = calcular(estado.movimientos, planes, partida, aMano)
                 assertEquals("semilla $semilla", estado.movimientos, repetido.movimientos)
                 assertEquals("semilla $semilla", estado.compras, repetido.compras)
@@ -376,7 +379,7 @@ class CoherenciaPlanesTest {
                 planes = planes + nuevos
                 estado = calcular(estado.movimientos, planes, partida, aMano)
             }
-            comprobarCoherencia(estado, partida)
+            comprobarCoherencia(estado, partida, planes)
         }
         // La prueba no vale si los datos al azar no llegan a ejercitar nada.
         assertTrue("Solo $comprobadas inversiones comprobadas", comprobadas > 1_000)

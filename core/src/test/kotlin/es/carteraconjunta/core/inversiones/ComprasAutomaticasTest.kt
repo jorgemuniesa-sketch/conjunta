@@ -81,6 +81,54 @@ class ComprasAutomaticasTest {
     }
 
     @Test
+    fun laCompraEsDelDiaDeLaEjecucionAunqueElBancoLaApunteDespues() {
+        // Plan de los jueves: Trade Republic compra el jueves 8 y el banco apunta el cargo el viernes 9.
+        val historico = precios(precio(WORLD, "2026-01-08", "100"), precio(WORLD, "2026-01-09", "110"))
+        val compra = deducir(listOf(mov("m1", "2026-01-09", "-50.00")), listOf(plan("a", WORLD, "50.00", 4)), historico).single()
+        assertEquals(d("2026-01-08"), compra.fecha)
+        assertEquals(d("2026-01-08"), compra.fechaPrecio)
+        assertEquals(BigDecimal("0.500000"), compra.participaciones)
+        assertEquals(euros("50.00"), compra.importe)
+    }
+
+    @Test
+    fun loEjecutadoHastaElDiaDeLaPartidaYaVaEnElla() {
+        // Las participaciones de partida se copiaron el jueves 8, con la ejecución de ese día dentro. El banco apunta el
+        // cargo el viernes 9: no es una compra nueva. La del jueves 15 sí lo es.
+        val partida = listOf(partida(WORLD, "10", "90", "2026-01-08"))
+        val movimientos = listOf(mov("m1", "2026-01-09", "-50.00"), mov("m2", "2026-01-15", "-50.00"))
+        val compras = deducir(movimientos, listOf(plan("a", WORLD, "50.00", 4)), partida = partida)
+        assertEquals(listOf("m2"), compras.map { it.movimientoId })
+    }
+
+    @Test
+    fun elDiaDeLaCompraSoloSeMueveConUnPlanDeDiaFijo() {
+        val jueves = plan("a", WORLD, "50.00", 4)
+        assertEquals(d("2026-01-08"), ComprasAutomaticas.diaDeCompra(jueves, d("2026-01-11")))
+        assertEquals(d("2026-01-08"), ComprasAutomaticas.diaDeCompra(jueves, d("2026-01-08")))
+        // Sin plan, o con uno de cualquier día, solo se sabe la fecha del apunte.
+        assertEquals(d("2026-01-09"), ComprasAutomaticas.diaDeCompra(null, d("2026-01-09")))
+        assertEquals(d("2026-01-09"), ComprasAutomaticas.diaDeCompra(plan("v", WORLD, "50.00", Plan.CUALQUIER_DIA), d("2026-01-09")))
+        // El lunes de Pascua Xetra cierra: Trade Republic compra el martes.
+        assertEquals(d("2026-04-07"), ComprasAutomaticas.diaDeCompra(plan("l", WORLD, "50.00", 1), d("2026-04-08")))
+    }
+
+    @Test
+    fun unaCompraSueltaDescuentaElEuroDeComision() {
+        // Una compra suelta de 76 € asignada a mano: 1 € es la comisión de Trade Republic y 75 € compran participaciones.
+        val suelta = compra("m1", "2026-01-07", "76.00", SP500, null, asignadaPor = AsignacionCompra.MANUAL)
+        val compra = deducir(
+            movimientos = listOf(mov("m1", "2026-01-07", "-76.00")),
+            planes = listOf(plan("a", WORLD, "50.00", 1)),
+            historico = precios(precio(SP500, "2026-01-07", "100")),
+            existentes = listOf(suelta),
+        ).single()
+        assertEquals(BigDecimal("0.750000"), compra.participaciones)
+        // Lo invertido es todo lo que salió de la cuenta, comisión incluida.
+        assertEquals(euros("76.00"), compra.importe)
+    }
+
+    @Test
     fun masDeTresDiasDespuesYaNoEsEjecucionDelPlan() {
         // Viernes 2026-01-09: el lunes queda 4 días antes.
         val compra = deducir(listOf(mov("m1", "2026-01-09", "-25.00")), listOf(plan("a", WORLD, "25.00", 1))).single()

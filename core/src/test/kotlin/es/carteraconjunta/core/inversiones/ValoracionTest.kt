@@ -94,15 +94,17 @@ class ValoracionTest {
     }
 
     @Test
-    fun sinEstimacionesSoloCuentaLaPartida() {
-        val v = Valoracion.valorar(fecha, partidas, compras, historico, conEstimadas = false)
-        assertEquals(listOf(WORLD), v.p1.etfs.map { it.isin })
-        assertEquals(euros("950.00"), v.p1.valor)
-        assertEquals(euros("900.00"), v.p1.invertido)
-        assertEquals(Dinero.CERO, v.p1.sinAsignar)
-        assertFalse(v.estimada)
-        assertEquals(euros("1140.00"), v.valor)
-        assertEquals(euros("1071.11"), v.invertido)
+    fun cuentanSiempreLasComprasDeducidasYLasSinAsignar() {
+        // No hay forma de quitar nada: las compras deducidas de Trade Republic y lo que aún no tiene ETF, a su importe.
+        val v = Valoracion.valorar(fecha, partidas, compras, historico)
+        assertEquals(listOf(WORLD, SP500), v.p1.etfs.map { it.isin })
+        assertEquals(euros("20.00"), v.p1.sinAsignar)
+        assertEquals(euros("1106.88"), v.p1.valor)
+        assertEquals(euros("1050.00"), v.p1.invertido)
+        // Una compra posterior al día que se valora no cuenta todavía.
+        val antes = Valoracion.valorar(d("2026-01-12"), partidas, compras, historico)
+        assertEquals(Dinero.CERO, antes.p1.sinAsignar)
+        assertEquals(euros("1030.00"), antes.p1.invertido)
     }
 
     @Test
@@ -259,13 +261,12 @@ class ValoracionTest {
     }
 
     @Test
-    fun sinEstimacionesElDiaSaleSoloDeLosEtfDePartida() {
+    fun elDiaDeLosPreciosCuentaTambienLosEtfQueSoloTienenCompras() {
         // El S&P solo se tiene por una compra deducida y su último cierre es del 15.
         val compras = listOf(compra("c1", "2026-01-12", "50.00", SP500, "0.125000"))
         val historico = precios(precio(WORLD, "2026-01-15", "92"), precio(WORLD, "2026-01-16", "95"), precio(SP500, "2026-01-15", "410"))
         val partidas = listOf(partida(WORLD, "10", "90", "2026-01-02"))
         assertEquals(d("2026-01-15"), Valoracion.valorar(fecha, partidas, compras, historico).fechaPrecios)
-        assertEquals(d("2026-01-16"), Valoracion.valorar(fecha, partidas, compras, historico, conEstimadas = false).fechaPrecios)
     }
 
     @Test
