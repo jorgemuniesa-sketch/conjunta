@@ -202,6 +202,10 @@ data class Movimiento(
     val origenCategoria: OrigenCategoria?,
     /** Enlaza las dos patas de un traspaso entre cuentas vuestras. */
     val parId: String?,
+    /** El tipo de comercio de un pago con tarjeta (MCC, ISO 18245), si lo da el banco. No forma parte del [id]. */
+    val mcc: String? = null,
+    /** El tipo de operación según el banco (`código/subcódigo: descripción`), si lo da. No forma parte del [id]. */
+    val codigoBanco: String? = null,
 )
 
 data class ReglaCategoria(val id: String, val palabra: String, val categoria: Categoria, val prioridad: Int)

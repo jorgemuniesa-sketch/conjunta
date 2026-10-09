@@ -72,5 +72,11 @@
             </intent-filter>
         </activity>
         <!-- fin: bancos -->
+
+        <!-- inicio: escritorio (los widgets de la pantalla de inicio del móvil; solo los cambia ese módulo) -->
+        <!-- fin: escritorio -->
+
+        <!-- inicio: avisos (componentes del módulo de avisos dentro de la aplicación; solo los cambia ese módulo) -->
+        <!-- fin: avisos -->
     </application>
 </manifest>

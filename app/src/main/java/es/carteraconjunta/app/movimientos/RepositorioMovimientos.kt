@@ -10,6 +10,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.PorRevisar
 import es.carteraconjunta.core.categorias.Categorizador
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Motivo
 import es.carteraconjunta.core.categorias.Motivos
 import es.carteraconjunta.core.categorias.ReglaNueva
@@ -128,7 +129,8 @@ class RepositorioMovimientos(
         val cuenta = cuentas.firstOrNull { it.id == cuentaId }
         // La otra pata de un traspaso y el plan de una inversión salen de los demás movimientos; el resto, no.
         val hacenFaltaTodos = m.origenCategoria == OrigenCategoria.TRASPASO ||
-            (m.categoria == Categoria.INVERSION && m.origenCategoria == OrigenCategoria.AUTO)
+            (m.categoria == Categoria.INVERSION && m.origenCategoria == OrigenCategoria.AUTO) ||
+            Devoluciones.esDevolucion(m)
         val todos = if (hacenFaltaTodos) movimientosVivos(cuentas) else listOf(m)
         val motivo = Motivos.de(m, todos, cuentas, dao.planes().mapNotNull(::aPlan), dao.reglas().mapNotNull(::aRegla))
         val persona = cuenta?.takeIf { it.esTradeRepublic }?.titular?.takeIf { it != Titular.CONJUNTA }
@@ -320,6 +322,8 @@ class RepositorioMovimientos(
         categoria = Categoria.entries.firstOrNull { it.id == e.category },
         origenCategoria = OrigenCategoria.entries.firstOrNull { it.id == e.categorySource },
         parId = e.pairId,
+        mcc = e.mcc,
+        codigoBanco = e.bankCode,
     )
 
     private fun aPlan(e: PlanE): Plan? = runCatching {

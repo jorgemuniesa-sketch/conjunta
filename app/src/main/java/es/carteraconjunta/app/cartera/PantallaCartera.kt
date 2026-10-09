@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +34,8 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.ImportacionE
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
@@ -48,6 +51,9 @@ import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.pantallas.Disposicion
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
+import es.carteraconjunta.core.pantallas.SeccionCartera
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -59,7 +65,9 @@ import java.time.format.DateTimeFormatter
 /**
  * Pestaña Cartera: de arriba abajo, lo que espera una decisión (planes detectados y compras sin asignar), el resumen de
  * la cartera de la vista elegida con el gráfico de lo aportado y el valor, sus ETF como filas que abren la pantalla de
- * cada uno ([PantallaEtf]), lo que cuesta al año, la cuenta de «¿Y si sigo así?» y, debajo y plegada, la gestión.
+ * cada uno ([PantallaEtf]), lo que cuesta al año, la cuenta de «¿Y si sigo así?» y, debajo y plegada, la gestión. Ese es
+ * el orden de fábrica: cada persona elige en su móvil qué sale y en qué orden ([SeccionCartera]), y lo mismo en la
+ * pantalla de un ETF.
  */
 @Composable
 fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
@@ -164,6 +172,10 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         },
     )
 
+    // Qué sale en la pestaña y en la pantalla de un ETF, y en qué orden: lo elige cada persona en su móvil.
+    val disposicion = recordarDisposicion(app, PantallaPersonalizable.CARTERA)
+    val disposicionEtf = recordarDisposicion(app, PantallaPersonalizable.ETF)
+
     val listo = estado
     val ficha = etfAbierto?.let { listo?.fichas?.get(it) }
     // Si el ETF abierto deja de existir (se ha borrado aquí o en el otro móvil), se vuelve a la pestaña.
@@ -195,7 +207,23 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             alVolver = { cuadrando = null },
             modifier = modifier,
         )
-        ficha != null -> PantallaEtf(ficha, hoy, nombre, acciones, alVolver = { etfAbierto = null }, modifier = modifier)
+        ficha != null -> PantallaEtf(
+            ficha,
+            hoy,
+            nombre,
+            acciones,
+            alVolver = { etfAbierto = null },
+            modifier = modifier,
+            disposicion = disposicionEtf,
+            personalizar = {
+                PersonalizarAlFinal(
+                    app,
+                    PantallaPersonalizable.ETF,
+                    Modifier.align(Alignment.CenterHorizontally),
+                    texto = stringResource(R.string.personalizar_esta_pantalla),
+                )
+            },
+        )
         else -> guardado.SaveableStateProvider(CLAVE_PESTANA) {
             ContenidoCartera(
                 estado = listo,
@@ -207,6 +235,10 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                 nombre = nombre,
                 acciones = acciones,
                 desplazamiento = desplazamiento,
+                disposicion = disposicion,
+                personalizar = {
+                    PersonalizarAlFinal(app, PantallaPersonalizable.CARTERA, Modifier.align(Alignment.CenterHorizontally))
+                },
                 modifier = modifier,
             )
         }
@@ -308,7 +340,11 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     aviso?.let { Aviso(it) { aviso = null } }
 }
 
-/** Lo que se desplaza en la pestaña, de arriba abajo. */
+/**
+ * Lo que se desplaza en la pestaña, de arriba abajo: el selector de vista y las secciones de [disposicion] en su orden.
+ * Si la vista no tiene nada que enseñar (no hay ETF, la vista conjunta, o aún no hay participaciones), lo que dice qué
+ * hacer va donde estaría la primera de sus secciones; al final, el acceso para personalizarla ([personalizar]).
+ */
 @Composable
 private fun ContenidoCartera(
     estado: EstadoCartera,
@@ -320,10 +356,16 @@ private fun ContenidoCartera(
     nombre: (Persona) -> String,
     acciones: AccionesCartera,
     desplazamiento: ScrollState,
+    disposicion: Disposicion<SeccionCartera>,
+    personalizar: @Composable ColumnScope.() -> Unit,
     modifier: Modifier,
 ) {
     val nombres = nombresVista(nombre)
     val cartera = estado.vistas.getValue(vista)
+    val conVista = estado.fondos.isNotEmpty() && vista != Vista.CONJUNTA
+    // El aviso de la vista sin nada que enseñar va donde la primera de sus secciones que se vea (o, si se han ocultado
+    // todas, donde está la primera de ellas): así no queda un hueco ni se pierde lo que hay que hacer.
+    val sitioDelAviso = disposicion.visibles.firstOrNull { it in DE_LA_VISTA } ?: disposicion.orden.first { it in DE_LA_VISTA }
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
@@ -331,48 +373,74 @@ private fun ContenidoCartera(
         // Sin ningún ETF no hay cartera que mirar por vistas: sobra el selector.
         if (estado.fondos.isNotEmpty()) SelectorVista(vista, nombres, alElegirVista)
 
-        // Lo pendiente va lo primero y sale en todas las vistas: espera una decisión, sea de quien sea.
-        PlanesDetectados(estado.detectados, nombre, acciones.elegirEtfDePlan, acciones.descartarPlan)
-        ComprasSinAsignar(estado.comprasSinAsignar, nombre, acciones.asignarCompra)
-
-        when {
-            estado.fondos.isEmpty() -> Tarjeta(separacion = 0.dp) {
-                EstadoVacio(
-                    stringResource(R.string.cartera_vacia_titulo),
-                    stringResource(R.string.cartera_vacia_texto),
-                    accion = stringResource(R.string.cartera_etf_anadir) to acciones.anadirFondo,
-                )
-                TextButton(onClick = acciones.importarPartida, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.cartera_partida_importar))
+        disposicion.orden.forEach { seccion ->
+            if (seccion == sitioDelAviso) AvisoDeLaVista(estado, vista, cartera, acciones)
+            if (!disposicion.estaVisible(seccion)) return@forEach
+            when (seccion) {
+                // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea.
+                SeccionCartera.PENDIENTE -> {
+                    PlanesDetectados(estado.detectados, nombre, acciones.elegirEtfDePlan, acciones.descartarPlan)
+                    ComprasSinAsignar(estado.comprasSinAsignar, nombre, acciones.asignarCompra)
                 }
-            }
-            vista == Vista.CONJUNTA -> Tarjeta {
-                EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera), compacto = true)
-            }
-            else -> {
-                if (cartera.conPosiciones) {
-                    ResumenCartera(cartera, nombres.getValue(vista))
-                    EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
-                } else {
-                    Tarjeta {
-                        EstadoVacio(
-                            stringResource(R.string.cartera_sin_posiciones_titulo),
-                            stringResource(R.string.cartera_sin_posiciones_texto),
-                            accion = stringResource(R.string.cartera_partida_anadir) to acciones.anadirPartida,
-                            compacto = true,
-                        )
-                    }
-                }
-                // Los ETF van antes que el gráfico: son lo que se viene a ver y a tocar, y así caben en la primera pantalla.
-                TusEtf(vista, nombres.getValue(vista), cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo)
-                ComoVaLaBolsa(cartera, nombres.getValue(vista))
-                if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
-                CosteDeLaCartera(cartera.coste, estado::nombreFondo)
-                TarjetaProyeccion(cartera.cifras.valor, cartera.aportacionSemanal, estado.hoy)
+                SeccionCartera.GESTION -> GestionCartera(estado, importaciones, lecturaPrecios, importando, nombre, acciones)
+                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, acciones)
             }
         }
 
-        GestionCartera(estado, importaciones, lecturaPrecios, importando, nombre, acciones)
+        personalizar()
+    }
+}
+
+/** Las secciones que pintan la cartera de la vista elegida: no salen sin ETF ni en la vista conjunta. */
+private val DE_LA_VISTA = SeccionCartera.entries - setOf(SeccionCartera.PENDIENTE, SeccionCartera.GESTION)
+
+/** Lo que dice qué hacer cuando la vista no tiene nada que enseñar: no hay ETF, es la conjunta o no hay participaciones. */
+@Composable
+private fun AvisoDeLaVista(estado: EstadoCartera, vista: Vista, cartera: CarteraDeVista, acciones: AccionesCartera) {
+    when {
+        estado.fondos.isEmpty() -> Tarjeta(separacion = 0.dp) {
+            EstadoVacio(
+                stringResource(R.string.cartera_vacia_titulo),
+                stringResource(R.string.cartera_vacia_texto),
+                accion = stringResource(R.string.cartera_etf_anadir) to acciones.anadirFondo,
+            )
+            TextButton(onClick = acciones.importarPartida, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.cartera_partida_importar))
+            }
+        }
+        vista == Vista.CONJUNTA -> Tarjeta {
+            EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera), compacto = true)
+        }
+        !cartera.conPosiciones -> Tarjeta {
+            EstadoVacio(
+                stringResource(R.string.cartera_sin_posiciones_titulo),
+                stringResource(R.string.cartera_sin_posiciones_texto),
+                accion = stringResource(R.string.cartera_partida_anadir) to acciones.anadirPartida,
+                compacto = true,
+            )
+        }
+    }
+}
+
+/** Una sección de la cartera de la vista. El resumen, el cuadre y el gráfico no salen sin participaciones. */
+@Composable
+private fun SeccionDeLaVista(
+    seccion: SeccionCartera,
+    estado: EstadoCartera,
+    vista: Vista,
+    nombreVista: String,
+    cartera: CarteraDeVista,
+    acciones: AccionesCartera,
+) {
+    when (seccion) {
+        SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, nombreVista)
+        SeccionCartera.CUADRE -> if (cartera.conPosiciones) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
+        SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo)
+        SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista)
+        SeccionCartera.GRAFICO -> if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
+        SeccionCartera.COSTE -> CosteDeLaCartera(cartera.coste, estado::nombreFondo)
+        SeccionCartera.PROYECCION -> TarjetaProyeccion(cartera.cifras.valor, cartera.aportacionSemanal, estado.hoy)
+        SeccionCartera.PENDIENTE, SeccionCartera.GESTION -> Unit
     }
 }
 

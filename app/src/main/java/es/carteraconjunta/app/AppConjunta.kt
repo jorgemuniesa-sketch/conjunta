@@ -5,6 +5,7 @@ import es.carteraconjunta.app.avisos.ProgramacionAvisos
 import es.carteraconjunta.app.bancos.ProgramacionBancos
 import es.carteraconjunta.app.cartera.Inversiones
 import es.carteraconjunta.app.cartera.ProgramacionCartera
+import es.carteraconjunta.app.datos.AjustesCompartidos
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.app.datos.Reparaciones
 import es.carteraconjunta.app.datos.RepositorioPersonas
@@ -37,6 +38,9 @@ class AppConjunta : Application() {
     val secretos by lazy { Secretos(AlmacenAndroid.crear(this, { preferencias.origen }, ::ahora)) { hoyMadrid() } }
     val db by lazy { BaseDatos.crear(this) }
     val personas by lazy { RepositorioPersonas(db, { preferencias.origen }, ::ahora) }
+
+    /** Ajustes que viajan entre los dos móviles y no tienen tabla propia (tabla `shared_settings`). */
+    val ajustesCompartidos by lazy { AjustesCompartidos(db, ambito, { preferencias.origen }, ::ahora) }
 
     /**
      * Trabajo que debe terminar aunque se cierre la pantalla que lo lanzó. Un fallo inesperado ahí (por ejemplo, una

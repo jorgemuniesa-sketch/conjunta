@@ -24,15 +24,26 @@ import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Lectura de todas las cuentas en segundo plano (WorkManager). */
+/**
+ * Lectura en segundo plano (WorkManager): de todas las cuentas o, si lleva [TrabajoBancos.CUENTA], solo de esa. La de
+ * una cuenta deja en su salida cómo fue ([TrabajoBancos.OK], [TrabajoBancos.PROBLEMA] y [TrabajoBancos.HECHA]) para que
+ * su pantalla lo diga.
+ */
 class TrabajoLecturaBancos(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as AppConjunta
         if (!app.preferencias.configurada) return Result.success()
         val presencia = if (inputData.getBoolean(TrabajoBancos.PRESENCIA, false)) ServicioBancos.cabecerasPresencia() else null
-        app.bancos.leerTodas(presencia)
-        // Los fallos quedan en sync_runs y se reintentan en la pasada siguiente: no hace falta que WorkManager repita.
-        return Result.success()
+        val cuenta = inputData.getString(TrabajoBancos.CUENTA)
+        if (cuenta == null) {
+            app.bancos.leerTodas(presencia)
+            // Los fallos quedan en sync_runs y se reintentan en la pasada siguiente: no hace falta que WorkManager repita.
+            return Result.success()
+        }
+        val r = app.bancos.leerCuenta(cuenta, presencia) ?: return Result.success()
+        return Result.success(
+            workDataOf(TrabajoBancos.OK to r.ok, TrabajoBancos.PROBLEMA to r.problemas.firstOrNull(), TrabajoBancos.HECHA to app.ahora()),
+        )
     }
 }
 
@@ -45,6 +56,15 @@ object TrabajoBancos {
     const val DIARIA = "bancos.diaria"
     const val AHORA = "bancos.ahora"
     const val PRESENCIA = "presencia"
+
+    /** Entrada y salida de la lectura de una sola cuenta. */
+    const val CUENTA = "cuenta"
+    const val OK = "ok"
+    const val PROBLEMA = "problema"
+    const val HECHA = "hecha"
+
+    /** El trabajo único de la lectura de una cuenta: uno por cuenta, para que leer una no deje esperando a otra. */
+    fun deCuenta(cuentaId: String) = "bancos.cuenta.$cuentaId"
 
     val HORA_P1: LocalTime = LocalTime.of(8, 0)
     val HORA_P2: LocalTime = LocalTime.of(19, 0)
@@ -84,6 +104,18 @@ object TrabajoBancos {
             .setConstraints(conRed)
             .build()
         trabajos(app)?.enqueueUniqueWork(AHORA, ExistingWorkPolicy.KEEP, peticion)
+    }
+
+    /**
+     * *Leer ahora* en la pantalla de una cuenta: solo esa, con el usuario delante. No duplica una lectura de esa cuenta
+     * que esté en marcha o esperando red, ni toca la de todas ([AHORA]).
+     */
+    fun leerCuenta(app: AppConjunta, cuentaId: String) {
+        val peticion = OneTimeWorkRequestBuilder<TrabajoLecturaBancos>()
+            .setInputData(workDataOf(PRESENCIA to true, CUENTA to cuentaId))
+            .setConstraints(conRed)
+            .build()
+        trabajos(app)?.enqueueUniqueWork(deCuenta(cuentaId), ExistingWorkPolicy.KEEP, peticion)
     }
 
     /** Al abrir la app o la pestaña: lee si hay cuentas y la última lectura tiene más de 3 horas. */

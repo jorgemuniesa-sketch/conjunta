@@ -69,8 +69,26 @@ import es.carteraconjunta.core.seguridad.SecretosIlegibles
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Lo que está pasando mientras se mira la pantalla: se abre el banco, se leen las cuentas o se espera a tener red. */
-internal enum class EnCurso { ABRIENDO_BANCO, LEYENDO, ESPERANDO_RED }
+/**
+ * Lo que está pasando mientras se mira la pantalla: se abre el banco, se leen las cuentas (todas o la que está abierta)
+ * o se espera a tener red.
+ */
+internal enum class EnCurso { ABRIENDO_BANCO, LEYENDO, ESPERANDO_RED, LEYENDO_CUENTA, CUENTA_ESPERANDO_RED }
+
+/**
+ * Cómo fue la última lectura de una sola cuenta (*Leer ahora*), si hay algo que decir: un fallo ([ok] false) o que no
+ * se lee en este móvil. Solo mientras no se haya leído bien después.
+ */
+internal class AvisoLectura(val ok: Boolean, val texto: String)
+
+/** El aviso de la última lectura de la cuenta en [infos] (su trabajo único), o null si no hay nada que decir. */
+internal fun avisoLectura(infos: List<WorkInfo>, ultimaLecturaBuena: Long?): AvisoLectura? {
+    if (infos.any { !it.state.isFinished }) return null
+    val ultima = infos.filter { it.state == WorkInfo.State.SUCCEEDED }.maxByOrNull { it.outputData.getLong(TrabajoBancos.HECHA, 0) } ?: return null
+    val texto = ultima.outputData.getString(TrabajoBancos.PROBLEMA) ?: return null
+    if (ultima.outputData.getLong(TrabajoBancos.HECHA, 0) <= (ultimaLecturaBuena ?: 0)) return null
+    return AvisoLectura(ultima.outputData.getBoolean(TrabajoBancos.OK, false), texto)
+}
 
 /** Las cuentas de un titular, con lo que suman. [titular] es null para las que tienen un titular que no se entiende. */
 internal data class GrupoCuentas(val titular: Titular?, val cuentas: List<CuentaE>) {
@@ -200,6 +218,18 @@ internal fun ContenidoCuentas(
     }
     val todas = cuentas
     val cuentaAbierta = abierta?.let { id -> todas?.firstOrNull { it.id == id } }
+    // La lectura de la cuenta abierta sola (*Leer ahora* en su pantalla), que va en su propio trabajo.
+    val trabajosCuenta = remember(cuentaAbierta?.id) {
+        cuentaAbierta?.id?.let { id ->
+            try {
+                WorkManager.getInstance(app).getWorkInfosForUniqueWorkFlow(TrabajoBancos.deCuenta(id))
+            } catch (e: IllegalStateException) {
+                null
+            }
+        } ?: flowOf(emptyList())
+    }
+    val lecturaCuenta by trabajosCuenta.collectAsStateWithLifecycle(emptyList())
+    val estadoLecturaCuenta = lecturaCuenta.firstOrNull { !it.state.isFinished }?.state
     // Si se llegó directamente a una cuenta (desde Inicio), de ella se sale; si se llegó desde la lista, se vuelve a la lista.
     val directa = cuentaInicial != null && alVolver != null
 
@@ -214,12 +244,19 @@ internal fun ContenidoCuentas(
             cuenta = cuentaAbierta,
             volverA = if (directa && volverA != null) volverA else stringResource(R.string.cuentas),
             alVolver = { if (directa) alVolver() else abierta = null },
-            enCurso = enCurso,
-            puedeLeer = estadoLectura == null,
+            // La lectura de todas, si la hay, también lee esta: manda sobre la de la cuenta sola.
+            enCurso = enCurso ?: when {
+                estadoLecturaCuenta == WorkInfo.State.RUNNING -> EnCurso.LEYENDO_CUENTA
+                estadoLecturaCuenta != null -> EnCurso.CUENTA_ESPERANDO_RED
+                else -> null
+            },
+            puedeLeer = estadoLectura == null && estadoLecturaCuenta == null,
+            avisoLectura = if (enCurso == null) avisoLectura(lecturaCuenta, cuentaAbierta.lastSync) else null,
             aMedias = aMedias,
             alPegarVuelta = { pegandoVuelta = true },
             alDescartarAMedias = ::descartarConexionAMedias,
-            alLeerAhora = { TrabajoBancos.leerAhora(app) },
+            // Solo esta cuenta: la de todas es *Actualizar*, en la lista.
+            alLeerAhora = { TrabajoBancos.leerCuenta(app, cuentaAbierta.id) },
             alReconectar = {
                 conectar = Conectar(Persona.entries.firstOrNull { it.id == cuentaAbierta.connectedBy }, bancoConocido(cuentaAbierta.bank))
             },
@@ -397,10 +434,14 @@ internal fun LineaEnCurso(enCurso: EnCurso?, modifier: Modifier = Modifier) {
         EnCurso.ABRIENDO_BANCO -> stringResource(R.string.bancos_conectando)
         EnCurso.LEYENDO -> stringResource(R.string.bancos_leyendo)
         EnCurso.ESPERANDO_RED -> stringResource(R.string.bancos_esperando_red)
+        EnCurso.LEYENDO_CUENTA -> stringResource(R.string.bancos_leyendo_cuenta)
+        EnCurso.CUENTA_ESPERANDO_RED -> stringResource(R.string.bancos_esperando_red_cuenta)
         null -> return
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        if (enCurso != EnCurso.ESPERANDO_RED) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        if (enCurso != EnCurso.ESPERANDO_RED && enCurso != EnCurso.CUENTA_ESPERANDO_RED) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        }
         Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -2,6 +2,7 @@ package es.carteraconjunta.core.inversiones
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
@@ -75,7 +76,9 @@ object DeteccionPlanes {
             !conPlan &&
                 (compra == null || (compra.isin == null && compra.planId == null && compra.asignadaPor == AsignacionCompra.PLAN))
         } else {
-            mov.descripcion.isBlank() && mov.contraparte.isNullOrBlank() && mov.origenCategoria != OrigenCategoria.MANUAL
+            mov.descripcion.isBlank() && mov.contraparte.isNullOrBlank() && mov.origenCategoria != OrigenCategoria.MANUAL &&
+                // Lo que el banco dice que es otra cosa (un pago con tarjeta…) no es la ejecución de un plan.
+                !SegunElBanco.noEsInversion(mov)
         }
     }
 

@@ -7,6 +7,7 @@ import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.ConcurrentHashMap
 
 /** Con qué tema se ve la app en este móvil: el del sistema, siempre claro o siempre oscuro. */
 enum class ModoTema(val id: String) {
@@ -32,8 +33,35 @@ class Preferencias(context: Context) {
 
     /** Qué tarjetas salen en Inicio y en qué orden (ver `DisposicionInicio`). Es de este móvil: no viaja al otro. */
     var disposicionInicio: String?
-        get() = prefs.getString("inicio_tarjetas", null)
-        set(valor) = prefs.edit { putString("inicio_tarjetas", valor) }
+        get() = disposicion(PANTALLA_INICIO).value
+        set(valor) = guardarDisposicion(PANTALLA_INICIO, valor)
+
+    private val disposiciones = ConcurrentHashMap<String, MutableStateFlow<String?>>()
+
+    private fun flujoDisposicion(pantalla: String): MutableStateFlow<String?> =
+        disposiciones.getOrPut(pantalla) { MutableStateFlow(prefs.getString(claveDisposicion(pantalla), null)) }
+
+    /**
+     * Qué secciones salen en una pantalla y en qué orden, como lo guarda `Disposicion.aTexto` (null si nunca se ha
+     * cambiado). [pantalla] es el id de `PantallaPersonalizable`. Quien la mira se entera de cada cambio, venga de la
+     * propia pantalla o de Ajustes. Es de este móvil: no viaja al otro.
+     */
+    fun disposicion(pantalla: String): StateFlow<String?> = flujoDisposicion(pantalla).asStateFlow()
+
+    fun guardarDisposicion(pantalla: String, texto: String?) {
+        flujoDisposicion(pantalla).value = texto
+        prefs.edit { putString(claveDisposicion(pantalla), texto) }
+    }
+
+    private val pestanaElegida = MutableStateFlow(prefs.getString(CLAVE_PESTANA_ENTRADA, null))
+
+    /** El id de la pestaña con la que se abre la app (`PestanaEntrada`); null, la de fábrica. Es de este móvil. */
+    val pestanaEntrada: StateFlow<String?> = pestanaElegida.asStateFlow()
+
+    fun elegirPestanaEntrada(id: String) {
+        pestanaElegida.value = id
+        prefs.edit { putString(CLAVE_PESTANA_ENTRADA, id) }
+    }
 
     /**
      * Si los avisos enseñan su detalle (banco, cuenta, importes) también con el móvil bloqueado. Apagado, que es lo
@@ -142,5 +170,12 @@ class Preferencias(context: Context) {
         const val CLAVE_TEMA = "tema"
         const val CLAVE_IMPORTES_OCULTOS = "importes_ocultos"
         const val CLAVE_PASOS_CERRADOS = "primeros_pasos_cerrados"
+        const val CLAVE_PESTANA_ENTRADA = "pestana_entrada"
+
+        /** Inicio fue la primera pantalla que se personalizó y sigue en su clave de siempre. */
+        const val PANTALLA_INICIO = "inicio"
+
+        /** `inicio_tarjetas` para Inicio; `pantalla_<id>` para las demás (`pantalla_cartera`, `pantalla_etf`…). */
+        fun claveDisposicion(pantalla: String): String = if (pantalla == PANTALLA_INICIO) "inicio_tarjetas" else "pantalla_$pantalla"
     }
 }

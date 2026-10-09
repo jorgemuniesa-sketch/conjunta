@@ -7,6 +7,7 @@ import es.carteraconjunta.app.cartera.FondosDao
 import es.carteraconjunta.app.cartera.ParticipacionesDao
 import es.carteraconjunta.app.cartera.PlanesDao
 import es.carteraconjunta.app.movimientos.MovimientosDao
+import es.carteraconjunta.app.movimientos.NotasDao
 import es.carteraconjunta.app.objetivos.ObjetivosDao
 import es.carteraconjunta.app.pareja.ParejaDao
 import es.carteraconjunta.app.presupuestos.PresupuestosDao
@@ -89,8 +90,23 @@ private val VERSION_6 = listOf(
     "ALTER TABLE `accounts` ADD COLUMN `invest_only` INTEGER",
 )
 
+/**
+ * Versión 7, tal como la crea Room (ver `schemas/.../7.json`): las tablas `movement_notes` (notas y etiquetas de los
+ * movimientos) y `shared_settings` (ajustes que viajan entre móviles), y en `movements` las columnas `bank_code` y
+ * `mcc`, que empiezan sin valor: las rellena la siguiente lectura del banco.
+ */
+private val VERSION_7 = listOf(
+    "CREATE TABLE IF NOT EXISTS `movement_notes` (`account_id` TEXT NOT NULL, `movement_id` TEXT NOT NULL, " +
+        "`note` TEXT NOT NULL, `tags` TEXT NOT NULL, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, " +
+        "`borrado` INTEGER NOT NULL, PRIMARY KEY(`account_id`, `movement_id`))",
+    "CREATE TABLE IF NOT EXISTS `shared_settings` (`id` TEXT NOT NULL, `value` TEXT NOT NULL, " +
+        "`actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "ALTER TABLE `movements` ADD COLUMN `bank_code` TEXT",
+    "ALTER TABLE `movements` ADD COLUMN `mcc` TEXT",
+)
+
 @Database(
-    version = 6,
+    version = 7,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -101,6 +117,8 @@ private val VERSION_6 = listOf(
         ObjetivoE::class,
         AjusteParejaE::class,
         CuadreE::class,
+        NotaMovimientoE::class,
+        AjusteCompartidoE::class,
     ],
 )
 abstract class BaseDatos : RoomDatabase() {
@@ -117,6 +135,8 @@ abstract class BaseDatos : RoomDatabase() {
     abstract fun presupuestos(): PresupuestosDao
     abstract fun objetivos(): ObjetivosDao
     abstract fun pareja(): ParejaDao
+    abstract fun notas(): NotasDao
+    abstract fun ajustesCompartidos(): AjustesCompartidosDao
 
     companion object {
         const val NOMBRE = "cartera.db"
@@ -158,8 +178,19 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = VERSION_6.forEach { connection.execSQL(it) }
         }
 
+        /**
+         * Versión 7: tablas `movement_notes` y `shared_settings`, y columnas `movements.bank_code` y `movements.mcc`.
+         * Crea las tablas y añade las columnas; las filas que había no cambian.
+         */
+        val MIGRACION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) = VERSION_7.forEach { db.execSQL(it) }
+            override fun migrate(connection: SQLiteConnection) = VERSION_7.forEach { connection.execSQL(it) }
+        }
+
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
-        val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
+        val MIGRACIONES = arrayOf<Migration>(
+            MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7,
+        )
 
         fun crear(context: Context): BaseDatos =
             Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)

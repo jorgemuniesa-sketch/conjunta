@@ -21,6 +21,7 @@ import kotlinx.serialization.json.longOrNull
 val TABLAS_SINCRONIZADAS = listOf(
     "people", "funds", "prices", "plans", "plan_rejections", "purchases", "tr_trades", "imports", "holdings",
     "accounts", "movements", "category_rules", "budgets", "goals", "pair_settings", "snapshots", "share_checks",
+    "movement_notes", "shared_settings",
 )
 
 /** Columnas de unión que tiene toda tabla que viaja (ver `datos/db/Entidades.kt`). */
