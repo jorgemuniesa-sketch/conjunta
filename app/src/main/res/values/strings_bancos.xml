@@ -122,6 +122,8 @@
     <string name="bancos_motivo_comercio">Por el tipo de comercio que da el banco (%1$s, %2$s)</string>
     <string name="bancos_motivo_comercio_sin_nombre">Por el tipo de comercio que da el banco (%1$s)</string>
     <string name="bancos_motivo_codigo">Por el tipo de operación que da el banco (%1$s)</string>
+    <string name="bancos_motivo_devolucion">Devuelve el gasto del %1$s: resta de su categoría</string>
+    <string name="bancos_motivo_devolucion_sin_gasto">Es una devolución: resta de los gastos de su categoría</string>
     <string name="bancos_datos_titulo">Según el banco</string>
     <string name="bancos_datos_comercio">%1$s (MCC %2$s)</string>
     <string name="bancos_datos_mcc">Comercio con MCC %1$s</string>

@@ -341,6 +341,8 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     is Motivo.PorTipoDeComercio -> motivo.descripcion?.let { stringResource(R.string.bancos_motivo_comercio, motivo.mcc, it) }
         ?: stringResource(R.string.bancos_motivo_comercio_sin_nombre, motivo.mcc)
     is Motivo.PorCodigoDelBanco -> stringResource(R.string.bancos_motivo_codigo, motivo.operacion.enFrase(detalle.movimiento.importe.centimos > 0))
+    is Motivo.PorDevolucion -> motivo.gasto?.let { stringResource(R.string.bancos_motivo_devolucion, Fechas.corta(it.fecha)) }
+        ?: stringResource(R.string.bancos_motivo_devolucion_sin_gasto)
     is Motivo.Traspaso -> {
         val otra = motivo.otra
         val cuenta = detalle.otraCuenta

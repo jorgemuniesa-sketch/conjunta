@@ -14,9 +14,9 @@ import java.time.YearMonth
  */
 data class TotalesMes(
     val mes: YearMonth,
-    /** Entradas que no son traspasos ni vuelven de la cartera. */
+    /** Entradas que no son traspasos, ni vuelven de la cartera, ni devuelven un gasto del mes. */
     val ingresos: Dinero,
-    /** Salidas que no son traspasos ni inversión. */
+    /** Salidas que no son traspasos ni inversión, menos lo que se ha devuelto de ellas en el mes. */
     val gastos: Dinero,
     /** Lo que ha pasado del efectivo a la cartera: las salidas de inversión. No es un gasto y va aparte. */
     val invertido: Dinero,
@@ -64,6 +64,7 @@ object Totales {
     private fun calcular(mes: YearMonth, movimientos: List<Movimiento>): TotalesMes {
         val ingresos = HashMap<Categoria, Dinero>()
         val gastos = HashMap<Categoria, Dinero>()
+        val devuelto = HashMap<Categoria, Dinero>()
         var invertido = Dinero.CERO
         for (m in movimientos) {
             when {
@@ -71,9 +72,20 @@ object Totales {
                 // La inversión pasa del efectivo a la cartera: no es un gasto. Y lo que vuelve de la cartera (una
                 // venta marcada como inversión) no es un ingreso ni resta de lo invertido.
                 m.categoria == Categoria.INVERSION -> if (m.importe.centimos < 0) invertido -= m.importe
+                // Una devolución no es un ingreso: resta del gasto de su categoría (abajo).
+                Devoluciones.esDevolucion(m) -> devuelto.sumar(m.categoria!!, m.importe)
                 m.importe.centimos > 0 -> ingresos.sumar(m.categoria ?: Categoria.OTROS_INGRESOS, m.importe)
                 m.importe.centimos < 0 -> gastos.sumar(m.categoria ?: Categoria.OTROS_GASTOS, -m.importe)
             }
+        }
+        // Lo devuelto resta del gasto del mes en su categoría, hasta dejarlo en cero. Si el gasto era de un mes anterior
+        // y en este se ha gastado menos de lo devuelto, lo que sobra entra como ingreso de esa categoría: así ninguna
+        // cifra queda en negativo y el ahorro es el de verdad.
+        for ((categoria, importe) in devuelto) {
+            val gastado = gastos[categoria] ?: Dinero.CERO
+            val resta = if (importe.centimos < gastado.centimos) importe else gastado
+            if (resta == gastado) gastos.remove(categoria) else gastos[categoria] = gastado - resta
+            if (resta != importe) ingresos.sumar(categoria, importe - resta)
         }
         return TotalesMes(
             mes = mes,

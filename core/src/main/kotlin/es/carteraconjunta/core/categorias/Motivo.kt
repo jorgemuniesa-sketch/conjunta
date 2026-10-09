@@ -28,6 +28,13 @@ sealed interface Motivo {
     /** Regla 3: sale, sin texto, de una cuenta solo para invertir y no le toca ningún plan. */
     data object PorCuentaDeInversion : Motivo
 
+    /**
+     * Regla 3 bis: es una entrada que devuelve [gasto] (de la misma cuenta y el mismo comercio) y lleva su categoría;
+     * resta de los gastos. [gasto] es null si no está entre los movimientos que se miran o si la entrada dice que es una
+     * devolución y su gasto es de antes de lo guardado.
+     */
+    data class PorDevolucion(val gasto: Movimiento?) : Motivo
+
     /** Regla 4: su texto lleva la palabra clave de [regla]. */
     data class PorPalabra(val regla: ReglaCategoria) : Motivo
 
@@ -69,6 +76,8 @@ object Motivos {
         m.origenCategoria == OrigenCategoria.TRASPASO -> Motivo.Traspaso(
             m.parId?.let { par -> movimientos.firstOrNull { it.parId == par && Traspasos.clave(it) != Traspasos.clave(m) } },
         )
+        m.origenCategoria == OrigenCategoria.AUTO && Devoluciones.esDevolucion(m) ->
+            Motivo.PorDevolucion(Categorizador.gastoDevueltoPor(m, movimientos))
         m.origenCategoria == OrigenCategoria.REGLA -> {
             val texto = listOfNotNull(m.descripcion, m.contraparte).joinToString(" ")
             Categorizador.reglaPara(texto, reglas)?.takeIf { it.categoria == m.categoria }?.let(Motivo::PorPalabra) ?: Motivo.Automatica

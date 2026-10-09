@@ -23,6 +23,8 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  *    que el banco dice que es una compra de valores ([SegunElBanco.esDeValores]), que también es inversión. Lo que el
  *    banco dice que es otra cosa (un pago con tarjeta, una retirada de efectivo: [SegunElBanco.noEsInversion]) no es
  *    la ejecución de un plan ni dinero que va a la cartera.
+ * 3 bis. Devolución: una entrada que devuelve un gasto de su misma cuenta lleva la categoría de ese gasto y lo resta
+ *    ([Devoluciones]). No se empareja como traspaso.
  * 4. Palabra clave de `category_rules`.
  * 5. Lo que dice el banco: la categoría de su tipo de comercio o de su operación ([SegunElBanco.categoria]).
  * 6. Sin regla: otros ingresos u otros gastos según el signo.
@@ -49,15 +51,19 @@ object Categorizador {
         reglas: List<ReglaCategoria>,
     ): List<Movimiento> {
         val inversiones = inversiones(movimientos, cuentas, planes)
+        // Una entrada que devuelve un gasto de su misma cuenta no es la otra pata de un traspaso.
+        val devoluciones = Devoluciones.emparejar(movimientos)
         val pares = Traspasos.emparejar(
-            movimientos.filter { it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones },
+            movimientos.filter {
+                it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones && Traspasos.clave(it) !in devoluciones
+            },
         )
             .flatMap { listOf(Traspasos.clave(it.salida) to it.parId, Traspasos.clave(it.entrada) to it.parId) }
             .toMap()
         val ordenadas = ordenar(reglas)
         val paraInvertir = cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id }
 
-        return movimientos.map { m ->
+        val categorizados = movimientos.map { m ->
             if (m.origenCategoria == OrigenCategoria.MANUAL) return@map m
             val clave = Traspasos.clave(m)
             val parId = pares[clave]
@@ -69,7 +75,37 @@ object Categorizador {
                 m.copy(categoria = categoria, origenCategoria = origen, parId = null)
             }
         }
+        return conDevoluciones(categorizados, devoluciones)
     }
+
+    /**
+     * Regla 3 bis: la entrada que devuelve un gasto lleva la categoría que ha quedado en ese gasto y la marca de
+     * devolución ([Devoluciones]), si es una categoría de gasto (un traspaso o una inversión no se devuelven). La que
+     * dice que es una devolución sin que aparezca su gasto se marca si lo que le han dado las demás reglas es una
+     * categoría de gasto (no otros gastos, que no dice nada).
+     */
+    private fun conDevoluciones(categorizados: List<Movimiento>, devoluciones: Map<Pair<String, String>, Movimiento>): List<Movimiento> {
+        val porClave = categorizados.associateBy { Traspasos.clave(it) }
+        return categorizados.map { m ->
+            if (m.origenCategoria == OrigenCategoria.MANUAL || m.importe.centimos <= 0 || m.categoria == Categoria.TRASPASO) return@map m
+            val devuelto = devoluciones[Traspasos.clave(m)]
+            val gasto = devuelto?.let { porClave[Traspasos.clave(it)] }
+            when {
+                gasto != null && gasto.categoria in Devoluciones.DE_GASTO ->
+                    m.copy(categoria = gasto.categoria, origenCategoria = OrigenCategoria.AUTO, parId = Devoluciones.parId(gasto))
+                devuelto == null && m.categoria in Devoluciones.DE_GASTO && m.categoria != Categoria.OTROS_GASTOS &&
+                    Devoluciones.diceQueLoEs(m) -> m.copy(parId = Devoluciones.parId(null))
+                else -> m
+            }
+        }
+    }
+
+    /**
+     * El gasto que devuelve [m] (regla 3 bis), si es una devolución de un gasto que está en [movimientos]. Sirve a la app
+     * para explicar por qué un movimiento tiene su categoría.
+     */
+    fun gastoDevueltoPor(m: Movimiento, movimientos: List<Movimiento>): Movimiento? =
+        Devoluciones.gastoDe(m)?.let { (cuenta, id) -> movimientos.firstOrNull { it.cuentaId == cuenta && it.id == id } }
 
     /** Reglas 3 a 6 para un movimiento suelto. [reglas] ya en orden de [ordenar]. */
     private fun sinTraspaso(m: Movimiento, esInversion: Boolean, reglas: List<ReglaNormalizada>): Pair<Categoria, OrigenCategoria> {
