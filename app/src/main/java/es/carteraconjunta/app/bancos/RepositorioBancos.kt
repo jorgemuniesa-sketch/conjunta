@@ -8,7 +8,10 @@ import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.app.datos.AjustesCompartidos
 import es.carteraconjunta.core.banco.ConciliarLectura
+import es.carteraconjunta.core.banco.CuadreSaldo
+import es.carteraconjunta.core.banco.SaldoLeido
 import es.carteraconjunta.core.banco.CuentaBanco
 import es.carteraconjunta.core.banco.LectorCuenta
 import es.carteraconjunta.core.banco.SesionBanco
@@ -19,6 +22,8 @@ import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONException
 import java.security.MessageDigest
@@ -32,7 +37,13 @@ import java.time.format.DateTimeParseException
  * De los movimientos solo toca lo que da el banco: la categoría y el `pair_id` son del módulo de movimientos, salvo
  * la categoría puesta a mano que un movimiento hereda del que sustituye cuando el banco lo corrige.
  */
-class RepositorioBancos(private val db: BaseDatos, private val origen: () -> String, private val ahora: () -> Long) {
+class RepositorioBancos(
+    private val db: BaseDatos,
+    private val origen: () -> String,
+    private val ahora: () -> Long,
+    /** Donde se apuntan los saldos leídos para comprobar que cuadran ([saldosLeidos]); sin él no se apuntan. */
+    private val ajustes: AjustesCompartidos? = null,
+) {
 
     private val dao get() = db.bancos()
 
@@ -109,7 +120,13 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
      * `last_sync` se queda como estaba, así que la siguiente pasada vuelve a pedir la misma ventana, y no se da de
      * baja nada.
      */
-    suspend fun guardarLectura(cuentaId: String, lectura: LectorCuenta.Lectura): Int = db.withTransaction {
+    suspend fun guardarLectura(cuentaId: String, lectura: LectorCuenta.Lectura): Int {
+        val (cambiados, leido) = guardarLecturaEnBase(cuentaId, lectura)
+        if (leido != null) apuntarSaldo(cuentaId, leido)
+        return cambiados
+    }
+
+    private suspend fun guardarLecturaEnBase(cuentaId: String, lectura: LectorCuenta.Lectura): Pair<Int, SaldoLeido?> = db.withTransaction {
         val cambiados = guardarMovimientos(cuentaId, lectura.movimientos, lectura.bajas)
         val previa = dao.cuenta(cuentaId)
         if (previa != null) {
@@ -125,8 +142,30 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
                 ),
             )
         }
-        cambiados
+        // El saldo contable de una lectura completa, con lo que no explican los movimientos ya guardados (ver CuadreSaldo).
+        val saldo = lectura.saldo?.takeIf { lectura.completa && it.tipo in CuadreSaldo.SALDOS_CONTABLES }
+        val leido = saldo?.let {
+            val fecha = it.fecha ?: LocalDate.parse(hoy())
+            SaldoLeido(fecha, it.importe, CuadreSaldo.sinExplicar(it.importe, Dinero(dao.sumaHasta(cuentaId, fecha.toString()))))
+        }
+        cambiados to leido
     }
+
+    /**
+     * Apunta [leido] entre los saldos leídos de la cuenta (`shared_settings`, id [ID_SALDOS] + cuenta): viajan al otro
+     * móvil, y así el aviso de que no cuadra sale en los dos. Si el otro móvil también lee la cuenta, cada uno añade lo
+     * suyo a lo que haya.
+     */
+    private suspend fun apuntarSaldo(cuentaId: String, leido: SaldoLeido) {
+        val ajustes = ajustes ?: return
+        val id = ID_SALDOS + cuentaId
+        val antes = CuadreSaldo.deTexto(ajustes.esperar()[id])
+        ajustes.guardar(id, CuadreSaldo.aTexto(CuadreSaldo.anotar(antes, leido)))
+    }
+
+    /** Los saldos leídos de la cuenta, y cada vez que cambian; vacío si no hay ninguno. */
+    fun saldosLeidos(cuentaId: String): Flow<List<SaldoLeido>> =
+        ajustes?.valor(ID_SALDOS + cuentaId)?.map(CuadreSaldo::deTexto) ?: flowOf(emptyList())
 
     /**
      * Inserta los movimientos nuevos y actualiza los que cambiaron (fecha, importe, descripción, contraparte, código
@@ -275,6 +314,9 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
         private const val TROZO = 500
         const val MAX_ALIAS = 40
         private const val MAX_NOTA = 500
+
+        /** Prefijo de los saldos leídos de cada cuenta en `shared_settings`. */
+        const val ID_SALDOS = "bancos.saldos:"
 
         /**
          * Id de la app para una cuenta: sale del `identification_hash`, así los dos móviles dan el mismo id a la misma

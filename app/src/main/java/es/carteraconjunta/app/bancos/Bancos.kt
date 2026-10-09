@@ -53,6 +53,10 @@ interface BancosDao {
     @Upsert
     suspend fun guardarMovimientos(movimientos: List<MovimientoE>)
 
+    /** Lo que suman, en céntimos, los movimientos vivos de la cuenta con fecha hasta [hasta] (`YYYY-MM-DD`) incluida. */
+    @Query("SELECT COALESCE(SUM(amount_cents), 0) FROM movements WHERE account_id = :cuentaId AND borrado = 0 AND date <= :hasta")
+    suspend fun sumaHasta(cuentaId: String, hasta: String): Long
+
     // ---- Lo que pinta la pantalla de una cuenta ----
 
     /** Movimientos vivos de la cuenta desde [desde] (`YYYY-MM-DD`, incluido), del más reciente al más antiguo. */

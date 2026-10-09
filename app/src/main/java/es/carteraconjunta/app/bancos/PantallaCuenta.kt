@@ -66,6 +66,8 @@ import es.carteraconjunta.app.ui.graficos.Variacion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.SaldoDia
+import es.carteraconjunta.core.banco.CuadreCuenta
+import es.carteraconjunta.core.banco.CuadreSaldo
 import es.carteraconjunta.core.banco.SaldoReconstruido
 import es.carteraconjunta.core.banco.SerieSaldo
 import es.carteraconjunta.core.categorias.SegunElBanco
@@ -75,6 +77,7 @@ import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /**
@@ -121,6 +124,9 @@ internal fun PantallaCuenta(
     val flujoUltimos = remember(repo, cuenta.id, cuantos, calculo) { ultimosDeCuenta(repo, cuenta.id, cuantos).flowOn(calculo) }
     val ultimos by flujoUltimos.collectAsStateWithLifecycle(null)
     val aviso = FormatoCuentas.aviso(cuenta, ahora)
+    // Si el saldo del banco y los movimientos guardados no cuadran (ver CuadreSaldo); null mientras se calcula.
+    val flujoCuadre = remember(repo, cuenta.id, calculo) { repo.saldosLeidos(cuenta.id).map(CuadreSaldo::comprobar).flowOn(calculo) }
+    val cuadre by flujoCuadre.collectAsStateWithLifecycle(null)
     val nombre = app.preferencias::nombre
 
     Column(modifier.fillMaxSize()) {
@@ -133,7 +139,9 @@ internal fun PantallaCuenta(
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, alReconectar) }
-            item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora, avisoLectura) }
+            item(key = "saldo") {
+                TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora, avisoLectura, cuadre as? CuadreCuenta.Descuadre)
+            }
             item(key = "mes") { TarjetaMes(detalle) }
 
             item(key = "movimientos") {
@@ -234,6 +242,7 @@ private fun TarjetaSaldo(
     puedeLeer: Boolean,
     alLeerAhora: () -> Unit,
     avisoLectura: AvisoLectura?,
+    descuadre: CuadreCuenta.Descuadre?,
 ) {
     val saldo = saldoDe(cuenta)
     val fechaSaldo = fechaSaldoDe(cuenta)
@@ -306,6 +315,40 @@ private fun TarjetaSaldo(
             )
             else -> GraficoSaldo(FormatoCuentas.nombre(cuenta), serie, seleccion) { seleccion = if (seleccion == it) null else it }
         }
+        descuadre?.let { AvisoDescuadre(it) }
+    }
+}
+
+/**
+ * El saldo del banco y los movimientos guardados no cuadran: falta o sobra algún movimiento entre dos lecturas. En
+ * ámbar y pequeño, debajo del gráfico: no es un error de la app, pero el saldo de cada día y los totales pueden no ser
+ * los de verdad.
+ */
+@Composable
+private fun AvisoDescuadre(d: CuadreCuenta.Descuadre) {
+    val color = Conjunta.colores.estimado
+    val importe = Dinero(kotlin.math.abs(d.diferencia.centimos)).enPantalla()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(Conjunta.colores.estimadoSuave)
+            .padding(Espacio.m)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+            Text(stringResource(R.string.bancos_cuadre_titulo), style = MaterialTheme.typography.labelLarge, color = color)
+        }
+        Text(
+            stringResource(
+                if (d.diferencia.centimos > 0) R.string.bancos_cuadre_falta_ingreso else R.string.bancos_cuadre_falta_gasto,
+                Formato.fechaCorta(d.desde), Formato.fechaCorta(d.hasta), importe,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -29,7 +29,7 @@ sealed interface EstadoConexion {
 
 class ServicioBancos(private val app: AppConjunta) {
 
-    val repo = RepositorioBancos(app.db, { app.preferencias.origen }, app::ahora)
+    val repo = RepositorioBancos(app.db, { app.preferencias.origen }, app::ahora, app.ajustesCompartidos)
     val sesiones by lazy { SesionesBanco(app.secretos) }
 
     /** Un cliente por persona y pasada, firmado con la clave de quien conectó el banco. */
