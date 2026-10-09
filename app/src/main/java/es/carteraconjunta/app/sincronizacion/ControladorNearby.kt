@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -102,20 +101,37 @@ class ControladorNearby(
     @Volatile
     private var cancelado = false
 
-    val ocupado: Boolean get() = trabajo?.isActive == true
+    /** Lo que guarda [estado], [intento] y [cancelado] de cambiar a la vez desde la pantalla y desde la búsqueda. */
+    private val cerrojo = Any()
+
+    /** Cuántas búsquedas se han empezado: una que ya no es la última no puede cambiar lo que se ve. */
+    private var intento = 0
+
+    val ocupado: Boolean get() = trabajo?.isActive == true && !cancelado
 
     /** Lo último que se empezó: emparejar o sincronizar. La pantalla enseña el progreso junto a su botón. */
     @Volatile
     var modo: Modo? = null
         private set
 
+    /**
+     * Empieza a buscar el otro móvil para [modo]. Si hay una búsqueda en marcha no hace nada; si se acaba de cancelar
+     * una, esta espera a que la anterior termine de cerrar Nearby y empieza después, sin que la persona note nada.
+     */
     fun empezar(modo: Modo) {
-        if (ocupado) return
-        cancelado = false
-        this.modo = modo
-        // Ya buscando desde el primer momento: la pantalla no parpadea entre el botón y el progreso.
-        _estado.value = EstadoNearby.Buscando(modo)
-        trabajo = app.ambito.launch { ejecutar(modo) }
+        synchronized(cerrojo) {
+            if (ocupado) return
+            cancelado = false
+            val este = ++intento
+            this.modo = modo
+            // Ya buscando desde el primer momento: la pantalla no parpadea entre el botón y el progreso.
+            _estado.value = EstadoNearby.Buscando(modo)
+            val anterior = trabajo
+            trabajo = app.ambito.launch {
+                anterior?.join()
+                ejecutar(modo, este)
+            }
+        }
     }
 
     /** La persona dice si el código de su pantalla coincide con el del otro móvil. */
@@ -124,87 +140,104 @@ class ControladorNearby(
     }
 
     fun cancelar() {
-        cancelado = true
+        synchronized(cerrojo) {
+            cancelado = true
+            _estado.value = EstadoNearby.Inactivo
+        }
         decision?.complete(false)
         conexion?.terminar()
         trabajo?.cancel()
-        _estado.value = EstadoNearby.Inactivo
     }
 
     /** Quita el aviso de "hecho" o del fallo. */
     fun aceptarAviso() {
-        if (!ocupado) _estado.value = EstadoNearby.Inactivo
+        synchronized(cerrojo) {
+            if (_estado.value is EstadoNearby.Hecho || _estado.value is EstadoNearby.Fallo) _estado.value = EstadoNearby.Inactivo
+        }
     }
 
-    private suspend fun ejecutar(modo: Modo) {
+    /**
+     * Lo que ve la pantalla, si [este] sigue siendo la búsqueda en curso y no se ha cancelado: una búsqueda cancelada
+     * que aún está cerrando no puede volver a poner «Buscando» encima de lo que la persona ya ha decidido.
+     */
+    private fun poner(este: Int, estado: EstadoNearby, soloSi: (EstadoNearby) -> Boolean = { true }) {
+        synchronized(cerrojo) {
+            if (este == intento && !cancelado && soloSi(_estado.value)) _estado.value = estado
+        }
+    }
+
+    private suspend fun ejecutar(modo: Modo, este: Int) {
         val sincronizador = app.sincronizador
         val servicio = if (modo == Modo.EMPAREJAR) ConexionNearby.SERVICIO_EMPAREJAR else ConexionNearby.SERVICIO_SINCRONIZAR
         val conectado = CompletableDeferred<ConexionEstablecida>()
         val nearby = ConexionNearby(cliente, servicio, conectado) {
             // Visto el otro móvil: lo que queda es conectar, y la pantalla lo dice.
-            _estado.update { if (it is EstadoNearby.Buscando) EstadoNearby.Conectando else it }
+            poner(este, EstadoNearby.Conectando) { it is EstadoNearby.Buscando }
         }
         conexion = nearby
         var dijoQueNo = false
         try {
             if (!bluetoothEncendido()) {
-                _estado.value = EstadoNearby.Fallo(MotivoFallo.BLUETOOTH_APAGADO)
+                poner(este, EstadoNearby.Fallo(MotivoFallo.BLUETOOTH_APAGADO))
                 return
             }
-            _estado.value = EstadoNearby.Buscando(modo, ubicacionApagada = !ubicacionEncendida())
+            poner(este, EstadoNearby.Buscando(modo, ubicacionApagada = !ubicacionEncendida()))
             try {
                 withContext(Dispatchers.IO) { nearby.empezar() }
             } catch (e: ConexionNearby.NoEmpieza) {
-                _estado.value = EstadoNearby.Fallo(motivoAlEmpezar(e.codigo), e.codigo)
+                poner(este, EstadoNearby.Fallo(motivoAlEmpezar(e.codigo), e.codigo))
                 return
             } catch (e: java.io.IOException) {
-                _estado.value = EstadoNearby.Fallo(motivoAlEmpezar((e as? FalloNearby)?.codigo), (e as? FalloNearby)?.codigo)
+                poner(este, EstadoNearby.Fallo(motivoAlEmpezar((e as? FalloNearby)?.codigo), (e as? FalloNearby)?.codigo))
                 return
             }
             val c = withTimeoutOrNull(busquedaMs) { conectado.await() }
             if (c == null) {
-                _estado.value = EstadoNearby.Fallo(
-                    if (nearby.seVioAlOtro) MotivoFallo.NO_CONECTA else MotivoFallo.NO_ENCONTRADO,
-                    nearby.ultimoCodigo,
-                    ubicacionApagada = !ubicacionEncendida(),
+                poner(
+                    este,
+                    EstadoNearby.Fallo(
+                        if (nearby.seVioAlOtro) MotivoFallo.NO_CONECTA else MotivoFallo.NO_ENCONTRADO,
+                        nearby.ultimoCodigo,
+                        ubicacionApagada = !ubicacionEncendida(),
+                    ),
                 )
                 return
             }
             nearby.dejarDeBuscar()
-            _estado.value = EstadoNearby.Conectando
+            poner(este, EstadoNearby.Conectando)
             withContext(Dispatchers.IO) {
                 if (modo == Modo.EMPAREJAR) {
                     sincronizador.emparejar(c.canal, c.rol) { codigo ->
                         val d = CompletableDeferred<Boolean>()
                         decision = d
-                        _estado.value = EstadoNearby.Codigo(codigo.legible())
+                        poner(este, EstadoNearby.Codigo(codigo.legible()))
                         // Mientras una persona mira el código, el otro móvil puede tardar en confirmar.
                         c.canal.esperaMs = DECISION_MS
                         val coincide = runBlocking { withTimeoutOrNull(DECISION_MS) { d.await() } } ?: false
                         dijoQueNo = !coincide
-                        if (coincide) _estado.value = EstadoNearby.EsperandoAlOtro
+                        if (coincide) poner(este, EstadoNearby.EsperandoAlOtro)
                         coincide
                     }
                     // Ya hay con quién hablar: quedan programadas las tareas automáticas del buzón y de la wifi.
                     ProgramacionSincronizacion.reprogramar(app)
                 }
                 // Justo después de emparejar, por el mismo canal: así llegan las claves de los bancos y de EODHD.
-                _estado.value = EstadoNearby.Sincronizando
+                poner(este, EstadoNearby.Sincronizando)
                 // La primera vez viaja todo y el otro móvil puede tardar en guardarlo antes de contestar; si la
                 // conexión se corta, Nearby lo dice al momento y no hace falta esperar tanto.
                 c.canal.esperaMs = ESPERA_SINCRONIZAR_MS
                 val r = sincronizador.sincronizar(c.canal, c.rol, Via.NEARBY, ConexionNearby.MAXIMO_MENSAJE, esperaMs = OCUPADO_MS)
-                _estado.value = EstadoNearby.Hecho(modo, r.enviados, r.recibidos)
+                poner(este, EstadoNearby.Hecho(modo, r.enviados, r.recibidos))
                 // El último mensaje lo envía el respondedor: no se corta hasta que el otro lo tenga y cierre.
                 if (c.rol == Rol.RESPONDEDOR) c.canal.esperarCierre(CIERRE_MS)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!cancelado) _estado.value = EstadoNearby.Fallo(motivo(e, dijoQueNo))
+            poner(este, EstadoNearby.Fallo(motivo(e, dijoQueNo)))
         } finally {
             decision = null
-            conexion = null
+            if (conexion === nearby) conexion = null
             nearby.terminar()
         }
     }

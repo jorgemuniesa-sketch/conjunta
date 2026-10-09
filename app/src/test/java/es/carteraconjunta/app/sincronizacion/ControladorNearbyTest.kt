@@ -164,4 +164,22 @@ class ControladorNearbyTest {
             nearby.estado.value,
         )
     }
+
+    @Test
+    fun cancelarNoDejaLaPantallaBuscandoYSePuedeEmpezarOtraVezEnSeguida() {
+        val nearby = controlador()
+        repeat(20) {
+            nearby.empezar(Modo.SINCRONIZAR)
+            nearby.cancelar()
+            assertEquals(EstadoNearby.Inactivo, nearby.estado.value)
+        }
+        // Lo que quedara cerrándose de las anteriores no vuelve a poner nada encima.
+        hasta { true }
+        Thread.sleep(300)
+        aire.avanzar(1_000)
+        assertEquals(EstadoNearby.Inactivo, nearby.estado.value)
+        nearby.empezar(Modo.SINCRONIZAR)
+        hasta { nearby.estado.value is EstadoNearby.Buscando && nearby.ocupado }
+        nearby.cancelar()
+    }
 }
