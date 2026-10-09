@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los widgets en oscuro, con los tonos del tema oscuro de la app (ui/Colores.kt). -->
+<resources>
+    <color name="escritorio_fondo">#FF1B211E</color>
+    <color name="escritorio_texto">#FFDEE4E0</color>
+    <color name="escritorio_texto_suave">#FFBFC9C3</color>
+    <color name="escritorio_primario">#FF8FD3BC</color>
+    <color name="escritorio_positivo">#FF6FD8A0</color>
+    <color name="escritorio_negativo">#FFFF8E7A</color>
+    <color name="escritorio_pista">#FF303633</color>
+    <color name="escritorio_hueso">#FF2A302D</color>
+    <color name="escritorio_pasado">#FF4F5A55</color>
+    <color name="escritorio_circulo_banco">#2E8FD3BC</color>
+    <color name="escritorio_circulo_broker">#2E82B4F2</color>
+    <color name="escritorio_broker">#FF82B4F2</color>
+    <color name="escritorio_destacado_inicio">#FF1F5B4A</color>
+    <color name="escritorio_destacado_fin">#FF123A30</color>
+    <color name="escritorio_sobre_destacado">#FFFFFFFF</color>
+    <color name="escritorio_sobre_destacado_suave">#D9FFFFFF</color>
+    <color name="escritorio_sobre_destacado_velo">#24FFFFFF</color>
+</resources>

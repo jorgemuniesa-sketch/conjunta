@@ -77,6 +77,40 @@
         <!-- fin: bancos -->
 
         <!-- inicio: escritorio (los widgets de la pantalla de inicio del móvil; solo los cambia ese módulo) -->
+        <!-- Los avisos de los widgets solo los manda el sistema: no hace falta exportarlos. -->
+        <receiver
+            android:name=".escritorio.WidgetEsteMes"
+            android:exported="false"
+            android:label="@string/escritorio_este_mes_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/escritorio_este_mes" />
+        </receiver>
+        <receiver
+            android:name=".escritorio.WidgetCuentas"
+            android:exported="false"
+            android:label="@string/escritorio_cuentas_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/escritorio_cuentas" />
+        </receiver>
+        <receiver
+            android:name=".escritorio.WidgetCartera"
+            android:exported="false"
+            android:label="@string/escritorio_cartera_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/escritorio_cartera" />
+        </receiver>
         <!-- fin: escritorio -->
 
         <!-- inicio: avisos (componentes del módulo de avisos dentro de la aplicación; solo los cambia ese módulo) -->

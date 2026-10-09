@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget «Este mes»: lo gastado en el mes en grande, cuánto más o menos que el mes pasado a estas alturas y una barra
+  con este mes (lleno), el mes pasado a estas alturas (tenue) y su marca. A lo ancho, además, ingresos y ahorro. Lo
+  que no cabe a lo alto se quita (ver PintorEscritorio). Los textos que trae son los de la vista previa de la lista de
+  widgets, con cifras inventadas: el widget los cambia siempre por los de verdad.
+
+  Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
+  avisos de lint que se ignoran).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/escritorio_fondo"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="@dimen/escritorio_relleno"
+    tools:ignore="UseAppTint,UselessLeaf,UseCompoundDrawables,UnusedAttribute">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/escritorio_logo" />
+
+        <TextView
+            android:id="@+id/escritorio_titulo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/escritorio_este_mes"
+            android:textColor="@color/escritorio_texto"
+            android:textSize="14sp" />
+        <TextView
+            android:id="@+id/escritorio_subtitulo_derecha"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="@string/escritorio_previa_mes_vista"
+            android:textColor="@color/escritorio_texto_suave"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/escritorio_subtitulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/escritorio_previa_mes_vista"
+        android:textColor="@color/escritorio_texto_suave"
+        android:textSize="12sp"
+        android:visibility="gone" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="bottom"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/escritorio_cifra_etiqueta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/escritorio_gastado"
+                android:textColor="@color/escritorio_texto_suave"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/escritorio_cifra"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:autoSizeMaxTextSize="30sp"
+                android:autoSizeMinTextSize="14sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_gastado"
+                android:textColor="@color/escritorio_texto" />
+
+            <LinearLayout
+                android:id="@+id/escritorio_comparacion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="top"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/escritorio_comparacion_flecha"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginTop="1dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/escritorio_flecha_subida"
+                    android:tint="@color/escritorio_negativo" />
+
+                <TextView
+                    android:id="@+id/escritorio_comparacion_texto"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="2"
+                    android:text="@string/escritorio_previa_comparacion"
+                    android:textColor="@color/escritorio_negativo"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/escritorio_columna_derecha"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:minWidth="96dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/escritorio_ingresado_etiqueta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/escritorio_ingresos"
+                android:textColor="@color/escritorio_texto_suave"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/escritorio_ingresado"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_ingresado"
+                android:textColor="@color/escritorio_texto"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/escritorio_ahorro_etiqueta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:maxLines="1"
+                android:text="@string/escritorio_ahorro"
+                android:textColor="@color/escritorio_texto_suave"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/escritorio_ahorro"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_ahorro"
+                android:textColor="@color/escritorio_positivo"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/escritorio_barra"
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:layout_marginTop="10dp">
+
+        <ProgressBar
+            android:id="@+id/escritorio_barra_progreso"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_gravity="center_vertical"
+            android:max="1000"
+            android:maxHeight="6dp"
+            android:minHeight="6dp"
+            android:progress="560"
+            android:progressDrawable="@drawable/escritorio_barra_mes"
+            android:secondaryProgress="500" />
+
+        <ImageView
+            android:id="@+id/escritorio_barra_marca"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/escritorio_previa_marca"
+            android:tint="@color/escritorio_texto" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/escritorio_pie"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="2"
+        android:text="@string/escritorio_previa_pie_mes"
+        android:textColor="@color/escritorio_texto_suave"
+        android:textSize="11sp" />
+</LinearLayout>

@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget «Cuentas»: arriba el título, la vista y la suma de los saldos (estrecho, la suma va debajo, en grande); luego
+  cada cuenta con su saldo tal como lo da el banco (hasta cuatro filas, las que quepan, con el banco si hay sitio) y,
+  abajo, de cuándo son los saldos. Los textos que trae son los de la vista previa, con
+  cifras inventadas: el widget los cambia siempre por los de verdad.
+
+  Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
+  avisos de lint que se ignoran).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/escritorio_fondo"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="@dimen/escritorio_relleno"
+    tools:ignore="UseAppTint,UselessLeaf,UseCompoundDrawables,UnusedAttribute">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/escritorio_logo" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/escritorio_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/escritorio_cuentas"
+                android:textColor="@color/escritorio_texto"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/escritorio_subtitulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_vista"
+                android:textColor="@color/escritorio_texto_suave"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/escritorio_cifra"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.01"
+            android:maxLines="1"
+            android:text="@string/escritorio_previa_total_cuentas"
+            android:textColor="@color/escritorio_texto"
+            android:textSize="20sp" />
+    </LinearLayout>
+
+
+    <LinearLayout
+        android:id="@+id/escritorio_filas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/escritorio_fila_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="28dp"
+            android:orientation="horizontal"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp">
+
+            <ImageView
+                android:id="@+id/escritorio_fila_1_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/escritorio_circulo_banco"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_cuentas"
+                android:tint="@color/escritorio_primario" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/escritorio_fila_1_nombre"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_cuenta_1"
+                    android:textColor="@color/escritorio_texto"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/escritorio_fila_1_banco"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_banco_1"
+                    android:textColor="@color/escritorio_texto_suave"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/escritorio_fila_1_saldo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_saldo_1"
+                android:textColor="@color/escritorio_texto"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/escritorio_fila_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="28dp"
+            android:orientation="horizontal"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp">
+
+            <ImageView
+                android:id="@+id/escritorio_fila_2_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/escritorio_circulo_banco"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_cuentas"
+                android:tint="@color/escritorio_primario" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/escritorio_fila_2_nombre"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_cuenta_2"
+                    android:textColor="@color/escritorio_texto"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/escritorio_fila_2_banco"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_banco_2"
+                    android:textColor="@color/escritorio_texto_suave"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/escritorio_fila_2_saldo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_saldo_2"
+                android:textColor="@color/escritorio_texto"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/escritorio_fila_3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="28dp"
+            android:orientation="horizontal"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp">
+
+            <ImageView
+                android:id="@+id/escritorio_fila_3_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/escritorio_circulo_banco"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_cuentas"
+                android:tint="@color/escritorio_primario" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/escritorio_fila_3_nombre"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_cuenta_3"
+                    android:textColor="@color/escritorio_texto"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/escritorio_fila_3_banco"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_banco_3"
+                    android:textColor="@color/escritorio_texto_suave"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/escritorio_fila_3_saldo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_saldo_3"
+                android:textColor="@color/escritorio_texto"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/escritorio_fila_4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="28dp"
+            android:orientation="horizontal"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp">
+
+            <ImageView
+                android:id="@+id/escritorio_fila_4_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/escritorio_circulo_banco"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_cuentas"
+                android:tint="@color/escritorio_primario" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/escritorio_fila_4_nombre"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_cuenta_4"
+                    android:textColor="@color/escritorio_texto"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/escritorio_fila_4_banco"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/escritorio_previa_banco_4"
+                    android:textColor="@color/escritorio_texto_suave"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/escritorio_fila_4_saldo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_saldo_4"
+                android:textColor="@color/escritorio_texto"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/escritorio_pie"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/escritorio_previa_pie_cuentas"
+        android:textColor="@color/escritorio_texto_suave"
+        android:textSize="11sp" />
+</LinearLayout>
