@@ -2,6 +2,9 @@ package es.carteraconjunta.core.busqueda
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.Etiquetas
+import es.carteraconjunta.core.etiquetas.NotaMovimiento
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
@@ -156,6 +159,56 @@ class BuscadorTest {
         assertEquals(1, unico.size)
         assertNull(unico.single().fecha)
         assertTrue(Buscador.agrupar(emptyList(), Orden.FECHA_RECIENTE).isEmpty())
+    }
+
+    /** La nota de un movimiento del súper y las etiquetas de un viaje, puestas en movimientos de dos cuentas. */
+    private val anotaciones = Anotaciones.de(
+        listOf(
+            NotaMovimiento("conj", "a", "Compra para la cena de Marta", listOf("Cumpleaños Marta"), 10),
+            NotaMovimiento("p1", "c", "", listOf("viaje-lisboa", "cafés"), 20),
+            NotaMovimiento("p2", "f", "Se paga a medias con Pablo", listOf("Viaje-Lisboa"), 30),
+        ),
+    )
+
+    private fun buscarConNotas(filtro: Filtro) = Buscador.filtrar(movs, cuentas, filtro, hoy, anotaciones).map { it.id }
+
+    @Test
+    fun elTextoBuscaTambienEnLaNotaYEnLasEtiquetas() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        // En la nota, sin tildes ni mayúsculas.
+        assertEquals(listOf("a"), buscarConNotas(todo.copy(texto = "cena de MARTA")))
+        assertEquals(listOf("f"), buscarConNotas(todo.copy(texto = "pablo")))
+        // En las etiquetas, también un trozo de una.
+        assertEquals(listOf("c", "f"), buscarConNotas(todo.copy(texto = "lisboa")))
+        assertEquals(listOf("a"), buscarConNotas(todo.copy(texto = "cumpleanos")))
+        // Cada palabra puede estar en un sitio distinto: el concepto y la etiqueta.
+        assertEquals(listOf("c"), buscarConNotas(todo.copy(texto = "inventado lisboa")))
+        // Con «#» delante, solo en las etiquetas: la etiqueta «cafés» cuenta, la contraparte «Café Ñandú» no.
+        assertEquals(listOf("c"), buscarConNotas(todo.copy(texto = "#cafe")))
+        assertEquals(listOf("c"), buscarConNotas(todo.copy(texto = "nandu")))
+        assertEquals(emptyList<String>(), buscarConNotas(todo.copy(texto = "#nandu")))
+        assertEquals(listOf("a"), buscarConNotas(todo.copy(texto = "#marta")))
+        assertEquals(emptyList<String>(), buscarConNotas(todo.copy(texto = "#mercadona")))
+        // Sin anotaciones, lo de siempre.
+        assertEquals(emptyList<String>(), buscar(todo.copy(texto = "lisboa")))
+    }
+
+    @Test
+    fun elFiltroDeEtiquetasDejaLosQueLlevanAlgunaDeEllas() {
+        val todo = Filtro(periodo = Periodo.TODO)
+        val lisboa = Etiquetas.clave("viaje-lisboa")
+        val marta = Etiquetas.clave("cumpleaños marta")
+        // Escrita de dos formas, es la misma etiqueta.
+        assertEquals(listOf("c", "f"), buscarConNotas(todo.copy(etiquetas = setOf(lisboa))))
+        assertEquals(listOf("c", "a", "f"), buscarConNotas(todo.copy(etiquetas = setOf(lisboa, marta))))
+        // Junto con los demás filtros: la vista y el periodo.
+        assertEquals(listOf("c"), buscarConNotas(todo.copy(etiquetas = setOf(lisboa), vista = Vista.P1)))
+        assertEquals(listOf("c"), buscarConNotas(Filtro(etiquetas = setOf(lisboa))))
+        assertEquals(emptyList<String>(), buscarConNotas(todo.copy(etiquetas = setOf("no-existe"))))
+        assertEquals(1, Filtro(etiquetas = setOf(lisboa)).filtrosExtra)
+        // Lo que suma lo filtrado, con las reglas de siempre.
+        val viaje = Buscador.filtrar(movs, cuentas, todo.copy(etiquetas = setOf(lisboa)), hoy, anotaciones)
+        assertEquals(Dinero(1250 + 999), Buscador.totales(viaje).gastos)
     }
 
     @Test

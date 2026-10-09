@@ -47,10 +47,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.movimientos.AvisoDeshacer
 import es.carteraconjunta.app.movimientos.ConDetalle
+import es.carteraconjunta.app.movimientos.Lote
+import es.carteraconjunta.app.movimientos.notas
+import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.IdMovimiento
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.res.pluralStringResource
 import es.carteraconjunta.core.busqueda.Buscador
 import es.carteraconjunta.core.busqueda.CsvMovimientos
 import es.carteraconjunta.core.busqueda.Filtro
@@ -66,41 +75,71 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-/** Lo leído de la base de datos para un periodo (null = sin límite por ese lado). */
-private class Leido(val desde: LocalDate?, val hasta: LocalDate?, val movimientos: List<Movimiento>, val cuentas: List<Cuenta>)
+/** Lo leído de la base de datos para un periodo (null = sin límite por ese lado), con las notas y las etiquetas. */
+private class Leido(
+    val desde: LocalDate?,
+    val hasta: LocalDate?,
+    val movimientos: List<Movimiento>,
+    val cuentas: List<Cuenta>,
+    val anotaciones: Anotaciones,
+)
 
 /**
- * Buscador de movimientos: texto (concepto, contraparte o importe, sin tildes ni mayúsculas), vista, periodo y, en
- * «Más filtros», cuentas, tipo, categorías, importe y orden. Arriba, los totales de lo filtrado; debajo, la lista por
- * días. Tocar un movimiento abre su detalle, el mismo que en la lista del mes, desde el que se cambia su categoría o
- * se crea una regla con su comercio; «Exportar CSV» guarda exactamente lo que se ve.
+ * Buscador de movimientos: texto (concepto, contraparte, importe, nota o etiqueta, sin tildes ni mayúsculas), vista,
+ * periodo y, en «Más filtros», cuentas, etiquetas, tipo, categorías, importe y orden. Arriba, los totales de lo
+ * filtrado, con el botón para poner una etiqueta a todo lo filtrado a la vez (con confirmación y la opción de
+ * deshacerlo); debajo, la lista por días. Tocar un movimiento abre su detalle, el mismo que en la lista del mes, desde
+ * el que se cambia su categoría, su nota y sus etiquetas o se crea una regla con su comercio; «Exportar CSV» guarda
+ * exactamente lo que se ve, con la nota y las etiquetas.
  *
  * La vista es la de toda la app. El resto del filtro es de esta pantalla y se conserva al girar el móvil, al ir a
  * otra pestaña y volver y mientras se crea una regla. Al escribir se espera un momento desde la última tecla antes de
- * buscar.
+ * buscar. [volverA] es el nombre de la pantalla a la que se vuelve («Movimientos» si no se dice) e [inicial], el
+ * filtro con el que se abre (por ejemplo, el de una etiqueta).
  */
 @Composable
-fun PantallaBuscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier = Modifier) {
-    ConDetalle(app, stringResource(R.string.buscador_titulo), modifier) { alTocar -> Buscador(app, alCerrar, modifier, alTocar) }
+fun PantallaBuscador(
+    app: AppConjunta,
+    alCerrar: () -> Unit,
+    modifier: Modifier = Modifier,
+    volverA: String? = null,
+    inicial: Filtro? = null,
+) {
+    val vuelta = volverA ?: stringResource(R.string.buscador_volver)
+    ConDetalle(app, stringResource(R.string.buscador_titulo), modifier) { alTocar -> Buscador(app, alCerrar, vuelta, inicial, modifier, alTocar) }
 }
 
 @Composable
-private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier, alTocar: (Movimiento) -> Unit) {
+private fun Buscador(
+    app: AppConjunta,
+    alCerrar: () -> Unit,
+    volverA: String,
+    inicial: Filtro?,
+    modifier: Modifier,
+    alTocar: (Movimiento) -> Unit,
+) {
     BackHandler(onBack = alCerrar)
     val repo = app.buscador
+    val notas = app.notas
     val hoy = AppConjunta.hoyMadridFecha()
     val vista = vistaElegida(app)
-    var elegido by rememberSaveable(stateSaver = GuardaFiltro) { mutableStateOf(Filtro()) }
+    var elegido by rememberSaveable(stateSaver = GuardaFiltro) { mutableStateOf(inicial ?: Filtro()) }
     val filtro = elegido.copy(vista = vista)
     var minimoTexto by rememberSaveable { mutableStateOf("") }
     var maximoTexto by rememberSaveable { mutableStateOf("") }
-    var verFiltros by rememberSaveable { mutableStateOf(false) }
+    // Abierto con un filtro (el de una etiqueta), los filtros se ven: así se ve por qué sale lo que sale.
+    var verFiltros by rememberSaveable { mutableStateOf(inicial != null) }
     var pidiendoFechas by rememberSaveable { mutableStateOf(false) }
+    var etiquetando by rememberSaveable { mutableStateOf(false) }
+    // Lo último que se ha etiquetado a la vez, para poder deshacerlo.
+    var etiquetado by remember { mutableStateOf<Lote?>(null) }
 
     val (desde, hasta) = filtro.fechas(hoy)
     // Lo leído lleva el periodo para el que se leyó: al cambiar de periodo no se busca en lo del anterior.
-    val flujo = remember(repo, desde, hasta) {
-        combine(repo.movimientos(desde, hasta), repo.cuentas) { movimientos, cuentas -> Leido(desde, hasta, movimientos, cuentas) }
+    val flujo = remember(repo, notas, desde, hasta) {
+        combine(repo.movimientos(desde, hasta), repo.cuentas, notas.anotaciones) { movimientos, cuentas, anotaciones ->
+            Leido(desde, hasta, movimientos, cuentas, anotaciones)
+        }
     }
     val leido by flujo.collectAsStateWithLifecycle(null)
     val cuentas = leido?.cuentas.orEmpty()
@@ -114,7 +153,7 @@ private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier,
         val anterior = value
         // Al escribir no se busca con cada tecla: se espera a que pasen unos 250 ms sin ninguna otra.
         if (anterior != null && filtro.texto.isNotBlank() && filtro.texto != anterior.filtro.texto) delay(ESPERA_AL_ESCRIBIR_MS)
-        value = withContext(calculo) { buscar(datos.movimientos, datos.cuentas, filtro, hoy) }
+        value = withContext(calculo) { buscar(datos.movimientos, datos.cuentas, filtro, hoy, datos.anotaciones) }
     }
 
     // Una cuenta elegida que no es de la vista no sale entre los filtros y dejaría la lista vacía sin que se vea por
@@ -130,13 +169,14 @@ private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier,
     val exportar = rememberExportarCsv(app) {
         // Si la pantalla se acaba de volver a crear (el selector de archivos estaba encima), se espera a la búsqueda.
         val ultima = snapshotFlow { busqueda }.filterNotNull().first()
-        CsvMovimientos.generar(ultima.resultado) { id -> ultima.cuentasPorId[id]?.let(::nombreCuenta) ?: id }
+        CsvMovimientos.generar(ultima.resultado, ultima.anotaciones) { id -> ultima.cuentasPorId[id]?.let(::nombreCuenta) ?: id }
     }
 
     val hecha = busqueda
     val foco = LocalFocusManager.current
-    Column(modifier.fillMaxSize()) {
-        BotonVolver(stringResource(R.string.buscador_volver), alCerrar)
+    Box(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+        BotonVolver(volverA, alCerrar)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.buscador_titulo),
@@ -185,6 +225,7 @@ private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier,
                     MasFiltros(
                         filtro = filtro,
                         cuentas = cuentas.filter { filtro.vista.incluye(it.titular) },
+                        etiquetas = leido?.anotaciones?.etiquetas.orEmpty(),
                         minimoTexto = minimoTexto,
                         maximoTexto = maximoTexto,
                         alCambiar = { elegido = it },
@@ -202,7 +243,12 @@ private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier,
             if (hecha == null) {
                 item { TextoSuave(stringResource(R.string.buscador_cargando)) }
             } else {
-                item { TarjetaTotales(hecha.totales) }
+                item {
+                    TarjetaTotales(
+                        hecha.totales,
+                        alEtiquetar = if (hecha.resultado.isEmpty()) null else ({ etiquetando = true }),
+                    )
+                }
                 if (hecha.resultado.isEmpty()) {
                     item { TextoSuave(stringResource(R.string.buscador_sin_resultados)) }
                 }
@@ -210,10 +256,24 @@ private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier,
                     val fecha = grupo.fecha
                     item(key = "dia-$fecha") { CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO) }
                     items(grupo.movimientos, key = { "${it.cuentaId}\u0000${it.id}" }) { m ->
-                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], conFecha = fecha == null) { alTocar(m) }
+                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null) { alTocar(m) }
                     }
                 }
+                // Que el aviso de deshacer no tape el último resultado.
+                if (etiquetado != null) item { Spacer(Modifier.height(Espacio.xxl * 2)) }
             }
+        }
+    }
+        etiquetado?.let { lote ->
+            AvisoDeshacer(
+                texto = pluralStringResource(R.plurals.buscador_etiquetados, lote.cambiados.size, "#" + lote.etiqueta, lote.cambiados.size),
+                alDeshacer = {
+                    etiquetado = null
+                    app.ambito.launch { notas.deshacer(lote) }
+                },
+                alCerrar = { etiquetado = null },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 
@@ -222,6 +282,24 @@ private fun Buscador(app: AppConjunta, alCerrar: () -> Unit, modifier: Modifier,
             pidiendoFechas = false
             elegido = elegido.copy(periodo = Periodo.PERSONALIZADO, desde = d, hasta = h)
         }
+    }
+
+    val aEtiquetar = hecha?.takeIf { etiquetando && it.resultado.isNotEmpty() }
+    if (aEtiquetar != null) {
+        val ids = remember(aEtiquetar) { aEtiquetar.resultado.map(IdMovimiento::de) }
+        DialogoEtiquetarLote(
+            cantidad = ids.size,
+            anotaciones = aEtiquetar.anotaciones,
+            yaLaLlevan = { clave -> aEtiquetar.resultado.count { aEtiquetar.anotaciones.tiene(it, clave) } },
+            alCerrar = { etiquetando = false },
+            alEtiquetar = { etiqueta ->
+                etiquetando = false
+                app.ambito.launch {
+                    val lote = notas.etiquetarEnLote(ids, etiqueta)
+                    withContext(Dispatchers.Main) { etiquetado = lote?.takeIf { it.cambiados.isNotEmpty() } }
+                }
+            },
+        )
     }
 }
 

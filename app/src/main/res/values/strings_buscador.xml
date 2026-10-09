@@ -3,7 +3,7 @@
     <!-- Buscador de movimientos: búsqueda, filtros, cambio de categoría y CSV. -->
     <string name="buscador_titulo">Buscar movimientos</string>
     <string name="buscador_volver">Movimientos</string>
-    <string name="buscador_campo">Concepto, contraparte o importe</string>
+    <string name="buscador_campo">Concepto, importe, nota o etiqueta</string>
     <string name="buscador_borrar_texto">Borrar</string>
 
     <string name="buscador_conjunta">Conjunta</string>
@@ -57,6 +57,38 @@
     <string name="buscador_exportar">Exportar CSV</string>
     <string name="buscador_exportado">CSV guardado.</string>
     <string name="buscador_no_exportado">No se pudo guardar el CSV.</string>
+
+    <!-- Etiquetas: el filtro y poner una a todos los resultados a la vez -->
+    <string name="buscador_seccion_etiquetas">Etiquetas</string>
+    <plurals name="buscador_etiquetar">
+        <item quantity="one">Etiquetar %1$d movimiento</item>
+        <item quantity="many">Etiquetar estos %1$d movimientos</item>
+        <item quantity="other">Etiquetar estos %1$d movimientos</item>
+    </plurals>
+    <plurals name="buscador_etiquetar_titulo">
+        <item quantity="one">Etiquetar %1$d movimiento</item>
+        <item quantity="many">Etiquetar %1$d movimientos</item>
+        <item quantity="other">Etiquetar %1$d movimientos</item>
+    </plurals>
+    <string name="buscador_etiqueta">Etiqueta</string>
+    <string name="buscador_etiquetar_ayuda">Escribe una nueva o elige una de las que ya hay.</string>
+    <plurals name="buscador_etiquetar_todos">
+        <item quantity="one">Se pondrá en %1$d movimiento.</item>
+        <item quantity="many">Se pondrá en los %1$d movimientos.</item>
+        <item quantity="other">Se pondrá en los %1$d movimientos.</item>
+    </plurals>
+    <plurals name="buscador_etiquetar_ya_llevan">
+        <item quantity="one">%1$d ya la lleva: se pondrá en %2$d.</item>
+        <item quantity="many">%1$d ya la llevan: se pondrá en %2$d.</item>
+        <item quantity="other">%1$d ya la llevan: se pondrá en %2$d.</item>
+    </plurals>
+    <string name="buscador_etiquetar_ya_todos">Ya la llevan todos.</string>
+    <string name="buscador_etiquetar_confirmar">Etiquetar</string>
+    <plurals name="buscador_etiquetados">
+        <item quantity="one">%1$s puesta en %2$d movimiento</item>
+        <item quantity="many">%1$s puesta en %2$d movimientos</item>
+        <item quantity="other">%1$s puesta en %2$d movimientos</item>
+    </plurals>
 
     <string name="buscador_a_mano">%1$s (a mano)</string>
     <string name="buscador_sin_categoria">Sin categoría</string>

@@ -62,6 +62,9 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Motivo
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.etiquetas.Anotacion
+import es.carteraconjunta.core.etiquetas.Etiquetas
+import es.carteraconjunta.core.etiquetas.IdMovimiento
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -120,6 +123,9 @@ fun ConDetalle(
 /** Lo leído de un movimiento: [detalle] es null si ya no está (lo dio de baja el banco mientras se miraba). */
 private class Leido(val detalle: DetalleMovimiento?)
 
+/** Lo que enseña la hoja: el detalle o una de sus páginas para cambiar algo. */
+private enum class PaginaDetalle { DETALLE, CATEGORIA, NOTA, ETIQUETAS }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar: () -> Unit, alCrearRegla: (BorradorRegla) -> Unit) {
@@ -128,22 +134,28 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     // Se lee aquí, en la composición de la pantalla, y no solo dentro de la hoja: la hoja se compone aparte y más tarde,
     // y un valor que llegara justo entonces desde otro hilo (pasa en las pruebas) podría quedarse sin pintar.
     val leido = flujo.collectAsStateWithLifecycle(null).value
-    var eligiendo by rememberSaveable { mutableStateOf(false) }
+    val notas = app.notas
+    val anotaciones = remember(notas) { notas.anotaciones }.collectAsStateWithLifecycle(null).value
+    val anotacion = anotaciones?.de(IdMovimiento(cuentaId, id))
+    // La nota recién escrita se enseña ya, sin esperar a que vuelva de la base de datos: así no se ve un momento la anterior.
+    var notaEscrita by remember(cuentaId, id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(anotacion?.nota, notaEscrita) { if (notaEscrita != null && anotacion?.nota.orEmpty() == notaEscrita) notaEscrita = null }
+    var pagina by rememberSaveable { mutableStateOf(PaginaDetalle.DETALLE) }
     val contexto = LocalContext.current
     val textoCambiada = stringResource(R.string.movimientos_categoria_cambiada)
 
     ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val detalle = leido?.detalle
         when {
-            leido == null -> Cargando()
+            leido == null || anotaciones == null -> Cargando()
             detalle == null -> LaunchedEffect(Unit) { alCerrar() }
-            eligiendo -> {
-                BackHandler { eligiendo = false }
+            pagina == PaginaDetalle.CATEGORIA -> {
+                BackHandler { pagina = PaginaDetalle.DETALLE }
                 ElegirCategoria(
                     actual = detalle.movimiento.categoria,
-                    alVolver = { eligiendo = false },
+                    alVolver = { pagina = PaginaDetalle.DETALLE },
                     alElegir = { categoria ->
-                        eligiendo = false
+                        pagina = PaginaDetalle.DETALLE
                         app.ambito.launch {
                             repo.ponerManual(cuentaId, id, categoria)
                             app.alCambiarMovimientos()
@@ -152,9 +164,32 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                     },
                 )
             }
+            pagina == PaginaDetalle.NOTA -> PaginaNota(
+                inicial = notaEscrita ?: anotacion?.nota.orEmpty(),
+                alGuardar = { texto ->
+                    val limpia = Etiquetas.limpiarNota(texto)
+                    if (limpia != (notaEscrita ?: anotacion?.nota.orEmpty())) {
+                        notaEscrita = limpia
+                        app.ambito.launch { notas.guardarNota(cuentaId, id, limpia) }
+                    }
+                },
+                alVolver = { pagina = PaginaDetalle.DETALLE },
+            )
+            pagina == PaginaDetalle.ETIQUETAS -> PaginaEtiquetas(
+                puestas = anotacion?.etiquetas.orEmpty(),
+                anotaciones = anotaciones,
+                alPoner = { etiqueta -> app.ambito.launch { notas.anadirEtiqueta(cuentaId, id, etiqueta) } },
+                alQuitar = { clave -> app.ambito.launch { notas.quitarEtiqueta(cuentaId, id, clave) } },
+                alVolver = { pagina = PaginaDetalle.DETALLE },
+            )
             else -> ContenidoDetalle(
+                app = app,
                 detalle = detalle,
-                alCambiar = { eligiendo = true },
+                anotacion = notaEscrita?.let { Anotacion(it, anotacion?.etiquetas.orEmpty()) } ?: anotacion,
+                alEditarNota = { pagina = PaginaDetalle.NOTA },
+                alAnadirEtiqueta = { pagina = PaginaDetalle.ETIQUETAS },
+                alQuitarEtiqueta = { clave -> app.ambito.launch { notas.quitarEtiqueta(cuentaId, id, clave) } },
+                alCambiar = { pagina = PaginaDetalle.CATEGORIA },
                 alVolverAAutomatica = {
                     app.ambito.launch {
                         repo.quitarManual(cuentaId, id)
@@ -186,7 +221,17 @@ internal fun textoDelBanco(m: Movimiento): String =
         .distinct().joinToString(" · ")
 
 @Composable
-private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, alVolverAAutomatica: () -> Unit, alCrearRegla: () -> Unit) {
+private fun ContenidoDetalle(
+    app: AppConjunta,
+    detalle: DetalleMovimiento,
+    anotacion: Anotacion?,
+    alEditarNota: () -> Unit,
+    alAnadirEtiqueta: () -> Unit,
+    alQuitarEtiqueta: (String) -> Unit,
+    alCambiar: () -> Unit,
+    alVolverAAutomatica: () -> Unit,
+    alCrearRegla: () -> Unit,
+) {
     val m = detalle.movimiento
     val esTraspaso = m.categoria == Categoria.TRASPASO
     Column(
@@ -231,6 +276,7 @@ private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, 
                 Separador()
                 DatoCompra(compra)
             }
+            SeccionesDeOtrosModulos(app, m)
             detalle.cuenta?.let { cuenta ->
                 Separador()
                 Dato(
@@ -250,6 +296,9 @@ private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, 
                 Dato(stringResource(R.string.movimientos_detalle_contraparte), contraparte, null) { IconoDato(R.drawable.ic_persona) }
             }
         }
+
+        // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
+        TarjetaAnotacion(anotacion, alEditarNota, alAnadirEtiqueta, alQuitarEtiqueta)
 
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             FilledTonalButton(onClick = alCambiar, modifier = Modifier.fillMaxWidth()) {
@@ -271,6 +320,17 @@ private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, 
             }
         }
     }
+}
+
+/**
+ * Hueco para lo que otros módulos enseñan de un movimiento dentro de la tarjeta de datos, entre la categoría (o la
+ * compra de ETF) y la cuenta. Lo llena el integrador: aquí irán los datos que da el banco (el tipo de operación,
+ * `Movimiento.codigoBanco`, y el tipo de comercio, `Movimiento.mcc`). Cada dato es una fila más de la tarjeta: va
+ * precedido de `Separador()` y se pinta con `Dato(...)` y su `IconoDato`, como la cuenta. Sin nada que enseñar, no pinta nada.
+ */
+@Suppress("UNUSED_PARAMETER")
+@Composable
+private fun SeccionesDeOtrosModulos(app: AppConjunta, movimiento: Movimiento) {
 }
 
 /** Un dato del detalle: su icono, qué es, lo que vale y, debajo, una explicación. */
