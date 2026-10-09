@@ -3,69 +3,93 @@
 <resources>
     <!-- En la lista de widgets del móvil. -->
     <string name="escritorio_este_mes_nombre">Este mes</string>
-    <string name="escritorio_este_mes_descripcion">Lo gastado este mes, lo ingresado y el ahorro, frente al presupuesto si lo hay.</string>
-    <string name="escritorio_patrimonio_nombre">Patrimonio</string>
-    <string name="escritorio_patrimonio_descripcion">El patrimonio, cuánto ha cambiado este mes y cómo se reparte entre la cartera y las cuentas.</string>
+    <string name="escritorio_este_mes_descripcion">Lo gastado este mes frente a lo gastado el mes pasado a estas alturas.</string>
+    <string name="escritorio_cuentas_nombre">Cuentas</string>
+    <string name="escritorio_cuentas_descripcion">El saldo de cada cuenta, tal como lo da el banco, y su suma.</string>
+    <string name="escritorio_cartera_nombre">Cartera</string>
+    <string name="escritorio_cartera_descripcion">Lo que vale la cartera y lo que ha hecho en la última sesión de la bolsa.</string>
 
     <!-- En los widgets. -->
     <string name="escritorio_este_mes">Este mes</string>
-    <string name="escritorio_patrimonio">Patrimonio</string>
+    <string name="escritorio_cuentas">Cuentas</string>
+    <string name="escritorio_cartera">Cartera</string>
     <string name="escritorio_mes_y_vista">%1$s · %2$s</string>
     <string name="escritorio_gastado">Gastado</string>
-    <string name="escritorio_ingresado">Ingresado</string>
+    <string name="escritorio_ingresos">Ingresos</string>
     <string name="escritorio_ahorro">Ahorro</string>
-    <string name="escritorio_invertido">Invertido</string>
-    <string name="escritorio_cartera">Cartera</string>
-    <string name="escritorio_cuentas">Cuentas</string>
-    <string name="escritorio_quedan">Quedan %1$s del presupuesto</string>
-    <string name="escritorio_pasado">%1$s por encima del presupuesto</string>
-    <string name="escritorio_del_presupuesto">%1$d %% del presupuesto</string>
-    <string name="escritorio_de_lo_ingresado">%1$d %% de lo ingresado</string>
-    <string name="escritorio_mas_que_ingresado">%1$s más de lo ingresado</string>
-    <string name="escritorio_sin_ingresos">Aún no hay ingresos este mes</string>
+    <string name="escritorio_saldo_total">Saldo total</string>
     <string name="escritorio_porcentaje">%1$d %%</string>
-    <string name="escritorio_este_mes_cambio">%1$s este mes</string>
+    <!-- «12 % más que en septiembre», «212,40 € menos que en septiembre». -->
+    <string name="escritorio_mas_que">%1$s más que en %2$s</string>
+    <string name="escritorio_menos_que">%1$s menos que en %2$s</string>
+    <string name="escritorio_mas_que_sin_cifra">Más que en %1$s</string>
+    <string name="escritorio_menos_que_sin_cifra">Menos que en %1$s</string>
+    <string name="escritorio_igual_que">Lo mismo que en %1$s</string>
+    <!-- «Septiembre a día 9: 1.100,00 €», y a lo ancho «· entero: 1.950,00 €». -->
+    <string name="escritorio_pie_mes">%1$s a día %2$d: %3$s</string>
+    <string name="escritorio_pie_mes_entero">%1$s a día %2$d: %3$s · entero: %4$s</string>
+    <string name="escritorio_sin_mes_pasado">Sin movimientos de %1$s con los que comparar</string>
+    <string name="escritorio_saldos_de">Saldos de %1$s</string>
+    <string name="escritorio_saldos_del">Saldos del %1$s</string>
+    <string name="escritorio_sin_saldo">Sin saldo</string>
+    <string name="escritorio_banco_cifras">%1$s ···%2$s</string>
+    <plurals name="escritorio_mas_cuentas">
+        <item quantity="one">Y %d cuenta más</item>
+        <item quantity="many">Y %d cuentas más</item>
+        <item quantity="other">Y %d cuentas más</item>
+    </plurals>
+    <!-- La última sesión de la bolsa: «+86,12 € · +0,30 % hoy», «+0,30 % el viernes». -->
     <string name="escritorio_cifra_y_porcentaje">%1$s · %2$s</string>
+    <string name="escritorio_sesion">%1$s %2$s</string>
+    <string name="escritorio_hoy">hoy</string>
+    <string name="escritorio_ayer">ayer</string>
+    <string name="escritorio_el_dia">el %1$s</string>
+    <string name="escritorio_ultimo_mes">Último mes: %1$s</string>
+    <string name="escritorio_estimado">≈ %1$s</string>
+    <string name="escritorio_tapado">••••</string>
+    <string name="escritorio_bloqueado">Toca para ver las cifras</string>
     <string name="escritorio_cargando">Cargando…</string>
-    <string name="escritorio_vacio_titulo">Cartera conjunta</string>
-    <string name="escritorio_vacio_sin_configurar">Toca para abrir la app y empezar.</string>
-    <string name="escritorio_vacio_sin_datos">Conecta un banco en la app y aquí saldrán las cifras.</string>
+    <string name="escritorio_vacio_sin_estrenar">Toca para abrir la app y empezar.</string>
+    <string name="escritorio_vacio_sin_cuentas">Conecta un banco en la app y aquí saldrán las cifras.</string>
+    <string name="escritorio_vacio_sin_cuentas_vista">%1$s no tiene cuentas. Elige otra vista en la app.</string>
+    <string name="escritorio_vacio_sin_cartera">Aún no hay cartera. Añádela en la pestaña Cartera de la app.</string>
 
     <!-- Lo que leen los lectores de pantalla del widget entero. -->
-    <string name="escritorio_voz_este_mes">Este mes, %1$s, %2$s: gastado %3$s, ingresado %4$s, ahorro %5$s. %6$s</string>
-    <string name="escritorio_voz_este_mes_oculto">Este mes, %1$s, %2$s: importes ocultos. %3$s</string>
-    <string name="escritorio_voz_patrimonio">Patrimonio, %1$s: %2$s. %3$s</string>
-    <string name="escritorio_voz_patrimonio_estimado">Patrimonio, %1$s: %2$s, estimado. %3$s</string>
-    <string name="escritorio_voz_patrimonio_oculto">Patrimonio, %1$s: importe oculto. %2$s</string>
-    <string name="escritorio_voz_reparto">Cartera %1$d %%, cuentas %2$d %%.</string>
+    <string name="escritorio_voz_este_mes">Este mes, %1$s: gastado %2$s. %3$s.</string>
+    <string name="escritorio_voz_cuentas">Cuentas, %1$s: saldo total %2$s. %3$s.</string>
+    <string name="escritorio_voz_cartera">Cartera, %1$s: %2$s. %3$s.</string>
+    <string name="escritorio_voz_oculto">importes ocultos</string>
+    <string name="escritorio_voz_bloqueado">%1$s, %2$s: cifras tapadas. Toca para abrir la app.</string>
 
     <!-- Lo que se ve en la lista de widgets antes de ponerlo: cifras inventadas. -->
-    <string name="escritorio_previa_mes">Octubre · Total</string>
-    <string name="escritorio_previa_gastado">1.846 €</string>
-    <string name="escritorio_previa_ingresado">3.120 €</string>
-    <string name="escritorio_previa_ahorro">1.274 €</string>
-    <string name="escritorio_previa_invertido">400 €</string>
-    <string name="escritorio_previa_barra">Quedan 754 € del presupuesto</string>
-    <string name="escritorio_previa_porcentaje">71 %</string>
+    <string name="escritorio_previa_mes_vista">Octubre · Total</string>
     <string name="escritorio_previa_vista">Total</string>
-    <string name="escritorio_previa_patrimonio">48.215 €</string>
-    <string name="escritorio_previa_cambio">+1.235 € · +2,6 % este mes</string>
-    <string name="escritorio_previa_cambio_corto">+1.235 € este mes</string>
-    <string name="escritorio_previa_cartera">31.340 €</string>
-    <string name="escritorio_previa_cuentas">16.875 €</string>
-    <string name="escritorio_previa_cartera_porcentaje">65 %</string>
-    <string name="escritorio_previa_cuentas_porcentaje">35 %</string>
-
-    <!-- La pantalla de configuración de un widget. -->
-    <string name="escritorio_config_titulo_este_mes">Widget «Este mes»</string>
-    <string name="escritorio_config_titulo_patrimonio">Widget «Patrimonio»</string>
-    <string name="escritorio_config_intro">Con las mismas cifras que Inicio. Se pone al día solo y, al tocarlo, abre la app.</string>
-    <string name="escritorio_config_vista">Vista</string>
-    <string name="escritorio_config_vista_ayuda">De quién son las cifras del widget. No cambia la vista de la app.</string>
-    <string name="escritorio_config_importes">Importes</string>
-    <string name="escritorio_config_ocultar">Tapar los importes en este widget</string>
-    <string name="escritorio_config_ocultar_ayuda">El widget se ve sin abrir la app: si tapas los importes en Inicio, aquí también se tapan.</string>
-    <string name="escritorio_config_vista_previa">Así se verá</string>
-    <string name="escritorio_config_anadir">Añadir a la pantalla de inicio</string>
-    <string name="escritorio_config_guardar">Guardar</string>
+    <string name="escritorio_previa_gastado">1.846,37 €</string>
+    <string name="escritorio_previa_comparacion">12 % más que en septiembre</string>
+    <string name="escritorio_previa_ingresado">3.120,00 €</string>
+    <string name="escritorio_previa_ahorro">+1.273,63 €</string>
+    <string name="escritorio_previa_pie_mes">Septiembre a día 9: 1.648,20 €</string>
+    <string name="escritorio_previa_total_cuentas">10.663,63 €</string>
+    <string name="escritorio_previa_cuenta_1">Cuenta de casa</string>
+    <string name="escritorio_previa_cuenta_2">Cuenta nómina</string>
+    <string name="escritorio_previa_cuenta_3">Cuenta de efectivo</string>
+    <string name="escritorio_previa_cuenta_4">Cuenta de ahorro</string>
+    <string name="escritorio_previa_banco_1">Ibercaja ···7740</string>
+    <string name="escritorio_previa_banco_2">Ibercaja ···4821</string>
+    <string name="escritorio_previa_banco_3">Trade Republic</string>
+    <string name="escritorio_previa_banco_4">Trade Republic</string>
+    <string name="escritorio_previa_saldo_1">3.482,15 €</string>
+    <string name="escritorio_previa_saldo_2">5.917,40 €</string>
+    <string name="escritorio_previa_saldo_3">1.264,08 €</string>
+    <string name="escritorio_previa_saldo_4">0,00 €</string>
+    <string name="escritorio_previa_pie_cuentas">Saldos de hoy a las 9:40</string>
+    <string name="escritorio_previa_cartera">28.659,03 €</string>
+    <string name="escritorio_previa_sesion">+86,12 € · +0,30 % ayer</string>
+    <string name="escritorio_previa_linea_pie">Último mes: +2,31 %</string>
+    <string name="escritorio_previa_etf_1">MSCI World</string>
+    <string name="escritorio_previa_etf_2">MSCI Emerging Markets</string>
+    <string name="escritorio_previa_etf_3">S&amp;P 500</string>
+    <string name="escritorio_previa_etf_variacion_1">+0,34 %</string>
+    <string name="escritorio_previa_etf_variacion_2">-0,12 %</string>
+    <string name="escritorio_previa_etf_variacion_3">+0,41 %</string>
 </resources>

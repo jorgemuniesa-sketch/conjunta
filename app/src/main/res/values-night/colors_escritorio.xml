@@ -7,17 +7,15 @@
     <color name="escritorio_primario">#FF8FD3BC</color>
     <color name="escritorio_positivo">#FF6FD8A0</color>
     <color name="escritorio_negativo">#FFFF8E7A</color>
-    <color name="escritorio_estimado">#FFF7BC6B</color>
     <color name="escritorio_pista">#FF303633</color>
     <color name="escritorio_hueso">#FF2A302D</color>
-    <!-- En oscuro, el verde, el ámbar y el rojo claros del tema: los de claro no se leen sobre el fondo. -->
-    <color name="escritorio_verde">#FF6FD8A0</color>
-    <color name="escritorio_ambar">#FFF7BC6B</color>
-    <color name="escritorio_rojo">#FFFF8E7A</color>
+    <color name="escritorio_pasado">#FF4F5A55</color>
+    <color name="escritorio_circulo_banco">#2E8FD3BC</color>
+    <color name="escritorio_circulo_broker">#2E82B4F2</color>
+    <color name="escritorio_broker">#FF82B4F2</color>
     <color name="escritorio_destacado_inicio">#FF1F5B4A</color>
     <color name="escritorio_destacado_fin">#FF123A30</color>
     <color name="escritorio_sobre_destacado">#FFFFFFFF</color>
     <color name="escritorio_sobre_destacado_suave">#D9FFFFFF</color>
-    <color name="escritorio_sobre_destacado_tenue">#40FFFFFF</color>
     <color name="escritorio_sobre_destacado_velo">#24FFFFFF</color>
 </resources>

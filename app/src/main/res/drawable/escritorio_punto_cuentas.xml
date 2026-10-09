@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- La marca de las cuentas en el reparto del patrimonio: blanco translúcido, como su parte de la barra. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="@color/escritorio_sobre_destacado_tenue" />
-    <size
-        android:width="8dp"
-        android:height="8dp" />
-</shape>

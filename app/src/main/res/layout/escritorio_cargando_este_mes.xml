@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El widget «Este mes» mientras llegan sus primeras cifras: el esqueleto, sin ceros que parecerían un mes sin nada. -->
+<!--
+  El widget «Este mes» mientras llegan sus primeras cifras: el esqueleto, sin ceros.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -23,10 +25,11 @@
             android:src="@drawable/escritorio_logo" />
 
         <TextView
+            android:id="@+id/escritorio_titulo"
             android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:layout_weight="1"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
@@ -34,32 +37,25 @@
             android:textColor="@color/escritorio_texto"
             android:textSize="14sp" />
     </LinearLayout>
-
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
 
     <FrameLayout
-        android:layout_width="52dp"
-        android:layout_height="10dp"
+        android:layout_width="104dp"
+        android:layout_height="26dp"
         android:background="@drawable/escritorio_hueso" />
 
     <FrameLayout
-        android:layout_width="96dp"
-        android:layout_height="26dp"
-        android:layout_marginTop="8dp"
+        android:layout_width="72dp"
+        android:layout_height="10dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/escritorio_hueso" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="6dp"
         android:layout_marginTop="18dp"
-        android:background="@drawable/escritorio_hueso" />
-
-    <FrameLayout
-        android:layout_width="84dp"
-        android:layout_height="10dp"
-        android:layout_marginTop="8dp"
         android:background="@drawable/escritorio_hueso" />
 </LinearLayout>

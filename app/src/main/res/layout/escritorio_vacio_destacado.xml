@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El widget «Patrimonio» mientras llegan sus primeras cifras: el esqueleto sobre el verde, sin ceros. -->
+<!--
+  El widget «Cartera» sin cartera todavía, sobre su verde.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/escritorio_fondo_destacado"
     android:clipToOutline="true"
-    android:contentDescription="@string/escritorio_cargando"
     android:orientation="vertical"
     android:padding="@dimen/escritorio_relleno">
 
@@ -23,43 +24,30 @@
             android:src="@drawable/escritorio_logo_destacado" />
 
         <TextView
+            android:id="@+id/escritorio_titulo"
             android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:layout_weight="1"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:text="@string/escritorio_patrimonio"
+            android:text="@string/escritorio_este_mes"
             android:textColor="@color/escritorio_sobre_destacado"
             android:textSize="14sp" />
     </LinearLayout>
-
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <FrameLayout
-        android:layout_width="104dp"
-        android:layout_height="26dp"
-        android:background="@drawable/escritorio_hueso_destacado" />
-
-    <FrameLayout
-        android:layout_width="72dp"
-        android:layout_height="10dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/escritorio_hueso_destacado" />
-
-    <FrameLayout
+    <TextView
+        android:id="@+id/escritorio_vacio_texto"
         android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="18dp"
-        android:background="@drawable/escritorio_hueso_destacado" />
-
-    <FrameLayout
-        android:layout_width="84dp"
-        android:layout_height="10dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/escritorio_hueso_destacado" />
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="4"
+        android:text="@string/escritorio_vacio_sin_estrenar"
+        android:textColor="@color/escritorio_sobre_destacado_suave"
+        android:textSize="13sp" />
 </LinearLayout>

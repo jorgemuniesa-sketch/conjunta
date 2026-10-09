@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El círculo suave detrás del icono de una cuenta de banco (el verde de la marca), como IconoCirculo en la app. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/escritorio_circulo_banco" />
+</shape>

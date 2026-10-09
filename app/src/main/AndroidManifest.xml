@@ -90,26 +90,27 @@
                 android:resource="@xml/escritorio_este_mes" />
         </receiver>
         <receiver
-            android:name=".escritorio.WidgetPatrimonio"
+            android:name=".escritorio.WidgetCuentas"
             android:exported="false"
-            android:label="@string/escritorio_patrimonio_nombre">
+            android:label="@string/escritorio_cuentas_nombre">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/escritorio_patrimonio" />
+                android:resource="@xml/escritorio_cuentas" />
         </receiver>
-        <!-- La abre el escritorio al poner un widget. Solo atiende a widgets de esta app y no deja capturas. -->
-        <activity
-            android:name=".escritorio.ConfigurarWidgetActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:theme="@style/Tema.Conjunta">
+        <receiver
+            android:name=".escritorio.WidgetCartera"
+            android:exported="false"
+            android:label="@string/escritorio_cartera_nombre">
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-        </activity>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/escritorio_cartera" />
+        </receiver>
         <!-- fin: escritorio -->
 
         <!-- inicio: avisos (componentes del módulo de avisos dentro de la aplicación; solo los cambia ese módulo) -->

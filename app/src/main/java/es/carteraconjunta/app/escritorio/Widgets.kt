@@ -12,11 +12,12 @@ import android.util.SizeF
 import androidx.core.os.BundleCompat
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.MainActivity
+import es.carteraconjunta.core.pantallas.PestanaEntrada
 
 /**
- * Lo común de los dos widgets: se pintan con las cifras de ahora al ponerse, al tocar su hora y al cambiar de tamaño,
- * y olvidan lo elegido al quitarse. El cálculo va fuera del hilo principal ([ServicioEscritorio]); mientras tanto, el
- * escritorio espera con `goAsync`.
+ * Lo común de los tres widgets: se pintan con las cifras de ahora al ponerse, cuando el escritorio lo pide y al cambiar
+ * de tamaño. El cálculo va fuera del hilo principal ([ServicioEscritorio]); mientras tanto, el aviso del sistema espera
+ * con `goAsync`. No tienen configuración: enseñan la vista elegida en la app, como el resto de la app.
  */
 abstract class WidgetEscritorio internal constructor(internal val tipo: TipoWidget) : AppWidgetProvider() {
 
@@ -24,9 +25,11 @@ abstract class WidgetEscritorio internal constructor(internal val tipo: TipoWidg
 
     override fun onAppWidgetOptionsChanged(context: Context, gestor: AppWidgetManager, id: Int, opciones: Bundle?) = pintar(context)
 
-    override fun onDeleted(context: Context, ids: IntArray) = AjustesEscritorio(context).olvidar(ids)
-
-    override fun onEnabled(context: Context) = TareasEscritorio.programar(context)
+    override fun onEnabled(context: Context) {
+        val app = context.applicationContext as? AppConjunta ?: return
+        ProgramacionEscritorio.vigilar(app)
+        TareasEscritorio.programarMedianoche(context)
+    }
 
     override fun onDisabled(context: Context) {
         if (!Widgets.hay(context)) TareasEscritorio.cancelar(context)
@@ -36,44 +39,39 @@ abstract class WidgetEscritorio internal constructor(internal val tipo: TipoWidg
         val app = context.applicationContext as? AppConjunta ?: return
         // Fuera de un aviso del sistema (en las pruebas) no hay nada que retener: goAsync da null.
         val retenido: PendingResult? = goAsync()
-        app.escritorio.pedir().invokeOnCompletion { retenido?.finish() }
+        app.escritorio.pedir(inmediato = true).invokeOnCompletion { retenido?.finish() }
     }
 }
 
-/** El widget «Este mes»: lo gastado, lo ingresado y el ahorro del mes de una vista, con su presupuesto. */
+/** El widget «Este mes»: lo gastado en el mes frente a lo gastado el mes pasado a estas alturas. */
 class WidgetEsteMes : WidgetEscritorio(TipoWidget.ESTE_MES)
 
-/** El widget «Patrimonio»: el patrimonio de una vista, lo que ha cambiado este mes y su reparto. */
-class WidgetPatrimonio : WidgetEscritorio(TipoWidget.PATRIMONIO)
+/** El widget «Cuentas»: el saldo de cada cuenta de la vista, tal como lo da el banco, y su suma. */
+class WidgetCuentas : WidgetEscritorio(TipoWidget.CUENTAS)
 
-/** Piezas que comparten los widgets, su servicio y su pantalla de configuración. */
+/** El widget «Cartera»: lo que vale la cartera y lo que ha hecho en la última sesión de la bolsa. */
+class WidgetCartera : WidgetEscritorio(TipoWidget.CARTERA)
+
+/** Piezas que comparten los widgets y su servicio. */
 internal object Widgets {
-
-    /**
-     * Extra con el que el widget abre la app: `movimientos` o `inicio`, por si la app quiere ir directa a esa pestaña.
-     * La app se abre como desde su icono, con su bloqueo de siempre.
-     */
-    const val EXTRA_DESTINO = "es.carteraconjunta.app.escritorio.DESTINO"
 
     fun componente(context: Context, tipo: TipoWidget): ComponentName = ComponentName(
         context,
         when (tipo) {
             TipoWidget.ESTE_MES -> WidgetEsteMes::class.java
-            TipoWidget.PATRIMONIO -> WidgetPatrimonio::class.java
+            TipoWidget.CUENTAS -> WidgetCuentas::class.java
+            TipoWidget.CARTERA -> WidgetCartera::class.java
         },
     )
 
-    /** De qué tipo es el widget [id]; null si no es de esta app. */
-    fun tipoDe(context: Context, id: Int): TipoWidget? {
-        val proveedor = context.getSystemService(AppWidgetManager::class.java)?.getAppWidgetInfo(id)?.provider ?: return null
-        return TipoWidget.entries.firstOrNull { componente(context, it) == proveedor }
+    /** Los widgets de la app que hay en el escritorio, por tipo. */
+    fun ids(context: Context): Map<TipoWidget, IntArray> {
+        val gestor = context.getSystemService(AppWidgetManager::class.java) ?: return emptyMap()
+        return TipoWidget.entries.associateWith { gestor.getAppWidgetIds(componente(context, it)) ?: IntArray(0) }
     }
 
     /** Si hay en el escritorio algún widget de la app. */
-    fun hay(context: Context): Boolean {
-        val gestor = context.getSystemService(AppWidgetManager::class.java) ?: return false
-        return TipoWidget.entries.any { gestor.getAppWidgetIds(componente(context, it))?.isNotEmpty() == true }
-    }
+    fun hay(context: Context): Boolean = ids(context).values.any { it.isNotEmpty() }
 
     /**
      * Los tamaños (dp) que puede tener el widget [id] en el escritorio. Desde Android 12, los que dice el escritorio; si
@@ -94,17 +92,27 @@ internal object Widgets {
         return listOf(SizeF(minAncho.toFloat(), maxAlto.toFloat()), SizeF(maxAncho.toFloat(), minAlto.toFloat()))
     }
 
-    /** Tocar el widget abre la app como su icono: trae la que ya estaba abierta, con su bloqueo de huella de siempre. */
-    fun alTocar(context: Context, id: Int, tipo: TipoWidget): PendingIntent {
-        val destino = when (tipo) {
-            TipoWidget.ESTE_MES -> "movimientos"
-            TipoWidget.PATRIMONIO -> "inicio"
-        }
-        val intent = Intent(context, MainActivity::class.java)
-            .setAction(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            .putExtra(EXTRA_DESTINO, destino)
-        return PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    /** La pestaña que abre cada widget. */
+    fun pestanaDe(tipo: TipoWidget): PestanaEntrada = when (tipo) {
+        TipoWidget.ESTE_MES -> PestanaEntrada.MOVIMIENTOS
+        TipoWidget.CUENTAS -> PestanaEntrada.INICIO
+        TipoWidget.CARTERA -> PestanaEntrada.CARTERA
     }
+
+    /**
+     * Tocar el widget abre la app en su pestaña ([pestanaDe]), con su bloqueo de huella de siempre: si ya estaba
+     * abierta, vuelve a ella y le llega el destino nuevo. Con [cuenta] (una fila del widget «Cuentas»), esa cuenta.
+     * [codigo] distingue cada destino: dos con el mismo código se pisarían los extras.
+     */
+    fun alTocar(context: Context, tipo: TipoWidget, codigo: Int = tipo.ordinal, cuenta: String? = null): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .setAction(ACCION)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(AperturaDesdeWidget.EXTRA_DESTINO, pestanaDe(tipo).id)
+        if (cuenta != null) intent.putExtra(AperturaDesdeWidget.EXTRA_CUENTA, cuenta)
+        return PendingIntent.getActivity(context, codigo, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** Una acción propia, para que el sistema no confunda estos intents con el del icono de la app. */
+    private const val ACCION = "es.carteraconjunta.app.escritorio.ABRIR"
 }

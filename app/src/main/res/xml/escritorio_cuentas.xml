@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El widget «Cuentas»: de 3 × 2 de fábrica, para que quepan los saldos; se puede encoger hasta 2 × 2 y estirar para ver
+  más cuentas. Como «Este mes»: la vista de la app, solo en la pantalla de inicio y sin updatePeriodMillis.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/escritorio_cuentas_descripcion"
+    android:initialLayout="@layout/escritorio_cargando_cuentas"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:previewLayout="@layout/escritorio_cuentas"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

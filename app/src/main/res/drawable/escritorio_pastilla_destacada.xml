@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una pastilla sobre la tarjeta verde, como ChipVariacion sobre TarjetaDestacada: blanco translúcido. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/escritorio_sobre_destacado_velo" />
+    <corners android:radius="99dp" />
+</shape>

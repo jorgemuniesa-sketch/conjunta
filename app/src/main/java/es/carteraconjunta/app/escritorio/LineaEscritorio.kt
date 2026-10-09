@@ -96,6 +96,24 @@ internal object LineaEscritorio {
     }
 
     /**
+     * La marca del mes pasado a estas alturas sobre la barra de «Este mes»: una raya vertical redondeada en [fraccion]
+     * del ancho (de 0 a 1), del alto entero. Como la línea, de solo transparencia: el color se lo pone la vista.
+     */
+    fun marca(fraccion: Float, anchoDp: Float, altoDp: Float, densidad: Float): Bitmap? {
+        if (anchoDp <= 0f || altoDp <= 0f) return null
+        val escala = minOf(densidad, MAX_ANCHO / anchoDp, MAX_ALTO / altoDp)
+        val ancho = (anchoDp * escala).roundToInt().coerceAtLeast(2)
+        val alto = (altoDp * escala).roundToInt().coerceAtLeast(2)
+        val bitmap = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ALPHA_8)
+        val grosor = GROSOR_MARCA_DP * escala
+        // Dentro de la barra aunque esté en un extremo.
+        val x = (fraccion.coerceIn(0f, 1f) * ancho).coerceIn(grosor / 2f, ancho - grosor / 2f)
+        val pincel = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        Canvas(bitmap).drawRoundRect(x - grosor / 2f, 0f, x + grosor / 2f, alto.toFloat(), grosor / 2f, grosor / 2f, pincel)
+        return bitmap
+    }
+
+    /**
      * Las pendientes de una curva que pasa por todos los puntos sin salirse de ellos (Fritsch–Carlson): donde la serie
      * cambia de sentido, o se queda igual, la pendiente es cero y la curva no hace picos de más.
      */
@@ -139,6 +157,7 @@ internal object LineaEscritorio {
     private fun argb(alfa: Int): Int = alfa shl 24
 
     private const val GROSOR_DP = 2f
+    private const val GROSOR_MARCA_DP = 2.5f
     private const val HALO_DP = 6f
     private const val ALFA_ANTES = 115
     private const val ALFA_RELLENO = 80
