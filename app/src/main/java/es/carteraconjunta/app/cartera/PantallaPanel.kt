@@ -17,18 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -42,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -76,6 +71,9 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.SeccionAjustes
+import es.carteraconjunta.app.ui.BotonPersonalizar
+import es.carteraconjunta.app.ui.EditorDePantalla
+import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
@@ -106,8 +104,8 @@ import es.carteraconjunta.app.ui.inicio.lecturaDeBancosEnMarcha
 import es.carteraconjunta.app.ui.inicio.recordarPrimerosPasos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
-import es.carteraconjunta.core.inicio.DisposicionInicio
 import es.carteraconjunta.core.inicio.TarjetaInicio
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.delay
@@ -121,7 +119,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Pestaña Inicio: de la vista elegida, el patrimonio, el mes en curso, la evolución, el reparto de la cartera y la
- * ganancia por ETF. Cada persona elige en su móvil qué tarjetas salen y en qué orden ([DisposicionInicio]).
+ * ganancia por ETF. Cada persona elige en su móvil qué tarjetas salen y en qué orden (`Disposicion` de
+ * [PantallaPersonalizable.INICIO], con el editor común de `ui/Personalizar.kt`).
  *
  * Es también el contenedor: tirando de ella se actualiza todo (`ActualizadorInicio`), debajo del selector de vista dice
  * lo frescos que están los datos y, mientras la app no está del todo en marcha, lo primero son los primeros pasos
@@ -145,7 +144,8 @@ internal fun PanelInicio(
     // La vista es la de toda la app: la que se elija aquí es la de Movimientos y el buscador, y se recuerda.
     val vista = vistaElegida(app)
     var conEstimaciones by rememberSaveable { mutableStateOf(true) }
-    var disposicion by remember { mutableStateOf(DisposicionInicio.deTexto(app.preferencias.disposicionInicio)) }
+    // Qué tarjetas salen y en qué orden: se cambia aquí abajo o en Ajustes > Apariencia, y se ve al momento.
+    val disposicion = recordarDisposicion(app, PantallaPersonalizable.INICIO)
     var personalizando by rememberSaveable { mutableStateOf(false) }
     // La pantalla interior de Inicio que está abierta (cuentas, conjunta, objetivos), o ninguna.
     var interior by rememberSaveable { mutableStateOf<InteriorInicio?>(null) }
@@ -378,25 +378,17 @@ internal fun PanelInicio(
                         }
                     }
 
-                    TextButton(onClick = { personalizando = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.inicio_personalizar), Modifier.padding(start = Espacio.s))
-                    }
+                    BotonPersonalizar(
+                        stringResource(R.string.inicio_personalizar),
+                        { personalizando = true },
+                        Modifier.align(Alignment.CenterHorizontally),
+                    )
                 }
             }
         }
     }
 
-    if (personalizando) {
-        DialogoPersonalizarInicio(
-            disposicion = disposicion,
-            alCambiar = {
-                disposicion = it
-                app.preferencias.disposicionInicio = it.aTexto()
-            },
-            alCerrar = { personalizando = false },
-        )
-    }
+    if (personalizando) EditorDePantalla(app, PantallaPersonalizable.INICIO, alCerrar = { personalizando = false })
 }
 
 /** Las pantallas que se abren dentro de la pestaña Inicio, en lugar de ella. */
@@ -506,100 +498,6 @@ private fun SinCartera(conCartera: Boolean) {
             EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera), compacto = true)
         }
     }
-}
-
-/** Nombre de cada tarjeta de Inicio, para elegirlas. */
-@Composable
-private fun nombreTarjeta(tarjeta: TarjetaInicio): String = stringResource(
-    when (tarjeta) {
-        TarjetaInicio.PATRIMONIO -> R.string.inicio_tarjeta_patrimonio
-        TarjetaInicio.MERCADO -> R.string.inicio_tarjeta_mercado
-        TarjetaInicio.ESTE_MES -> R.string.inicio_tarjeta_este_mes
-        TarjetaInicio.CUENTAS -> R.string.inicio_tarjeta_cuentas
-        TarjetaInicio.DESTACADOS -> R.string.inicio_tarjeta_destacados
-        TarjetaInicio.PROXIMOS -> R.string.inicio_tarjeta_proximos
-        TarjetaInicio.CONJUNTA -> R.string.inicio_tarjeta_conjunta
-        TarjetaInicio.OBJETIVOS -> R.string.inicio_tarjeta_objetivos
-        TarjetaInicio.EVOLUCION -> R.string.inicio_tarjeta_evolucion
-        TarjetaInicio.REPARTO -> R.string.inicio_tarjeta_reparto
-        TarjetaInicio.GANANCIA -> R.string.inicio_tarjeta_ganancia
-        TarjetaInicio.DETALLE -> R.string.inicio_tarjeta_detalle
-    },
-)
-
-/**
- * Elegir qué tarjetas salen en Inicio y en qué orden: un interruptor para mostrar u ocultar cada una y dos flechas
- * para subirla o bajarla. Cada cambio se aplica y se guarda al momento. La lista se desplaza dentro del diálogo si no
- * cabe; los botones de abajo se quedan siempre a la vista.
- */
-@Composable
-private fun DialogoPersonalizarInicio(
-    disposicion: DisposicionInicio,
-    alCambiar: (DisposicionInicio) -> Unit,
-    alCerrar: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.inicio_personalizar)) },
-        text = {
-            val lista = rememberScrollState()
-            Column {
-                Text(
-                    stringResource(R.string.inicio_personalizar_ayuda),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = Espacio.s),
-                )
-                // Una línea arriba y otra abajo mientras quede lista por ver en ese lado: sin ellas, en un móvil bajo
-                // la lista parece acabarse donde se corta.
-                LineaDeCorte(visible = lista.canScrollBackward)
-                Column(Modifier.weight(1f, fill = false).verticalScroll(lista)) {
-                    disposicion.orden.forEach { tarjeta ->
-                        val nombre = nombreTarjeta(tarjeta)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Switch(
-                                checked = disposicion.estaVisible(tarjeta),
-                                onCheckedChange = { alCambiar(disposicion.mostrar(tarjeta, it)) },
-                                modifier = Modifier.semantics { contentDescription = nombre },
-                            )
-                            Text(
-                                nombre,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f).padding(horizontal = Espacio.m),
-                            )
-                            IconButton(onClick = { alCambiar(disposicion.subir(tarjeta)) }, enabled = disposicion.puedeSubir(tarjeta)) {
-                                Icon(
-                                    painterResource(R.drawable.ic_chevron_izquierda),
-                                    contentDescription = stringResource(R.string.inicio_subir, nombre),
-                                    modifier = Modifier.rotate(90f),
-                                )
-                            }
-                            IconButton(onClick = { alCambiar(disposicion.bajar(tarjeta)) }, enabled = disposicion.puedeBajar(tarjeta)) {
-                                Icon(
-                                    painterResource(R.drawable.ic_chevron_derecha),
-                                    contentDescription = stringResource(R.string.inicio_bajar, nombre),
-                                    modifier = Modifier.rotate(90f),
-                                )
-                            }
-                        }
-                    }
-                }
-                LineaDeCorte(visible = lista.canScrollForward)
-            }
-        },
-        confirmButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.inicio_personalizar_hecho)) } },
-        dismissButton = {
-            TextButton(onClick = { alCambiar(DisposicionInicio.POR_DEFECTO) }) {
-                Text(stringResource(R.string.inicio_personalizar_restablecer))
-            }
-        },
-    )
-}
-
-/** La línea que marca que una lista sigue por ese lado. Ocupa su sitio aunque no se vea, para que nada salte. */
-@Composable
-private fun LineaDeCorte(visible: Boolean) {
-    HorizontalDivider(color = if (visible) MaterialTheme.colorScheme.outlineVariant else Color.Transparent)
 }
 
 /**

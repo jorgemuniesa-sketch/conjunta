@@ -42,17 +42,30 @@ import es.carteraconjunta.app.movimientos.PantallaMovimientos
 import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.LogoConjunta
+import es.carteraconjunta.core.pantallas.PestanaEntrada
 
 private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: Int) {
     INICIO(R.string.inicio, R.drawable.ic_inicio),
     MOVIMIENTOS(R.string.movimientos, R.drawable.ic_movimientos),
     CARTERA(R.string.cartera, R.drawable.ic_cartera),
     AJUSTES(R.string.ajustes, R.drawable.ic_ajustes),
+    ;
+
+    companion object {
+        fun de(entrada: PestanaEntrada): Pestana = when (entrada) {
+            PestanaEntrada.INICIO -> INICIO
+            PestanaEntrada.MOVIMIENTOS -> MOVIMIENTOS
+            PestanaEntrada.CARTERA -> CARTERA
+        }
+    }
 }
 
 /**
  * La app ya desbloqueada y configurada: cuatro pestañas abajo y el contenido de cada una, con un fundido al cambiar.
  * Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio y su pantalla se abre desde ahí o desde Ajustes.
+ *
+ * Se abre con la pestaña que la persona eligió en Ajustes > Apariencia (Inicio si no eligió nada), y el botón atrás del
+ * móvil vuelve a ella desde cualquier otra.
  *
  * La cabecera de Inicio lleva el ojo que tapa los importes de sus tarjetas ([LocalImportesOcultos]): se recuerda en este
  * móvil y también se cambia en Ajustes > Apariencia.
@@ -60,7 +73,10 @@ private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: I
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaPrincipal(app: AppConjunta) {
-    var pestana by rememberSaveable { mutableStateOf(Pestana.INICIO) }
+    // La pestaña de entrada se lee viva: si se cambia en Ajustes, el botón atrás ya lleva a la nueva.
+    val entradaGuardada by app.preferencias.pestanaEntrada.collectAsStateWithLifecycle()
+    val entrada = Pestana.de(PestanaEntrada.deId(entradaGuardada))
+    var pestana by rememberSaveable { mutableStateOf(entrada) }
     // La pantalla de Ajustes que está abierta (null, su menú). Vive aquí para que Inicio pueda llevar a una en concreto.
     var seccionAjustes by rememberSaveable { mutableStateOf<SeccionAjustes?>(null) }
     // Si Inicio está enseñando sus tarjetas. Con una pantalla interior abierta los importes se ven siempre, y con la
@@ -69,8 +85,8 @@ fun PantallaPrincipal(app: AppConjunta) {
     val importesOcultos by app.preferencias.importesOcultos.collectAsStateWithLifecycle()
     // Cada pestaña conserva lo que tenía (la vista, el mes, la pantalla interior) al ir a otra y volver.
     val estados = rememberSaveableStateHolder()
-    // El botón atrás del móvil vuelve a Inicio desde cualquier otra pestaña; desde Inicio sale de la app.
-    BackHandler(enabled = pestana != Pestana.INICIO) { pestana = Pestana.INICIO }
+    // El botón atrás del móvil vuelve a la pestaña de entrada desde cualquier otra; desde ella sale de la app.
+    BackHandler(enabled = pestana != entrada) { pestana = entrada }
     // Cada vez que se entra con la app desbloqueada: se mira el buzón cifrado por si el otro móvil dejó algo y se leen
     // los bancos si la última lectura es antigua (antes lo hacía la pestaña Cuentas al abrirla).
     LaunchedEffect(Unit) {
