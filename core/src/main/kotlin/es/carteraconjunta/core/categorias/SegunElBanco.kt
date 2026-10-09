@@ -63,6 +63,33 @@ object SegunElBanco {
             if (it.categoria == Categoria.EFECTIVO) TipoOperacion.RETIRADA_EFECTIVO else TipoOperacion.PAGO_TARJETA
         }
 
+    /**
+     * Lo que es la operación dicho para una persona: el nombre del tipo de operación o, si no se reconoce, la descripción
+     * que da el banco (en mayúsculas sostenidas se pasa a frase: «REINTEGRO CAJERO» es «Reintegro cajero»). null si no
+     * hay ninguna de las dos: un código suelto que no se entiende no se enseña.
+     */
+    fun nombreOperacion(m: Movimiento): String? {
+        val entra = m.importe.centimos > 0
+        operacion(m)?.let { return it.nombre(entra) }
+        val descripcion = codigo(m)?.descripcion ?: return null
+        val letras = descripcion.filter { it.isLetter() }
+        return if (letras.isNotEmpty() && letras.all { it.isUpperCase() }) {
+            descripcion.lowercase().replaceFirstChar(Char::uppercaseChar)
+        } else {
+            descripcion
+        }
+    }
+
+    /**
+     * Un concepto para un movimiento que llega sin él (Trade Republic): «Pago con tarjeta · Restaurantes», «Retirada de
+     * efectivo», «Compra de valores». null si el banco no dice nada que se entienda.
+     */
+    fun concepto(m: Movimiento): String? {
+        val comercio = tipoDeComercio(m)?.descripcion?.replaceFirstChar(Char::uppercaseChar)
+        val operacion = nombreOperacion(m)
+        return listOfNotNull(operacion, comercio?.takeIf { it != operacion }).joinToString(" · ").takeIf { it.isNotEmpty() }
+    }
+
     /** El código del banco de [m], leído de lo que se guardó. */
     fun codigo(m: Movimiento): CodigoBanco? = CodigoBanco.deTexto(m.codigoBanco)
 

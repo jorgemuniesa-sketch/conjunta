@@ -113,6 +113,21 @@ class SegunElBancoTest {
         assertEquals("Bizum enviado", TipoOperacion.BIZUM.enFrase(entra = false))
     }
 
+    @Test
+    fun `un concepto para lo que llega sin el`() {
+        val m = mov("m", TR_P1, "2026-09-10", -3_800)
+        assertNull(SegunElBanco.concepto(m))
+        assertEquals("Pago con tarjeta · Restaurantes", SegunElBanco.concepto(m.con(mcc = "5812", codigo = "CCRD/POSD")))
+        assertEquals("Pago con tarjeta · Restaurantes", SegunElBanco.concepto(m.con(mcc = "5812")))
+        assertEquals("Retirada de efectivo · Cajeros automáticos", SegunElBanco.concepto(m.con(mcc = "6011")))
+        assertEquals("Compra de valores", SegunElBanco.concepto(m.con(codigo = "SECU")))
+        assertEquals("Devolución de un pago con tarjeta · Supermercados", SegunElBanco.concepto(m.copy(importe = es.carteraconjunta.core.Dinero(500)).con(mcc = "5411")))
+        // Lo que no se reconoce: la descripción del banco, en frase si viene en mayúsculas; un código suelto, nada.
+        assertEquals("Liquidación periódica", SegunElBanco.concepto(m.con(codigo = "017/02: LIQUIDACIÓN PERIÓDICA")))
+        assertEquals("Cargo Visa ref. 22", SegunElBanco.concepto(m.con(codigo = ": Cargo Visa ref. 22")))
+        assertNull(SegunElBanco.concepto(m.con(codigo = "017/02")))
+    }
+
     // ---- La categoría que dan: el paso 5 ----
 
     @Test
