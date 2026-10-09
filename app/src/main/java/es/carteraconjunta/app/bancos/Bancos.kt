@@ -53,6 +53,10 @@ interface BancosDao {
     @Upsert
     suspend fun guardarMovimientos(movimientos: List<MovimientoE>)
 
+    /** Lo que suman, en céntimos, los movimientos vivos de la cuenta con fecha hasta [hasta] (`YYYY-MM-DD`) incluida. */
+    @Query("SELECT COALESCE(SUM(amount_cents), 0) FROM movements WHERE account_id = :cuentaId AND borrado = 0 AND date <= :hasta")
+    suspend fun sumaHasta(cuentaId: String, hasta: String): Long
+
     // ---- Lo que pinta la pantalla de una cuenta ----
 
     /** Movimientos vivos de la cuenta desde [desde] (`YYYY-MM-DD`, incluido), del más reciente al más antiguo. */
@@ -80,6 +84,12 @@ interface BancosDao {
 
 /** `sync_runs.kind` de las lecturas de bancos (fijo también en las consultas de [BancosDao]). */
 const val TIPO_EJECUCION = "bancos"
+
+/**
+ * `sync_runs.kind` de la lectura de una sola cuenta (*Leer ahora* en su pantalla). Va aparte para que no cuente como la
+ * lectura de todas: ni la de al abrir la app ni los avisos de lecturas fallidas miran este tipo.
+ */
+const val TIPO_EJECUCION_CUENTA = "bancos.cuenta"
 
 /** Programa las lecturas automáticas. Se llama al arrancar la app. */
 object ProgramacionBancos {

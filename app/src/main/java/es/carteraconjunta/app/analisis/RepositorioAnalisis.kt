@@ -139,7 +139,8 @@ class RepositorioAnalisis(
         }
 
     private fun movimientos(desde: LocalDate, hasta: LocalDate): List<Movimiento> {
-        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category " +
+        // pair_id hace falta para las devoluciones, que restan del gasto (ver Totales).
+        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id " +
             "FROM movements WHERE borrado = 0 AND date BETWEEN ? AND ?"
         return db.query(SimpleSQLiteQuery(sql, arrayOf(desde.toString(), hasta.toString()))).use { c ->
             buildList {
@@ -156,7 +157,7 @@ class RepositorioAnalisis(
                             origen = OrigenMovimiento.BANCO,
                             categoria = if (c.isNull(6)) null else Categoria.entries.firstOrNull { it.id == c.getString(6) },
                             origenCategoria = null,
-                            parId = null,
+                            parId = if (c.isNull(7)) null else c.getString(7),
                         ),
                     )
                 }

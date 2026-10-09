@@ -218,7 +218,7 @@ class CapturasExperienciaTest : CapturasBase() {
         arriba("Personalizar Inicio")
         arriba("Personalizar Inicio")
         pulsar("Personalizar Inicio")
-        esperar("Restablecer")
+        esperar("Volver a lo de fábrica")
     }
 
     @Test
