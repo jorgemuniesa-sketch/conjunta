@@ -16,7 +16,6 @@ import es.carteraconjunta.app.datos.db.AjusteParejaE
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.CuadreE
-import es.carteraconjunta.app.datos.db.CuentaClaraE
 import es.carteraconjunta.app.datos.db.FotoE
 import es.carteraconjunta.app.datos.db.NotaMovimientoE
 import es.carteraconjunta.app.datos.db.ObjetivoE
@@ -476,8 +475,8 @@ class MigracionesTest {
     fun deLaVersion6ALa7ElEsquemaEsElExportado() {
         crearVersion6()
         val conexion = migraciones.runMigrationsAndValidate(7, listOf(BaseDatos.MIGRACION_6_7))
-        // Las tres tablas nuevas están y vacías.
-        for (tabla in listOf("movement_notes", "couple_ledger", "shared_settings")) {
+        // Las dos tablas nuevas están y vacías.
+        for (tabla in listOf("movement_notes", "shared_settings")) {
             conexion.prepare("SELECT COUNT(*) FROM $tabla").use {
                 assertTrue(it.step())
                 assertEquals(tabla, 0L, it.getLong(0))
@@ -494,24 +493,18 @@ class MigracionesTest {
             assertTrue(it.isNull(5))
         }
         conexion.execSQL("UPDATE movements SET bank_code = 'PMNT/CCRD: Pago con tarjeta', mcc = '5411' WHERE id = 'm1'")
-        // Las filas nuevas caben: una nota, un gasto compartido de un movimiento, un pago en efectivo y un ajuste.
+        // Las filas nuevas caben: una nota con dos etiquetas y un ajuste compartido.
         conexion.execSQL(
             "INSERT INTO movement_notes (account_id, movement_id, note, tags, actualizado_en, origen, borrado) VALUES " +
                 "('cta-1', 'm1', 'Compra de la semana', 'casa\nsemana', 20, 'movil-a', 0)",
         )
         conexion.execSQL(
-            "INSERT INTO couple_ledger (id, kind, account_id, movement_id, date, amount_cents, payer, p1_share, note, " +
-                "created_at, actualizado_en, origen, borrado) VALUES " +
-                "('mov:cta-1:m1', 'gasto', 'cta-1', 'm1', '2026-10-02', 4550, 'p1', 50, '', 21, 21, 'movil-a', 0), " +
-                "('pago-1', 'pago', NULL, NULL, '2026-10-05', 2275, 'p2', 0, 'Bizum', 22, 22, 'movil-b', 0)",
-        )
-        conexion.execSQL(
             "INSERT INTO shared_settings (id, value, actualizado_en, origen, borrado) VALUES " +
                 "('buzon.url', 'https://buzon.ejemplo.workers.dev', 23, 'movil-a', 0)",
         )
-        conexion.prepare("SELECT COUNT(*) FROM couple_ledger WHERE account_id IS NULL").use {
+        conexion.prepare("SELECT tags FROM movement_notes").use {
             assertTrue(it.step())
-            assertEquals(1L, it.getLong(0))
+            assertEquals("casa\nsemana", it.getText(0))
         }
         // Lo demás sigue como estaba.
         for (tabla in listOf("accounts", "share_checks")) {
@@ -554,13 +547,10 @@ class MigracionesTest {
             assertTrue(db.ajustesCompartidos().buscar("buzon.url")!!.borrado)
             assertNull(ajustes.valor("buzon.url").first())
 
-            // Una nota y una fila de cuentas claras se guardan y se leen con los DAOs de sus módulos.
+            // Una nota se guarda y se lee con el DAO de su módulo.
             val nota = NotaMovimientoE("cta-1", "m1", "Compra de la semana", "casa\nsemana", 400, "movil-b")
             db.notas().guardar(nota)
             assertEquals(listOf(nota), db.notas().leer())
-            val gasto = CuentaClaraE("mov:cta-1:m1", "gasto", "cta-1", "m1", "2026-10-02", 4550, "p1", 50, "", 500, 500, "movil-b")
-            db.cuentasClaras().guardar(gasto)
-            assertEquals(listOf(gasto), db.cuentasClaras().leer())
         } finally {
             db.close()
         }

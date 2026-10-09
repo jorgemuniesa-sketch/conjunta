@@ -9,7 +9,6 @@ import es.carteraconjunta.app.cartera.PlanesDao
 import es.carteraconjunta.app.movimientos.MovimientosDao
 import es.carteraconjunta.app.movimientos.NotasDao
 import es.carteraconjunta.app.objetivos.ObjetivosDao
-import es.carteraconjunta.app.pareja.CuentasClarasDao
 import es.carteraconjunta.app.pareja.ParejaDao
 import es.carteraconjunta.app.presupuestos.PresupuestosDao
 import es.carteraconjunta.app.sincronizacion.SincronizacionDao
@@ -93,18 +92,13 @@ private val VERSION_6 = listOf(
 
 /**
  * Versión 7, tal como la crea Room (ver `schemas/.../7.json`): las tablas `movement_notes` (notas y etiquetas de los
- * movimientos), `couple_ledger` (cuentas claras de la pareja) y `shared_settings` (ajustes que viajan entre móviles), y
- * en `movements` las columnas `bank_code` y `mcc`, que empiezan sin valor: las rellena la siguiente lectura del banco.
+ * movimientos) y `shared_settings` (ajustes que viajan entre móviles), y en `movements` las columnas `bank_code` y
+ * `mcc`, que empiezan sin valor: las rellena la siguiente lectura del banco.
  */
 private val VERSION_7 = listOf(
     "CREATE TABLE IF NOT EXISTS `movement_notes` (`account_id` TEXT NOT NULL, `movement_id` TEXT NOT NULL, " +
         "`note` TEXT NOT NULL, `tags` TEXT NOT NULL, `actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, " +
         "`borrado` INTEGER NOT NULL, PRIMARY KEY(`account_id`, `movement_id`))",
-    "CREATE TABLE IF NOT EXISTS `couple_ledger` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `account_id` TEXT, " +
-        "`movement_id` TEXT, `date` TEXT NOT NULL, `amount_cents` INTEGER NOT NULL, `payer` TEXT NOT NULL, " +
-        "`p1_share` INTEGER NOT NULL, `note` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
-        "`actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-    "CREATE INDEX IF NOT EXISTS `index_couple_ledger_account_id_movement_id` ON `couple_ledger` (`account_id`, `movement_id`)",
     "CREATE TABLE IF NOT EXISTS `shared_settings` (`id` TEXT NOT NULL, `value` TEXT NOT NULL, " +
         "`actualizado_en` INTEGER NOT NULL, `origen` TEXT NOT NULL, `borrado` INTEGER NOT NULL, PRIMARY KEY(`id`))",
     "ALTER TABLE `movements` ADD COLUMN `bank_code` TEXT",
@@ -124,7 +118,6 @@ private val VERSION_7 = listOf(
         AjusteParejaE::class,
         CuadreE::class,
         NotaMovimientoE::class,
-        CuentaClaraE::class,
         AjusteCompartidoE::class,
     ],
 )
@@ -143,7 +136,6 @@ abstract class BaseDatos : RoomDatabase() {
     abstract fun objetivos(): ObjetivosDao
     abstract fun pareja(): ParejaDao
     abstract fun notas(): NotasDao
-    abstract fun cuentasClaras(): CuentasClarasDao
     abstract fun ajustesCompartidos(): AjustesCompartidosDao
 
     companion object {
@@ -187,8 +179,8 @@ abstract class BaseDatos : RoomDatabase() {
         }
 
         /**
-         * Versión 7: tablas `movement_notes`, `couple_ledger` y `shared_settings`, y columnas `movements.bank_code` y
-         * `movements.mcc`. Crea las tablas y añade las columnas; las filas que había no cambian.
+         * Versión 7: tablas `movement_notes` y `shared_settings`, y columnas `movements.bank_code` y `movements.mcc`.
+         * Crea las tablas y añade las columnas; las filas que había no cambian.
          */
         val MIGRACION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) = VERSION_7.forEach { db.execSQL(it) }

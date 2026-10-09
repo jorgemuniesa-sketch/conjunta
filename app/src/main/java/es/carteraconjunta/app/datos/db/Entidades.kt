@@ -351,31 +351,6 @@ data class NotaMovimientoE(
 )
 
 /**
- * Cuentas claras de la pareja (ver *Cuentas claras* en docs/PLAN.md): lo que uno pagó y es de los dos, y lo que se
- * pagan entre ellos para saldar. `kind` es `gasto` o `pago`. Si sale de un movimiento, `account_id` y `movement_id` lo
- * dicen y el `id` se calcula con ellos, para que marcarlo en los dos móviles dé la misma fila; si no (efectivo, un
- * Bizum desde una cuenta que no está en la app), van a null y el `id` es aleatorio. `payer` es quién pagó (`p1` o
- * `p2`), `amount_cents` el importe en positivo y `p1_share` la parte de la persona 1, en tanto por ciento (de 0 a
- * 100). `created_at` da el orden de la lista. Viaja entre móviles.
- */
-@Entity(tableName = "couple_ledger", primaryKeys = ["id"], indices = [Index("account_id", "movement_id")])
-data class CuentaClaraE(
-    val id: String,
-    val kind: String,
-    @ColumnInfo(name = "account_id") val accountId: String?,
-    @ColumnInfo(name = "movement_id") val movementId: String?,
-    val date: String,
-    @ColumnInfo(name = "amount_cents") val amountCents: Long,
-    val payer: String,
-    @ColumnInfo(name = "p1_share") val p1Share: Int,
-    val note: String,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
-    val origen: String,
-    val borrado: Boolean = false,
-)
-
-/**
  * Ajustes que tienen que ser iguales en los dos móviles y no tienen tabla propia (ver `AjustesCompartidos`). El `id`
  * empieza por el módulo que lo escribe (`buzon.url`, `recibos.oculto:<clave>`…) y `value` es su valor en texto. Quitar
  * un ajuste es marcar `borrado`. Viaja entre móviles: de cada ajuste gana el último cambio.

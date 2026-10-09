@@ -1,7 +1,6 @@
 package es.carteraconjunta.app.sincronizacion
 
 import es.carteraconjunta.app.datos.AjustesCompartidos
-import es.carteraconjunta.app.datos.db.CuentaClaraE
 import es.carteraconjunta.app.datos.db.NotaMovimientoE
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
@@ -24,7 +23,7 @@ import org.robolectric.annotation.Config
 import java.util.Base64
 
 /**
- * Las tablas de la versión 7 (notas de los movimientos, cuentas claras de la pareja y ajustes compartidos) viajan
+ * Las tablas de la versión 7 (notas de los movimientos y ajustes compartidos) viajan
  * entre los dos móviles por el buzón cifrado, con la misma unión que las demás: de cada fila gana el último cambio.
  * Dos móviles enteros, cada uno con su base de datos en memoria. Datos inventados.
  */
@@ -62,21 +61,20 @@ class TablasVersion7EntreMovilesTest {
     }
 
     @Test
-    fun unaNotaYUnaCuentaClaraViajanYGanaElUltimoCambio() = runBlocking {
+    fun unaNotaViajaYGanaElUltimoCambio() = runBlocking {
         a.db.notas().guardar(NotaMovimientoE("cta-1", "m1", "Cena de cumpleaños", "cumpleaños", 10, a.id))
-        a.db.cuentasClaras().guardar(
-            CuentaClaraE("mov:cta-1:m1", "gasto", "cta-1", "m1", "2026-10-02", 6_000, "p1", 50, "", 10, 10, a.id),
-        )
         porElBuzon()
         assertEquals("Cena de cumpleaños", b.db.notas().buscar("cta-1", "m1")!!.note)
-        assertEquals(6_000L, b.db.cuentasClaras().buscar("mov:cta-1:m1")!!.amountCents)
 
-        // En el otro móvil se cambia la nota y se quita el gasto compartido: llega de vuelta.
+        // En el otro móvil se cambia la nota: llega de vuelta.
         b.db.notas().guardar(NotaMovimientoE("cta-1", "m1", "Cena de cumpleaños de Marta", "cumpleaños\ncenas", 20, b.id))
-        b.db.cuentasClaras().guardar(b.db.cuentasClaras().buscar("mov:cta-1:m1")!!.copy(actualizadoEn = 20, origen = b.id, borrado = true))
         porElBuzon()
         assertEquals("cumpleaños\ncenas", a.db.notas().buscar("cta-1", "m1")!!.tags)
-        assertEquals(emptyList<CuentaClaraE>(), a.db.cuentasClaras().leer())
+
+        // Y si se quita, se quita en los dos.
+        a.db.notas().guardar(a.db.notas().buscar("cta-1", "m1")!!.copy(actualizadoEn = 30, origen = a.id, borrado = true))
+        porElBuzon()
+        assertEquals(emptyList<NotaMovimientoE>(), b.db.notas().leer())
     }
 
     @Test
