@@ -65,14 +65,41 @@ fun permisosNearby(sdk: Int): List<String> = buildList {
         add("android.permission.BLUETOOTH_CONNECT")
     }
     if (sdk >= 33) add("android.permission.NEARBY_WIFI_DEVICES")
-    // Desde Android 17 también la red local: la usa Nearby por wifi y la sincronización automática de casa.
-    if (sdk >= 37) add(SincronizacionWifi.PERMISO_RED_LOCAL)
 }
 
-private fun permisosQueFaltan(context: Context): List<String> =
-    permisosNearby(Build.VERSION.SDK_INT).filter {
-        ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-    }
+/**
+ * Permisos que se piden a la vez que los de [permisosNearby] pero sin los que se empareja igual: desde Android 17, la
+ * red local, que solo hace falta para la sincronización automática en la wifi de casa. Si el móvil no la da, emparejar
+ * y sincronizar por Bluetooth siguen funcionando.
+ */
+fun permisosOpcionales(sdk: Int): List<String> = if (sdk >= 37) listOf(SincronizacionWifi.PERMISO_RED_LOCAL) else emptyList()
+
+/**
+ * Si [permiso] es uno que este móvil concede en tiempo de ejecución a esta app: que la app lo declara para esta versión
+ * de Android y que Android lo conoce como peligroso. Uno que no cumple eso no se puede conceder nunca (Android ni
+ * siquiera lo pregunta), así que pedirlo dejaría a la persona en un bucle de «falta el permiso» con todo concedido.
+ */
+private fun seConcedeEnEsteMovil(context: Context, permiso: String): Boolean = try {
+    val pm = context.packageManager
+    val declarados = pm.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+    permiso in declarados &&
+        pm.getPermissionInfo(permiso, 0).protection == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS
+} catch (e: PackageManager.NameNotFoundException) {
+    false
+} catch (e: RuntimeException) {
+    false
+}
+
+private fun falta(context: Context, permiso: String): Boolean =
+    seConcedeEnEsteMovil(context, permiso) &&
+        ContextCompat.checkSelfPermission(context, permiso) != PackageManager.PERMISSION_GRANTED
+
+/** Lo que falta para poder buscar el otro móvil por Bluetooth. Si está vacío, se empieza. */
+private fun permisosQueFaltan(context: Context): List<String> = permisosNearby(Build.VERSION.SDK_INT).filter { falta(context, it) }
+
+/** Lo que se pide al tocar Continuar: lo que falta y, ya puestos, lo opcional que tampoco está. */
+private fun permisosAPedir(context: Context): List<String> =
+    permisosQueFaltan(context) + permisosOpcionales(Build.VERSION.SDK_INT).filter { falta(context, it) }
 
 private val FORMATO_FECHA = DateTimeFormatter.ofPattern("d 'de' MMMM, HH:mm", Locale.forLanguageTag("es-ES"))
     .withZone(AppConjunta.MADRID)
@@ -103,7 +130,9 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val pedirPermisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { resultado ->
         val modo = pidiendoPara ?: return@rememberLauncherForActivityResult
         pidiendoPara = null
-        if (resultado.values.all { it } && permisosQueFaltan(context).isEmpty()) nearby.empezar(modo) else sinPermiso = true
+        // Lo que decide es lo que hace falta para el Bluetooth, no que se concediera todo lo pedido (lo opcional puede
+        // no darse).
+        if (permisosQueFaltan(context).isEmpty()) nearby.empezar(modo) else sinPermiso = true
     }
 
     fun pulsar(modo: Modo) {
@@ -237,7 +266,7 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
                 TextButton(onClick = {
                     explicandoPara = null
                     pidiendoPara = modo
-                    pedirPermisos.launch(permisosQueFaltan(context).toTypedArray())
+                    pedirPermisos.launch(permisosAPedir(context).toTypedArray())
                 }) { Text(stringResource(R.string.sinc_permiso_continuar)) }
             },
             dismissButton = {

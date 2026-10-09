@@ -23,13 +23,16 @@ class PiezasSincronizacionTest {
         assertFalse("android.permission.NEARBY_WIFI_DEVICES" in permisosNearby(32))
         assertTrue("android.permission.NEARBY_WIFI_DEVICES" in permisosNearby(33))
         assertFalse(SincronizacionWifi.PERMISO_RED_LOCAL in permisosNearby(36))
+        // La red local de Android 17 se pide, pero emparejar por Bluetooth no depende de ella.
         assertEquals(
             listOf(
                 "android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT",
-                "android.permission.NEARBY_WIFI_DEVICES", "android.permission.ACCESS_LOCAL_NETWORK",
+                "android.permission.NEARBY_WIFI_DEVICES",
             ),
             permisosNearby(37),
         )
+        assertEquals(listOf(SincronizacionWifi.PERMISO_RED_LOCAL), permisosOpcionales(37))
+        assertEquals(emptyList<String>(), permisosOpcionales(36))
     }
 
     @Test
