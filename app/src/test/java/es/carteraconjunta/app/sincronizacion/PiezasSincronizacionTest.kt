@@ -23,13 +23,16 @@ class PiezasSincronizacionTest {
         assertFalse("android.permission.NEARBY_WIFI_DEVICES" in permisosNearby(32))
         assertTrue("android.permission.NEARBY_WIFI_DEVICES" in permisosNearby(33))
         assertFalse(SincronizacionWifi.PERMISO_RED_LOCAL in permisosNearby(36))
+        // La red local de Android 17 se pide, pero emparejar por Bluetooth no depende de ella.
         assertEquals(
             listOf(
                 "android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT",
-                "android.permission.NEARBY_WIFI_DEVICES", "android.permission.ACCESS_LOCAL_NETWORK",
+                "android.permission.NEARBY_WIFI_DEVICES",
             ),
             permisosNearby(37),
         )
+        assertEquals(listOf(SincronizacionWifi.PERMISO_RED_LOCAL), permisosOpcionales(37))
+        assertEquals(emptyList<String>(), permisosOpcionales(36))
     }
 
     @Test
@@ -150,5 +153,22 @@ class PiezasSincronizacionTest {
         assertEquals(MotivoFallo.VERSION, ControladorNearby.motivo(EsquemaDistinto(), false))
         assertEquals(MotivoFallo.CONEXION, ControladorNearby.motivo(IOException("x"), false))
         assertEquals("red", Sincronizador.tipoDeFallo(IOException("192.168.1.20")))
+    }
+
+    @Test
+    fun siNearbyNoEmpiezaSeDicePorQue() {
+        // Los códigos de ConnectionsStatusCodes: la ubicación apagada, el Bluetooth y los permisos que faltan.
+        assertEquals(MotivoFallo.UBICACION_APAGADA, ControladorNearby.motivoAlEmpezar(8025))
+        assertEquals(MotivoFallo.BLUETOOTH_APAGADO, ControladorNearby.motivoAlEmpezar(8007))
+        for (codigo in listOf(8029, 8032, 8033, 8037, 8038, 8039)) {
+            assertEquals(codigo.toString(), MotivoFallo.SIN_PERMISO, ControladorNearby.motivoAlEmpezar(codigo))
+        }
+        assertEquals(MotivoFallo.NEARBY, ControladorNearby.motivoAlEmpezar(13))
+        assertEquals(MotivoFallo.NEARBY, ControladorNearby.motivoAlEmpezar(null))
+        // El código llega dentro de la excepción de Play Services, a veces envuelto.
+        val api = com.google.android.gms.common.api.ApiException(com.google.android.gms.common.api.Status(8032))
+        assertEquals(8032, ConexionNearby.codigoDe(api))
+        assertEquals(8032, ConexionNearby.codigoDe(java.util.concurrent.ExecutionException(api)))
+        assertEquals(null, ConexionNearby.codigoDe(IOException("x")))
     }
 }

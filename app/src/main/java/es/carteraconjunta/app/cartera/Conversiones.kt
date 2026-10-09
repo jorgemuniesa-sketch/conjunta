@@ -156,6 +156,8 @@ internal fun MovimientoE.aModelo(): Movimiento? {
         categoria = Categoria.entries.firstOrNull { it.id == category },
         origenCategoria = OrigenCategoria.entries.firstOrNull { it.id == categorySource },
         parId = pairId,
+        mcc = mcc,
+        codigoBanco = bankCode,
     )
 }
 

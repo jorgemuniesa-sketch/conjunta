@@ -28,10 +28,29 @@ sealed interface Motivo {
     /** Regla 3: sale, sin texto, de una cuenta solo para invertir y no le toca ningún plan. */
     data object PorCuentaDeInversion : Motivo
 
+    /**
+     * Regla 3 bis: es una entrada que devuelve [gasto] (de la misma cuenta y el mismo comercio) y lleva su categoría;
+     * resta de los gastos. [gasto] es null si no está entre los movimientos que se miran o si la entrada dice que es una
+     * devolución y su gasto es de antes de lo guardado.
+     */
+    data class PorDevolucion(val gasto: Movimiento?) : Motivo
+
     /** Regla 4: su texto lleva la palabra clave de [regla]. */
     data class PorPalabra(val regla: ReglaCategoria) : Motivo
 
-    /** Regla 5: ninguna regla lo reconoce y va a otros ingresos u otros gastos según el signo. */
+    /** Paso 5: el banco dice que es un pago en un comercio del tipo [mcc] (ISO 18245), y ese tipo tiene categoría. */
+    data class PorTipoDeComercio(val mcc: String) : Motivo {
+        /** Lo que es ese tipo de comercio, en minúsculas («supermercados»), o null si la tabla no lo conoce. */
+        val descripcion: String? get() = CategoriasPorMcc.tipo(mcc)?.descripcion
+    }
+
+    /**
+     * Regla 3 o paso 5: el banco dice que es una [operacion] que da la categoría: una compra de valores es inversión,
+     * una retirada de efectivo es efectivo, unos intereses que entran son intereses…
+     */
+    data class PorCodigoDelBanco(val operacion: TipoOperacion) : Motivo
+
+    /** Regla 6: ninguna regla lo reconoce y va a otros ingresos u otros gastos según el signo. */
     data object SinRegla : Motivo
 
     /** La puso la app, pero con las reglas de ahora no se sabe cuál (cambiaron después y aún no se ha recalculado). */
@@ -57,16 +76,33 @@ object Motivos {
         m.origenCategoria == OrigenCategoria.TRASPASO -> Motivo.Traspaso(
             m.parId?.let { par -> movimientos.firstOrNull { it.parId == par && Traspasos.clave(it) != Traspasos.clave(m) } },
         )
+        m.origenCategoria == OrigenCategoria.AUTO && Devoluciones.esDevolucion(m) ->
+            Motivo.PorDevolucion(Categorizador.gastoDevueltoPor(m, movimientos))
         m.origenCategoria == OrigenCategoria.REGLA -> {
             val texto = listOfNotNull(m.descripcion, m.contraparte).joinToString(" ")
             Categorizador.reglaPara(texto, reglas)?.takeIf { it.categoria == m.categoria }?.let(Motivo::PorPalabra) ?: Motivo.Automatica
         }
         m.categoria == Categoria.INVERSION -> when {
             Categorizador.esInversionPorTexto(m) -> Motivo.PorTextoDeInversion
-            else -> Categorizador.planDe(m, movimientos, cuentas, planes)?.let(Motivo::PorPlan)
-                ?: if (Categorizador.esInversionPorCuenta(m, cuentas)) Motivo.PorCuentaDeInversion else Motivo.Automatica
+            else -> Categorizador.planDe(m, movimientos, cuentas, planes)?.let(Motivo::PorPlan) ?: when {
+                Categorizador.esInversionPorValores(m) -> Motivo.PorCodigoDelBanco(TipoOperacion.VALORES)
+                Categorizador.esInversionPorCuenta(m, cuentas) -> Motivo.PorCuentaDeInversion
+                else -> Motivo.Automatica
+            }
         }
         m.categoria == Categoria.OTROS_GASTOS || m.categoria == Categoria.OTROS_INGRESOS -> Motivo.SinRegla
-        else -> Motivo.Automatica
+        else -> segunElBanco(m) ?: Motivo.Automatica
+    }
+
+    /**
+     * El paso 5, si es el que le dio a [m] su categoría: primero el tipo de comercio y después la operación, como en
+     * [SegunElBanco.categoria]. null si con lo que dice el banco no sale la categoría que tiene.
+     */
+    private fun segunElBanco(m: Movimiento): Motivo? {
+        val mcc = m.mcc
+        val porComercio = CategoriasPorMcc.categoria(mcc)
+        if (mcc != null && porComercio != null) return Motivo.PorTipoDeComercio(mcc).takeIf { porComercio == m.categoria }
+        val operacion = SegunElBanco.operacion(SegunElBanco.codigo(m)) ?: return null
+        return Motivo.PorCodigoDelBanco(operacion).takeIf { SegunElBanco.categoria(operacion, m.importe.centimos > 0) == m.categoria }
     }
 }

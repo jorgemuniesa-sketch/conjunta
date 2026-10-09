@@ -3,6 +3,7 @@ package es.carteraconjunta.app.movimientos
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,6 +54,8 @@ import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.presupuestos.TarjetasPresupuesto
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -65,15 +69,22 @@ import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
+import es.carteraconjunta.core.pantallas.SeccionAnalisis
+import es.carteraconjunta.core.pantallas.SeccionMovimientos
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
@@ -251,13 +262,20 @@ private fun AnalisisDelMes(
     BackHandler(onBack = alVolver)
     val repo = app.movimientos
     val calculo = LocalCalculo.current
+    val disposicion = recordarDisposicion(app, PantallaPersonalizable.ANALISIS)
     // Los últimos 12 meses para el gráfico de ingresos y gastos: una lectura por mes, con lo que ya da el repositorio.
-    // Los totales de cada mes se calculan fuera del hilo de la pantalla; null mientras llegan los primeros.
+    // Los totales de cada mes se calculan fuera del hilo de la pantalla; null mientras llegan los primeros. Con el
+    // gráfico oculto no se leen.
+    val conDoceMeses = disposicion.estaVisible(SeccionAnalisis.INGRESOS_Y_GASTOS)
     val meses = remember(mesActual) { Meses.ultimos(mesActual, 12) }
-    val porMesFlujo = remember(repo, meses, vista, calculo) {
-        val anual = combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() }
-        combine(anual, repo.cuentas) { movimientos, cuentas -> Meses.alinear(Totales.porMes(movimientos, cuentas, vista), meses) }
-            .flowOn(calculo)
+    val porMesFlujo = remember<Flow<List<TotalesMes>?>>(repo, meses, vista, calculo, conDoceMeses) {
+        if (!conDoceMeses) {
+            flowOf(null)
+        } else {
+            val anual = combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() }
+            combine(anual, repo.cuentas) { movimientos, cuentas -> Meses.alinear(Totales.porMes(movimientos, cuentas, vista), meses) }
+                .flowOn(calculo)
+        }
     }
     val porMes by porMesFlujo.collectAsStateWithLifecycle(null)
     val totales = delMes?.totales
@@ -275,24 +293,30 @@ private fun AnalisisDelMes(
             alVerCategoria = { alVerFiltrados(FiltroLista.deCategoria(it, mes)) },
             alVerComercio = { alVerFiltrados(FiltroLista.deComercio(it.clave, it.nombre, mes)) },
             alVerAno = alVerAno,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                CabeceraSeccion(
-                    stringResource(R.string.presupuestos_titulo),
-                    accion = {
-                        TextButton(onClick = alEditarPresupuestos) {
-                            Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.movimientos_editar_presupuestos), Modifier.padding(start = Espacio.s))
-                        }
-                    },
-                )
-                TarjetasPresupuesto(app, vista, mes)
-            }
-            if (totales != null && totales.gastosPorCategoria.isNotEmpty()) {
-                GastosPorCategoria(totales) { alVerFiltrados(FiltroLista.deCategoria(it, mes)) }
-            }
-            porMes?.let { IngresosYGastos(it, mes, alCambiarMes) }
-        }
+            disposicion = disposicion,
+            extra = { seccion ->
+                when (seccion) {
+                    SeccionAnalisis.PRESUPUESTOS -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        CabeceraSeccion(
+                            stringResource(R.string.presupuestos_titulo),
+                            accion = {
+                                TextButton(onClick = alEditarPresupuestos) {
+                                    Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(stringResource(R.string.movimientos_editar_presupuestos), Modifier.padding(start = Espacio.s))
+                                }
+                            },
+                        )
+                        TarjetasPresupuesto(app, vista, mes)
+                    }
+                    SeccionAnalisis.GASTOS_POR_CATEGORIA -> if (totales != null && totales.gastosPorCategoria.isNotEmpty()) {
+                        GastosPorCategoria(totales) { alVerFiltrados(FiltroLista.deCategoria(it, mes)) }
+                    }
+                    SeccionAnalisis.INGRESOS_Y_GASTOS -> porMes?.let { IngresosYGastos(it, mes, alCambiarMes) }
+                    else -> Unit
+                }
+            },
+            personalizar = { PersonalizarAlFinal(app, PantallaPersonalizable.ANALISIS, Modifier.align(Alignment.CenterHorizontally)) },
+        )
     }
 }
 
@@ -315,6 +339,7 @@ private fun ListaMovimientos(
 
     val hay by repo.hayMovimientos.collectAsStateWithLifecycle(true)
     val nombres = nombresVista { app.preferencias.nombre(it) }
+    val disposicion = recordarDisposicion(app, PantallaPersonalizable.MOVIMIENTOS)
 
     if (!hay) {
         Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
@@ -352,30 +377,45 @@ private fun ListaMovimientos(
                 alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
             )
         }
-        item { AccionesLista(alAbrir) }
-        // Las cifras del mes en una línea: el desglose, los presupuestos y los gráficos están en Análisis.
-        item { ResumenCompacto(delMes.totales) { alAbrir(Subpantalla.ANALISIS) } }
-        // Lo que la app no ha sabido clasificar: una fila discreta que desaparece cuando no queda nada.
-        if (porRevisar > 0) item { FilaPorRevisar(porRevisar) { alAbrir(Subpantalla.POR_REVISAR) } }
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.diseno_movimientos_del_mes, delMes.cantidad),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                TextButton(onClick = { alAbrir(Subpantalla.PALABRAS) }) {
-                    Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.movimientos_palabras_clave), Modifier.padding(start = Espacio.s))
+        // Lo de debajo del mes va en el orden que ha elegido la persona, y sin lo que haya ocultado.
+        disposicion.visibles.forEach { seccion ->
+            when (seccion) {
+                SeccionMovimientos.ACCESOS -> item(key = "accesos") { AccionesLista(alAbrir) }
+                // Las cifras del mes en una línea: el desglose, los presupuestos y los gráficos están en Análisis.
+                SeccionMovimientos.RESUMEN -> item(key = "resumen") { ResumenCompacto(delMes.totales) { alAbrir(Subpantalla.ANALISIS) } }
+                // Lo que la app no ha sabido clasificar: una fila discreta que desaparece cuando no queda nada.
+                SeccionMovimientos.POR_REVISAR -> if (porRevisar > 0) {
+                    item(key = "por-revisar") { FilaPorRevisar(porRevisar) { alAbrir(Subpantalla.POR_REVISAR) } }
                 }
+                SeccionMovimientos.LISTA -> listaDelMes(delMes, alAbrir, alTocar)
             }
         }
-        if (delMes.cantidad == 0) {
-            item { TextoSuave(stringResource(R.string.movimientos_vacio_mes)) }
+        item(key = "personalizar") {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PersonalizarAlFinal(app, PantallaPersonalizable.MOVIMIENTOS) }
         }
-        items(delMes.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
-            DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, alTocar)
+    }
+}
+
+/** La cabecera de los movimientos del mes (con el acceso a las palabras clave) y sus días, como filas de la lista. */
+private fun LazyListScope.listaDelMes(delMes: MesEnVista, alAbrir: (Subpantalla) -> Unit, alTocar: (Movimiento) -> Unit) {
+    item(key = "cabecera-lista") {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.diseno_movimientos_del_mes, delMes.cantidad),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            TextButton(onClick = { alAbrir(Subpantalla.PALABRAS) }) {
+                Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.movimientos_palabras_clave), Modifier.padding(start = Espacio.s))
+            }
         }
+    }
+    if (delMes.cantidad == 0) {
+        item(key = "mes-vacio") { TextoSuave(stringResource(R.string.movimientos_vacio_mes)) }
+    }
+    items(delMes.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
+        DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, alTocar)
     }
 }
 
@@ -487,7 +527,8 @@ internal fun nombreDeCategoria(m: Movimiento, categoria: Categoria): String = wh
 /** La descripción; si no hay, la contraparte; si tampoco, «Sin concepto» (Trade Republic no da concepto). */
 @Composable
 internal fun conceptoDe(m: Movimiento): String =
-    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { stringResource(R.string.movimientos_sin_concepto) }
+    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { SegunElBanco.concepto(m).orEmpty() }
+        .ifBlank { stringResource(R.string.movimientos_sin_concepto) }
 
 @Composable
 internal fun TextoSuave(texto: String) {

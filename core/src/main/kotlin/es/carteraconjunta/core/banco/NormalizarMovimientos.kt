@@ -3,6 +3,9 @@ package es.carteraconjunta.core.banco
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigDecimal
 import java.security.MessageDigest
 import java.time.LocalDate
@@ -14,6 +17,9 @@ object NormalizarMovimientos {
     /**
      * Normaliza una descarga completa (todas las páginas juntas, en el orden en que llegaron).
      * Descarta los no contabilizados y los que no traen ninguna fecha. Devuelve los movimientos sin categoría.
+     *
+     * El tipo de comercio ([mcc]) y el código de operación del banco ([CodigoBanco]) van aparte: no entran en el
+     * identificador, así que un movimiento es el mismo los traiga el banco o no.
      */
     fun normalizar(cuentaId: String, transacciones: List<TransaccionBanco>): List<Movimiento> {
         val repeticiones = HashMap<String, Int>()
@@ -35,8 +41,26 @@ object NormalizarMovimientos {
                 categoria = null,
                 origenCategoria = null,
                 parId = null,
+                mcc = mcc(t.mcc),
+                codigoBanco = CodigoBanco.leer(t.codigoBanco)?.texto,
             )
         }
+    }
+
+    /**
+     * El tipo de comercio (MCC, ISO 18245) si son cuatro cifras. Como número pierde los ceros de delante, así que un
+     * número de una a cuatro cifras se completa (`742` es `0742`, los veterinarios); un texto tiene que traer las
+     * cuatro. `0000` no es ningún comercio. Cualquier otra cosa se ignora.
+     */
+    fun mcc(json: JsonElement?): String? {
+        val valor = (json as? JsonPrimitive)?.takeIf { it !is JsonNull } ?: return null
+        val texto = valor.content.trim()
+        val mcc = when {
+            valor.isString -> texto
+            UNA_A_CUATRO_CIFRAS.matches(texto) -> texto.padStart(4, '0')
+            else -> return null
+        }
+        return mcc.takeIf { CUATRO_CIFRAS.matches(it) && it != "0000" }
     }
 
     /** Positivo si entra (`CRDT`), negativo si sale (`DBIT`). Algunos bancos mandan el importe ya con signo: se ignora. */
@@ -110,6 +134,8 @@ object NormalizarMovimientos {
             .joinToString("") { "%02x".format(it) }
 
     private val ESPACIOS = Regex("\\s+")
+    private val CUATRO_CIFRAS = Regex("[0-9]{4}")
+    private val UNA_A_CUATRO_CIFRAS = Regex("[0-9]{1,4}")
 
     /** Separador que no aparece en textos normales, para que ("a b", "c") y ("a", "b c") no den lo mismo. */
     private const val SEPARADOR = "\u001f"
