@@ -194,6 +194,7 @@ class NotasYEtiquetasTest {
         pantalla.onNode(hasSetTextAction()).performImeAction()
         pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("Lisboa 2026") }
         esperar("Lisboa 2026")
+        esperar("Borrar")
 
         // Borrarla la quita de todos y vuelve a la lista, que ya no tiene ninguna.
         pantalla.onNodeWithText("Borrar").performClick()

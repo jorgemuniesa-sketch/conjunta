@@ -123,6 +123,12 @@ class ReparacionesTest {
     fun alActualizarSeVuelvenADeducirLasComprasUnaSolaVez() = runTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
+        // La app de la prueba pasa sus propias reparaciones al arrancar, en segundo plano y con estas mismas
+        // preferencias: se espera a que acabe para que no marque nada en medio de la prueba.
+        val limite = System.currentTimeMillis() + 10_000
+        while (!prefs.getBoolean("compras_dia_de_ejecucion_v1", false) && System.currentTimeMillis() < limite) {
+            Thread.sleep(20)
+        }
         // Una instalación nueva, sin compras guardadas: no hay nada que rehacer.
         prefs.edit().clear().commit()
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
