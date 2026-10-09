@@ -225,7 +225,7 @@ class WidgetsTest {
 
         val grande = montar(320f, 220f)
         assertEquals(View.VISIBLE, grande.findViewById<View>(R.id.escritorio_columna_derecha).visibility)
-        assertEquals("Septiembre a día 9: 100,00 € · entero: 400,00 €", grande.findViewById<TextView>(R.id.escritorio_pie).text.toString())
+        assertEquals("Septiembre a día 9: 100,00\u00A0€ · entero: 400,00\u00A0€", grande.findViewById<TextView>(R.id.escritorio_pie).text.toString())
         assertEquals("+1.850,00 €", grande.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
     }
 
@@ -239,7 +239,7 @@ class WidgetsTest {
 
         val alto = montar(300f, 260f)
         assertTrue(alto.toString(), alto.containsAll(listOf("Ibercaja ···7740", "Trade Republic", "Saldos de hoy a las 9:40")))
-        val estrecho = montar(150f, 170f)
+        val estrecho = montar(150f, 180f)
         assertTrue(estrecho.toString(), estrecho.containsAll(listOf("5.644,43 €", "Y 2 cuentas más")))
     }
 

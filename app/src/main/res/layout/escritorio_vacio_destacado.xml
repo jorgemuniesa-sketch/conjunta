@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   El widget «Cartera» sin cartera todavía, sobre su verde.
+
+  Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
+  avisos de lint que se ignoran).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/escritorio_fondo_destacado"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:padding="@dimen/escritorio_relleno">
+    android:padding="@dimen/escritorio_relleno"
+    tools:ignore="UseAppTint,UselessLeaf,UseCompoundDrawables,UnusedAttribute">
 
     <LinearLayout
         android:layout_width="match_parent"

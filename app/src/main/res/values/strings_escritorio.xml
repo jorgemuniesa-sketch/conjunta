@@ -66,7 +66,7 @@
     <string name="escritorio_previa_mes_vista">Octubre · Total</string>
     <string name="escritorio_previa_vista">Total</string>
     <string name="escritorio_previa_gastado">1.846,37 €</string>
-    <string name="escritorio_previa_comparacion">12 % más que en septiembre</string>
+    <string formatted="false" name="escritorio_previa_comparacion">12 % más que en septiembre</string>
     <string name="escritorio_previa_ingresado">3.120,00 €</string>
     <string name="escritorio_previa_ahorro">+1.273,63 €</string>
     <string name="escritorio_previa_pie_mes">Septiembre a día 9: 1.648,20 €</string>
@@ -85,12 +85,12 @@
     <string name="escritorio_previa_saldo_4">0,00 €</string>
     <string name="escritorio_previa_pie_cuentas">Saldos de hoy a las 9:40</string>
     <string name="escritorio_previa_cartera">28.659,03 €</string>
-    <string name="escritorio_previa_sesion">+86,12 € · +0,30 % ayer</string>
-    <string name="escritorio_previa_linea_pie">Último mes: +2,31 %</string>
+    <string formatted="false" name="escritorio_previa_sesion">+86,12 € · +0,30 % ayer</string>
+    <string formatted="false" name="escritorio_previa_linea_pie">Último mes: +2,31 %</string>
     <string name="escritorio_previa_etf_1">MSCI World</string>
     <string name="escritorio_previa_etf_2">MSCI Emerging Markets</string>
     <string name="escritorio_previa_etf_3">S&amp;P 500</string>
-    <string name="escritorio_previa_etf_variacion_1">+0,34 %</string>
-    <string name="escritorio_previa_etf_variacion_2">-0,12 %</string>
-    <string name="escritorio_previa_etf_variacion_3">+0,41 %</string>
+    <string formatted="false" name="escritorio_previa_etf_variacion_1">+0,34 %</string>
+    <string formatted="false" name="escritorio_previa_etf_variacion_2">-0,12 %</string>
+    <string formatted="false" name="escritorio_previa_etf_variacion_3">+0,41 %</string>
 </resources>

@@ -202,7 +202,7 @@ internal object PintorEscritorio {
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_cuentas))
         v.setTextViewText(R.id.escritorio_subtitulo, aspecto.nombreVista)
         // La suma: a lo ancho, a la derecha de la cabecera; estrecho, debajo y en grande.
-        v.setTextViewText(if (ancho) R.id.escritorio_total_derecha else R.id.escritorio_cifra, importe(c.total))
+        v.setTextViewText(R.id.escritorio_cifra, importe(c.total))
 
         val pieLeido = c.leidoDesde?.let { textoLeido(context, it, aspecto.ahora) }
         val conPie = alto >= ALTO_PIE_CUENTAS

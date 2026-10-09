@@ -4,15 +4,20 @@
   cada cuenta con su saldo tal como lo da el banco (hasta cuatro filas, las que quepan, con el banco si hay sitio) y,
   abajo, de cuándo son los saldos. Los textos que trae son los de la vista previa, con
   cifras inventadas: el widget los cambia siempre por los de verdad.
+
+  Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
+  avisos de lint que se ignoran).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/escritorio_fondo"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:padding="@dimen/escritorio_relleno">
+    android:padding="@dimen/escritorio_relleno"
+    tools:ignore="UseAppTint,UselessLeaf,UseCompoundDrawables,UnusedAttribute">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -56,7 +61,7 @@
         </LinearLayout>
 
         <TextView
-            android:id="@+id/escritorio_total_derecha"
+            android:id="@+id/escritorio_cifra"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
@@ -70,24 +75,6 @@
             android:textSize="20sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/escritorio_cifra"
-        android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="6dp"
-        android:visibility="gone"
-        android:autoSizeMaxTextSize="28sp"
-        android:autoSizeMinTextSize="14sp"
-        android:autoSizeStepGranularity="1sp"
-        android:autoSizeTextType="uniform"
-        android:fontFamily="sans-serif-medium"
-        android:fontFeatureSettings="tnum"
-        android:gravity="center_vertical"
-        android:includeFontPadding="false"
-        android:letterSpacing="-0.02"
-        android:maxLines="1"
-        android:text="@string/escritorio_previa_total_cuentas"
-        android:textColor="@color/escritorio_texto" />
 
     <LinearLayout
         android:id="@+id/escritorio_filas"

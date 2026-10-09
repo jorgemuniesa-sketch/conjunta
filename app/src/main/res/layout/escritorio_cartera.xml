@@ -3,15 +3,20 @@
   Widget «Cartera», sobre el verde de la tarjeta del patrimonio de Inicio: lo que vale la cartera en grande, lo que ha
   hecho en la última sesión de la bolsa, la línea del último mes (lo que harían 100 €, como «Cómo va la bolsa») y, si
   cabe, lo que ha hecho cada ETF. Los textos que trae son los de la vista previa, con cifras inventadas.
+
+  Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
+  avisos de lint que se ignoran).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/escritorio_fondo_destacado"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:padding="@dimen/escritorio_relleno">
+    android:padding="@dimen/escritorio_relleno"
+    tools:ignore="UseAppTint,UselessLeaf,UseCompoundDrawables,UnusedAttribute">
 
     <LinearLayout
         android:layout_width="match_parent"

@@ -6,6 +6,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import androidx.core.graphics.createBitmap
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -34,7 +35,7 @@ internal object LineaEscritorio {
         val escala = minOf(densidad, MAX_ANCHO / anchoDp, MAX_ALTO / altoDp)
         val ancho = (anchoDp * escala).roundToInt().coerceAtLeast(2)
         val alto = (altoDp * escala).roundToInt().coerceAtLeast(2)
-        val bitmap = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ALPHA_8)
+        val bitmap = createBitmap(ancho, alto, Bitmap.Config.ALPHA_8)
         val lienzo = Canvas(bitmap)
 
         val grosor = GROSOR_DP * escala
@@ -104,7 +105,7 @@ internal object LineaEscritorio {
         val escala = minOf(densidad, MAX_ANCHO / anchoDp, MAX_ALTO / altoDp)
         val ancho = (anchoDp * escala).roundToInt().coerceAtLeast(2)
         val alto = (altoDp * escala).roundToInt().coerceAtLeast(2)
-        val bitmap = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ALPHA_8)
+        val bitmap = createBitmap(ancho, alto, Bitmap.Config.ALPHA_8)
         val grosor = GROSOR_MARCA_DP * escala
         // Dentro de la barra aunque esté en un extremo.
         val x = (fraccion.coerceIn(0f, 1f) * ancho).coerceIn(grosor / 2f, ancho - grosor / 2f)

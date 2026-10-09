@@ -4,15 +4,20 @@
   con este mes (lleno), el mes pasado a estas alturas (tenue) y su marca. A lo ancho, además, ingresos y ahorro. Lo
   que no cabe a lo alto se quita (ver PintorEscritorio). Los textos que trae son los de la vista previa de la lista de
   widgets, con cifras inventadas: el widget los cambia siempre por los de verdad.
+
+  Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
+  avisos de lint que se ignoran).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/escritorio_fondo"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:padding="@dimen/escritorio_relleno">
+    android:padding="@dimen/escritorio_relleno"
+    tools:ignore="UseAppTint,UselessLeaf,UseCompoundDrawables,UnusedAttribute">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -70,6 +75,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:baselineAligned="false"
         android:gravity="bottom"
         android:orientation="horizontal">
 

@@ -4,7 +4,9 @@
   Solo en la pantalla de inicio (nunca en la de bloqueo). No se pone al día con updatePeriodMillis (despertaría al
   móvil): lo hace la app al cambiar los datos y un trabajo de WorkManager al cambiar de día.
 -->
+<!-- previewLayout y targetCell* son de Android 12 o posterior; en Android 11 valen minWidth y minHeight. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/escritorio_este_mes_descripcion"
     android:initialLayout="@layout/escritorio_cargando_este_mes"
     android:minWidth="110dp"
@@ -16,4 +18,5 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    tools:ignore="UnusedAttribute" />
