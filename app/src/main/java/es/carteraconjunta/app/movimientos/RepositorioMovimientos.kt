@@ -320,6 +320,8 @@ class RepositorioMovimientos(
         categoria = Categoria.entries.firstOrNull { it.id == e.category },
         origenCategoria = OrigenCategoria.entries.firstOrNull { it.id == e.categorySource },
         parId = e.pairId,
+        mcc = e.mcc,
+        codigoBanco = e.bankCode,
     )
 
     private fun aPlan(e: PlanE): Plan? = runCatching {

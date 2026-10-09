@@ -194,6 +194,16 @@ data class MovimientoE(
     @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
     val origen: String,
     val borrado: Boolean = false,
+    /**
+     * Desde la versión 7: el tipo de operación según el banco (`bank_transaction_code` de Enable Banking), si lo da,
+     * como `código/subcódigo: descripción`. Lo escribe la lectura del banco y no forma parte del identificador.
+     */
+    @ColumnInfo(name = "bank_code") val bankCode: String? = null,
+    /**
+     * Desde la versión 7: el tipo de comercio de un pago con tarjeta (MCC de cuatro cifras, ISO 18245), si lo da el
+     * banco. Lo escribe la lectura del banco y no forma parte del identificador.
+     */
+    val mcc: String? = null,
 )
 
 /** Planes detectados que alguien descartó, para no volver a proponerlos (mismo id determinista). */
@@ -318,6 +328,62 @@ data class CuadreE(
     val date: String,
     val shares: String,
     @ColumnInfo(name = "avg_price") val avgPrice: String?,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/**
+ * Nota y etiquetas que alguien pone a un movimiento (ver *Notas y etiquetas* en docs/PLAN.md). Van aparte de
+ * `movements` para que una lectura del banco, que reescribe la fila del movimiento, no pise lo escrito a mano en el
+ * otro móvil. `note` es el texto libre (vacío si no hay) y `tags` las etiquetas, una por línea, tal como se
+ * escribieron. Quitar la nota y todas las etiquetas es marcar `borrado`. Viaja entre móviles.
+ */
+@Entity(tableName = "movement_notes", primaryKeys = ["account_id", "movement_id"])
+data class NotaMovimientoE(
+    @ColumnInfo(name = "account_id") val accountId: String,
+    @ColumnInfo(name = "movement_id") val movementId: String,
+    val note: String,
+    val tags: String,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/**
+ * Cuentas claras de la pareja (ver *Cuentas claras* en docs/PLAN.md): lo que uno pagó y es de los dos, y lo que se
+ * pagan entre ellos para saldar. `kind` es `gasto` o `pago`. Si sale de un movimiento, `account_id` y `movement_id` lo
+ * dicen y el `id` se calcula con ellos, para que marcarlo en los dos móviles dé la misma fila; si no (efectivo, un
+ * Bizum desde una cuenta que no está en la app), van a null y el `id` es aleatorio. `payer` es quién pagó (`p1` o
+ * `p2`), `amount_cents` el importe en positivo y `p1_share` la parte de la persona 1, en tanto por ciento (de 0 a
+ * 100). `created_at` da el orden de la lista. Viaja entre móviles.
+ */
+@Entity(tableName = "couple_ledger", primaryKeys = ["id"], indices = [Index("account_id", "movement_id")])
+data class CuentaClaraE(
+    val id: String,
+    val kind: String,
+    @ColumnInfo(name = "account_id") val accountId: String?,
+    @ColumnInfo(name = "movement_id") val movementId: String?,
+    val date: String,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    val payer: String,
+    @ColumnInfo(name = "p1_share") val p1Share: Int,
+    val note: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
+    val origen: String,
+    val borrado: Boolean = false,
+)
+
+/**
+ * Ajustes que tienen que ser iguales en los dos móviles y no tienen tabla propia (ver `AjustesCompartidos`). El `id`
+ * empieza por el módulo que lo escribe (`buzon.url`, `recibos.oculto:<clave>`…) y `value` es su valor en texto. Quitar
+ * un ajuste es marcar `borrado`. Viaja entre móviles: de cada ajuste gana el último cambio.
+ */
+@Entity(tableName = "shared_settings", primaryKeys = ["id"])
+data class AjusteCompartidoE(
+    val id: String,
+    val value: String,
     @ColumnInfo(name = "actualizado_en") val actualizadoEn: Long,
     val origen: String,
     val borrado: Boolean = false,

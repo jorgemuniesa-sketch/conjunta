@@ -11,11 +11,14 @@ import es.carteraconjunta.app.bancos.RepositorioBancos
 import es.carteraconjunta.app.cartera.RepositorioCartera
 import es.carteraconjunta.app.cartera.RepositorioPanel
 import es.carteraconjunta.app.cartera.aModelo
+import es.carteraconjunta.app.datos.db.AjusteCompartidoE
 import es.carteraconjunta.app.datos.db.AjusteParejaE
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.CuadreE
+import es.carteraconjunta.app.datos.db.CuentaClaraE
 import es.carteraconjunta.app.datos.db.FotoE
+import es.carteraconjunta.app.datos.db.NotaMovimientoE
 import es.carteraconjunta.app.datos.db.ObjetivoE
 import es.carteraconjunta.app.objetivos.RepositorioObjetivos
 import es.carteraconjunta.app.pareja.AcuerdosPareja
@@ -104,7 +107,7 @@ class MigracionesTest {
         try {
             val dao = db.cartera()
             // Pasa por todas las migraciones que hay desde la 2.
-            assertEquals(6, db.openHelper.writableDatabase.version)
+            assertEquals(7, db.openHelper.writableDatabase.version)
             val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
             assertEquals("plan-inventado", deP1.planId)
             assertEquals("0.500000", deP1.shares)
@@ -182,7 +185,7 @@ class MigracionesTest {
             .build()
         try {
             val dao = db.bancos()
-            assertEquals(6, db.openHelper.writableDatabase.version)
+            assertEquals(7, db.openHelper.writableDatabase.version)
             assertEquals(2, dao.leerCuentas().size)
             val antes = dao.cuenta("cta-1")!!
             assertEquals("Casa", antes.alias)
@@ -291,7 +294,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(6, db.openHelper.writableDatabase.version)
+            assertEquals(7, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("Casa", db.bancos().cuenta("cta-1")!!.alias)
             assertEquals(260_000L, db.presupuestos().buscar("total:todos:2026-09")!!.amountCents)
@@ -411,7 +414,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(6, db.openHelper.writableDatabase.version)
+            assertEquals(7, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("10", db.cartera().participaciones().single().shares)
             assertEquals(1, db.cartera().leerCompras().size)
@@ -447,6 +450,117 @@ class MigracionesTest {
             assertEquals("movil-b", fila.ajustesOrigen)
             assertEquals(60L, fila.actualizadoEn)
             assertEquals("Bolsa", fila.alias)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Una base de la versión 6, con una cuenta, un movimiento categorizado y un cuadre. */
+    private fun crearVersion6() {
+        migraciones.createDatabase(6).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(
+                "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                    "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('cta-1', 'm1', '2026-10-02', -4550, " +
+                    "'MERCADONA VALENCIA', NULL, 'banco', 'supermercado', 'regla', NULL, 10, 'movil-a', 0)",
+            )
+            execSQL(
+                "INSERT INTO share_checks (person, isin, date, shares, avg_price, actualizado_en, origen, borrado) VALUES " +
+                    "('p1', 'IE00B4L5Y983', '2026-10-04', '147.1016', NULL, 10, 'movil-a', 0)",
+            )
+            close()
+        }
+    }
+
+    @Test
+    fun deLaVersion6ALa7ElEsquemaEsElExportado() {
+        crearVersion6()
+        val conexion = migraciones.runMigrationsAndValidate(7, listOf(BaseDatos.MIGRACION_6_7))
+        // Las tres tablas nuevas están y vacías.
+        for (tabla in listOf("movement_notes", "couple_ledger", "shared_settings")) {
+            conexion.prepare("SELECT COUNT(*) FROM $tabla").use {
+                assertTrue(it.step())
+                assertEquals(tabla, 0L, it.getLong(0))
+            }
+        }
+        // El movimiento sigue como estaba, y los datos nuevos del banco empiezan sin valor.
+        conexion.prepare("SELECT description, category, category_source, actualizado_en, bank_code, mcc FROM movements").use {
+            assertTrue(it.step())
+            assertEquals("MERCADONA VALENCIA", it.getText(0))
+            assertEquals("supermercado", it.getText(1))
+            assertEquals("regla", it.getText(2))
+            assertEquals(10L, it.getLong(3))
+            assertTrue(it.isNull(4))
+            assertTrue(it.isNull(5))
+        }
+        conexion.execSQL("UPDATE movements SET bank_code = 'PMNT/CCRD: Pago con tarjeta', mcc = '5411' WHERE id = 'm1'")
+        // Las filas nuevas caben: una nota, un gasto compartido de un movimiento, un pago en efectivo y un ajuste.
+        conexion.execSQL(
+            "INSERT INTO movement_notes (account_id, movement_id, note, tags, actualizado_en, origen, borrado) VALUES " +
+                "('cta-1', 'm1', 'Compra de la semana', 'casa\nsemana', 20, 'movil-a', 0)",
+        )
+        conexion.execSQL(
+            "INSERT INTO couple_ledger (id, kind, account_id, movement_id, date, amount_cents, payer, p1_share, note, " +
+                "created_at, actualizado_en, origen, borrado) VALUES " +
+                "('mov:cta-1:m1', 'gasto', 'cta-1', 'm1', '2026-10-02', 4550, 'p1', 50, '', 21, 21, 'movil-a', 0), " +
+                "('pago-1', 'pago', NULL, NULL, '2026-10-05', 2275, 'p2', 0, 'Bizum', 22, 22, 'movil-b', 0)",
+        )
+        conexion.execSQL(
+            "INSERT INTO shared_settings (id, value, actualizado_en, origen, borrado) VALUES " +
+                "('buzon.url', 'https://buzon.ejemplo.workers.dev', 23, 'movil-a', 0)",
+        )
+        conexion.prepare("SELECT COUNT(*) FROM couple_ledger WHERE account_id IS NULL").use {
+            assertTrue(it.step())
+            assertEquals(1L, it.getLong(0))
+        }
+        // Lo demás sigue como estaba.
+        for (tabla in listOf("accounts", "share_checks")) {
+            conexion.prepare("SELECT COUNT(*) FROM $tabla").use {
+                assertTrue(it.step())
+                assertEquals(tabla, 1L, it.getLong(0))
+            }
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun laAppAbreUnaBaseDeLaVersion6YGuardaLoNuevo() = runTest {
+        crearVersion6()
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(7, db.openHelper.writableDatabase.version)
+            // El movimiento de antes sigue ahí, sin datos nuevos del banco.
+            val movimiento = db.movimientos().buscarMovimiento("cta-1", "m1")!!
+            assertEquals("supermercado", movimiento.category)
+            assertNull(movimiento.bankCode)
+            assertNull(movimiento.mcc)
+
+            // Un ajuste compartido se guarda con su sello, se lee y se quita con marca.
+            val ajustes = AjustesCompartidos(db, backgroundScope, { "movil-b" }, { 300L })
+            assertEquals(emptyMap<String, String>(), ajustes.esperar())
+            ajustes.guardar("buzon.url", "https://buzon.ejemplo.workers.dev")
+            ajustes.asentar()
+            assertEquals(
+                AjusteCompartidoE("buzon.url", "https://buzon.ejemplo.workers.dev", 300, "movil-b"),
+                db.ajustesCompartidos().buscar("buzon.url"),
+            )
+            assertEquals("https://buzon.ejemplo.workers.dev", ajustes.valor("buzon.url").first())
+            assertEquals(mapOf("url" to "https://buzon.ejemplo.workers.dev"), ajustes.conPrefijo("buzon.").first())
+            ajustes.quitar("buzon.url")
+            ajustes.asentar()
+            assertTrue(db.ajustesCompartidos().buscar("buzon.url")!!.borrado)
+            assertNull(ajustes.valor("buzon.url").first())
+
+            // Una nota y una fila de cuentas claras se guardan y se leen con los DAOs de sus módulos.
+            val nota = NotaMovimientoE("cta-1", "m1", "Compra de la semana", "casa\nsemana", 400, "movil-b")
+            db.notas().guardar(nota)
+            assertEquals(listOf(nota), db.notas().leer())
+            val gasto = CuentaClaraE("mov:cta-1:m1", "gasto", "cta-1", "m1", "2026-10-02", 4550, "p1", 50, "", 500, 500, "movil-b")
+            db.cuentasClaras().guardar(gasto)
+            assertEquals(listOf(gasto), db.cuentasClaras().leer())
         } finally {
             db.close()
         }
