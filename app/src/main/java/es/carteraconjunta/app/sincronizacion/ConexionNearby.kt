@@ -2,6 +2,7 @@ package es.carteraconjunta.app.sincronizacion
 
 import android.os.Handler
 import android.os.Looper
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.nearby.connection.AdvertisingOptions
 import com.google.android.gms.nearby.connection.ConnectionInfo
 import com.google.android.gms.nearby.connection.ConnectionLifecycleCallback
@@ -22,14 +23,23 @@ import kotlinx.coroutines.CompletableDeferred
 import java.io.IOException
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 /** Un móvil encontrado y conectado por Nearby, con su canal y el papel de este móvil. */
 class ConexionEstablecida(val canal: CanalEnCola, val rol: Rol)
 
 /**
+ * Nearby no ha podido hacer algo. [codigo] es su código de estado (`ConnectionsStatusCodes`), si lo dio: con él la
+ * pantalla dice qué falta (el Bluetooth, la ubicación en Android 11, un permiso).
+ */
+internal class FalloNearby(val codigo: Int?) : IOException("Nearby no ha podido completar la operación")
+
+/**
  * Una búsqueda por Nearby Connections: este móvil se anuncia y busca a la vez (estrategia P2P_POINT_TO_POINT) con un
- * nombre aleatorio que no dice nada de la persona ni del móvil. Cuando los dos se ven, pide la conexión el de nombre
+ * nombre aleatorio que no dice nada de la persona ni del móvil. Los dos móviles se hablan directamente: se encuentran
+ * por Bluetooth y, si pueden, pasan a una wifi directa entre ellos para ir más rápido. No hace falta estar en ninguna
+ * red ni tener datos. Cuando los dos se ven, pide la conexión el de nombre
  * menor (si en unos segundos no llega, la pide también el otro), y el que la pide es el iniciador del protocolo.
  * Nearby no autentica nada aquí: el código de 6 cifras y la clave de emparejamiento lo hacen encima.
  *
@@ -136,8 +146,8 @@ internal class ConexionNearby(
     private fun <T> esperar(tarea: Task<T>): T = try {
         Tasks.await(tarea, ESPERA_MS, TimeUnit.MILLISECONDS)
     } catch (e: Exception) {
-        // Sin la causa: no hace falta y así no arrastra nada del transporte.
-        throw IOException("Nearby no ha podido completar la operación")
+        // Sin la causa: no hace falta y así no arrastra nada del transporte. De Nearby solo queda su código de estado.
+        throw FalloNearby(((e as? ExecutionException)?.cause as? ApiException)?.statusCode)
     }
 
     companion object {

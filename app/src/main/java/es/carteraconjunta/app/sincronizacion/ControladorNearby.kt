@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.sincronizacion
 
 import com.google.android.gms.nearby.Nearby
+import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.Rol
@@ -18,8 +19,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Lo que se hace por Nearby estando juntos. */
 enum class Modo { EMPAREJAR, SINCRONIZAR }
 
-/** Por qué no salió. La pantalla lo convierte en un texto. */
-enum class MotivoFallo { NO_ENCONTRADO, NEARBY, NO_COINCIDE, CANCELADO_OTRO, NO_EMPAREJADO, VERSION, OCUPADO, CONEXION }
+/**
+ * Por qué no salió. La pantalla lo convierte en un texto. [BLUETOOTH], [UBICACION] y [PERMISO] son lo que Nearby dice
+ * que falta para empezar a buscar; [NEARBY], cualquier otro motivo para no poder empezar.
+ */
+enum class MotivoFallo { NO_ENCONTRADO, NEARBY, BLUETOOTH, UBICACION, PERMISO, NO_COINCIDE, CANCELADO_OTRO, NO_EMPAREJADO, VERSION, OCUPADO, CONEXION }
 
 /** Estado de la sección de Ajustes mientras se empareja o sincroniza por Nearby. */
 sealed interface EstadoNearby {
@@ -57,9 +61,15 @@ class ControladorNearby(private val app: AppConjunta) {
 
     val ocupado: Boolean get() = trabajo?.isActive == true
 
+    /** Lo último que se empezó: emparejar o sincronizar. La pantalla enseña el progreso junto a su botón. */
+    @Volatile
+    var modo: Modo? = null
+        private set
+
     fun empezar(modo: Modo) {
         if (ocupado) return
         cancelado = false
+        this.modo = modo
         trabajo = app.ambito.launch { ejecutar(modo) }
     }
 
@@ -93,8 +103,8 @@ class ControladorNearby(private val app: AppConjunta) {
             try {
                 withContext(Dispatchers.IO) { nearby.empezar() }
             } catch (e: java.io.IOException) {
-                // Falta un permiso o el Bluetooth o la wifi están apagados.
-                _estado.value = EstadoNearby.Fallo(MotivoFallo.NEARBY)
+                // Falta un permiso, el Bluetooth está apagado o (en Android 11) la ubicación.
+                _estado.value = EstadoNearby.Fallo(motivoAlEmpezar((e as? FalloNearby)?.codigo))
                 return
             }
             val c = withTimeoutOrNull(BUSQUEDA_MS) { conectado.await() }
@@ -151,6 +161,18 @@ class ControladorNearby(private val app: AppConjunta) {
 
         /** Cuánto espera el respondedor a que el otro cierre tras el último mensaje. */
         const val CIERRE_MS = 5_000L
+
+        /**
+         * Por qué Nearby no ha podido empezar a buscar, según su código de estado. Con esta estrategia solo hace falta
+         * el Bluetooth (y en Android 11, la ubicación activada para buscar por Bluetooth); ni wifi ni datos.
+         */
+        fun motivoAlEmpezar(codigo: Int?): MotivoFallo = when (codigo) {
+            ConnectionsStatusCodes.STATUS_BLUETOOTH_ERROR -> MotivoFallo.BLUETOOTH
+            ConnectionsStatusCodes.MISSING_SETTING_LOCATION_MUST_BE_ON -> MotivoFallo.UBICACION
+            in ConnectionsStatusCodes.MISSING_PERMISSION_NEARBY_WIFI_DEVICES..ConnectionsStatusCodes.MISSING_PERMISSION_BLUETOOTH_CONNECT ->
+                MotivoFallo.PERMISO
+            else -> MotivoFallo.NEARBY
+        }
 
         fun motivo(e: Throwable, dijoQueNo: Boolean): MotivoFallo = when (e) {
             is ErrorSincronizacion.Cancelado -> if (dijoQueNo) MotivoFallo.NO_COINCIDE else MotivoFallo.CANCELADO_OTRO

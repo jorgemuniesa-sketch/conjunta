@@ -83,8 +83,19 @@ enum class Via { NEARBY, WIFI, BUZON }
 /**
  * Cómo va el buzón cifrado, para Ajustes: si hay una pasada en marcha, cuándo terminó bien la última (aunque no
  * hubiera nada nuevo; 0 si ninguna) y, si la última falló, el tipo de fallo (nunca su mensaje).
+ *
+ * De la última pasada que fue bien queda también lo que se vio del otro móvil: si su bloque estaba en el buzón
+ * ([otroEnElBuzon], null si aún no se sabe) y cuántos cambios de este lado le faltaban según él ([alOtroLeFaltan]).
+ * [ultimoIntento] es la hora de la última pasada, fuera bien o mal (0 si ninguna).
  */
-data class EstadoPasadaBuzon(val enCurso: Boolean, val ultimaBien: Long, val fallo: String?)
+data class EstadoPasadaBuzon(
+    val enCurso: Boolean,
+    val ultimaBien: Long,
+    val fallo: String?,
+    val otroEnElBuzon: Boolean? = null,
+    val alOtroLeFaltan: Int = 0,
+    val ultimoIntento: Long = 0L,
+)
 
 /** Última sincronización, para Ajustes. Sin contenido ni secretos: hora, vía, si fue bien y cuántos cambios. */
 data class UltimaSincronizacion(val cuando: Long, val via: Via, val ok: Boolean, val enviados: Int, val recibidos: Int)
@@ -107,19 +118,53 @@ class EstadoSincronizacion(context: Context) {
     /** Hora de la última que fue bien, para no repetir de más. */
     fun ultimaBien(): Long = prefs.getLong("ultima_bien", 0L)
 
+    /**
+     * Hora de la última sincronización que fue bien por [via]; 0 si ninguna. Las de antes de que se apuntara cada vía
+     * por separado salen de la última sincronización, si fue por esa vía.
+     */
+    fun bienPor(via: Via): Long = prefs.getLong(BIEN_POR + via.name, 0L).takeIf { it > 0 }
+        ?: ultima()?.takeIf { it.ok && it.via == via }?.cuando
+        ?: 0L
+
+    /** Lo que se sabe de la última pasada por el buzón (ver [EstadoPasadaBuzon]), sin nada en marcha. */
+    fun buzon(): EstadoPasadaBuzon = EstadoPasadaBuzon(
+        enCurso = false,
+        ultimaBien = prefs.getLong("buzon_bien", 0L),
+        fallo = prefs.getString("buzon_fallo", null),
+        otroEnElBuzon = when (prefs.getInt("buzon_otro", -1)) {
+            0 -> false
+            1 -> true
+            else -> null
+        },
+        alOtroLeFaltan = prefs.getInt("buzon_faltan", 0),
+        ultimoIntento = prefs.getLong("buzon_intento", 0L),
+    )
+
     /** Última pasada por el buzón que terminó bien, aunque no hubiera nada nuevo; 0 si ninguna. */
     fun buzonBien(): Long = prefs.getLong("buzon_bien", 0L)
 
     /** Tipo de fallo de la última pasada por el buzón, o null si fue bien. */
     fun buzonFallo(): String? = prefs.getString("buzon_fallo", null)
 
-    fun guardarBuzon(cuando: Long, fallo: String?) = prefs.edit {
+    /**
+     * Una pasada por el buzón que terminó en [cuando]: bien (sin [fallo]), con lo que se vio del otro móvil, o mal. Si
+     * falla, lo visto del otro en la última que fue bien se queda.
+     */
+    fun guardarBuzon(cuando: Long, fallo: String?, otroEnElBuzon: Boolean? = null, alOtroLeFaltan: Int = 0) = prefs.edit {
+        putLong("buzon_intento", cuando)
         if (fallo == null) {
             putLong("buzon_bien", cuando)
             remove("buzon_fallo")
+            putInt("buzon_otro", if (otroEnElBuzon == null) -1 else if (otroEnElBuzon) 1 else 0)
+            putInt("buzon_faltan", alOtroLeFaltan)
         } else {
             putString("buzon_fallo", fallo)
         }
+    }
+
+    /** Al cambiar de dirección del buzón: lo que se sabía era del servicio anterior. */
+    fun olvidarBuzon() = prefs.edit {
+        for (clave in listOf("buzon_bien", "buzon_fallo", "buzon_otro", "buzon_faltan", "buzon_intento")) remove(clave)
     }
 
     fun guardar(u: UltimaSincronizacion) = prefs.edit {
@@ -128,9 +173,16 @@ class EstadoSincronizacion(context: Context) {
         putBoolean("ok", u.ok)
         putInt("enviados", u.enviados)
         putInt("recibidos", u.recibidos)
-        if (u.ok) putLong("ultima_bien", u.cuando)
+        if (u.ok) {
+            putLong("ultima_bien", u.cuando)
+            putLong(BIEN_POR + u.via.name, u.cuando)
+        }
     }
 
     /** Al desemparejar: ni última sincronización ni estado del buzón, como antes de emparejar. */
     fun olvidar() = prefs.edit { clear() }
+
+    private companion object {
+        const val BIEN_POR = "bien_"
+    }
 }
