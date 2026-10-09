@@ -11,7 +11,6 @@ enum class TarjetaInicio(override val id: String) : SeccionPantalla {
     ESTE_MES("este_mes"),
     PROXIMOS("proximos"),
     CUENTAS("cuentas"),
-    CONJUNTA("conjunta"),
     OBJETIVOS("objetivos"),
     EVOLUCION("evolucion"),
     REPARTO("reparto"),

@@ -97,7 +97,7 @@ object Mercado {
         val aportaciones = compras.filter { it.persona in personas }
         val resultado = LinkedHashMap<PeriodoMercado, MercadoDePeriodo>()
         for (periodo in PeriodoMercado.entries) {
-            calcular(periodo, tenencias, aportaciones, precios, hasta)?.let { resultado[periodo] = it }
+            calcular(periodo, principio(periodo, hasta), tenencias, aportaciones, precios, hasta)?.let { resultado[periodo] = it }
         }
         return resultado
     }
@@ -113,6 +113,31 @@ object Mercado {
         hasta: LocalDate,
     ): MercadoDePeriodo? = calcular(
         periodo,
+        principio(periodo, hasta),
+        Tenencia.todas(partida, compras, cuadres).filter { it.persona in personas },
+        compras.filter { it.persona in personas },
+        precios,
+        hasta,
+    )
+
+    /**
+     * Lo mismo que un periodo ([calcular]), pero desde el cierre de un día cualquiera, [principio]: el último cierre
+     * hasta ese día o, si los precios empiezan después, el primero que haya a [MARGEN_DIAS] días como mucho. Sirve para
+     * tramos que no son los de la tarjeta, como un mes natural (lo usa [OrigenPatrimonio]). [como] es el periodo que
+     * lleva el resultado: el que más se le parece. null si no hay ningún día con participaciones y precio.
+     */
+    fun desde(
+        principio: LocalDate,
+        como: PeriodoMercado,
+        personas: Set<Persona>,
+        partida: Iterable<Participaciones>,
+        compras: Iterable<Compra>,
+        cuadres: Iterable<Cuadre>,
+        precios: HistoricoPrecios,
+        hasta: LocalDate,
+    ): MercadoDePeriodo? = calcular(
+        como,
+        principio,
         Tenencia.todas(partida, compras, cuadres).filter { it.persona in personas },
         compras.filter { it.persona in personas },
         precios,
@@ -130,8 +155,10 @@ object Mercado {
         PeriodoMercado.TODO -> null
     }
 
+    /** [objetivo] es el día del que parte la cuenta; null para empezar en el primer cierre que haya («todo»). */
     private fun calcular(
         periodo: PeriodoMercado,
+        objetivo: LocalDate?,
         tenencias: List<Tenencia>,
         aportaciones: List<Compra>,
         precios: HistoricoPrecios,
@@ -139,7 +166,6 @@ object Mercado {
     ): MercadoDePeriodo? {
         val isins = tenencias.mapTo(sortedSetOf()) { it.isin }
         if (isins.isEmpty()) return null
-        val objetivo = principio(periodo, hasta)
         // El cierre del que se parte: el último hasta el principio del periodo o, si los precios empiezan después, el
         // primero que haya. Solo «todo» admite empezar cuando sea.
         val inicio = when (objetivo) {

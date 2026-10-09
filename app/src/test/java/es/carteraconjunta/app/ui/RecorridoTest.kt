@@ -90,9 +90,9 @@ class RecorridoTest {
         volverA("Inicio")
         esperar("Patrimonio · Total")
 
-        // La cuenta conjunta: quién pone qué.
-        pantalla.onNode(hasText("Cuenta conjunta") and hasClickAction()).performScrollTo().performClick()
-        esperar("Cómo se reconocen")
+        // Vuestro patrimonio: se abre tocando su tarjeta.
+        pantalla.onNode(hasText("Patrimonio · Total") and hasClickAction(), useUnmergedTree = true).performClick()
+        esperar("De dónde viene")
         volverA("Inicio")
         esperar("Patrimonio · Total")
 
@@ -222,6 +222,6 @@ class RecorridoTest {
         val CON_EL_TITULO_DE_LA_FILA = setOf("Nombres", "Sincronizar", "Copias de los datos", "Claves de los bancos", "Precios de los ETF", "Apariencia", "Avisos")
 
         /** El título de las tarjetas de Inicio que salen siempre con estos datos, sea el día que sea. */
-        val TARJETAS_CON_IMPORTES = listOf("Este mes", "Cuentas", "Cuenta conjunta", "Objetivos", "Reparto de la cartera", "Por ETF")
+        val TARJETAS_CON_IMPORTES = listOf("Este mes", "Cuentas", "Objetivos", "Reparto de la cartera", "Por ETF")
     }
 }
