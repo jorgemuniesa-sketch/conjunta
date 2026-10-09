@@ -162,12 +162,17 @@ private fun SeccionInteligentes(app: AppConjunta) {
     val preferencias = app.preferencias
 
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        CabeceraSeccion(
-            stringResource(R.string.avisos_int_seccion),
-            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.l, bottom = Espacio.s),
-            icono = R.drawable.ic_avisos,
-            subtitulo = stringResource(R.string.avisos_int_seccion_ayuda),
-        )
+        Column(
+            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.l, bottom = Espacio.xs),
+            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+        ) {
+            CabeceraSeccion(stringResource(R.string.avisos_int_seccion), icono = R.drawable.ic_avisos)
+            Text(
+                stringResource(R.string.avisos_int_seccion_ayuda),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         FILAS.forEachIndexed { i, fila ->
             if (i > 0) Separador(sangria = true)
             FilaInterruptor(
