@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -48,7 +49,8 @@ class AjustesCompartidos(
 
     init {
         // Lo guardado, y cada cambio que llega del otro móvil.
-        ambito.launch { dao.vivos().collect(::publicar) }
+        // Si la base de datos se cierra (al restaurar una copia, o al acabar una prueba), se deja de escuchar sin romper nada.
+        ambito.launch { dao.vivos().catch { }.collect(::publicar) }
         // Las escrituras, de una en una y en el orden en que se hicieron.
         ambito.launch {
             for (fila in escrituras) {

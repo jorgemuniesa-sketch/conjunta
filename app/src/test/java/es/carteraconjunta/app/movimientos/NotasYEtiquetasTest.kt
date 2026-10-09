@@ -185,6 +185,8 @@ class NotasYEtiquetasTest {
         pantalla.onNodeWithText("Deshacer").performClick()
         pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("viaje-lisboa") }
         esperar("viaje-lisboa")
+        // Tras deshacer, la pantalla vuelve a calcular la etiqueta de antes: las acciones salen cuando ha terminado.
+        esperar("Renombrar")
 
         pantalla.onNodeWithText("Renombrar").performClick()
         esperar("Renombrar #viaje-lisboa")
