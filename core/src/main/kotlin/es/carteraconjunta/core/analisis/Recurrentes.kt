@@ -46,12 +46,18 @@ object Recurrentes {
     private const val HUECOS_BUENOS_MINIMO_POR_DIEZ = 7
 
     /** [gastos] son ya los gastos de la vista (ver [Analisis.esGasto]). */
-    fun detectar(gastos: List<Movimiento>, hoy: LocalDate): List<GastoRecurrente> =
+    fun detectar(gastos: List<Movimiento>, hoy: LocalDate): List<GastoRecurrente> = detectar(gastos, hoy, vivas = true)
+
+    /**
+     * Como [detectar]; con [vivas] a false da también las series que ya no siguen vivas a [hoy] (las que «parecen
+     * canceladas» en los recibos, ver [Recibos]).
+     */
+    internal fun detectar(gastos: List<Movimiento>, hoy: LocalDate, vivas: Boolean): List<GastoRecurrente> =
         gastos.asSequence()
             .filter { !it.fecha.isAfter(hoy) }
             .groupBy { it.cuentaId to Comercios.clave(Comercios.texto(it)) }
             .filterKeys { it.second.isNotEmpty() }
-            .flatMap { (clave, grupo) -> porImporte(grupo).mapNotNull { serie(clave.first, clave.second, it, hoy) } }
+            .flatMap { (clave, grupo) -> porImporte(grupo).mapNotNull { serie(clave.first, clave.second, it, hoy, vivas) } }
             .sortedWith(compareByDescending<GastoRecurrente> { it.costeAnual }.thenBy { it.nombre })
 
     /**
@@ -74,7 +80,7 @@ object Recurrentes {
         return series
     }
 
-    private fun serie(cuentaId: String, clave: String, serie: List<Movimiento>, hoy: LocalDate): GastoRecurrente? {
+    private fun serie(cuentaId: String, clave: String, serie: List<Movimiento>, hoy: LocalDate, vivas: Boolean): GastoRecurrente? {
         if (serie.map { YearMonth.from(it.fecha) }.distinct().size < MESES_MINIMOS) return null
         val porFecha = serie.sortedWith(compareBy<Movimiento> { it.fecha }.thenBy { it.id })
         val huecos = porFecha.zipWithNext { a, b -> ChronoUnit.DAYS.between(a.fecha, b.fecha) }
@@ -84,7 +90,7 @@ object Recurrentes {
             return null
         }
         val ultimo = porFecha.last()
-        if (ChronoUnit.DAYS.between(ultimo.fecha, hoy) > DIAS_VIVO) return null
+        if (vivas && ChronoUnit.DAYS.between(ultimo.fecha, hoy) > DIAS_VIVO) return null
         return GastoRecurrente(
             nombre = Comercios.masRepetido(porFecha.map(Comercios::texto)) ?: clave,
             clave = clave,

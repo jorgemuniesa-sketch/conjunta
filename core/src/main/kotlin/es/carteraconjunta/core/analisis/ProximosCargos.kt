@@ -17,8 +17,9 @@ import java.time.temporal.ChronoUnit
 /*
  * Lo que queda por llegar este mes en una vista: los recibos, suscripciones e ingresos que se repiten y aún no han
  * llegado, y el saldo que dejarán en cada cuenta. Parte de los gastos recurrentes de [Recurrentes] y añade lo que esa
- * detección no ve: los importes que varían (la luz), los recibos de cada dos o tres meses, los ingresos, los traspasos
- * y los planes de inversión. Sin efectos secundarios y sin textos: solo datos.
+ * detección no ve: los importes que varían (la luz), los recibos de cada dos o tres meses, los cargos de cada año, los
+ * ingresos, los traspasos y los planes de inversión. De paso arma los recibos de la vista ([Recibos]), para que la
+ * pantalla de recibos, la tarjeta de Inicio y los destacados digan lo mismo. Sin efectos secundarios y sin textos.
  */
 
 /** Qué es algo que se repite. Solo los [CARGO] cuentan como «próximos cargos»; los demás mueven el saldo previsto. */
@@ -36,7 +37,7 @@ enum class ClasePrevisto {
     INVERSION,
 }
 
-/** Movimientos de una cuenta que se repiten cada mes, cada dos o cada tres. Los importes van en positivo. */
+/** Movimientos de una cuenta que se repiten cada mes, cada dos o tres meses, o cada año. Los importes van en positivo. */
 data class SerieRecurrente(
     val clase: ClasePrevisto,
     val cuentaId: String,
@@ -47,19 +48,25 @@ data class SerieRecurrente(
     val categoria: Categoria?,
     /** true si entra dinero en la cuenta. */
     val entra: Boolean,
-    /** Cada cuántos meses llega: 1, 2 o 3. */
+    /** Cada cuántos meses llega: 1, 2, 3 o 12 (solo los cargos). */
     val cadaMeses: Int,
     /** Día del mes en que suele llegar: la mediana de los últimos. */
     val diaHabitual: Int,
-    /** Importe que se espera del siguiente: el último si es fijo; la mediana de los tres últimos si varía. */
+    /**
+     * Importe que se espera del siguiente: el último si es fijo; la mediana de los tres últimos si varía. En un cargo
+     * que ha cambiado de precio, el precio nuevo, y en uno de cada año, el último (ver [Recibos]).
+     */
     val habitual: Dinero,
-    /** Alguno de los tres últimos importes se aparta más de un 10 % de su mediana: lo que se espera es una aproximación. */
+    /** Lo que se espera es una aproximación: el importe varía, o en uno de cada año, el último no fue el del año anterior. */
     val variable: Boolean,
     val cobros: Int,
     val primero: LocalDate,
     val ultimo: LocalDate,
     val ultimoImporte: Dinero,
-    /** Un cargo fijo de cada mes que acaba de cumplir sus tres primeros cobros: antes no había nada de ese comercio. */
+    /**
+     * Un cargo fijo de cada mes que acaba de cumplir sus tres primeros cobros: antes no había nada de ese comercio en
+     * esa cuenta, y de esa cuenta hay movimientos de antes para saberlo.
+     */
     val nueva: Boolean,
 )
 
@@ -77,7 +84,7 @@ data class Previsto(
     val entra: Boolean,
     /** [importe] es una aproximación (ver [SerieRecurrente.variable]). */
     val variable: Boolean,
-    /** 1, 2 o 3; 0 en la ejecución de un plan semanal. */
+    /** 1, 2, 3 o 12; 0 en la ejecución de un plan semanal. */
     val cadaMeses: Int,
     /** Su día ya pasó y aún no ha llegado. */
     val atrasado: Boolean,
@@ -123,10 +130,17 @@ data class PrevisionDelMes(
     val otros: List<Previsto>,
     /** Una entrada por cuenta de la vista con saldo leído, en el orden de las cuentas. */
     val saldos: List<SaldoPrevisto>,
-    /** Todo lo que se repite en la vista, llegue o no en lo que queda de mes. */
+    /** Todo lo que se repite en la vista, llegue o no en lo que queda de mes, salvo lo que no es un recibo ([ocultos]). */
     val series: List<SerieRecurrente>,
     /** Los recibos de [series] que ya han llegado este mes. */
     val llegados: List<ReciboLlegado>,
+    /**
+     * Los recibos y suscripciones de la vista ([Recibos]): todos, también los que parecen cancelados y los que alguien
+     * ha dicho que no lo son. Para pintarlos, [Recibos.agrupar].
+     */
+    val recibos: List<Recibo> = emptyList(),
+    /** Lo que alguien ha dicho que no es un recibo (ver [Recibos.oculto]): no se espera ni cuenta en [series]. */
+    val ocultos: Set<String> = emptySet(),
 ) {
     val totalCargos: Dinero get() = cargos.map { it.importe }.suma()
     val totalIngresos: Dinero get() = ingresos.map { it.importe }.suma()
@@ -164,22 +178,31 @@ data class PrevisionDelMes(
  * - **Qué se repite.** Los gastos recurrentes de [Recurrentes] (mismo comercio y cuenta, importe fijo, cada mes) y,
  *   además, de los movimientos de la misma cuenta, clase y comercio que esa detección no recoge, los que llegan cada
  *   mes, cada dos o cada tres por las mismas fechas, aunque su importe varíe (con más cobros que uno fijo, más aún
- *   fuera de las categorías de recibos y nunca en las del gasto de cada día). Los movimientos sin concepto (Trade
- *   Republic sin CSV) solo forman serie si su importe es exactamente el mismo.
+ *   fuera de las categorías de recibos y nunca en las del gasto de cada día). Todo eso, en los [MESES_DE_SERIES] meses
+ *   anteriores al mes en curso y en lo que va de él. Y los cargos de cada año ([HUECO_ANUAL]), en los
+ *   [MESES_DE_ANUALES] meses anteriores. Los movimientos sin concepto (Trade Republic sin CSV) solo forman serie si su
+ *   importe es exactamente el mismo.
  * - **Importe esperado.** El último; si alguno de los tres últimos se aparta más de un 10 % de su mediana, esa
- *   mediana, y el importe se da por aproximado.
+ *   mediana, y el importe se da por aproximado. Un cargo que ha cambiado de precio ([Recibos.cambio]) se espera al
+ *   precio nuevo, y uno de cada año, por el último.
  * - **Día esperado.** El día del mes en que suele llegar (la mediana de los seis últimos), en el mes que toca según el
  *   último que llegó.
  * - **Llegado.** Lo está si el último de la serie ya es el de este ciclo. Un cargo fijo también se da por llegado si
- *   desde [ADELANTO_DIAS] días antes de su día ha llegado otro del mismo comercio y cuenta con otro importe.
- * - **Retraso.** Pasado su día sigue pendiente [GRACIA_DIAS] días; después ese ciclo se da por perdido.
+ *   desde [ADELANTO_DIAS] días antes de su día ha llegado otro del mismo comercio y cuenta con otro importe, de entre
+ *   la mitad y el doble del suyo.
+ * - **Retraso.** Pasado su día sigue pendiente [GRACIA_DIAS] días ([GRACIA_ANUAL_DIAS] uno de cada año); después ese
+ *   ciclo se da por perdido.
  * - **Saldo.** Cada cuenta parte de su saldo leído y de la fecha de ese saldo: lo esperado desde entonces que no ha
  *   llegado cuenta, y el saldo se mira al acabar cada día.
+ * - **No es un recibo.** Lo que alguien ha ocultado en la pantalla de recibos no se espera ([Recibos.oculto]).
  */
 object ProximosCargos {
 
     /** Días que un previsto sigue pendiente después de su día. */
     const val GRACIA_DIAS = 7L
+
+    /** Días que un cargo de cada año sigue pendiente después de su día: el día de lo que llega una vez al año baila más. */
+    const val GRACIA_ANUAL_DIAS = 20L
 
     /** Un cargo de otro importe del mismo comercio cuenta como el de la serie desde estos días antes del día esperado. */
     const val ADELANTO_DIAS = 10L
@@ -208,6 +231,31 @@ object ProximosCargos {
     /** Cobros que necesita una serie de cada dos o tres meses: tres en las categorías de [DE_RECIBO] y cuatro en las demás. */
     const val COBROS_MINIMOS_LARGA = 3
     const val COBROS_MINIMOS_LARGA_OTROS = 4
+
+    /**
+     * Meses enteros antes del mes en curso en los que se buscan las series de cada mes, cada dos y cada tres: los del
+     * análisis del mes, para que las series sean las mismas aunque se lean más movimientos.
+     */
+    const val MESES_DE_SERIES = 12L
+
+    /** Meses enteros antes del mes en curso en los que se buscan los cargos de cada año: el de este mes se espera por los de los dos anteriores. */
+    const val MESES_DE_ANUALES = 24L
+
+    /** Días entre dos cargos seguidos de cada año: un año, con unas tres semanas de margen. */
+    val HUECO_ANUAL: LongRange = 345L..385L
+
+    /** Un cargo de cada año sigue esperándose hasta estos días después del último: el año y un mes de margen. */
+    const val DIAS_VIVO_ANUAL = 395L
+
+    /** Cargos que hacen falta para hablar de algo de cada año. */
+    const val COBROS_MINIMOS_ANUAL = 2
+
+    /**
+     * En un cargo de cada año, el mayor importe no pasa de vez y media el menor: el precio puede cambiar de un año a
+     * otro (una renovación, una subida). Y desde el primero no hay otro cargo de ese comercio en esa cuenta de un importe
+     * así de parecido: no es algo que se compra de vez en cuando.
+     */
+    const val MARGEN_ANUAL_POR_CIENTO = 150L
 
     /** Las categorías de lo que llega domiciliado, por nómina o entre cuentas vuestras. */
     val DE_RECIBO: Set<Categoria> = setOf(
@@ -240,7 +288,9 @@ object ProximosCargos {
 
     /**
      * Lo que falta por llegar en el mes de [hoy] a las cuentas de [vista]. [movimientos] trae al menos los 12 meses
-     * hasta [hoy], de todas las cuentas o solo de las de la vista; [planes], los planes de inversión de todos.
+     * hasta [hoy] (para los cargos de cada año, los [MESES_DE_ANUALES] meses anteriores al mes de [hoy]), de todas las
+     * cuentas o solo de las de la vista; [planes], los planes de inversión de todos; [ocultos], lo que alguien ha dicho
+     * que no es un recibo ([Recibos.claveParaOcultar]).
      */
     fun calcular(
         movimientos: List<Movimiento>,
@@ -248,6 +298,7 @@ object ProximosCargos {
         vista: Vista,
         hoy: LocalDate,
         planes: List<Plan> = emptyList(),
+        ocultos: Set<String> = emptySet(),
     ): PrevisionDelMes {
         val mes = YearMonth.from(hoy)
         val fin = mes.atEndOfMonth()
@@ -257,28 +308,29 @@ object ProximosCargos {
         val referencias = deLaVista.associate { c -> c.id to (c.fechaSaldo?.takeIf { it.isBefore(hoy) } ?: hoy) }
         fun referencia(cuentaId: String) = referencias[cuentaId] ?: hoy
 
-        val series = detectar(movs, hoy)
+        val historia = Historia(movs)
+        val series = detectar(movs, hoy, historia)
+        val repuestos = repuestos(movs, series)
+        // Las series de cargos que ya no siguen vivas: lo que parece cancelado, o la historia de un recibo que cambió de precio.
+        val muertas = detectar(movs, hoy, historia, vivas = false)
+            .filter { it.datos.clase == ClasePrevisto.CARGO && !sigueViva(it.datos, hoy) }
+        val recibos = Recibos.calcular(series.filter { it.datos.clase == ClasePrevisto.CARGO }, repuestos, muertas, historia, hoy)
+        // Lo que alguien ha dicho que no es un recibo no se espera, y se espera al precio nuevo lo que ha cambiado de precio.
+        val visibles = series.filter { s -> recibos.deSerie[s]?.let { !Recibos.oculto(it, ocultos) } ?: true }
+        fun esperada(s: Serie): SerieRecurrente =
+            recibos.deSerie[s]?.let { r -> s.datos.copy(habitual = r.importe, variable = r.variable) } ?: s.datos
+
         val previstos = mutableListOf<Previsto>()
         val llegados = mutableListOf<ReciboLlegado>()
-        val otrosCargos = cargosFueraDeSerie(movs, series)
-        for (s in series) {
+        for (s in visibles) {
             val d = s.datos
-            var desde = d.ultimo
             if (d.clase == ClasePrevisto.CARGO && YearMonth.from(d.ultimo) == mes) llegados += llegado(s)
-            if (s.fija) {
-                // El mismo comercio ha cobrado otro importe cuando tocaba: es el de este ciclo (habrá cambiado de precio).
-                val limite = esperado(d.ultimo, d.cadaMeses, d.diaHabitual).minusDays(ADELANTO_DIAS)
-                val otro = otrosCargos[d.cuentaId to d.clave].orEmpty()
-                    .firstOrNull { it.fecha.isAfter(d.ultimo) && !it.fecha.isBefore(limite) }
-                if (otro != null) {
-                    otrosCargos[d.cuentaId to d.clave]?.remove(otro)
-                    desde = otro.fecha
-                    if (YearMonth.from(otro.fecha) == mes) llegados += ReciboLlegado(d, otro.fecha, -otro.importe, d.habitual)
-                }
-            }
-            previstos += pendientes(d, desde, referencia(d.cuentaId), hoy, fin)
+            // El mismo comercio ha cobrado otro importe cuando tocaba: es el de este ciclo (habrá cambiado de precio).
+            val otro = repuestos[s]
+            if (otro != null && YearMonth.from(otro.fecha) == mes) llegados += ReciboLlegado(d, otro.fecha, -otro.importe, d.habitual)
+            previstos += pendientes(esperada(s), otro?.fecha ?: d.ultimo, referencia(d.cuentaId), hoy, fin)
         }
-        previstos += patasQueFaltan(previstos, series, movs)
+        previstos += patasQueFaltan(previstos, visibles, movs)
         previstos += dePlanes(planes, deLaVista, movs, ::referencia, hoy, fin)
 
         val orden = compareBy<Previsto> { it.fecha }.thenByDescending { it.importe }.thenBy { it.nombre }.thenBy { it.cuentaId }
@@ -290,8 +342,10 @@ object ProximosCargos {
             ingresos = previstos.filter { it.clase == ClasePrevisto.INGRESO }.sortedWith(orden),
             otros = previstos.filter { it.clase == ClasePrevisto.TRASPASO || it.clase == ClasePrevisto.INVERSION }.sortedWith(orden),
             saldos = deLaVista.mapNotNull { saldo(it, previstos, hoy) },
-            series = series.map { it.datos },
+            series = visibles.map(::esperada),
             llegados = llegados.sortedWith(compareBy<ReciboLlegado> { it.fecha }.thenBy { it.serie.nombre }),
+            recibos = recibos.todos,
+            ocultos = ocultos,
         )
     }
 
@@ -305,21 +359,48 @@ object ProximosCargos {
 
     // ---- Qué se repite ----
 
-    /** Todas las series vivas a [hoy] en [movs], que ya son los de la vista hasta hoy. */
-    internal fun detectar(movs: List<Movimiento>, hoy: LocalDate): List<Serie> {
+    /**
+     * Lo que se sabe de antes de cada serie, con todos los movimientos de la vista (no solo los de los meses en que se
+     * buscan las series): desde cuándo hay datos de cada cuenta y qué ha cobrado cada comercio.
+     */
+    internal class Historia(val movimientos: List<Movimiento>) {
+        private val primeras: Map<String, LocalDate> = movimientos.groupBy { it.cuentaId }.mapValues { (_, l) -> l.minOf { it.fecha } }
+        private val porComercio: Map<Triple<String, String, ClasePrevisto>, List<Movimiento>> =
+            movimientos.groupBy { Triple(it.cuentaId, claveDe(it), clase(it)) }
+
+        /**
+         * Antes de [primero] no había nada de ese comercio y clase en esa cuenta (sin concepto, nada de [importe] exacto) y
+         * de esa cuenta hay movimientos de al menos [cadaMeses] meses antes: si lo hubiera habido, se vería. Sin datos de
+         * antes no se puede decir que algo es nuevo.
+         */
+        fun nadaAntes(cuentaId: String, clave: String, clase: ClasePrevisto, primero: LocalDate, cadaMeses: Int, importe: Dinero): Boolean {
+            val desde = primeras[cuentaId] ?: return false
+            if (desde.isAfter(primero.minusMonths(cadaMeses.toLong()))) return false
+            return porComercio[Triple(cuentaId, clave, clase)].orEmpty()
+                .none { it.fecha.isBefore(primero) && (clave.isNotEmpty() || enPositivo(it.importe) == importe) }
+        }
+    }
+
+    /**
+     * Todas las series vivas a [hoy] en [movs], que ya son los de la vista hasta hoy. Con [vivas] a false da también
+     * las que ya no lo están (lo que parece cancelado), como si se miraran el día de su último cobro.
+     */
+    internal fun detectar(movs: List<Movimiento>, hoy: LocalDate, historia: Historia = Historia(movs), vivas: Boolean = true): List<Serie> {
         val series = mutableListOf<Serie>()
-        val porClase = movs.groupBy(::clase)
+        // Lo de cada mes, cada dos y cada tres, en los mismos meses que el análisis del mes.
+        val desde = YearMonth.from(hoy).minusMonths(MESES_DE_SERIES).atDay(1)
+        val porClase = movs.filter { !it.fecha.isBefore(desde) }.groupBy(::clase)
 
         // Los cargos fijos de cada mes son los de Recurrentes: los mismos que enseña el análisis del mes.
         val gastos = porClase[ClasePrevisto.CARGO].orEmpty()
         val gruposDeGasto = gastos.groupBy { it.cuentaId to claveDe(it) }
         val conFijo = HashSet<Pair<String, String>>()
-        for (r in Recurrentes.detectar(gastos, hoy)) {
+        for (r in Recurrentes.detectar(gastos, hoy, vivas)) {
             val grupo = gruposDeGasto[r.cuentaId to r.clave] ?: continue
             val miembros = Recurrentes.porImporte(grupo)
                 .firstOrNull { serie -> serie.any { it.fecha == r.ultimoCobro && -it.importe == r.importe } } ?: continue
             conFijo += r.cuentaId to r.clave
-            series += construir(ClasePrevisto.CARGO, r.clave, miembros, cadaMeses = 1, fija = true, grupo = grupo)
+            series += construir(ClasePrevisto.CARGO, r.clave, miembros, cadaMeses = 1, fija = true, historia = historia)
         }
 
         // Lo demás: el grupo entero de cada cuenta, clase, comercio y sentido, si llega con una cadencia.
@@ -329,9 +410,12 @@ object ProximosCargos {
                 if (clase == ClasePrevisto.CARGO && (cuentaId to clave) in conFijo) continue
                 // Sin concepto no se sabe de quién es cada movimiento: solo se juntan los del mismo importe exacto.
                 val candidatos = if (clave.isEmpty()) grupo.groupBy { it.importe }.values else listOf(grupo)
-                candidatos.forEach { candidato -> periodica(clase, clave, candidato, hoy)?.let(series::add) }
+                candidatos.forEach { candidato -> periodica(clase, clave, candidato, hoy, historia, vivas)?.let(series::add) }
             }
         }
+
+        // Y lo de cada año, con todo lo que se ha leído.
+        series += anuales(movs, series, hoy, historia, vivas)
         return series.sortedWith(
             compareBy<Serie> { it.datos.clase }.thenBy { it.datos.cuentaId }.thenBy { it.datos.clave }.thenBy { it.datos.habitual },
         )
@@ -339,17 +423,17 @@ object ProximosCargos {
 
     private fun claveDe(m: Movimiento): String = Comercios.clave(Comercios.texto(m))
 
-    /** La serie de [grupo] si llega cada mes, cada dos o cada tres y sigue viva; null si no. */
-    private fun periodica(clase: ClasePrevisto, clave: String, grupo: List<Movimiento>, hoy: LocalDate): Serie? {
+    /** La serie de [grupo] si llega cada mes, cada dos o cada tres y (con [vivas]) sigue viva; null si no. */
+    private fun periodica(clase: ClasePrevisto, clave: String, grupo: List<Movimiento>, hoy: LocalDate, historia: Historia, vivas: Boolean): Serie? {
         if (grupo.size < Recurrentes.MESES_MINIMOS) return null
         val porFecha = grupo.sortedWith(compareBy<Movimiento> { it.fecha }.thenBy { it.id })
         val huecos = porFecha.zipWithNext { a, b -> ChronoUnit.DAYS.between(a.fecha, b.fecha) }
         val mediana = medianaBaja(huecos)
         val cadencia = CADENCIAS.firstOrNull { mediana in it.mediana } ?: return null
         if (huecos.count { it in cadencia.hueco } * 10 < huecos.size * HUECOS_BUENOS_MINIMO_POR_DIEZ) return null
-        if (ChronoUnit.DAYS.between(porFecha.last().fecha, hoy) > cadencia.diasViva) return null
+        if (vivas && ChronoUnit.DAYS.between(porFecha.last().fecha, hoy) > cadencia.diasViva) return null
         if (porFecha.map { YearMonth.from(it.fecha) }.distinct().size < Recurrentes.MESES_MINIMOS) return null
-        val serie = construir(clase, clave, porFecha, cadencia.meses, fija = false, grupo = grupo)
+        val serie = construir(clase, clave, porFecha, cadencia.meses, fija = false, historia = historia)
         // Un recibo llega por las mismas fechas; unas compras que por azar distan un mes, no.
         val recientes = porFecha.takeLast(RECIENTES)
         val enSuDia = recientes.count { diasEntre(it.fecha.dayOfMonth, serie.datos.diaHabitual) <= MARGEN_DEL_DIA }
@@ -357,6 +441,66 @@ object ProximosCargos {
         val minimos = cobrosMinimos(serie.datos) ?: return null
         if (porFecha.size < minimos) return null
         return serie
+    }
+
+    /**
+     * Los cargos de cada año. En cada cuenta y comercio (sin concepto, en cada importe exacto de la cuenta), los cargos
+     * que no son de otra serie, por importes parecidos (el mayor no pasa de vez y media el menor): los últimos, si cada
+     * uno llegó a [HUECO_ANUAL] días del anterior, son una serie de cada año con al menos [COBROS_MINIMOS_ANUAL]. No lo
+     * son si desde el primero ese comercio ha cobrado en esa cuenta otro importe parecido (entre dos tercios del menor y
+     * vez y media el mayor), ni en las categorías del gasto de cada día. Con [vivas], solo las que llegaron hace
+     * [DIAS_VIVO_ANUAL] días o menos.
+     */
+    private fun anuales(movs: List<Movimiento>, otras: List<Serie>, hoy: LocalDate, historia: Historia, vivas: Boolean): List<Serie> {
+        val deOtra = otras.flatMap { it.miembros }.mapTo(HashSet()) { it.cuentaId to it.id }
+        val lista = mutableListOf<Serie>()
+        val cargos = movs.filter { clase(it) == ClasePrevisto.CARGO }
+        for ((grupoDe, grupo) in cargos.groupBy { it.cuentaId to claveDe(it) }) {
+            val clave = grupoDe.second
+            val libres = grupo.filter { (it.cuentaId to it.id) !in deOtra }
+            if (libres.size < COBROS_MINIMOS_ANUAL) continue
+            val bandas = if (clave.isEmpty()) libres.groupBy { it.importe }.values.toList() else bandasAnuales(libres)
+            for (banda in bandas) {
+                val cadena = cadenaAnual(banda) ?: continue
+                val enCadena = cadena.mapTo(HashSet()) { it.id }
+                val bajo = cadena.minOf { -it.importe.centimos }
+                val alto = cadena.maxOf { -it.importe.centimos }
+                val desde = cadena.first().fecha
+                val parecido = grupo.any { m ->
+                    val importe = -m.importe.centimos
+                    m.id !in enCadena && !m.fecha.isBefore(desde) &&
+                        importe * MARGEN_ANUAL_POR_CIENTO >= bajo * 100 && importe * 100 <= alto * MARGEN_ANUAL_POR_CIENTO
+                }
+                if (parecido) continue
+                if (Comercios.masRepetido(cadena.mapNotNull { it.categoria }) in DEL_DIA_A_DIA) continue
+                if (vivas && ChronoUnit.DAYS.between(cadena.last().fecha, hoy) > DIAS_VIVO_ANUAL) continue
+                lista += construir(ClasePrevisto.CARGO, clave, cadena, cadaMeses = 12, fija = false, historia = historia)
+            }
+        }
+        return lista
+    }
+
+    /** Los cargos por importes parecidos: de menor a mayor, cada banda empieza en el más barato que queda y recoge los que no pasan de vez y media. */
+    private fun bandasAnuales(cargos: List<Movimiento>): List<List<Movimiento>> {
+        val ordenados = cargos.sortedWith(compareBy<Movimiento> { -it.importe.centimos }.thenBy { it.fecha })
+        val bandas = mutableListOf<List<Movimiento>>()
+        var i = 0
+        while (i < ordenados.size) {
+            val base = -ordenados[i].importe.centimos
+            var j = i
+            while (j < ordenados.size && (-ordenados[j].importe.centimos) * 100 <= base * MARGEN_ANUAL_POR_CIENTO) j++
+            bandas += ordenados.subList(i, j)
+            i = j
+        }
+        return bandas
+    }
+
+    /** Los últimos cargos de [banda] que van uno por año, del más antiguo al más reciente; null si no llegan a [COBROS_MINIMOS_ANUAL]. */
+    private fun cadenaAnual(banda: List<Movimiento>): List<Movimiento>? {
+        val porFecha = banda.sortedWith(compareBy<Movimiento> { it.fecha }.thenBy { it.id })
+        var i = porFecha.lastIndex
+        while (i > 0 && ChronoUnit.DAYS.between(porFecha[i - 1].fecha, porFecha[i].fecha) in HUECO_ANUAL) i--
+        return porFecha.subList(i, porFecha.size).takeIf { it.size >= COBROS_MINIMOS_ANUAL }
     }
 
     /**
@@ -379,14 +523,20 @@ object ProximosCargos {
         miembros: List<Movimiento>,
         cadaMeses: Int,
         fija: Boolean,
-        grupo: List<Movimiento>,
+        historia: Historia,
     ): Serie {
         val porFecha = miembros.sortedWith(compareBy<Movimiento> { it.fecha }.thenBy { it.id })
         val ultimo = porFecha.last()
         val importes = porFecha.map { enPositivo(it.importe) }
         val ultimos = importes.takeLast(ULTIMOS)
         val centro = mediana(ultimos)
-        val variable = !fija && ultimos.any { Math.abs(it.centimos - centro.centimos) * 10 > centro.centimos }
+        val anual = cadaMeses == 12
+        val variable = when {
+            fija -> false
+            // De un año a otro el precio puede cambiar: si el último no fue el del año anterior, el siguiente es una aproximación.
+            anual -> !Recibos.mismoPrecio(importes[importes.size - 2], importes.last())
+            else -> ultimos.any { Math.abs(it.centimos - centro.centimos) * 10 > centro.centimos }
+        }
         val primero = porFecha.first().fecha
         val datos = SerieRecurrente(
             clase = clase,
@@ -397,23 +547,35 @@ object ProximosCargos {
             entra = ultimo.importe.centimos > 0,
             cadaMeses = cadaMeses,
             diaHabitual = medianaBaja(porFecha.takeLast(RECIENTES).map { it.fecha.dayOfMonth.toLong() }).toInt(),
-            habitual = if (variable) centro else importes.last(),
+            habitual = if (variable && !anual) centro else importes.last(),
             variable = variable,
             cobros = porFecha.size,
             primero = primero,
             ultimo = ultimo.fecha,
             ultimoImporte = importes.last(),
             nueva = fija && cadaMeses == 1 && clave.isNotEmpty() && porFecha.size == Recurrentes.MESES_MINIMOS &&
-                grupo.none { it.fecha.isBefore(primero) },
+                historia.nadaAntes(ultimo.cuentaId, clave, clase, primero, cadaMeses, importes.last()),
         )
         return Serie(datos, porFecha, fija)
     }
 
-    /** Los gastos de cada cuenta y comercio con algún cargo fijo que no son de ninguna de sus series, por fecha. */
+    /** Si la serie sigue esperándose a [hoy]: su último cobro no es más antiguo de lo que aguanta su cadencia. */
+    internal fun sigueViva(serie: SerieRecurrente, hoy: LocalDate): Boolean =
+        ChronoUnit.DAYS.between(serie.ultimo, hoy) <= diasViva(serie.cadaMeses)
+
+    /** Días desde el último cobro en que una serie de cada [cadaMeses] meses sigue esperándose. */
+    internal fun diasViva(cadaMeses: Int): Long =
+        CADENCIAS.firstOrNull { it.meses == cadaMeses }?.diasViva ?: DIAS_VIVO_ANUAL
+
+    /** Días que un previsto de cada [cadaMeses] meses sigue pendiente después de su día. */
+    internal fun gracia(cadaMeses: Int): Long = if (cadaMeses == 12) GRACIA_ANUAL_DIAS else GRACIA_DIAS
+
+    /** Los gastos de cada cuenta y comercio con algún cargo fijo que no son de ninguna serie, por fecha. */
     private fun cargosFueraDeSerie(movs: List<Movimiento>, series: List<Serie>): Map<Pair<String, String>, MutableList<Movimiento>> {
         val fijas = series.filter { it.fija }
         if (fijas.isEmpty()) return emptyMap()
-        val deSerie = fijas.flatMap { it.miembros }.map { it.cuentaId to it.id }.toSet()
+        // Los de otra serie (uno de cada año del mismo comercio) tampoco ocupan el ciclo de una fija.
+        val deSerie = series.flatMap { it.miembros }.map { it.cuentaId to it.id }.toSet()
         val grupos = fijas.map { it.datos.cuentaId to it.datos.clave }.toSet()
         return movs.asSequence()
             .filter { clase(it) == ClasePrevisto.CARGO && (it.cuentaId to it.id) !in deSerie }
@@ -421,6 +583,30 @@ object ProximosCargos {
             .filter { it.first in grupos }
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, lista) -> lista.sortedWith(compareBy<Movimiento> { it.fecha }.thenBy { it.id }).toMutableList() }
+    }
+
+    /**
+     * El cargo con otro importe que ha ocupado el ciclo de cada serie fija: el mismo comercio ha cobrado en esa cuenta,
+     * desde [ADELANTO_DIAS] días antes de cuando tocaba, un importe de entre la mitad y el doble del suyo (habrá cambiado
+     * de precio). Cada cargo vale para una sola serie.
+     */
+    private fun repuestos(movs: List<Movimiento>, series: List<Serie>): Map<Serie, Movimiento> {
+        val fuera = cargosFueraDeSerie(movs, series)
+        if (fuera.isEmpty()) return emptyMap()
+        val lista = HashMap<Serie, Movimiento>()
+        for (s in series) {
+            if (!s.fija) continue
+            val d = s.datos
+            val candidatos = fuera[d.cuentaId to d.clave] ?: continue
+            val limite = esperado(d.ultimo, d.cadaMeses, d.diaHabitual).minusDays(ADELANTO_DIAS)
+            val otro = candidatos.firstOrNull {
+                val importe = enPositivo(it.importe).centimos
+                it.fecha.isAfter(d.ultimo) && !it.fecha.isBefore(limite) && importe * 2 >= d.habitual.centimos && importe <= d.habitual.centimos * 2
+            } ?: continue
+            candidatos.remove(otro)
+            lista[s] = otro
+        }
+        return lista
     }
 
     /** El último recibo de [serie], que ha llegado este mes, frente a la mediana de los tres anteriores. */
@@ -447,11 +633,12 @@ object ProximosCargos {
 
     /**
      * Lo que queda por llegar de [serie] hasta [fin], si su último movimiento del ciclo llegó en [desde]. Lo que se
-     * esperaba antes de [referencia] sigue pendiente [GRACIA_DIAS] días; pasado ese plazo, el ciclo se salta.
+     * esperaba antes de [referencia] sigue pendiente unos días ([gracia]); pasado ese plazo, el ciclo se salta.
      */
     private fun pendientes(serie: SerieRecurrente, desde: LocalDate, referencia: LocalDate, hoy: LocalDate, fin: LocalDate): List<Previsto> {
+        val gracia = gracia(serie.cadaMeses)
         var fecha = esperado(desde, serie.cadaMeses, serie.diaHabitual)
-        while (fecha.plusDays(GRACIA_DIAS).isBefore(referencia)) {
+        while (fecha.plusDays(gracia).isBefore(referencia)) {
             fecha = enDia(YearMonth.from(fecha).plusMonths(serie.cadaMeses.toLong()), serie.diaHabitual)
         }
         val lista = mutableListOf<Previsto>()
@@ -587,7 +774,7 @@ object ProximosCargos {
 
     // ---- Cuentas menudas ----
 
-    private fun enPositivo(importe: Dinero): Dinero = if (importe.esNegativo) -importe else importe
+    internal fun enPositivo(importe: Dinero): Dinero = if (importe.esNegativo) -importe else importe
 
     /** Mediana de una lista no vacía de importes; con un número par, la media de los dos del centro. */
     internal fun mediana(importes: List<Dinero>): Dinero {
@@ -597,7 +784,7 @@ object ProximosCargos {
     }
 
     /** Días entre dos días del mes, dando la vuelta por el final: del 30 al 2 hay 3. */
-    private fun diasEntre(a: Int, b: Int): Int = Math.abs(a - b).let { minOf(it, DIAS_DE_UN_MES - it) }
+    internal fun diasEntre(a: Int, b: Int): Int = Math.abs(a - b).let { minOf(it, DIAS_DE_UN_MES - it) }
 
     /** Mediana de una lista no vacía; con un número par de valores, la de abajo (como en Recurrentes). */
     private fun medianaBaja(valores: List<Long>): Long = valores.sorted()[(valores.size - 1) / 2]

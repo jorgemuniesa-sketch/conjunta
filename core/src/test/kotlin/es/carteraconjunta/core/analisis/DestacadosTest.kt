@@ -201,7 +201,9 @@ class DestacadosTest {
 
     @Test
     fun unCargoNuevoDeCadaMes() {
-        val canal = Casa.cadaMes(Casa.ANA, listOf("2026-08", "2026-09", "2026-10"), 2, -899, "CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES)
+        // La nómina de Ana llega desde junio: de antes de agosto hay datos, y el canal no estaba.
+        val canal = Casa.cadaMes(Casa.ANA, listOf("2026-08", "2026-09", "2026-10"), 2, -899, "CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES) +
+            nomina("2026-06")
         val nuevo = destacados(canal, dia("2026-10-03")).de<Destacado.RecurrenteNuevo>().single()
         assertEquals(Destacado.RecurrenteNuevo("CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES, Dinero(899)), nuevo)
         assertEquals(Dinero(10_788), nuevo.alAno)
