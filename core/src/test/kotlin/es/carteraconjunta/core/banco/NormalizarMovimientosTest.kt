@@ -24,6 +24,21 @@ class NormalizarMovimientosTest {
     }
 
     @Test
+    fun `solo cuentan los contabilizados, y los demas no cambian la numeracion de los iguales`() {
+        // Trade Republic: dos cafés iguales contabilizados y, entre ellos, uno igual en cada uno de los demás estados.
+        val cafe = TransaccionBanco(importe = ImporteJson("EUR", "1.50"), indicador = "DBIT", status = "BOOK", fechaContable = "2026-09-29")
+        val otros = listOf("PDNG", "HOLD", "OTHR", "SCHD", "CNCL", "RJCT").map { cafe.copy(status = it) }
+        val conTodo = NormalizarMovimientos.normalizar("tr", listOf(cafe) + otros + cafe)
+        val soloContabilizados = NormalizarMovimientos.normalizar("tr", listOf(cafe, cafe))
+        assertEquals(soloContabilizados, conTodo)
+        assertEquals(2, conTodo.map { it.id }.toSet().size)
+        // El que estaba pendiente y se contabiliza es el mismo movimiento la siguiente vez, con su id de siempre.
+        val pendiente = cafe.copy(status = "PDNG", entryReference = "ER-9")
+        assertTrue(NormalizarMovimientos.normalizar("tr", listOf(pendiente)).isEmpty())
+        assertEquals("er:ER-9", NormalizarMovimientos.normalizar("tr", listOf(pendiente.copy(status = "BOOK"))).single().id)
+    }
+
+    @Test
     fun `signo por CRDT y DBIT aunque el banco mande el importe con signo`() {
         val porDescripcion = movimientos.associateBy { it.descripcion }
         assertEquals(Dinero(-4567), porDescripcion.getValue("COMPRA TARJETA SUPERMERCADO INVENTADO").importe)

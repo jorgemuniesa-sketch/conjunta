@@ -56,7 +56,7 @@ class DatosDelBancoAlLeerTest {
         ], "continuation_key": null}
     """.trimIndent()
 
-    /** Los mismos, contabilizados, sin los datos del banco: una lectura que no los trae. */
+    /** Los mismos, sin los datos del banco: una lectura que no los trae. */
     private val sinDatos = conDatos.replace(Regex(",\\s*\"merchant_category_code\": [^,}]+"), "")
         .replace(Regex(",\\s*\"bank_transaction_code\": \\{[^}]*\\}"), "")
 
@@ -133,6 +133,24 @@ class DatosDelBancoAlLeerTest {
         e.responder(sinDatos)
         assertEquals(0, e.lector.leerTodas(null)!!.cambiados)
         assertEquals(quietos, dao.movimientosDeCuenta(tr))
+    }
+
+    @Test
+    fun unPendienteNoSeGuardaNiCuentaYAlContabilizarseEntraUnaVez() = runTest {
+        conectarTr(conDatos)
+        // El pago de 9,99 € está pendiente: no se guarda, así que ni cuenta en los totales ni en el saldo de cada día.
+        assertTrue(dao.movimientosDeCuenta(tr).none { it.amountCents == -999L })
+        // Al día siguiente el banco lo da contabilizado (con otro identificador, sin entry_reference): entra una vez.
+        e.t += dia
+        e.responder(Respuestas.SALDOS)
+        val contabilizado = conDatos.replace("\"status\": \"PDNG\", \"transaction_date\"", "\"status\": \"BOOK\", \"booking_date\"")
+        e.responder(contabilizado.replace("\"entry_reference\": \"TR-5\", ", ""))
+        assertEquals(1, e.lector.leerTodas(null)!!.cambiados)
+        e.t += dia
+        e.responder(Respuestas.SALDOS)
+        e.responder(contabilizado)
+        e.lector.leerTodas(null)
+        assertEquals(1, dao.movimientosDeCuenta(tr).count { it.amountCents == -999L && !it.borrado })
     }
 
     // ---- Leer ahora una sola cuenta ----
