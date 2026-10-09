@@ -194,33 +194,23 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
         }
     }
     if (unica == null) {
+        // Dónde están las participaciones: en la cuenta de Trade Republic de cada uno. Es un dato de cada cuenta, en
+        // bruto: sin lo invertido ni la ganancia de cada uno, que la cartera de los dos es una sola.
         Tarjeta {
-            CabeceraSeccion(stringResource(R.string.cartera_etf_de_cada_uno), icono = R.drawable.ic_persona)
+            CabeceraSeccion(stringResource(R.string.cartera_etf_en_cada_cuenta), icono = R.drawable.ic_cuentas)
             ficha.porPersona.entries.forEachIndexed { i, (persona, posicion) ->
                 if (i > 0) Separador()
-                Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(nombre(persona), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        Text(posicion.valor.formatear(), style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.cartera_etf_cuenta_de, nombre(persona)), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.cartera_etf_en_cuenta_detalle, textoParticipaciones(posicion)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    Text(
-                        stringResource(
-                            R.string.cartera_etf_posicion_detalle,
-                            textoParticipaciones(posicion),
-                            posicion.invertido.formatear(),
-                            posicion.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ChipVariacion(posicion.ganancia, posicion.rentabilidad)
-                        if (posicion.estimada) MarcaEstimado()
-                    }
+                    if (posicion.estimada) MarcaEstimado()
+                    Text(posicion.valor.formatear(), style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
