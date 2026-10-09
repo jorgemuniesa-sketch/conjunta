@@ -32,6 +32,7 @@ import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Orden
 import es.carteraconjunta.core.busqueda.Periodo
 import es.carteraconjunta.core.busqueda.TipoMovimiento
+import es.carteraconjunta.core.etiquetas.EtiquetaUsada
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Vista
@@ -87,12 +88,16 @@ internal fun ChipsPeriodo(filtro: Filtro, alElegirPeriodo: (Periodo) -> Unit, al
     }
 }
 
-/** Cuentas, categorías, tipo, importe y orden. Un conjunto vacío no filtra. */
+/**
+ * Cuentas, etiquetas, tipo, categorías, importe y orden. Un conjunto vacío no filtra. Las etiquetas salen de la usada
+ * más recientemente a la que menos, y solo si hay alguna (o alguna elegida, aunque ya no exista).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MasFiltros(
     filtro: Filtro,
     cuentas: List<Cuenta>,
+    etiquetas: List<EtiquetaUsada>,
     minimoTexto: String,
     maximoTexto: String,
     alCambiar: (Filtro) -> Unit,
@@ -105,6 +110,18 @@ internal fun MasFiltros(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 cuentas.forEach { c ->
                     ChipOpcion(nombreCuenta(c), c.id in filtro.cuentas, { alCambiar(filtro.copy(cuentas = filtro.cuentas.alternar(c.id))) })
+                }
+            }
+        }
+
+        // Las que existen y, si alguna elegida ya no está en ningún movimiento, también, para poder quitarla.
+        val claves = etiquetas.map { it.clave }.toSet()
+        val elegibles = etiquetas.map { it.clave to it.etiqueta } + filtro.etiquetas.filter { it !in claves }.map { it to it }
+        if (elegibles.isNotEmpty()) {
+            Seccion(stringResource(R.string.buscador_seccion_etiquetas))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                elegibles.forEach { (clave, nombre) ->
+                    ChipOpcion("#$nombre", clave in filtro.etiquetas, { alCambiar(filtro.copy(etiquetas = filtro.etiquetas.alternar(clave))) })
                 }
             }
         }
@@ -196,7 +213,7 @@ private fun Seccion(texto: String) {
 }
 
 @Composable
-private fun FilaDeslizable(content: @Composable () -> Unit) {
+internal fun FilaDeslizable(content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

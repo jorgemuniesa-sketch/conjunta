@@ -115,6 +115,12 @@ class RepositorioMovimientos(
     fun recientes(hoy: LocalDate): Flow<List<Movimiento>> = movimientosEntre(PorRevisar.desde(hoy), hoy)
 
     /**
+     * Los movimientos vivos que tienen nota o etiquetas, y cada cambio de los movimientos o de las notas: con ellos se
+     * cuenta lo que suma cada etiqueta sin leer todos los movimientos.
+     */
+    val movimientosAnotados: Flow<List<Movimiento>> = db.notas().movimientosAnotados().map { filas -> filas.mapNotNull(::aMovimiento) }
+
+    /**
      * El detalle de un movimiento, vivo: se vuelve a leer al cambiar su categoría, las palabras clave, los planes o las
      * compras. Emite null si el movimiento ya no está. Se lee y se calcula fuera del hilo de la pantalla.
      */

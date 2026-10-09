@@ -8,6 +8,7 @@ import es.carteraconjunta.core.busqueda.Orden
 import es.carteraconjunta.core.busqueda.Periodo
 import es.carteraconjunta.core.busqueda.TipoMovimiento
 import es.carteraconjunta.core.busqueda.TotalesFiltro
+import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -27,13 +28,22 @@ internal class Busqueda(
     /** El neto de cada día de [grupos]. */
     val netos: Map<LocalDate, Dinero>,
     val cuentasPorId: Map<String, Cuenta>,
+    /** Las notas y las etiquetas con las que se buscó, para pintarlas y para el CSV. */
+    val anotaciones: Anotaciones = Anotaciones.NINGUNA,
 )
 
 /**
  * Filtra, ordena, suma y agrupa. Recorre todos los movimientos leídos, así que la pantalla lo llama fuera de su hilo.
+ * [anotaciones] son las notas y las etiquetas: el texto también se busca en ellas y el filtro de etiquetas las usa.
  */
-internal fun buscar(movimientos: List<Movimiento>, cuentas: List<Cuenta>, filtro: Filtro, hoy: LocalDate): Busqueda {
-    val resultado = Buscador.filtrar(movimientos, cuentas, filtro, hoy)
+internal fun buscar(
+    movimientos: List<Movimiento>,
+    cuentas: List<Cuenta>,
+    filtro: Filtro,
+    hoy: LocalDate,
+    anotaciones: Anotaciones = Anotaciones.NINGUNA,
+): Busqueda {
+    val resultado = Buscador.filtrar(movimientos, cuentas, filtro, hoy, anotaciones)
     val grupos = Buscador.agrupar(resultado, filtro.orden)
     return Busqueda(
         filtro = filtro,
@@ -42,11 +52,15 @@ internal fun buscar(movimientos: List<Movimiento>, cuentas: List<Cuenta>, filtro
         grupos = grupos,
         netos = grupos.mapNotNull { grupo -> grupo.fecha?.let { it to grupo.neto } }.toMap(),
         cuentasPorId = cuentas.associateBy { it.id },
+        anotaciones = anotaciones,
     )
 }
 
 private const val SEPARADOR = "\n"
-private const val CAMPOS_FILTRO = 10
+private const val CAMPOS_FILTRO = 11
+
+/** Lo que guardaba la versión anterior, sin las etiquetas: se sigue entendiendo. */
+private const val CAMPOS_FILTRO_SIN_ETIQUETAS = 10
 
 /**
  * El filtro como lista de textos, que es lo que admite el estado guardado de la pantalla. La vista no va: es la de
@@ -63,6 +77,7 @@ internal fun filtroATextos(filtro: Filtro): List<String> = listOf(
     filtro.minimo?.centimos?.toString().orEmpty(),
     filtro.maximo?.centimos?.toString().orEmpty(),
     filtro.orden.name,
+    filtro.etiquetas.joinToString(SEPARADOR),
 )
 
 /**
@@ -70,11 +85,12 @@ internal fun filtroATextos(filtro: Filtro): List<String> = listOf(
  * en un filtro nuevo; null si la lista no es de las suyas.
  */
 internal fun filtroDeTextos(textos: List<String>): Filtro? {
-    if (textos.size != CAMPOS_FILTRO) return null
+    if (textos.size != CAMPOS_FILTRO && textos.size != CAMPOS_FILTRO_SIN_ETIQUETAS) return null
     return Filtro(
         texto = textos[0],
         cuentas = textos[1].partes().toSet(),
         categorias = textos[2].partes().mapNotNullTo(LinkedHashSet()) { id -> Categoria.entries.firstOrNull { it.id == id } },
+        etiquetas = textos.getOrNull(10)?.partes()?.toSet().orEmpty(),
         tipos = textos[3].partes().mapNotNullTo(LinkedHashSet()) { nombre -> TipoMovimiento.entries.firstOrNull { it.name == nombre } },
         periodo = Periodo.entries.firstOrNull { it.name == textos[4] } ?: Periodo.ESTE_MES,
         desde = fechaGuardada(textos[5]),

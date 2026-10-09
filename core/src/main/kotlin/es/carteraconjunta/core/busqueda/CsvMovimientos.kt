@@ -1,21 +1,28 @@
 package es.carteraconjunta.core.busqueda
 
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.modelo.Movimiento
 
 /**
  * CSV del resultado de una búsqueda, para abrir con una hoja de cálculo en español: separador `;`, coma decimal,
  * UTF-8 con BOM y fin de línea `\r\n`. Los importes van en euros con signo y sin símbolo (`-12,34`) para poder sumarlos.
+ * Al final van la nota (con sus saltos de línea, entre comillas) y las etiquetas, separadas por comas.
  */
 object CsvMovimientos {
 
-    val CABECERA = listOf("fecha", "cuenta", "concepto", "contraparte", "categoria", "tipo", "importe")
+    val CABECERA = listOf("fecha", "cuenta", "concepto", "contraparte", "categoria", "tipo", "importe", "nota", "etiquetas")
 
-    /** [nombreCuenta] da el nombre visible de cada cuenta por su id. */
-    fun generar(movimientos: List<Movimiento>, nombreCuenta: (String) -> String): String {
+    /** [nombreCuenta] da el nombre visible de cada cuenta por su id; [anotaciones], la nota y las etiquetas de cada uno. */
+    fun generar(
+        movimientos: List<Movimiento>,
+        anotaciones: Anotaciones = Anotaciones.NINGUNA,
+        nombreCuenta: (String) -> String,
+    ): String {
         val sb = StringBuilder(BOM)
         sb.append(CABECERA.joinToString(";")).append("\r\n")
         for (m in movimientos) {
+            val anotacion = anotaciones.de(m)
             val celdas = listOf(
                 Fechas.corta(m.fecha),
                 celda(nombreCuenta(m.cuentaId)),
@@ -24,6 +31,8 @@ object CsvMovimientos {
                 celda(Buscador.categoriaEfectiva(m).nombre),
                 NOMBRE_TIPO.getValue(TipoMovimiento.de(m)),
                 m.importe.aEuros().toPlainString().replace('.', ','),
+                celda(anotacion?.nota.orEmpty()),
+                celda(anotacion?.etiquetas.orEmpty().joinToString(", ")),
             )
             sb.append(celdas.joinToString(";")).append("\r\n")
         }
