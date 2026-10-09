@@ -47,6 +47,8 @@ class CapturasEtiquetasTest : CapturasBase() {
         datos()
         escena {
             pestana("Movimientos")
+            esperar("Buscar")
+            foto("etiquetas-movimientos-accesos")
             esperar("#cumple Marta", subcadena = true, enLista = true)
             foto("etiquetas-lista-del-mes")
             pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
@@ -100,6 +102,9 @@ class CapturasEtiquetasTest : CapturasBase() {
             pulsar("Borrar", indice = 1)
             esperar("Deshacer")
             foto("etiquetas-borrada-deshacer")
+            // Lo mismo en oscuro: se deshace para que la siguiente pasada la encuentre.
+            pulsar("Deshacer")
+            esperar("escapada Bilbao")
         }
     }
 
@@ -125,6 +130,8 @@ class CapturasEtiquetasTest : CapturasBase() {
             pulsar("#escapada Bilbao")
             esperar("Deshacer")
             foto("etiquetas-buscador-lote-hecho")
+            pulsar("Deshacer")
+            esperar("Deshacer", falta = true)
         }
     }
 

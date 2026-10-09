@@ -2,6 +2,7 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -160,7 +161,12 @@ internal fun TarjetaAnotacion(
                             leadingIconContentColor = MaterialTheme.colorScheme.primary,
                         ),
                     )
-                    rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
+                }
+                // En una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja.
+                if (rapidas.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
+                    }
                 }
             }
         }
