@@ -65,7 +65,12 @@ import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.busqueda.Filtro
+import es.carteraconjunta.core.busqueda.Periodo
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.etiquetas.Anotacion
+import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.Etiquetas
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -78,20 +83,25 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /** Lo que se ve en la pestaña Movimientos: la lista del mes o una de las pantallas interiores a las que lleva. */
-private enum class Subpantalla { LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS, POR_REVISAR, RESUMEN_ANUAL, FILTRADOS }
+private enum class Subpantalla {
+    LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS, POR_REVISAR, RESUMEN_ANUAL, FILTRADOS, ETIQUETAS, ETIQUETA
+}
 
 /**
- * El mes en la vista, vivo: se vuelve a calcular al cambiar los movimientos o las cuentas. null mientras llega la
- * primera lectura. Al cambiar de vista o de mes se deja de esperar el cálculo anterior, así que uno antiguo nunca pisa
- * a uno nuevo; mientras llega el nuevo se sigue viendo el que había, en vez de un «no hay movimientos» que no es verdad.
+ * El mes en la vista, vivo: se vuelve a calcular al cambiar los movimientos, las cuentas o las notas. null mientras
+ * llega la primera lectura. Al cambiar de vista o de mes se deja de esperar el cálculo anterior, así que uno antiguo
+ * nunca pisa a uno nuevo; mientras llega el nuevo se sigue viendo el que había, en vez de un «no hay movimientos» que
+ * no es verdad.
  */
 @Composable
 private fun recordarMes(app: AppConjunta, vista: Vista, mes: YearMonth): MesEnVista? {
     val repo = app.movimientos
+    val notas = app.notas
     val calculo = LocalCalculo.current
-    val flujo = remember(repo, vista, mes, calculo) {
-        combine(repo.movimientosDelMes(mes), repo.cuentas) { delMes, cuentas -> calcularMes(delMes, cuentas, vista, mes) }
-            .flowOn(calculo)
+    val flujo = remember(repo, notas, vista, mes, calculo) {
+        combine(repo.movimientosDelMes(mes), repo.cuentas, notas.anotaciones) { delMes, cuentas, anotaciones ->
+            calcularMes(delMes, cuentas, vista, mes, anotaciones)
+        }.flowOn(calculo)
     }
     val leido by flujo.collectAsStateWithLifecycle(null)
     return leido
@@ -117,6 +127,14 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
     // Los movimientos de una categoría o de un comercio que se han pedido ver, y la pantalla desde la que se pidieron.
     var filtro by rememberSaveable(stateSaver = GuardaFiltroLista) { mutableStateOf<FiltroLista?>(null) }
     var filtroDesde by rememberSaveable { mutableStateOf(Subpantalla.ANALISIS) }
+    // La etiqueta abierta (su clave) y la pantalla desde la que se abrió el buscador, con la etiqueta que filtra si se
+    // abrió desde ella ("" si no).
+    var etiqueta by rememberSaveable { mutableStateOf("") }
+    var etiquetaNombre by rememberSaveable { mutableStateOf("") }
+    var buscadorDesde by rememberSaveable { mutableStateOf(Subpantalla.LISTA) }
+    var buscadorEtiqueta by rememberSaveable { mutableStateOf("") }
+    // La etiqueta recién borrada, para poder deshacerlo desde la lista de etiquetas.
+    var borrada by remember { mutableStateOf<Lote?>(null) }
     val estadoLista = rememberLazyListState()
     val estados = rememberSaveableStateHolder()
     // Entrar en una pantalla interior conserva la que se deja; salir de ella hacia atrás la olvida.
@@ -132,6 +150,12 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
     val volverAMovimientos = stringResource(R.string.movimientos_volver)
     val volverAAnalisis = stringResource(R.string.movimientos_analisis)
     val volverAAno = stringResource(R.string.analisis_ano_titulo, ano)
+    val volverAEtiquetas = stringResource(R.string.movimientos_etiquetas)
+    val abrirBuscador = { desde: Subpantalla, conEtiqueta: String ->
+        buscadorDesde = desde
+        buscadorEtiqueta = conEtiqueta
+        abrir(Subpantalla.BUSCADOR)
+    }
 
     LaunchedEffect(Unit) { app.ambito.launch { app.movimientos.sembrarReglas() } }
     estados.SaveableStateProvider(subpantalla.name) {
@@ -148,7 +172,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
                     estadoLista = estadoLista,
                     alCambiarVista = alCambiarVista,
                     alCambiarMes = { mesTexto = it.toString() },
-                    alAbrir = abrir,
+                    alAbrir = { destino -> if (destino == Subpantalla.BUSCADOR) abrirBuscador(Subpantalla.LISTA, "") else abrir(destino) },
                     alTocar = alTocar,
                 )
             }
@@ -156,8 +180,54 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
                 BackHandler { volver(Subpantalla.LISTA) }
                 EditorPalabras(app, modifier, alVolver = { volver(Subpantalla.LISTA) })
             }
-            // El buscador ya gestiona el botón atrás.
-            Subpantalla.BUSCADOR -> PantallaBuscador(app, alCerrar = { volver(Subpantalla.LISTA) }, modifier = modifier)
+            // El buscador ya gestiona el botón atrás. Abierto desde una etiqueta, empieza filtrando por ella.
+            Subpantalla.BUSCADOR -> PantallaBuscador(
+                app,
+                alCerrar = { volver(buscadorDesde) },
+                modifier = modifier,
+                volverA = when (buscadorDesde) {
+                    Subpantalla.ETIQUETAS -> volverAEtiquetas
+                    Subpantalla.ETIQUETA -> conAlmohadilla(etiquetaNombre)
+                    else -> null
+                },
+                inicial = buscadorEtiqueta.takeIf { it.isNotEmpty() }?.let { Filtro(etiquetas = setOf(it), periodo = Periodo.TODO) },
+            )
+            Subpantalla.ETIQUETAS -> PantallaEtiquetas(
+                app = app,
+                modifier = modifier,
+                vista = vista,
+                borrada = borrada,
+                alCambiarVista = alCambiarVista,
+                alOlvidarBorrada = { borrada = null },
+                alAbrir = { resumen ->
+                    etiqueta = resumen.clave
+                    etiquetaNombre = resumen.etiqueta
+                    borrada = null
+                    abrir(Subpantalla.ETIQUETA)
+                },
+                alBuscar = { abrirBuscador(Subpantalla.ETIQUETAS, "") },
+                alVolver = {
+                    borrada = null
+                    volver(Subpantalla.LISTA)
+                },
+            )
+            Subpantalla.ETIQUETA -> PantallaEtiqueta(
+                app = app,
+                modifier = modifier,
+                vista = vista,
+                clave = etiqueta,
+                nombre = etiquetaNombre,
+                alRenombrar = { nueva ->
+                    etiqueta = Etiquetas.clave(nueva)
+                    etiquetaNombre = nueva
+                },
+                alBorrar = { lote ->
+                    borrada = lote
+                    volver(Subpantalla.ETIQUETAS)
+                },
+                alBuscar = { abrirBuscador(Subpantalla.ETIQUETA, etiqueta) },
+                alVolver = { volver(Subpantalla.ETIQUETAS) },
+            )
             Subpantalla.POR_REVISAR -> PantallaPorRevisar(app, modifier, vista, bandeja, alCambiarVista, alVolver = { volver(Subpantalla.LISTA) })
             Subpantalla.ANALISIS -> AnalisisDelMes(
                 app = app,
@@ -374,14 +444,23 @@ private fun ListaMovimientos(
             item { TextoSuave(stringResource(R.string.movimientos_vacio_mes)) }
         }
         items(delMes.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
-            DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, alTocar)
+            DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, delMes.anotaciones, alTocar)
         }
     }
 }
 
-/** Los movimientos de un día en una tarjeta, con el día encima. Tocar uno abre su detalle. */
+/**
+ * Los movimientos de un día en una tarjeta, con el día encima. Tocar uno abre su detalle. Los que tienen nota o
+ * etiquetas ([anotaciones]) lo dicen en una línea pequeña.
+ */
 @Composable
-internal fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, cuentasPorId: Map<String, Cuenta>, alTocar: (Movimiento) -> Unit) {
+internal fun DiaDeMovimientos(
+    fecha: LocalDate,
+    movimientos: List<Movimiento>,
+    cuentasPorId: Map<String, Cuenta>,
+    anotaciones: Anotaciones,
+    alTocar: (Movimiento) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Text(
             Formato.dia(fecha),
@@ -392,13 +471,13 @@ internal fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, c
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             movimientos.forEachIndexed { i, m ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                FilaMovimiento(m, cuentasPorId[m.cuentaId]) { alTocar(m) }
+                FilaMovimiento(m, cuentasPorId[m.cuentaId], anotaciones.de(m)) { alTocar(m) }
             }
         }
     }
 }
 
-/** Los dos botones de la lista: el buscador y el análisis del mes. */
+/** Los botones de la lista: el buscador, el análisis del mes y las etiquetas. */
 @Composable
 private fun AccionesLista(alAbrir: (Subpantalla) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -408,15 +487,18 @@ private fun AccionesLista(alAbrir: (Subpantalla) -> Unit) {
         BotonAccion(R.drawable.ic_grafico, stringResource(R.string.movimientos_analisis), Modifier.weight(1f)) {
             alAbrir(Subpantalla.ANALISIS)
         }
+        BotonAccion(R.drawable.ic_almohadilla, stringResource(R.string.movimientos_etiquetas), Modifier.weight(1f)) {
+            alAbrir(Subpantalla.ETIQUETAS)
+        }
     }
 }
 
 /** Botón ancho con icono que lleva a una pantalla interior. */
 @Composable
 private fun BotonAccion(@DrawableRes icono: Int, texto: String, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
-    FilledTonalButton(onClick = alPulsar, modifier = modifier) {
+    FilledTonalButton(onClick = alPulsar, modifier = modifier, contentPadding = PaddingValues(horizontal = Espacio.m, vertical = Espacio.s)) {
         Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(texto, Modifier.padding(start = Espacio.s), maxLines = 1)
+        Text(texto, Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -439,7 +521,7 @@ private fun NavegadorMes(mes: YearMonth, hayAnterior: Boolean, haySiguiente: Boo
 }
 
 @Composable
-private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, alTocar: () -> Unit) {
+private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, anotacion: Anotacion?, alTocar: () -> Unit) {
     val actual = m.categoria
     val esTraspaso = actual == Categoria.TRASPASO
     val concepto = conceptoDe(m)
@@ -463,6 +545,7 @@ private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, alTocar: () -> Unit) 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(concepto, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            if (anotacion != null && !anotacion.vacia) LineaAnotacion(anotacion)
         }
         Text(
             conSigno(m.importe),

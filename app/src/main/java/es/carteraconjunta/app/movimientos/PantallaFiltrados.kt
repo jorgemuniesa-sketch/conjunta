@@ -74,10 +74,12 @@ internal fun PantallaFiltrados(app: AppConjunta, modifier: Modifier, vista: Vist
     ConDetalle(app, volverA = titulo, modifier = modifier) { alTocar ->
         BackHandler(onBack = alVolver)
         val repo = app.movimientos
+        val notas = app.notas
         val calculo = LocalCalculo.current
-        val flujo = remember(repo, vista, filtro, calculo) {
-            combine(repo.movimientosEntre(filtro.desde, filtro.hasta), repo.cuentas) { movimientos, cuentas -> filtrar(movimientos, cuentas, vista, filtro) }
-                .flowOn(calculo)
+        val flujo = remember(repo, notas, vista, filtro, calculo) {
+            combine(repo.movimientosEntre(filtro.desde, filtro.hasta), repo.cuentas, notas.anotaciones) { movimientos, cuentas, anotaciones ->
+                filtrar(movimientos, cuentas, vista, filtro, anotaciones)
+            }.flowOn(calculo)
         }
         val leido by flujo.collectAsStateWithLifecycle(null)
         // Lo calculado para otra vista u otro filtro no se enseña como si fuera de este.
@@ -107,7 +109,7 @@ internal fun PantallaFiltrados(app: AppConjunta, modifier: Modifier, vista: Vist
                     item { TotalFiltrados(filtrados) }
                     if (filtrados.cantidad == 0) item { TextoSuave(stringResource(R.string.movimientos_filtrados_vacio)) }
                     items(filtrados.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
-                        DiaDeMovimientos(fecha, movimientos, filtrados.cuentasPorId, alTocar)
+                        DiaDeMovimientos(fecha, movimientos, filtrados.cuentasPorId, filtrados.anotaciones, alTocar)
                     }
                 }
             }
