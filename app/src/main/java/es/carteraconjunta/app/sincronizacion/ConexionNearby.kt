@@ -6,6 +6,7 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.nearby.connection.AdvertisingOptions
 import com.google.android.gms.nearby.connection.ConnectionInfo
 import com.google.android.gms.nearby.connection.ConnectionLifecycleCallback
+import com.google.android.gms.nearby.connection.ConnectionOptions
 import com.google.android.gms.nearby.connection.ConnectionResolution
 import com.google.android.gms.nearby.connection.ConnectionType
 import com.google.android.gms.nearby.connection.ConnectionsClient
@@ -25,7 +26,6 @@ import kotlinx.coroutines.CompletableDeferred
 import java.io.IOException
 import java.security.SecureRandom
 import java.util.Locale
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 /** Un móvil encontrado y conectado por Nearby, con su canal y el papel de este móvil. */
@@ -33,29 +33,53 @@ class ConexionEstablecida(val canal: CanalEnCola, val rol: Rol)
 
 /**
  * Nearby no ha podido hacer algo. [codigo] es su código de estado (`ConnectionsStatusCodes`), si lo dio: con él la
- * pantalla dice qué falta (el Bluetooth, la ubicación en Android 11, un permiso).
+ * pantalla dice qué falta (el Bluetooth, la ubicación, un permiso).
  */
 internal class FalloNearby(val codigo: Int?) : IOException("Nearby no ha podido completar la operación")
 
 /**
  * Una búsqueda por Nearby Connections: este móvil se anuncia y busca a la vez (estrategia P2P_POINT_TO_POINT) con un
- * nombre aleatorio que no dice nada de la persona ni del móvil. Los dos móviles se hablan directamente: se encuentran
- * por Bluetooth y, si pueden, pasan a una wifi directa entre ellos para ir más rápido. No hace falta estar en ninguna
- * red ni tener datos. Cuando los dos se ven, pide la conexión el de nombre
- * menor (si en unos segundos no llega, la pide también el otro), y el que la pide es el iniciador del protocolo.
- * Nearby no autentica nada aquí: el código de 6 cifras y la clave de emparejamiento lo hacen encima.
+ * nombre aleatorio que no dice nada de la persona ni del móvil. Los dos móviles se hablan directamente, por Bluetooth:
+ * no hace falta estar en ninguna wifi ni tener datos.
  *
- * Los mensajes van como payloads de bytes, de [MAXIMO_BYTES] como mucho cada uno. Las llamadas que esperan
- * (empezar, enviar) bloquean: se hacen desde un hilo de fondo.
+ * Cómo se conectan, pensado para móviles de verdad, donde el Bluetooth falla a menudo al primer intento:
+ *
+ * - Cuando los dos se ven, pide la conexión el de nombre menor; el otro espera [ESPERA_SEGUNDO_MS] por si el primero no
+ *   lo ha visto (pasa: a veces solo uno de los dos ve al otro) y entonces la pide él.
+ * - Una petición que falla (el típico 8012 del Bluetooth) o una conexión que no se completa se reintentan solas, con
+ *   esperas que crecen un poco y un pequeño azar para que los dos móviles no choquen, mientras el otro siga a la vista.
+ *   Quien manda en cuánto se busca es [ControladorNearby].
+ * - Una conexión que se queda a medias más de [ESPERA_RESULTADO_MS] se corta y se vuelve a pedir.
+ * - El papel en el protocolo (iniciador o respondedor) sale de los nombres, no de quién pidió la conexión: si los dos
+ *   la piden a la vez, los dos siguen de acuerdo en quién es quién.
+ *
+ * Nearby no autentica nada aquí: el código de 6 cifras y la clave de emparejamiento lo hacen encima. Los mensajes van
+ * como payloads de bytes, de [MAXIMO_BYTES] como mucho cada uno. Las llamadas que esperan (empezar, enviar) bloquean:
+ * se hacen desde un hilo de fondo. Los avisos de Nearby y los reintentos van por el hilo principal.
  */
 internal class ConexionNearby(
     private val cliente: ConnectionsClient,
     private val servicio: String,
     private val conectado: CompletableDeferred<ConexionEstablecida>,
+    private val nombre: String = nombreAleatorio(),
+    private val alVerAlOtro: () -> Unit = {},
 ) {
-    private val nombre = nombreAleatorio()
     private val principal = Handler(Looper.getMainLooper())
+    private val azar = SecureRandom()
 
+    /** Marca de los avisos programados de esta búsqueda en el hilo principal, para poder quitarlos todos. */
+    private val turno = Any()
+
+    /** Los móviles a la vista (identificador de Nearby → su nombre). */
+    private val vistos = HashMap<String, String>()
+
+    /** Reintentos ya hechos con cada móvil, para alargar la espera del siguiente. */
+    private val intentos = HashMap<String, Int>()
+
+    /** A quién se ha pedido la conexión y aún no ha contestado Nearby. */
+    private var pidiendoA: String? = null
+
+    /** El móvil con el que hay una conexión en marcha (desde que Nearby la anuncia) o hecha. */
     @Volatile
     private var endpoint: String? = null
 
@@ -64,6 +88,19 @@ internal class ConexionNearby(
 
     @Volatile
     private var rol: Rol? = null
+
+    @Volatile
+    private var terminada = false
+
+    /** Si en esta búsqueda se ha llegado a ver algún móvil con la app (aunque luego no se pudiera conectar). */
+    @Volatile
+    var seVioAlOtro = false
+        private set
+
+    /** El último código de Nearby al pedir o completar una conexión que falló; null si no ha fallado ninguna. */
+    @Volatile
+    var ultimoCodigo: Int? = null
+        private set
 
     private val payloads = object : PayloadCallback() {
         override fun onPayloadReceived(id: String, payload: Payload) {
@@ -76,16 +113,30 @@ internal class ConexionNearby(
 
     private val ciclo = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(id: String, info: ConnectionInfo) {
-            synchronized(this@ConexionNearby) {
-                if (endpoint != null) {
-                    cliente.rejectConnection(id)
-                    return
+            val aceptar = synchronized(this@ConexionNearby) {
+                when {
+                    // La misma conexión anunciada otra vez (los dos la pidieron a la vez): ya está aceptada, y
+                    // rechazarla cortaría la buena, que tiene el mismo identificador.
+                    endpoint == id -> return
+                    terminada || conectado.isCompleted -> false
+                    endpoint != null -> false
+                    else -> {
+                        endpoint = id
+                        rol = rolFrente(info.endpointName, info.isIncomingConnection)
+                        canal = CanalEnCola({ enviar(id, it) }, MAXIMO_BYTES, ESPERA_MS)
+                        true
+                    }
                 }
-                endpoint = id
-                rol = if (info.isIncomingConnection) Rol.RESPONDEDOR else Rol.INICIADOR
-                canal = CanalEnCola({ enviar(id, it) }, MAXIMO_BYTES, ESPERA_MS)
             }
-            cliente.acceptConnection(id, payloads)
+            if (!aceptar) {
+                cliente.rejectConnection(id)
+                return
+            }
+            visto()
+            principal.removeCallbacksAndMessages(turno)
+            cliente.acceptConnection(id, payloads).addOnFailureListener { e -> fallo(id, codigoDe(e)) }
+            // Si la conexión no termina de hacerse (el otro móvil se apartó a medias), se corta y se vuelve a pedir.
+            principal.postAtTime({ fallo(id, null, cortar = true) }, turno, ahora() + ESPERA_RESULTADO_MS)
         }
 
         override fun onConnectionResult(id: String, resolucion: ConnectionResolution) {
@@ -93,44 +144,40 @@ internal class ConexionNearby(
             val c = canal
             val r = rol
             if (resolucion.status.isSuccess && c != null && r != null) {
+                principal.removeCallbacksAndMessages(turno)
                 conectado.complete(ConexionEstablecida(c, r))
             } else {
-                // El otro lado rechazó o falló: se sigue buscando.
-                synchronized(this@ConexionNearby) {
-                    endpoint = null
-                    canal = null
-                    rol = null
-                }
+                // El otro lado rechazó o falló: se vuelve a pedir mientras siga a la vista.
+                fallo(id, resolucion.status.statusCode)
             }
         }
 
         override fun onDisconnected(id: String) {
-            if (id == endpoint) canal?.cerrar()
+            if (id != endpoint) return
+            if (conectado.isCompleted) canal?.cerrar() else fallo(id, null)
         }
     }
 
     private val descubrimiento = object : EndpointDiscoveryCallback() {
         override fun onEndpointFound(id: String, info: DiscoveredEndpointInfo) {
-            if (info.serviceId != servicio || endpoint != null) return
+            if (info.serviceId != servicio || info.endpointName == nombre) return
+            synchronized(this@ConexionNearby) { vistos[id] = info.endpointName }
+            visto()
             // Lo pide el de nombre menor; el otro espera un poco por si el primero no lo ha visto.
-            val espera = if (nombre < info.endpointName) 0L else REINTENTO_MS
-            principal.postDelayed({
-                if (endpoint == null && !conectado.isCompleted) {
-                    cliente.requestConnection(nombre, id, ciclo).addOnFailureListener { /* lo pedirá el otro o se reintenta */ }
-                }
-            }, espera)
+            programar(id, if (nombre < info.endpointName) 0L else ESPERA_SEGUNDO_MS)
         }
 
-        override fun onEndpointLost(id: String) = Unit
+        override fun onEndpointLost(id: String) {
+            synchronized(this@ConexionNearby) { vistos.remove(id) }
+        }
     }
 
     /**
      * Empieza a anunciarse y a buscar. Lanza [NoEmpieza] con el código de Nearby si no puede (un permiso que falta, el
-     * Bluetooth apagado, la ubicación apagada en los móviles que la piden).
+     * Bluetooth apagado o que no responde, la ubicación apagada en los móviles que la piden).
      *
-     * Va por Bluetooth: no hace falta estar en la misma wifi, ni en ninguna. La conexión es «no disruptiva»: Nearby no
-     * cambia la wifi del móvil para ir más rápido, así que nadie se queda sin su wifi mientras se sincroniza; lo que
-     * se pasa cabe de sobra por Bluetooth.
+     * La conexión es «no disruptiva»: Nearby no cambia la wifi del móvil para ir más rápido, así que nadie se queda sin
+     * su wifi mientras se sincroniza; lo que se pasa cabe de sobra por Bluetooth.
      */
     fun empezar() {
         // Lo que pudiera quedar de una búsqueda anterior que no se cerró bien haría fallar esta.
@@ -167,6 +214,77 @@ internal class ConexionNearby(
         }
     }
 
+    private fun visto() {
+        if (seVioAlOtro) return
+        seVioAlOtro = true
+        alVerAlOtro()
+    }
+
+    /** Pide la conexión con [id] dentro de [espera] ms, si para entonces sigue haciendo falta. */
+    private fun programar(id: String, espera: Long) {
+        principal.postAtTime({ pedir(id) }, turno, ahora() + espera)
+    }
+
+    private fun pedir(id: String) {
+        synchronized(this) {
+            if (terminada || conectado.isCompleted || endpoint != null || pidiendoA != null || id !in vistos) return
+            pidiendoA = id
+        }
+        val opciones = ConnectionOptions.Builder()
+            .setConnectionType(ConnectionType.NON_DISRUPTIVE)
+            .setDisruptiveUpgrade(false)
+            .build()
+        val tarea = try {
+            cliente.requestConnection(nombre, id, ciclo, opciones)
+        } catch (e: RuntimeException) {
+            Tasks.forException(e)
+        }
+        tarea.addOnCompleteListener { t ->
+            synchronized(this) { if (pidiendoA == id) pidiendoA = null }
+            if (t.isSuccessful) return@addOnCompleteListener
+            val codigo = codigoDe(t.exception ?: return@addOnCompleteListener)
+            // «Ya conectados»: la conexión que pidió el otro va por buen camino; no hay que hacer nada.
+            if (codigo == ConnectionsStatusCodes.STATUS_ALREADY_CONNECTED_TO_ENDPOINT) return@addOnCompleteListener
+            fallo(id, codigo)
+        }
+    }
+
+    /**
+     * Algo no salió con [id]: se anota el código, se deja libre la conexión (cortándola si [cortar]) y, si el otro móvil
+     * sigue a la vista, se vuelve a pedir tras una espera que crece con cada intento.
+     */
+    private fun fallo(id: String, codigo: Int?, cortar: Boolean = false) {
+        val reintentar = synchronized(this) {
+            if (terminada || conectado.isCompleted) return
+            if (codigo != null) ultimoCodigo = codigo
+            if (endpoint == id) {
+                endpoint = null
+                canal?.cerrar()
+                canal = null
+                rol = null
+            }
+            val n = (intentos[id] ?: 0) + 1
+            intentos[id] = n
+            if (id in vistos) n else null
+        }
+        principal.removeCallbacksAndMessages(turno)
+        if (cortar) cliente.disconnectFromEndpoint(id)
+        if (reintentar != null) programar(id, esperaReintento(reintentar, nombre < (vistos[id] ?: "")))
+    }
+
+    /** Cuánto esperar antes del intento [n]: crece hasta un tope y lleva algo de azar para no chocar con el otro. */
+    private fun esperaReintento(n: Int, soyMenor: Boolean): Long {
+        val base = minOf(REINTENTO_MS * n, REINTENTO_MAXIMO_MS)
+        // Quien no tiene el turno espera un poco más: así, lo normal es que la pida solo uno de los dos.
+        return base + (if (soyMenor) 0L else REINTENTO_MS) + azar.nextInt(AZAR_MS.toInt())
+    }
+
+    private fun rolFrente(suNombre: String?, entrante: Boolean): Rol = when {
+        suNombre.isNullOrEmpty() || suNombre == nombre -> if (entrante) Rol.RESPONDEDOR else Rol.INICIADOR
+        nombre < suNombre -> Rol.INICIADOR
+        else -> Rol.RESPONDEDOR
+    }
+
     /** Ya conectados: deja de anunciarse y de buscar para no aceptar a nadie más. */
     fun dejarDeBuscar() {
         cliente.stopAdvertising()
@@ -174,7 +292,8 @@ internal class ConexionNearby(
     }
 
     fun terminar() {
-        principal.removeCallbacksAndMessages(null)
+        synchronized(this) { terminada = true }
+        principal.removeCallbacksAndMessages(turno)
         dejarDeBuscar()
         canal?.cerrar()
         cliente.stopAllEndpoints()
@@ -186,7 +305,7 @@ internal class ConexionNearby(
         Tasks.await(tarea, ESPERA_MS, TimeUnit.MILLISECONDS)
     } catch (e: Exception) {
         // Sin la causa: no hace falta y así no arrastra nada del transporte. De Nearby solo queda su código de estado.
-        throw FalloNearby(((e as? ExecutionException)?.cause as? ApiException)?.statusCode)
+        throw FalloNearby(codigoDe(e))
     }
 
     /**
@@ -200,7 +319,10 @@ internal class ConexionNearby(
         fun codigoDe(e: Throwable): Int? = generateSequence(e) { it.cause }.take(5)
             .filterIsInstance<ApiException>().firstOrNull()?.statusCode
 
-        /** Lo más que admite Nearby en un payload de bytes (`ConnectionsClient.MAX_BYTES_DATA_SIZE`, 32 KiB). */
+        /**
+         * Lo más que se pone en un payload de bytes. Nearby admite hasta 1 MB (`ConnectionsClient.MAX_BYTES_DATA_SIZE`),
+         * pero los dos móviles tienen que usar el mismo tamaño, así que se queda el de siempre, 32 KiB.
+         */
         const val MAXIMO_BYTES = 32 * 1024
 
         /** Mensaje máximo de la sincronización por Nearby: que la trama cifrada quepa en un payload. */
@@ -211,8 +333,21 @@ internal class ConexionNearby(
 
         /** Espera por defecto de cada mensaje y de cada operación de Nearby. */
         const val ESPERA_MS = 30_000L
-        private const val REINTENTO_MS = 4_000L
+
+        /** Lo que espera el de nombre mayor antes de pedir él la conexión, por si el otro no lo ha visto. */
+        const val ESPERA_SEGUNDO_MS = 6_000L
+
+        /** Lo más que se espera a que una conexión aceptada termine de hacerse antes de cortarla y pedirla de nuevo. */
+        const val ESPERA_RESULTADO_MS = 20_000L
+
+        /** Espera base entre reintentos de conexión, su tope y el azar que se añade. */
+        const val REINTENTO_MS = 2_000L
+        const val REINTENTO_MAXIMO_MS = 8_000L
+        const val AZAR_MS = 1_500L
+
         private val ESTRATEGIA = Strategy.P2P_POINT_TO_POINT
+
+        private fun ahora() = android.os.SystemClock.uptimeMillis()
 
         private fun nombreAleatorio(): String {
             val bytes = ByteArray(6).also { SecureRandom().nextBytes(it) }

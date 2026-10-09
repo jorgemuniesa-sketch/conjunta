@@ -188,7 +188,12 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val enCursoPara = nearby.modo.takeIf { estadoNearby != EstadoNearby.Inactivo }
     val emparejarArriba = !emparejado || enCursoPara == Modo.EMPAREJAR && emparejadoAlEmpezar == false
     val progreso: @Composable (Modo) -> Unit = { modo ->
-        if (enCursoPara == modo) ProgresoNearby(estadoNearby, nearby::responder, nearby::cancelar, nearby::aceptarAviso)
+        if (enCursoPara == modo) {
+            ProgresoNearby(estadoNearby, modo, nearby::responder, nearby::cancelar, nearby::aceptarAviso) {
+                nearby.aceptarAviso()
+                pulsar(modo)
+            }
+        }
     }
     val tarjetaEmparejar: @Composable () -> Unit = {
         TarjetaEmparejamiento(
@@ -233,7 +238,7 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
                 Text(stringResource(R.string.sinc_ahora), Modifier.padding(start = Espacio.s))
             }
         }
-        if (sinPermiso && enCursoPara == null && !emparejarArriba) AvisoError(stringResource(R.string.sinc_permiso_denegado))
+        if (sinPermiso && enCursoPara == null && !emparejarArriba) AvisoPermiso()
     }
 
     TarjetaForma(R.drawable.ic_sinc_wifi, R.string.sinc_casa_titulo, R.string.sinc_casa_subtitulo) {
@@ -540,62 +545,8 @@ private fun TarjetaEmparejamiento(
                 Button(onClick = alEmparejar) { Text(stringResource(R.string.sinc_emparejar)) }
             }
         }
-        if (sinPermiso && !enCurso) AvisoError(stringResource(R.string.sinc_permiso_denegado))
+        if (sinPermiso && !enCurso) AvisoPermiso()
         if (noSePudoDesemparejar) AvisoError(stringResource(R.string.sinc_desemparejar_no_se_pudo))
-    }
-}
-
-/** Lo que se ve mientras se empareja o se sincroniza estando juntos: buscando, el código, el resultado. */
-@Composable
-private fun ProgresoNearby(estado: EstadoNearby, alResponder: (Boolean) -> Unit, alCancelar: () -> Unit, alAceptar: () -> Unit) {
-    when (estado) {
-        EstadoNearby.Inactivo -> Unit
-        is EstadoNearby.Codigo -> {
-            Text(stringResource(R.string.sinc_codigo_titulo), style = MaterialTheme.typography.bodyMedium)
-            // El código grande y espaciado, en su recuadro, para compararlo de un vistazo con el del otro móvil.
-            Text(
-                estado.codigo.toList().joinToString(" "),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(vertical = Espacio.l)
-                    .semantics { contentDescription = estado.codigo },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Button(onClick = { alResponder(true) }) { Text(stringResource(R.string.sinc_coincide)) }
-                OutlinedButton(onClick = { alResponder(false) }) { Text(stringResource(R.string.sinc_no_coincide)) }
-            }
-        }
-        is EstadoNearby.Hecho -> {
-            FilaEstado(R.drawable.ic_check_circulo, Conjunta.colores.positivo, textoFinal(estado), null)
-            TextButton(onClick = alAceptar) { Text(stringResource(R.string.sinc_vale)) }
-        }
-        is EstadoNearby.Fallo -> {
-            val context = LocalContext.current
-            AvisoError(textoFinal(estado))
-            if (estado.codigo != null) {
-                // El código exacto de Nearby: con él se sabe qué ha fallado si hay que preguntar.
-                Text(
-                    stringResource(R.string.sinc_fallo_codigo, estado.codigo),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                ajustesParaArreglar(estado.motivo)?.let { (texto, accion) ->
-                    OutlinedButton(onClick = { abrirAjustes(context, accion) }) { Text(stringResource(texto)) }
-                }
-                TextButton(onClick = alAceptar) { Text(stringResource(R.string.sinc_vale)) }
-            }
-        }
-        else -> {
-            FilaEstado(null, MaterialTheme.colorScheme.primary, textoEnCurso(estado), null)
-            TextButton(onClick = alCancelar) { Text(stringResource(R.string.sinc_cancelar)) }
-        }
     }
 }
 
@@ -604,7 +555,7 @@ private fun ProgresoNearby(estado: EstadoNearby, alResponder: (Boolean) -> Unit,
  * lado lo que pasa y, debajo, el detalle.
  */
 @Composable
-private fun FilaEstado(
+internal fun FilaEstado(
     @DrawableRes icono: Int?,
     color: Color,
     titulo: String,
@@ -643,8 +594,16 @@ private fun Texto(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** Sin los permisos para buscar el otro móvil: qué falta y el botón que lleva a darlos. */
 @Composable
-private fun AvisoError(texto: String) {
+private fun AvisoPermiso() {
+    val context = LocalContext.current
+    AvisoError(stringResource(R.string.sinc_permiso_denegado))
+    OutlinedButton(onClick = { abrir(context, Arreglo.PERMISOS) }) { Text(stringResource(Arreglo.PERMISOS.texto)) }
+}
+
+@Composable
+internal fun AvisoError(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 }
 
@@ -670,59 +629,4 @@ private fun comprobarBuzon(app: AppConjunta) {
             // Ya ha quedado en el estado del buzón, que es lo que enseña la pantalla.
         }
     }
-}
-
-/** El ajuste de Android que arregla [motivo], con el texto de su botón; null si no hay uno. */
-private fun ajustesParaArreglar(motivo: MotivoFallo?): Pair<Int, String>? = when (motivo) {
-    MotivoFallo.BLUETOOTH_APAGADO -> R.string.sinc_abrir_bluetooth to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
-    MotivoFallo.UBICACION_APAGADA -> R.string.sinc_abrir_ubicacion to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
-    MotivoFallo.SIN_PERMISO, MotivoFallo.NEARBY -> R.string.sinc_abrir_permisos to android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-    else -> null
-}
-
-private fun abrirAjustes(context: Context, accion: String) {
-    val intent = android.content.Intent(accion).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    if (accion == android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS) {
-        intent.data = android.net.Uri.fromParts("package", context.packageName, null)
-    }
-    try {
-        context.startActivity(intent)
-    } catch (e: android.content.ActivityNotFoundException) {
-        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-}
-
-@Composable
-private fun textoEnCurso(e: EstadoNearby): String = stringResource(
-    when (e) {
-        is EstadoNearby.Buscando -> if (e.modo == Modo.EMPAREJAR) R.string.sinc_buscando_emparejar else R.string.sinc_buscando_sincronizar
-        EstadoNearby.EsperandoAlOtro -> R.string.sinc_esperando_otro
-        EstadoNearby.Sincronizando -> R.string.sinc_sincronizando
-        else -> R.string.sinc_conectando
-    },
-)
-
-@Composable
-private fun textoFinal(e: EstadoNearby): String = when (e) {
-    is EstadoNearby.Hecho -> stringResource(
-        if (e.modo == Modo.EMPAREJAR) R.string.sinc_hecho_emparejar else R.string.sinc_hecho_sincronizar,
-        e.enviados,
-        e.recibidos,
-    )
-    is EstadoNearby.Fallo -> stringResource(
-        when (e.motivo) {
-            MotivoFallo.NO_ENCONTRADO -> R.string.sinc_fallo_no_encontrado
-            MotivoFallo.NEARBY -> R.string.sinc_fallo_nearby
-            MotivoFallo.BLUETOOTH_APAGADO -> R.string.sinc_fallo_bluetooth
-            MotivoFallo.UBICACION_APAGADA -> R.string.sinc_fallo_ubicacion
-            MotivoFallo.SIN_PERMISO -> R.string.sinc_fallo_permiso
-            MotivoFallo.NO_COINCIDE -> R.string.sinc_fallo_no_coincide
-            MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro
-            MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado
-            MotivoFallo.VERSION -> R.string.sinc_fallo_version
-            MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado
-            MotivoFallo.CONEXION -> R.string.sinc_fallo_conexion
-        },
-    )
-    else -> ""
 }

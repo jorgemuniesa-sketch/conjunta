@@ -102,35 +102,47 @@
     <string name="sinc_desemparejar_confirmar">Desemparejar</string>
     <string name="sinc_desemparejar_no_se_pudo">No se pudo desemparejar ahora. Si hay una sincronización en marcha, espera a que termine y vuelve a probar.</string>
 
-    <string name="sinc_buscando_emparejar">Buscando el otro móvil por Bluetooth… Tocad Emparejar también en él y mantenedlos cerca. No hace falta estar en la misma wifi.</string>
-    <string name="sinc_buscando_sincronizar">Buscando el otro móvil por Bluetooth… Tocad Sincronizar ahora también en él y mantenedlos cerca.</string>
+    <string name="sinc_buscando">Buscando el otro móvil por Bluetooth…</string>
+    <string name="sinc_buscando_emparejar">Tocad Emparejar también en el otro móvil y mantenedlos cerca. No hace falta wifi ni datos.</string>
+    <string name="sinc_buscando_sincronizar">Tocad Sincronizar ahora también en el otro móvil y mantenedlos cerca. No hace falta wifi ni datos.</string>
+    <string name="sinc_buscando_rato">Se sigue buscando durante minuto y medio, así que da igual cuál de los dos lo toque antes.</string>
     <string name="sinc_conectando">Conectando con el otro móvil…</string>
+    <string name="sinc_conectando_detalle">Ya se ven. No separéis los móviles.</string>
     <string name="sinc_codigo_titulo">Comprobad que este código es el mismo en los dos móviles:</string>
     <string name="sinc_esperando_otro">Esperando a que en el otro móvil también toquen Coincide…</string>
     <string name="sinc_sincronizando">Sincronizando… No separéis los móviles.</string>
     <string name="sinc_hecho_emparejar">Móviles emparejados y sincronizados. Enviados: %1$d · Recibidos: %2$d.</string>
     <string name="sinc_hecho_sincronizar">Sincronización completada. Enviados: %1$d · Recibidos: %2$d.</string>
 
-    <string name="sinc_fallo_no_encontrado">No se encontró el otro móvil. Tocad el botón en los dos a la vez, con el Bluetooth activado y los móviles a menos de un par de metros.</string>
-    <string name="sinc_fallo_nearby">No se pudo empezar a buscar el otro móvil. Comprueba que el Bluetooth está activado y que la app tiene el permiso de dispositivos cercanos. No hace falta estar en la misma wifi.</string>
-    <string name="sinc_fallo_bluetooth">El Bluetooth de este móvil está apagado. Actívalo y vuelve a tocar el botón; no hace falta wifi.</string>
-    <string name="sinc_fallo_ubicacion">Este móvil pide tener la ubicación activada para buscar por Bluetooth. Actívala mientras emparejáis; la app no la usa para nada más.</string>
+    <!-- Por qué no salió estando juntos, y qué hacer -->
+    <string name="sinc_fallo_no_encontrado">No se ha encontrado el otro móvil. Tocad %1$s en los dos, con menos de minuto y medio de diferencia, los móviles cerca y el Bluetooth activado en los dos.</string>
+    <string name="sinc_fallo_no_conecta">Se ha visto el otro móvil, pero la conexión por Bluetooth no ha llegado a hacerse. Acercad los móviles y volved a probar; si se repite, apagad y encended el Bluetooth de los dos.</string>
+    <string name="sinc_fallo_nearby">No se ha podido empezar a buscar el otro móvil. Comprueba que el Bluetooth está activado y que la app tiene los permisos de dispositivos cercanos y de ubicación.</string>
+    <string name="sinc_fallo_bluetooth">El Bluetooth de este móvil está apagado. Actívalo y vuelve a probar; no hace falta wifi ni datos.</string>
+    <string name="sinc_fallo_bluetooth_error">El Bluetooth de este móvil no responde. Apágalo, vuelve a encenderlo y vuelve a probar.</string>
+    <string name="sinc_fallo_ubicacion">Este móvil pide tener la ubicación activada para buscar por Bluetooth. Actívala mientras sincronizáis; la app no la usa para nada más.</string>
+    <string name="sinc_fallo_ubicacion_apagada">La ubicación de este móvil está apagada, y algunos móviles la necesitan para encontrar al otro por Bluetooth. Actívala y volved a probar.</string>
     <string name="sinc_fallo_permiso">Falta un permiso: dispositivos cercanos o ubicación. Android exige la ubicación para buscar el otro móvil por Bluetooth, aunque la app nunca mira dónde estás. Dalos en los ajustes de la app, en Permisos, y vuelve a probar.</string>
+    <string name="sinc_fallo_google_play">Para buscar el otro móvil hacen falta los servicios de Google Play, y en este móvil faltan, están desactivados o piden actualizarse. Actualízalos en Play Store y vuelve a probar.</string>
+    <string name="sinc_fallo_otra_app">Otra app está usando ahora la conexión con móviles cercanos (por ejemplo, Quick Share). Espera a que termine o ciérrala y vuelve a probar.</string>
     <string name="sinc_fallo_codigo">Código de Nearby: %1$d</string>
+    <string name="sinc_volver_a_probar">Volver a probar</string>
+    <string name="sinc_activar_bluetooth">Activar Bluetooth</string>
     <string name="sinc_abrir_bluetooth">Abrir Bluetooth</string>
-    <string name="sinc_abrir_ubicacion">Abrir ubicación</string>
+    <string name="sinc_abrir_ubicacion">Activar ubicación</string>
     <string name="sinc_abrir_permisos">Abrir permisos de la app</string>
+    <string name="sinc_abrir_google_play">Abrir Play Store</string>
     <string name="sinc_fallo_no_coincide">Los códigos no coinciden, así que no se ha emparejado nada. Volved a intentarlo los dos.</string>
     <string name="sinc_fallo_cancelado_otro">En el otro móvil se canceló o se dijo que el código no coincide. No se ha emparejado nada.</string>
     <string name="sinc_fallo_no_emparejado">El otro móvil no está emparejado con este. Emparejad los dos de nuevo.</string>
     <string name="sinc_fallo_version">Los dos móviles tienen versiones distintas de la app. Instalad la última en los dos.</string>
     <string name="sinc_fallo_ocupado">Ya hay una sincronización en marcha. Vuelve a probar en unos segundos.</string>
-    <string name="sinc_fallo_conexion">Se cortó la conexión con el otro móvil. No se ha perdido nada: acercad los móviles y volved a intentarlo.</string>
+    <string name="sinc_fallo_conexion">Se cortó la conexión con el otro móvil. No se ha perdido nada: acercad los móviles y volved a probar.</string>
 
     <string name="sinc_permiso_titulo">Permiso de dispositivos cercanos</string>
     <string name="sinc_permiso_texto">Para encontrar el otro móvil, Android va a pedir dos permisos: dispositivos cercanos y ubicación (Android la exige para buscar por Bluetooth). La app solo los usa para emparejar y sincronizar con el móvil de tu pareja, nunca para saber dónde estás.</string>
     <string name="sinc_permiso_continuar">Continuar</string>
-    <string name="sinc_permiso_denegado">Sin el permiso de dispositivos cercanos no se puede buscar el otro móvil. Puedes darlo en los ajustes de Android, en Aplicaciones, Cartera conjunta, Permisos.</string>
+    <string name="sinc_permiso_denegado">Sin los permisos de dispositivos cercanos y de ubicación no se puede buscar el otro móvil. Puedes darlos en los ajustes de la app, en Permisos.</string>
 
     <!-- Estado breve, para fuera de Ajustes (Inicio) -->
     <string name="sinc_breve_internet">Sincronizado por internet %1$s</string>
