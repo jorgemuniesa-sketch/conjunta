@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El widget «Este mes»: de 2 × 2 de fábrica, se puede estirar a lo ancho y a lo alto. Al ponerlo se elige la vista
+  (ConfigurarWidgetActivity) y desde Android 12 se puede cambiar después. No se pone al día con updatePeriodMillis
+  (despertaría el móvil): lo hace la app al cambiar los datos y un trabajo de WorkManager cada pocas horas.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="es.carteraconjunta.app.escritorio.ConfigurarWidgetActivity"
+    android:description="@string/escritorio_este_mes_descripcion"
+    android:initialLayout="@layout/escritorio_cargando_este_mes"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:previewLayout="@layout/escritorio_este_mes_compacto"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

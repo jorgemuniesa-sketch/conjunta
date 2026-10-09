@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El widget «Patrimonio»: de 4 × 2 de fábrica, para que quepa la línea de la evolución; se puede encoger hasta 2 × 2.
+  Como «Este mes»: se elige la vista al ponerlo y se pone al día con la app y con WorkManager, no con updatePeriodMillis.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="es.carteraconjunta.app.escritorio.ConfigurarWidgetActivity"
+    android:description="@string/escritorio_patrimonio_descripcion"
+    android:initialLayout="@layout/escritorio_cargando_patrimonio"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:previewLayout="@layout/escritorio_patrimonio_ancho"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un bloque del esqueleto sobre la tarjeta verde. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/escritorio_sobre_destacado_velo" />
+    <corners android:radius="6dp" />
+</shape>

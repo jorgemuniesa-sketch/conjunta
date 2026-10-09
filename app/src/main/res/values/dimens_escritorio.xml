@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Las esquinas de los widgets. Desde Android 12 son las del sistema (values-v31). -->
+    <dimen name="escritorio_radio">24dp</dimen>
+    <dimen name="escritorio_relleno">16dp</dimen>
+</resources>

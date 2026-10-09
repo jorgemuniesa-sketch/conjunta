@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 o posterior: las esquinas de los widgets son las que pone el sistema. -->
+    <dimen name="escritorio_radio">@android:dimen/system_app_widget_background_radius</dimen>
+</resources>

@@ -71,6 +71,39 @@
         <!-- fin: bancos -->
 
         <!-- inicio: escritorio (los widgets de la pantalla de inicio del móvil; solo los cambia ese módulo) -->
+        <!-- Los avisos de los widgets solo los manda el sistema: no hace falta exportarlos. -->
+        <receiver
+            android:name=".escritorio.WidgetEsteMes"
+            android:exported="false"
+            android:label="@string/escritorio_este_mes_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/escritorio_este_mes" />
+        </receiver>
+        <receiver
+            android:name=".escritorio.WidgetPatrimonio"
+            android:exported="false"
+            android:label="@string/escritorio_patrimonio_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/escritorio_patrimonio" />
+        </receiver>
+        <!-- La abre el escritorio al poner un widget. Solo atiende a widgets de esta app y no deja capturas. -->
+        <activity
+            android:name=".escritorio.ConfigurarWidgetActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Tema.Conjunta">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <!-- fin: escritorio -->
 
         <!-- inicio: avisos (componentes del módulo de avisos dentro de la aplicación; solo los cambia ese módulo) -->
