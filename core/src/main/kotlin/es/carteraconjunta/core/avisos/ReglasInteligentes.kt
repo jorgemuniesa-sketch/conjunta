@@ -13,6 +13,7 @@ import es.carteraconjunta.core.avisos.AvisoInteligente.NominaRecibida
 import es.carteraconjunta.core.avisos.AvisoInteligente.PresupuestoAlcanzado
 import es.carteraconjunta.core.avisos.AvisoInteligente.ReciboMasCaro
 import es.carteraconjunta.core.avisos.AvisoInteligente.SaldoEnNegativo
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
@@ -54,25 +55,29 @@ object ReglasInteligentes {
      * Avisa si el gasto es al menos [VECES_LO_HABITUAL] veces lo habitual y lo pasa en [MINIMO_FUERA] o más.
      *
      * No cuentan los recibos que ya se repiten ([series]; si suben, avisa [recibosMasCaros]), ni la inversión ni los
-     * traspasos, que no son gastos.
+     * traspasos, que no son gastos. Lo devuelto de un gasto ([Devoluciones]) se le resta, en el gasto nuevo y en los de
+     * antes: una compra que se ha devuelto entera no es un gasto fuera de lo normal.
      */
     fun fueraDeLoNormal(elegibles: List<Movimiento>, movimientos: List<Movimiento>, series: List<SerieRecurrente>): List<GastoFueraDeLoNormal> {
         val recibos = series.filter { it.clase == ClasePrevisto.CARGO }
         val conTexto = recibos.filter { it.clave.isNotEmpty() }.mapTo(HashSet()) { it.cuentaId to it.clave }
         val sinTexto = recibos.filter { it.clave.isEmpty() }.mapTo(HashSet()) { it.cuentaId to it.habitual }
-        val gastos = movimientos.filter(AvisosInteligentes::esGasto).groupBy { it.cuentaId }
+        val devuelto = devuelto(movimientos)
+        fun neto(m: Movimiento): Dinero = -m.importe - (devuelto[m.cuentaId to m.id] ?: Dinero.CERO)
+        val gastos = movimientos.filter(AvisosInteligentes::esGasto).filter { neto(it).centimos > 0 }.groupBy { it.cuentaId }
         return elegibles.filter(AvisosInteligentes::esGasto).mapNotNull { m ->
             val clave = claveComercio(m)
-            val importe = -m.importe
+            val importe = neto(m)
+            if (importe.centimos <= 0) return@mapNotNull null
             val esRecibo = if (clave.isEmpty()) (m.cuentaId to importe) in sinTexto else (m.cuentaId to clave) in conTexto
             if (esRecibo) return@mapNotNull null
             val mes = YearMonth.from(m.fecha)
             val desde = mes.minusMonths(MESES_HISTORIAL).atDay(1)
             val hasta = mes.minusMonths(1).atEndOfMonth()
             val previos = gastos[m.cuentaId].orEmpty().filter { !it.fecha.isBefore(desde) && !it.fecha.isAfter(hasta) }
-            val delComercio = if (clave.isEmpty()) emptyList() else previos.filter { claveComercio(it) == clave }.map { -it.importe }
+            val delComercio = if (clave.isEmpty()) emptyList() else previos.filter { claveComercio(it) == clave }.map(::neto)
             val categoria = m.categoria?.takeIf { it != Categoria.OTROS_GASTOS }
-            val deCategoria = if (categoria == null) emptyList() else previos.filter { it.categoria == categoria }.map { -it.importe }
+            val deCategoria = if (categoria == null) emptyList() else previos.filter { it.categoria == categoria }.map(::neto)
             val (habitual, porComercio) = when {
                 delComercio.size >= VECES_COMERCIO -> ProximosCargos.mediana(delComercio) to true
                 deCategoria.size >= VECES_CATEGORIA -> {
@@ -116,13 +121,14 @@ object ReglasInteligentes {
      * - De lo que pasa de [MINIMO_REPETIDO] ni de las categorías de [SIN_REPETIDOS].
      * - Si ese comercio ya había cobrado así otras veces en esa cuenta (dos cuotas iguales del gimnasio, una por
      *   persona): son dos cosas, no un error.
-     * - Si ya ha vuelto ese importe a la cuenta: el cargo de más se ha devuelto.
+     * - Si ya se ha devuelto alguno ([Devoluciones]) o ha vuelto ese importe a la cuenta: el cargo de más se ha devuelto.
      */
     fun cargosRepetidos(elegibles: List<Movimiento>, movimientos: List<Movimiento>): List<CargoRepetido> {
         fun candidato(m: Movimiento) = AvisosInteligentes.esGasto(m) && -m.importe >= MINIMO_REPETIDO &&
             m.categoria !in SIN_REPETIDOS && m.descripcionOContraparte().isNotBlank()
         val nuevos = elegibles.filter(::candidato).mapTo(HashSet()) { it.cuentaId to it.id }
         if (nuevos.isEmpty()) return emptyList()
+        val conDevolucion = devuelto(movimientos).keys
         val lista = mutableListOf<CargoRepetido>()
         val grupos = movimientos.filter(::candidato).groupBy { Triple(it.cuentaId, textoDe(it), it.importe) }
         for ((grupo, cargos) in grupos) {
@@ -133,7 +139,8 @@ object ReglasInteligentes {
                 if (tanda.none { (it.cuentaId to it.id) in nuevos }) continue
                 val primera = tanda.first()
                 if (repetidas.any { it !== tanda && it.last().fecha.isBefore(primera.fecha) }) continue
-                val devuelto = movimientos.any { it.cuentaId == cuentaId && it.importe == -importe && !it.fecha.isBefore(primera.fecha) }
+                val devuelto = tanda.any { (it.cuentaId to it.id) in conDevolucion } ||
+                    movimientos.any { it.cuentaId == cuentaId && it.importe == -importe && !it.fecha.isBefore(primera.fecha) }
                 if (devuelto) continue
                 lista += CargoRepetido(cuentaId, Comercios.texto(primera), -importe, tanda.map { it.fecha }, texto)
             }
@@ -174,15 +181,16 @@ object ReglasInteligentes {
      * - **Precio que varía.** Antes es la mediana de los tres anteriores de su serie, y avisa desde [SUBIDA_VARIABLE] y
      *   [POR_CIENTO_VARIABLE] % más: la luz de cada mes no es noticia.
      *
-     * Los recibos sin concepto no avisan: solo hacen serie con el mismo importe exacto.
+     * Los recibos sin concepto no avisan: solo hacen serie con el mismo importe exacto. Un recibo devuelto tampoco.
      */
-    fun recibosMasCaros(elegibles: List<Movimiento>, movimientos: List<Movimiento>, llegados: List<ReciboLlegado>): List<ReciboMasCaro> =
-        llegados.filter { it.serie.clase == ClasePrevisto.CARGO && it.serie.clave.isNotEmpty() }.mapNotNull { r ->
+    fun recibosMasCaros(elegibles: List<Movimiento>, movimientos: List<Movimiento>, llegados: List<ReciboLlegado>): List<ReciboMasCaro> {
+        val conDevolucion = devuelto(movimientos).keys
+        return llegados.filter { it.serie.clase == ClasePrevisto.CARGO && it.serie.clave.isNotEmpty() }.mapNotNull { r ->
             val serie = r.serie
             val m = elegibles.firstOrNull {
                 it.cuentaId == serie.cuentaId && it.fecha == r.fecha && -it.importe == r.importe && claveComercio(it) == serie.clave
             } ?: return@mapNotNull null
-            if (!AvisosInteligentes.esGasto(m)) return@mapNotNull null
+            if (!AvisosInteligentes.esGasto(m) || (m.cuentaId to m.id) in conDevolucion) return@mapNotNull null
             val anteriores = movimientos.asSequence()
                 .filter { it.cuentaId == m.cuentaId && AvisosInteligentes.esGasto(it) && claveComercio(it) == serie.clave }
                 .filter { it.fecha < m.fecha || (it.fecha == m.fecha && it.id < m.id) }
@@ -195,6 +203,7 @@ object ReglasInteligentes {
             if (subida < minimo || subida.centimos * 100 < antes.centimos * porCiento) return@mapNotNull null
             ReciboMasCaro(serie.cuentaId, r.fecha, Comercios.texto(m), serie.categoria, r.importe, antes, !fijo, serie.clave)
         }
+    }
 
     // ---- Saldo en negativo ----
 
@@ -251,7 +260,18 @@ object ReglasInteligentes {
         elegibles.filter { it.categoria == Categoria.NOMINA && it.importe.centimos > 0 }
             .map { NominaRecibida(it.cuentaId, it.fecha, Comercios.texto(it), it.importe) }
 
-    // ---- Comercios ----
+    // ---- Comercios y devoluciones ----
+
+    /** Lo devuelto de cada gasto (por su cuenta e id), según las devoluciones ya emparejadas ([Devoluciones.gastoDe]). */
+    fun devuelto(movimientos: List<Movimiento>): Map<Pair<String, String>, Dinero> {
+        val mapa = HashMap<Pair<String, String>, Dinero>()
+        for (m in movimientos) {
+            if (!Devoluciones.esDevolucion(m)) continue
+            val gasto = Devoluciones.gastoDe(m) ?: continue
+            mapa[gasto] = (mapa[gasto] ?: Dinero.CERO) + m.importe
+        }
+        return mapa
+    }
 
     /** La clave del comercio de un movimiento ([Comercios.clave]); vacía si su texto no da para una. */
     fun claveComercio(m: Movimiento): String = Comercios.clave(Comercios.texto(m))

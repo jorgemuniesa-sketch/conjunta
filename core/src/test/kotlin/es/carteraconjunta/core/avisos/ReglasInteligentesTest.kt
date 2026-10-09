@@ -15,6 +15,7 @@ import es.carteraconjunta.core.avisos.Hogar.HOY
 import es.carteraconjunta.core.avisos.Hogar.datos
 import es.carteraconjunta.core.avisos.Hogar.hace
 import es.carteraconjunta.core.avisos.Hogar.mov
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Titular
@@ -119,6 +120,26 @@ class ReglasInteligentesTest {
         val llegada = mov(CASA, HOY, 100_000, "TRASPASO A CUENTA DE CASA", Categoria.TRASPASO, par = "par-1")
         val pequenos = ANTERIORES.flatMap { listOf(mov(BROKER, it.atDay(9), -1_000, "", Categoria.INVERSION), mov(ANA, it.atDay(9), -500, "TRASPASO A CUENTA DE CASA", Categoria.TRASPASO)) }
         assertTrue(revisar(datos(listOf(inversion, traspaso, llegada), pequenos)).isEmpty())
+    }
+
+    @Test
+    fun loDevueltoSeRestaDelGasto() {
+        val compras = Hogar.compraDeLaSemana()
+        val grande = mov(CASA, HOY, -16_000, mercadona, Categoria.SUPERMERCADO)
+        // Devuelta entera: no es un gasto fuera de lo normal.
+        val entera = mov(CASA, HOY, 16_000, "DEVOLUCION MERCADONA AVDA. GOYA", Categoria.SUPERMERCADO, par = Devoluciones.parId(grande))
+        assertTrue(solo<GastoFueraDeLoNormal>(revisar(datos(listOf(grande, entera), compras))).isEmpty())
+        // Devuelta en parte: cuenta lo que queda (40 €, menos del triple de lo normal).
+        val parte = mov(CASA, HOY, 12_000, "DEVOLUCION MERCADONA AVDA. GOYA", Categoria.SUPERMERCADO, par = Devoluciones.parId(grande))
+        assertTrue(solo<GastoFueraDeLoNormal>(revisar(datos(listOf(grande, parte), compras))).isEmpty())
+        // Y con lo que se devolvió de las compras de antes, lo normal baja: 120 € pasan a ser fuera de lo normal.
+        val devueltas = compras.filterIndexed { i, _ -> i % 2 == 0 }.map {
+            mov(CASA, it.fecha, -it.importe.centimos - 2_000, "DEVOLUCION MERCADONA AVDA. GOYA", Categoria.SUPERMERCADO, par = Devoluciones.parId(it))
+        }
+        val media = mov(CASA, HOY, -12_000, mercadona, Categoria.SUPERMERCADO)
+        assertTrue(solo<GastoFueraDeLoNormal>(revisar(datos(listOf(media), compras))).isEmpty())
+        val aviso = solo<GastoFueraDeLoNormal>(revisar(datos(listOf(media), compras + devueltas))).single()
+        assertTrue(aviso.habitual < Dinero(4_400))
     }
 
     @Test
@@ -244,6 +265,15 @@ class ReglasInteligentesTest {
     }
 
     @Test
+    fun siUnoDeLosDosYaTieneSuDevolucionNoAvisa() {
+        val ayer = mov(CASA, hace(1), -3_785, mercadona, Categoria.SUPERMERCADO)
+        val hoy = mov(CASA, HOY, -3_785, mercadona, Categoria.SUPERMERCADO)
+        // Una devolución parcial emparejada con el cargo de ayer: el banco ya lo está arreglando.
+        val parcial = mov(CASA, HOY, 1_000, "DEVOLUCION MERCADONA", Categoria.SUPERMERCADO, par = Devoluciones.parId(ayer))
+        assertTrue(repetidos(listOf(hoy, parcial), listOf(ayer)).isEmpty())
+    }
+
+    @Test
     fun dosCargosViejosNoAvisan() {
         val antes = mov(CASA, hace(5), -3_785, mercadona, Categoria.SUPERMERCADO)
         val viejo = mov(CASA, hace(4), -3_785, mercadona, Categoria.SUPERMERCADO)
@@ -314,6 +344,13 @@ class ReglasInteligentesTest {
         val octubre = mov(ANA, LocalDate.parse("2026-10-30"), -1_399, streamflix, Categoria.SUSCRIPCIONES)
         val aviso = recibos(listOf(octubre), antes, hoy = LocalDate.parse("2026-11-01")).single()
         assertEquals(LocalDate.parse("2026-10-30"), aviso.fecha)
+    }
+
+    @Test
+    fun unReciboDevueltoNoAvisa() {
+        val octubre = mov(ANA, hace(1), -1_599, streamflix, Categoria.SUSCRIPCIONES)
+        val devuelto = mov(ANA, HOY, 1_599, "DEVOLUCION RECIBO STREAMFLIX.COM", Categoria.SUSCRIPCIONES, par = Devoluciones.parId(octubre))
+        assertTrue(recibos(listOf(octubre, devuelto), suscripcion).isEmpty())
     }
 
     @Test
