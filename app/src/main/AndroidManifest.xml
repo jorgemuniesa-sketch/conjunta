@@ -14,11 +14,14 @@
          instalar, sin preguntar, y no conectan el móvil a ninguna wifi. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <!-- Ubicación hasta Android 12 (la aproximada se pide con la precisa desde Android 12). -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="31" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="31" />
+    <!-- Bluetooth clásico y ubicación, sin límite de versión: los servicios de Google los comprueban también en
+         Android 13 o posterior. Con la ubicación limitada a Android 12, Nearby no empezaba nunca
+         (8034, MISSING_PERMISSION_ACCESS_COARSE_LOCATION). La app no lee nunca dónde está el móvil: Android solo
+         exige este permiso para buscar otros móviles por Bluetooth. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />

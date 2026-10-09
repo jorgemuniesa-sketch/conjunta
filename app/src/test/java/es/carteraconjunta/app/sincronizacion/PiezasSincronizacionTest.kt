@@ -16,16 +16,17 @@ class PiezasSincronizacionTest {
 
     @Test
     fun permisosSegunLaVersionDeAndroid() {
-        assertEquals(listOf("android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"), permisosNearby(30))
+        val ubicacion = listOf("android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION")
+        assertEquals(ubicacion, permisosNearby(30))
         assertTrue("android.permission.BLUETOOTH_SCAN" in permisosNearby(31))
-        assertTrue("android.permission.ACCESS_FINE_LOCATION" in permisosNearby(31))
-        assertFalse("android.permission.ACCESS_FINE_LOCATION" in permisosNearby(32))
         assertFalse("android.permission.NEARBY_WIFI_DEVICES" in permisosNearby(32))
         assertTrue("android.permission.NEARBY_WIFI_DEVICES" in permisosNearby(33))
         assertFalse(SincronizacionWifi.PERMISO_RED_LOCAL in permisosNearby(36))
-        // La red local de Android 17 se pide, pero emparejar por Bluetooth no depende de ella.
+        // La ubicación se pide en todas las versiones: sin ella Nearby no empieza (8034) ni en Android 13 o posterior.
+        // La red local de Android 17 se pide aparte: emparejar por Bluetooth no depende de ella.
+        for (sdk in 30..37) assertTrue(sdk.toString(), permisosNearby(sdk).containsAll(ubicacion))
         assertEquals(
-            listOf(
+            ubicacion + listOf(
                 "android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT",
                 "android.permission.NEARBY_WIFI_DEVICES",
             ),
@@ -33,6 +34,18 @@ class PiezasSincronizacionTest {
         )
         assertEquals(listOf(SincronizacionWifi.PERMISO_RED_LOCAL), permisosOpcionales(37))
         assertEquals(emptyList<String>(), permisosOpcionales(36))
+    }
+
+    @Test
+    fun conLaUbicacionAproximadaNoSeExigeLaPrecisa() {
+        val fina = "android.permission.ACCESS_FINE_LOCATION"
+        val aproximada = "android.permission.ACCESS_COARSE_LOCATION"
+        val scan = "android.permission.BLUETOOTH_SCAN"
+        // Eligió «aproximada»: Android no vuelve a ofrecer la precisa, así que no cuenta como que falta.
+        assertEquals(listOf(scan), sinPrecisaSiHayAproximada(listOf(fina, scan)))
+        // Sin ninguna de las dos, se piden las dos.
+        assertEquals(listOf(fina, aproximada, scan), sinPrecisaSiHayAproximada(listOf(fina, aproximada, scan)))
+        assertEquals(emptyList<String>(), sinPrecisaSiHayAproximada(emptyList()))
     }
 
     @Test

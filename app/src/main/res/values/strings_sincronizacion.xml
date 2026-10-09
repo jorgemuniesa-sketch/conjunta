@@ -50,7 +50,7 @@
     <string name="sinc_fallo_nearby">No se pudo empezar a buscar el otro móvil. Comprueba que el Bluetooth está activado y que la app tiene el permiso de dispositivos cercanos. No hace falta estar en la misma wifi.</string>
     <string name="sinc_fallo_bluetooth">El Bluetooth de este móvil está apagado. Actívalo y vuelve a tocar el botón; no hace falta wifi.</string>
     <string name="sinc_fallo_ubicacion">Este móvil pide tener la ubicación activada para buscar por Bluetooth. Actívala mientras emparejáis; la app no la usa para nada más.</string>
-    <string name="sinc_fallo_permiso">Falta el permiso de dispositivos cercanos (en algunos móviles, ubicación). Dalo en los ajustes de la app, en Permisos, y vuelve a probar.</string>
+    <string name="sinc_fallo_permiso">Falta un permiso: dispositivos cercanos o ubicación. Android exige la ubicación para buscar el otro móvil por Bluetooth, aunque la app nunca mira dónde estás. Dalos en los ajustes de la app, en Permisos, y vuelve a probar.</string>
     <string name="sinc_fallo_codigo">Código de Nearby: %1$d</string>
     <string name="sinc_abrir_bluetooth">Abrir Bluetooth</string>
     <string name="sinc_abrir_ubicacion">Abrir ubicación</string>
@@ -63,7 +63,7 @@
     <string name="sinc_fallo_conexion">Se cortó la conexión con el otro móvil. No se ha perdido nada: volved a intentarlo.</string>
 
     <string name="sinc_permiso_titulo">Permiso de dispositivos cercanos</string>
-    <string name="sinc_permiso_texto">Para encontrar el otro móvil, Android va a pedir permiso para buscar dispositivos cercanos por Bluetooth y wifi (en algunas versiones lo llama ubicación). La app solo lo usa para emparejar y sincronizar con el móvil de tu pareja, nunca para saber dónde estás.</string>
+    <string name="sinc_permiso_texto">Para encontrar el otro móvil, Android va a pedir dos permisos: dispositivos cercanos y ubicación (Android la exige para buscar por Bluetooth). La app solo los usa para emparejar y sincronizar con el móvil de tu pareja, nunca para saber dónde estás.</string>
     <string name="sinc_permiso_continuar">Continuar</string>
     <string name="sinc_permiso_denegado">Sin ese permiso no se puede buscar el otro móvil. Puedes darlo en los ajustes de Android, en Aplicaciones, Cartera conjunta, Permisos.</string>
 </resources>
