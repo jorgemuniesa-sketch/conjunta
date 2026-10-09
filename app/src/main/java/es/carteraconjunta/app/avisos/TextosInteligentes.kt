@@ -144,10 +144,4 @@ internal class TextosInteligentes(
 
     private fun vistaDe(p: Persona): Vista = if (p == Persona.P1) Vista.P1 else Vista.P2
 
-    /** Para lo que no se nombra: una categoría sin nombre propio no llega aquí, pero por si acaso. */
-    @Suppress("unused")
-    private val sinCategoria: Categoria = Categoria.OTROS_GASTOS
 }
-
-/** Los importes de los avisos, con el signo menos de verdad para que no parezca un guion. */
-private fun Dinero.formatear(): String = this.formatear().replace('-', '−')
