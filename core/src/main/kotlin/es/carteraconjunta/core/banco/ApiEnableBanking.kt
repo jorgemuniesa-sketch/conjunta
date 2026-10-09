@@ -2,6 +2,7 @@ package es.carteraconjunta.core.banco
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /*
  * Cuerpos JSON de la API de Enable Banking, con los nombres de la referencia
@@ -106,7 +107,12 @@ internal data class SaldosJson(val balances: List<SaldoJson>)
 @Serializable
 data class ParteJson(val name: String? = null)
 
-/** Movimiento tal como lo da `GET /accounts/{uid}/transactions`, antes de normalizarlo. */
+/**
+ * Movimiento tal como lo da `GET /accounts/{uid}/transactions`, antes de normalizarlo.
+ *
+ * [mcc] y [codigoBanco] los dan solo algunos bancos y no siempre con la misma forma: se leen tal cual llegan (texto,
+ * número, objeto…) y [NormalizarMovimientos] se queda con lo que sirve. Así un valor raro no hace fallar la página.
+ */
 @Serializable
 data class TransaccionBanco(
     @SerialName("entry_reference") val entryReference: String? = null,
@@ -120,6 +126,10 @@ data class TransaccionBanco(
     val creditor: ParteJson? = null,
     val debtor: ParteJson? = null,
     @SerialName("remittance_information") val concepto: List<String> = emptyList(),
+    /** Tipo de comercio de un pago con tarjeta (MCC, ISO 18245). */
+    @SerialName("merchant_category_code") val mcc: JsonElement? = null,
+    /** Tipo de operación según el banco: `code`, `sub_code` y `description` (ver [CodigoBanco]). */
+    @SerialName("bank_transaction_code") val codigoBanco: JsonElement? = null,
 )
 
 @Serializable

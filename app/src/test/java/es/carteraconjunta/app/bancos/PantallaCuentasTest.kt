@@ -204,15 +204,52 @@ class PantallaCuentasTest {
     }
 
     @Test
-    fun leerAhoraPideUnaLecturaDesdeLaPantallaDeLaCuenta() {
+    fun leerAhoraPideLaLecturaDeEsaCuentaSola() {
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        val trabajos = WorkManager.getInstance(app)
         montarCuentas(cuentaInicial = CASA)
         esperar("Leer ahora")
-        assertTrue(WorkManager.getInstance(app).getWorkInfosForUniqueWork(TrabajoBancos.AHORA).get().isEmpty())
 
         pantalla.onNode(hasText("Leer ahora") and hasClickAction()).assertIsEnabled().performClick()
-        esperar("Se leerán los bancos en cuanto haya conexión.")
-        assertEquals(1, WorkManager.getInstance(app).getWorkInfosForUniqueWork(TrabajoBancos.AHORA).get().size)
+        // Sin red queda en cola: se dice, y no se puede pedir otra mientras tanto.
+        esperar("Se leerá esta cuenta en cuanto haya conexión.")
+        pantalla.onNode(hasText("Leer ahora") and hasClickAction()).assertIsNotEnabled()
+        val pedida = trabajos.getWorkInfosForUniqueWork(TrabajoBancos.deCuenta(CASA)).get().single()
+        assertTrue(pedida.tags.any { it.endsWith("TrabajoLecturaBancos") })
+        // No es la lectura de todas: esa sigue sin pedir, ni de otra cuenta.
+        assertTrue(trabajos.getWorkInfosForUniqueWork(TrabajoBancos.AHORA).get().isEmpty())
+        assertTrue(trabajos.getWorkInfosForUniqueWork(TrabajoBancos.deCuenta(NOMINA)).get().isEmpty())
+    }
+
+    @Test
+    fun siLeerLaCuentaFallaLoDiceEnSuPantallaHastaQueSeLeaBien() {
+        val infos = { estado: androidx.work.WorkInfo.State, ok: Boolean, problema: String?, hecha: Long ->
+            listOf(
+                androidx.work.WorkInfo(
+                    java.util.UUID.randomUUID(), estado, emptySet(),
+                    androidx.work.workDataOf(TrabajoBancos.OK to ok, TrabajoBancos.PROBLEMA to problema, TrabajoBancos.HECHA to hecha),
+                ),
+            )
+        }
+        val fallo = avisoLectura(infos(androidx.work.WorkInfo.State.SUCCEEDED, false, "El banco no permite más lecturas por ahora", 2_000), 1_000)!!
+        assertEquals(false, fallo.ok)
+        assertEquals("El banco no permite más lecturas por ahora", fallo.texto)
+        // Leída bien después, o sin nada que decir, o aún en marcha: nada.
+        assertEquals(null, avisoLectura(infos(androidx.work.WorkInfo.State.SUCCEEDED, false, "fallo", 2_000), 3_000))
+        assertEquals(null, avisoLectura(infos(androidx.work.WorkInfo.State.SUCCEEDED, true, null, 2_000), 1_000))
+        assertEquals(null, avisoLectura(infos(androidx.work.WorkInfo.State.RUNNING, false, "fallo", 2_000), 1_000))
+
+        val casa = runBlocking { dao.cuenta(CASA) }!!
+        pantalla.setContent {
+            TemaConjunta {
+                PantallaCuenta(
+                    app, casa, "Cuentas", {}, enCurso = null, puedeLeer = true, aMedias = null, alPegarVuelta = {},
+                    alDescartarAMedias = {}, alLeerAhora = {}, avisoLectura = fallo, alReconectar = {}, alEditarAlias = {},
+                    alCambiarTitular = {}, alCambiarSoloInversion = {},
+                )
+            }
+        }
+        esperar("No se ha podido leer: el banco no permite más lecturas por ahora")
     }
 
     // ---- La pantalla de una cuenta ----

@@ -29,7 +29,7 @@ sealed interface EstadoConexion {
 
 class ServicioBancos(private val app: AppConjunta) {
 
-    val repo = RepositorioBancos(app.db, { app.preferencias.origen }, app::ahora)
+    val repo = RepositorioBancos(app.db, { app.preferencias.origen }, app::ahora, app.ajustesCompartidos)
     val sesiones by lazy { SesionesBanco(app.secretos) }
 
     /** Un cliente por persona y pasada, firmado con la clave de quien conectó el banco. */
@@ -54,6 +54,16 @@ class ServicioBancos(private val app: AppConjunta) {
         } catch (e: SecretosIlegibles) {
             repo.registrar(app.ahora(), false, e.message.orEmpty())
             null
+        }
+    }
+
+    /** Lee solo la cuenta [cuentaId], en el mismo turno que las demás lecturas (ver [LectorBancos.leerCuenta]). */
+    suspend fun leerCuenta(cuentaId: String, presencia: CabecerasPsu?): LectorBancos.Resultado? = turno.withLock {
+        try {
+            lector.leerCuenta(cuentaId, presencia)
+        } catch (e: SecretosIlegibles) {
+            repo.registrar(app.ahora(), false, e.message.orEmpty(), TIPO_EJECUCION_CUENTA)
+            LectorBancos.Resultado(0, 1, 0, false, e.message.orEmpty(), listOfNotNull(e.message))
         }
     }
 
