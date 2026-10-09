@@ -84,7 +84,9 @@ import java.time.LocalDate
  * La pantalla de una cuenta: su saldo y cómo ha ido en los últimos 90 días, lo que ha entrado y salido este mes, sus
  * últimos movimientos, el estado de su conexión con el banco y sus ajustes (alias y titular). [volverA] es el nombre
  * de la pantalla a la que se vuelve. [enCurso] es lo que se está haciendo ahora con los bancos, si se hace algo, y
- * [puedeLeer] es false mientras hay una lectura en marcha o esperando red. [aMedias] es el banco de la conexión
+ * [puedeLeer] es false mientras hay una lectura en marcha o esperando red (la de todas o la de esta cuenta sola), y
+ * [avisoLectura] dice cómo fue *Leer ahora* si no fue bien. Debajo del saldo, si el saldo del banco y los movimientos
+ * guardados no cuadran, un aviso con la diferencia y entre qué días. [aMedias] es el banco de la conexión
  * empezada en este móvil que aún no ha vuelto del navegador, si la hay: al reconectar se vuelve aquí, y aquí se ofrece
  * pegar la dirección de vuelta.
  */
@@ -100,7 +102,7 @@ internal fun PantallaCuenta(
     alPegarVuelta: () -> Unit,
     alDescartarAMedias: () -> Unit,
     alLeerAhora: () -> Unit,
-    avisoLectura: AvisoLectura? = null,
+    avisoLectura: AvisoLectura?,
     alReconectar: () -> Unit,
     alEditarAlias: () -> Unit,
     alCambiarTitular: (Titular) -> Unit,

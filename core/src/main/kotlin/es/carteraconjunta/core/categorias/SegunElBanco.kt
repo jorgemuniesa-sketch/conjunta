@@ -81,14 +81,21 @@ object SegunElBanco {
     }
 
     /**
-     * Un concepto para un movimiento que llega sin él (Trade Republic): «Pago con tarjeta · Restaurantes», «Retirada de
-     * efectivo», «Compra de valores». null si el banco no dice nada que se entienda.
+     * Un concepto para un movimiento que llega sin él (Trade Republic): «Pago con tarjeta · Gasolineras», «Retirada de
+     * efectivo», «Compra de valores». El tipo de comercio no se repite si no dice más que la categoría que ya tiene el
+     * movimiento («Pago con tarjeta», en restaurantes) o que la operación (un cajero). null si el banco no dice nada que
+     * se entienda.
      */
     fun concepto(m: Movimiento): String? {
-        val comercio = tipoDeComercio(m)?.descripcion?.replaceFirstChar(Char::uppercaseChar)
         val operacion = nombreOperacion(m)
-        return listOfNotNull(operacion, comercio?.takeIf { it != operacion }).joinToString(" · ").takeIf { it.isNotEmpty() }
+        val comercio = tipoDeComercio(m)?.descripcion
+            ?.takeIf { operacion(m) != TipoOperacion.RETIRADA_EFECTIVO }
+            ?.takeIf { d -> m.categoria == null || singular(d) != singular(m.categoria.nombre) }
+            ?.replaceFirstChar(Char::uppercaseChar)
+        return listOfNotNull(operacion, comercio).joinToString(" · ").takeIf { it.isNotEmpty() }
     }
+
+    private fun singular(texto: String) = Texto.normalizar(texto).removeSuffix("s")
 
     /** El código del banco de [m], leído de lo que se guardó. */
     fun codigo(m: Movimiento): CodigoBanco? = CodigoBanco.deTexto(m.codigoBanco)

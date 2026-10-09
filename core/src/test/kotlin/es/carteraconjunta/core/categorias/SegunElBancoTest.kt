@@ -119,7 +119,11 @@ class SegunElBancoTest {
         assertNull(SegunElBanco.concepto(m))
         assertEquals("Pago con tarjeta · Restaurantes", SegunElBanco.concepto(m.con(mcc = "5812", codigo = "CCRD/POSD")))
         assertEquals("Pago con tarjeta · Restaurantes", SegunElBanco.concepto(m.con(mcc = "5812")))
-        assertEquals("Retirada de efectivo · Cajeros automáticos", SegunElBanco.concepto(m.con(mcc = "6011")))
+        assertEquals("Retirada de efectivo", SegunElBanco.concepto(m.con(mcc = "6011")))
+        // Si el tipo de comercio no dice más que la categoría, no se repite.
+        assertEquals("Pago con tarjeta", SegunElBanco.concepto(m.con(mcc = "5812").copy(categoria = Categoria.RESTAURANTES)))
+        assertEquals("Pago con tarjeta", SegunElBanco.concepto(m.con(mcc = "5411").copy(categoria = Categoria.SUPERMERCADO)))
+        assertEquals("Pago con tarjeta · Gasolineras", SegunElBanco.concepto(m.con(mcc = "5541").copy(categoria = Categoria.TRANSPORTE)))
         assertEquals("Compra de valores", SegunElBanco.concepto(m.con(codigo = "SECU")))
         assertEquals("Devolución de un pago con tarjeta · Supermercados", SegunElBanco.concepto(m.copy(importe = es.carteraconjunta.core.Dinero(500)).con(mcc = "5411")))
         // Lo que no se reconoce: la descripción del banco, en frase si viene en mayúsculas; un código suelto, nada.
