@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.avisos
 
+import kotlinx.coroutines.flow.first
+import es.carteraconjunta.app.destacados.recibosOcultos
 import androidx.sqlite.db.SimpleSQLiteQuery
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.aModelo
@@ -54,6 +56,8 @@ internal class RevisionInteligente(
     private val ajustes: AjustesInteligentes,
     private val yo: () -> Persona?,
     private val ahora: () -> Long,
+    /** Los recibos marcados como «No es un recibo»: no se esperan, igual que en Inicio. */
+    private val ocultos: suspend () -> Set<String> = { emptySet() },
     private val textos: (List<Cuenta>) -> TextosInteligentes,
 ) {
     private val turno = Mutex()
@@ -103,6 +107,7 @@ internal class RevisionInteligente(
             vistasDeInteres = ajustes.vistasDeInteres(quien),
             activos = activos,
             saldosAvisados = memoria.saldos(YearMonth.from(hoy), deInteres),
+            recibosOcultos = ocultos(),
         )
         val decision = AvisosInteligentes.decidir(AvisosInteligentes.revisar(datos), primeraVez, historial.isNotEmpty())
         val dia = memoria.delDia(hoy)
@@ -196,7 +201,7 @@ internal class RevisionInteligente(
         const val COL_CATEGORIA = 6
 
         /** Lo que se lee hacia atrás: los recibos de cada mes y lo normal de cada comercio salen de aquí. */
-        const val MESES_LEIDOS = 13L
+        const val MESES_LEIDOS = 24L
 
         /** Líneas que guarda el de «Y N avisos más»: más no se leen. */
         const val MAXIMO_LINEAS = 20
@@ -208,6 +213,7 @@ internal val AppConjunta.revisionInteligente: RevisionInteligente
     get() = servicio("avisos.inteligentes") {
         RevisionInteligente(
             db, MemoriaInteligente(this), AjustesInteligentes(this), { preferencias.yo }, { System.currentTimeMillis() },
+            { recibosOcultos.claves.first() },
         ) { cuentas -> TextosInteligentes(this, cuentas, preferencias.yo, preferencias::nombre) }
     }
 

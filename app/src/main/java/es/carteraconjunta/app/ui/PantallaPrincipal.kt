@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui
 
+import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -93,6 +94,15 @@ fun PantallaPrincipal(app: AppConjunta) {
         ProgramacionSincronizacion.alAbrir(app)
         ProgramacionBancos.alAbrir(app)
     }
+    // Tocar un widget de la pantalla de inicio del móvil lleva a su pestaña y, desde «Cuentas», a una cuenta concreta.
+    val pedidaDesdeWidget by AperturaDesdeWidget.pedida.collectAsStateWithLifecycle()
+    var cuentaPedida by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pedidaDesdeWidget) {
+        val pedida = pedidaDesdeWidget ?: return@LaunchedEffect
+        pestana = Pestana.de(pedida.pestana)
+        cuentaPedida = pedida.cuenta
+        AperturaDesdeWidget.atendida()
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -152,6 +162,8 @@ fun PantallaPrincipal(app: AppConjunta) {
                                 pestana = Pestana.AJUSTES
                             },
                             alTenerImportes = { inicioConImportes = it },
+                            cuentaPedida = cuentaPedida,
+                            alAbrirCuentaPedida = { cuentaPedida = null },
                         )
                     }
                     Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)

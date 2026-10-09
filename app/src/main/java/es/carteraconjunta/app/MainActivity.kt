@@ -1,5 +1,6 @@
 package es.carteraconjunta.app
 
+import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
@@ -39,8 +40,16 @@ class MainActivity : FragmentActivity() {
     private var sinBloqueoEnElMovil by mutableStateOf(false)
     private var autenticando = false
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        AperturaDesdeWidget.recoger(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Si se ha abierto tocando un widget, adónde lleva (la pantalla principal va ahí tras desbloquear).
+        if (savedInstanceState == null) AperturaDesdeWidget.recoger(intent)
         // La miniatura de "Recientes" no muestra saldos: se ve la app en blanco hasta desbloquearla. Android 11 y 12
         // no tienen esa opción: ahí se protege la ventana entera, que además impide las capturas de pantalla.
         if (Build.VERSION.SDK_INT >= 33) {

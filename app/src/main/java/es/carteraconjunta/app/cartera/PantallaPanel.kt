@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -139,6 +141,8 @@ internal fun PanelInicio(
     alAbrirCartera: (() -> Unit)? = null,
     alAbrirAjustes: ((SeccionAjustes) -> Unit)? = null,
     alTenerImportes: ((Boolean) -> Unit)? = null,
+    cuentaPedida: String? = null,
+    alAbrirCuentaPedida: () -> Unit = {},
 ) {
     val fondos by app.cartera.fondos.collectAsStateWithLifecycle(emptyList())
     // La vista es la de toda la app: la que se elija aquí es la de Movimientos y el buscador, y se recuerda.
@@ -151,6 +155,14 @@ internal fun PanelInicio(
     var interior by rememberSaveable { mutableStateOf<InteriorInicio?>(null) }
     // Si se llega a las cuentas tocando una en concreto, su identificador: la pantalla se abre en su detalle.
     var cuentaInterior by rememberSaveable { mutableStateOf<String?>(null) }
+    // Una cuenta pedida desde fuera (tocar su fila en el widget «Cuentas»): se abre en su detalle, como al tocarla aquí.
+    LaunchedEffect(cuentaPedida) {
+        if (cuentaPedida != null) {
+            cuentaInterior = cuentaPedida
+            interior = InteriorInicio.CUENTAS
+            alAbrirCuentaPedida()
+        }
+    }
     val desplazamiento = rememberScrollState()
     val hoy = remember { AppConjunta.hoyMadridFecha() }
     val mes = remember(hoy) { YearMonth.from(hoy) }
@@ -208,6 +220,12 @@ internal fun PanelInicio(
                 }
                 InteriorInicio.OBJETIVOS -> {
                     PantallaObjetivos(app, alVolver = { interior = null }, modifier = modifier)
+                }
+                InteriorInicio.PATRIMONIO -> {
+                    es.carteraconjunta.app.patrimonio.PantallaPatrimonio(app, alVolver = { interior = null }, modifier = modifier)
+                }
+                InteriorInicio.RECIBOS -> {
+                    es.carteraconjunta.app.destacados.PantallaRecibos(app, alVolver = { interior = null }, modifier = modifier)
                 }
                 null -> Unit
             }
@@ -332,7 +350,13 @@ internal fun PanelInicio(
                             visibles.forEach { tarjeta ->
                                 when (tarjeta) {
                                     TarjetaInicio.PATRIMONIO -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                                        Resumen(cifras, nombres.getValue(v), listo.rentabilidad[v], calculandoTir = v !in listo.rentabilidad)
+                                        Resumen(
+                                            cifras,
+                                            nombres.getValue(v),
+                                            listo.rentabilidad[v],
+                                            calculandoTir = v !in listo.rentabilidad,
+                                            alAbrir = { interior = InteriorInicio.PATRIMONIO },
+                                        )
                                         // Sin compras deducidas no hay nada estimado que quitar: el interruptor sobraría.
                                         if (listo.hayEstimaciones && cifras.conCartera) {
                                             FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
@@ -358,7 +382,7 @@ internal fun PanelInicio(
                                         },
                                     )
                                     TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
-                                    TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v)
+                                    TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
                                     TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
                                     TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
                                     TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
@@ -392,7 +416,7 @@ internal fun PanelInicio(
 }
 
 /** Las pantallas que se abren dentro de la pestaña Inicio, en lugar de ella. */
-internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS }
+internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, RECIBOS }
 
 private val TARJETAS_DE_CARTERA = setOf(TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE)
 
@@ -507,13 +531,31 @@ private fun SinCartera(conCartera: Boolean) {
  * Con los importes ocultos se quedan los porcentajes, que no dicen cuánto hay.
  */
 @Composable
-private fun Resumen(cifras: CifrasPanel, nombreVista: String, tir: RentabilidadCartera?, calculandoTir: Boolean) {
-    TarjetaDestacada {
-        Text(
-            stringResource(R.string.diseno_patrimonio_de, nombreVista),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.85f),
-        )
+private fun Resumen(
+    cifras: CifrasPanel,
+    nombreVista: String,
+    tir: RentabilidadCartera?,
+    calculandoTir: Boolean,
+    alAbrir: () -> Unit,
+) {
+    // Al tocarla se abre vuestro patrimonio: su evolución y en qué está, por tipo o por cuenta.
+    TarjetaDestacada(
+        Modifier.clickable(onClickLabel = stringResource(R.string.inicio_ver_patrimonio), role = Role.Button, onClick = alAbrir),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.diseno_patrimonio_de, nombreVista),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
         Text(cifras.patrimonio.enPantalla(), style = MaterialTheme.typography.displaySmall, color = Color.White)
         if (cifras.estimada) MarcaEstimado(sobreDestacado = true)
         Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {

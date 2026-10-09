@@ -199,6 +199,8 @@ data class DatosRevision(
     val activos: Set<TipoInteligente> = TipoInteligente.deFabrica(),
     /** De cada cuenta, lo que se avisó de su saldo en el mes de [hoy]. */
     val saldosAvisados: Map<String, SaldoAvisado> = emptyMap(),
+    /** Los recibos marcados como «No es un recibo» en los dos móviles: no se esperan, como en Inicio. */
+    val recibosOcultos: Set<String> = emptySet(),
 )
 
 /** Qué se hace con los avisos de una revisión: los que se publican y los que se dan por dichos sin publicarlos. */
@@ -259,7 +261,7 @@ object AvisosInteligentes {
     }
 
     private fun prever(d: DatosRevision, dia: LocalDate): PrevisionDelMes =
-        ProximosCargos.calcular(d.movimientos, d.cuentas, Vista.TOTAL, dia, emptyList())
+        ProximosCargos.calcular(d.movimientos, d.cuentas, Vista.TOTAL, dia, emptyList(), d.recibosOcultos)
 
     /**
      * Qué se publica. La primera revisión de un móvil (recién instalada la app o restaurada una copia) no publica
