@@ -337,6 +337,10 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     Motivo.PorCuentaDeInversion -> stringResource(R.string.movimientos_motivo_cuenta_inversion)
     is Motivo.PorPalabra -> stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
     is Motivo.PorPlan -> textoPlan(motivo.plan)
+    // Las dos de lo que dice el banco las pone el módulo de bancos (textos en strings_bancos.xml).
+    is Motivo.PorTipoDeComercio -> motivo.descripcion?.let { stringResource(R.string.bancos_motivo_comercio, motivo.mcc, it) }
+        ?: stringResource(R.string.bancos_motivo_comercio_sin_nombre, motivo.mcc)
+    is Motivo.PorCodigoDelBanco -> stringResource(R.string.bancos_motivo_codigo, motivo.operacion.enFrase(detalle.movimiento.importe.centimos > 0))
     is Motivo.Traspaso -> {
         val otra = motivo.otra
         val cuenta = detalle.otraCuenta

@@ -5,6 +5,9 @@
     <string name="bancos_conectar">Conectar banco</string>
     <string name="bancos_leyendo">Leyendo los bancos…</string>
     <string name="bancos_esperando_red">Se leerán los bancos en cuanto haya conexión.</string>
+    <string name="bancos_leyendo_cuenta">Leyendo esta cuenta…</string>
+    <string name="bancos_esperando_red_cuenta">Se leerá esta cuenta en cuanto haya conexión.</string>
+    <string name="bancos_cuenta_no_leida">No se ha podido leer: %1$s</string>
     <string name="bancos_ultima_pasada">Última lectura: %1$s</string>
     <string name="bancos_sin_cuentas">Aún no hay cuentas. Toca «Conectar banco»: cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.</string>
     <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Impórtala en Ajustes → Claves de los bancos → Importar .pem, con el archivo .pem de tu aplicación de Enable Banking y su ID. La clave del otro llega a este móvil al sincronizar.</string>
@@ -109,6 +112,11 @@
     <string name="bancos_cuenta_uso_pagar">También para pagar</string>
     <string name="bancos_cuenta_uso_invertir_ayuda">Lo que sale sin concepto y no es un traspaso cuenta como inversión, no como gasto. Si no es de un plan, en Cartera se le elige el ETF.</string>
     <string name="bancos_cuenta_uso_pagar_ayuda">Lo que sale sin concepto es un gasto, salvo las ejecuciones de los planes de inversión.</string>
+
+    <!-- Lo que dice el banco de un movimiento -->
+    <string name="bancos_motivo_comercio">Por el tipo de comercio que da el banco (%1$s, %2$s)</string>
+    <string name="bancos_motivo_comercio_sin_nombre">Por el tipo de comercio que da el banco (%1$s)</string>
+    <string name="bancos_motivo_codigo">Por el tipo de operación que da el banco (%1$s)</string>
 
     <!-- Vuelta del banco -->
     <string name="bancos_vuelta_titulo">Conexión con el banco</string>

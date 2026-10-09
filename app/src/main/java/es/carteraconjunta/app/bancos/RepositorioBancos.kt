@@ -129,10 +129,11 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
     }
 
     /**
-     * Inserta los movimientos nuevos y actualiza los que cambiaron (fecha, importe, descripción, contraparte),
-     * conservando `category`, `category_source` y `pair_id`. Una descripción o contraparte vacía del banco no borra
-     * la que ya hay guardada (la del CSV de Trade Republic). Los que no cambian no se tocan. Devuelve cuántos se
-     * escribieron.
+     * Inserta los movimientos nuevos y actualiza los que cambiaron (fecha, importe, descripción, contraparte, código
+     * de la operación `bank_code` y tipo de comercio `mcc`), conservando `category`, `category_source` y `pair_id`. Una
+     * descripción o contraparte vacía del banco no borra la que ya hay guardada (la del CSV de Trade Republic), ni una
+     * lectura sin código o sin tipo de comercio los que ya había. Los que no cambian no se tocan (ni su
+     * `actualizado_en`, que los haría viajar al otro móvil). Devuelve cuántos se escribieron.
      *
      * Con [bajas] (la ventana de una lectura completa), los movimientos guardados de esas fechas con identificador de
      * hash que el banco ya no devuelve se dan de baja: es lo que queda cuando el banco corrige la fecha o el texto de
@@ -184,22 +185,27 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
                         source = OrigenMovimiento.BANCO.id,
                         category = manual?.category, categorySource = manual?.categorySource, pairId = null,
                         actualizadoEn = t, origen = o,
+                        bankCode = m.codigoBanco ?: anterior?.bankCode, mcc = m.mcc ?: anterior?.mcc,
                     )
                 }
                 if (previo.borrado && !previo.id.startsWith(ConciliarLectura.PREFIJO_HASH)) return@mapNotNull null
                 // Trade Republic llega sin concepto ni contraparte; si el CSV ya los rellenó, el banco no los borra.
                 val descripcion = m.descripcion.ifBlank { previo.description }
                 val contraparte = m.contraparte?.takeIf { it.isNotBlank() } ?: previo.counterparty
+                // El tipo de comercio y el código de la operación: si una lectura no los trae, se queda lo que había.
+                val codigo = m.codigoBanco ?: previo.bankCode
+                val mcc = m.mcc ?: previo.mcc
                 val igual = !previo.borrado && previo.date == m.fecha.toString() &&
                     previo.amountCents == m.importe.centimos && previo.description == descripcion &&
-                    previo.counterparty == contraparte && previo.source == OrigenMovimiento.BANCO.id
+                    previo.counterparty == contraparte && previo.source == OrigenMovimiento.BANCO.id &&
+                    previo.bankCode == codigo && previo.mcc == mcc
                 if (igual) {
                     null
                 } else {
                     previo.copy(
                         date = m.fecha.toString(), amountCents = m.importe.centimos, description = descripcion,
                         counterparty = contraparte, source = OrigenMovimiento.BANCO.id, actualizadoEn = t, origen = o,
-                        borrado = false,
+                        borrado = false, bankCode = codigo, mcc = mcc,
                     )
                 }
             }
@@ -256,8 +262,9 @@ class RepositorioBancos(private val db: BaseDatos, private val origen: () -> Str
         dao.guardarCuenta(previa.copy(investOnly = soloInversion, ajustesEn = ahora(), ajustesOrigen = origen()))
     }
 
-    suspend fun registrar(inicio: Long, ok: Boolean, nota: String) =
-        dao.registrar(EjecucionE(kind = TIPO_EJECUCION, startedAt = inicio, ok = ok, note = nota.take(MAX_NOTA)))
+    /** Deja una lectura en `sync_runs`: de todas las cuentas ([TIPO_EJECUCION]) o de una ([TIPO_EJECUCION_CUENTA]). */
+    suspend fun registrar(inicio: Long, ok: Boolean, nota: String, tipo: String = TIPO_EJECUCION) =
+        dao.registrar(EjecucionE(kind = tipo, startedAt = inicio, ok = ok, note = nota.take(MAX_NOTA)))
 
     suspend fun ultimaEjecucionAhora(): EjecucionE? = dao.ultimaEjecucion()
 

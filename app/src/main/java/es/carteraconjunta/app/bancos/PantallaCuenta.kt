@@ -96,6 +96,7 @@ internal fun PantallaCuenta(
     alPegarVuelta: () -> Unit,
     alDescartarAMedias: () -> Unit,
     alLeerAhora: () -> Unit,
+    avisoLectura: AvisoLectura? = null,
     alReconectar: () -> Unit,
     alEditarAlias: () -> Unit,
     alCambiarTitular: (Titular) -> Unit,
@@ -131,7 +132,7 @@ internal fun PantallaCuenta(
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, alReconectar) }
-            item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora) }
+            item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora, avisoLectura) }
             item(key = "mes") { TarjetaMes(detalle) }
 
             item(key = "movimientos") {
@@ -224,7 +225,15 @@ private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
  * día. Arriba, cuándo se leyó la cuenta por última vez y el botón para leerla ahora. [serie] es null mientras se calcula.
  */
 @Composable
-private fun TarjetaSaldo(cuenta: CuentaE, serie: SerieSaldo?, ahora: Long, enCurso: EnCurso?, puedeLeer: Boolean, alLeerAhora: () -> Unit) {
+private fun TarjetaSaldo(
+    cuenta: CuentaE,
+    serie: SerieSaldo?,
+    ahora: Long,
+    enCurso: EnCurso?,
+    puedeLeer: Boolean,
+    alLeerAhora: () -> Unit,
+    avisoLectura: AvisoLectura?,
+) {
     val saldo = saldoDe(cuenta)
     val fechaSaldo = fechaSaldoDe(cuenta)
     val ocultos = LocalImportesOcultos.current
@@ -248,6 +257,7 @@ private fun TarjetaSaldo(cuenta: CuentaE, serie: SerieSaldo?, ahora: Long, enCur
         if (saldo == null) {
             Text(stringResource(R.string.bancos_sin_saldo), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LineaEnCurso(enCurso)
+            avisoLectura?.let { LineaAvisoLectura(it) }
             return@Tarjeta
         }
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
@@ -282,6 +292,7 @@ private fun TarjetaSaldo(cuenta: CuentaE, serie: SerieSaldo?, ahora: Long, enCur
             }
         }
         LineaEnCurso(enCurso)
+        avisoLectura?.let { LineaAvisoLectura(it) }
         when {
             // Mientras se calcula no se dice que no hay datos: todavía no se sabe.
             serie == null -> Cargando()
@@ -348,6 +359,29 @@ private fun Extremo(etiqueta: String, dia: SaldoDia, modifier: Modifier) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(dia.saldo.formatear(), style = MaterialTheme.typography.titleSmall)
         Text(Formato.fechaCorta(dia.fecha), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Cómo fue *Leer ahora*, si no fue bien o no se lee en este móvil: en rojo un fallo, en gris lo demás. */
+@Composable
+private fun LineaAvisoLectura(aviso: AvisoLectura) {
+    val color = if (aviso.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Icon(
+            painterResource(if (aviso.ok) R.drawable.ic_info else R.drawable.ic_error_circulo),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.padding(top = 1.dp).size(16.dp),
+        )
+        Text(
+            if (aviso.ok) {
+                aviso.texto.replaceFirstChar(Char::uppercaseChar) + "."
+            } else {
+                stringResource(R.string.bancos_cuenta_no_leida, aviso.texto.replaceFirstChar(Char::lowercaseChar))
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+        )
     }
 }
 

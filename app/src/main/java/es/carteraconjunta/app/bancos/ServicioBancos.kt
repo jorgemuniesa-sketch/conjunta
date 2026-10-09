@@ -57,6 +57,16 @@ class ServicioBancos(private val app: AppConjunta) {
         }
     }
 
+    /** Lee solo la cuenta [cuentaId], en el mismo turno que las demás lecturas (ver [LectorBancos.leerCuenta]). */
+    suspend fun leerCuenta(cuentaId: String, presencia: CabecerasPsu?): LectorBancos.Resultado? = turno.withLock {
+        try {
+            lector.leerCuenta(cuentaId, presencia)
+        } catch (e: SecretosIlegibles) {
+            repo.registrar(app.ahora(), false, e.message.orEmpty(), TIPO_EJECUCION_CUENTA)
+            LectorBancos.Resultado(0, 1, 0, false, e.message.orEmpty(), listOfNotNull(e.message))
+        }
+    }
+
     /** Procesa la vuelta del banco en segundo plano: sigue aunque se cierre la pantalla. */
     fun completarConexion(url: String) {
         _estadoConexion.value = EstadoConexion.EnCurso

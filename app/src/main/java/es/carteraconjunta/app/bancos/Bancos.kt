@@ -81,6 +81,12 @@ interface BancosDao {
 /** `sync_runs.kind` de las lecturas de bancos (fijo también en las consultas de [BancosDao]). */
 const val TIPO_EJECUCION = "bancos"
 
+/**
+ * `sync_runs.kind` de la lectura de una sola cuenta (*Leer ahora* en su pantalla). Va aparte para que no cuente como la
+ * lectura de todas: ni la de al abrir la app ni los avisos de lecturas fallidas miran este tipo.
+ */
+const val TIPO_EJECUCION_CUENTA = "bancos.cuenta"
+
 /** Programa las lecturas automáticas. Se llama al arrancar la app. */
 object ProgramacionBancos {
     fun programar(app: AppConjunta) = TrabajoBancos.programar(app)
