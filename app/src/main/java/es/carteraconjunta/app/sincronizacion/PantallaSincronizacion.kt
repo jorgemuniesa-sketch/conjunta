@@ -54,11 +54,10 @@ import java.util.Locale
 
 /** Permisos que Nearby Connections pide en tiempo de ejecución en cada versión de Android (ver el manifiesto). */
 fun permisosNearby(sdk: Int): List<String> = buildList {
-    // Android 11 y 12 piden ubicación para buscar por Bluetooth; desde Android 12 hay que pedir la aproximada con la precisa.
-    if (sdk <= 31) {
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
-        add(Manifest.permission.ACCESS_COARSE_LOCATION)
-    }
+    // La ubicación, en todas las versiones: los servicios de Google la exigen para buscar por Bluetooth también en
+    // Android 13 o posterior (sin ella, Nearby no empieza: 8034). Desde Android 12 la aproximada va con la precisa.
+    add(Manifest.permission.ACCESS_FINE_LOCATION)
+    add(Manifest.permission.ACCESS_COARSE_LOCATION)
     if (sdk >= 31) {
         add("android.permission.BLUETOOTH_SCAN")
         add("android.permission.BLUETOOTH_ADVERTISE")
@@ -95,7 +94,17 @@ private fun falta(context: Context, permiso: String): Boolean =
         ContextCompat.checkSelfPermission(context, permiso) != PackageManager.PERMISSION_GRANTED
 
 /** Lo que falta para poder buscar el otro móvil por Bluetooth. Si está vacío, se empieza. */
-private fun permisosQueFaltan(context: Context): List<String> = permisosNearby(Build.VERSION.SDK_INT).filter { falta(context, it) }
+private fun permisosQueFaltan(context: Context): List<String> {
+    val faltan = permisosNearby(Build.VERSION.SDK_INT).filter { falta(context, it) }
+    return sinPrecisaSiHayAproximada(faltan)
+}
+
+/**
+ * Si la persona eligió «ubicación aproximada», Android no vuelve a ofrecer la precisa al pedirla: exigirla dejaría un
+ * bucle de «falta el permiso». Con la aproximada concedida, la precisa no se cuenta como que falta.
+ */
+internal fun sinPrecisaSiHayAproximada(faltan: List<String>): List<String> =
+    if (Manifest.permission.ACCESS_COARSE_LOCATION !in faltan) faltan - Manifest.permission.ACCESS_FINE_LOCATION else faltan
 
 /** Lo que se pide al tocar Continuar: lo que falta y, ya puestos, lo opcional que tampoco está. */
 private fun permisosAPedir(context: Context): List<String> =
