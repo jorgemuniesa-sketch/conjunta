@@ -3,12 +3,14 @@ package es.carteraconjunta.app.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -118,7 +120,7 @@ fun <S : SeccionPantalla> EditorDePantalla(app: AppConjunta, pantalla: PantallaP
 
 /**
  * Elegir qué secciones salen en una pantalla y en qué orden: un interruptor para mostrar u ocultar cada una (las que no
- * se pueden ocultar lo dicen) y dos flechas para subirla o bajarla. Cada cambio se aplica y se guarda al momento.
+ * se pueden ocultar llevan un candado y lo dicen) y dos flechas para subirla o bajarla. Cada cambio se aplica y se guarda al momento.
  * La lista se desplaza dentro del diálogo si no cabe; los botones de abajo se quedan siempre a la vista. «Volver a lo
  * de fábrica» deja la pantalla como viene la app.
  */
@@ -164,12 +166,23 @@ fun <S : SeccionPantalla> DialogoPersonalizar(
 private fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposicion<S>, alCambiar: (Disposicion<S>) -> Unit) {
     val nombre = nombreSeccion(seccion)
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Switch(
-            checked = disposicion.estaVisible(seccion),
-            onCheckedChange = { alCambiar(disposicion.mostrar(seccion, it)) },
-            enabled = seccion.ocultable,
-            modifier = Modifier.semantics { contentDescription = nombre },
-        )
+        if (seccion.ocultable) {
+            Switch(
+                checked = disposicion.estaVisible(seccion),
+                onCheckedChange = { alCambiar(disposicion.mostrar(seccion, it)) },
+                modifier = Modifier.semantics { contentDescription = nombre },
+            )
+        } else {
+            // Lo que no se puede ocultar lleva un candado en el sitio del interruptor: uno apagado parecería oculto.
+            Box(Modifier.width(ANCHO_INTERRUPTOR), contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.ic_candado),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
         Column(Modifier.weight(1f).padding(horizontal = Espacio.m)) {
             Text(
                 nombre,
@@ -200,6 +213,9 @@ private fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposici
         }
     }
 }
+
+/** Lo que mide un interruptor de Material 3: el candado ocupa lo mismo, para que los nombres vayan alineados. */
+private val ANCHO_INTERRUPTOR = 52.dp
 
 /** La línea que marca que una lista sigue por ese lado. Ocupa su sitio aunque no se vea, para que nada salte. */
 @Composable
@@ -305,7 +321,7 @@ fun nombrePantalla(pantalla: PantallaPersonalizable<*>): String = stringResource
 private fun iconoPantalla(pantalla: PantallaPersonalizable<*>): Int = when (pantalla) {
     PantallaPersonalizable.INICIO -> R.drawable.ic_inicio
     PantallaPersonalizable.MOVIMIENTOS -> R.drawable.ic_movimientos
-    PantallaPersonalizable.ANALISIS -> R.drawable.ic_grafico
+    PantallaPersonalizable.ANALISIS -> R.drawable.ic_calendario
     PantallaPersonalizable.CARTERA -> R.drawable.ic_cartera
     PantallaPersonalizable.ETF -> R.drawable.ic_cat_inversion
     else -> R.drawable.ic_cuentas

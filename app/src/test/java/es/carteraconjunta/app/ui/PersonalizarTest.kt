@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -103,7 +102,8 @@ class PersonalizarTest {
         pantalla.onNodeWithText("Personalizar Cartera").performScrollTo().performClick()
         esperar("Volver a lo de fábrica")
         // Lo pendiente se mueve pero no se oculta: Inicio manda aquí a resolverlo.
-        pantalla.onNode(hasContentDescription("Pendiente de decidir") and isToggleable()).assertIsNotEnabled()
+        esperar("Pendiente de decidir")
+        assertTrue(pantalla.onAllNodes(hasContentDescription("Pendiente de decidir") and isToggleable()).fetchSemanticsNodes().isEmpty())
         pantalla.onNode(hasContentDescription("¿Y si sigo así?") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
@@ -137,7 +137,8 @@ class PersonalizarTest {
         pantalla.onNodeWithText("Personalizar Movimientos").performScrollTo().performClick()
         esperar("Volver a lo de fábrica")
         // La lista es la pestaña: se mueve pero no se oculta.
-        pantalla.onNode(hasContentDescription("Movimientos del mes") and isToggleable()).assertIsNotEnabled()
+        esperar("Siempre a la vista")
+        assertTrue(pantalla.onAllNodes(hasContentDescription("Movimientos del mes") and isToggleable()).fetchSemanticsNodes().isEmpty())
         pantalla.onNode(hasContentDescription("Buscar y análisis") and isToggleable()).performClick()
         pantalla.onNode(hasContentDescription("Subir Movimientos del mes")).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
