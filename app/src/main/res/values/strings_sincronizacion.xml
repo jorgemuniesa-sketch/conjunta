@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <string name="sinc_emparejado_con">Emparejado con el móvil de %1$s.</string>
     <string name="sinc_emparejado_otro">Emparejado con el otro móvil.</string>
-    <string name="sinc_sin_emparejar">Este móvil aún no está emparejado. Juntad los dos móviles y tocad Emparejar en los dos.</string>
+    <string name="sinc_sin_emparejar">Este móvil aún no está emparejado. Juntad los dos móviles, con el Bluetooth activado, y tocad Emparejar en los dos. No hace falta estar en la misma wifi.</string>
     <string name="sinc_automatica">Los cambios viajan solos por el buzón cifrado; las claves y los permisos de los bancos solo pasan de móvil a móvil, en la wifi de casa o con Sincronizar ahora estando juntos.</string>
     <string name="sinc_ultima_bien">Última sincronización: %1$s, por %2$s. Enviados: %3$d · Recibidos: %4$d.</string>
     <string name="sinc_ultima_mal">Última sincronización: %1$s, por %2$s. No se pudo completar.</string>
@@ -11,7 +11,7 @@
     <string name="sinc_via_wifi">la wifi de casa</string>
     <string name="sinc_via_buzon">el buzón cifrado</string>
 
-    <string name="sinc_automatica_sin_buzon">Los móviles se sincronizan estando juntos, con Sincronizar ahora en los dos, o solos en la wifi de casa con la app abierta en los dos.</string>
+    <string name="sinc_automatica_sin_buzon">Los móviles se sincronizan estando juntos, por Bluetooth, con Sincronizar ahora en los dos (no hace falta wifi), o solos en la wifi de casa con la app abierta en los dos.</string>
     <string name="sinc_buzon_comprobar">Comprobar el buzón</string>
     <string name="sinc_buzon_sin_configurar">Buzón cifrado: esta versión de la app aún no lo tiene configurado.</string>
     <string name="sinc_buzon_nunca">Buzón cifrado: aún no se ha usado. La primera pasada se hace sola en cuanto hay conexión.</string>
@@ -37,8 +37,8 @@
     <string name="sinc_desemparejar_confirmar">Desemparejar</string>
     <string name="sinc_desemparejar_no_se_pudo">No se pudo desemparejar ahora. Si hay una sincronización en marcha, espera a que termine y vuelve a probar.</string>
 
-    <string name="sinc_buscando_emparejar">Buscando el otro móvil… Tocad Emparejar también en él y mantenedlos cerca.</string>
-    <string name="sinc_buscando_sincronizar">Buscando el otro móvil… Tocad Sincronizar ahora también en él y mantenedlos cerca.</string>
+    <string name="sinc_buscando_emparejar">Buscando el otro móvil por Bluetooth… Tocad Emparejar también en él y mantenedlos cerca. No hace falta estar en la misma wifi.</string>
+    <string name="sinc_buscando_sincronizar">Buscando el otro móvil por Bluetooth… Tocad Sincronizar ahora también en él y mantenedlos cerca.</string>
     <string name="sinc_conectando">Conectando con el otro móvil…</string>
     <string name="sinc_codigo_titulo">Comprobad que este código es el mismo en los dos móviles:</string>
     <string name="sinc_esperando_otro">Esperando a que en el otro móvil también toquen Coincide…</string>
@@ -46,8 +46,15 @@
     <string name="sinc_hecho_emparejar">Móviles emparejados y sincronizados. Enviados: %1$d · Recibidos: %2$d.</string>
     <string name="sinc_hecho_sincronizar">Sincronización completada. Enviados: %1$d · Recibidos: %2$d.</string>
 
-    <string name="sinc_fallo_no_encontrado">No se encontró el otro móvil. Tocad el botón en los dos a la vez, con el Bluetooth y la wifi activados.</string>
-    <string name="sinc_fallo_nearby">No se pudo empezar a buscar. Comprueba que el Bluetooth y la wifi están activados y que la app tiene permiso de dispositivos cercanos.</string>
+    <string name="sinc_fallo_no_encontrado">No se encontró el otro móvil. Tocad el botón en los dos a la vez, con el Bluetooth activado y los móviles a menos de un par de metros.</string>
+    <string name="sinc_fallo_nearby">No se pudo empezar a buscar el otro móvil. Comprueba que el Bluetooth está activado y que la app tiene el permiso de dispositivos cercanos. No hace falta estar en la misma wifi.</string>
+    <string name="sinc_fallo_bluetooth">El Bluetooth de este móvil está apagado. Actívalo y vuelve a tocar el botón; no hace falta wifi.</string>
+    <string name="sinc_fallo_ubicacion">Este móvil pide tener la ubicación activada para buscar por Bluetooth. Actívala mientras emparejáis; la app no la usa para nada más.</string>
+    <string name="sinc_fallo_permiso">Falta el permiso de dispositivos cercanos (en algunos móviles, ubicación). Dalo en los ajustes de la app, en Permisos, y vuelve a probar.</string>
+    <string name="sinc_fallo_codigo">Código de Nearby: %1$d</string>
+    <string name="sinc_abrir_bluetooth">Abrir Bluetooth</string>
+    <string name="sinc_abrir_ubicacion">Abrir ubicación</string>
+    <string name="sinc_abrir_permisos">Abrir permisos de la app</string>
     <string name="sinc_fallo_no_coincide">Los códigos no coinciden, así que no se ha emparejado nada. Volved a intentarlo los dos.</string>
     <string name="sinc_fallo_cancelado_otro">En el otro móvil se canceló o se dijo que el código no coincide. No se ha emparejado nada.</string>
     <string name="sinc_fallo_no_emparejado">El otro móvil no está emparejado con este. Emparejad los dos de nuevo.</string>

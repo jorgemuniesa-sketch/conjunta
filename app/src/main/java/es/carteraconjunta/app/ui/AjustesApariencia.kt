@@ -16,12 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -29,12 +31,15 @@ import es.carteraconjunta.app.datos.ModoTema
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
+import es.carteraconjunta.app.ui.componentes.EntradaMenu
+import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Persona
 
 /*
- * Ajustes > Nombres y Ajustes > Apariencia: lo que cada persona cambia de cómo se ve la app en su móvil.
+ * Ajustes > Nombres y Ajustes > Apariencia: lo que cada persona cambia de cómo se ve la app en su móvil. Lo de qué se ve
+ * en cada pantalla está en `Personalizar.kt`.
  */
 
 /** Cómo se llama cada uno. De quién es el móvil se dijo al instalar la app y no se cambia: de ello depende qué se lee. */
@@ -70,13 +75,22 @@ private fun CampoNombre(preferencias: Preferencias, persona: Persona, alGuardar:
     )
 }
 
-/** El tema de la app (como el móvil, claro u oscuro) y si los importes de Inicio van tapados. Los dos son de este móvil. */
+/**
+ * El tema de la app (como el móvil, claro u oscuro), si los importes de Inicio van tapados y qué se ve en cada pantalla
+ * ([PantallaQueSeVe], que se abre dentro de esta). Todo es de este móvil.
+ */
 @Composable
 internal fun PantallaApariencia(app: AppConjunta, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     val preferencias = app.preferencias
     val tema by preferencias.tema.collectAsStateWithLifecycle()
     val ocultos by preferencias.importesOcultos.collectAsStateWithLifecycle()
-    PantallaInterior(volverA, alVolver, modifier, titulo = stringResource(R.string.ajustes_apariencia)) {
+    var queSeVe by rememberSaveable { mutableStateOf(false) }
+    val apariencia = stringResource(R.string.ajustes_apariencia)
+    if (queSeVe) {
+        PantallaQueSeVe(app, apariencia, alVolver = { queSeVe = false }, modifier)
+        return
+    }
+    PantallaInterior(volverA, alVolver, modifier, titulo = apariencia) {
         Tarjeta {
             CabeceraSeccion(stringResource(R.string.ajustes_tema), icono = R.drawable.ic_apariencia)
             FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -103,6 +117,11 @@ internal fun PantallaApariencia(app: AppConjunta, volverA: String, alVolver: () 
                 }
                 Switch(checked = ocultos, onCheckedChange = null)
             }
+        }
+        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+            FilaMenu(
+                EntradaMenu(stringResource(R.string.personalizar_ajustes_titulo), estadoQueSeVe(app), R.drawable.ic_editar) { queSeVe = true },
+            )
         }
     }
 }

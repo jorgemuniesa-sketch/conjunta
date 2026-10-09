@@ -3,6 +3,7 @@ package es.carteraconjunta.app.cartera
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +58,8 @@ import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Precio
+import es.carteraconjunta.core.pantallas.Disposicion
+import es.carteraconjunta.core.pantallas.SeccionEtf
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -64,7 +67,8 @@ import java.time.LocalDate
 /**
  * La pantalla de un ETF, dentro de la pestaña Cartera: quién es (ISIN, ticker, índice y TER), la posición total y la de
  * cada persona, el gráfico de su precio, sus compras, los planes que lo compran, lo que cuesta al año y las acciones
- * de siempre: precio a mano, editar y borrar.
+ * de siempre: precio a mano, editar y borrar. Cada persona elige en su móvil qué apartados salen y en qué orden
+ * ([disposicion], la misma para todos los ETF); los botones van siempre al final, y debajo el acceso para elegirlo.
  */
 @Composable
 internal fun PantallaEtf(
@@ -74,6 +78,8 @@ internal fun PantallaEtf(
     acciones: AccionesCartera,
     alVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    disposicion: Disposicion<SeccionEtf> = Disposicion.deFabrica(SeccionEtf.entries),
+    personalizar: @Composable ColumnScope.() -> Unit = {},
 ) {
     BackHandler(onBack = alVolver)
     val fondo = ficha.fondo
@@ -81,7 +87,8 @@ internal fun PantallaEtf(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.l, vertical = Espacio.s),
+            .padding(horizontal = Espacio.l)
+            .padding(top = Espacio.s, bottom = Espacio.l),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
@@ -105,12 +112,18 @@ internal fun PantallaEtf(
             )
         }
 
-        PosicionEnElEtf(ficha, nombre, acciones.cuadrar)
-        PrecioDelEtf(ficha, hoy) { acciones.precioAMano(fondo) }
-        ComprasDelEtf(ficha, nombre, acciones)
-        PlanesDelEtf(ficha, hoy, nombre, acciones)
-        CosteDelEtf(ficha)
+        // Sus apartados, en el orden que ha elegido la persona; los botones van siempre al final.
+        disposicion.visibles.forEach { seccion ->
+            when (seccion) {
+                SeccionEtf.POSICION -> PosicionEnElEtf(ficha, nombre, acciones.cuadrar)
+                SeccionEtf.PRECIO -> PrecioDelEtf(ficha, hoy) { acciones.precioAMano(fondo) }
+                SeccionEtf.COMPRAS -> ComprasDelEtf(ficha, nombre, acciones)
+                SeccionEtf.PLANES -> PlanesDelEtf(ficha, hoy, nombre, acciones)
+                SeccionEtf.COSTE -> CosteDelEtf(ficha)
+            }
+        }
         AccionesDelEtf(fondo, acciones)
+        personalizar()
     }
 }
 
@@ -483,7 +496,7 @@ private val MIL_EUROS = Dinero(100_000)
 @Composable
 private fun AccionesDelEtf(fondo: Fondo, acciones: AccionesCartera) {
     FlowRow(
-        Modifier.fillMaxWidth().padding(bottom = Espacio.l),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
         itemVerticalAlignment = Alignment.CenterVertically,

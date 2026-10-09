@@ -21,6 +21,8 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Revisión de la app (seguridad, buzón, fiabilidad, cálculos, diseño y presentación) | Hecha. Arreglado lo urgente: las compras de las dos personas ya no se pisan (base de datos versión 3), el buzón endurecido y varios cierres de la app. Queda la lista de abajo |
 | Versión 2 · La app, a fondo | Hecha (base de datos versión 5). Probada con Robolectric y con capturas de cada pantalla; falta verla en los dos móviles |
 | Inversiones al céntimo | Hecha (base de datos versión 6): las ejecuciones de los planes de Trade Republic suman participaciones solas, *Cuadrar con Trade Republic* y *Cómo va la bolsa*. Falta verla con los datos reales |
+| Emparejar solo por Bluetooth | Hecho (v1.0.115 y v1.0.117): sin estar en la misma wifi, sin pedir otra vez permisos ya concedidos y, si falla, la pantalla dice por qué y con qué código. Falta probarlo con los dos móviles |
+| Versión 3 · Cada pantalla a tu gusto y las cifras del banco al céntimo | Hecha (base de datos versión 7). Falta verla con los datos reales de Ibercaja y Trade Republic |
 
 ## Instalación y actualizaciones
 
@@ -35,7 +37,13 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
 - Para descargarla hay que tener acceso al repositorio. A quien no lo tenga se le invita en GitHub, en *Settings* → *Collaborators*.
 
-## Siguiente sesión (pendiente a 4 de octubre de 2026)
+## Siguiente sesión (pendiente a 9 de octubre de 2026)
+
+**La versión 3, que es lo último** (el detalle, en *Versión 3* de [`docs/PLAN.md`](docs/PLAN.md)):
+
+- **Cada pantalla a tu gusto.** *Ajustes* → *Apariencia* → *Qué se ve en cada pantalla*: en Inicio, Movimientos, Cartera y la pantalla de una cuenta se elige qué tarjetas salen y en qué orden, y con qué pestaña abre la app. Cada móvil guarda lo suyo; al final de cada pantalla, *Personalizar* lleva directo.
+- **Las cifras del banco, las de verdad.** Solo cuentan los movimientos ya apuntados (los pendientes no). Si el banco da el código del comercio o el de la operación, la categoría sale de ahí; una compra de valores es inversión aunque no tenga concepto. Una devolución resta del gasto en vez de contar como ingreso. Y la pantalla de una cuenta avisa si el saldo del banco no cuadra con la suma de sus movimientos.
+- **Leer ahora** en la pantalla de una cuenta lee solo esa cuenta.
 
 **Inversiones al céntimo, que es lo último** (el detalle, en *Después de la versión 2 · Inversiones al céntimo* de [`docs/PLAN.md`](docs/PLAN.md)):
 
@@ -56,7 +64,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 **Lo primero**
 
-- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 6 (los cuadres con Trade Republic y para qué se usa cada cuenta; la 5 trajo los objetivos de ahorro, los acuerdos de la pareja y las fotos diarias que viajan) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
+- **Instalar la versión nueva en los dos móviles**: la base de datos pasa a la versión 7 (notas y ajustes compartidos preparados, y lo que dice el banco de cada movimiento; la 6 trajo los cuadres con Trade Republic y para qué se usa cada cuenta; la 5 trajo los objetivos de ahorro, los acuerdos de la pareja y las fotos diarias que viajan) y, hasta que los dos la tengan, no se pasan cambios. No se pierde nada: cada uno sigue dejando su bloque en el buzón.
 - **Buzón cifrado**: jorge lo despliega en su Cloudflare (paso 11 de `docs/PLAN.md`, unos minutos) y dice la dirección `https://cartera-conjunta-buzon.….workers.dev`. Esa dirección va en `URL_BUZON` (`app/.../sincronizacion/BuzonApp.kt`); hasta entonces la app sincroniza solo estando juntos. Después, probarlo con los dos móviles reales.
 - **Meter en Cartera los ETF y las participaciones de partida de jorge** (él tiene los datos; no van en el repo): *Cartera* → *Gestión* → *Participaciones de partida* → *Importar los datos de partida*, con el archivo que Claude le dio en el chat. Después, elegir el ETF de sus dos planes semanales de Trade Republic, que se detectan como planes de cualquier día y salen arriba de la pestaña. Y, una vez, *Cartera* → *Cuadrar* con las participaciones que enseña Trade Republic: a partir de ahí cada compra suma sola y basta con cuadrar de vez en cuando.
 - **Marcar como inversión las compras sueltas de ETF** (las que no son de un plan): llegan sin concepto y la app no las distingue de un pago con tarjeta. Se cambia la categoría a *Inversión* en el detalle del movimiento y se le elige el ETF en Cartera.
@@ -64,6 +72,9 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 **Sin probar en un móvil real** (todo lo de la versión 2 y lo de las inversiones está probado con Robolectric y mirado en capturas, no en un móvil):
 
+- Emparejar por Bluetooth con los dos móviles reales. Si falla, la pantalla enseña un código: con él se sabe qué pasa.
+- Qué mandan de verdad Ibercaja y Trade Republic en el código de comercio y el de operación (puede que Trade Republic no mande ninguno; entonces todo sigue como antes) y si el aviso de saldo que no cuadra salta sin motivo.
+- La migración a la versión 7 sobre los datos de verdad.
 - La migración a la versión 6 sobre los datos de verdad, y que los cuadres y el uso de cada cuenta viajan entre los dos móviles.
 - Las inversiones con movimientos reales de Trade Republic: que la fecha con la que el banco apunta una compra no caiga después del día en que se cuadró (se contaría dos veces hasta el siguiente cuadre) y cuánto se separan las participaciones estimadas de las de verdad.
 - *Cómo va la bolsa* con un año de precios reales: las capturas solo tienen unos ocho meses inventados.

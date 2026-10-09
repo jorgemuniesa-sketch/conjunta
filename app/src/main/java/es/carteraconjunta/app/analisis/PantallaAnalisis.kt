@@ -2,6 +2,7 @@ package es.carteraconjunta.app.analisis
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,8 @@ import es.carteraconjunta.core.analisis.Comercio
 import es.carteraconjunta.core.analisis.GastoRecurrente
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.pantallas.Disposicion
+import es.carteraconjunta.core.pantallas.SeccionAnalisis
 import es.carteraconjunta.core.suma
 import java.time.YearMonth
 
@@ -86,10 +89,14 @@ private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
 /**
  * Todo el análisis del mes en una columna desplazable: resumen, ritmo de gasto, categorías, comercios, evolución
  * del año y suscripciones. Lista para usar como pestaña o como pantalla desde el resumen mensual. [antes] deja a
- * quien la usa poner tarjetas propias debajo del título (en Movimientos, los presupuestos y sus gráficos).
+ * quien la usa poner algo propio debajo del título.
  *
  * Si se dan, tocar una categoría llama a [alVerCategoria] y tocar un comercio a [alVerComercio] (en Movimientos abren
  * sus movimientos de ese mes), y debajo del título sale la entrada al resumen del año de ese mes ([alVerAno]).
+ *
+ * Las tarjetas salen en el orden de [disposicion] y sin las que la persona haya ocultado; las que no son de aquí
+ * (presupuestos, gastos por categoría, ingresos y gastos) las pinta [extra] en su sitio, si se da. Sin ninguna tarjeta
+ * del análisis a la vista, el análisis no se calcula. Al final, [personalizar] (el acceso para elegirlas).
  */
 @Composable
 fun PantallaAnalisis(
@@ -100,9 +107,14 @@ fun PantallaAnalisis(
     alVerCategoria: ((Categoria) -> Unit)? = null,
     alVerComercio: ((Comercio) -> Unit)? = null,
     alVerAno: (() -> Unit)? = null,
+    disposicion: Disposicion<SeccionAnalisis> = Disposicion.deFabrica(SeccionAnalisis.entries),
+    extra: (@Composable (SeccionAnalisis) -> Unit)? = null,
+    personalizar: (@Composable ColumnScope.() -> Unit)? = null,
     antes: (@Composable () -> Unit)? = null,
 ) {
-    val analisis = recordarAnalisis(app, vista, mes).value
+    val visibles = disposicion.visibles
+    val delAnalisis = visibles.filter { it in DEL_ANALISIS }
+    val analisis = if (delAnalisis.isEmpty()) null else recordarAnalisis(app, vista, mes).value
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -112,20 +124,37 @@ fun PantallaAnalisis(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
-        if (alVerAno != null) EntradaAlAno(mes.year, alVerAno)
         antes?.invoke()
-        if (analisis == null) {
-            CargandoAnalisis()
-        } else {
-            ResumenMensual(analisis)
-            GraficoGastoAcumulado(analisis.acumulado)
-            RankingCategorias(analisis.resumen.categorias, alVer = alVerCategoria)
-            TopComercios(analisis.comercios, alVer = alVerComercio)
-            EvolucionAnual(analisis.evolucion)
-            ListaSuscripciones(app, vista)
+        visibles.forEach { seccion ->
+            when {
+                seccion == SeccionAnalisis.ANO -> if (alVerAno != null) EntradaAlAno(mes.year, alVerAno)
+                seccion !in DEL_ANALISIS -> extra?.invoke(seccion)
+                // Mientras se calcula, un solo «cargando» en el sitio de la primera tarjeta del análisis.
+                analisis == null -> if (seccion == delAnalisis.first()) CargandoAnalisis()
+                else -> when (seccion) {
+                    SeccionAnalisis.RESUMEN -> ResumenMensual(analisis)
+                    SeccionAnalisis.RITMO -> GraficoGastoAcumulado(analisis.acumulado)
+                    SeccionAnalisis.CATEGORIAS -> RankingCategorias(analisis.resumen.categorias, alVer = alVerCategoria)
+                    SeccionAnalisis.COMERCIOS -> TopComercios(analisis.comercios, alVer = alVerComercio)
+                    SeccionAnalisis.EVOLUCION -> EvolucionAnual(analisis.evolucion)
+                    SeccionAnalisis.SUSCRIPCIONES -> ListaSuscripciones(app, vista)
+                    else -> Unit
+                }
+            }
         }
+        personalizar?.invoke(this)
     }
 }
+
+/** Las tarjetas que salen del análisis del mes: si no se ve ninguna, no se calcula. */
+private val DEL_ANALISIS = setOf(
+    SeccionAnalisis.RESUMEN,
+    SeccionAnalisis.RITMO,
+    SeccionAnalisis.CATEGORIAS,
+    SeccionAnalisis.COMERCIOS,
+    SeccionAnalisis.EVOLUCION,
+    SeccionAnalisis.SUSCRIPCIONES,
+)
 
 /** La fila que lleva del análisis de un mes al resumen de su año. */
 @Composable

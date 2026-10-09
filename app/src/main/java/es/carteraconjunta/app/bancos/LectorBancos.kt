@@ -34,13 +34,38 @@ class LectorBancos(
     private val hayBuzon: () -> Boolean = { true },
     private val alCambiarMovimientos: suspend () -> Unit = {},
 ) {
-    class Resultado(val leidas: Int, val total: Int, val cambiados: Int, val ok: Boolean, val nota: String)
+    /**
+     * Cómo fue una pasada. [avisos] son los problemas, cada uno con el nombre de su cuenta delante, como van en
+     * [nota]; [problemas], los mismos sin el nombre, para decirlos en la pantalla de una cuenta.
+     */
+    class Resultado(
+        val leidas: Int,
+        val total: Int,
+        val cambiados: Int,
+        val ok: Boolean,
+        val nota: String,
+        val problemas: List<String> = emptyList(),
+    )
 
     /**
      * [presencia] solo con el usuario delante (al abrir la app o tocar *Actualizar*). Devuelve null si no hay
      * cuentas que leer; si las hay, deja la pasada en `sync_runs`.
      */
-    suspend fun leerTodas(presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES): Resultado? {
+    suspend fun leerTodas(presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES): Resultado? =
+        leer(presencia, maxPeticiones, soloCuenta = null)
+
+    /**
+     * Lee solo la cuenta [cuentaId] (*Leer ahora* en su pantalla), con las mismas reglas y el mismo tope de peticiones
+     * que [leerTodas]. Queda en `sync_runs` con su propio tipo ([TIPO_EJECUCION_CUENTA]): no cuenta como la lectura de
+     * todas, así que no retrasa la que hace la app al abrirse ni cambia los avisos de lecturas fallidas.
+     *
+     * null si la cuenta no existe. Si está caducada o la lee el otro móvil no se pide nada al banco, y el resultado lo
+     * dice en [Resultado.problemas].
+     */
+    suspend fun leerCuenta(cuentaId: String, presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES): Resultado? =
+        leer(presencia, maxPeticiones, soloCuenta = cuentaId)
+
+    private suspend fun leer(presencia: CabecerasPsu?, maxPeticiones: Int, soloCuenta: String?): Resultado? {
         val inicio = ahora()
         // Las que llevan más tiempo sin leerse, primero: si no caben todas, la siguiente pasada sigue por las demás.
         // Una cuenta que conectó la otra persona y cuya sesión no ha llegado a este móvil la lee el móvil de ella, y
@@ -48,7 +73,21 @@ class LectorBancos(
         // porque hasta que los móviles se junten no llega nada de esa cuenta.
         val quien = yo()
         fun ajena(c: CuentaE) = quien != null && c.connectedBy != quien.id
-        val (delOtroMovil, cuentas) = repo.leerCuentas()
+        val todas = repo.leerCuentas().filter { soloCuenta == null || it.id == soloCuenta }
+        if (soloCuenta != null) {
+            val sola = todas.singleOrNull() ?: return null
+            val noSeLee = when {
+                sola.status == EstadoCuenta.CADUCADA.id -> Resultado(0, 1, 0, false, "", listOf(PERMISO_CADUCADO))
+                hayBuzon() && ajena(sola) && sesiones.leer(sola.id) == null -> Resultado(0, 0, 0, true, "", listOf(LA_LEE_EL_OTRO))
+                else -> null
+            }
+            if (noSeLee != null) {
+                val nota = "${nombreCuenta(sola)}: ${noSeLee.problemas.single()}"
+                repo.registrar(inicio, noSeLee.ok, nota, TIPO_EJECUCION_CUENTA)
+                return Resultado(noSeLee.leidas, noSeLee.total, 0, noSeLee.ok, nota, noSeLee.problemas)
+            }
+        }
+        val (delOtroMovil, cuentas) = todas
             .filter { it.status != EstadoCuenta.CADUCADA.id }
             .sortedWith(compareBy(nullsFirst()) { it.lastSync })
             .partition { hayBuzon() && ajena(it) && sesiones.leer(it.id) == null }
@@ -57,6 +96,11 @@ class LectorBancos(
         val usados = LinkedHashMap<Persona, ClienteEnableBanking?>()
         fun peticiones() = usados.values.sumOf { it?.peticiones ?: 0 }
         val avisos = mutableListOf<String>()
+        val problemas = mutableListOf<String>()
+        fun avisar(nombre: String, texto: String) {
+            avisos += "$nombre: $texto"
+            problemas += texto
+        }
         var leidas = 0
         var cambiados = 0
         var fallos = 0
@@ -68,7 +112,7 @@ class LectorBancos(
                 val nombre = nombreCuenta(c)
                 val sesion = sesiones.leer(c.id)
                 if (sesion == null) {
-                    avisos += "$nombre: no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla"
+                    avisar(nombre, "no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla")
                     fallos++
                     continue
                 }
@@ -76,18 +120,18 @@ class LectorBancos(
                     // El estado de la cuenta viaja al otro móvil. Si la conectó la otra persona, la sesión de este móvil
                     // puede ser una copia antigua (ella ya la renovó en el suyo): aquí no se da la cuenta por caducada.
                     if (ajena(c)) {
-                        avisos += "$nombre: la copia del permiso en este móvil ha caducado; la lee el otro móvil"
+                        avisar(nombre, "la copia del permiso en este móvil ha caducado; la lee el otro móvil")
                         continue
                     }
                     repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
-                    avisos += "$nombre: el permiso ha caducado; hay que volver a conectarla"
+                    avisar(nombre, "el permiso ha caducado; hay que volver a conectarla")
                     fallos++
                     continue
                 }
                 val cliente = usados.getOrPut(sesion.conectadaPor) { clientes(sesion.conectadaPor) }
                 if (cliente == null) {
                     val quien = if (sesion.conectadaPor == Persona.P1) "la persona 1" else "la persona 2"
-                    avisos += "$nombre: falta en Ajustes la clave de Enable Banking de $quien"
+                    avisar(nombre, "falta en Ajustes la clave de Enable Banking de $quien")
                     fallos++
                     continue
                 }
@@ -119,26 +163,26 @@ class LectorBancos(
                         // no cuenta como leída y su `last_sync` no avanza. La siguiente pasada empieza por ella, con
                         // todas las páginas, y vuelve a pedir la misma ventana.
                         incompletas++
-                        avisos += "$nombre: quedaron páginas sin leer; la siguiente pasada vuelve a pedirla entera"
+                        avisar(nombre, "quedaron páginas sin leer; la siguiente pasada vuelve a pedirla entera")
                     }
                 } catch (e: ErrorBanco.SesionCaducada) {
                     if (ajena(c)) {
-                        avisos += "$nombre: la copia del permiso en este móvil ya no vale; la lee el otro móvil"
+                        avisar(nombre, "la copia del permiso en este móvil ya no vale; la lee el otro móvil")
                     } else {
                         repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
-                        avisos += "$nombre: ${e.message}"
+                        avisar(nombre, e.message.orEmpty())
                         fallos++
                     }
                 } catch (e: ErrorBanco.LimiteBanco) {
                     // Se queda activa: la siguiente pasada lo vuelve a intentar.
-                    avisos += "$nombre: ${e.message}"
+                    avisar(nombre, e.message.orEmpty())
                     fallos++
                 } catch (e: ErrorBanco.AplicacionNoValida) {
                     repo.marcarEstado(c.id, EstadoCuenta.ERROR)
-                    avisos += "$nombre: ${e.message}"
+                    avisar(nombre, e.message.orEmpty())
                     fallos++
                 } catch (e: ErrorBanco) {
-                    avisos += "$nombre: ${e.message}"
+                    avisar(nombre, e.message.orEmpty())
                     fallos++
                 }
             }
@@ -154,8 +198,8 @@ class LectorBancos(
         val nota = (listOf("Leídas $leidas de ${cuentas.size} cuentas; $cambiados movimientos nuevos o cambiados.") + avisos)
             .joinToString(" ")
         val ok = fallos == 0 && aplazadas == 0 && incompletas == 0
-        repo.registrar(inicio, ok, nota)
-        return Resultado(leidas, cuentas.size, cambiados, ok, nota)
+        repo.registrar(inicio, ok, nota, if (soloCuenta == null) TIPO_EJECUCION else TIPO_EJECUCION_CUENTA)
+        return Resultado(leidas, cuentas.size, cambiados, ok, nota, problemas)
     }
 
     /** Los últimos 10 días o, si hace más que no se lee la cuenta, desde la última lectura (hasta 90 días). */
@@ -172,6 +216,9 @@ class LectorBancos(
 
         /** Lo que suelen dar los bancos pasada la primera hora tras autorizar. */
         const val DIAS_MAXIMOS = 90
+
+        const val PERMISO_CADUCADO = "el permiso ha caducado; hay que volver a conectarla"
+        const val LA_LEE_EL_OTRO = "la lee el otro móvil y sus movimientos llegan por el buzón cifrado"
 
         /** Nombre para notas y avisos: el alias o el banco, con las últimas cifras de la cuenta. Nunca el IBAN entero. */
         fun nombreCuenta(c: CuentaE): String =

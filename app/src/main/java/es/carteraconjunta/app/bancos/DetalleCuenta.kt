@@ -108,6 +108,8 @@ private fun aMovimiento(e: MovimientoE): Movimiento? = Movimiento(
     categoria = Categoria.entries.firstOrNull { it.id == e.category },
     origenCategoria = OrigenCategoria.entries.firstOrNull { it.id == e.categorySource },
     parId = e.pairId,
+    mcc = e.mcc,
+    codigoBanco = e.bankCode,
 )
 
 private fun fecha(texto: String): LocalDate? = try {
