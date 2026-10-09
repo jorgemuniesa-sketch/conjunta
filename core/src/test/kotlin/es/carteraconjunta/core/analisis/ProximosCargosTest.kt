@@ -420,8 +420,13 @@ class ProximosCargosTest {
 
     @Test
     fun unaSerieEsNuevaSoloSiAntesNoHabiaNadaDeEseComercio() {
+        // De la cuenta de Ana hay movimientos desde junio: si el canal se hubiera cobrado antes de agosto, se vería.
+        val desdeJunio = Casa.mov(Casa.ANA, "2026-06-28", 224_000, "NOMINA EMPRESA INVENTADA SL", Categoria.NOMINA)
         val nueva = Casa.cadaMes(Casa.ANA, listOf("2026-08", "2026-09", "2026-10"), 2, -899, "CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES)
-        assertTrue(prever(nueva).series.single().nueva)
+        assertTrue(prever(nueva + desdeJunio).series.single().nueva)
+        // Sin datos de antes de la serie no se puede decir que sea nueva: puede que el banco no diera más.
+        assertFalse(prever(nueva).series.single().nueva)
+        assertFalse(prever(nueva + desdeJunio.copy(fecha = LocalDate.parse("2026-07-15"))).series.single().nueva)
         // Con cuatro cobros ya no es noticia.
         val vieja = Casa.cadaMes(Casa.ANA, meses + "2026-10", 2, -899, "CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES)
         assertFalse(prever(vieja).series.single().nueva)

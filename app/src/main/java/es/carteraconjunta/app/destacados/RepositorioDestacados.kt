@@ -28,7 +28,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
@@ -43,7 +45,7 @@ import java.time.YearMonth
 
 val AppConjunta.destacados: RepositorioDestacados
     get() = servicio("destacados.repo") {
-        RepositorioDestacados(db, ambito, analisis, presupuestos.presupuestos, movimientos.cuentas, cartera.planes) {
+        RepositorioDestacados(db, ambito, analisis, presupuestos.presupuestos, movimientos.cuentas, cartera.planes, recibosOcultos.claves) {
             AppConjunta.hoyMadridFecha()
         }
     }
@@ -66,19 +68,21 @@ class RepositorioDestacados(
     private val presupuestos: Flow<List<Presupuesto>>,
     private val cuentas: Flow<List<Cuenta>>,
     private val planes: Flow<List<Plan>>,
+    /** Lo que alguien ha dicho que no es un recibo ([RecibosOcultos.claves]). */
+    private val ocultos: Flow<Set<String>> = flowOf(emptySet()),
     private val hoy: () -> LocalDate,
 ) {
     /**
-     * Lo de las cuatro vistas, vivo y compartido por las dos tarjetas: se vuelve a calcular al cambiar movimientos,
-     * cuentas, presupuestos o planes, fuera del hilo de la pantalla. null mientras llega lo primero. Con las cuatro
-     * a la vez, al cambiar de vista en Inicio lo suyo ya está calculado.
+     * Lo de las cuatro vistas, vivo y compartido por las dos tarjetas y la pantalla de recibos: se vuelve a calcular al
+     * cambiar movimientos, cuentas, presupuestos, planes o lo que no es un recibo, fuera del hilo de la pantalla. null
+     * mientras llega lo primero. Con las cuatro a la vez, al cambiar de vista lo suyo ya está calculado.
      */
     val inicio: StateFlow<Map<Vista, InicioDeVista>?> =
-        db.invalidationTracker.createFlow(*TABLAS)
+        combine(db.invalidationTracker.createFlow(*TABLAS), ocultos) { _, ocultos -> ocultos }
             // Un fallo inesperado deja lo último calculado en vez de cortar el flujo para siempre.
-            .mapNotNull {
+            .mapNotNull { ocultos ->
                 try {
-                    calcular()
+                    calcular(ocultos)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -90,18 +94,21 @@ class RepositorioDestacados(
 
     /**
      * Lee y calcula lo de las cuatro vistas. Las cifras del mes son las del análisis ([RepositorioAnalisis.calcular]) y
-     * el progreso de los presupuestos sale de su mismo resumen, como en Movimientos: coinciden al céntimo.
+     * el progreso de los presupuestos sale de su mismo resumen, como en Movimientos: coinciden al céntimo. Se leen los
+     * movimientos de los dos años anteriores al mes en curso: los cargos de cada año se esperan por los de esos años.
+     * [ocultos] es lo que no es un recibo; sin darlo, lo guardado.
      */
-    suspend fun calcular(): Map<Vista, InicioDeVista> {
+    suspend fun calcular(ocultos: Set<String>? = null): Map<Vista, InicioDeVista> {
         val dia = hoy()
         val mes = YearMonth.from(dia)
         val cuentas = this.cuentas.first()
         val planes = this.planes.first()
         val presupuestos = this.presupuestos.first()
-        val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(RepositorioAnalisis.VENTANA_MESES).atDay(1), dia) }
+        val noSonRecibos = ocultos ?: this.ocultos.first()
+        val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
         return Vista.entries.associateWith { vista ->
             val analisisDelMes = analisis.calcular(vista, mes)
-            val prevision = ProximosCargos.calcular(movimientos, cuentas, vista, dia, planes)
+            val prevision = ProximosCargos.calcular(movimientos, cuentas, vista, dia, planes, noSonRecibos)
             InicioDeVista(
                 vista = vista,
                 prevision = prevision,
@@ -116,9 +123,9 @@ class RepositorioDestacados(
         }
     }
 
-    /** Los movimientos vivos entre dos fechas, con el enlace de los traspasos. */
+    /** Los movimientos vivos entre dos fechas, con el enlace de los traspasos y lo que dice el banco de cada uno. */
     private fun leerMovimientos(desde: LocalDate, hasta: LocalDate): List<Movimiento> {
-        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id " +
+        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id, mcc, bank_code " +
             "FROM movements WHERE borrado = 0 AND date BETWEEN ? AND ?"
         return db.query(SimpleSQLiteQuery(sql, arrayOf(desde.toString(), hasta.toString()))).use { c ->
             buildList {
@@ -136,6 +143,8 @@ class RepositorioDestacados(
                             categoria = if (c.isNull(6)) null else Categoria.entries.firstOrNull { it.id == c.getString(6) },
                             origenCategoria = null,
                             parId = if (c.isNull(7)) null else c.getString(7),
+                            mcc = if (c.isNull(8)) null else c.getString(8),
+                            codigoBanco = if (c.isNull(9)) null else c.getString(9),
                         ),
                     )
                 }
