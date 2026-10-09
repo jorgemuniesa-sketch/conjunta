@@ -122,8 +122,18 @@ class ReparacionesTest {
     @Test
     fun alActualizarSeVuelvenADeducirLasComprasUnaSolaVez() = runTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
-        contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE).edit().clear().commit()
-        // Sin nada que borrar, la primera vez pide recalcular (las compras pasan al día de la ejecución)…
+        val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
+        // Una instalación nueva, sin compras guardadas: no hay nada que rehacer.
+        prefs.edit().clear().commit()
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+
+        // Con compras de una versión anterior, la primera vez pide recalcular (pasan al día de la ejecución)…
+        prefs.edit().clear().commit()
+        sql.execSQL(
+            "INSERT INTO purchases (movement_id, person, isin, plan_id, date, amount_cents, price, price_date, shares, " +
+                "assigned_by, actualizado_en, origen, borrado) VALUES ('m1', 'p1', 'IE00B4L5Y983', 'plan', '2026-10-09', 2500, " +
+                "'100', '2026-10-09', '0.250000', 'plan', 1, 'otro', 0)",
+        )
         assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
         // …y las siguientes ya no.
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))

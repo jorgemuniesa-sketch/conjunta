@@ -29,8 +29,9 @@ object Reparaciones {
             prefs.edit { putBoolean(PAGINAS_REPETIDAS, true) }
         }
         if (!prefs.getBoolean(COMPRAS_DIA_DE_EJECUCION, false)) {
-            // Nada que borrar: basta con volver a deducir las compras con las reglas nuevas, y quien llama lo hace.
-            cambios = true
+            // Nada que borrar: basta con volver a deducir las compras con las reglas nuevas, y quien llama lo hace. Sin
+            // compras guardadas (una instalación nueva) no hay nada que rehacer.
+            cambios = hayCompras(db) || cambios
             prefs.edit { putBoolean(COMPRAS_DIA_DE_EJECUCION, true) }
         }
         return cambios
@@ -44,6 +45,11 @@ object Reparaciones {
      * datos, así que no se pisan.
      */
     private const val COMPRAS_DIA_DE_EJECUCION = "compras_dia_de_ejecucion_v1"
+
+    private fun hayCompras(db: BaseDatos): Boolean =
+        db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM purchases WHERE borrado = 0").use { c ->
+            c.moveToFirst() && c.getInt(0) > 0
+        }
 
     private const val PAGINAS_REPETIDAS = "paginas_repetidas_v1"
 
