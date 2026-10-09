@@ -47,14 +47,16 @@ enum class Periodo {
 }
 
 /**
- * Lo que se busca. Un conjunto vacío no filtra (todas las cuentas, todas las categorías, todos los tipos).
- * [minimo] y [maximo] se comparan con el importe sin signo.
+ * Lo que se busca. Un conjunto vacío no filtra (todas las cuentas, todas las categorías, todos los tipos, con o sin
+ * etiquetas). [minimo] y [maximo] se comparan con el importe sin signo.
  */
 data class Filtro(
     val texto: String = "",
     val vista: Vista = Vista.TOTAL,
     val cuentas: Set<String> = emptySet(),
     val categorias: Set<Categoria> = emptySet(),
+    /** Las claves de las etiquetas ([es.carteraconjunta.core.etiquetas.Etiquetas.clave]): vale cualquiera de ellas. */
+    val etiquetas: Set<String> = emptySet(),
     val tipos: Set<TipoMovimiento> = emptySet(),
     val periodo: Periodo = Periodo.ESTE_MES,
     /** Solo con [Periodo.PERSONALIZADO]. */
@@ -70,8 +72,8 @@ data class Filtro(
 
     /** Cuántos filtros, además de la vista y el periodo, están puestos (para el aviso de «Quitar filtros»). */
     val filtrosExtra: Int
-        get() = listOf(texto.isNotBlank(), cuentas.isNotEmpty(), categorias.isNotEmpty(), tipos.isNotEmpty(),
-            minimo != null, maximo != null).count { it }
+        get() = listOf(texto.isNotBlank(), cuentas.isNotEmpty(), categorias.isNotEmpty(), etiquetas.isNotEmpty(),
+            tipos.isNotEmpty(), minimo != null, maximo != null).count { it }
 }
 
 /**
