@@ -10,7 +10,6 @@ import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.pareja.AsignacionManual
 import es.carteraconjunta.core.pareja.ClaveMovimiento
 import es.carteraconjunta.core.pareja.ReglasPareja
-import es.carteraconjunta.core.pareja.Reparto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -25,11 +24,13 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONException
 
-/** Lo que la pareja ha acordado y marcado para repartir las aportaciones a la conjunta entre las dos personas. */
+/**
+ * Lo que la pareja ha dicho para saber de dónde viene el dinero que entra en la conjunta: las palabras propias de cada
+ * persona y las entradas asignadas a mano.
+ */
 data class AjustesPareja(
     /** Las palabras propias de cada persona, ya sin mayúsculas ni tildes, en el orden en que se añadieron. */
     val palabras: Map<Persona, List<String>>,
-    val reparto: Reparto,
     val asignaciones: Map<ClaveMovimiento, AsignacionManual>,
 ) {
     fun palabrasDe(persona: Persona): List<String> = palabras[persona].orEmpty()
@@ -37,8 +38,8 @@ data class AjustesPareja(
     fun reglas(nombres: Map<Persona, String>) = ReglasPareja(nombres, palabras, asignaciones)
 
     companion object {
-        /** Sin palabras propias ni nada marcado a mano, y a partes iguales. */
-        val DE_FABRICA = AjustesPareja(Persona.entries.associateWith { emptyList() }, Reparto.A_PARTES_IGUALES, emptyMap())
+        /** Sin palabras propias ni nada marcado a mano. */
+        val DE_FABRICA = AjustesPareja(Persona.entries.associateWith { emptyList() }, emptyMap())
     }
 }
 
@@ -60,10 +61,13 @@ interface ParejaDao {
 }
 
 /**
- * Los acuerdos de la pareja sobre la cuenta conjunta: las palabras propias de cada persona, el reparto acordado y las
- * aportaciones asignadas a mano. Van en la tabla `pair_settings` y viajan al otro móvil como las demás tablas, para
- * que los dos enseñen las mismas cuentas: de cada ajuste gana el último cambio. [nombre] da el nombre actual de cada
- * persona, que cuenta como una palabra más y no se puede repetir.
+ * Los acuerdos de la pareja sobre la cuenta conjunta: las palabras propias de cada persona y las aportaciones asignadas
+ * a mano. Van en la tabla `pair_settings` y viajan al otro móvil como las demás tablas, para que los dos enseñen las
+ * mismas cuentas: de cada ajuste gana el último cambio. [nombre] da el nombre actual de cada persona, que cuenta como una
+ * palabra más y no se puede repetir.
+ *
+ * Las filas `reparto` de la versión 2 (un reparto acordado que ya no existe) se ignoran al leer: no se borran ni se
+ * escriben, y siguen viajando entre los móviles como cualquier otra fila.
  *
  * Un cambio hecho aquí se ve al momento ([ajustes]) y se guarda en segundo plano, en orden; lo que llega del otro
  * móvil se ve en cuanto se guarda. Cada escritura sella la hora ([ahora]) y el móvil ([origen]); quitar es marcar.
@@ -87,7 +91,7 @@ class AcuerdosPareja(
     /** Los ajustes de ahora; quien los mira se entera de cada cambio. Hasta la primera lectura son los de fábrica. */
     val ajustes: StateFlow<AjustesPareja> = estado.asStateFlow()
 
-    /** Lo mismo, pero sin dar nada hasta haber leído lo guardado: para calcular sin enseñar antes un reparto que no es. */
+    /** Lo mismo, pero sin dar nada hasta haber leído lo guardado: para calcular sin enseñar antes unas cifras que no son. */
     val leidos: Flow<AjustesPareja> =
         combine(estado, leido) { ajustes, yaLeido -> ajustes.takeIf { yaLeido } }.mapNotNull { it }.distinctUntilChanged()
 
@@ -154,12 +158,6 @@ class AcuerdosPareja(
         )
     }
 
-    @Synchronized
-    fun cambiarReparto(reparto: Reparto) {
-        val actuales = estado.value
-        if (actuales.reparto != reparto) cambiar(actuales.copy(reparto = reparto), fila(REPARTO, reparto.porcentajeP1.toString()))
-    }
-
     /** Asigna a mano la entrada [clave]; con [asignacion] null vuelve a decidirse sola. */
     @Synchronized
     fun asignar(clave: ClaveMovimiento, asignacion: AsignacionManual?) {
@@ -181,6 +179,7 @@ class AcuerdosPareja(
     companion object {
         const val LARGO_MAXIMO = 40
 
+        /** Las filas de la versión 2 con el reparto acordado. Ya no se usan: se ignoran al leer y no se escriben. */
         const val REPARTO = "reparto"
         const val PALABRA = "palabra:"
         const val ASIGNACION = "asignacion:"
@@ -190,16 +189,15 @@ class AcuerdosPareja(
 
         /**
          * Los ajustes que dicen [filas], que vienen por orden de cambio. Indulgente: una fila que no se entiende (de
-         * otra versión de la app, o tocada a mano) se salta en vez de tumbar la pantalla.
+         * otra versión de la app, o tocada a mano) se salta en vez de tumbar la pantalla. La del reparto ([REPARTO]),
+         * también: ya no hay reparto.
          */
         fun deFilas(filas: List<AjusteParejaE>): AjustesPareja {
             val palabras = Persona.entries.associateWith { ArrayList<String>() }
-            var reparto = Reparto.A_PARTES_IGUALES
             val asignaciones = LinkedHashMap<ClaveMovimiento, AsignacionManual>()
             for (fila in filas) {
                 if (fila.borrado) continue
                 when {
-                    fila.id == REPARTO -> reparto = Reparto.deGuardado(fila.value.toIntOrNull())
                     fila.id.startsWith(PALABRA) -> {
                         val palabra = fila.id.removePrefix(PALABRA)
                         val persona = Persona.entries.firstOrNull { it.id == fila.value } ?: continue
@@ -212,7 +210,7 @@ class AcuerdosPareja(
                     }
                 }
             }
-            return AjustesPareja(palabras, reparto, asignaciones)
+            return AjustesPareja(palabras, asignaciones)
         }
 
         private fun claveDe(json: String): ClaveMovimiento? = try {

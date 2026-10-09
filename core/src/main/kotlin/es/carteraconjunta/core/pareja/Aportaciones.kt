@@ -9,8 +9,9 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Titular
 
 /*
- * Quién pone qué en la cuenta conjunta (ver *Cuenta conjunta de la pareja* en docs/PLAN.md). Kotlin puro y sin
- * efectos: de los movimientos, las cuentas y lo que cada móvil sabe de las dos personas salen las aportaciones.
+ * De dónde viene el dinero de la cuenta conjunta (ver *Cuenta conjunta de la pareja* en docs/PLAN.md). Kotlin puro y
+ * sin efectos: de los movimientos, las cuentas y lo que cada móvil sabe de las dos personas salen las aportaciones.
+ * Sirve para saber de dónde viene el dinero de la casa, no para comparar a las dos personas.
  */
 
 /** Un movimiento se identifica por su cuenta y su id: el id solo es único dentro de su cuenta. */

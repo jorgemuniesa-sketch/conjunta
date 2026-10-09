@@ -25,9 +25,10 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * Las aportaciones a la cuenta conjunta (core.pareja) leídas de Room. De `movements` y `accounts` solo lee, con
- * consultas propias y sin tocar los DAO de otros módulos. Lo que la pareja acuerda y marca a mano va en
- * [AcuerdosPareja], que escribe la única tabla de este módulo (`pair_settings`).
+ * Lo que entra, sale y queda en la cuenta conjunta (core.pareja), leído de Room. De `movements` y `accounts` solo lee,
+ * con consultas propias y sin tocar los DAO de otros módulos. Lo que la pareja dice para saber de dónde viene el dinero
+ * (palabras propias y entradas asignadas a mano) va en [AcuerdosPareja], que escribe la única tabla de este módulo
+ * (`pair_settings`).
  */
 class RepositorioPareja(
     private val db: BaseDatos,
@@ -55,7 +56,7 @@ class RepositorioPareja(
         val mes = YearMonth.from(hoy())
         val (desde, hasta) = ResumenPareja.ventana(mes)
         val reglas = ajustes.reglas(Persona.entries.associateWith(nombre))
-        ResumenPareja.calcular(movimientos(desde, hasta), cuentas(), reglas, ajustes.reparto, mes)
+        ResumenPareja.calcular(movimientos(desde, hasta), cuentas(), reglas, mes)
     }
 
     private fun cuentas(): List<Cuenta> =

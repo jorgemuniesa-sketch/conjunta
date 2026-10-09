@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
@@ -41,11 +38,10 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.pareja.Reparto
 
 /**
- * «Cómo se reconocen»: la regla en dos frases, el nombre y las palabras propias de cada persona (se añaden y se
- * quitan) y el reparto acordado, de 10 en 10. Valen para los dos móviles, y así se dice.
+ * «Cómo se reconocen»: la regla en dos frases y el nombre y las palabras propias de cada persona, que se añaden y se
+ * quitan. Sirven para saber de dónde viene el dinero que entra en la conjunta. Valen para los dos móviles, y así se dice.
  */
 @Composable
 internal fun ComoSeReconocen(acuerdos: AcuerdosPareja, ajustes: AjustesPareja, nombre: (Persona) -> String) {
@@ -66,15 +62,6 @@ internal fun ComoSeReconocen(acuerdos: AcuerdosPareja, ajustes: AjustesPareja, n
         }
         TextoSuave(stringResource(R.string.pareja_palabras_ayuda))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.pareja_reparto_titulo), style = MaterialTheme.typography.titleSmall)
-            TextoSuave(stringResource(R.string.pareja_reparto_ayuda))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Persona.entries.forEach { persona ->
-                FilaReparto(nombre(persona), colorDe(persona), persona, ajustes.reparto, acuerdos::cambiarReparto)
-            }
-        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Icon(
                 painterResource(R.drawable.ic_info),
@@ -165,41 +152,6 @@ private fun PastillaNombre(nombre: String, color: Color) {
             Icon(painterResource(R.drawable.ic_persona), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             Text(nombre, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/** La parte de [persona] en el reparto, con un botón para bajarla un paso y otro para subirla; la otra parte se ajusta sola. */
-@Composable
-private fun FilaReparto(nombre: String, color: Color, persona: Persona, reparto: Reparto, alCambiar: (Reparto) -> Unit) {
-    val menos = reparto.mas(persona.otra)
-    val mas = reparto.mas(persona)
-    val descripcionMenos = stringResource(R.string.pareja_reparto_menos, nombre)
-    val descripcionMas = stringResource(R.string.pareja_reparto_mas, nombre)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Punto(color)
-        Text(
-            nombre,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f).padding(start = Espacio.s),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        FilledTonalIconButton(
-            onClick = { menos?.let(alCambiar) },
-            enabled = menos != null,
-            modifier = Modifier.semantics { contentDescription = descripcionMenos },
-        ) { Text("−", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {}) }
-        Text(
-            stringResource(R.string.pareja_reparto_valor, reparto.de(persona)),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(64.dp),
-        )
-        FilledTonalIconButton(
-            onClick = { mas?.let(alCambiar) },
-            enabled = mas != null,
-            modifier = Modifier.semantics { contentDescription = descripcionMas },
-        ) { Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {}) }
     }
 }
 

@@ -6,12 +6,12 @@ import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.pareja.DatosDePareja.CASA
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.pareja.AsignacionManual
 import es.carteraconjunta.core.pareja.ClaveMovimiento
 import es.carteraconjunta.core.pareja.MotivoAparte
 import es.carteraconjunta.core.pareja.Periodo
 import es.carteraconjunta.core.pareja.Pista
-import es.carteraconjunta.core.pareja.Reparto
 import es.carteraconjunta.core.pareja.ResumenPareja
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -26,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.YearMonth
 
-/** El resumen de la cuenta conjunta leído de Room con los acuerdos de la pareja. Datos inventados. */
+/** Lo que entra, sale y queda en la cuenta conjunta, leído de Room con los acuerdos de la pareja. Datos inventados. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class RepositorioParejaTest {
@@ -59,8 +59,11 @@ class RepositorioParejaTest {
             mes.aportaciones.associate { it.movimiento.id to it.pista },
         )
         assertEquals(listOf("interes" to MotivoAparte.INTERESES), mes.aparte.map { it.movimiento.id to it.motivo })
-        assertEquals(Persona.P1, mes.equilibrio.delante)
-        assertEquals(Dinero(5_000), mes.equilibrio.deMas)
+        // Lo que entra (lo aportado y los intereses), lo que sale y lo que queda.
+        assertEquals(Dinero(200), mes.otrasEntradas)
+        assertEquals(Dinero(195_200), mes.entra)
+        assertEquals(Dinero(193_950), mes.queda)
+        assertEquals(mapOf(Categoria.SUPERMERCADO to Dinero(1_250)), mes.gastosPorCategoria)
     }
 
     @Test
@@ -84,15 +87,27 @@ class RepositorioParejaTest {
             asignar(ClaveMovimiento(CASA, "nadie"), AsignacionManual.P2)
             asignar(ClaveMovimiento(CASA, "interes"), AsignacionManual.P1)
             asignar(ClaveMovimiento(CASA, "luis"), AsignacionManual.NO_ES)
-            cambiarReparto(Reparto(70))
         }
         val r = resumen()
         val mes = r.de(Periodo.ESTE_MES)
-        assertEquals(Reparto(70), r.reparto)
         assertEquals(Dinero(85_200), mes.de(Persona.P1))
         assertEquals(Dinero(30_000), mes.de(Persona.P2))
         assertEquals(Dinero.CERO, mes.sinIdentificar)
         assertEquals(listOf("luis" to MotivoAparte.MANUAL), mes.aparte.map { it.movimiento.id to it.motivo })
+        // Lo que se aparta a mano sigue entrando en la conjunta: entra lo mismo que antes.
+        assertEquals(Dinero(80_000), mes.otrasEntradas)
+        assertEquals(Dinero(195_200), mes.entra)
+    }
+
+    @Test
+    fun lasFilasDelRepartoDeLaVersionDosNoCambianNada() {
+        val antes = resumen()
+        // Así llega una fila del reparto acordado que ya no existe, de un móvil con la versión 2.
+        app.db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO pair_settings (id, value, actualizado_en, origen, borrado) VALUES ('reparto', '70', 5, 'movil-b', 0)",
+        )
+        val despues = runBlocking { app.pareja.calcular(AcuerdosPareja.deFilas(app.db.pareja().leer())) }
+        assertEquals(antes, despues)
     }
 
     @Test

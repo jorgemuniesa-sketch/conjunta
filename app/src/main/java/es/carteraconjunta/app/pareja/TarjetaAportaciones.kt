@@ -20,35 +20,34 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
+import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.pareja.CifrasPeriodo
 import es.carteraconjunta.core.pareja.Periodo
 import es.carteraconjunta.core.pareja.ResumenPareja
 
 /**
- * La tarjeta de Inicio: lo que ha puesto cada uno este mes, en cifras y en una barra partida, y cómo van en el año
- * frente al reparto acordado, dicho en una frase. Toda la tarjeta abre la pantalla ([alAbrir]).
+ * La tarjeta de Inicio: lo que ha entrado, salido y quedado este mes en la cuenta común, una barra con lo que se ha ido
+ * de lo que ha entrado, lo que queda en el año y, si hay entradas que no se sabe de quién son, cuántas. Habla de vuestro
+ * dinero común: no compara a las dos personas. Toda la tarjeta abre la pantalla ([alAbrir]).
+ *
+ * Con los importes ocultos se tapan las cifras y se queda el tanto por ciento de lo que ha salido, que no delata ninguna.
  */
 @Composable
-internal fun TarjetaAportaciones(
-    resumen: ResumenPareja,
-    nombre: (Persona) -> String,
-    modifier: Modifier = Modifier,
-    alAbrir: () -> Unit,
-) {
+internal fun TarjetaAportaciones(resumen: ResumenPareja, modifier: Modifier = Modifier, alAbrir: () -> Unit) {
     val mes = resumen.de(Periodo.ESTE_MES)
     val ano = resumen.de(Periodo.ESTE_ANO)
     Tarjeta(modifier, alTocar = alAbrir) {
         CabeceraSeccion(
             stringResource(R.string.pareja_titulo),
             icono = R.drawable.ic_pareja,
-            subtitulo = stringResource(R.string.pareja_tarjeta_mes, Formato.mesLargo(resumen.mes)),
+            subtitulo = Formato.mesLargo(resumen.mes).replaceFirstChar { it.uppercaseChar() },
             accion = {
                 Icon(
                     painterResource(R.drawable.ic_chevron_derecha),
@@ -58,16 +57,27 @@ internal fun TarjetaAportaciones(
                 )
             },
         )
-        if (mes.total == Dinero.CERO) {
+        if (!mes.conMovimiento) {
             Text(
-                stringResource(R.string.pareja_mes_sin_aportaciones),
+                stringResource(R.string.pareja_mes_sin_movimiento),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            LoDeCadaUno(mes, nombre)
+            EntraSaleQueda(mes)
         }
-        fraseDelAno(ano, nombre)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        if (ano.conMovimiento) {
+            val queda = ano.queda
+            val cual = resumen.mes.year
+            Text(
+                when {
+                    queda.centimos > 0 -> stringResource(R.string.pareja_ano_queda, cual, queda.enPantalla())
+                    queda.centimos < 0 -> stringResource(R.string.pareja_ano_sale_mas, cual, (-queda).enPantalla())
+                    else -> stringResource(R.string.pareja_ano_igual, cual)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         val pendientes = ano.pendientes.size
         if (pendientes > 0) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -83,54 +93,37 @@ internal fun TarjetaAportaciones(
 }
 
 /**
- * Las dos cifras del mes, cada una en su lado, y debajo la barra partida con lo de cada uno (y lo sin identificar, si
- * lo hay). Para un lector de pantalla cada cifra va con su nombre («Ana: 850,00 €») y la barra, que repite lo mismo,
- * no se lee.
+ * Las tres cifras del mes, cada una con su nombre, y debajo una barra con lo que ha salido frente a lo que ha entrado y
+ * esa misma parte dicha en una frase.
  */
 @Composable
-private fun LoDeCadaUno(mes: CifrasPeriodo, nombre: (Persona) -> String) {
+private fun EntraSaleQueda(mes: CifrasPeriodo) {
+    val c = Conjunta.colores
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            CifraDe(nombre(Persona.P1), colorDe(Persona.P1), mes.de(Persona.P1), Alignment.Start, Modifier.weight(1f))
-            CifraDe(nombre(Persona.P2), colorDe(Persona.P2), mes.de(Persona.P2), Alignment.End, Modifier.weight(1f))
+            Cifra(stringResource(R.string.pareja_entra), mes.entra.enPantalla(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+            Cifra(stringResource(R.string.pareja_sale), mes.gastos.enPantalla(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+            Cifra(stringResource(R.string.pareja_queda), importeEnPantalla(conSigno(mes.queda)), colorDeSigno(mes.queda), Modifier.weight(1f))
         }
-        BarraPartida(
-            tramos = listOf(
-                mes.de(Persona.P1).centimos to colorDe(Persona.P1),
-                mes.de(Persona.P2).centimos to colorDe(Persona.P2),
-                mes.sinIdentificar.centimos to colorSinIdentificar(),
-            ),
-            descripcion = null,
+        BarraProporcion(mes.gastos.centimos, mes.entra.centimos, c.negativo, alto = 8.dp)
+        Text(
+            when {
+                mes.entra == Dinero.CERO -> stringResource(R.string.pareja_nada_entra_mes)
+                mes.gastos > mes.entra -> stringResource(R.string.pareja_salido_mas)
+                else -> stringResource(R.string.pareja_salido_parte, Formato.porcentaje(porcentaje(mes.gastos, mes.entra)))
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
+/** Una cifra con su nombre encima. Para un lector de pantalla, las dos cosas juntas: «Entra: 1.652,00 €». */
 @Composable
-private fun CifraDe(nombre: String, color: Color, importe: Dinero, lado: Alignment.Horizontal, modifier: Modifier) {
-    val descripcion = stringResource(R.string.pareja_cifra_de, nombre, importe.enPantalla())
-    Column(
-        modifier.clearAndSetSemantics { contentDescription = descripcion },
-        horizontalAlignment = lado,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        NombreConPunto(nombre, color)
-        Text(importe.enPantalla(), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/**
- * Cómo van en el año, en una frase neutra: son cuentas, no un marcador. null si lo único que hay está sin identificar:
- * entonces no se puede decir nada del equilibrio.
- */
-@Composable
-private fun fraseDelAno(ano: CifrasPeriodo, nombre: (Persona) -> String): String? {
-    val equilibrio = ano.equilibrio
-    val delante = equilibrio.delante
-    return when {
-        ano.total == Dinero.CERO -> stringResource(R.string.pareja_ano_sin_aportaciones)
-        ano.identificado == Dinero.CERO -> null
-        delante == null -> stringResource(R.string.pareja_ano_a_la_par)
-        equilibrio.reparto.aPartesIguales -> stringResource(R.string.pareja_ano_delante, nombre(delante), equilibrio.deMas.enPantalla())
-        else -> stringResource(R.string.pareja_ano_delante_reparto, nombre(delante), equilibrio.deMas.enPantalla())
+private fun Cifra(etiqueta: String, valor: String, color: Color, modifier: Modifier) {
+    val descripcion = stringResource(R.string.pareja_cifra_de, etiqueta, valor)
+    Column(modifier.clearAndSetSemantics { contentDescription = descripcion }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(valor, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

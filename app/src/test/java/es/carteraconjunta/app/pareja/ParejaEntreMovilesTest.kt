@@ -1,11 +1,11 @@
 package es.carteraconjunta.app.pareja
 
+import es.carteraconjunta.app.datos.db.AjusteParejaE
 import es.carteraconjunta.app.sincronizacion.Movil
 import es.carteraconjunta.app.sincronizacion.ServicioDePrueba
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.pareja.AsignacionManual
 import es.carteraconjunta.core.pareja.ClaveMovimiento
-import es.carteraconjunta.core.pareja.Reparto
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -86,7 +86,6 @@ class ParejaEntreMovilesTest {
     fun loQueSeAcuerdaEnUnMovilSeVeEnElOtro() {
         val bizum = ClaveMovimiento("casa", "bizum-1")
         enA.anadirPalabra(Persona.P1, "Talleres del Ebro")
-        enA.cambiarReparto(Reparto(60))
         enA.asignar(bizum, AsignacionManual.P2)
         assertEquals(AjustesPareja.DE_FABRICA, vistos(enB, b))
 
@@ -94,7 +93,6 @@ class ParejaEntreMovilesTest {
 
         val enElOtro = vistos(enB, b)
         assertEquals(listOf("talleres del ebro"), enElOtro.palabrasDe(Persona.P1))
-        assertEquals(Reparto(60), enElOtro.reparto)
         assertEquals(mapOf(bizum to AsignacionManual.P2), enElOtro.asignaciones)
         mismaTabla()
         // Lo que guarda el servicio no se lee sin la clave: ni las palabras de la pareja.
@@ -108,7 +106,6 @@ class ParejaEntreMovilesTest {
         val deVuelta = vistos(enA, a)
         assertEquals(emptyList<String>(), deVuelta.palabrasDe(Persona.P1))
         assertEquals(mapOf(bizum to AsignacionManual.NO_ES), deVuelta.asignaciones)
-        assertEquals(Reparto(60), deVuelta.reparto)
         mismaTabla()
 
         a.reloj = 9_000
@@ -120,10 +117,11 @@ class ParejaEntreMovilesTest {
 
     @Test
     fun siLosDosCambianLoMismoGanaElUltimoCambioEnLosDos() {
+        val bizum = ClaveMovimiento("casa", "bizum-1")
         a.reloj = 20_000
         b.reloj = 30_000
-        enA.cambiarReparto(Reparto(60))
-        enB.cambiarReparto(Reparto(70))
+        enA.asignar(bizum, AsignacionManual.P1)
+        enB.asignar(bizum, AsignacionManual.P2)
         // La misma palabra, cada uno para una persona distinta, sin haberse visto: no puede acabar siendo de las dos.
         enA.anadirPalabra(Persona.P1, "taller")
         enB.anadirPalabra(Persona.P2, "Taller")
@@ -131,11 +129,26 @@ class ParejaEntreMovilesTest {
         porElBuzon()
 
         for (ajustes in listOf(vistos(enA, a), vistos(enB, b))) {
-            assertEquals(Reparto(70), ajustes.reparto)
+            assertEquals(mapOf(bizum to AsignacionManual.P2), ajustes.asignaciones)
             assertEquals(emptyList<String>(), ajustes.palabrasDe(Persona.P1))
             assertEquals(listOf("taller"), ajustes.palabrasDe(Persona.P2))
         }
         mismaTabla()
         assertEquals(2, a.volcar("pair_settings").size)
+    }
+
+    @Test
+    fun laFilaDelRepartoDeLaVersionDosSigueViajandoSinCambiarNada() {
+        // Un móvil que tenía la versión 2 guardó el reparto acordado, que ya no existe: la fila viaja como cualquier otra.
+        runBlocking { a.db.pareja().guardar(AjusteParejaE(AcuerdosPareja.REPARTO, "70", 10_000, a.id)) }
+        enA.anadirPalabra(Persona.P2, "gastos de casa")
+
+        porElBuzon()
+
+        mismaTabla()
+        assertEquals(listOf("70"), runBlocking { b.db.pareja().leer() }.filter { it.id == AcuerdosPareja.REPARTO }.map { it.value })
+        val enElOtro = vistos(enB, b)
+        assertEquals(listOf("gastos de casa"), enElOtro.palabrasDe(Persona.P2))
+        assertTrue(enElOtro.asignaciones.isEmpty())
     }
 }

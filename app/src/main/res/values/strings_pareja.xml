@@ -1,53 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- La cuenta conjunta de la pareja: quién pone qué. -->
+    <!-- La cuenta conjunta: lo que entra, lo que sale y lo que queda de vuestro dinero común. Sin comparar a nadie. -->
     <string name="pareja_titulo">Cuenta conjunta</string>
-    <string name="pareja_subtitulo">Lo que pone cada uno en la cuenta común.</string>
+    <string name="pareja_subtitulo">Lo que entra, lo que sale y lo que queda en vuestra cuenta común.</string>
     <string name="pareja_sin_identificar">Sin identificar</string>
     <string name="pareja_sin_concepto">Sin concepto</string>
-
-    <!-- Tarjeta de Inicio -->
-    <string name="pareja_tarjeta_mes">Aportaciones de %1$s</string>
-    <string name="pareja_mes_sin_aportaciones">Este mes aún no ha entrado ninguna aportación.</string>
-    <string name="pareja_ano_a_la_par">Este año vais a la par.</string>
-    <string name="pareja_ano_delante">Este año %1$s ha puesto %2$s más.</string>
-    <string name="pareja_ano_delante_reparto">Este año %1$s ha puesto %2$s más de lo acordado.</string>
-    <string name="pareja_ano_sin_aportaciones">Este año aún no hay aportaciones.</string>
-    <plurals name="pareja_pendientes_ano">
-        <item quantity="one">%1$d aportación de este año sin identificar (%2$s)</item>
-        <item quantity="many">%1$d aportaciones de este año sin identificar (%2$s)</item>
-        <item quantity="other">%1$d aportaciones de este año sin identificar (%2$s)</item>
-    </plurals>
+    <string name="pareja_entra">Entra</string>
+    <string name="pareja_sale">Sale</string>
+    <string name="pareja_queda">Queda</string>
     <string name="pareja_cifra_de">%1$s: %2$s</string>
 
-    <!-- Pantalla: periodo y resumen -->
+    <!-- Tarjeta de Inicio -->
+    <string name="pareja_mes_sin_movimiento">Este mes aún no ha entrado ni salido nada.</string>
+    <string name="pareja_salido_parte">Ha salido el %1$s de lo que ha entrado.</string>
+    <string name="pareja_salido_mas">Ha salido más de lo que ha entrado.</string>
+    <string name="pareja_nada_entra_mes">Este mes aún no ha entrado nada.</string>
+    <string name="pareja_ano_queda">En %1$d han quedado %2$s de lo que ha entrado.</string>
+    <string name="pareja_ano_sale_mas">En %1$d han salido %2$s más de lo que ha entrado.</string>
+    <string name="pareja_ano_igual">En %1$d ha salido lo mismo que ha entrado.</string>
+    <plurals name="pareja_pendientes_ano">
+        <item quantity="one">%1$d entrada de este año sin identificar (%2$s)</item>
+        <item quantity="many">%1$d entradas de este año sin identificar (%2$s)</item>
+        <item quantity="other">%1$d entradas de este año sin identificar (%2$s)</item>
+    </plurals>
+
+    <!-- Pantalla: periodo y lo que queda -->
     <string name="pareja_periodo_mes">Este mes</string>
     <string name="pareja_periodo_ano">Este año</string>
     <string name="pareja_periodo_doce">12 meses</string>
-    <string name="pareja_aportado_mes">Aportado en %1$s</string>
-    <string name="pareja_aportado_ano">Aportado en %1$d</string>
-    <string name="pareja_aportado_doce">Aportado en los últimos 12 meses</string>
-    <string name="pareja_gastos">Gastos de la conjunta</string>
-    <string name="pareja_diferencia">Aportado menos gastos</string>
+    <string name="pareja_queda_mes">Queda en %1$s</string>
+    <string name="pareja_queda_ano">Queda en %1$d</string>
+    <string name="pareja_queda_doce">Queda en los últimos 12 meses</string>
+    <string name="pareja_a_otras_cuentas">Aparte, %1$s han pasado a otras cuentas: traspasos e inversión, que no son gastos.</string>
 
-    <!-- Pantalla: equilibrio -->
-    <string name="pareja_equilibrio">Equilibrio</string>
-    <string name="pareja_reparto_acordado">Reparto acordado: %1$s %2$d %% · %3$s %4$d %%</string>
-    <string name="pareja_a_la_par">Vais a la par</string>
-    <string name="pareja_delante">%1$s ha puesto %2$s más</string>
-    <string name="pareja_delante_reparto">%1$s ha puesto %2$s más de lo acordado</string>
-    <string name="pareja_falta">A %1$s le faltan %2$s para ir a la par.</string>
-    <string name="pareja_equilibrio_sin_datos">Aún no hay aportaciones identificadas en este periodo.</string>
-    <string name="pareja_equilibrio_pendiente">Hay %1$s sin identificar que no cuentan aquí.</string>
-    <string name="pareja_parte">%1$s %2$s</string>
-    <string name="pareja_raya">La raya marca el reparto acordado.</string>
-    <string name="pareja_barra_equilibrio">De lo aportado, %1$s ha puesto el %2$s y %3$s el %4$s. Lo acordado es %5$d %% y %6$d %%.</string>
+    <!-- Pantalla: de dónde viene -->
+    <string name="pareja_de_donde">De dónde viene</string>
+    <string name="pareja_de_donde_ayuda">Lo que ha entrado, también lo que traspasáis desde vuestras cuentas</string>
+    <string name="pareja_sin_identificar_ayuda">Di de quién es en Aportaciones</string>
+    <string name="pareja_otras_entradas">Otras entradas</string>
+    <string name="pareja_otras_entradas_ayuda">Intereses, devoluciones y abonos</string>
+    <string name="pareja_nada_entra">En este periodo no ha entrado nada.</string>
 
     <!-- Pantalla: gráfico -->
     <string name="pareja_mes_a_mes">Mes a mes</string>
     <string name="pareja_mes_a_mes_ayuda">Toca un mes para ver sus cifras</string>
-    <string name="pareja_grafico_descripcion">Aportaciones de cada uno por mes. %1$s.</string>
-    <string name="pareja_grafico_mes">%1$s: %2$s %3$s, %4$s %5$s</string>
+    <string name="pareja_grafico_descripcion">Lo que entra y lo que sale de la conjunta cada mes. %1$s.</string>
+    <string name="pareja_grafico_mes">%1$s: entra %2$s, sale %3$s, queda %4$s</string>
+
+    <!-- Pantalla: en qué se va -->
+    <string name="pareja_gastos_titulo">En qué se va</string>
+    <string name="pareja_gastos_ayuda">Los gastos de la conjunta, por categoría</string>
+    <string name="pareja_sin_gastos">En este periodo no hay gastos.</string>
 
     <!-- Pantalla: lista de aportaciones -->
     <string name="pareja_aportaciones">Aportaciones</string>
@@ -57,7 +60,7 @@
         <item quantity="other">%1$d aportaciones</item>
     </plurals>
     <string name="pareja_periodo_sin_aportaciones">No hay aportaciones en este periodo.</string>
-    <string name="pareja_pendientes_ayuda">Di de quién es cada una. Hasta entonces no cuentan en el equilibrio.</string>
+    <string name="pareja_pendientes_ayuda">Di de quién es cada una: así se sabe de dónde viene el dinero de la casa.</string>
     <string name="pareja_es_de">Es de %1$s</string>
     <string name="pareja_no_es">No es una aportación</string>
     <string name="pareja_volver_automatico">Volver a automático</string>
@@ -70,8 +73,8 @@
     <string name="pareja_detalle">%1$s · %2$s</string>
     <string name="pareja_ver_todas">Ver las %1$d</string>
     <string name="pareja_ver_menos">Ver menos</string>
-    <string name="pareja_aparte">Entradas que no cuentan</string>
-    <string name="pareja_aparte_ayuda">Intereses, devoluciones y abonos de comercios. Si alguna es una aportación, tócala.</string>
+    <string name="pareja_aparte">Otras entradas</string>
+    <string name="pareja_aparte_ayuda">Intereses, devoluciones y abonos: entran en la conjunta, pero no los pone ninguno de los dos. Si alguna es de uno de vosotros, tócala.</string>
     <string name="pareja_aparte_mostrar">Mostrar</string>
     <string name="pareja_aparte_ocultar">Ocultar</string>
     <string name="pareja_motivo_intereses">Intereses</string>
@@ -95,16 +98,11 @@
     <string name="pareja_quitar_palabra">¿Quitar «%1$s» de las palabras de %2$s?</string>
     <string name="pareja_quitar_palabra_texto">Las aportaciones que solo se reconocían por ella quedarán sin identificar.</string>
     <string name="pareja_quitar">Quitar</string>
-    <string name="pareja_reparto_titulo">Reparto acordado</string>
-    <string name="pareja_reparto_ayuda">Lo que le toca poner a cada uno. Con él se calcula el equilibrio.</string>
-    <string name="pareja_reparto_mas">Más para %1$s</string>
-    <string name="pareja_reparto_menos">Menos para %1$s</string>
-    <string name="pareja_reparto_valor">%1$d %%</string>
-    <string name="pareja_en_los_dos">Las palabras, el reparto y lo que asignáis a mano valen para los dos: pasan al otro móvil al sincronizar.</string>
+    <string name="pareja_en_los_dos">Las palabras y lo que asignáis a mano valen para los dos: pasan al otro móvil al sincronizar.</string>
 
     <!-- Estados vacíos -->
     <string name="pareja_sin_conjunta_titulo">Aún no hay cuenta conjunta</string>
-    <string name="pareja_sin_conjunta_texto">Conecta vuestra cuenta común y ponle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que pone cada uno.</string>
-    <string name="pareja_sin_aportaciones_titulo">Aún no hay aportaciones</string>
-    <string name="pareja_sin_aportaciones_texto">Cuando entre dinero en la cuenta conjunta se verá aquí quién lo ha puesto. Si llega de un banco que la app no ve, añade abajo las palabras con las que viene.</string>
+    <string name="pareja_sin_conjunta_texto">Conecta vuestra cuenta común y ponle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que entra, lo que sale y lo que queda.</string>
+    <string name="pareja_sin_movimiento_titulo">Aún no ha entrado ni salido nada</string>
+    <string name="pareja_sin_movimiento_texto">Cuando se mueva dinero en la cuenta conjunta se verá aquí lo que entra, lo que sale y de dónde viene. Si llega de un banco que la app no ve, añade abajo las palabras con las que viene.</string>
 </resources>

@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,8 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -41,9 +39,10 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.FilaDato
+import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.colorCategoria
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
@@ -51,6 +50,7 @@ import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.LeyendaIngresosGastos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.pareja.CifrasMes
 import es.carteraconjunta.core.pareja.CifrasPeriodo
 import es.carteraconjunta.core.pareja.Periodo
@@ -58,9 +58,10 @@ import es.carteraconjunta.core.pareja.ResumenPareja
 import java.time.YearMonth
 
 /**
- * La pantalla de la cuenta conjunta, dentro de Inicio: el periodo, lo que ha puesto cada uno y los gastos, el equilibrio
- * frente al reparto acordado, las barras por mes, la lista de aportaciones (las sin identificar, arriba, para decir de
- * quién son) y cómo se reconocen. Los importes se ocultan si están ocultos en Inicio.
+ * La pantalla de la cuenta conjunta, dentro de Inicio: el periodo; lo que entra, lo que sale y lo que queda; de dónde
+ * viene lo que entra; las barras de cada mes; en qué se va (los gastos por categoría); las entradas una a una (las que
+ * no se sabe de quién son, arriba, para decirlo con un toque) y cómo se reconocen. Son las cuentas de vuestro dinero
+ * común: no se compara a las dos personas ni se habla de quién pone más. Los importes se pintan con `enPantalla`.
  */
 @Composable
 internal fun ContenidoConjunta(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) {
@@ -101,25 +102,26 @@ internal fun ContenidoConjunta(app: AppConjunta, alVolver: () -> Unit, modifier:
                         icono = R.drawable.ic_pareja,
                     )
                 }
-                !listo.hayAportaciones -> {
+                !listo.hayMovimiento -> {
                     Tarjeta {
                         EstadoVacio(
-                            stringResource(R.string.pareja_sin_aportaciones_titulo),
-                            stringResource(R.string.pareja_sin_aportaciones_texto),
+                            stringResource(R.string.pareja_sin_movimiento_titulo),
+                            stringResource(R.string.pareja_sin_movimiento_texto),
                             icono = R.drawable.ic_pareja,
                         )
                     }
-                    // Lo que ha entrado y no cuenta (intereses, abonos…), por si alguna sí era una aportación.
+                    // Lo que ha entrado de otra cuenta conjunta no cuenta: se deja a mano por si era una aportación.
                     EntradasAparte(listo.de(Periodo.DOCE_MESES).aparte) { elegida = it }
                     ComoSeReconocen(repo.acuerdos, ajustes, nombre)
                 }
                 else -> {
                     val cifras = listo.de(periodo)
                     SelectorPeriodo(periodo) { periodo = it }
-                    ResumenPeriodo(cifras, listo.mes, nombre)
-                    TarjetaEquilibrio(cifras, nombre)
+                    ResumenPeriodo(cifras, listo.mes)
+                    DeDondeViene(cifras, nombre)
                     // El eje del gráfico lleva importes: con los importes ocultos no se pinta.
-                    if (!LocalImportesOcultos.current) MesAMes(listo, periodo, nombre)
+                    if (!LocalImportesOcultos.current) MesAMes(listo, periodo)
+                    EnQueSeVa(cifras)
                     ListaAportaciones(cifras, nombre, alElegir = { elegida = it }, alAsignar = repo.acuerdos::asignar)
                     ComoSeReconocen(repo.acuerdos, ajustes, nombre)
                 }
@@ -157,179 +159,121 @@ private fun SelectorPeriodo(actual: Periodo, alElegir: (Periodo) -> Unit) {
     }
 }
 
-/** El total aportado del periodo, grande y solo; debajo lo de cada uno, los gastos de la conjunta y lo que queda. */
+/**
+ * Lo que queda del periodo, grande y solo, y debajo lo que ha entrado y lo que ha salido. Si ha salido dinero hacia
+ * otras cuentas sin ser un gasto (un traspaso, una inversión), se dice aparte: no resta de lo que queda, pero explica
+ * por qué el saldo no ha crecido tanto.
+ */
 @Composable
-private fun ResumenPeriodo(cifras: CifrasPeriodo, mes: YearMonth, nombre: (Persona) -> String) {
+private fun ResumenPeriodo(cifras: CifrasPeriodo, mes: YearMonth) {
     val c = Conjunta.colores
-    Tarjeta {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Text(
-                when (cifras.periodo) {
-                    Periodo.ESTE_MES -> stringResource(R.string.pareja_aportado_mes, Formato.mesLargo(mes))
-                    Periodo.ESTE_ANO -> stringResource(R.string.pareja_aportado_ano, mes.year)
-                    Periodo.DOCE_MESES -> stringResource(R.string.pareja_aportado_doce)
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(cifras.total.enPantalla(), style = MaterialTheme.typography.headlineMedium)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Persona.entries.forEach { persona -> FilaParte(nombre(persona), colorDe(persona), cifras.de(persona), cifras.total) }
-            if (cifras.sinIdentificar != Dinero.CERO) {
-                FilaParte(stringResource(R.string.pareja_sin_identificar), colorSinIdentificar(), cifras.sinIdentificar, cifras.total)
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            FilaDato(stringResource(R.string.pareja_gastos), cifras.gastos.enPantalla())
-            val diferencia = cifras.diferencia
-            FilaDato(
-                stringResource(R.string.pareja_diferencia),
-                importeEnPantalla((if (diferencia.centimos > 0) "+" else "") + diferencia.formatear()),
-                color = if (diferencia.esNegativo) c.negativo else c.positivo,
-            )
-        }
+    val queda = cifras.queda
+    val etiqueta = when (cifras.periodo) {
+        Periodo.ESTE_MES -> stringResource(R.string.pareja_queda_mes, Formato.mesLargo(mes))
+        Periodo.ESTE_ANO -> stringResource(R.string.pareja_queda_ano, mes.year)
+        Periodo.DOCE_MESES -> stringResource(R.string.pareja_queda_doce)
     }
-}
-
-/** Una parte del total: de quién es (con su color), qué tanto por ciento supone y cuánto es. */
-@Composable
-private fun FilaParte(etiqueta: String, color: Color, importe: Dinero, total: Dinero) {
-    Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-    ) {
-        Punto(color)
-        Text(etiqueta, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            Formato.porcentaje(porcentaje(importe, total)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(importe.enPantalla(), style = MaterialTheme.typography.titleMedium)
+    Tarjeta {
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Text(etiqueta, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                importeEnPantalla(conSigno(queda)),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colorDeSigno(queda),
+                maxLines = 1,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Baldosa(stringResource(R.string.pareja_entra), cifras.entra.enPantalla(), c.positivo, R.drawable.ic_flecha_subida, Modifier.weight(1f))
+            Baldosa(stringResource(R.string.pareja_sale), cifras.gastos.enPantalla(), c.negativo, R.drawable.ic_flecha_bajada, Modifier.weight(1f))
+        }
+        if (cifras.aOtrasCuentas.centimos > 0) {
+            Nota(stringResource(R.string.pareja_a_otras_cuentas, cifras.aOtrasCuentas.enPantalla()))
+        }
     }
 }
 
 /**
- * Cómo van frente al reparto acordado, en una frase neutra, con una barra que enseña la parte de cada uno y una raya
- * donde cae lo acordado. Solo cuentan las aportaciones identificadas.
+ * De dónde viene lo que entra: una barra partida con lo de cada persona, lo que no se sabe de quién es y las demás
+ * entradas, y una fila por cada una con su importe. Es el origen del dinero de la casa, no una comparación: no lleva
+ * tantos por ciento y lo que está a cero no sale.
  */
 @Composable
-private fun TarjetaEquilibrio(cifras: CifrasPeriodo, nombre: (Persona) -> String) {
-    val equilibrio = cifras.equilibrio
-    val reparto = equilibrio.reparto
-    val p1 = nombre(Persona.P1)
-    val p2 = nombre(Persona.P2)
-    val delante = equilibrio.delante
+private fun DeDondeViene(cifras: CifrasPeriodo, nombre: (Persona) -> String) {
+    val origenes = buildList {
+        Persona.entries.forEach { persona -> add(Origen(nombre(persona), null, colorDe(persona), cifras.de(persona))) }
+        add(Origen(stringResource(R.string.pareja_sin_identificar), stringResource(R.string.pareja_sin_identificar_ayuda), colorSinIdentificar(), cifras.sinIdentificar))
+        add(Origen(stringResource(R.string.pareja_otras_entradas), stringResource(R.string.pareja_otras_entradas_ayuda), colorOtrasEntradas(), cifras.otrasEntradas))
+    }.filter { it.importe.centimos > 0 }
     Tarjeta {
         CabeceraSeccion(
-            stringResource(R.string.pareja_equilibrio),
+            stringResource(R.string.pareja_de_donde),
             icono = R.drawable.ic_pareja,
-            subtitulo = stringResource(R.string.pareja_reparto_acordado, p1, reparto.de(Persona.P1), p2, reparto.de(Persona.P2)),
+            subtitulo = stringResource(R.string.pareja_de_donde_ayuda),
         )
-        if (cifras.identificado == Dinero.CERO) {
+        if (origenes.isEmpty()) {
             Text(
-                stringResource(R.string.pareja_equilibrio_sin_datos),
+                stringResource(R.string.pareja_nada_entra),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            Text(
-                when {
-                    delante == null -> stringResource(R.string.pareja_a_la_par)
-                    reparto.aPartesIguales -> stringResource(R.string.pareja_delante, nombre(delante), equilibrio.deMas.enPantalla())
-                    else -> stringResource(R.string.pareja_delante_reparto, nombre(delante), equilibrio.deMas.enPantalla())
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            val parteP1 = Formato.porcentaje(porcentaje(cifras.de(Persona.P1), cifras.identificado))
-            val parteP2 = Formato.porcentaje(porcentaje(cifras.de(Persona.P2), cifras.identificado))
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                BarraPartida(
-                    tramos = listOf(
-                        cifras.de(Persona.P1).centimos to colorDe(Persona.P1),
-                        cifras.de(Persona.P2).centimos to colorDe(Persona.P2),
-                    ),
-                    descripcion = stringResource(
-                        R.string.pareja_barra_equilibrio, p1, parteP1, p2, parteP2, reparto.de(Persona.P1), reparto.de(Persona.P2),
-                    ),
-                    marca = reparto.de(Persona.P1) / 100f,
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                    Text(
-                        stringResource(R.string.pareja_parte, p1, parteP1),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorDe(Persona.P1),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        stringResource(R.string.pareja_parte, p2, parteP2),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorDe(Persona.P2),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Text(
-                listOfNotNull(
-                    equilibrio.detras?.let { stringResource(R.string.pareja_falta, nombre(it), equilibrio.falta.enPantalla()) },
-                    stringResource(R.string.pareja_raya),
-                ).joinToString(" "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (cifras.sinIdentificar != Dinero.CERO) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = colorSinIdentificar(), modifier = Modifier.size(16.dp))
-                Text(
-                    stringResource(R.string.pareja_equilibrio_pendiente, cifras.sinIdentificar.enPantalla()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            BarraPartida(tramos = origenes.map { it.importe.centimos to it.color }, descripcion = null)
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                origenes.forEach { FilaOrigen(it) }
             }
         }
     }
 }
 
+/** Una de las partes de lo que entra. [ayuda] dice qué es, si el nombre no basta. */
+private data class Origen(val etiqueta: String, val ayuda: String?, val color: Color, val importe: Dinero)
+
+@Composable
+private fun FilaOrigen(origen: Origen) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        Punto(origen.color)
+        Column(Modifier.weight(1f)) {
+            Text(origen.etiqueta, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            if (origen.ayuda != null) {
+                Text(origen.ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(origen.importe.enPantalla(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+}
+
 /**
- * Barras por mes con lo de cada persona, en su color. En «Este mes» se pintan también los cinco meses anteriores, con
- * el mes en curso elegido. Tocar un mes enseña sus cifras debajo; tocarlo otra vez las quita.
+ * Barras por mes con lo que entra (verde) y lo que sale (coral). En «Este mes» se pintan también los cinco meses
+ * anteriores, con el mes en curso elegido. Tocar un mes enseña sus cifras debajo; tocarlo otra vez las quita.
  */
 @Composable
-private fun MesAMes(resumen: ResumenPareja, periodo: Periodo, nombre: (Persona) -> String) {
-    val cifras = remember(resumen, periodo) { resumen.grafico(periodo) }
-    var seleccion by rememberSaveable(periodo) { mutableStateOf(if (periodo == Periodo.ESTE_MES) cifras.lastIndex else null) }
-    val p1 = nombre(Persona.P1)
-    val p2 = nombre(Persona.P2)
-    val colores = colorDe(Persona.P1) to colorDe(Persona.P2)
-    val descripcion = stringResource(R.string.pareja_grafico_descripcion, cifras.map { textoDelMes(it, p1, p2) }.joinToString("; "))
+private fun MesAMes(resumen: ResumenPareja, periodo: Periodo) {
+    val meses = remember(resumen, periodo) { resumen.grafico(periodo) }
+    var seleccion by rememberSaveable(periodo) { mutableStateOf(if (periodo == Periodo.ESTE_MES) meses.lastIndex else null) }
+    val descripcion = stringResource(R.string.pareja_grafico_descripcion, meses.map { textoDelMes(it) }.joinToString("; "))
     Tarjeta {
         CabeceraSeccion(
             stringResource(R.string.pareja_mes_a_mes),
             icono = R.drawable.ic_grafico,
             subtitulo = stringResource(R.string.pareja_mes_a_mes_ayuda),
         )
-        LeyendaIngresosGastos(p1, p2, colores)
+        LeyendaIngresosGastos(stringResource(R.string.pareja_entra), stringResource(R.string.pareja_sale))
         BarrasMensuales(
-            meses = cifras.map { it.mes },
-            ingresos = cifras.map { it.de(Persona.P1).centimos },
-            gastos = cifras.map { it.de(Persona.P2).centimos },
+            meses = meses.map { it.mes },
+            ingresos = meses.map { it.entra.centimos },
+            gastos = meses.map { it.gastos.centimos },
             seleccion = seleccion,
             alSeleccionar = { seleccion = if (seleccion == it) null else it },
             descripcion = descripcion,
-            colores = colores,
         )
-        seleccion?.let(cifras::getOrNull)?.let { delMes ->
+        seleccion?.let(meses::getOrNull)?.let { delMes ->
             Text(
-                textoDelMes(delMes, p1, p2),
+                textoDelMes(delMes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -337,13 +281,91 @@ private fun MesAMes(resumen: ResumenPareja, periodo: Periodo, nombre: (Persona) 
     }
 }
 
-/** `Septiembre de 2026: Ana 850,00 €, Luis 800,00 €`. */
+/** `Septiembre de 2026: entra 1.650,00 €, sale 1.360,20 €, queda +289,80 €`. */
 @Composable
-private fun textoDelMes(cifras: CifrasMes, p1: String, p2: String): String = stringResource(
+private fun textoDelMes(cifras: CifrasMes): String = stringResource(
     R.string.pareja_grafico_mes,
     Formato.mesLargo(cifras.mes).replaceFirstChar { it.uppercaseChar() },
-    p1,
-    cifras.de(Persona.P1).formatear(),
-    p2,
-    cifras.de(Persona.P2).formatear(),
+    cifras.entra.formatear(),
+    cifras.gastos.formatear(),
+    conSigno(cifras.queda),
 )
+
+/** Cuántas categorías de gasto se enseñan antes de «Ver las N». */
+private const val CATEGORIAS_VISIBLES = 5
+
+/**
+ * En qué se va el dinero de la conjunta: sus gastos por categoría, de mayor a menor, cada uno con su parte de lo
+ * gastado y una barra frente a la categoría de más gasto.
+ */
+@Composable
+private fun EnQueSeVa(cifras: CifrasPeriodo) {
+    val categorias = cifras.gastosPorCategoria.toList()
+    var todas by rememberSaveable(cifras.periodo) { mutableStateOf(false) }
+    Tarjeta {
+        CabeceraSeccion(
+            stringResource(R.string.pareja_gastos_titulo),
+            icono = R.drawable.ic_cartera,
+            subtitulo = stringResource(R.string.pareja_gastos_ayuda),
+        )
+        if (categorias.isEmpty()) {
+            Text(
+                stringResource(R.string.pareja_sin_gastos),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val mayor = categorias.first().second
+            val visibles = if (todas) categorias else categorias.take(CATEGORIAS_VISIBLES)
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                visibles.forEach { (categoria, importe) -> FilaCategoria(categoria, importe, mayor, cifras.gastos) }
+            }
+            if (categorias.size > CATEGORIAS_VISIBLES) {
+                TextButton(onClick = { todas = !todas }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(if (todas) stringResource(R.string.pareja_ver_menos) else stringResource(R.string.pareja_ver_todas, categorias.size))
+                }
+            }
+        }
+    }
+}
+
+/** Una categoría de gasto: su icono, su nombre con la barra debajo, el importe y lo que supone de lo gastado. */
+@Composable
+private fun FilaCategoria(categoria: Categoria, importe: Dinero, mayor: Dinero, gastos: Dinero) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        IconoCategoria(categoria, tamano = 36.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(categoria.nombre, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                Text(importe.enPantalla(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                BarraProporcion(importe.centimos, mayor.centimos, colorCategoria(categoria), Modifier.weight(1f))
+                Text(
+                    Formato.porcentaje(porcentaje(importe, gastos)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Una línea para leer bien las cifras, con su icono. */
+@Composable
+private fun Nota(texto: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Icon(
+            painterResource(R.drawable.ic_info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 1.dp).size(16.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

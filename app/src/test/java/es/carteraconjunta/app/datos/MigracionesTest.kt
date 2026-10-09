@@ -28,7 +28,6 @@ import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.objetivos.IconoObjetivo
 import es.carteraconjunta.core.objetivos.Objetivo
 import es.carteraconjunta.core.objetivos.QueCuenta
-import es.carteraconjunta.core.pareja.Reparto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -311,8 +310,8 @@ class MigracionesTest {
             assertEquals(setOf("movil-b"), db.cartera().fotos().first().map { it.origen }.toSet())
 
             // Los acuerdos de la pareja se guardan y se leen como los usa la app.
-            db.pareja().guardar(AjusteParejaE("reparto", "70", 60, "movil-b"))
-            assertEquals(Reparto(70), AcuerdosPareja.deFilas(db.pareja().leer()).reparto)
+            db.pareja().guardar(AjusteParejaE("palabra:talleres", "p1", 60, "movil-b"))
+            assertEquals(listOf("talleres"), AcuerdosPareja.deFilas(db.pareja().leer()).palabrasDe(Persona.P1))
 
             // Y la tabla nueva se usa como la usa la app: crear, leer y borrar con marca.
             val repo = RepositorioObjetivos(db, { "movil-b" }, { 100L }, RepositorioPanel(db, { "movil-b" }, { 100L }))

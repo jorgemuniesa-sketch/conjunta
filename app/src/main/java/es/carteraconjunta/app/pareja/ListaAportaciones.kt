@@ -49,7 +49,8 @@ import es.carteraconjunta.core.pareja.Pista
 
 /*
  * La lista de aportaciones del periodo: las sin identificar arriba, con sus dos botones; debajo las de cada uno y, al
- * final y plegadas, las entradas que no cuentan. Tocar cualquiera abre el diálogo para decir de quién es.
+ * final y plegadas, las demás entradas (intereses, devoluciones…). Tocar cualquiera abre el diálogo para decir de quién
+ * es: así se sabe de dónde viene el dinero de la casa.
  */
 
 /** La entrada sobre la que se ha abierto el diálogo: lo que vale ahora y si se puso a mano. */
@@ -155,8 +156,9 @@ internal fun ListaAportaciones(
 }
 
 /**
- * Las entradas de la conjunta que no cuentan como aportación, plegadas: intereses, devoluciones y abonos, y lo que
- * alguien ha apartado a mano. Tocar una deja decir que sí es de una de las dos personas.
+ * Las entradas de la conjunta que no son una aportación de ninguno de los dos, plegadas: intereses, devoluciones y
+ * abonos, lo que alguien ha apartado a mano y lo que llega de otra cuenta conjunta. Tocar una deja decir que sí es de
+ * una de las dos personas.
  */
 @Composable
 internal fun EntradasAparte(aparte: List<EntradaAparte>, alElegir: (EntradaElegida) -> Unit) {

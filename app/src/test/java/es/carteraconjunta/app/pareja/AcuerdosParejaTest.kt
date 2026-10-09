@@ -5,7 +5,6 @@ import es.carteraconjunta.app.datos.db.AjusteParejaE
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.pareja.AsignacionManual
 import es.carteraconjunta.core.pareja.ClaveMovimiento
-import es.carteraconjunta.core.pareja.Reparto
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Los acuerdos de la pareja: palabras propias, reparto acordado y aportaciones asignadas a mano, en `pair_settings`. */
+/** Los acuerdos de la pareja: palabras propias y aportaciones asignadas a mano, en `pair_settings`. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class AcuerdosParejaTest {
@@ -53,11 +52,10 @@ class AcuerdosParejaTest {
     }
 
     @Test
-    fun deFabricaNoHayPalabrasNiAsignacionesYElRepartoEsAPartesIguales() {
+    fun deFabricaNoHayPalabrasNiAsignaciones() {
         val ajustes = leidos(abrir())
         assertEquals(emptyList<String>(), ajustes.palabrasDe(Persona.P1))
         assertEquals(emptyList<String>(), ajustes.palabrasDe(Persona.P2))
-        assertEquals(Reparto.A_PARTES_IGUALES, ajustes.reparto)
         assertTrue(ajustes.asignaciones.isEmpty())
         assertEquals(AjustesPareja.DE_FABRICA, ajustes)
     }
@@ -140,13 +138,29 @@ class AcuerdosParejaTest {
     @Test
     fun cadaEscrituraSellaLaHoraYElMovil() {
         val acuerdos = abrir()
+        val clave = ClaveMovimiento("casa", "m1")
         base.reloj = 5_000
-        acuerdos.cambiarReparto(Reparto(60))
-        acuerdos.cambiarReparto(Reparto(70))
+        acuerdos.asignar(clave, AsignacionManual.P1)
+        acuerdos.asignar(clave, AsignacionManual.P2)
         // Lo que no cambia nada no se escribe.
-        acuerdos.cambiarReparto(Reparto(70))
+        acuerdos.asignar(clave, AsignacionManual.P2)
         asentar(acuerdos)
-        assertEquals(listOf(AjusteParejaE("reparto", "70", 5_001, "movil-a")), filas())
+        assertEquals(listOf(AjusteParejaE(AcuerdosPareja.idDe(clave), "p2", 5_001, "movil-a")), filas())
+    }
+
+    @Test
+    fun laFilaDelRepartoDeLaVersionDosSeIgnoraYNoSeToca() {
+        // Una fila del reparto acordado, que ya no existe, guardada por la versión 2 o llegada del otro móvil.
+        val vieja = AjusteParejaE(AcuerdosPareja.REPARTO, "70", 3, "movil-b")
+        runBlocking { base.db.pareja().guardar(vieja) }
+        val acuerdos = abrir()
+        assertEquals(AjustesPareja.DE_FABRICA, leidos(acuerdos))
+        acuerdos.anadirPalabra(Persona.P1, "taller")
+        acuerdos.asignar(ClaveMovimiento("casa", "m1"), AsignacionManual.P2)
+        asentar(acuerdos)
+        // Sigue en la tabla tal cual, para que viaje como cualquier otra fila: ni se borra ni se reescribe.
+        assertEquals(vieja, filas().single { it.id == AcuerdosPareja.REPARTO })
+        assertEquals(3, filas().size)
     }
 
     @Test
@@ -156,7 +170,6 @@ class AcuerdosParejaTest {
         abrir().apply {
             anadirPalabra(Persona.P1, "Talleres del Ebro")
             anadirPalabra(Persona.P2, "gastos de casa")
-            cambiarReparto(Reparto(70))
             asignar(ClaveMovimiento("casa", "m1"), AsignacionManual.P2)
             asignar(rara, AsignacionManual.NO_ES)
             asentar(this)
@@ -164,7 +177,6 @@ class AcuerdosParejaTest {
         val ajustes = leidos(abrir())
         assertEquals(listOf("talleres del ebro"), ajustes.palabrasDe(Persona.P1))
         assertEquals(listOf("gastos de casa"), ajustes.palabrasDe(Persona.P2))
-        assertEquals(Reparto(70), ajustes.reparto)
         assertEquals(
             mapOf(ClaveMovimiento("casa", "m1") to AsignacionManual.P2, rara to AsignacionManual.NO_ES),
             ajustes.asignaciones,
@@ -190,7 +202,6 @@ class AcuerdosParejaTest {
         val ajustes = AcuerdosPareja.deFilas(filas)
         assertEquals(emptyList<String>(), ajustes.palabrasDe(Persona.P1))
         assertEquals(listOf("gastos"), ajustes.palabrasDe(Persona.P2))
-        assertEquals(Reparto.A_PARTES_IGUALES, ajustes.reparto)
         assertEquals(mapOf(ClaveMovimiento("casa", "m1") to AsignacionManual.P1), ajustes.asignaciones)
     }
 
@@ -199,10 +210,11 @@ class AcuerdosParejaTest {
         val acuerdos = abrir()
         leidos(acuerdos)
         // Así escribe la sincronización: directamente en la tabla.
-        base.db.pareja().guardar(AjusteParejaE("reparto", "60", 9_000, "movil-b"))
-        base.db.pareja().guardar(AjusteParejaE("palabra:nerea", "p2", 9_001, "movil-b"))
-        val ajustes = withTimeout(5_000) { acuerdos.ajustes.first { it.reparto == Reparto(60) && it.palabrasDe(Persona.P2).isNotEmpty() } }
+        base.db.pareja().guardar(AjusteParejaE("palabra:nerea", "p2", 9_000, "movil-b"))
+        base.db.pareja().guardar(AjusteParejaE(AcuerdosPareja.idDe(ClaveMovimiento("casa", "m9")), "p1", 9_001, "movil-b"))
+        val ajustes = withTimeout(5_000) { acuerdos.ajustes.first { it.asignaciones.isNotEmpty() && it.palabrasDe(Persona.P2).isNotEmpty() } }
         assertEquals(listOf("nerea"), ajustes.palabrasDe(Persona.P2))
+        assertEquals(mapOf(ClaveMovimiento("casa", "m9") to AsignacionManual.P1), ajustes.asignaciones)
     }
 
     @Test

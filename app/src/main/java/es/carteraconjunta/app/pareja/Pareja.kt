@@ -14,7 +14,7 @@ import es.carteraconjunta.core.pareja.ResumenPareja
  * Enganches del módulo de pareja con Inicio. Las firmas no se cambian: las usa `PantallaPanel`.
  */
 
-/** Las aportaciones a la conjunta y los acuerdos de la pareja con los que se reparten entre las dos personas. */
+/** Lo que entra, sale y queda en la conjunta, y lo que la pareja dice para saber de dónde viene el dinero. */
 val AppConjunta.pareja: RepositorioPareja
     get() = servicio("pareja.repo") {
         val nombre = { persona: Persona -> preferencias.nombre(persona) }
@@ -29,8 +29,9 @@ val AppConjunta.pareja: RepositorioPareja
 fun recordarConjuntaDeInicio(app: AppConjunta): State<ResumenPareja?> = app.pareja.resumen.collectAsStateWithLifecycle()
 
 /**
- * Tarjeta «Cuenta conjunta» de Inicio: lo que ha puesto cada uno en la conjunta. Solo tiene sentido en las vistas
- * conjunta y total; en las demás, o si no hay cuenta conjunta, no pinta nada. [alAbrir] abre [PantallaConjunta].
+ * Tarjeta «Cuenta conjunta» de Inicio: lo que ha entrado, salido y quedado este mes en la cuenta común. Solo tiene
+ * sentido en las vistas conjunta y total; en las demás, o si no hay cuenta conjunta, no pinta nada. [alAbrir] abre
+ * [PantallaConjunta].
  */
 @Composable
 fun TarjetaConjunta(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrir: () -> Unit) {
@@ -38,10 +39,13 @@ fun TarjetaConjunta(app: AppConjunta, vista: Vista, modifier: Modifier = Modifie
     // Mientras no se sabe si hay cuenta conjunta no se pinta nada: ni ceros ni un hueco que luego desaparezca.
     val resumen by recordarConjuntaDeInicio(app)
     val listo = resumen?.takeIf { it.hayConjunta } ?: return
-    TarjetaAportaciones(listo, { app.preferencias.nombre(it) }, modifier, alAbrir)
+    TarjetaAportaciones(listo, modifier, alAbrir)
 }
 
-/** Pantalla interior de Inicio con el detalle de las aportaciones a la conjunta. [alVolver] vuelve a Inicio. */
+/**
+ * Pantalla interior de Inicio con la cuenta conjunta: lo que entra (y de dónde viene), lo que sale (por categoría) y lo
+ * que queda, mes a mes, y las entradas una a una. [alVolver] vuelve a Inicio.
+ */
 @Composable
 fun PantallaConjunta(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     ContenidoConjunta(app, alVolver, modifier)
