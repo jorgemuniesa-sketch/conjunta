@@ -1,6 +1,8 @@
 package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.SegunElBanco
+import es.carteraconjunta.core.categorias.TipoOperacion
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
@@ -448,7 +450,8 @@ object ProximosCargos {
      * que no son de otra serie, por importes parecidos (el mayor no pasa de vez y media el menor): los últimos, si cada
      * uno llegó a [HUECO_ANUAL] días del anterior, son una serie de cada año con al menos [COBROS_MINIMOS_ANUAL]. No lo
      * son si desde el primero ese comercio ha cobrado en esa cuenta otro importe parecido (entre dos tercios del menor y
-     * vez y media el mayor), ni en las categorías del gasto de cada día. Con [vivas], solo las que llegaron hace
+     * vez y media el mayor), ni en las categorías del gasto de cada día (salvo que el banco diga que todos llegaron
+     * domiciliados, ver [SegunElBanco]). Con [vivas], solo las que llegaron hace
      * [DIAS_VIVO_ANUAL] días o menos.
      */
     private fun anuales(movs: List<Movimiento>, otras: List<Serie>, hoy: LocalDate, historia: Historia, vivas: Boolean): List<Serie> {
@@ -472,7 +475,9 @@ object ProximosCargos {
                         importe * MARGEN_ANUAL_POR_CIENTO >= bajo * 100 && importe * 100 <= alto * MARGEN_ANUAL_POR_CIENTO
                 }
                 if (parecido) continue
-                if (Comercios.masRepetido(cadena.mapNotNull { it.categoria }) in DEL_DIA_A_DIA) continue
+                // Lo del gasto de cada día no es un recibo, salvo que el banco diga que llegó domiciliado.
+                val domiciliado = cadena.all { SegunElBanco.operacion(it) == TipoOperacion.RECIBO }
+                if (!domiciliado && Comercios.masRepetido(cadena.mapNotNull { it.categoria }) in DEL_DIA_A_DIA) continue
                 if (vivas && ChronoUnit.DAYS.between(cadena.last().fecha, hoy) > DIAS_VIVO_ANUAL) continue
                 lista += construir(ClasePrevisto.CARGO, clave, cadena, cadaMeses = 12, fija = false, historia = historia)
             }

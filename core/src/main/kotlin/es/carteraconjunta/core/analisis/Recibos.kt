@@ -1,6 +1,7 @@
 package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.suma
@@ -81,6 +82,12 @@ data class Recibo(
     /** Texto del banco más repetido, tal cual; vacío sin concepto. */
     val nombre: String,
     val categoria: Categoria?,
+    /**
+     * Cómo se cobra según el banco, por el último cargo: «Recibo domiciliado», «Pago con tarjeta»… Sin concepto, también
+     * su tipo de comercio («Pago con tarjeta · Servicios de streaming», ver [SegunElBanco.concepto]). null si el banco no
+     * dice nada que se entienda.
+     */
+    val segunElBanco: String?,
     /** 1, 2, 3 o 12. */
     val cadaMeses: Int,
     /** Día del mes en que suele llegar. */
@@ -316,6 +323,7 @@ object Recibos {
             historia.nadaAntes(d.cuentaId, d.clave, ClasePrevisto.CARGO, primero, d.cadaMeses, d.ultimoImporte)
         val alAno = alAno(cobros, importe, variable, d.cadaMeses, hoy)
         return Recibo(
+            segunElBanco = segunElBanco(movimientos.last()),
             id = "",
             idBase = idBase(d),
             idConDia = idBase(d) + "|d" + d.diaHabitual,
@@ -346,6 +354,7 @@ object Recibos {
         val cobros = s.miembros.map { CobroRecibo(it.fecha, ProximosCargos.enPositivo(it.importe), it.id) }
         val alAno = alAno(cobros, d.habitual, d.variable, d.cadaMeses, d.ultimo)
         return Recibo(
+            segunElBanco = segunElBanco(s.miembros.last()),
             id = "",
             idBase = idBase(d),
             idConDia = idBase(d) + "|d" + d.diaHabitual,
@@ -367,6 +376,11 @@ object Recibos {
             retrasado = false,
         )
     }
+
+    /** Lo que dice el banco de un cargo: sin concepto, la operación y el comercio; con él, solo la operación. */
+    private fun segunElBanco(m: Movimiento): String? =
+        if (ProximosCargos.clase(m) == ClasePrevisto.CARGO && Comercios.clave(Comercios.texto(m)).isEmpty()) SegunElBanco.concepto(m)
+        else SegunElBanco.nombreOperacion(m)
 
     /**
      * Lo que cuesta en un año: lo que se espera por los cargos de un año; si el importe varía, la media de los cargos

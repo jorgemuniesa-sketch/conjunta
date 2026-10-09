@@ -48,13 +48,14 @@ class DestacadosTest {
         presupuestos: List<Presupuesto> = emptyList(),
         planes: List<Plan> = emptyList(),
         mes: YearMonth = YearMonth.from(hoy),
+        ocultos: Set<String> = emptySet(),
     ): List<Destacado> {
         val analisis = Analisis.calcular(movs, cuentas, vista, mes, hoy)
         return Destacados.calcular(
             analisis,
             Analisis.gastos(movs, cuentas, vista),
             Presupuestos.progreso(presupuestos, analisis.resumen, vista, hoy),
-            ProximosCargos.calcular(movs, cuentas, vista, hoy, planes),
+            ProximosCargos.calcular(movs, cuentas, vista, hoy, planes, ocultos),
         )
     }
 
@@ -332,5 +333,70 @@ class DestacadosTest {
         assertEquals(Dinero.CERO, Destacados.mediaHastaElDia(gastos, octubre, 4, 0, null))
         // Con dos meses, la media es de esos dos (agosto y septiembre).
         assertEquals(Dinero(10_000), Destacados.mediaHastaElDia(gastos, octubre, 2, 4, null))
+    }
+
+    private fun meses(desde: String, hasta: String): List<String> =
+        generateSequence(YearMonth.parse(desde)) { it.plusMonths(1) }.takeWhile { !it.isAfter(YearMonth.parse(hasta)) }.map { it.toString() }.toList()
+
+    @Test
+    fun unaSuscripcionQueSubeDePrecioSeDiceElMesDeSuPrimerCargoNuevo() {
+        val spotify = Casa.cadaMes(Casa.ANA, meses("2026-01", "2026-08"), 11, -1_099, "SPOTIFY", Categoria.SUSCRIPCIONES) +
+            Casa.mov(Casa.ANA, "2026-09-11", -1_199, "SPOTIFY", Categoria.SUSCRIPCIONES)
+        val sube = destacados(spotify, dia("2026-09-15")).de<Destacado.ReciboSube>().single()
+        assertEquals(Destacado.ReciboSube("SPOTIFY", Categoria.SUSCRIPCIONES, Dinero(1_099), Dinero(1_199), 1, dia("2026-09-11")), sube)
+        assertEquals(Gravedad.AVISO, sube.gravedad)
+        assertEquals(Dinero(100), sube.diferencia)
+        assertEquals(Dinero(1_200), sube.alAno)
+        // Al mes siguiente ya no es noticia.
+        val octubre = spotify + Casa.mov(Casa.ANA, "2026-10-11", -1_199, "SPOTIFY", Categoria.SUSCRIPCIONES)
+        assertTrue(destacados(octubre, dia("2026-10-15")).de<Destacado.ReciboSube>().isEmpty())
+        // Lo que alguien ha dicho que no es un recibo no se destaca.
+        val idBase = Recibos.idBase("ana", "spotify", Dinero(1_199), 1)
+        assertTrue(destacados(spotify, dia("2026-09-15"), ocultos = setOf(idBase)).de<Destacado.ReciboSube>().isEmpty())
+    }
+
+    @Test
+    fun fueraDeLasSuscripcionesSeDiceQueLlegoMasCaroYAlMesSiguienteQueSubeSinRepetirse() {
+        val telefono = Casa.cadaMes(Casa.CONJUNTA, meses("2026-01", "2026-08"), 5, -3_600, "TELEFONO INVENTADO", Categoria.TELEFONO) +
+            Casa.mov(Casa.CONJUNTA, "2026-09-05", -4_500, "TELEFONO INVENTADO", Categoria.TELEFONO)
+        val septiembre = destacados(telefono, dia("2026-09-10"))
+        assertEquals(1, septiembre.de<Destacado.ReciboMasCaro>().size)
+        assertTrue(septiembre.de<Destacado.ReciboSube>().isEmpty())
+        val octubre = destacados(telefono + Casa.mov(Casa.CONJUNTA, "2026-10-05", -4_500, "TELEFONO INVENTADO", Categoria.TELEFONO), dia("2026-10-10"))
+        assertEquals(
+            Destacado.ReciboSube("TELEFONO INVENTADO", Categoria.TELEFONO, Dinero(3_600), Dinero(4_500), 1, dia("2026-09-05")),
+            octubre.de<Destacado.ReciboSube>().single(),
+        )
+        // Es el mismo hecho: no se dice también que ha llegado más caro.
+        assertTrue(octubre.de<Destacado.ReciboMasCaro>().isEmpty())
+    }
+
+    @Test
+    fun unCargoDeCadaAnoQueSubeSeDiceEnLoQueSubeAlAno() {
+        val seguro = listOf("2025-10-17" to 41_260L, "2026-10-16" to 45_500L)
+            .map { (fecha, c) -> Casa.mov(Casa.CONJUNTA, fecha, -c, "SEGURO COCHE INVENTADO", Categoria.SEGUROS) }
+        val sube = destacados(seguro, dia("2026-10-20")).de<Destacado.ReciboSube>().single()
+        assertEquals(12, sube.cadaMeses)
+        assertEquals(Dinero(4_240), sube.alAno)
+        // Y un cargo de cada año no es un gasto grande: se esperaba.
+        assertTrue(destacados(seguro, dia("2026-10-20")).de<Destacado.GastoGrande>().isEmpty())
+    }
+
+    @Test
+    fun unCargoNuevoNoSeDestacaSinDatosDeAntesNiSiNoEsUnRecibo() {
+        val canal = Casa.cadaMes(Casa.ANA, listOf("2026-08", "2026-09", "2026-10"), 2, -899, "CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES)
+        assertTrue(destacados(canal, dia("2026-10-03")).de<Destacado.RecurrenteNuevo>().isEmpty())
+        val conDatos = canal + nomina("2026-06")
+        val idBase = Recibos.idBase("ana", "canal inventado", Dinero(899), 1)
+        assertTrue(destacados(conDatos, dia("2026-10-03"), ocultos = setOf(idBase)).de<Destacado.RecurrenteNuevo>().isEmpty())
+    }
+
+    @Test
+    fun laSubidaDeUnReciboVaDetrasDelReciboMasCaroYDelanteDeLaCategoria() {
+        val caro = Destacado.ReciboMasCaro("LUZ", Categoria.HOGAR, Dinero(9_800), Dinero(7_200))
+        val sube = Destacado.ReciboSube("SPOTIFY", Categoria.SUSCRIPCIONES, Dinero(1_099), Dinero(1_199), 1, dia("2026-10-11"))
+        val categoria = Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(30_000), Dinero(10_000))
+        val nuevo = Destacado.RecurrenteNuevo("X", null, Dinero(100))
+        assertEquals(listOf(caro, sube, categoria, nuevo), Destacados.ordenar(listOf(nuevo, categoria, sube, caro)))
     }
 }
