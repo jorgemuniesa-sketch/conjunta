@@ -159,15 +159,15 @@ class RepositorioObjetivosTest {
 
         // Las cifras de Inicio, calculadas como las calcula su pestaña.
         val datos = panel.datos.first()
-        val valoracion = Panel.valorar(datos, hoy, conEstimadas = true)
+        val valoracion = Panel.valorar(datos, hoy)
         for (vista in Vista.entries) {
             val cifras = Panel.cifras(valoracion, datos.cuentas, vista, datos.nombres)
             assertEquals(cifras.patrimonio, progresos.getValue("${vista.name}-todo").hay)
             assertEquals(cifras.efectivo, progresos.getValue("${vista.name}-cuentas").hay)
             assertEquals(cifras.valor, progresos.getValue("${vista.name}-cartera").hay)
             // Si la cifra de Inicio es estimada, la del objetivo que cuenta esa cartera también.
-            assertEquals(cifras.estimada, progresos.getValue("${vista.name}-todo").estimado)
-            assertEquals(cifras.estimada, progresos.getValue("${vista.name}-cartera").estimado)
+            assertEquals(valoracion.vista(vista).estimada, progresos.getValue("${vista.name}-todo").estimado)
+            assertEquals(valoracion.vista(vista).estimada, progresos.getValue("${vista.name}-cartera").estimado)
             assertFalse(progresos.getValue("${vista.name}-cuentas").estimado)
         }
         // 10 × 110,37 € y 2,5 × 110,37 € (275,925 €, que son 275,93 €), más 9.000 € en las tres cuentas.

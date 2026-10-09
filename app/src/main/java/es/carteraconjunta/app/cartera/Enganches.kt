@@ -80,4 +80,6 @@ fun PantallaPanel(
     alAbrirCartera: (() -> Unit)? = null,
     alAbrirAjustes: ((SeccionAjustes) -> Unit)? = null,
     alTenerImportes: ((Boolean) -> Unit)? = null,
-) = PanelInicio(app, modifier, alAbrirMovimientos, alAbrirCartera, alAbrirAjustes, alTenerImportes)
+    cuentaPedida: String? = null,
+    alAbrirCuentaPedida: () -> Unit = {},
+) = PanelInicio(app, modifier, alAbrirMovimientos, alAbrirCartera, alAbrirAjustes, alTenerImportes, cuentaPedida, alAbrirCuentaPedida)

@@ -118,4 +118,30 @@ class ReparacionesTest {
         assertFalse(Reparaciones.quitarDuplicadosPorPaginasRepetidas(db))
         assertEquals(3, contar("SELECT COUNT(*) FROM movements"))
     }
+
+    @Test
+    fun alActualizarSeVuelvenADeducirLasComprasUnaSolaVez() = runTest {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
+        // La app de la prueba pasa sus propias reparaciones al arrancar, en segundo plano y con estas mismas
+        // preferencias: se espera a que acabe para que no marque nada en medio de la prueba.
+        val limite = System.currentTimeMillis() + 10_000
+        while (!prefs.getBoolean("compras_dia_de_ejecucion_v1", false) && System.currentTimeMillis() < limite) {
+            Thread.sleep(20)
+        }
+        // Una instalación nueva, sin compras guardadas: no hay nada que rehacer.
+        prefs.edit().clear().commit()
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+
+        // Con compras de una versión anterior, la primera vez pide recalcular (pasan al día de la ejecución)…
+        prefs.edit().clear().commit()
+        sql.execSQL(
+            "INSERT INTO purchases (movement_id, person, isin, plan_id, date, amount_cents, price, price_date, shares, " +
+                "assigned_by, actualizado_en, origen, borrado) VALUES ('m1', 'p1', 'IE00B4L5Y983', 'plan', '2026-10-09', 2500, " +
+                "'100', '2026-10-09', '0.250000', 'plan', 1, 'otro', 0)",
+        )
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // …y las siguientes ya no.
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+    }
 }

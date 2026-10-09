@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La marca del mes pasado a estas alturas en la vista previa de la lista de widgets: una raya a la mitad de la barra. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="12dp"
+    android:viewportWidth="240"
+    android:viewportHeight="12">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M120,0.5L120,0.5A1,1 0,0 1,121 1.5L121,10.5A1,1 0,0 1,120 11.5L120,11.5A1,1 0,0 1,119 10.5L119,1.5A1,1 0,0 1,120 0.5z" />
+</vector>

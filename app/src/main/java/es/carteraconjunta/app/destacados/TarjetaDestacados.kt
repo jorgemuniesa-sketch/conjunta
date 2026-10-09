@@ -147,6 +147,18 @@ internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>): TextoD
         ),
         stringResource(R.string.destacados_recibo_detalle, destacado.importe.enFrase(), destacado.habitual.enFrase()),
     )
+    is Destacado.ReciboSube -> TextoDestacado(
+        stringResource(
+            R.string.destacados_sube_titulo,
+            FormatoDestacados.concepto(destacado.nombre) ?: stringResource(R.string.proximos_cargo_sin_concepto),
+            destacado.ahora.enFrase(),
+        ),
+        if (destacado.cadaMeses == 1) {
+            stringResource(R.string.destacados_sube_detalle_mes, destacado.diferencia.enFrase(), destacado.antes.enFrase())
+        } else {
+            stringResource(R.string.destacados_sube_detalle_ano, destacado.alAno.enFrase(), destacado.antes.enFrase())
+        },
+    )
     is Destacado.RecurrenteNuevo -> TextoDestacado(
         stringResource(
             R.string.destacados_nuevo_titulo,
@@ -202,6 +214,7 @@ internal fun iconoDe(destacado: Destacado): Int = when (destacado) {
     is Destacado.RitmoDeGasto -> if (destacado.diferencia.centimos > 0) R.drawable.ic_flecha_subida else R.drawable.ic_flecha_bajada
     is Destacado.CategoriaDesviada -> VisualCategoria.icono(destacado.categoria)
     is Destacado.ReciboMasCaro -> VisualCategoria.icono(destacado.categoria)
+    is Destacado.ReciboSube -> VisualCategoria.icono(destacado.categoria)
     is Destacado.RecurrenteNuevo -> R.drawable.ic_refrescar
     is Destacado.CierreDelMesAnterior -> R.drawable.ic_calendario
     is Destacado.GastoGrande -> VisualCategoria.icono(destacado.categoria)

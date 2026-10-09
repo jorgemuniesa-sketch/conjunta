@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget «Cartera», sobre el verde de la tarjeta del patrimonio de Inicio: lo que vale la cartera en grande, lo que ha
+  hecho en la última sesión de la bolsa, la línea del último mes (lo que harían 100 €, como «Cómo va la bolsa») y, si
+  cabe, lo que ha hecho cada ETF. Los textos que trae son los de la vista previa, con cifras inventadas.
+
+  Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
+  avisos de lint que se ignoran).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/escritorio_fondo_destacado"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="@dimen/escritorio_relleno"
+    tools:ignore="UseAppTint,UselessLeaf,UseCompoundDrawables,UnusedAttribute">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/escritorio_logo_destacado" />
+
+        <TextView
+            android:id="@+id/escritorio_titulo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/escritorio_cartera"
+            android:textColor="@color/escritorio_sobre_destacado"
+            android:textSize="14sp" />
+        <TextView
+            android:id="@+id/escritorio_subtitulo_derecha"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="@string/escritorio_previa_vista"
+            android:textColor="@color/escritorio_sobre_destacado_suave"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/escritorio_subtitulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/escritorio_previa_vista"
+        android:textColor="@color/escritorio_sobre_destacado_suave"
+        android:textSize="12sp"
+        android:visibility="gone" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/escritorio_cifra"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="44dp"
+            android:autoSizeMaxTextSize="34sp"
+            android:autoSizeMinTextSize="14sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:text="@string/escritorio_previa_cartera"
+            android:textColor="@color/escritorio_sobre_destacado" />
+    </LinearLayout>
+
+
+    <LinearLayout
+        android:id="@+id/escritorio_sesion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/escritorio_pastilla_destacada"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="3dp">
+
+        <ImageView
+            android:id="@+id/escritorio_sesion_flecha"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/escritorio_flecha_subida"
+            android:tint="@color/escritorio_sobre_destacado" />
+
+        <TextView
+            android:id="@+id/escritorio_sesion_texto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="@string/escritorio_previa_sesion"
+            android:textColor="@color/escritorio_sobre_destacado"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/escritorio_linea"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="10dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/escritorio_previa_linea"
+        android:tint="@color/escritorio_sobre_destacado" />
+
+    <TextView
+        android:id="@+id/escritorio_linea_pie"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/escritorio_previa_linea_pie"
+        android:textColor="@color/escritorio_sobre_destacado_suave"
+        android:textSize="11sp" />
+
+    <LinearLayout
+        android:id="@+id/escritorio_etfs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/escritorio_etf_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/escritorio_etf_1_nombre"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_etf_1"
+                android:textColor="@color/escritorio_sobre_destacado_suave"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/escritorio_etf_1_variacion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_etf_variacion_1"
+                android:textColor="@color/escritorio_sobre_destacado"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/escritorio_etf_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/escritorio_etf_2_nombre"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_etf_2"
+                android:textColor="@color/escritorio_sobre_destacado_suave"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/escritorio_etf_2_variacion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_etf_variacion_2"
+                android:textColor="@color/escritorio_sobre_destacado"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/escritorio_etf_3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/escritorio_etf_3_nombre"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_etf_3"
+                android:textColor="@color/escritorio_sobre_destacado_suave"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/escritorio_etf_3_variacion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="@string/escritorio_previa_etf_variacion_3"
+                android:textColor="@color/escritorio_sobre_destacado"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

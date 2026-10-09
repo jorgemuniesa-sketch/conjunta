@@ -2,6 +2,10 @@ package es.carteraconjunta.app.sincronizacion
 
 import android.app.Application
 import android.content.pm.PermissionInfo
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -47,7 +51,8 @@ class PermisosEmparejarTest {
     }
 
     private fun abrir() {
-        pantalla.setContent { TemaConjunta { PantallaSincronizacion(app) } }
+        // Como en Ajustes: las tarjetas una debajo de otra (sin la columna, se apilarían y taparían el botón).
+        pantalla.setContent { TemaConjunta { Column(Modifier.verticalScroll(rememberScrollState())) { PantallaSincronizacion(app) } } }
         pantalla.waitUntil(10_000) { pantalla.onAllNodesWithText("Emparejar").fetchSemanticsNodes().isNotEmpty() }
     }
 

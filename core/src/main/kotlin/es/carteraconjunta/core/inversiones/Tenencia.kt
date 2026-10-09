@@ -70,25 +70,21 @@ class Tenencia(
     fun cuadreEn(fecha: LocalDate): Cuadre? = cuadres.lastOrNull { !it.fecha.isAfter(fecha) }
 
     /**
-     * Lo que hay el día [fecha], contando las compras hasta ese día. La partida cuenta siempre, como en la valoración.
-     * Sin estimaciones ([conEstimadas] = false) solo cuenta el último dato real: la partida, o el cuadre con lo
-     * invertido hasta su día.
+     * Lo que hay el día [fecha], con todo lo que se sabe: el último dato real (la partida o el cuadre) más las compras
+     * posteriores hasta ese día. La partida cuenta siempre, como en la valoración. Una compra es del día en que
+     * Trade Republic compró ([ComprasAutomaticas.diaDeCompra]): si es del día de un cuadre o anterior, ya va dentro.
      */
-    fun estado(fecha: LocalDate, conEstimadas: Boolean = true): EstadoTenencia {
+    fun estado(fecha: LocalDate): EstadoTenencia {
         val hasta = compras.filter { !it.fecha.isAfter(fecha) }
         val cuadre = cuadreEn(fecha)
-        if (cuadre == null) {
-            val cuentan = if (conEstimadas) hasta else emptyList()
-            return sumar(participacionesPartida, invertidoPartida, pagadoPartida, cuentan, incluidas = emptyList(), cuadre = null)
-        }
+            ?: return sumar(participacionesPartida, invertidoPartida, pagadoPartida, hasta, incluidas = emptyList(), cuadre = null)
         val (incluidas, posteriores) = hasta.partition { !it.fecha.isAfter(cuadre.fecha) }
         val precioMedio = cuadre.precioMedio
-        val cuentan = if (conEstimadas) posteriores else emptyList()
         return if (precioMedio != null) {
             val pagado = cuadre.participaciones * precioMedio
-            sumar(cuadre.participaciones, Dinero.deEuros(pagado), pagado, cuentan, incluidas = emptyList(), cuadre = cuadre.fecha)
+            sumar(cuadre.participaciones, Dinero.deEuros(pagado), pagado, posteriores, incluidas = emptyList(), cuadre = cuadre.fecha)
         } else {
-            sumar(cuadre.participaciones, invertidoPartida, pagadoPartida, cuentan, incluidas, cuadre.fecha)
+            sumar(cuadre.participaciones, invertidoPartida, pagadoPartida, posteriores, incluidas, cuadre.fecha)
         }
     }
 

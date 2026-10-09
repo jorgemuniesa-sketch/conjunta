@@ -4,17 +4,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.movimientos.LineaAnotacion
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
@@ -25,14 +32,18 @@ import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.busqueda.TotalesFiltro
 import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import java.time.LocalDate
 
-/** Cifras de lo filtrado: cuántos, ingresos, gastos, invertido (si hay) y neto. */
+/**
+ * Cifras de lo filtrado: cuántos, ingresos, gastos, invertido (si hay) y neto. Con [alEtiquetar], debajo, el botón de
+ * poner una etiqueta a todos a la vez.
+ */
 @Composable
-internal fun TarjetaTotales(t: TotalesFiltro) {
+internal fun TarjetaTotales(t: TotalesFiltro, alEtiquetar: (() -> Unit)? = null) {
     Tarjeta(separacion = 4.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -44,6 +55,16 @@ internal fun TarjetaTotales(t: TotalesFiltro) {
             Cifra(stringResource(R.string.buscador_gastos), t.gastos.formatear(), null)
             if (t.invertido.centimos != 0L) Cifra(stringResource(R.string.buscador_invertido), t.invertido.formatear(), null)
             Cifra(stringResource(R.string.buscador_neto), conSigno(t.neto), colorDe(t.neto), destacada = true)
+        }
+        if (alEtiquetar != null) {
+            HorizontalDivider(Modifier.padding(top = Espacio.xs), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            TextButton(onClick = alEtiquetar, modifier = Modifier.offset(x = -Espacio.m)) {
+                Icon(painterResource(R.drawable.ic_almohadilla), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    pluralStringResource(R.plurals.buscador_etiquetar, t.cantidad, t.cantidad),
+                    Modifier.padding(start = Espacio.s),
+                )
+            }
         }
     }
 }
@@ -64,8 +85,9 @@ internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero) {
     }
 }
 
+/** Un resultado: lo mismo que una fila de la lista del mes, con la fecha si la lista no va por días. */
 @Composable
-internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, alTocar: () -> Unit) {
+internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, anotacion: Anotacion?, conFecha: Boolean, alTocar: () -> Unit) {
     val detalle = listOfNotNull(
         if (conFecha) Fechas.corta(m.fecha) else null,
         cuenta?.let(::nombreCuenta),
@@ -87,6 +109,7 @@ internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, conFecha: Boolean, al
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (anotacion != null && !anotacion.vacia) LineaAnotacion(anotacion)
             }
             Text(
                 conSigno(m.importe),

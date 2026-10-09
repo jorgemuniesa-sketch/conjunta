@@ -45,7 +45,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
@@ -104,7 +103,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.s, bottom = Espacio.l),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
-            CifrasDelPeriodo(datos, cartera.cifras.estimada)
+            CifrasDelPeriodo(datos)
             if (datos.recortado) Aviso(stringResource(R.string.mercado_recortado, desde))
             LineaDeMercado(datos.serie)
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
@@ -192,7 +191,7 @@ private fun cuando(datos: MercadoDePeriodo): String {
 
 /** Lo que ha hecho el mercado con la cartera en el periodo: los euros, grandes, y al lado el tanto por ciento. */
 @Composable
-private fun CifrasDelPeriodo(datos: MercadoDePeriodo, estimada: Boolean) {
+private fun CifrasDelPeriodo(datos: MercadoDePeriodo) {
     val cuando = cuando(datos)
     val voz = stringResource(R.string.mercado_voz_periodo, cuando, vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
     Column(
@@ -212,8 +211,6 @@ private fun CifrasDelPeriodo(datos: MercadoDePeriodo, estimada: Boolean) {
                 maxLines = 1,
             )
             ChipPorcentaje(datos.rentabilidad)
-            // Las participaciones de las compras deducidas son estimadas, y los euros que salen de ellas también.
-            if (estimada) MarcaEstimado()
         }
     }
 }

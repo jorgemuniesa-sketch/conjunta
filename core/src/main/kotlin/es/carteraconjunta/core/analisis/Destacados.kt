@@ -75,6 +75,25 @@ sealed interface Destacado {
         val porcentaje: BigDecimal get() = Analisis.porcentaje(importe - habitual, habitual) ?: BigDecimal.ZERO
     }
 
+    /**
+     * Un recibo ha cambiado de precio y cuesta más: este mes se ha dado por bueno su precio nuevo (ver [Recibos.cambio]).
+     * [desde] es el primer cargo con el precio nuevo.
+     */
+    data class ReciboSube(
+        val nombre: String,
+        val categoria: Categoria?,
+        val antes: Dinero,
+        val ahora: Dinero,
+        val cadaMeses: Int,
+        val desde: LocalDate,
+    ) : Destacado {
+        override val gravedad: Gravedad get() = Gravedad.AVISO
+        val diferencia: Dinero get() = ahora - antes
+
+        /** Lo que sube en un año: la diferencia por los cargos de un año. */
+        val alAno: Dinero get() = Dinero(Math.multiplyExact(diferencia.centimos, Recibos.cargosAlAno(cadaMeses).toLong()))
+    }
+
     /** Un cargo que la app acaba de reconocer como de cada mes: este mes ha llegado su tercer cobro. */
     data class RecurrenteNuevo(val nombre: String, val categoria: Categoria?, val importe: Dinero) : Destacado {
         override val gravedad: Gravedad get() = Gravedad.NEUTRO
@@ -202,10 +221,16 @@ object Destacados {
                 ?.let { lista += it }
         }
 
+        // Los recibos que suben de precio este mes. De esos no se dice además que han llegado más caros: es lo mismo.
+        val subidas = subidas(prevision, mes)
+        val conSubida = subidas.mapTo(HashSet()) { it.first.idBase }
         lista += prevision.llegados
+            .filter { Recibos.idBase(it.serie) !in conSubida }
             .mapNotNull { r -> r.habitual?.let { Destacado.ReciboMasCaro(r.serie.nombre, r.serie.categoria, r.importe, it) } }
             .filter { it.importe - it.habitual >= RECIBO_MINIMO && it.importe.centimos * 100 >= it.habitual.centimos * (100 + RECIBO_POR_CIENTO) }
             .sortedWith(compareByDescending<Destacado.ReciboMasCaro> { it.importe - it.habitual }.thenBy { it.nombre })
+        lista += subidas.map { (r, c) -> Destacado.ReciboSube(r.nombre, r.categoria, c.antes, c.ahora, r.cadaMeses, c.desde) }
+            .sortedWith(compareByDescending<Destacado.ReciboSube> { it.alAno }.thenBy { it.nombre })
 
         lista += prevision.series
             .filter { it.nueva && YearMonth.from(it.ultimo) == mes }
@@ -220,12 +245,21 @@ object Destacados {
     }
 
     /**
+     * Los recibos que se cobran, que no se han ocultado y que suben de precio con un cambio que se ha dado por bueno
+     * este mes ([CambioDePrecio.confirmado]), cada uno con su cambio.
+     */
+    private fun subidas(prevision: PrevisionDelMes, mes: YearMonth): List<Pair<Recibo, CambioDePrecio>> =
+        prevision.recibos
+            .filter { it.activo && !Recibos.oculto(it, prevision.ocultos) }
+            .mapNotNull { r -> r.cambio?.takeIf { it.sube && YearMonth.from(it.confirmado) == mes }?.let { r to it } }
+
+    /**
      * Por importancia. Primero las alertas. Después, de lo demás, lo primero de cada tipo: los avisos y luego las
      * buenas noticias y los datos; y al final lo repetido (el segundo presupuesto que se va a superar no tapa lo
      * único que hay de otra cosa). Entre alertas también va antes lo primero de cada tipo. A igualdad, los tipos van
      * en este orden: saldo en negativo, presupuesto superado, presupuesto que se va a superar, ingreso que no llega,
-     * cierre del mes anterior, gasto frente a la media, recibo más caro, categoría desviada, cargo nuevo, gasto
-     * grande e invertido.
+     * cierre del mes anterior, gasto frente a la media, recibo más caro, recibo que sube de precio, categoría
+     * desviada, cargo nuevo, gasto grande e invertido.
      */
     internal fun ordenar(lista: List<Destacado>): List<Destacado> {
         val puesto = HashMap<Destacado, Int>()
@@ -254,10 +288,11 @@ object Destacados {
         is Destacado.CierreDelMesAnterior -> 4
         is Destacado.RitmoDeGasto -> 5
         is Destacado.ReciboMasCaro -> 6
-        is Destacado.CategoriaDesviada -> 7
-        is Destacado.RecurrenteNuevo -> 8
-        is Destacado.GastoGrande -> 9
-        is Destacado.Invertido -> 10
+        is Destacado.ReciboSube -> 7
+        is Destacado.CategoriaDesviada -> 8
+        is Destacado.RecurrenteNuevo -> 9
+        is Destacado.GastoGrande -> 10
+        is Destacado.Invertido -> 11
     }
 
     /**

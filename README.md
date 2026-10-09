@@ -23,6 +23,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Inversiones al céntimo | Hecha (base de datos versión 6): las ejecuciones de los planes de Trade Republic suman participaciones solas, *Cuadrar con Trade Republic* y *Cómo va la bolsa*. Falta verla con los datos reales |
 | Emparejar solo por Bluetooth | Hecho (v1.0.115 y v1.0.117): sin estar en la misma wifi, sin pedir otra vez permisos ya concedidos y, si falla, la pantalla dice por qué y con qué código. Falta probarlo con los dos móviles |
 | Versión 3 · Cada pantalla a tu gusto y las cifras del banco al céntimo | Hecha (base de datos versión 7). Falta verla con los datos reales de Ibercaja y Trade Republic |
+| Versión 3 · Segunda tanda | Hecha (base de datos versión 7): sin estimaciones y las mismas cifras en los dos móviles, cuenta conjunta en bruto (nada de quién aporta), vuestro patrimonio, notas y etiquetas, recibos y suscripciones, avisos inteligentes, widgets y emparejar por Bluetooth que se reintenta solo. Emparejar por Bluetooth ya funciona en los móviles de verdad (v1.0.121) |
 
 ## Instalación y actualizaciones
 
@@ -37,7 +38,18 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
 - Para descargarla hay que tener acceso al repositorio. A quien no lo tenga se le invita en GitHub, en *Settings* → *Collaborators*.
 
-## Siguiente sesión (pendiente a 9 de octubre de 2026)
+## Siguiente sesión (pendiente a 10 de octubre de 2026)
+
+**La segunda tanda de la versión 3, que es lo último** (el detalle, en *Versión 3 · Segunda tanda* de [`docs/PLAN.md`](docs/PLAN.md)):
+
+- **Cifras reales e iguales en los dos móviles.** Fuera «Con estimaciones» y las marcas «≈»: la cartera cuenta siempre todo. Cada compra de un plan cuenta con el cierre de Xetra del día en que Trade Republic la ejecutó; *Cartera* → *Cuadrar* deja las participaciones exactas. Para que los dos móviles den lo mismo tienen que haberse pasado los cambios (Bluetooth, la wifi de casa o el buzón): los precios que baja uno llegan al otro así.
+- **Cuenta conjunta en bruto:** lo que entra, sale y queda, por categoría y con todos sus movimientos. Nada de quién ha aportado ni de quién debe.
+- **Vuestro patrimonio:** tocando la tarjeta del patrimonio en Inicio, su evolución del último año y en qué está, por tipo o por cuenta.
+- **Notas y etiquetas** en cada movimiento, con la pantalla Etiquetas y etiquetar en lote desde el buscador.
+- **Recibos y suscripciones:** desde *Próximos cargos* → *Ver todos los recibos*; lo que sube de precio, lo nuevo y lo que parece cancelado.
+- **Avisos inteligentes** (*Ajustes* → *Avisos*): gasto fuera de lo normal, cargo repetido, recibo más caro, saldo previsto en negativo, presupuestos y nómina, como mucho 3 al día.
+- **Widgets** «Este mes», «Cuentas» y «Cartera» para la pantalla de inicio del móvil.
+- **Buzón cifrado:** para sincronizar sin estar juntos, desplegarlo en Cloudflare (*Workers & Pages* → *Import a repository* → `conjunta`, carpeta `buzon`) y pegar la dirección en *Ajustes* → *Sincronizar* → *Por internet*.
 
 **La versión 3, que es lo último** (el detalle, en *Versión 3* de [`docs/PLAN.md`](docs/PLAN.md)):
 

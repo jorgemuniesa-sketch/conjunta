@@ -52,7 +52,7 @@ async function atender(request, almacen, opciones) {
     const url = new URL(request.url);
     if (url.pathname === "/") {
       if (request.method !== "GET") return fallo(405, "metodo");
-      return texto(200, "Buzón de Cartera conjunta: en marcha.\n");
+      return texto(200, RAIZ);
     }
 
     const deBuzon = RUTA_BUZON.exec(url.pathname);
@@ -167,7 +167,21 @@ function borrar(almacen, id, resumen) {
 
 // ---- Piezas ----
 
-const COMUNES = Object.freeze({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+/**
+ * Con lo que el servicio dice qué es, en todas sus respuestas. Es lo que mira la app al probar una dirección antes de
+ * guardarla (`ClienteBuzon.probar`): así no la confunde con cualquier otra web. No dice nada de ningún buzón.
+ */
+export const IDENTIDAD = Object.freeze({ "X-Buzon-Servicio": "cartera-conjunta", "X-Buzon-Version": "1" });
+
+/**
+ * Lo que enseña la raíz, también a quien la abre en el navegador tras desplegar el servicio. La app reconoce las
+ * versiones que aún no llevaban [IDENTIDAD] por el principio de la primera línea: no se cambia.
+ */
+export const RAIZ =
+  "Buzón de Cartera conjunta: en marcha.\n" +
+  "Esta es la dirección que hay que poner en la app, en Ajustes > Sincronizar > Por internet.\n";
+
+const COMUNES = Object.freeze({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...IDENTIDAD });
 
 /**
  * La etiqueta del bloque, dos veces: en `ETag`, que es donde se espera, y en una cabecera propia, por si algo entre el

@@ -4,6 +4,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.Comercios
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -54,15 +55,23 @@ internal class Filtrados(
     val porDia: List<Pair<LocalDate, List<Movimiento>>>,
     /** La categoría más repetida, para el icono de un comercio. */
     val categoria: Categoria?,
+    /** Las notas y las etiquetas, para la señal de cada fila. */
+    val anotaciones: Anotaciones = Anotaciones.NINGUNA,
 )
 
 /**
  * Los movimientos de la [vista] que cumplen el [filtro], con las reglas de *Totales*. De una categoría entran sus
  * movimientos de los dos signos (un movimiento sin categoría cuenta como otros gastos u otros ingresos, igual que en
  * los totales); de un comercio, sus gastos, que es lo que cuenta «Dónde más gastáis». [movimientos] son al menos los
- * del periodo; lo que sobre se ignora.
+ * del periodo; lo que sobre se ignora. [anotaciones] solo se llevan para pintarlas.
  */
-internal fun filtrar(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, filtro: FiltroLista): Filtrados {
+internal fun filtrar(
+    movimientos: List<Movimiento>,
+    cuentas: List<Cuenta>,
+    vista: Vista,
+    filtro: FiltroLista,
+    anotaciones: Anotaciones = Anotaciones.NINGUNA,
+): Filtrados {
     val delPeriodo = Totales.deLaVista(movimientos, cuentas, vista)
         .filter { !it.fecha.isBefore(filtro.desde) && !it.fecha.isAfter(filtro.hasta) }
     val elegidos = when {
@@ -81,6 +90,7 @@ internal fun filtrar(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista
         categoria = filtro.categoria ?: elegidos.mapNotNull { it.categoria }.groupingBy { it }.eachCount().entries
             .sortedWith(compareByDescending<Map.Entry<Categoria, Int>> { it.value }.thenBy { it.key.ordinal })
             .firstOrNull()?.key,
+        anotaciones = anotaciones,
     )
 }
 

@@ -44,7 +44,7 @@ sealed interface ResultadoPalabra {
     data class EnOtra(val categoria: Categoria) : ResultadoPalabra
 }
 
-/** La compra de ETF que la app dedujo de una salida de Trade Republic. Sus participaciones son estimadas. */
+/** La compra de ETF que la app dedujo de una salida de Trade Republic, con las participaciones al cierre de su día. */
 data class CompraDeEtf(
     /** null si la compra está sin asignar a un ETF. */
     val isin: String?,
@@ -113,6 +113,12 @@ class RepositorioMovimientos(
 
     /** Los movimientos entre los que se busca lo que está por revisar: los de los últimos [PorRevisar.DIAS] días hasta [hoy]. */
     fun recientes(hoy: LocalDate): Flow<List<Movimiento>> = movimientosEntre(PorRevisar.desde(hoy), hoy)
+
+    /**
+     * Los movimientos vivos que tienen nota o etiquetas, y cada cambio de los movimientos o de las notas: con ellos se
+     * cuenta lo que suma cada etiqueta sin leer todos los movimientos.
+     */
+    val movimientosAnotados: Flow<List<Movimiento>> = db.notas().movimientosAnotados().map { filas -> filas.mapNotNull(::aMovimiento) }
 
     /**
      * El detalle de un movimiento, vivo: se vuelve a leer al cambiar su categoría, las palabras clave, los planes o las

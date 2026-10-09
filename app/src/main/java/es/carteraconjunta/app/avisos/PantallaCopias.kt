@@ -66,13 +66,16 @@ internal object CopiasApp {
     /**
      * Sustituye los datos y después: nombres en las preferencias (en Room ya vienen en `people`), marca de agua de la
      * sincronización a cero para que el otro móvil vuelva a enviarlo todo (la unión no duplica nada y así no se pierde lo
-     * que cambió después de la exportación), y recálculo de categorías y compras. Quién usa el móvil no se cambia.
+     * que cambió después de la exportación), los avisos inteligentes desde cero (lo restaurado no avisa) y recálculo de
+     * categorías y compras. Quién usa el móvil no se cambia.
      */
     suspend fun restaurar(app: AppConjunta, exportacion: Exportacion): Unit = withContext(Dispatchers.IO) {
         // Sin ninguna sincronización a la vez: una pasada a medias mezclaría lo de antes con lo restaurado y dejaría
         // la marca de agua en un punto que no corresponde a ninguno de los dos.
         app.sincronizador.enExclusiva(ESPERA_SINCRONIZACION_MS) {
             Copias(app.db).restaurar(exportacion)
+            // Lo restaurado ya estaba: los avisos inteligentes empiezan de cero, sin avisar de ello.
+            MemoriaInteligente(app).olvidarMarca()
             runCatching {
                 val emparejados = Emparejados(app.secretos)
                 emparejados.idOtro()?.let { emparejados.guardarMarca(it, MarcaDeAgua()) }

@@ -1,5 +1,6 @@
 package es.carteraconjunta.app
 
+import es.carteraconjunta.app.avisos.revisarAvisosInteligentes
 import android.app.Application
 import es.carteraconjunta.app.avisos.ProgramacionAvisos
 import es.carteraconjunta.app.bancos.ProgramacionBancos
@@ -87,9 +88,13 @@ class AppConjunta : Application() {
      * Tras leer bancos, importar un CSV o sincronizar: recategoriza y vuelve a deducir las compras de ETF, en ese
      * orden y de uno en uno. Lo llaman los módulos de bancos, cartera y sincronizacion.
      */
-    suspend fun alCambiarMovimientos() = recalculando.withLock {
-        Categorizacion.recalcular(this)
-        Inversiones.recalcular(this)
+    suspend fun alCambiarMovimientos() {
+        recalculando.withLock {
+            Categorizacion.recalcular(this)
+            Inversiones.recalcular(this)
+        }
+        // Fuera del candado: solo lee y, si no ha llegado nada nuevo, vuelve enseguida.
+        revisarAvisosInteligentes()
     }
 
     override fun onCreate() {
@@ -102,6 +107,7 @@ class AppConjunta : Application() {
         ProgramacionCartera.programar(this)
         ProgramacionSincronizacion.programar(this)
         ProgramacionAvisos.programar(this)
+        es.carteraconjunta.app.escritorio.ProgramacionEscritorio.programar(this)
     }
 
     companion object {

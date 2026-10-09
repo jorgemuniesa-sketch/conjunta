@@ -54,7 +54,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Decimales
@@ -62,6 +61,10 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Motivo
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.etiquetas.Anotacion
+import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.Etiquetas
+import es.carteraconjunta.core.etiquetas.IdMovimiento
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -120,6 +123,9 @@ fun ConDetalle(
 /** Lo leído de un movimiento: [detalle] es null si ya no está (lo dio de baja el banco mientras se miraba). */
 private class Leido(val detalle: DetalleMovimiento?)
 
+/** Lo que enseña la hoja: el detalle o una de sus páginas para cambiar algo. */
+private enum class PaginaDetalle { DETALLE, CATEGORIA, NOTA, ETIQUETAS }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar: () -> Unit, alCrearRegla: (BorradorRegla) -> Unit) {
@@ -128,22 +134,28 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     // Se lee aquí, en la composición de la pantalla, y no solo dentro de la hoja: la hoja se compone aparte y más tarde,
     // y un valor que llegara justo entonces desde otro hilo (pasa en las pruebas) podría quedarse sin pintar.
     val leido = flujo.collectAsStateWithLifecycle(null).value
-    var eligiendo by rememberSaveable { mutableStateOf(false) }
+    val notas = app.notas
+    val anotaciones = remember(notas) { notas.anotaciones }.collectAsStateWithLifecycle(null).value
+    val anotacion = anotaciones?.de(IdMovimiento(cuentaId, id))
+    // La nota recién escrita se enseña ya, sin esperar a que vuelva de la base de datos: así no se ve un momento la anterior.
+    var notaEscrita by remember(cuentaId, id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(anotacion?.nota, notaEscrita) { if (notaEscrita != null && anotacion?.nota.orEmpty() == notaEscrita) notaEscrita = null }
+    var pagina by rememberSaveable { mutableStateOf(PaginaDetalle.DETALLE) }
     val contexto = LocalContext.current
     val textoCambiada = stringResource(R.string.movimientos_categoria_cambiada)
 
     ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val detalle = leido?.detalle
         when {
-            leido == null -> Cargando()
+            leido == null || anotaciones == null -> Cargando()
             detalle == null -> LaunchedEffect(Unit) { alCerrar() }
-            eligiendo -> {
-                BackHandler { eligiendo = false }
+            pagina == PaginaDetalle.CATEGORIA -> {
+                BackHandler { pagina = PaginaDetalle.DETALLE }
                 ElegirCategoria(
                     actual = detalle.movimiento.categoria,
-                    alVolver = { eligiendo = false },
+                    alVolver = { pagina = PaginaDetalle.DETALLE },
                     alElegir = { categoria ->
-                        eligiendo = false
+                        pagina = PaginaDetalle.DETALLE
                         app.ambito.launch {
                             repo.ponerManual(cuentaId, id, categoria)
                             app.alCambiarMovimientos()
@@ -152,9 +164,33 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                     },
                 )
             }
+            pagina == PaginaDetalle.NOTA -> PaginaNota(
+                inicial = notaEscrita ?: anotacion?.nota.orEmpty(),
+                alGuardar = { texto ->
+                    val limpia = Etiquetas.limpiarNota(texto)
+                    if (limpia != (notaEscrita ?: anotacion?.nota.orEmpty())) {
+                        notaEscrita = limpia
+                        app.ambito.launch { notas.guardarNota(cuentaId, id, limpia) }
+                    }
+                },
+                alVolver = { pagina = PaginaDetalle.DETALLE },
+            )
+            pagina == PaginaDetalle.ETIQUETAS -> PaginaEtiquetas(
+                puestas = anotacion?.etiquetas.orEmpty(),
+                anotaciones = anotaciones,
+                alPoner = { etiqueta -> app.ambito.launch { notas.anadirEtiqueta(cuentaId, id, etiqueta) } },
+                alQuitar = { clave -> app.ambito.launch { notas.quitarEtiqueta(cuentaId, id, clave) } },
+                alVolver = { pagina = PaginaDetalle.DETALLE },
+            )
             else -> ContenidoDetalle(
                 detalle = detalle,
-                alCambiar = { eligiendo = true },
+                anotacion = notaEscrita?.let { Anotacion(it, anotacion?.etiquetas.orEmpty()) } ?: anotacion,
+                anotaciones = anotaciones,
+                alEditarNota = { pagina = PaginaDetalle.NOTA },
+                alAnadirEtiqueta = { pagina = PaginaDetalle.ETIQUETAS },
+                alPonerEtiqueta = { etiqueta -> app.ambito.launch { notas.anadirEtiqueta(cuentaId, id, etiqueta) } },
+                alQuitarEtiqueta = { clave -> app.ambito.launch { notas.quitarEtiqueta(cuentaId, id, clave) } },
+                alCambiar = { pagina = PaginaDetalle.CATEGORIA },
                 alVolverAAutomatica = {
                     app.ambito.launch {
                         repo.quitarManual(cuentaId, id)
@@ -186,7 +222,18 @@ internal fun textoDelBanco(m: Movimiento): String =
         .distinct().joinToString(" · ")
 
 @Composable
-private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, alVolverAAutomatica: () -> Unit, alCrearRegla: () -> Unit) {
+private fun ContenidoDetalle(
+    detalle: DetalleMovimiento,
+    anotacion: Anotacion?,
+    anotaciones: Anotaciones,
+    alEditarNota: () -> Unit,
+    alAnadirEtiqueta: () -> Unit,
+    alPonerEtiqueta: (String) -> Unit,
+    alQuitarEtiqueta: (String) -> Unit,
+    alCambiar: () -> Unit,
+    alVolverAAutomatica: () -> Unit,
+    alCrearRegla: () -> Unit,
+) {
     val m = detalle.movimiento
     val esTraspaso = m.categoria == Categoria.TRASPASO
     Column(
@@ -251,6 +298,9 @@ private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, 
             }
         }
 
+        // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
+        TarjetaAnotacion(anotacion, anotaciones, alEditarNota, alAnadirEtiqueta, alPonerEtiqueta, alQuitarEtiqueta)
+
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             FilledTonalButton(onClick = alCambiar, modifier = Modifier.fillMaxWidth()) {
                 Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -293,7 +343,7 @@ private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Com
     }
 }
 
-/** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, que son estimadas. */
+/** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, con el cierre de Xetra del día de la compra. */
 @Composable
 private fun DatoCompra(compra: CompraDeEtf) {
     val participaciones = compra.participaciones
@@ -317,11 +367,6 @@ private fun DatoCompra(compra: CompraDeEtf) {
         detalle = when {
             compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
             else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
-        },
-        extra = if (conPrecio != null) {
-            { MarcaEstimado(Modifier.padding(top = Espacio.xs)) }
-        } else {
-            null
         },
     ) { IconoDato(R.drawable.ic_cartera) }
 }

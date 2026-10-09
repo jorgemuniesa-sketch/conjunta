@@ -19,14 +19,11 @@
     <string name="diseno_sube">Sube %1$s</string>
     <string name="diseno_baja">Baja %1$s</string>
     <string name="diseno_igual">Sin cambios, %1$s</string>
-    <string name="diseno_estimado">≈ Estimado</string>
-    <string name="diseno_estimado_descripcion">Cifra estimada: incluye compras deducidas de Trade Republic</string>
 
     <string name="diseno_sin_datos_titulo">Aún no hay datos suficientes</string>
     <string name="diseno_sin_datos_periodo">El gráfico aparece cuando hay fotos diarias de al menos dos días en el periodo elegido. Prueba con «Todo».</string>
     <string name="diseno_ultimo_dato">Último dato · %1$s</string>
     <string name="diseno_desde">desde el %1$s</string>
-    <string name="diseno_grafico_estimado">≈ Algunos días incluyen participaciones estimadas.</string>
     <string name="diseno_grafico_resumen">%1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Máximo %7$s y mínimo %8$s. Toca el gráfico para ver el valor de un día.</string>
     <string name="diseno_grafico_resumen_oculto">%1$s en %2$s, del %3$s al %4$s. Los importes están ocultos.</string>
     <string name="diseno_valor">Valor</string>

@@ -67,7 +67,7 @@
     <string name="cartera_precio_grafico_resumen">Precio de %1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Toca el gráfico para ver el cierre de un día.</string>
     <string name="cartera_sin_precio_texto">Los cierres llegan solos cada día con el token de EODHD de Ajustes. Mientras, puedes poner uno a mano.</string>
     <string name="cartera_etf_compras">Compras</string>
-    <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic. Las participaciones (≈) son estimadas con el cierre del día.</string>
+    <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic, con el día en que se compró. Las participaciones salen del cierre de Xetra de ese día.</string>
     <string name="cartera_etf_sin_compras">Aún no hay compras deducidas de este ETF.</string>
     <string name="cartera_etf_planes">Planes que lo compran</string>
     <string name="cartera_etf_sin_planes">Ningún plan semanal compra este ETF.</string>
@@ -178,10 +178,10 @@
     <string name="cartera_descartar">Descartar</string>
     <string name="cartera_elegir_etf_titulo">¿Qué ETF compra este plan?</string>
     <string name="cartera_compras">Compras deducidas</string>
-    <string name="cartera_compras_ayuda">Salidas de inversión de Trade Republic. Las participaciones son estimadas con el cierre de Xetra del día.</string>
+    <string name="cartera_compras_ayuda">Salidas de inversión de Trade Republic, con el día en que se compró. Las participaciones salen del cierre de Xetra de ese día.</string>
     <string name="cartera_sin_compras">Aún no hay compras deducidas de Trade Republic.</string>
     <string name="cartera_sin_asignar">Sin asignar</string>
-    <string name="cartera_compra_con_precio">≈ %1$s part. a %2$s (cierre del %3$s)</string>
+    <string name="cartera_compra_con_precio">%1$s part. a %2$s (cierre del %3$s)</string>
     <string name="cartera_compra_sin_precio">A coste: aún no hay precio</string>
     <string name="cartera_compra_a_mano">asignada a mano</string>
     <string name="cartera_pendientes_compras">Compras sin asignar</string>
@@ -193,7 +193,7 @@
 
     <!-- CSV de Trade Republic (fase 9, opcional) -->
     <string name="cartera_csv">CSV de Trade Republic</string>
-    <string name="cartera_csv_ayuda">Opcional. Sustituye las participaciones estimadas por las reales hasta la fecha del CSV y completa el concepto de los movimientos. También vale aquí el archivo de datos de partida.</string>
+    <string name="cartera_csv_ayuda">Opcional. Pone las participaciones reales hasta la fecha del CSV y completa el concepto de los movimientos. También vale aquí el archivo de datos de partida.</string>
     <string name="cartera_csv_importar">Importar CSV</string>
     <string name="cartera_csv_de_quien">¿De quién es el CSV?</string>
     <string name="cartera_csv_importando">Importando…</string>
@@ -209,8 +209,6 @@
     <string name="panel_cartera">Cartera</string>
     <string name="panel_cuentas">Cuentas</string>
     <string name="panel_invertido">Invertido</string>
-    <string name="panel_con_estimaciones">Con estimaciones</string>
-    <string name="panel_estimado">≈ Cifras estimadas: incluyen compras deducidas de Trade Republic.</string>
     <string name="panel_por_etf">Por ETF</string>
     <string name="panel_sin_cartera">La cuenta conjunta no tiene ETF.</string>
     <string name="panel_sin_etf">Aún no hay ETF en esta vista.</string>
@@ -233,13 +231,13 @@
 
     <!-- Cuadrar con Trade Republic -->
     <string name="cartera_cuadrar">Cuadrar</string>
-    <string name="cartera_cuadre_estimadas">Participaciones estimadas</string>
-    <string name="cartera_cuadre_estimadas_ayuda">Copia las que pone Trade Republic y serán las de verdad.</string>
-    <string name="cartera_cuadre_exactas">Participaciones de verdad</string>
+    <string name="cartera_cuadre_con_compras">Con las compras de los planes</string>
+    <string name="cartera_cuadre_con_compras_ayuda">Cada compra cuenta con el cierre de Xetra de su día. Copia las participaciones que pone Trade Republic y quedarán exactas.</string>
+    <string name="cartera_cuadre_exactas">Las de Trade Republic</string>
     <string name="cartera_cuadre_exactas_desde">Cuadradas con Trade Republic el %1$s, sin compras después.</string>
     <string name="cartera_cuadre_exactas_partida">Son las de partida o las del último cuadre, sin compras después.</string>
     <string name="cartera_cuadre_titulo">Cuadrar con Trade Republic</string>
-    <string name="cartera_cuadre_ayuda">Copia las participaciones que pone Trade Republic en cada ETF. Desde hoy la app cuenta con esas y solo estima las compras que lleguen después. Lo que dejes en blanco no se toca.</string>
+    <string name="cartera_cuadre_ayuda">Copia las participaciones que pone Trade Republic en cada ETF. Desde hoy la app cuenta con esas y les suma las compras que lleguen después. Lo que dejes en blanco no se toca.</string>
     <string name="cartera_cuadre_hoy">Lo que hay a día de hoy, %1$s.</string>
     <string name="cartera_cuadre_calcula">La app calcula %1$s</string>
     <string name="cartera_cuadre_calcula_cuadrado">La app calcula %1$s · cuadrado el %2$s</string>
@@ -262,5 +260,5 @@
     <string name="cartera_cuadre_borrar">Borrar el cuadre del %1$s de %2$s</string>
     <string name="cartera_cuadre_hecho">Cuadre guardado. Las participaciones de %1$s ya son las de Trade Republic.</string>
     <string name="cartera_etf_cuadrado">Cuadrado con Trade Republic el %1$s.</string>
-    <string name="cartera_etf_estimado">Las participaciones son estimadas: cuádralas con lo que pone Trade Republic.</string>
+    <string name="cartera_etf_con_compras">Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.</string>
 </resources>

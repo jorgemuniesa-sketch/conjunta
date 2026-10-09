@@ -40,7 +40,6 @@ import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -141,8 +140,8 @@ private fun indiceDelEtf(indice: Indice): String = stringResource(
 )
 
 /**
- * La posición total, en la tarjeta verde, y debajo la de cada persona si la tienen las dos. Si las participaciones son
- * estimadas, o ya se cuadraron con Trade Republic, se dice y se ofrece cuadrarlas ([alCuadrar], con la persona si el ETF
+ * La posición total, en la tarjeta verde, y debajo la de cada persona si la tienen las dos. Si hay compras desde el
+ * último dato real, o ya se cuadraron con Trade Republic, se dice y se ofrece cuadrarlas ([alCuadrar], con la persona si el ETF
  * es de una sola).
  */
 @Composable
@@ -174,7 +173,6 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             ChipVariacion(total.ganancia, total.rentabilidad, sobreDestacado = true)
-            if (total.estimada) MarcaEstimado(sobreDestacado = true)
         }
         // Tres cifras en una fila; si alguna es muy larga o el móvil es estrecho, la última baja a otra línea entera.
         FlowRow(
@@ -219,22 +217,21 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         ChipVariacion(posicion.ganancia, posicion.rentabilidad)
-                        if (posicion.estimada) MarcaEstimado()
                     }
                 }
             }
         }
     }
     val cuadre = total.cuadre
-    if (total.estimada || cuadre != null) {
+    if (total.conCompras || cuadre != null) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Espacio.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
             Text(
-                if (total.estimada || cuadre == null) {
-                    stringResource(R.string.cartera_etf_estimado)
+                if (total.conCompras || cuadre == null) {
+                    stringResource(R.string.cartera_etf_con_compras)
                 } else {
                     stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre))
                 },
@@ -386,7 +383,7 @@ private fun variacion(inicio: Precio, fin: Precio): Pair<Dinero, BigDecimal?> {
     return Dinero.deEuros(cambio) to porcentaje
 }
 
-/** Las compras deducidas de este ETF: fecha, de quién, importe, participaciones estimadas y precio. */
+/** Las compras deducidas de este ETF: fecha, de quién, importe, participaciones y precio. */
 @Composable
 private fun ComprasDelEtf(ficha: FichaEtf, nombre: (Persona) -> String, acciones: AccionesCartera) {
     Tarjeta(separacion = Espacio.s) {

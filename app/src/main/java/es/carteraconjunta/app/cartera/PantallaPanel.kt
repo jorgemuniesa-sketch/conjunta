@@ -19,11 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -43,7 +44,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -82,7 +82,6 @@ import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.modelo.OrigenPlan
@@ -139,11 +138,12 @@ internal fun PanelInicio(
     alAbrirCartera: (() -> Unit)? = null,
     alAbrirAjustes: ((SeccionAjustes) -> Unit)? = null,
     alTenerImportes: ((Boolean) -> Unit)? = null,
+    cuentaPedida: String? = null,
+    alAbrirCuentaPedida: () -> Unit = {},
 ) {
     val fondos by app.cartera.fondos.collectAsStateWithLifecycle(emptyList())
     // La vista es la de toda la app: la que se elija aquí es la de Movimientos y el buscador, y se recuerda.
     val vista = vistaElegida(app)
-    var conEstimaciones by rememberSaveable { mutableStateOf(true) }
     // Qué tarjetas salen y en qué orden: se cambia aquí abajo o en Ajustes > Apariencia, y se ve al momento.
     val disposicion = recordarDisposicion(app, PantallaPersonalizable.INICIO)
     var personalizando by rememberSaveable { mutableStateOf(false) }
@@ -151,16 +151,25 @@ internal fun PanelInicio(
     var interior by rememberSaveable { mutableStateOf<InteriorInicio?>(null) }
     // Si se llega a las cuentas tocando una en concreto, su identificador: la pantalla se abre en su detalle.
     var cuentaInterior by rememberSaveable { mutableStateOf<String?>(null) }
+    // Una cuenta pedida desde fuera (tocar su fila en el widget «Cuentas»): se abre en su detalle, como al tocarla aquí.
+    LaunchedEffect(cuentaPedida) {
+        if (cuentaPedida != null) {
+            cuentaInterior = cuentaPedida
+            interior = InteriorInicio.CUENTAS
+            alAbrirCuentaPedida()
+        }
+    }
     val desplazamiento = rememberScrollState()
-    val hoy = remember { AppConjunta.hoyMadridFecha() }
+    // El día con el que se valora: cambia solo a medianoche aunque Inicio siga abierto toda la noche.
+    val hoy by recordarHoy()
     val mes = remember(hoy) { YearMonth.from(hoy) }
     val calculo = LocalCalculo.current
     // La valoración, las cifras de cada vista, la rentabilidad y la evolución se calculan fuera del hilo de la pantalla.
-    // null mientras llega lo primero. Al cambiar las estimaciones se deja de esperar el cálculo anterior.
-    val flujoEstado = remember(app, hoy, conEstimaciones, calculo) {
+    // null mientras llega lo primero. Al cambiar el día se deja de esperar el cálculo anterior.
+    val flujoEstado = remember(app, hoy, calculo) {
         // Al volver a la app se vuelve a leer todo: la rentabilidad que ya se veía sigue hasta que llega la nueva.
         val ultimaRentabilidad = AtomicReference(emptyMap<Vista, RentabilidadCartera?>())
-        estadosDeInicio(app.panel.datos, hoy, conEstimaciones, { ultimaRentabilidad.get() }) { app.preferencias.vista.value }
+        estadosDeInicio(app.panel.datos, hoy, { ultimaRentabilidad.get() }) { app.preferencias.vista.value }
             .onEach { ultimaRentabilidad.set(it.rentabilidad) }
             .flowOn(calculo)
     }
@@ -208,6 +217,12 @@ internal fun PanelInicio(
                 }
                 InteriorInicio.OBJETIVOS -> {
                     PantallaObjetivos(app, alVolver = { interior = null }, modifier = modifier)
+                }
+                InteriorInicio.PATRIMONIO -> {
+                    es.carteraconjunta.app.patrimonio.PantallaPatrimonio(app, alVolver = { interior = null }, modifier = modifier)
+                }
+                InteriorInicio.RECIBOS -> {
+                    es.carteraconjunta.app.destacados.PantallaRecibos(app, alVolver = { interior = null }, modifier = modifier)
                 }
                 null -> Unit
             }
@@ -331,13 +346,13 @@ internal fun PanelInicio(
                         Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
                             visibles.forEach { tarjeta ->
                                 when (tarjeta) {
-                                    TarjetaInicio.PATRIMONIO -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                                        Resumen(cifras, nombres.getValue(v), listo.rentabilidad[v], calculandoTir = v !in listo.rentabilidad)
-                                        // Sin compras deducidas no hay nada estimado que quitar: el interruptor sobraría.
-                                        if (listo.hayEstimaciones && cifras.conCartera) {
-                                            FilaEstimaciones(conEstimaciones) { conEstimaciones = it }
-                                        }
-                                    }
+                                    TarjetaInicio.PATRIMONIO -> Resumen(
+                                        cifras,
+                                        nombres.getValue(v),
+                                        listo.rentabilidad[v],
+                                        calculandoTir = v !in listo.rentabilidad,
+                                        alAbrir = { interior = InteriorInicio.PATRIMONIO },
+                                    )
                                     TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), alAbrir = alAbrirCartera)
                                     TarjetaInicio.ESTE_MES -> TarjetaEsteMes(
                                         mes,
@@ -358,7 +373,7 @@ internal fun PanelInicio(
                                         },
                                     )
                                     TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
-                                    TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v)
+                                    TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
                                     TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
                                     TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
                                     TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
@@ -392,7 +407,7 @@ internal fun PanelInicio(
 }
 
 /** Las pantallas que se abren dentro de la pestaña Inicio, en lugar de ella. */
-internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS }
+internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, RECIBOS }
 
 private val TARJETAS_DE_CARTERA = setOf(TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE)
 
@@ -507,15 +522,32 @@ private fun SinCartera(conCartera: Boolean) {
  * Con los importes ocultos se quedan los porcentajes, que no dicen cuánto hay.
  */
 @Composable
-private fun Resumen(cifras: CifrasPanel, nombreVista: String, tir: RentabilidadCartera?, calculandoTir: Boolean) {
-    TarjetaDestacada {
-        Text(
-            stringResource(R.string.diseno_patrimonio_de, nombreVista),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.85f),
-        )
+private fun Resumen(
+    cifras: CifrasPanel,
+    nombreVista: String,
+    tir: RentabilidadCartera?,
+    calculandoTir: Boolean,
+    alAbrir: () -> Unit,
+) {
+    // Al tocarla se abre vuestro patrimonio: su evolución y en qué está, por tipo o por cuenta.
+    TarjetaDestacada(
+        Modifier.clickable(onClickLabel = stringResource(R.string.inicio_ver_patrimonio), role = Role.Button, onClick = alAbrir),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.diseno_patrimonio_de, nombreVista),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
         Text(cifras.patrimonio.enPantalla(), style = MaterialTheme.typography.displaySmall, color = Color.White)
-        if (cifras.estimada) MarcaEstimado(sobreDestacado = true)
         Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
             MiniCifra(stringResource(R.string.panel_cuentas), cifras.efectivo.enPantalla(), Modifier.weight(1f))
             if (cifras.conCartera) MiniCifra(stringResource(R.string.panel_cartera), cifras.valor.enPantalla(), Modifier.weight(1f))
@@ -562,30 +594,6 @@ private fun MiniCifra(etiqueta: String, valor: String, modifier: Modifier) {
     Column(modifier) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
         Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White)
-    }
-}
-
-/**
- * El interruptor de las estimaciones, pegado a la tarjeta del patrimonio a la que afecta y sin tarjeta propia, para que
- * no compita con ella.
- */
-@Composable
-private fun FilaEstimaciones(activas: Boolean, alCambiar: (Boolean) -> Unit) {
-    val nombre = stringResource(R.string.panel_con_estimaciones)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Espacio.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(nombre, style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(R.string.panel_estimado),
-                style = MaterialTheme.typography.bodySmall,
-                color = Conjunta.colores.estimado,
-            )
-        }
-        Switch(checked = activas, onCheckedChange = alCambiar, modifier = Modifier.semantics { contentDescription = nombre })
     }
 }
 

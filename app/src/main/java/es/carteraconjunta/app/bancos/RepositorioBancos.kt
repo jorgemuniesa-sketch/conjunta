@@ -250,6 +250,8 @@ class RepositorioBancos(
             }
             val cambios = escribir + deBaja
             if (cambios.isNotEmpty()) dao.guardarMovimientos(cambios)
+            // Si el banco cambió el identificador de un movimiento, su nota y sus etiquetas pasan al nuevo.
+            es.carteraconjunta.app.movimientos.RepositorioNotas(db, origen, ahora).heredar(cuentaId, conciliacion.herederos)
             cambios.size
         }
 

@@ -3,11 +3,8 @@ package es.carteraconjunta.app.pareja
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,14 +12,12 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.pareja.DatosDePareja.CASA
+import es.carteraconjunta.app.pareja.DatosDePareja.DE_ANA
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
-import es.carteraconjunta.core.Persona
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.modelo.Vista
-import es.carteraconjunta.core.pareja.AsignacionManual
-import es.carteraconjunta.core.pareja.ClaveMovimiento
-import es.carteraconjunta.core.pareja.Reparto
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -30,10 +25,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.YearMonth
 
 /**
- * La tarjeta «Cuenta conjunta» de Inicio y su pantalla: sale solo donde toca, lleva a la pantalla y de ella se vuelve; en
- * la pantalla se dice de quién es una aportación, se cambia de periodo y se ajusta cómo se reconocen. Datos inventados.
+ * La tarjeta «Cuenta conjunta» de Inicio y su pantalla, en bruto: lo que entra, lo que sale y lo que queda en la cuenta
+ * común, con todos sus movimientos y sin decir de quién es el dinero. La tarjeta sale solo donde toca, lleva a la
+ * pantalla y de ella se vuelve; en la pantalla se cambia de periodo, se ve por categoría lo que entra y lo que sale y se
+ * abre cada movimiento. Datos inventados: este mes entran un traspaso de 850 € desde la cuenta de Ana, 800 € y 300 € por
+ * transferencia y 2 € de intereses, y salen 12,50 € en el supermercado.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h3200dp")
@@ -44,6 +43,7 @@ class PantallaConjuntaTest {
 
     private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
     private val hoy = AppConjunta.hoyMadridFecha()
+    private val mesLargo = Formato.mesLargo(YearMonth.from(hoy))
 
     @Before
     fun datos() {
@@ -54,20 +54,22 @@ class PantallaConjuntaTest {
     // ---- La tarjeta de Inicio ----
 
     @Test
-    fun laTarjetaSaleEnTotalYEnConjuntaConLoDeCadaUnoYNoEnLasVistasDeUnaPersona() {
+    fun laTarjetaSaleEnTotalYEnConjuntaConLoQueEntraSaleYQuedaYNoEnLasVistasDeUnaPersona() {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
-        // Lo de cada uno va con su nombre, y el equilibrio del año en una frase.
-        assertEquals(1, pantalla.onAllNodes(hasContentDescription("Ana: 850,00 €")).fetchSemanticsNodes().size)
-        assertEquals(1, pantalla.onAllNodes(hasContentDescription("Luis: 800,00 €")).fetchSemanticsNodes().size)
-        esperar("Este año Ana ha puesto 50,00 € más.")
-        esperar("1 aportación de este año sin identificar (300,00 €)")
+        // Las tres cifras del mes, cada una con su nombre para quien no ve la pantalla.
+        unaConDescripcion("Entra: 1.952,00 €")
+        unaConDescripcion("Sale: 12,50 €")
+        unaConDescripcion("Queda: +1.939,50 €")
+        esperar("Ha salido el 0,6 % de lo que ha entrado.")
+        esperar("En ${hoy.year} han quedado 1.939,50 € de lo que ha entrado.")
+        esperar("Saldo hoy")
+        nadaDeReparto()
 
         pantalla.onNodeWithText("Conjunta").performClick()
         esperar("Patrimonio · Conjunta")
         assertEquals(1, pantalla.onAllNodesWithText("Cuenta conjunta").fetchSemanticsNodes().size)
 
-        // El selector de vista sigue teniendo un solo «Ana» y un solo «Luis» que tocar: la tarjeta no los repite sueltos.
         pantalla.onNodeWithText("Ana").performClick()
         esperar("Patrimonio · Ana")
         assertEquals(0, pantalla.onAllNodesWithText("Cuenta conjunta").fetchSemanticsNodes().size)
@@ -90,25 +92,40 @@ class PantallaConjuntaTest {
     }
 
     @Test
-    fun conCuentaConjuntaYSinAportacionesLaTarjetaLoDice() {
+    fun conSoloSalidasLaTarjetaDiceQueAunNoHaEntradoNada() {
         sql("DELETE FROM movements WHERE amount_cents > 0")
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
-        esperar("Este mes aún no ha entrado ninguna aportación.")
-        esperar("Este año aún no hay aportaciones.")
+        esperar("Este mes aún no ha entrado nada.")
+        unaConDescripcion("Queda: -12,50 €")
+        esperar("En ${hoy.year} han salido 12,50 € más de lo que ha entrado.")
     }
 
     @Test
-    fun conLosImportesOcultosLaTarjetaNoLlevaCifras() {
+    fun sinNadaQueEntreNiSalgaLaTarjetaLoDice() {
+        sql("DELETE FROM movements")
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Cuenta conjunta")
+        esperar("Este mes aún no ha entrado ni salido nada.")
+        assertEquals(0, pantalla.onAllNodesWithText("En ${hoy.year}", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun conLosImportesOcultosLaTarjetaNoLlevaCifrasPeroSiLoQueHaSalido() {
         pantalla.setContent {
             TemaConjunta {
                 CompositionLocalProvider(LocalImportesOcultos provides true) { TarjetaConjunta(app, Vista.TOTAL, alAbrir = {}) }
             }
         }
         esperar("Cuenta conjunta")
-        esperar("Este año Ana ha puesto $IMPORTE_OCULTO más.")
-        assertEquals(1, pantalla.onAllNodes(hasContentDescription("Ana: $IMPORTE_OCULTO")).fetchSemanticsNodes().size)
-        assertEquals(0, pantalla.onAllNodesWithText("850,00 €", substring = true).fetchSemanticsNodes().size)
+        unaConDescripcion("Entra: $IMPORTE_OCULTO")
+        unaConDescripcion("Queda: $IMPORTE_OCULTO")
+        esperar("En ${hoy.year} han quedado $IMPORTE_OCULTO de lo que ha entrado.")
+        // La parte que ha salido es un tanto por ciento: no delata ninguna cifra.
+        esperar("Ha salido el 0,6 % de lo que ha entrado.")
+        listOf("1.952,00", "12,50", "1.939,50", "1.500,00").forEach { cifra ->
+            assertEquals(cifra, 0, pantalla.onAllNodesWithText(cifra, substring = true).fetchSemanticsNodes().size)
+        }
     }
 
     @Test
@@ -116,130 +133,100 @@ class PantallaConjuntaTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
         pantalla.onNodeWithText("Cuenta conjunta").performScrollTo().performClick()
-        esperar("Equilibrio")
-        esperar("Cómo se reconocen")
+        esperar("De dónde viene")
         pantalla.onNodeWithText("Inicio").performClick()
         esperar("Personalizar Inicio")
-        assertEquals(0, pantalla.onAllNodesWithText("Equilibrio").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("De dónde viene").fetchSemanticsNodes().size)
     }
 
     // ---- La pantalla ----
 
     @Test
-    fun elResumenDelMesLlevaLoDeCadaUnoLosGastosYElEquilibrio() {
+    fun elMesDiceLoQueQuedaEntraYSaleConElSaldoYPorCategoria() {
         abrir()
-        esperar("1.950,00 €")
-        esperar("Gastos de la conjunta")
-        esperar("12,50 €")
-        esperar("+1.937,50 €")
-        esperar("Reparto acordado: Ana 50 % · Luis 50 %")
-        esperar("Ana ha puesto 50,00 € más")
-        esperar("A Luis le faltan 50,00 € para ir a la par.", subcadena = true)
-        esperar("Hay 300,00 € sin identificar que no cuentan aquí.")
-        esperar("3 aportaciones")
-        esperar("Traspaso de Ana", subcadena = true)
-        esperar("Luis, por el texto", subcadena = true)
+        esperar("Queda en $mesLargo")
+        esperar("+1.939,50 €")
+        esperar("1.952,00 €")
+        esperar("Saldo hoy")
+        esperar("1.500,00 €")
+        // De dónde viene: por categoría, sin personas.
+        esperar("De dónde viene")
+        esperar("Otros ingresos")
+        esperar("1.100,00 €")
+        esperar("Traspaso")
+        esperar("850,00 €")
+        esperar("Intereses")
+        esperar("2,00 €")
+        // En qué se va: el supermercado, que es todo lo que ha salido.
+        esperar("En qué se va")
+        esperar("Supermercado")
+        esperar("100,0 %")
+        nadaDeReparto()
     }
 
     @Test
-    fun unaAportacionSinIdentificarSeAsignaConSuBoton() {
+    fun estanTodosLosMovimientosDelPeriodoYSeAbreSuDetalle() {
         abrir()
-        esperar("TRANSFERENCIA RECIBIDA")
-        esperar("Sin nombre en el texto", subcadena = true)
-        pantalla.onNodeWithText("Es de Luis").performClick()
-
-        // Pasa a ser de Luis, deja de estar pendiente y cuenta en el equilibrio.
-        esperar("Luis, a mano", subcadena = true)
-        esperar("Luis ha puesto 250,00 € más")
-        assertEquals(0, pantalla.onAllNodesWithText("Es de Luis").fetchSemanticsNodes().size)
-        assertEquals(0, pantalla.onAllNodesWithText("Hay 300,00 € sin identificar que no cuentan aquí.").fetchSemanticsNodes().size)
-        assertEquals(AsignacionManual.P2, app.pareja.acuerdos.ajustes.value.asignaciones[ClaveMovimiento(CASA, "nadie")])
+        esperar("5 movimientos en el periodo")
+        listOf("TRASPASO A CUENTA DE CASA", "TRANSFERENCIA DE LUIS GASTOS DE CASA", "TRANSFERENCIA RECIBIDA", "LIQUIDACION INTERESES", "SUPER INVENTADO")
+            .forEach { esperar(it) }
+        // El traspaso va sin color y sin signo de gasto: entra en la conjunta tal cual.
+        esperar("+850,00 €")
+        esperar("-12,50 €")
+        pantalla.onNodeWithText("SUPER INVENTADO").performScrollTo().performClick()
+        // La hoja de detalle de Movimientos, con lo que dice el banco del movimiento.
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size > 1
+        }
     }
 
     @Test
-    fun unaYaAsignadaSeCambiaSeApartaYVuelveAAutomatico() {
+    fun elGraficoDiceLoQueEntraYLoQueSaleCadaMes() {
         abrir()
-        esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
-        pantalla.onNodeWithText("TRANSFERENCIA DE LUIS GASTOS DE CASA").performClick()
-        esperar("¿De quién es?")
-        pantalla.onNodeWithText("No es una aportación").performClick()
-
-        // Ya no es una aportación: está con las entradas que no cuentan, marcada a mano.
-        esperar("2 aportaciones")
-        pantalla.onNodeWithText("Mostrar").performClick()
-        esperar("Marcada a mano", subcadena = true)
-        esperar("LIQUIDACION INTERESES")
-
-        pantalla.onNodeWithText("TRANSFERENCIA DE LUIS GASTOS DE CASA").performClick()
-        esperar("Volver a automático")
-        pantalla.onNodeWithText("Volver a automático").performClick()
-        esperar("Luis, por el texto", subcadena = true)
-        esperar("3 aportaciones")
-        assertEquals(emptyMap<ClaveMovimiento, AsignacionManual>(), app.pareja.acuerdos.ajustes.value.asignaciones)
+        esperar("Mes a mes")
+        // En «Este mes» el mes en curso sale elegido, con sus cifras debajo.
+        val mayuscula = mesLargo.replaceFirstChar { it.uppercaseChar() }
+        esperar("$mayuscula: entra 1.952,00 €, sale 12,50 €, queda +1.939,50 €")
     }
 
     @Test
-    fun elegirLoQueYaDeciaLaReglaNoLoConvierteEnAsignacionAMano() {
+    fun loQueSaleHaciaOtraCuentaTambienSaleYLoDiceSuCategoria() {
+        DatosDePareja.movimiento(app, CASA, "vuelta-sale", hoy, -10_000, "TRASPASO A ANA", "traspaso", par = "par-vuelta")
+        DatosDePareja.movimiento(app, DE_ANA, "vuelta-entra", hoy, 10_000, "TRASPASO A ANA", "traspaso", par = "par-vuelta")
         abrir()
-        esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
-        pantalla.onNodeWithText("TRANSFERENCIA DE LUIS GASTOS DE CASA").performClick()
-        esperar("¿De quién es?")
-        // «Es de Luis» está también en el botón de la aportación pendiente: se toca la opción del diálogo.
-        pantalla.onNode(hasText("Es de Luis") and isSelectable()).performClick()
-        esperar("¿De quién es?", falta = true)
-        assertEquals(emptyMap<ClaveMovimiento, AsignacionManual>(), app.pareja.acuerdos.ajustes.value.asignaciones)
-        esperar("Luis, por el texto", subcadena = true)
+        // En bruto: sale de la conjunta, así que resta de lo que queda, y en qué se va dice que es un traspaso.
+        esperar("+1.839,50 €")
+        esperar("112,50 €")
+        esperar("TRASPASO A ANA")
+        esperar("6 movimientos en el periodo")
     }
 
     @Test
     fun elPeriodoCambiaLasCifras() {
-        // El mes pasado solo puso Ana; hace catorce meses no cuenta en ningún periodo.
+        // El mes pasado solo entró un traspaso; hace catorce meses no cuenta en ningún periodo.
         DatosDePareja.traspasoDeAna(app, "pasado", hoy.withDayOfMonth(1).minusMonths(1), 40_000)
         DatosDePareja.traspasoDeAna(app, "viejo", hoy.withDayOfMonth(1).minusMonths(14), 70_000)
         abrir()
-        esperar("1.950,00 €")
+        esperar("+1.939,50 €")
         pantalla.onNodeWithText("12 meses").performClick()
-        esperar("Aportado en los últimos 12 meses")
-        esperar("2.350,00 €")
-        esperar("Ana ha puesto 450,00 € más")
-        esperar("4 aportaciones")
+        esperar("Queda en los últimos 12 meses")
+        esperar("+2.339,50 €")
+        esperar("2.352,00 €")
+        esperar("1.250,00 €")
+        esperar("6 movimientos en el periodo")
         pantalla.onNodeWithText("Este año").performClick()
-        esperar("Aportado en ${hoy.year}")
+        esperar("Queda en ${hoy.year}")
         pantalla.onNodeWithText("Este mes").performClick()
-        esperar("1.950,00 €")
+        esperar("+1.939,50 €")
     }
 
     @Test
-    fun elRepartoSeAjustaDeDiezEnDiezYCambiaElEquilibrio() {
+    fun conMuchosMovimientosSeVenPorTandas() {
+        (1..30).forEach { DatosDePareja.movimiento(app, CASA, "cafe-$it", hoy, -150, "CAFETERIA $it", "restaurantes") }
         abrir()
-        esperar("Ana ha puesto 50,00 € más")
-        pantalla.onNodeWithContentDescription("Más para Ana").performScrollTo().performClick()
-        esperar("Reparto acordado: Ana 60 % · Luis 40 %")
-        // Con 850 € de Ana a Luis le tocaban 566,67 €.
-        esperar("Luis ha puesto 233,33 € más de lo acordado")
-        assertEquals(Reparto(60), app.pareja.acuerdos.ajustes.value.reparto)
-        pantalla.onNodeWithContentDescription("Menos para Ana").performClick()
-        pantalla.onNodeWithContentDescription("Más para Luis").performClick()
-        esperar("Reparto acordado: Ana 40 % · Luis 60 %")
-        assertEquals(Reparto(40), app.pareja.acuerdos.ajustes.value.reparto)
-    }
-
-    @Test
-    fun lasPalabrasPropiasSeVenYSeQuitan() {
-        app.pareja.acuerdos.anadirPalabra(Persona.P2, "Transferencia recibida")
-        abrir()
-        // Con la palabra, la transferencia que no decía de quién era es de Luis.
-        esperar("transferencia recibida")
-        esperar("Luis ha puesto 250,00 € más")
-        assertEquals(0, pantalla.onAllNodesWithText("Sin identificar").fetchSemanticsNodes().size)
-
-        pantalla.onNodeWithText("transferencia recibida").performScrollTo().performClick()
-        esperar("¿Quitar «transferencia recibida» de las palabras de Luis?")
-        pantalla.onNodeWithText("Quitar").performClick()
-        esperar("Ana ha puesto 50,00 € más")
-        esperar("Sin identificar")
-        assertEquals(emptyList<String>(), app.pareja.acuerdos.ajustes.value.palabrasDe(Persona.P2))
-        assertEquals(1, pantalla.onAllNodesWithContentDescription("Nueva palabra de Luis").fetchSemanticsNodes().size)
+        esperar("35 movimientos en el periodo")
+        pantalla.onNode(hasText("Ver 10 más")).performScrollTo().performClick()
+        esperar("Ver 10 más", falta = true)
     }
 
     @Test
@@ -247,26 +234,23 @@ class PantallaConjuntaTest {
         sql("UPDATE accounts SET owner = 'p2' WHERE id = 'casa'")
         abrir()
         esperar("Aún no hay cuenta conjunta")
-        assertEquals(0, pantalla.onAllNodesWithText("Equilibrio").fetchSemanticsNodes().size)
-        assertEquals(0, pantalla.onAllNodesWithText("Cómo se reconocen").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("De dónde viene").fetchSemanticsNodes().size)
     }
 
     @Test
-    fun sinAportacionesLaPantallaLoDiceYDejaAjustarComoSeReconocen() {
-        sql("DELETE FROM movements WHERE amount_cents > 0 AND category != 'intereses'")
+    fun sinNadaQueEntreNiSalgaLaPantallaLoDiceConElSaldo() {
+        sql("DELETE FROM movements")
         abrir()
-        esperar("Aún no hay aportaciones")
-        esperar("Cómo se reconocen")
-        // Lo que ha entrado y no cuenta sigue a mano, por si era una aportación.
-        esperar("Entradas que no cuentan")
-        assertEquals(0, pantalla.onAllNodesWithText("Equilibrio").fetchSemanticsNodes().size)
+        esperar("Aún no ha entrado ni salido nada")
+        esperar("Saldo hoy")
+        assertEquals(0, pantalla.onAllNodesWithText("De dónde viene").fetchSemanticsNodes().size)
     }
 
     @Test
     fun seVuelveConElBotonDeArriba() {
         var vueltas = 0
         pantalla.setContent { TemaConjunta { PantallaConjunta(app, alVolver = { vueltas++ }) } }
-        esperar("Equilibrio")
+        esperar("De dónde viene")
         pantalla.onNodeWithText("Inicio").performClick()
         assertEquals(1, vueltas)
     }
@@ -276,6 +260,17 @@ class PantallaConjuntaTest {
     }
 
     private fun sql(sentencia: String) = app.db.openHelper.writableDatabase.execSQL(sentencia)
+
+    /** Lo que el dueño no quiere ver: nada de quién pone más, de deber ni de repartos entre los dos. */
+    private fun nadaDeReparto() {
+        listOf("quilibrio", "a la par", "acordad", "ha puesto", "ha aportado", "le faltan", "Reparto", "debe", "Aportaci", "Sin identificar")
+            .forEach { texto -> assertEquals(texto, 0, pantalla.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().size) }
+    }
+
+    private fun unaConDescripcion(descripcion: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodes(hasContentDescription(descripcion)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(descripcion, 1, pantalla.onAllNodes(hasContentDescription(descripcion)).fetchSemanticsNodes().size)
+    }
 
     /** Espera a que haya en pantalla un texto (o, con [falta], a que deje de haberlo): los cálculos van fuera del hilo principal. */
     private fun esperar(texto: String, subcadena: Boolean = false, falta: Boolean = false) {

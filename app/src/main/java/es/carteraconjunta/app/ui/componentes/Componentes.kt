@@ -200,25 +200,6 @@ fun textoVariacion(importe: Dinero, porcentaje: BigDecimal?): String {
     return if (porcentaje == null) cifra else cifra + " · " + (if (porcentaje.signum() > 0) "+" else "") + Formato.porcentaje(porcentaje)
 }
 
-/** Marca de cifra estimada: `≈ Estimado`, en ámbar. */
-@Composable
-fun MarcaEstimado(modifier: Modifier = Modifier, sobreDestacado: Boolean = false) {
-    val c = Conjunta.colores
-    val descripcion = stringResource(R.string.diseno_estimado_descripcion)
-    Surface(
-        color = if (sobreDestacado) Color.White.copy(alpha = 0.18f) else c.estimadoSuave,
-        contentColor = if (sobreDestacado) Color.White else c.estimado,
-        shape = CircleShape,
-        modifier = modifier.clearAndSetSemantics { contentDescription = descripcion },
-    ) {
-        Text(
-            stringResource(R.string.diseno_estimado),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
-}
-
 /** Fila etiqueta–valor. */
 @Composable
 fun FilaDato(etiqueta: String, valor: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, destacada: Boolean = false) {

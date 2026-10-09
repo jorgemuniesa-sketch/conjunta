@@ -53,12 +53,16 @@ data class FilaEtf(
     val invertido: Dinero,
     val ganancia: Dinero,
     val rentabilidad: BigDecimal?,
-    val estimada: Boolean,
     val sinPrecio: Boolean,
     /** Va con un cierre anterior al día de la valoración: lleva más de una semana sin precio (ver [ValoracionTotal.atrasados]). */
     val precioAtrasado: Boolean = false,
     /** El día del cuadre con Trade Republic que manda en la posición; null si aún manda la partida. */
     val cuadre: LocalDate? = null,
+    /**
+     * Hay compras deducidas desde el último dato real (la partida o el último cuadre): cuentan con el cierre de su día y
+     * cuadrar con Trade Republic las deja exactas. No se enseña como marca: solo decide si se ofrece cuadrar.
+     */
+    val conCompras: Boolean = false,
 )
 
 data class CifrasPanel(
@@ -68,7 +72,6 @@ data class CifrasPanel(
     val invertido: Dinero,
     val ganancia: Dinero,
     val rentabilidad: BigDecimal?,
-    val estimada: Boolean,
     val etfs: List<FilaEtf>,
     /** Compras sin ETF asignado de la vista: cuentan a coste. */
     val sinAsignar: Dinero,
@@ -84,8 +87,13 @@ data class CifrasPanel(
 
 object Panel {
 
-    fun valorar(datos: DatosPanel, hoy: LocalDate, conEstimadas: Boolean): ValoracionTotal =
-        Valoracion.valorar(hoy, datos.partida, datos.compras, HistoricoPrecios(datos.precios), conEstimadas, datos.cuadres)
+    /**
+     * La cartera el día [hoy], con todo lo que se sabe: la partida, los cuadres con Trade Republic, las compras deducidas
+     * de las salidas de Trade Republic y lo invertido que aún no tiene ETF, a su importe. Solo depende de las tablas que
+     * viajan entre los móviles y de [hoy]: con los mismos datos, los dos móviles dan lo mismo al céntimo.
+     */
+    fun valorar(datos: DatosPanel, hoy: LocalDate): ValoracionTotal =
+        Valoracion.valorar(hoy, datos.partida, datos.compras, HistoricoPrecios(datos.precios), datos.cuadres)
 
     /** Cifras de una vista: patrimonio = cartera de la vista + saldos de sus cuentas. */
     fun cifras(valoracion: ValoracionTotal, cuentas: List<Cuenta>, vista: Vista, nombres: Map<String, String>): CifrasPanel {
@@ -106,7 +114,7 @@ object Panel {
         val filas = etfs.filter { it.participaciones.signum() != 0 || it.invertido != Dinero.CERO }.map { e ->
             FilaEtf(
                 e.isin, nombres[e.isin] ?: e.isin, e.participaciones, e.valor, e.invertido, e.ganancia,
-                e.rentabilidad, e.estimada, e.sinPrecio, e.isin in valoracion.atrasados, e.cuadre,
+                e.rentabilidad, e.sinPrecio, e.isin in valoracion.atrasados, e.cuadre, conCompras = e.estimada,
             )
         }
         return CifrasPanel(
@@ -116,7 +124,6 @@ object Panel {
             invertido = cartera.invertido,
             ganancia = cartera.ganancia,
             rentabilidad = cartera.rentabilidad,
-            estimada = cartera.estimada,
             etfs = filas,
             sinAsignar = sinAsignar,
             conCartera = vista != Vista.CONJUNTA,
@@ -127,30 +134,18 @@ object Panel {
 
     /**
      * Rentabilidad de la cartera de la vista contando cuándo entró cada euro (ver [Tir]). null en la vista conjunta,
-     * que no tiene cartera, y cuando no hay base para calcularla. Sin estimaciones solo cuentan la partida y las
-     * compras que un cuadre ya recoge, como en el valor.
+     * que no tiene cartera, y cuando no hay base para calcularla.
      */
-    fun rentabilidadAnual(
-        datos: DatosPanel,
-        valoracion: ValoracionTotal,
-        vista: Vista,
-        hoy: LocalDate,
-        conEstimadas: Boolean,
-    ): RentabilidadCartera? {
+    fun rentabilidadAnual(datos: DatosPanel, valoracion: ValoracionTotal, vista: Vista, hoy: LocalDate): RentabilidadCartera? {
         val personas = when (vista) {
             Vista.P1 -> setOf(Persona.P1)
             Vista.P2 -> setOf(Persona.P2)
             Vista.TOTAL -> setOf(Persona.P1, Persona.P2)
             Vista.CONJUNTA -> return null
         }
-        val compras = if (conEstimadas) datos.compras else datos.compras.filter { c -> c.isin != null && recogida(c, datos.cuadres, hoy) }
-        val aportaciones = Tir.aportaciones(personas, datos.partida, compras, HistoricoPrecios(datos.precios), hoy) ?: return null
+        val aportaciones = Tir.aportaciones(personas, datos.partida, datos.compras, HistoricoPrecios(datos.precios), hoy) ?: return null
         return Tir.calcular(aportaciones, valoracion.vista(vista).valor, hoy)
     }
-
-    /** Si un cuadre de su persona y su ETF hecho hasta [hoy] ya recoge la compra [c]: es de su día o anterior. */
-    private fun recogida(c: Compra, cuadres: List<Cuadre>, hoy: LocalDate): Boolean =
-        cuadres.any { it.persona == c.persona && it.isin == c.isin && !it.fecha.isAfter(hoy) && !c.fecha.isAfter(it.fecha) }
 
     /**
      * Cómo le ha ido la bolsa a la cartera de la vista en cada periodo que se puede contar ([Mercado]), hasta el día
@@ -205,8 +200,7 @@ object Panel {
     fun conSigno(d: Dinero): String = (if (d.centimos > 0) "+" else "") + d.formatear()
 
     /**
-     * Foto del día de [instante] con los datos actuales; siempre con estimaciones, como la valoración del panel. La
-     * fecha es la de Madrid en ese instante ([FotoDiaria.hacer]): quien pide la foto no puede equivocarse de día.
+     * Foto del día de [instante] con los datos actuales, como la valoración del panel. La fecha es la de Madrid en ese instante ([FotoDiaria.hacer]): quien pide la foto no puede equivocarse de día.
      */
     fun foto(datos: DatosPanel, instante: Instant): Foto =
         FotoDiaria.hacer(instante, datos.partida, datos.compras, HistoricoPrecios(datos.precios), datos.cuentas, datos.cuadres)

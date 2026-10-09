@@ -31,13 +31,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
@@ -47,9 +45,9 @@ import java.time.LocalDate
 @Immutable
 data class SerieEvolucion(val nombre: String, val color: Color, val conArea: Boolean = true, val discontinua: Boolean = false)
 
-/** Un día del gráfico: un valor por serie y si alguno incluye participaciones estimadas. */
+/** Un día del gráfico: un valor por serie. */
 @Immutable
-data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>, val estimado: Boolean)
+data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>)
 
 /**
  * Tarjeta con un gráfico de evolución: el valor del día elegido (el último si no se toca), su variación desde el principio
@@ -94,10 +92,7 @@ fun TarjetaEvolucion(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    Text(punto.valores[0].enPantalla(), style = MaterialTheme.typography.headlineSmall)
-                    if (punto.estimado) MarcaEstimado()
-                }
+                Text(punto.valores[0].enPantalla(), style = MaterialTheme.typography.headlineSmall)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Espacio.s),
                     verticalArrangement = Arrangement.spacedBy(Espacio.xs),
@@ -126,9 +121,6 @@ fun TarjetaEvolucion(
             }
         }
         SelectorPeriodo(periodo) { periodo = it }
-        if (visibles.any { it.estimado }) {
-            Text(stringResource(R.string.diseno_grafico_estimado), style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.estimado)
-        }
     }
 }
 

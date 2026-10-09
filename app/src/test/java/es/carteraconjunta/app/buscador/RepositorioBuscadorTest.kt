@@ -92,7 +92,7 @@ class RepositorioBuscadorTest {
         val resultado = Buscador.filtrar(movs, cuentas, filtro, hoy)
         assertEquals(listOf("m1"), resultado.map { it.id })
         val csv = CsvMovimientos.generar(resultado) { id -> cuentas.first { it.id == id }.let(::nombreCuenta) }
-        assertTrue(csv.contains("02/10/2026;Casa;COMPRA MERCADONA;Mercadona S.A.;Supermercado;Gasto;-45,50\r\n"))
+        assertTrue(csv.contains("02/10/2026;Casa;COMPRA MERCADONA;Mercadona S.A.;Supermercado;Gasto;-45,50;;\r\n"))
     }
 
     @Test

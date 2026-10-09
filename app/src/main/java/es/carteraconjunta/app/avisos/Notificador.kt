@@ -86,7 +86,21 @@ class Notificador(private val context: Context) {
     fun prueba(): Boolean =
         publicar(TipoAviso.PRUEBA, context.getString(R.string.avisos_prueba_titulo), context.getString(R.string.avisos_prueba_texto))
 
-    private fun publicar(tipo: TipoAviso, titulo: String, texto: String): Boolean {
+    private fun publicar(tipo: TipoAviso, titulo: String, texto: String): Boolean = publicar(tipo.idNotificacion) { construir(titulo, texto) }
+
+    /** Un aviso inteligente suelto, con su [id] (cada uno el suyo, para que uno nuevo no tape a otro sin leer). */
+    fun publicarInteligente(id: Int, titulo: String, texto: String): Boolean = publicar(id) { construir(titulo, texto) }
+
+    /**
+     * El aviso de «Y N avisos más» de hoy: los que no caben sueltos, una línea cada uno. Sustituye al anterior de hoy
+     * (mismo [id]) sin volver a sonar si sigue a la vista.
+     */
+    fun publicarMas(id: Int, lineas: List<String>): Boolean = publicar(id) {
+        val titulo = context.resources.getQuantityString(R.plurals.avisos_int_mas, lineas.size, lineas.size)
+        construir(titulo, lineas.joinToString("\n"), lineas = lineas)
+    }
+
+    private fun publicar(id: Int, notificacion: () -> Notification): Boolean {
         crearCanal()
         if (!gestor.areNotificationsEnabled() || canalBloqueado()) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -94,7 +108,7 @@ class Notificador(private val context: Context) {
         ) {
             return false
         }
-        gestor.notify(tipo.idNotificacion, construir(titulo, texto))
+        gestor.notify(id, notificacion())
         return true
     }
 
@@ -102,15 +116,22 @@ class Notificador(private val context: Context) {
      * La notificación de un aviso. Suena también cuando sustituye a otra del mismo tipo que sigue en la barra: solo se
      * publica lo nuevo, y el aviso de los 3 días no debe llegar en silencio porque el de los 14 siga sin leer.
      */
-    internal fun construir(titulo: String, texto: String): Notification {
+    internal fun construir(titulo: String, texto: String, lineas: List<String>? = null): Notification {
         val conDetalle = preferencias.avisosConDetalle
+        val estilo = if (lineas == null) {
+            NotificationCompat.BigTextStyle().bigText(texto)
+        } else {
+            NotificationCompat.InboxStyle().also { e -> lineas.forEach { e.addLine(it) } }
+        }
         val aviso = NotificationCompat.Builder(context, if (conDetalle) CANAL_DETALLE else CANAL)
             .setSmallIcon(R.drawable.ic_cartera)
             .setContentTitle(titulo)
             .setContentText(texto.lineSequence().first())
-            .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
+            .setStyle(estilo)
             .setContentIntent(abrirApp())
             .setAutoCancel(true)
+            // El de «Y N avisos más» se rehace al llegar otro: si sigue a la vista, no vuelve a sonar.
+            .setOnlyAlertOnce(lineas != null)
         if (conDetalle) {
             aviso.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         } else {

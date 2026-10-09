@@ -20,7 +20,6 @@ import es.carteraconjunta.app.datos.db.FotoE
 import es.carteraconjunta.app.datos.db.NotaMovimientoE
 import es.carteraconjunta.app.datos.db.ObjetivoE
 import es.carteraconjunta.app.objetivos.RepositorioObjetivos
-import es.carteraconjunta.app.pareja.AcuerdosPareja
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Cuadre
@@ -28,7 +27,6 @@ import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.objetivos.IconoObjetivo
 import es.carteraconjunta.core.objetivos.Objetivo
 import es.carteraconjunta.core.objetivos.QueCuenta
-import es.carteraconjunta.core.pareja.Reparto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -310,9 +308,9 @@ class MigracionesTest {
             )
             assertEquals(setOf("movil-b"), db.cartera().fotos().first().map { it.origen }.toSet())
 
-            // Los acuerdos de la pareja se guardan y se leen como los usa la app.
-            db.pareja().guardar(AjusteParejaE("reparto", "70", 60, "movil-b"))
-            assertEquals(Reparto(70), AcuerdosPareja.deFilas(db.pareja().leer()).reparto)
+            // La tabla de los acuerdos de la versión 2 sigue y admite filas: viajan entre los móviles como cualquier otra.
+            db.pareja().guardar(AjusteParejaE("palabra:talleres", "p1", 60, "movil-b"))
+            assertEquals(listOf("palabra:talleres"), db.pareja().leer().map { it.id })
 
             // Y la tabla nueva se usa como la usa la app: crear, leer y borrar con marca.
             val repo = RepositorioObjetivos(db, { "movil-b" }, { 100L }, RepositorioPanel(db, { "movil-b" }, { 100L }))

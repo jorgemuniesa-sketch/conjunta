@@ -172,9 +172,15 @@ class PiezasSincronizacionTest {
     fun siNearbyNoEmpiezaSeDicePorQue() {
         // Los códigos de ConnectionsStatusCodes: la ubicación apagada, el Bluetooth y los permisos que faltan.
         assertEquals(MotivoFallo.UBICACION_APAGADA, ControladorNearby.motivoAlEmpezar(8025))
-        assertEquals(MotivoFallo.BLUETOOTH_APAGADO, ControladorNearby.motivoAlEmpezar(8007))
-        for (codigo in listOf(8029, 8032, 8033, 8037, 8038, 8039)) {
+        // El 8007 llega con el Bluetooth encendido (apagado se ve antes de empezar): es que no responde.
+        assertEquals(MotivoFallo.BLUETOOTH_ERROR, ControladorNearby.motivoAlEmpezar(8007))
+        for (codigo in listOf(8029, 8030, 8031, 8032, 8033, 8034, 8036, 8037, 8038, 8039)) {
             assertEquals(codigo.toString(), MotivoFallo.SIN_PERMISO, ControladorNearby.motivoAlEmpezar(codigo))
+        }
+        // Otra app con Nearby en marcha, y los servicios de Google Play que faltan o piden actualizarse.
+        assertEquals(MotivoFallo.OTRA_APP, ControladorNearby.motivoAlEmpezar(8050))
+        for (codigo in listOf(1, 2, 3, 9, 17, 18)) {
+            assertEquals(codigo.toString(), MotivoFallo.GOOGLE_PLAY, ControladorNearby.motivoAlEmpezar(codigo))
         }
         assertEquals(MotivoFallo.NEARBY, ControladorNearby.motivoAlEmpezar(13))
         assertEquals(MotivoFallo.NEARBY, ControladorNearby.motivoAlEmpezar(null))

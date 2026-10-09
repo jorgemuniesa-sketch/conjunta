@@ -68,33 +68,30 @@ class PanelTest {
                 Precio(world, hoy, BigDecimal("110"), FuentePrecio.EODHD),
             ),
         )
-        val v = Panel.valorar(d, hoy, conEstimadas = true)
+        val v = Panel.valorar(d, hoy)
         assertEquals(Dinero(220_000), v.p1.valor)
-        val deP1 = Panel.rentabilidadAnual(d, v, Vista.P1, hoy, conEstimadas = true)!!
+        val deP1 = Panel.rentabilidadAnual(d, v, Vista.P1, hoy)!!
         assertEquals(BigDecimal("10.00"), deP1.anual)
         assertEquals(haceUnAno, deP1.desde)
-        assertEquals(deP1, Panel.rentabilidadAnual(d, v, Vista.TOTAL, hoy, conEstimadas = true))
-        assertNull(Panel.rentabilidadAnual(d, v, Vista.CONJUNTA, hoy, conEstimadas = true))
-        assertNull(Panel.rentabilidadAnual(d, v, Vista.P2, hoy, conEstimadas = true))
-
-        // Sin estimaciones solo cuenta la partida: 1.000 € que hoy valen 1.100 €.
-        val sinEstimadas = Panel.valorar(d, hoy, conEstimadas = false)
-        assertEquals(BigDecimal("10.00"), Panel.rentabilidadAnual(d, sinEstimadas, Vista.P1, hoy, conEstimadas = false)!!.anual)
+        assertEquals(deP1, Panel.rentabilidadAnual(d, v, Vista.TOTAL, hoy))
+        assertNull(Panel.rentabilidadAnual(d, v, Vista.CONJUNTA, hoy))
+        assertNull(Panel.rentabilidadAnual(d, v, Vista.P2, hoy))
 
         // Con el ejemplo de arriba no hay precio en la fecha de la partida: no se puede calcular.
-        assertNull(Panel.rentabilidadAnual(datos, Panel.valorar(datos, hoy, true), Vista.P1, hoy, conEstimadas = true))
+        assertNull(Panel.rentabilidadAnual(datos, Panel.valorar(datos, hoy), Vista.P1, hoy))
     }
 
     @Test
     fun lasCuatroVistasCuadranConElEjemploHechoAMano() {
-        val v = Panel.valorar(datos, hoy, conEstimadas = true)
+        val v = Panel.valorar(datos, hoy)
         val p1 = Panel.cifras(v, datos.cuentas, Vista.P1, datos.nombres)
         assertEquals(Dinero(115500), p1.valor)
         assertEquals(Dinero(85000), p1.invertido)
         assertEquals(Dinero(30500), p1.ganancia)
         assertEquals(BigDecimal("35.88"), p1.rentabilidad)
         assertEquals(Dinero(125500), p1.patrimonio)
-        assertTrue(p1.estimada)
+        // Cuenta la compra deducida: está en las participaciones y en lo invertido.
+        assertTrue(p1.etfs.single().conCompras)
         assertEquals(listOf("MSCI World"), p1.etfs.map { it.nombre })
 
         val p2 = Panel.cifras(v, datos.cuentas, Vista.P2, datos.nombres)
@@ -114,18 +111,9 @@ class PanelTest {
     }
 
     @Test
-    fun sinEstimacionesSoloCuentanLasParticipacionesDePartida() {
-        val v = Panel.valorar(datos, hoy, conEstimadas = false)
-        val total = Panel.cifras(v, datos.cuentas, Vista.TOTAL, datos.nombres)
-        assertEquals(Dinero(110000), total.valor)
-        assertEquals(Dinero(80000), total.invertido)
-        assertFalse(total.estimada)
-    }
-
-    @Test
     fun unFondoSinPrecioCuentaACoste() {
         val sinPrecio = datos.copy(precios = emptyList())
-        val p1 = Panel.cifras(Panel.valorar(sinPrecio, hoy, true), sinPrecio.cuentas, Vista.P1, sinPrecio.nombres)
+        val p1 = Panel.cifras(Panel.valorar(sinPrecio, hoy), sinPrecio.cuentas, Vista.P1, sinPrecio.nombres)
         assertTrue(p1.etfs.single().sinPrecio)
         assertEquals(p1.invertido, p1.valor)
     }
@@ -146,7 +134,7 @@ class PanelTest {
                 Precio(sp500, ayer, BigDecimal("500"), FuentePrecio.EODHD),
             ),
         )
-        val v = Panel.valorar(d, hoy, conEstimadas = true)
+        val v = Panel.valorar(d, hoy)
         val total = Panel.cifras(v, d.cuentas, Vista.TOTAL, d.nombres)
         assertEquals(ayer, total.fechaPrecios)
         assertEquals(Dinero(100_000 + 100_000), total.valor)
@@ -157,7 +145,7 @@ class PanelTest {
 
         // El S&P lleva diez días sin precio: se valora con el día del World y se avisa de que va atrasado.
         val viejo = d.copy(precios = d.precios.filter { it.isin == world } + Precio(sp500, hoy.minusDays(10), BigDecimal("500"), FuentePrecio.EODHD))
-        val atrasada = Panel.valorar(viejo, hoy, conEstimadas = true)
+        val atrasada = Panel.valorar(viejo, hoy)
         val cifras = Panel.cifras(atrasada, viejo.cuentas, Vista.TOTAL, viejo.nombres)
         assertEquals(hoy, cifras.fechaPrecios)
         assertEquals(Dinero(110_000 + 100_000), cifras.valor)

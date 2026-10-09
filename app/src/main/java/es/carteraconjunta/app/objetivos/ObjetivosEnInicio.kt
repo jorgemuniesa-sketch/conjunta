@@ -28,7 +28,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.modelo.Vista
@@ -79,17 +78,12 @@ internal fun ObjetivosEnInicio(app: AppConjunta, vista: Vista, modifier: Modifie
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             FilaObjetivo(progreso)
         }
-        if (resto > 0 || visibles.any { it.estimado }) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                if (visibles.any { it.estimado }) MarcaEstimado()
-                if (resto > 0) {
-                    Text(
-                        pluralStringResource(R.plurals.objetivos_y_mas, resto, resto),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        if (resto > 0) {
+            Text(
+                pluralStringResource(R.plurals.objetivos_y_mas, resto, resto),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

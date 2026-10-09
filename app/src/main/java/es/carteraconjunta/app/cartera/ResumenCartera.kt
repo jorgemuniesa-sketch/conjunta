@@ -35,7 +35,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.FilaDato
-import es.carteraconjunta.app.ui.componentes.MarcaEstimado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -68,7 +67,6 @@ internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             ChipVariacion(cifras.ganancia, cifras.rentabilidad, sobreDestacado = true)
-            if (cifras.estimada) MarcaEstimado(sobreDestacado = true)
         }
         Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
             CifraDestacada(stringResource(R.string.panel_invertido), cifras.invertido.formatear(), Modifier.weight(1f))
@@ -203,7 +201,6 @@ private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 ChipVariacion(etf.ganancia, etf.rentabilidad)
-                if (etf.estimada) MarcaEstimado()
                 if (etf.sinPrecio) {
                     Text(stringResource(R.string.panel_a_coste), style = MaterialTheme.typography.labelMedium, color = colores.estimado)
                 }

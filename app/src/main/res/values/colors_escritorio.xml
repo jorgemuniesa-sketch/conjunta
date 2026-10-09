@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los widgets de la pantalla de inicio (módulo escritorio), con los tonos del tema de la app (ui/Colores.kt) en claro.
+     Los widgets siguen el modo claro u oscuro del móvil: los pinta el escritorio, no la app. -->
+<resources>
+    <!-- La tarjeta clara: la de Tarjeta (surfaceContainerLowest), su texto y su texto secundario. -->
+    <color name="escritorio_fondo">#FFFFFFFF</color>
+    <color name="escritorio_texto">#FF171D1A</color>
+    <color name="escritorio_texto_suave">#FF3F4945</color>
+    <color name="escritorio_primario">#FF1F5B4A</color>
+    <color name="escritorio_positivo">#FF17784A</color>
+    <color name="escritorio_negativo">#FFB93A28</color>
+    <!-- La pista de las barras y los huesos de mientras carga (surfaceContainerHigh y surfaceContainerHighest). -->
+    <color name="escritorio_pista">#FFE3EAE5</color>
+    <color name="escritorio_hueso">#FFDEE4E0</color>
+    <!-- El mes pasado a estas alturas en la barra de «Este mes» (outlineVariant). -->
+    <color name="escritorio_pasado">#FFBFC9C3</color>
+    <!-- Los círculos de los iconos de las cuentas: el verde de la marca y el azul de la cartera (serie 1), suaves. -->
+    <color name="escritorio_circulo_banco">#1F1F5B4A</color>
+    <color name="escritorio_circulo_broker">#1F3A7BD5</color>
+    <color name="escritorio_broker">#FF3A7BD5</color>
+    <!-- La tarjeta de la cartera: el degradado de TarjetaDestacada, con todo en blanco encima. -->
+    <color name="escritorio_destacado_inicio">#FF1F5B4A</color>
+    <color name="escritorio_destacado_fin">#FF2F7F67</color>
+    <color name="escritorio_sobre_destacado">#FFFFFFFF</color>
+    <color name="escritorio_sobre_destacado_suave">#D9FFFFFF</color>
+    <color name="escritorio_sobre_destacado_velo">#2EFFFFFF</color>
+</resources>

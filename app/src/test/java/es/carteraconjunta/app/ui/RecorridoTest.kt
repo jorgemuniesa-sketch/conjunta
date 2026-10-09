@@ -90,9 +90,9 @@ class RecorridoTest {
         volverA("Inicio")
         esperar("Patrimonio · Total")
 
-        // La cuenta conjunta: quién pone qué.
+        // La cuenta conjunta: lo que entra, lo que sale y lo que queda.
         pantalla.onNode(hasText("Cuenta conjunta") and hasClickAction()).performScrollTo().performClick()
-        esperar("Cómo se reconocen")
+        esperar("De dónde viene")
         volverA("Inicio")
         esperar("Patrimonio · Total")
 

@@ -19,6 +19,8 @@ class TrabajoAvisos(context: Context, params: WorkerParameters) : CoroutineWorke
         if (!app.preferencias.configurada) return Result.success()
         val notificador = Notificador(app)
         app.revisionAvisos.revisar(notificador.puedeAvisar(), notificador::retirar, notificador::publicar)
+        // Por si algún movimiento llegó sin que nadie lo mirase: sin nada nuevo no hace nada.
+        app.revisarAvisosInteligentes()
         return Result.success()
     }
 

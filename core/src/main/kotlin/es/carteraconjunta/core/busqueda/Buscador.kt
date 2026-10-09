@@ -3,6 +3,9 @@ package es.carteraconjunta.core.busqueda
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Texto
+import es.carteraconjunta.core.etiquetas.Anotacion
+import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.Etiquetas
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -17,9 +20,17 @@ object Buscador {
 
     /**
      * Movimientos de cuentas conocidas que cumplen todo el [filtro]. El texto se parte en palabras y cada una tiene
-     * que aparecer (sin tildes ni mayúsculas) en el concepto, la contraparte o la categoría, o ser el importe.
+     * que aparecer (sin tildes ni mayúsculas) en el concepto, la contraparte, la categoría, la nota o las etiquetas, o
+     * ser el importe; una palabra que empieza por `#` solo se busca en las etiquetas. [anotaciones] son las notas y las
+     * etiquetas de los movimientos.
      */
-    fun filtrar(movimientos: List<Movimiento>, cuentas: List<Cuenta>, filtro: Filtro, hoy: LocalDate): List<Movimiento> {
+    fun filtrar(
+        movimientos: List<Movimiento>,
+        cuentas: List<Cuenta>,
+        filtro: Filtro,
+        hoy: LocalDate,
+        anotaciones: Anotaciones = Anotaciones.NINGUNA,
+    ): List<Movimiento> {
         val (desde, hasta) = filtro.fechas(hoy)
         val enVista = cuentas.filter { filtro.vista.incluye(it.titular) }.mapTo(HashSet()) { it.id }
         val palabras = palabras(filtro.texto)
@@ -30,10 +41,11 @@ object Buscador {
                 (desde == null || !m.fecha.isBefore(desde)) &&
                 (hasta == null || !m.fecha.isAfter(hasta)) &&
                 (filtro.categorias.isEmpty() || categoriaEfectiva(m) in filtro.categorias) &&
+                (filtro.etiquetas.isEmpty() || filtro.etiquetas.any { anotaciones.tiene(m, it) }) &&
                 (filtro.tipos.isEmpty() || TipoMovimiento.de(m) in filtro.tipos) &&
                 (minimo == null || absoluto(m) >= minimo.centimos) &&
                 (maximo == null || absoluto(m) <= maximo.centimos) &&
-                palabras.all { coincide(m, it) }
+                (palabras.isEmpty() || anotaciones.de(m).let { anotacion -> palabras.all { coincide(m, it, anotacion) } })
         }.ordenados(filtro.orden)
     }
 
@@ -68,11 +80,20 @@ object Buscador {
     fun palabras(texto: String): List<String> = Texto.normalizar(texto).split(' ').filter { it.isNotEmpty() }
 
     /**
-     * Una palabra coincide si está en el concepto, la contraparte o el nombre de la categoría, o si es el importe:
-     * `12,50` o `12.5` encuentran los movimientos de 12,50 € (entren o salgan) y `12`, todos los de 12,xx €.
+     * Una palabra (ya normalizada, ver [palabras]) coincide si está en el concepto, la contraparte, el nombre de la
+     * categoría, la nota o una etiqueta de la [anotacion], o si es el importe: `12,50` o `12.5` encuentran los
+     * movimientos de 12,50 € (entren o salgan) y `12`, todos los de 12,xx €. Con `#` delante solo se busca en las
+     * etiquetas: `#lisboa` encuentra la etiqueta `viaje-lisboa`, pero no el concepto `HOTEL LISBOA`.
      */
-    fun coincide(m: Movimiento, palabra: String): Boolean {
-        val texto = Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte, m.categoria?.nombre).joinToString(" "))
+    fun coincide(m: Movimiento, palabra: String, anotacion: Anotacion? = null): Boolean {
+        val etiquetas = anotacion?.etiquetas.orEmpty().map(Etiquetas::clave)
+        if (palabra.startsWith('#')) {
+            val buscada = palabra.trimStart('#')
+            return buscada.isEmpty() || etiquetas.any { it.contains(buscada) }
+        }
+        val texto = Texto.normalizar(
+            (listOfNotNull(m.descripcion, m.contraparte, m.categoria?.nombre, anotacion?.nota) + etiquetas).joinToString(" "),
+        )
         return Texto.contiene(texto, palabra, completa = false) || esElImporte(m, palabra)
     }
 

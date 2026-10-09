@@ -53,6 +53,78 @@
     <string name="movimientos_motivo_automatica">Automática</string>
     <string name="movimientos_motivo_sin_clasificar">Aún sin clasificar</string>
 
+    <!-- La nota y las etiquetas de un movimiento -->
+    <string name="movimientos_nota">Nota</string>
+    <string name="movimientos_nota_vacia">Añade una nota</string>
+    <string name="movimientos_nota_editar">Escribir la nota</string>
+    <string name="movimientos_nota_campo">Para qué fue, con quién, qué se compró…</string>
+    <string name="movimientos_nota_cuenta">%1$d/%2$d</string>
+    <string name="movimientos_nota_ayuda">La veis los dos. Sale en la lista y el buscador la encuentra.</string>
+    <string name="movimientos_listo">Listo</string>
+    <string name="movimientos_etiquetas">Etiquetas</string>
+    <string name="movimientos_etiqueta_anadir">Añadir</string>
+    <string name="movimientos_etiqueta_anadir_primera">Añadir etiqueta</string>
+    <string name="movimientos_etiqueta_quitar">Quitar %1$s</string>
+    <string name="movimientos_etiqueta_campo">Escribe una etiqueta</string>
+    <string name="movimientos_etiqueta_ya_la_lleva">Este movimiento ya la lleva</string>
+    <string name="movimientos_etiqueta_crear">Crear %1$s</string>
+    <string name="movimientos_etiquetas_en_este">En este movimiento</string>
+    <string name="movimientos_etiquetas_ninguna">Ninguna todavía.</string>
+    <string name="movimientos_etiquetas_recientes">Usadas hace poco</string>
+    <string name="movimientos_etiquetas_coinciden">Las que coinciden</string>
+    <string name="movimientos_etiquetas_ayuda">Una etiqueta junta movimientos de cuentas y meses distintos, como los de un viaje o una obra, para saber cuánto suman. Escribe la primera aquí arriba.</string>
+    <string name="movimientos_deshacer">Deshacer</string>
+    <string name="movimientos_etiqueta_en">%1$s · %2$d</string>
+    <plurals name="movimientos_lote_puesta">
+        <item quantity="one">%1$s puesta en %2$d movimiento</item>
+        <item quantity="many">%1$s puesta en %2$d movimientos</item>
+        <item quantity="other">%1$s puesta en %2$d movimientos</item>
+    </plurals>
+    <plurals name="movimientos_lote_quitada">
+        <item quantity="one">%1$s quitada de %2$d movimiento</item>
+        <item quantity="many">%1$s quitada de %2$d movimientos</item>
+        <item quantity="other">%1$s quitada de %2$d movimientos</item>
+    </plurals>
+    <string name="movimientos_lote_ya_la_llevaban">Ya llevaban todos %1$s</string>
+    <string name="movimientos_lote_ninguno">Ninguno llevaba %1$s</string>
+    <string name="movimientos_etiqueta_renombrada">%1$s ahora es %2$s</string>
+
+    <!-- Las etiquetas: la lista, con lo que suma cada una, y la pantalla de una -->
+    <string name="movimientos_etiquetas_descripcion">Lo que suma cada una en esta vista. Los traspasos entre vuestras cuentas no cuentan y lo invertido va aparte.</string>
+    <string name="movimientos_etiquetas_vacio_titulo">Aún no hay etiquetas</string>
+    <string name="movimientos_etiquetas_vacio_texto">Pon una etiqueta, como «viaje-lisboa», a los movimientos de un viaje, una obra o un cumpleaños, aunque sean de cuentas y meses distintos, y aquí veréis cuánto suman. Se ponen en el detalle de cada movimiento o, a muchos a la vez, desde el buscador.</string>
+    <string name="movimientos_etiquetas_vacio_accion">Abrir el buscador</string>
+    <string name="movimientos_etiquetas_pie">Para poner una etiqueta a muchos movimientos a la vez, búscalos y toca «Etiquetar».</string>
+    <plurals name="movimientos_etiqueta_resumen">
+        <item quantity="one">%1$d movimiento · %2$s</item>
+        <item quantity="many">%1$d movimientos · %2$s</item>
+        <item quantity="other">%1$d movimientos · %2$s</item>
+    </plurals>
+    <string name="movimientos_etiqueta_sin_movimientos">Sin movimientos en esta vista</string>
+    <string name="movimientos_etiqueta_a_la_cartera">%1$s a la cartera</string>
+    <string name="movimientos_etiqueta_ya_no_esta">Esta etiqueta ya no está en ningún movimiento.</string>
+    <string name="movimientos_etiqueta_gastado">Gastado</string>
+    <string name="movimientos_etiqueta_ingresado">Ingresado</string>
+    <string name="movimientos_etiqueta_invertido">Invertido</string>
+    <string name="movimientos_etiqueta_neto">Neto</string>
+    <string name="movimientos_etiqueta_renombrar">Renombrar</string>
+    <string name="movimientos_etiqueta_buscador">Buscador</string>
+    <string name="movimientos_etiqueta_renombrar_titulo">Renombrar %1$s</string>
+    <string name="movimientos_etiqueta_nombre">Nombre</string>
+    <plurals name="movimientos_etiqueta_renombrar_texto">
+        <item quantity="one">Cambia en %1$d movimiento, en todas las vistas.</item>
+        <item quantity="many">Cambia en sus %1$d movimientos, en todas las vistas.</item>
+        <item quantity="other">Cambia en sus %1$d movimientos, en todas las vistas.</item>
+    </plurals>
+    <string name="movimientos_etiqueta_se_juntan">Ya existe %1$s: las dos se juntarán en una.</string>
+    <string name="movimientos_etiqueta_borrar_titulo">¿Borrar %1$s?</string>
+    <plurals name="movimientos_etiqueta_borrar_texto">
+        <item quantity="one">Se quitará de %1$d movimiento, en todas las vistas. Las notas no se tocan.</item>
+        <item quantity="many">Se quitará de sus %1$d movimientos, en todas las vistas. Las notas no se tocan.</item>
+        <item quantity="other">Se quitará de sus %1$d movimientos, en todas las vistas. Las notas no se tocan.</item>
+    </plurals>
+    <string name="movimientos_etiqueta_borrada">Etiqueta %1$s borrada</string>
+
     <string name="movimientos_etf_nombre">%1$s (%2$s)</string>
     <string name="movimientos_etf_participaciones">%1$s participaciones a %2$s € (cierre del %3$s)</string>
     <string name="movimientos_etf_sin_precio">A coste: aún no hay precio de ese día</string>
