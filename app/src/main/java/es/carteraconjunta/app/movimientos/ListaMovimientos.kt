@@ -69,6 +69,7 @@ import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.modelo.Categoria
@@ -526,7 +527,8 @@ internal fun nombreDeCategoria(m: Movimiento, categoria: Categoria): String = wh
 /** La descripción; si no hay, la contraparte; si tampoco, «Sin concepto» (Trade Republic no da concepto). */
 @Composable
 internal fun conceptoDe(m: Movimiento): String =
-    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { stringResource(R.string.movimientos_sin_concepto) }
+    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { SegunElBanco.concepto(m).orEmpty() }
+        .ifBlank { stringResource(R.string.movimientos_sin_concepto) }
 
 @Composable
 internal fun TextoSuave(texto: String) {

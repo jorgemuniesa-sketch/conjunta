@@ -97,6 +97,8 @@ class RepositorioBuscador(private val db: BaseDatos) {
         categoria = Categoria.entries.firstOrNull { it.id == c.texto("category") },
         origenCategoria = OrigenCategoria.entries.firstOrNull { it.id == c.texto("category_source") },
         parId = c.texto("pair_id"),
+        mcc = c.texto("mcc"),
+        codigoBanco = c.texto("bank_code"),
     )
 
     private fun Cursor.texto(columna: String): String? {

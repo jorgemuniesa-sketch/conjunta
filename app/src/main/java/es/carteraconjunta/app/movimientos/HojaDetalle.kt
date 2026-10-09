@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.DatosDelBanco
+import es.carteraconjunta.app.bancos.hayDatosDelBanco
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
@@ -236,6 +238,11 @@ private fun ContenidoDetalle(detalle: DetalleMovimiento, alCambiar: () -> Unit, 
                     valor = nombreCuenta(cuenta),
                     detalle = bancoDe(cuenta),
                 ) { IconoDato(R.drawable.ic_cuentas) }
+            }
+            // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
+            if (hayDatosDelBanco(m)) {
+                Separador()
+                DatosDelBanco(m)
             }
             // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
             m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
