@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La línea de la evolución en la vista previa de la lista de widgets: una forma inventada, en blanco. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp"
+    android:height="48dp"
+    android:viewportWidth="240"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M2,34 L18,32 L34,35 L50,30 L66,31 L82,27 L98,29 L114,24 L130,26 L146,21"
+        android:strokeAlpha="0.45"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.75" />
+    <path android:pathData="M146,21 L162,22 L178,17 L194,19 L210,13 L226,10 L238,8 L238,48 L146,48 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#00FFFFFF"
+                android:endX="0"
+                android:endY="48"
+                android:startColor="#47FFFFFF"
+                android:startX="0"
+                android:startY="8"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M146,21 L162,22 L178,17 L194,19 L210,13 L226,10 L238,8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.25" />
+</vector>

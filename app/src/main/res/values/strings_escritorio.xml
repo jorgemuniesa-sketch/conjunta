@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de los widgets de la pantalla de inicio del móvil (módulo escritorio). -->
+<resources>
+    <!-- En la lista de widgets del móvil. -->
+    <string name="escritorio_este_mes_nombre">Este mes</string>
+    <string name="escritorio_este_mes_descripcion">Lo gastado este mes, lo ingresado y el ahorro, frente al presupuesto si lo hay.</string>
+    <string name="escritorio_patrimonio_nombre">Patrimonio</string>
+    <string name="escritorio_patrimonio_descripcion">El patrimonio, cuánto ha cambiado este mes y cómo se reparte entre la cartera y las cuentas.</string>
+
+    <!-- En los widgets. -->
+    <string name="escritorio_este_mes">Este mes</string>
+    <string name="escritorio_patrimonio">Patrimonio</string>
+    <string name="escritorio_mes_y_vista">%1$s · %2$s</string>
+    <string name="escritorio_gastado">Gastado</string>
+    <string name="escritorio_ingresado">Ingresado</string>
+    <string name="escritorio_ahorro">Ahorro</string>
+    <string name="escritorio_invertido">Invertido</string>
+    <string name="escritorio_cartera">Cartera</string>
+    <string name="escritorio_cuentas">Cuentas</string>
+    <string name="escritorio_quedan">Quedan %1$s del presupuesto</string>
+    <string name="escritorio_pasado">%1$s por encima del presupuesto</string>
+    <string name="escritorio_del_presupuesto">%1$d %% del presupuesto</string>
+    <string name="escritorio_de_lo_ingresado">%1$d %% de lo ingresado</string>
+    <string name="escritorio_mas_que_ingresado">%1$s más de lo ingresado</string>
+    <string name="escritorio_sin_ingresos">Aún no hay ingresos este mes</string>
+    <string name="escritorio_porcentaje">%1$d %%</string>
+    <string name="escritorio_este_mes_cambio">%1$s este mes</string>
+    <string name="escritorio_cifra_y_porcentaje">%1$s · %2$s</string>
+    <string name="escritorio_cargando">Cargando…</string>
+    <string name="escritorio_vacio_titulo">Cartera conjunta</string>
+    <string name="escritorio_vacio_sin_configurar">Toca para abrir la app y empezar.</string>
+    <string name="escritorio_vacio_sin_datos">Conecta un banco en la app y aquí saldrán las cifras.</string>
+
+    <!-- Lo que leen los lectores de pantalla del widget entero. -->
+    <string name="escritorio_voz_este_mes">Este mes, %1$s, %2$s: gastado %3$s, ingresado %4$s, ahorro %5$s. %6$s</string>
+    <string name="escritorio_voz_este_mes_oculto">Este mes, %1$s, %2$s: importes ocultos. %3$s</string>
+    <string name="escritorio_voz_patrimonio">Patrimonio, %1$s: %2$s. %3$s</string>
+    <string name="escritorio_voz_patrimonio_estimado">Patrimonio, %1$s: %2$s, estimado. %3$s</string>
+    <string name="escritorio_voz_patrimonio_oculto">Patrimonio, %1$s: importe oculto. %2$s</string>
+    <string name="escritorio_voz_reparto">Cartera %1$d %%, cuentas %2$d %%.</string>
+
+    <!-- Lo que se ve en la lista de widgets antes de ponerlo: cifras inventadas. -->
+    <string name="escritorio_previa_mes">Octubre · Total</string>
+    <string name="escritorio_previa_gastado">1.846 €</string>
+    <string name="escritorio_previa_ingresado">3.120 €</string>
+    <string name="escritorio_previa_ahorro">1.274 €</string>
+    <string name="escritorio_previa_invertido">400 €</string>
+    <string name="escritorio_previa_barra">Quedan 754 € del presupuesto</string>
+    <string name="escritorio_previa_porcentaje">71 %</string>
+    <string name="escritorio_previa_vista">Total</string>
+    <string name="escritorio_previa_patrimonio">48.215 €</string>
+    <string name="escritorio_previa_cambio">+1.235 € · +2,6 % este mes</string>
+    <string name="escritorio_previa_cambio_corto">+1.235 € este mes</string>
+    <string name="escritorio_previa_cartera">31.340 €</string>
+    <string name="escritorio_previa_cuentas">16.875 €</string>
+    <string name="escritorio_previa_cartera_porcentaje">65 %</string>
+    <string name="escritorio_previa_cuentas_porcentaje">35 %</string>
+
+    <!-- La pantalla de configuración de un widget. -->
+    <string name="escritorio_config_titulo_este_mes">Widget «Este mes»</string>
+    <string name="escritorio_config_titulo_patrimonio">Widget «Patrimonio»</string>
+    <string name="escritorio_config_intro">Con las mismas cifras que Inicio. Se pone al día solo y, al tocarlo, abre la app.</string>
+    <string name="escritorio_config_vista">Vista</string>
+    <string name="escritorio_config_vista_ayuda">De quién son las cifras del widget. No cambia la vista de la app.</string>
+    <string name="escritorio_config_importes">Importes</string>
+    <string name="escritorio_config_ocultar">Tapar los importes en este widget</string>
+    <string name="escritorio_config_ocultar_ayuda">El widget se ve sin abrir la app: si tapas los importes en Inicio, aquí también se tapan.</string>
+    <string name="escritorio_config_vista_previa">Así se verá</string>
+    <string name="escritorio_config_anadir">Añadir a la pantalla de inicio</string>
+    <string name="escritorio_config_guardar">Guardar</string>
+</resources>
