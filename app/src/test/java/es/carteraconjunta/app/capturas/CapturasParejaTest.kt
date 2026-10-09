@@ -7,11 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.CuentaE
-import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.pareja.PantallaConjunta
-import es.carteraconjunta.app.pareja.pareja
-import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.pareja.Reparto
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,9 +16,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Las capturas de la cuenta conjunta de la pareja: la tarjeta de Inicio y su pantalla, con los datos inventados de
- * [DatosCapturas] (Ana traspasa cada mes desde su cuenta nómina; Luis manda una transferencia desde un banco que la
- * app no ve) y con lo que se siembra aquí para ver lo que falta por identificar. Cómo ejecutarlas, en [CapturasBase].
+ * Las capturas de la cuenta conjunta: la tarjeta de Inicio y su pantalla (lo que entra, lo que sale y lo que queda, en
+ * bruto, con sus movimientos), con los datos inventados de [DatosCapturas]. Cómo ejecutarlas, en [CapturasBase].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -38,18 +33,20 @@ class CapturasParejaTest : CapturasBase() {
             arriba("Cuenta conjunta")
             foto("pareja-inicio-tarjeta")
             pulsar("Cuenta conjunta")
-            esperar("Equilibrio")
+            esperar("De dónde viene")
             foto("pareja", alta = true)
+            arriba("De dónde viene")
+            foto("pareja-por-categoria")
+            arriba("Movimientos")
+            foto("pareja-movimientos")
             pulsar("Este año")
-            esperar("Aportado en ", subcadena = true)
+            esperar("Queda en ", subcadena = true)
             foto("pareja-este-ano", alta = true)
             pulsar("12 meses")
-            esperar("Aportado en los últimos 12 meses")
+            esperar("Queda en los últimos 12 meses")
             foto("pareja-doce-meses", alta = true)
             arriba("Mes a mes")
             foto("pareja-grafico")
-            arriba("Cómo se reconocen")
-            foto("pareja-como-se-reconocen")
         }
         escena {
             // La vista elegida se recuerda de una pasada a otra: se espera algo que está en todas.
@@ -57,68 +54,14 @@ class CapturasParejaTest : CapturasBase() {
             pulsar("Conjunta")
             esperar("Patrimonio · Conjunta")
             foto("pareja-inicio-conjunta", alta = true)
-        }
-    }
-
-    @Test
-    fun conAportacionesSinIdentificar() {
-        configurar()
-        sembrar()
-        conEntradasSueltas()
-        escena {
-            esperar("MSCI World Acc")
             arriba("Cuenta conjunta")
-            foto("pareja-inicio-tarjeta-sin-identificar")
-            pulsar("Cuenta conjunta")
-            esperar("Equilibrio")
-            foto("pareja-sin-identificar", alta = true)
-            arriba("Aportaciones")
-            foto("pareja-lista-sin-identificar")
-            pulsar("Mostrar")
-            esperar("Devolución o abono", subcadena = true)
-            arriba("Entradas que no cuentan")
-            foto("pareja-entradas-que-no-cuentan")
-            pulsar("TRANSFERENCIA RECIBIDA")
-            esperar("¿De quién es?")
-            foto("pareja-de-quien")
-        }
-    }
-
-    @Test
-    fun conPalabrasYRepartoDesigual() {
-        configurar()
-        sembrar()
-        conEntradasSueltas()
-        app.pareja.acuerdos.apply {
-            anadirPalabra(Persona.P1, "Talleres del Ebro")
-            anadirPalabra(Persona.P2, "gastos de casa")
-            anadirPalabra(Persona.P2, "fontanería inventada")
-            cambiarReparto(Reparto(60))
-        }
-        escena {
-            esperar("MSCI World Acc")
+            foto("pareja-inicio-tarjeta-conjunta")
+            pulsar("Ocultar importes")
+            esperar("••••", subcadena = true)
             arriba("Cuenta conjunta")
-            foto("pareja-inicio-tarjeta-reparto")
-            pulsar("Cuenta conjunta")
-            esperar("Equilibrio")
-            pulsar("Este año")
-            esperar("Aportado en ", subcadena = true)
-            foto("pareja-reparto", alta = true)
-            arriba("Cómo se reconocen")
-            foto("pareja-como-se-reconocen-con-palabras")
-            pulsar("fontaneria inventada")
-            esperar("Quitar")
-            foto("pareja-quitar-palabra")
-        }
-        escena {
-            esperar("MSCI World Acc")
-            pulsar("Cuenta conjunta")
-            esperar("Equilibrio")
-            // Dos veces: el desplazamiento va animado y un toque dado mientras dura solo lo pararía.
-            arriba("Cómo se reconocen")
-            arriba("Cómo se reconocen")
-            pulsar("Nueva palabra de Ana")
-            fotoDeDialogoConCampos("pareja-palabra-nueva")
+            foto("pareja-inicio-tarjeta-oculta")
+            pulsar("Mostrar importes")
+            esperar("••••", subcadena = true, falta = true)
         }
     }
 
@@ -131,8 +74,8 @@ class CapturasParejaTest : CapturasBase() {
         }
         runBlocking { app.db.bancos().guardarCuenta(cuentaDeCasa()) }
         escena(contenido = { Suelta { PantallaConjunta(app, alVolver = {}) } }) {
-            esperar("Aún no hay aportaciones")
-            foto("pareja-vacio-sin-aportaciones", alta = true)
+            esperar("Aún no ha entrado ni salido nada")
+            foto("pareja-vacio-sin-movimiento")
         }
     }
 
@@ -140,25 +83,6 @@ class CapturasParejaTest : CapturasBase() {
     @Composable
     private fun Suelta(contenido: @Composable () -> Unit) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { contenido() }
-    }
-
-    /**
-     * Lo que no se reconoce solo: una transferencia que no dice de quién es y un ingreso en efectivo; y lo que no cuenta:
-     * unos intereses y la devolución de una compra.
-     */
-    private fun conEntradasSueltas() = runBlocking {
-        val hoy = AppConjunta.hoyMadridFecha()
-        val ahora = System.currentTimeMillis()
-        fun mov(id: String, dias: Long, centimos: Long, texto: String, categoria: String) =
-            MovimientoE(DatosCapturas.CASA, id, hoy.minusDays(dias).toString(), centimos, texto, null, "banco", categoria, "auto", null, ahora, ORIGEN)
-        app.db.bancos().guardarMovimientos(
-            listOf(
-                mov("cap-pareja-suelta", 0, 30_000, "TRANSFERENCIA RECIBIDA", "otros_ingresos"),
-                mov("cap-pareja-efectivo", 40, 12_000, "INGRESO EFECTIVO CAJERO", "efectivo"),
-                mov("cap-pareja-interes", 1, 214, "LIQUIDACION INTERESES", "intereses"),
-                mov("cap-pareja-abono", 1, 2_999, "DEVOLUCION AMAZON MARKETPLACE", "compras"),
-            ),
-        )
     }
 
     private fun cuentaDeCasa(): CuentaE {
