@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.sincronizacion
 
 import com.google.android.gms.nearby.Nearby
+import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.Rol
@@ -61,9 +62,15 @@ class ControladorNearby(private val app: AppConjunta) {
 
     val ocupado: Boolean get() = trabajo?.isActive == true
 
+    /** Lo último que se empezó: emparejar o sincronizar. La pantalla enseña el progreso junto a su botón. */
+    @Volatile
+    var modo: Modo? = null
+        private set
+
     fun empezar(modo: Modo) {
         if (ocupado) return
         cancelado = false
+        this.modo = modo
         trabajo = app.ambito.launch { ejecutar(modo) }
     }
 
@@ -104,7 +111,8 @@ class ControladorNearby(private val app: AppConjunta) {
                 _estado.value = EstadoNearby.Fallo(motivoAlEmpezar(e.codigo), e.codigo)
                 return
             } catch (e: java.io.IOException) {
-                _estado.value = EstadoNearby.Fallo(MotivoFallo.NEARBY)
+                // Falta un permiso, el Bluetooth está apagado o (en Android 11) la ubicación.
+                _estado.value = EstadoNearby.Fallo(motivoAlEmpezar((e as? FalloNearby)?.codigo))
                 return
             }
             val c = withTimeoutOrNull(BUSQUEDA_MS) { conectado.await() }

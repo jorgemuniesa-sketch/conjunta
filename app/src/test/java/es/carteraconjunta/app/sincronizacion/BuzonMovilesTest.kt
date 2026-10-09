@@ -1,7 +1,5 @@
 package es.carteraconjunta.app.sincronizacion
 
-import androidx.test.core.app.ApplicationProvider
-import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.sincronizacion.Bajada
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
@@ -177,10 +175,14 @@ class BuzonMovilesTest {
     fun soloQuedaComoSincronizacionCuandoLlegaAlgoDelOtro() {
         a.insertar("plans", filaInventada(a, "plans", 1, 5_000, a.id))
 
-        // A sube, pero no recibe nada: el buzón está al día y no cuenta como sincronización con el otro móvil.
+        // A sube, pero no recibe nada: el buzón está al día y no cuenta como sincronización con el otro móvil. B aún no
+        // ha pasado por el buzón y le falta el plan de A.
         pasaA()
         assertNull(a.sincronizador.ultima.value)
-        assertEquals(EstadoPasadaBuzon(false, a.reloj, null), a.sincronizador.buzon.value)
+        assertEquals(
+            EstadoPasadaBuzon(false, a.reloj, null, otroEnElBuzon = false, alOtroLeFaltan = 1, ultimoIntento = a.reloj),
+            a.sincronizador.buzon.value,
+        )
 
         // B recibe el bloque de A: eso sí es una sincronización, por el buzón.
         val r = pasaB()
@@ -271,14 +273,5 @@ class BuzonMovilesTest {
         assertEquals(0, pasaB().cambiados)
         hastaQuedarQuietos()
         mismosDatos()
-    }
-
-    @Test
-    fun sinDireccionDelServicioLaAppNoUsaElBuzon() {
-        val app = ApplicationProvider.getApplicationContext<AppConjunta>()
-        val sinBuzon = BuzonApp(app, null)
-        assertFalse(sinBuzon.configurado)
-        assertNull(sinBuzon.pasada())
-        assertTrue(BuzonApp(app, servicio).configurado)
     }
 }

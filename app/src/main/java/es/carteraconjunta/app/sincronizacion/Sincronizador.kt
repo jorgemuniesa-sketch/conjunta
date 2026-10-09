@@ -41,7 +41,7 @@ class Sincronizador(
     /** Última sincronización (bien o mal), para Ajustes. */
     val ultima: StateFlow<UltimaSincronizacion?> = _ultima
 
-    private val _buzon = MutableStateFlow(EstadoPasadaBuzon(false, estado?.buzonBien() ?: 0L, estado?.buzonFallo()))
+    private val _buzon = MutableStateFlow(estado?.buzon() ?: EstadoPasadaBuzon(false, 0L, null))
 
     /** Cómo va el buzón cifrado, para Ajustes. */
     val buzon: StateFlow<EstadoPasadaBuzon> = _buzon
@@ -150,25 +150,33 @@ class Sincronizador(
      * Solo queda como sincronización (en `sync_runs` y en «última sincronización») cuando llega un bloque nuevo del
      * otro móvil: subir sin recibir nada no demuestra que los dos sigan al día. Un fallo de red no se anota, porque
      * se reintenta solo; los demás, sí.
+     *
+     * Con [despedida], es la última pasada por un servicio que se deja de usar (ver [BuzonApp.cambiar]): no cambia lo
+     * que Ajustes cuenta del buzón, que ya es el nuevo, y si falla no se anota.
      */
-    fun porBuzon(transporte: TransporteBuzon, esperaMs: Long = 0): ResultadoBuzon? {
+    fun porBuzon(transporte: TransporteBuzon, esperaMs: Long = 0, despedida: Boolean = false): ResultadoBuzon? {
         val idOtro = emparejados.idOtro() ?: return null
         val clave = emparejados.claveDe(idOtro) ?: return null
         if (!enCurso.tryAcquire(esperaMs, TimeUnit.MILLISECONDS)) throw SincronizacionOcupada()
         try {
-            _buzon.value = _buzon.value.copy(enCurso = true)
+            if (!despedida) _buzon.value = _buzon.value.copy(enCurso = true)
             val resultado = try {
                 Buzon(datos, idPropio(), transporte, emparejados.estadoBuzon, esquema = datos.versionEsquema).pasada(idOtro, clave)
             } catch (e: Exception) {
-                val tipo = tipoDeFallo(e)
-                estado?.guardarBuzon(ahora(), tipo)
-                _buzon.value = EstadoPasadaBuzon(false, _buzon.value.ultimaBien, tipo)
-                if (e !is ErrorBuzon.Red) anotar(UltimaSincronizacion(ahora(), Via.BUZON, false, 0, 0), "fallo: $tipo")
+                if (!despedida) {
+                    val tipo = tipoDeFallo(e)
+                    val cuando = ahora()
+                    estado?.guardarBuzon(cuando, tipo)
+                    _buzon.value = _buzon.value.copy(enCurso = false, fallo = tipo, ultimoIntento = cuando)
+                    if (e !is ErrorBuzon.Red) anotar(UltimaSincronizacion(cuando, Via.BUZON, false, 0, 0), "fallo: $tipo")
+                }
                 throw e
             }
             val cuando = ahora()
-            estado?.guardarBuzon(cuando, null)
-            _buzon.value = EstadoPasadaBuzon(false, cuando, null)
+            if (!despedida) {
+                estado?.guardarBuzon(cuando, null, resultado.otroEnElBuzon, resultado.alOtroLeFaltan)
+                _buzon.value = EstadoPasadaBuzon(false, cuando, null, resultado.otroEnElBuzon, resultado.alOtroLeFaltan, cuando)
+            }
             if (resultado.bajado) {
                 anotar(
                     UltimaSincronizacion(cuando, Via.BUZON, true, resultado.enviados, resultado.recibidos),
@@ -178,9 +186,18 @@ class Sincronizador(
             return resultado
         } finally {
             // Pase lo que pase (también quedarse sin memoria), la pantalla no se queda en «comprobando».
-            if (_buzon.value.enCurso) _buzon.value = _buzon.value.copy(enCurso = false)
+            if (!despedida && _buzon.value.enCurso) _buzon.value = _buzon.value.copy(enCurso = false)
             enCurso.release()
         }
+    }
+
+    /**
+     * La dirección del buzón ha cambiado (aquí o en el otro móvil): lo que se sabía de las pasadas era del servicio
+     * anterior y deja de contarse. Lo recordado para no bajar ni subir de más se queda: vale con cualquier servicio.
+     */
+    fun olvidarBuzon() {
+        estado?.olvidarBuzon()
+        _buzon.value = EstadoPasadaBuzon(_buzon.value.enCurso, 0L, null)
     }
 
     /**

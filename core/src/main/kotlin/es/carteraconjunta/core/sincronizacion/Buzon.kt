@@ -261,6 +261,12 @@ interface TransporteBuzon {
 
     /** Deja [sobre] en [hueco], sustituyendo lo que hubiera. Devuelve la etiqueta del bloque guardado. */
     fun subir(idBuzon: String, token: String, hueco: String, sobre: ByteArray): String
+
+    /**
+     * Si al otro lado hay un buzón de esta app, sin enseñarle nada del buzón propio (ver [ClienteBuzon.probar]). No
+     * lanza. Un servicio en memoria, el de las pruebas, lo es siempre.
+     */
+    fun probar(): PruebaBuzon = PruebaBuzon.EsElBuzon
 }
 
 /**
@@ -311,6 +317,13 @@ data class ResultadoBuzon(
     val subido: Boolean,
     /** Registros que llevaba el bloque subido; 0 si no se subió. */
     val enviados: Int,
+    /** Si en el buzón está el bloque del otro móvil: el otro ya pasa por este servicio. */
+    val otroEnElBuzon: Boolean = false,
+    /**
+     * Cambios de este lado (de este móvil o llegados de otro) que el otro móvil aún no tiene, según la marca de su
+     * último bloque. Ya van en el bloque propio: le llegarán en su siguiente pasada. Sin [otroEnElBuzon] no dice nada.
+     */
+    val alOtroLeFaltan: Int = 0,
 )
 
 /**
@@ -407,7 +420,13 @@ class Buzon(
         }
         estados.guardar(estado)
         falloAlRecibir?.let { throw it }
-        return ResultadoBuzon(idOtro, bajado, recibidos, cambiados, subido, if (subido) registros.size else 0)
+        // Lo que de verdad le falta al otro, sin el rato de solape: lo que su marca aún no cubre.
+        val faltan = registros.count { r -> r.sellos().any { s -> s.origen != idOtro && marcaOtro.porOrigen[s.origen]?.let { s.hora > it } ?: true } }
+        return ResultadoBuzon(
+            idOtro, bajado, recibidos, cambiados, subido, if (subido) registros.size else 0,
+            otroEnElBuzon = bajada !is Bajada.Vacio,
+            alOtroLeFaltan = faltan,
+        )
     }
 
     private fun abrir(claves: ClavesBuzon, sobre: ByteArray): PaqueteBuzon {

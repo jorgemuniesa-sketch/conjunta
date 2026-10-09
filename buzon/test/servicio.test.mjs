@@ -35,6 +35,37 @@ test("la raíz dice que está en marcha y no cuenta nada más", { skip: sinMotor
   assert.equal((await pedir("POST", "/")).status, 405);
 });
 
+test("la raíz dice qué es para que la app no la confunda con otra web", { skip: sinMotor }, async () => {
+  const { pedir } = nuevo();
+  const r = await pedir("GET", "/");
+  assert.equal(r.status, 200);
+  // Lo que mira la app (ClienteBuzon.probar): la cabecera y, en un servicio anterior a ella, el principio del texto.
+  assert.equal(r.headers.get("X-Buzon-Servicio"), "cartera-conjunta");
+  assert.equal(r.headers.get("X-Buzon-Version"), "1");
+  assert.match(r.headers.get("Content-Type") ?? "", /^text\/plain/);
+  const cuerpo = await r.text();
+  assert.ok(cuerpo.startsWith("Buzón de Cartera conjunta"));
+  // Para quien la abre en el navegador tras desplegar: dónde va esa dirección.
+  assert.match(cuerpo, /Ajustes > Sincronizar > Por internet/);
+  // No dice nada más: ni cuántos buzones hay ni nada de ninguno.
+  assert.doesNotMatch(cuerpo, /\d/);
+});
+
+test("las demás respuestas también dicen qué servicio son, y nada de ningún buzón", { skip: sinMotor }, async () => {
+  const { pedir } = nuevo();
+  const [id, token] = [aleatorio43(), aleatorio43()];
+  for (const r of [
+    await pedir("GET", "/otra/ruta"),
+    await pedir("GET", `/v1/buzones/${id}/a`),
+    await pedir("GET", `/v1/buzones/${id}/a`, { token }),
+  ]) {
+    assert.equal(r.headers.get("X-Buzon-Servicio"), "cartera-conjunta");
+    const cuerpo = await r.text();
+    assert.ok(!cuerpo.includes(id));
+    assert.ok(!cuerpo.includes(token));
+  }
+});
+
 test("un móvil sube su bloque y el otro lo baja tal cual", { skip: sinMotor }, async () => {
   const { pedir } = nuevo();
   const [id, token] = [aleatorio43(), aleatorio43()];
