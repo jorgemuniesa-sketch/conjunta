@@ -95,6 +95,8 @@ class CapturasSincronizacionTest : CapturasBase() {
             foto("sinc-emparejado-sin-buzon", alta = true)
             pulsar("Cómo se activa")
             foto("sinc-como-se-activa", alta = true)
+            pulsar("Añadir la dirección del buzón")
+            fotoDeDialogoConCampos("sinc-direccion")
         }
     }
 
