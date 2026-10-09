@@ -121,7 +121,7 @@ class InicioTest {
         esperar("Este mes")
 
         pantalla.onNodeWithText("Personalizar Inicio").performScrollTo().performClick()
-        esperar("Restablecer")
+        esperar("Volver a lo de fábrica")
         pantalla.onNode(hasContentDescription("Este mes") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
@@ -136,14 +136,14 @@ class InicioTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Personalizar Inicio")
         pantalla.onNodeWithText("Personalizar Inicio").performScrollTo().performClick()
-        esperar("Restablecer")
+        esperar("Volver a lo de fábrica")
 
         pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
         assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
         pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
         assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
 
-        pantalla.onNodeWithText("Restablecer").performClick()
+        pantalla.onNodeWithText("Volver a lo de fábrica").performClick()
         assertEquals("patrimonio,mercado,destacados,este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 

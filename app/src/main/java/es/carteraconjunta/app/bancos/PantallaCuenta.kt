@@ -3,6 +3,7 @@ package es.carteraconjunta.app.bancos
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -46,6 +47,8 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -73,13 +76,17 @@ import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
+import es.carteraconjunta.core.pantallas.SeccionCuenta
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import java.time.LocalDate
 
 /**
  * La pantalla de una cuenta: su saldo y cómo ha ido en los últimos 90 días, lo que ha entrado y salido este mes, sus
  * últimos movimientos, el estado de su conexión con el banco y sus ajustes (alias y titular). [volverA] es el nombre
- * de la pantalla a la que se vuelve. [enCurso] es lo que se está haciendo ahora con los bancos, si se hace algo, y
+ * de la pantalla a la que se vuelve. Cada persona elige en su móvil qué apartados salen y en qué orden ([SeccionCuenta]). [enCurso] es lo que se está haciendo ahora con los bancos, si se hace algo, y
  * [puedeLeer] es false mientras hay una lectura en marcha o esperando red. [aMedias] es el banco de la conexión
  * empezada en este móvil que aún no ha vuelto del navegador, si la hay: al reconectar se vuelve aquí, y aquí se ofrece
  * pegar la dirección de vuelta.
@@ -109,14 +116,20 @@ internal fun PantallaCuenta(
     val ahora = ahoraVivo()
     val saldo = saldoDe(cuenta)
     val fechaSaldo = fechaSaldoDe(cuenta)
+    // Qué apartados salen y en qué orden: lo elige cada persona en su móvil. Lo que no sale no se calcula.
+    val disposicion = recordarDisposicion(app, PantallaPersonalizable.CUENTA)
+    val conDetalle = disposicion.estaVisible(SeccionCuenta.SALDO) || disposicion.estaVisible(SeccionCuenta.MES)
+    val conUltimos = disposicion.estaVisible(SeccionCuenta.MOVIMIENTOS)
     // El saldo de cada día y las cifras del mes se calculan fuera del hilo de la pantalla; null mientras llegan.
-    val flujoDetalle = remember(repo, cuenta.id, saldo, fechaSaldo, hoy, calculo) {
-        detalleDeCuenta(repo, cuenta.id, saldo, fechaSaldo, hoy).flowOn(calculo)
+    val flujoDetalle = remember<Flow<DetalleCuenta?>>(repo, cuenta.id, saldo, fechaSaldo, hoy, calculo, conDetalle) {
+        if (conDetalle) detalleDeCuenta(repo, cuenta.id, saldo, fechaSaldo, hoy).flowOn(calculo) else flowOf(null)
     }
     val detalle by flujoDetalle.collectAsStateWithLifecycle(null)
     var cuantos by rememberSaveable(cuenta.id) { mutableIntStateOf(MOVIMIENTOS_POR_PAGINA) }
     // Al pedir más se sigue viendo lo que había hasta que llegan.
-    val flujoUltimos = remember(repo, cuenta.id, cuantos, calculo) { ultimosDeCuenta(repo, cuenta.id, cuantos).flowOn(calculo) }
+    val flujoUltimos = remember<Flow<UltimosMovimientos?>>(repo, cuenta.id, cuantos, calculo, conUltimos) {
+        if (conUltimos) ultimosDeCuenta(repo, cuenta.id, cuantos).flowOn(calculo) else flowOf(null)
+    }
     val ultimos by flujoUltimos.collectAsStateWithLifecycle(null)
     val aviso = FormatoCuentas.aviso(cuenta, ahora)
     val nombre = app.preferencias::nombre
@@ -131,34 +144,44 @@ internal fun PantallaCuenta(
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, alReconectar) }
-            item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora) }
-            item(key = "mes") { TarjetaMes(detalle) }
-
-            item(key = "movimientos") {
-                CabeceraSeccion(stringResource(R.string.bancos_cuenta_movimientos), Modifier.padding(top = Espacio.s), icono = R.drawable.ic_movimientos)
-            }
-            val movimientos = ultimos
-            when {
-                movimientos == null -> item(key = "cargando") { Cargando() }
-                movimientos.cantidad == 0 -> item(key = "sin-movimientos") {
-                    Text(
-                        stringResource(R.string.bancos_cuenta_sin_movimientos),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                else -> items(movimientos.porDia, key = { "dia-" + it.first }) { (fecha, delDia) -> DiaDeMovimientos(fecha, delDia, hoy) }
-            }
-            if (movimientos?.hayMas == true) {
-                item(key = "ver-mas") {
-                    OutlinedButton(onClick = { cuantos += MOVIMIENTOS_POR_PAGINA }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.bancos_cuenta_ver_mas))
+            // Sus apartados, en el orden elegido; el nombre y los avisos de la conexión van siempre arriba.
+            disposicion.visibles.forEach { seccion ->
+                when (seccion) {
+                    SeccionCuenta.SALDO -> item(key = "saldo") { TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora) }
+                    SeccionCuenta.MES -> item(key = "mes") { TarjetaMes(detalle) }
+                    SeccionCuenta.MOVIMIENTOS -> {
+                        item(key = "movimientos") {
+                            CabeceraSeccion(stringResource(R.string.bancos_cuenta_movimientos), Modifier.padding(top = Espacio.s), icono = R.drawable.ic_movimientos)
+                        }
+                        val movimientos = ultimos
+                        when {
+                            movimientos == null -> item(key = "cargando") { Cargando() }
+                            movimientos.cantidad == 0 -> item(key = "sin-movimientos") {
+                                Text(
+                                    stringResource(R.string.bancos_cuenta_sin_movimientos),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            else -> items(movimientos.porDia, key = { "dia-" + it.first }) { (fecha, delDia) -> DiaDeMovimientos(fecha, delDia, hoy) }
+                        }
+                        if (movimientos?.hayMas == true) {
+                            item(key = "ver-mas") {
+                                OutlinedButton(onClick = { cuantos += MOVIMIENTOS_POR_PAGINA }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.bancos_cuenta_ver_mas))
+                                }
+                            }
+                        }
                     }
+                    SeccionCuenta.CONEXION -> item(key = "conexion") { TarjetaConexion(cuenta, ahora, nombre, Modifier.padding(top = Espacio.s)) }
+                    SeccionCuenta.AJUSTES -> item(key = "ajustes") { TarjetaAjustes(cuenta, nombre, alEditarAlias, alCambiarTitular, alCambiarSoloInversion) }
                 }
             }
-
-            item(key = "conexion") { TarjetaConexion(cuenta, ahora, nombre, Modifier.padding(top = Espacio.s)) }
-            item(key = "ajustes") { TarjetaAjustes(cuenta, nombre, alEditarAlias, alCambiarTitular, alCambiarSoloInversion) }
+            item(key = "personalizar") {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    PersonalizarAlFinal(app, PantallaPersonalizable.CUENTA, texto = stringResource(R.string.personalizar_esta_pantalla))
+                }
+            }
         }
     }
 }
