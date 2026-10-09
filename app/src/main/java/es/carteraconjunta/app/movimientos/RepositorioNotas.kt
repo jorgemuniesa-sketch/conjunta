@@ -17,21 +17,32 @@ import kotlinx.coroutines.flow.map
 val AppConjunta.notas: RepositorioNotas
     get() = servicio("movimientos.notas") { RepositorioNotas(db, { preferencias.origen }, ::ahora) }
 
+/** Lo que se hizo a la vez a muchos movimientos: poner una etiqueta, quitarla, borrarla o renombrarla. */
+enum class Operacion { PUESTA, QUITADA, BORRADA, RENOMBRADA }
+
+/** Cómo cambiaron las etiquetas de un movimiento: las que tenía y las que se le dejaron. */
+data class CambioEtiquetas(val id: IdMovimiento, val antes: List<String>, val despues: List<String>)
+
 /**
- * Lo que cambió al poner (o quitar) una etiqueta a muchos movimientos a la vez, con lo que hace falta para deshacerlo:
- * solo se toca lo que cambió, así que deshacer no pisa lo que se haya escrito después en esos movimientos.
+ * Lo que cambió al tocar una etiqueta en muchos movimientos a la vez, con lo que hace falta para deshacerlo: solo se
+ * toca lo que cambió, así que deshacer no pisa lo que se haya escrito después en esos movimientos, aquí o en el otro
+ * móvil (ver [Etiquetas.revertir]).
  */
 data class Lote(
-    /** La etiqueta, como se guardó. */
+    /** La etiqueta, como se guardó (al renombrar, el nombre nuevo). */
     val etiqueta: String,
     val clave: String,
-    /** Los movimientos que cambiaron: los que no la llevaban (o la llevaban, si se quitó). */
-    val cambiados: List<IdMovimiento>,
-    /** Cuántos de los pedidos ya la llevaban y se quedaron como estaban. */
-    val yaLaLlevaban: Int,
-    /** true si el lote quitó la etiqueta (al borrarla) en vez de ponerla. */
-    val quitada: Boolean = false,
-)
+    /** Los movimientos que cambiaron. */
+    val cambios: List<CambioEtiquetas>,
+    /** Cuántos de los pedidos ya estaban como se pedía (ya la llevaban, o no la llevaban) y se quedaron igual. */
+    val yaLaLlevaban: Int = 0,
+    val operacion: Operacion = Operacion.PUESTA,
+    /** Al renombrar, cómo se llamaba antes. */
+    val anterior: String? = null,
+) {
+    /** Los movimientos que cambiaron. */
+    val cambiados: List<IdMovimiento> get() = cambios.map { it.id }
+}
 
 /**
  * Las notas y las etiquetas de los movimientos. Van en su propia tabla, aparte de `movements`, para que una lectura
@@ -87,21 +98,30 @@ class RepositorioNotas(
     suspend fun etiquetarEnLote(movimientos: Collection<IdMovimiento>, etiqueta: String): Lote? = db.withTransaction {
         val vivas = vivasPorMovimiento()
         val forma = Anotaciones.de(vivas.values.map(::aNota)).comoSeGuarda(etiqueta) ?: return@withTransaction null
-        val cambiados = mutableListOf<IdMovimiento>()
-        var yaLaLlevaban = 0
-        val filas = movimientos.distinct().mapNotNull { id ->
-            val previa = vivas[id]
-            val etiquetas = etiquetasDe(previa)
-            if (Etiquetas.contiene(etiquetas, forma)) {
-                yaLaLlevaban += 1
-                null
-            } else {
-                cambiados += id
-                fila(id.cuentaId, id.id, previa, previa?.note.orEmpty(), etiquetas + forma)
-            }
+        val pedidos = movimientos.distinct()
+        val cambios = pedidos.mapNotNull { id ->
+            val antes = etiquetasDe(vivas[id])
+            if (Etiquetas.contiene(antes, forma)) null else CambioEtiquetas(id, antes, antes + forma)
         }
-        if (filas.isNotEmpty()) dao.guardarVarias(filas)
-        Lote(forma, Etiquetas.clave(forma), cambiados, yaLaLlevaban)
+        guardar(cambios, vivas)
+        Lote(forma, Etiquetas.clave(forma), cambios, yaLaLlevaban = pedidos.size - cambios.size)
+    }
+
+    /**
+     * Les quita la etiqueta de [clave] a los [movimientos] que la llevan (los de unos resultados del buscador). Devuelve
+     * el [Lote] para deshacerlo, o null si esa etiqueta no existe.
+     */
+    suspend fun quitarEnLote(movimientos: Collection<IdMovimiento>, clave: String): Lote? = db.withTransaction {
+        val vivas = vivasPorMovimiento()
+        val forma = Anotaciones.de(vivas.values.map(::aNota)).forma(clave) ?: return@withTransaction null
+        val pedidos = movimientos.distinct()
+        val cambios = pedidos.mapNotNull { id ->
+            val antes = etiquetasDe(vivas[id])
+            val sin = Etiquetas.quitar(antes, clave)
+            if (sin.size == antes.size) null else CambioEtiquetas(id, antes, sin)
+        }
+        guardar(cambios, vivas)
+        Lote(forma, clave, cambios, yaLaLlevaban = pedidos.size - cambios.size, operacion = Operacion.QUITADA)
     }
 
     /**
@@ -111,47 +131,46 @@ class RepositorioNotas(
     suspend fun borrarEtiqueta(clave: String): Lote? = db.withTransaction {
         val vivas = vivasPorMovimiento()
         val forma = Anotaciones.de(vivas.values.map(::aNota)).forma(clave) ?: return@withTransaction null
-        val cambiados = mutableListOf<IdMovimiento>()
-        val filas = vivas.mapNotNull { (id, previa) ->
-            val etiquetas = etiquetasDe(previa)
-            val sin = Etiquetas.quitar(etiquetas, clave)
-            if (sin.size == etiquetas.size) return@mapNotNull null
-            cambiados += id
-            fila(id.cuentaId, id.id, previa, previa.note, sin)
+        val cambios = vivas.mapNotNull { (id, previa) ->
+            val antes = etiquetasDe(previa)
+            val sin = Etiquetas.quitar(antes, clave)
+            if (sin.size == antes.size) null else CambioEtiquetas(id, antes, sin)
         }
-        if (filas.isNotEmpty()) dao.guardarVarias(filas)
-        Lote(forma, clave, cambiados, yaLaLlevaban = 0, quitada = true)
+        guardar(cambios, vivas)
+        Lote(forma, clave, cambios, operacion = Operacion.BORRADA)
     }
 
     /**
-     * Deshace un [Lote]: quita la etiqueta de los movimientos que la recibieron (o se la vuelve a poner a los que la
-     * perdieron). Lo demás que se haya escrito después en esos movimientos se queda.
+     * Deshace un [Lote]: cada movimiento que cambió vuelve a las etiquetas que tenía. Si después se cambiaron otra vez
+     * (aquí o en el otro móvil), solo se deshace lo de aquel cambio y lo demás se queda (ver [Etiquetas.revertir]).
      */
     suspend fun deshacer(lote: Lote) = db.withTransaction {
         val vivas = vivasPorMovimiento()
-        val filas = lote.cambiados.distinct().mapNotNull { id ->
-            val previa = vivas[id]
-            val etiquetas = etiquetasDe(previa)
-            val vueltas = if (lote.quitada) Etiquetas.anadir(etiquetas, lote.etiqueta) else Etiquetas.quitar(etiquetas, lote.clave)
-            fila(id.cuentaId, id.id, previa, previa?.note.orEmpty(), vueltas)
+        val filas = lote.cambios.mapNotNull { cambio ->
+            val previa = vivas[cambio.id]
+            val vueltas = Etiquetas.revertir(etiquetasDe(previa), cambio.antes, cambio.despues)
+            fila(cambio.id.cuentaId, cambio.id.id, previa, previa?.note.orEmpty(), vueltas)
         }
         if (filas.isNotEmpty()) dao.guardarVarias(filas)
     }
 
     /**
      * Cambia el nombre de la etiqueta de [clave] por [nueva] en todos los movimientos que la llevan. Si [nueva] es otra
-     * etiqueta que ya existía, las dos se juntan en una, escrita como [nueva] (ver [Etiquetas.renombrar]). Devuelve en
-     * cuántos movimientos ha cambiado algo.
+     * etiqueta que ya existía, las dos se juntan en una, escrita como [nueva] (ver [Etiquetas.renombrar]). Devuelve el
+     * [Lote] para deshacerlo (también separa otra vez las que se juntaron), o null si [nueva] no vale o esa etiqueta
+     * no existe.
      */
-    suspend fun renombrar(clave: String, nueva: String): Int = db.withTransaction {
-        val limpia = Etiquetas.limpiar(nueva) ?: return@withTransaction 0
-        val filas = dao.leer().mapNotNull { previa ->
-            val etiquetas = etiquetasDe(previa)
-            val renombradas = Etiquetas.renombrar(etiquetas, clave, limpia)
-            if (renombradas == etiquetas) null else fila(previa.accountId, previa.movementId, previa, previa.note, renombradas)
+    suspend fun renombrar(clave: String, nueva: String): Lote? = db.withTransaction {
+        val limpia = Etiquetas.limpiar(nueva) ?: return@withTransaction null
+        val vivas = vivasPorMovimiento()
+        val anterior = Anotaciones.de(vivas.values.map(::aNota)).forma(clave) ?: return@withTransaction null
+        val cambios = vivas.mapNotNull { (id, previa) ->
+            val antes = etiquetasDe(previa)
+            val renombradas = Etiquetas.renombrar(antes, clave, limpia)
+            if (renombradas == antes) null else CambioEtiquetas(id, antes, renombradas)
         }
-        if (filas.isNotEmpty()) dao.guardarVarias(filas)
-        filas.size
+        guardar(cambios, vivas)
+        Lote(limpia, Etiquetas.clave(limpia), cambios, operacion = Operacion.RENOMBRADA, anterior = anterior)
     }
 
     /**
@@ -185,6 +204,12 @@ class RepositorioNotas(
 
     private suspend fun vivasPorMovimiento(): Map<IdMovimiento, NotaMovimientoE> =
         dao.leer().associateBy { IdMovimiento(it.accountId, it.movementId) }
+
+    /** Guarda las etiquetas de después de cada cambio, con la nota que ya tenía cada movimiento. */
+    private suspend fun guardar(cambios: List<CambioEtiquetas>, vivas: Map<IdMovimiento, NotaMovimientoE>) {
+        val filas = cambios.mapNotNull { c -> vivas[c.id].let { previa -> fila(c.id.cuentaId, c.id.id, previa, previa?.note.orEmpty(), c.despues) } }
+        if (filas.isNotEmpty()) dao.guardarVarias(filas)
+    }
 
     private suspend fun guardarSiCambia(cuentaId: String, movimientoId: String, previa: NotaMovimientoE?, nota: String, etiquetas: List<String>) {
         fila(cuentaId, movimientoId, previa, nota, etiquetas)?.let { dao.guardar(it) }

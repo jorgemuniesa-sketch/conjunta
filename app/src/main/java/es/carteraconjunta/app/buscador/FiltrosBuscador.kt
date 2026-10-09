@@ -213,7 +213,7 @@ private fun Seccion(texto: String) {
 }
 
 @Composable
-private fun FilaDeslizable(content: @Composable () -> Unit) {
+internal fun FilaDeslizable(content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

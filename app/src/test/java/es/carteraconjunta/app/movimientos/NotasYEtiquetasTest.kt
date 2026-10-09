@@ -1,14 +1,18 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -21,6 +25,8 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.buscador.PantallaBuscador
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.busqueda.Filtro
+import es.carteraconjunta.core.busqueda.Periodo
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.IdMovimiento
 import kotlinx.coroutines.runBlocking
@@ -86,6 +92,15 @@ class NotasYEtiquetasTest {
         pantalla.onNodeWithText("Listo").performClick()
         esperar("Añadir")
         assertEquals(Anotacion("Cena del cumpleaños de Marta", listOf("cumple Marta", "cenas")), anotacion("conjunta", "m1"))
+        // Las dos ya se proponen en otro movimiento, para ponerlas con un toque desde su detalle.
+        cerrarLaHoja()
+        pantalla.onNodeWithText("HOTEL INVENTADO").performClick()
+        esperar("Añadir etiqueta")
+        pantalla.onNode(hasText("#cenas") and hasClickAction()).performClick()
+        pantalla.waitUntil(10_000) { anotacion("conjunta", "m2")?.etiquetas == listOf("cenas") }
+        cerrarLaHoja()
+        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        esperar("Cena del cumpleaños de Marta")
         val fila = runBlocking { app.db.notas().buscar("conjunta", "m1") }!!
         assertEquals(app.preferencias.origen, fila.origen)
 
@@ -101,9 +116,9 @@ class NotasYEtiquetasTest {
         pantalla.onNode(hasSetTextAction()).performTextReplacement("")
         pantalla.onNodeWithText("Listo").performClick()
         esperar("Añade una nota")
-        pantalla.onNode(hasText("#cenas") and hasClickAction()).performClick()
+        pantalla.onNode(hasContentDescription("Quitar #cenas") and hasClickAction()).performClick()
         pantalla.waitUntil(10_000) { anotacion("conjunta", "m1")?.etiquetas == listOf("cumple Marta") }
-        pantalla.onNode(hasText("#cumple Marta") and hasClickAction()).performClick()
+        pantalla.onNode(hasContentDescription("Quitar #cumple Marta") and hasClickAction()).performClick()
         // Sin nota ni etiquetas, la fila queda marcada como borrada.
         pantalla.waitUntil(10_000) { runBlocking { app.db.notas().buscar("conjunta", "m1") }?.borrado == true }
         assertNull(anotacion("conjunta", "m1"))
@@ -124,9 +139,22 @@ class NotasYEtiquetasTest {
 
         // El filtro de etiquetas, en «Más filtros».
         pantalla.onNodeWithText("Más filtros").performClick()
-        pantalla.onNode(hasText("#viaje-lisboa") and hasClickAction()).performScrollTo().performClick()
+        pantalla.onNode(hasText("#viaje-lisboa") and esChip).performScrollTo().performClick()
         esperarQueNoEste("FRUTERIA INVENTADA 0001")
         esperar("3 movimientos")
+    }
+
+    @Test
+    fun abiertoDesdeUnaEtiquetaElBuscadorLaTieneElegidaYSeQuitaConUnToque() {
+        etiquetarViaje()
+        pantalla.setContent {
+            TemaConjunta { PantallaBuscador(app, alCerrar = {}, inicial = Filtro(etiquetas = setOf("viaje-lisboa"), periodo = Periodo.TODO)) }
+        }
+        esperar("3 movimientos")
+        // Con «Más filtros» cerrado, la etiqueta se ve igual, elegida, encima de los resultados.
+        pantalla.onNode(hasText("#viaje-lisboa") and esChip).performClick()
+        esperar("4 movimientos")
+        pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("#viaje-lisboa") and esChip).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test
@@ -146,13 +174,24 @@ class NotasYEtiquetasTest {
         esperar("-47,50 €")
         esperar("RESTAURANTE INVENTADO")
 
-        // Renombrar cambia la etiqueta en todos sus movimientos.
+        // Renombrar cambia la etiqueta en todos sus movimientos, y se puede deshacer.
         pantalla.onNodeWithText("Renombrar").performClick()
+        esperar("Renombrar #viaje-lisboa")
         pantalla.onNode(hasSetTextAction()).performTextReplacement("Lisboa 2026")
-        pantalla.onNode(hasText("Guardar") and hasAnyAncestor(isDialog())).performClick()
-        esperar("Lisboa 2026")
+        pantalla.onNode(hasSetTextAction()).performImeAction()
         pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("Lisboa 2026") }
         assertEquals(listOf("Lisboa 2026"), anotacion("conjunta", "m2")?.etiquetas)
+        esperar("#viaje-lisboa ahora es #Lisboa 2026")
+        pantalla.onNodeWithText("Deshacer").performClick()
+        pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("viaje-lisboa") }
+        esperar("viaje-lisboa")
+
+        pantalla.onNodeWithText("Renombrar").performClick()
+        esperar("Renombrar #viaje-lisboa")
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("Lisboa 2026")
+        pantalla.onNode(hasSetTextAction()).performImeAction()
+        pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("Lisboa 2026") }
+        esperar("Lisboa 2026")
 
         // Borrarla la quita de todos y vuelve a la lista, que ya no tiene ninguna.
         pantalla.onNodeWithText("Borrar").performClick()
@@ -164,21 +203,46 @@ class NotasYEtiquetasTest {
 
     @Test
     fun etiquetarEnLoteLosResultadosYDeshacerlo() {
+        runBlocking { app.notas.anadirEtiqueta("conjunta", "m1", "obra cocina") }
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
         esperar("4 movimientos")
         pantalla.onNodeWithText("Etiquetar estos 4 movimientos").performScrollTo().performClick()
         esperar("Etiquetar 4 movimientos")
-        pantalla.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("obra cocina")
-        esperar("Se pondrá en los 4 movimientos.")
+        // La que ya lleva uno sale entre las de estos movimientos, con en cuántos está.
+        esperar("#obra cocina · 1")
+        // Escrita de otra forma, se pone como ya estaba escrita.
+        // (El campo de la hoja es el último: el primero es el del buscador.)
+        pantalla.onAllNodes(hasSetTextAction()).onLast().performTextInput("#Obra Cocina")
+        pantalla.waitForIdle()
         // El aviso para deshacer se va solo: el reloj de la pantalla se lleva a mano para que dé tiempo a tocarlo.
         pantalla.mainClock.autoAdvance = false
-        pantalla.onNode(hasText("Etiquetar") and hasAnyAncestor(isDialog()) and hasClickAction()).performClick()
-        esperarConElRelojParado("#obra cocina puesta en 4 movimientos")
+        pantalla.onAllNodes(hasSetTextAction()).onLast().performImeAction()
+        esperarConElRelojParado("#obra cocina puesta en 3 movimientos")
         assertTrue(ids().all { anotacion(it.cuentaId, it.id)?.etiquetas == listOf("obra cocina") })
 
         pantalla.onNodeWithText("Deshacer").performClick()
         pantalla.mainClock.autoAdvance = true
-        pantalla.waitUntil(10_000) { ids().all { anotacion(it.cuentaId, it.id) == null } }
+        // El que ya la llevaba la sigue llevando; a los demás se les quita.
+        pantalla.waitUntil(10_000) { ids().drop(1).all { anotacion(it.cuentaId, it.id) == null } }
+        assertEquals(listOf("obra cocina"), anotacion("conjunta", "m1")?.etiquetas)
+    }
+
+    @Test
+    fun quitarEnLoteUnaEtiquetaDeLosResultadosYDeshacerlo() {
+        etiquetarViaje()
+        pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
+        esperar("4 movimientos")
+        pantalla.onNodeWithText("Etiquetar estos 4 movimientos").performScrollTo().performClick()
+        esperar("#viaje-lisboa · 3")
+        pantalla.mainClock.autoAdvance = false
+        pantalla.onNode(hasText("#viaje-lisboa · 3") and hasClickAction()).performClick()
+        esperarConElRelojParado("#viaje-lisboa quitada de 3 movimientos")
+        assertTrue(ids().all { anotacion(it.cuentaId, it.id) == null })
+
+        pantalla.onNodeWithText("Deshacer").performClick()
+        pantalla.mainClock.autoAdvance = true
+        pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("viaje-lisboa") }
+        assertEquals(listOf("viaje-lisboa"), anotacion("conjunta", "m2")?.etiquetas)
     }
 
     @Test
@@ -188,6 +252,9 @@ class NotasYEtiquetasTest {
         assertEquals("3 jul – 10 jul 2026", periodoDe(julio, julio.plusDays(7)))
         assertEquals("28 dic 2025 – 4 ene 2026", periodoDe(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 4)))
     }
+
+    /** Un chip de elegir (el de un filtro), no un movimiento que lleva ese texto. */
+    private val esChip = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
 
     private fun ids() = listOf(
         IdMovimiento("conjunta", "m1"), IdMovimiento("conjunta", "m2"), IdMovimiento("de-ana", "m3"), IdMovimiento("de-ana", "m4"),

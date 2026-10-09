@@ -74,12 +74,27 @@
     <string name="movimientos_etiquetas_coinciden">Las que coinciden</string>
     <string name="movimientos_etiquetas_ayuda">Una etiqueta junta movimientos de cuentas y meses distintos, como los de un viaje o una obra, para saber cuánto suman. Escribe la primera aquí arriba.</string>
     <string name="movimientos_deshacer">Deshacer</string>
+    <string name="movimientos_etiqueta_en">%1$s · %2$d</string>
+    <plurals name="movimientos_lote_puesta">
+        <item quantity="one">%1$s puesta en %2$d movimiento</item>
+        <item quantity="many">%1$s puesta en %2$d movimientos</item>
+        <item quantity="other">%1$s puesta en %2$d movimientos</item>
+    </plurals>
+    <plurals name="movimientos_lote_quitada">
+        <item quantity="one">%1$s quitada de %2$d movimiento</item>
+        <item quantity="many">%1$s quitada de %2$d movimientos</item>
+        <item quantity="other">%1$s quitada de %2$d movimientos</item>
+    </plurals>
+    <string name="movimientos_lote_ya_la_llevaban">Ya llevaban todos %1$s</string>
+    <string name="movimientos_lote_ninguno">Ninguno llevaba %1$s</string>
+    <string name="movimientos_etiqueta_renombrada">%1$s ahora es %2$s</string>
 
     <!-- Las etiquetas: la lista, con lo que suma cada una, y la pantalla de una -->
     <string name="movimientos_etiquetas_descripcion">Lo que suma cada una en esta vista. Los traspasos entre vuestras cuentas no cuentan y lo invertido va aparte.</string>
     <string name="movimientos_etiquetas_vacio_titulo">Aún no hay etiquetas</string>
     <string name="movimientos_etiquetas_vacio_texto">Pon una etiqueta, como «viaje-lisboa», a los movimientos de un viaje, una obra o un cumpleaños, aunque sean de cuentas y meses distintos, y aquí veréis cuánto suman. Se ponen en el detalle de cada movimiento o, a muchos a la vez, desde el buscador.</string>
     <string name="movimientos_etiquetas_vacio_accion">Abrir el buscador</string>
+    <string name="movimientos_etiquetas_pie">Para poner una etiqueta a muchos movimientos a la vez, búscalos y toca «Etiquetar».</string>
     <plurals name="movimientos_etiqueta_resumen">
         <item quantity="one">%1$d movimiento · %2$s</item>
         <item quantity="many">%1$d movimientos · %2$s</item>

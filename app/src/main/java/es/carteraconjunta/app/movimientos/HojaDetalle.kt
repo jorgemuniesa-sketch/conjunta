@@ -63,6 +63,7 @@ import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Motivo
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
+import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
 import es.carteraconjunta.core.etiquetas.IdMovimiento
 import es.carteraconjunta.core.modelo.Categoria
@@ -185,8 +186,10 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             else -> ContenidoDetalle(
                 detalle = detalle,
                 anotacion = notaEscrita?.let { Anotacion(it, anotacion?.etiquetas.orEmpty()) } ?: anotacion,
+                anotaciones = anotaciones,
                 alEditarNota = { pagina = PaginaDetalle.NOTA },
                 alAnadirEtiqueta = { pagina = PaginaDetalle.ETIQUETAS },
+                alPonerEtiqueta = { etiqueta -> app.ambito.launch { notas.anadirEtiqueta(cuentaId, id, etiqueta) } },
                 alQuitarEtiqueta = { clave -> app.ambito.launch { notas.quitarEtiqueta(cuentaId, id, clave) } },
                 alCambiar = { pagina = PaginaDetalle.CATEGORIA },
                 alVolverAAutomatica = {
@@ -223,8 +226,10 @@ internal fun textoDelBanco(m: Movimiento): String =
 private fun ContenidoDetalle(
     detalle: DetalleMovimiento,
     anotacion: Anotacion?,
+    anotaciones: Anotaciones,
     alEditarNota: () -> Unit,
     alAnadirEtiqueta: () -> Unit,
+    alPonerEtiqueta: (String) -> Unit,
     alQuitarEtiqueta: (String) -> Unit,
     alCambiar: () -> Unit,
     alVolverAAutomatica: () -> Unit,
@@ -295,7 +300,7 @@ private fun ContenidoDetalle(
         }
 
         // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
-        TarjetaAnotacion(anotacion, alEditarNota, alAnadirEtiqueta, alQuitarEtiqueta)
+        TarjetaAnotacion(anotacion, anotaciones, alEditarNota, alAnadirEtiqueta, alPonerEtiqueta, alQuitarEtiqueta)
 
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             FilledTonalButton(onClick = alCambiar, modifier = Modifier.fillMaxWidth()) {

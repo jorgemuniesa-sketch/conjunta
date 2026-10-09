@@ -78,6 +78,21 @@ object Etiquetas {
     }
 
     /**
+     * Deshace un cambio de etiquetas de un movimiento, que pasó de [antes] a [despues], sobre las que tiene ahora
+     * ([actuales]). Si nadie las ha tocado desde entonces, vuelven a ser [antes] tal cual. Si se cambiaron después (en
+     * este móvil o en el otro), solo se deshace lo de aquel cambio: se quitan las que puso y vuelven las que quitó, y lo
+     * demás se queda. Sirve para poner, quitar, renombrar y juntar.
+     */
+    fun revertir(actuales: List<String>, antes: List<String>, despues: List<String>): List<String> {
+        if (actuales == despues) return antes
+        val clavesAntes = antes.mapTo(HashSet(), ::clave)
+        val clavesDespues = despues.mapTo(HashSet(), ::clave)
+        val puestas = clavesDespues - clavesAntes
+        val quitadas = antes.filter { clave(it) !in clavesDespues }
+        return quitadas.fold(actuales.filter { clave(it) !in puestas }, ::anadir)
+    }
+
+    /**
      * La nota como se guarda: con sus saltos de línea, sin espacios de sobra delante ni detrás, sin caracteres de
      * control y como mucho [NOTA_MAXIMA] caracteres.
      */

@@ -13,6 +13,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -70,8 +85,8 @@ import kotlinx.coroutines.withContext
 /**
  * La lista de etiquetas de la [vista]: cada una con cuántos movimientos tiene, lo gastado, lo ingresado y de qué día a
  * qué día. Tocar una abre su pantalla ([alAbrir]). Sin etiquetas, explica para qué sirven y lleva al buscador
- * ([alBuscar]), desde donde se ponen a muchos movimientos a la vez. [borrada] es la que se acaba de borrar desde su
- * pantalla: abajo sale el aviso para deshacerlo.
+ * ([alBuscar]), desde donde se ponen a muchos movimientos a la vez; con etiquetas, lo recuerda al final. [borrada] es
+ * lo que se acaba de hacer desde la pantalla de una (borrarla): abajo sale el aviso para deshacerlo.
  */
 @Composable
 internal fun PantallaEtiquetas(
@@ -131,21 +146,24 @@ internal fun PantallaEtiquetas(
                         accion = stringResource(R.string.movimientos_etiquetas_vacio_accion) to alBuscar,
                     )
                 }
-                else -> item {
-                    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                        etiquetas.resumenes.forEachIndexed { i, resumen ->
-                            if (i > 0) {
-                                HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                else -> {
+                    item {
+                        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+                            etiquetas.resumenes.forEachIndexed { i, resumen ->
+                                if (i > 0) {
+                                    HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                }
+                                FilaEtiqueta(resumen) { alAbrir(resumen) }
                             }
-                            FilaEtiqueta(resumen) { alAbrir(resumen) }
                         }
                     }
+                    item { PieEtiquetas(alBuscar) }
                 }
             }
         }
         borrada?.let { lote ->
-            AvisoDeshacer(
-                texto = stringResource(R.string.movimientos_etiqueta_borrada, conAlmohadilla(lote.etiqueta)),
+            AvisoLote(
+                lote = lote,
                 alDeshacer = {
                     alOlvidarBorrada()
                     app.ambito.launch { notas.deshacer(lote) }
@@ -153,6 +171,18 @@ internal fun PantallaEtiquetas(
                 alCerrar = alOlvidarBorrada,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
+        }
+    }
+}
+
+/** Al final de la lista: cómo se pone una etiqueta a muchos movimientos a la vez, con el botón que lleva al buscador. */
+@Composable
+private fun PieEtiquetas(alBuscar: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        TextoSuave(stringResource(R.string.movimientos_etiquetas_pie))
+        TextButton(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.m)) {
+            Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.movimientos_etiquetas_vacio_accion), Modifier.padding(start = Espacio.s))
         }
     }
 }
@@ -224,8 +254,9 @@ private fun CifrasEtiqueta(resumen: ResumenEtiqueta) {
 
 /**
  * Una etiqueta abierta: lo que suma en la [vista] y sus movimientos por día, que se tocan para ver su detalle. Desde
- * aquí se renombra (en todos sus movimientos, de todas las vistas), se borra y se abre el buscador filtrando por ella.
- * [nombre] es cómo se llamaba al abrirla, para la cabecera mientras se calcula.
+ * aquí se renombra (en todos sus movimientos, de todas las vistas, con la opción de deshacerlo), se borra y se abre el
+ * buscador filtrando por ella. [nombre] es cómo se llamaba al abrirla, para la cabecera mientras se calcula;
+ * [alRenombrar] recibe el nombre nuevo (o el de antes, al deshacer) para seguir en la misma etiqueta.
  */
 @Composable
 internal fun PantallaEtiqueta(
@@ -256,10 +287,13 @@ internal fun PantallaEtiqueta(
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
         var renombrando by rememberSaveable { mutableStateOf(false) }
         var borrando by rememberSaveable { mutableStateOf(false) }
+        // El último renombrado, para deshacerlo.
+        var renombrada by remember { mutableStateOf<Lote?>(null) }
         val resumen = etiqueta?.resumen
         val titulo = resumen?.etiqueta ?: nombre
 
-        Column(modifier.fillMaxSize()) {
+        Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
             BotonVolver(stringResource(R.string.movimientos_etiquetas), alVolver, Modifier.padding(horizontal = Espacio.l))
             LazyColumn(
                 Modifier.weight(1f),
@@ -292,13 +326,30 @@ internal fun PantallaEtiqueta(
                         items(etiqueta.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
                             DiaDeMovimientos(fecha, movimientos, etiqueta.cuentasPorId, etiqueta.anotaciones, alTocar)
                         }
+                        // Que el aviso de deshacer no tape el último movimiento.
+                        if (renombrada != null) item { Spacer(Modifier.height(Espacio.xxl * 2)) }
                     }
                 }
             }
         }
+            renombrada?.let { lote ->
+                AvisoLote(
+                    lote = lote,
+                    alDeshacer = {
+                        renombrada = null
+                        app.ambito.launch {
+                            notas.deshacer(lote)
+                            lote.anterior?.let { withContext(Dispatchers.Main) { alRenombrar(it) } }
+                        }
+                    },
+                    alCerrar = { renombrada = null },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
 
         if (renombrando && resumen != null && etiqueta != null) {
-            DialogoRenombrar(
+            HojaRenombrar(
                 actual = resumen.etiqueta,
                 enTodas = etiqueta.enTodas,
                 existe = { escrita -> etiqueta.anotaciones.forma(Etiquetas.clave(escrita))?.takeIf { Etiquetas.clave(it) != clave } },
@@ -306,8 +357,13 @@ internal fun PantallaEtiqueta(
                 alGuardar = { nueva ->
                     renombrando = false
                     app.ambito.launch {
-                        notas.renombrar(clave, nueva)
-                        withContext(Dispatchers.Main) { alRenombrar(nueva) }
+                        val lote = notas.renombrar(clave, nueva)
+                        withContext(Dispatchers.Main) {
+                            if (lote != null) {
+                                renombrada = lote
+                                alRenombrar(lote.etiqueta)
+                            }
+                        }
                     }
                 },
             )
@@ -402,28 +458,38 @@ private fun BotonTexto(@DrawableRes icono: Int, texto: String, alPulsar: () -> U
 }
 
 /**
- * Renombrar una etiqueta en todos sus movimientos ([enTodas]). Si el nombre nuevo es otra etiqueta que ya existe
- * ([existe] da cómo se escribe), avisa de que se juntarán en una.
+ * La hoja para renombrar una etiqueta en todos sus movimientos ([enTodas]): el campo arriba, con el teclado abierto y
+ * el nombre de ahora para cambiarlo. Si el nombre nuevo es otra etiqueta que ya existe ([existe] da cómo se escribe),
+ * avisa de que se juntarán en una. Se puede deshacer después.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DialogoRenombrar(
+private fun HojaRenombrar(
     actual: String,
     enTodas: Int,
     existe: (String) -> String?,
     alCerrar: () -> Unit,
     alGuardar: (String) -> Unit,
 ) {
-    var texto by rememberSaveable { mutableStateOf(actual) }
-    val limpia = Etiquetas.limpiar(texto)
+    var texto by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(actual, selection = TextRange(0, actual.length)))
+    }
+    val limpia = Etiquetas.limpiar(texto.text)
     val otra = limpia?.let(existe)
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.movimientos_etiqueta_renombrar_titulo, conAlmohadilla(actual))) },
-        text = {
+    val vale = limpia != null && limpia != actual
+    val foco = remember { FocusRequester() }
+    LaunchedEffect(Unit) { foco.requestFocus() }
+    ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            CabeceraPagina(stringResource(R.string.movimientos_etiqueta_renombrar_titulo, conAlmohadilla(actual)), alVolver = null)
             OutlinedTextField(
                 value = texto,
-                onValueChange = { if (Etiquetas.largo(it.trimStart().trimStart('#')) <= Etiquetas.LARGO_MAXIMO) texto = it },
+                onValueChange = { if (Etiquetas.largo(it.text.trimStart().trimStart('#')) <= Etiquetas.LARGO_MAXIMO) texto = it },
                 label = { Text(stringResource(R.string.movimientos_etiqueta_nombre)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_almohadilla), contentDescription = null) },
                 singleLine = true,
                 supportingText = {
                     Text(
@@ -434,14 +500,13 @@ private fun DialogoRenombrar(
                         },
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (vale) limpia?.let(alGuardar) }),
+                modifier = Modifier.fillMaxWidth().focusRequester(foco),
             )
-        },
-        confirmButton = {
-            TextButton(onClick = { limpia?.let(alGuardar) }, enabled = limpia != null && limpia != actual) {
-                Text(stringResource(R.string.guardar))
+            Button(onClick = { limpia?.let(alGuardar) }, enabled = vale, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.movimientos_etiqueta_renombrar))
             }
-        },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+        }
+    }
 }

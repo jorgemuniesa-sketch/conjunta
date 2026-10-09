@@ -71,19 +71,27 @@ import es.carteraconjunta.core.etiquetas.Etiquetas
 /** Una etiqueta como se enseña: con su almohadilla delante. */
 internal fun conAlmohadilla(etiqueta: String): String = "#$etiqueta"
 
+/** Cuántas etiquetas usadas hace poco se proponen en el detalle, para ponerlas con un toque. */
+private const val RAPIDAS = 3
+
 /**
  * La tarjeta «Nota» y «Etiquetas» del detalle de un movimiento. Tocar la nota abre su página; cada etiqueta se quita
- * con un toque y «Añadir» abre la página de las etiquetas.
+ * con un toque, «Añadir» abre la página de las etiquetas y, detrás, las [RAPIDAS] usadas hace poco que no lleva se
+ * ponen con un toque ([alPonerEtiqueta]).
  */
 @Composable
 internal fun TarjetaAnotacion(
     anotacion: Anotacion?,
+    anotaciones: Anotaciones,
     alEditarNota: () -> Unit,
     alAnadirEtiqueta: () -> Unit,
+    alPonerEtiqueta: (String) -> Unit,
     alQuitarEtiqueta: (String) -> Unit,
 ) {
     val nota = anotacion?.nota.orEmpty()
     val etiquetas = anotacion?.etiquetas.orEmpty()
+    // Las usadas hace poco, para ponerlas con un toque sin abrir la página de las etiquetas.
+    val rapidas = anotaciones.sugerencias("", etiquetas, limite = RAPIDAS)
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Row(
             Modifier
@@ -147,21 +155,26 @@ internal fun TarjetaAnotacion(
                             Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
                         },
                         shape = CircleShape,
+                        colors = AssistChipDefaults.assistChipColors(
+                            labelColor = MaterialTheme.colorScheme.primary,
+                            leadingIconContentColor = MaterialTheme.colorScheme.primary,
+                        ),
                     )
+                    rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
                 }
             }
         }
     }
 }
 
-/** Una etiqueta puesta, que se quita con un toque. */
+/** Una etiqueta puesta, que se quita con un toque. [texto] es lo que se lee en ella, si no es solo la etiqueta. */
 @Composable
-private fun ChipQuitar(etiqueta: String, alQuitar: () -> Unit) {
-    val quitar = stringResource(R.string.movimientos_etiqueta_quitar, etiqueta)
+private fun ChipQuitar(texto: String, etiqueta: String = texto, alQuitar: () -> Unit) {
+    val quitar = stringResource(R.string.movimientos_etiqueta_quitar, conAlmohadilla(etiqueta))
     InputChip(
         selected = false,
         onClick = alQuitar,
-        label = { Text(conAlmohadilla(etiqueta), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = { Text(conAlmohadilla(texto), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingIcon = {
             Icon(painterResource(R.drawable.ic_quitar), contentDescription = quitar, modifier = Modifier.size(InputChipDefaults.IconSize))
         },
@@ -175,12 +188,12 @@ private fun ChipQuitar(etiqueta: String, alQuitar: () -> Unit) {
     )
 }
 
-/** Una etiqueta que se puede poner (o crear) con un toque. */
+/** Una etiqueta que ya existe y se pone con un toque, con un «+» discreto delante. */
 @Composable
-private fun ChipPoner(texto: String, alPoner: () -> Unit) {
+private fun ChipSugerida(etiqueta: String, alPoner: () -> Unit) {
     AssistChip(
         onClick = alPoner,
-        label = { Text(texto, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = { Text(conAlmohadilla(etiqueta), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
             Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
         },
@@ -188,12 +201,37 @@ private fun ChipPoner(texto: String, alPoner: () -> Unit) {
     )
 }
 
-/** La cabecera de una página de la hoja: la flecha de volver al detalle y el título. */
+/** La etiqueta que se ha escrito y aún no existe: se crea con un toque. Con el borde del color de la marca. */
 @Composable
-private fun CabeceraPagina(titulo: String, alVolver: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = alVolver) {
-            Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.movimientos_detalle_volver))
+private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
+    AssistChip(
+        onClick = alCrear,
+        label = {
+            Text(stringResource(R.string.movimientos_etiqueta_crear, conAlmohadilla(etiqueta)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        leadingIcon = {
+            Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
+        },
+        shape = CircleShape,
+        colors = AssistChipDefaults.assistChipColors(
+            labelColor = MaterialTheme.colorScheme.primary,
+            leadingIconContentColor = MaterialTheme.colorScheme.primary,
+        ),
+        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.primary),
+    )
+}
+
+/**
+ * La cabecera de una página de la hoja: la flecha de volver al detalle (si hay a dónde volver) y el título. Sin
+ * flecha, el título va alineado con lo de debajo.
+ */
+@Composable
+internal fun CabeceraPagina(titulo: String, alVolver: (() -> Unit)?) {
+    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (alVolver != null) {
+            IconButton(onClick = alVolver) {
+                Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.movimientos_detalle_volver))
+            }
         }
         Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
     }
@@ -243,10 +281,15 @@ internal fun PaginaNota(inicial: String, alGuardar: (String) -> Unit, alVolver: 
 }
 
 /**
- * La página de las etiquetas, dentro de la hoja del detalle: arriba el campo para escribir una (con el teclado
- * abierto; «Intro» la pone y deja el campo listo para otra), debajo las que ya lleva el movimiento, que se quitan con
- * un toque, y las que se proponen: las usadas más recientemente o, al escribir, las que coinciden, y la nueva para
- * crearla. Lo que se pone o se quita se guarda al momento.
+ * Una etiqueta que ya está puesta, en la página de las etiquetas: en cuántos de los movimientos ([cuantos], null si
+ * es la de un solo movimiento) y si la llevan todos ([todos]).
+ */
+internal class Puesta(val etiqueta: String, val cuantos: Int? = null, val todos: Boolean = true)
+
+/**
+ * La página de las etiquetas de un movimiento, dentro de la hoja del detalle: arriba el campo para escribir una (con el
+ * teclado abierto; «Intro» la pone y deja el campo listo para otra), las que se proponen y las que ya lleva, que se
+ * quitan con un toque. Lo que se pone o se quita se guarda al momento.
  */
 @Composable
 internal fun PaginaEtiquetas(
@@ -256,14 +299,52 @@ internal fun PaginaEtiquetas(
     alQuitar: (String) -> Unit,
     alVolver: () -> Unit,
 ) {
+    BackHandler(onBack = alVolver)
+    SelectorEtiquetas(
+        titulo = stringResource(R.string.movimientos_etiquetas),
+        alVolver = alVolver,
+        puestas = puestas.map { Puesta(it) },
+        tituloPuestas = stringResource(R.string.movimientos_etiquetas_en_este),
+        sinPuestas = stringResource(R.string.movimientos_etiquetas_ninguna),
+        yaLaLleva = stringResource(R.string.movimientos_etiqueta_ya_la_lleva),
+        ayuda = null,
+        anotaciones = anotaciones,
+        alPoner = alPoner,
+        alQuitar = alQuitar,
+        listo = alVolver,
+    )
+}
+
+/**
+ * Elegir etiquetas, igual en el detalle de un movimiento que para muchos a la vez: el [titulo] (con la flecha de
+ * [alVolver], si hay a dónde volver); el campo para escribir una, con el teclado abierto, que «Intro» pone (como ya
+ * existe, si existe); las que se proponen (las usadas más recientemente o, al escribir, las que coinciden, y detrás la
+ * nueva para crearla); y las [puestas] bajo [tituloPuestas], que se quitan con un toque ([alQuitar] recibe su clave;
+ * [sinPuestas] es lo que se dice si no hay ninguna, o null para no decir nada). Una que ya llevan todos no se propone
+ * y, escrita, avisa con [yaLaLleva]. [ayuda] va bajo el campo. Con [listo], abajo, el botón «Listo».
+ */
+@Composable
+internal fun SelectorEtiquetas(
+    titulo: String,
+    alVolver: (() -> Unit)?,
+    puestas: List<Puesta>,
+    tituloPuestas: String,
+    sinPuestas: String?,
+    yaLaLleva: String,
+    ayuda: String?,
+    anotaciones: Anotaciones,
+    alPoner: (String) -> Unit,
+    alQuitar: (String) -> Unit,
+    listo: (() -> Unit)?,
+) {
     var escrito by rememberSaveable { mutableStateOf("") }
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { foco.requestFocus() }
-    BackHandler(onBack = alVolver)
     val limpia = Etiquetas.limpiar(escrito)
-    val sugerencias = anotaciones.sugerencias(escrito, puestas)
-    val yaLaLleva = limpia != null && Etiquetas.contiene(puestas, limpia)
-    val nueva = limpia?.takeIf { !yaLaLleva && anotaciones.forma(Etiquetas.clave(it)) == null }
+    val completas = puestas.filter { it.todos }.map { it.etiqueta }
+    val sugerencias = anotaciones.sugerencias(escrito, completas)
+    val laLlevanTodos = limpia != null && Etiquetas.contiene(completas, limpia)
+    val nueva = limpia?.takeIf { anotaciones.forma(Etiquetas.clave(it)) == null && !Etiquetas.contiene(puestas.map { p -> p.etiqueta }, it) }
     fun poner(etiqueta: String) {
         alPoner(etiqueta)
         escrito = ""
@@ -273,7 +354,7 @@ internal fun PaginaEtiquetas(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
         verticalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        CabeceraPagina(stringResource(R.string.movimientos_etiquetas), alVolver)
+        CabeceraPagina(titulo, alVolver)
         OutlinedTextField(
             value = escrito,
             // Como mucho lo que cabe en una etiqueta, sin contar la almohadilla de delante (no se guarda).
@@ -281,41 +362,49 @@ internal fun PaginaEtiquetas(
             placeholder = { Text(stringResource(R.string.movimientos_etiqueta_campo)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_almohadilla), contentDescription = null) },
             singleLine = true,
-            isError = yaLaLleva,
-            supportingText = if (yaLaLleva) {
-                { Text(stringResource(R.string.movimientos_etiqueta_ya_la_lleva)) }
-            } else {
-                null
+            isError = laLlevanTodos,
+            supportingText = when {
+                laLlevanTodos -> {
+                    { Text(yaLaLleva) }
+                }
+                ayuda != null -> {
+                    { Text(ayuda) }
+                }
+                else -> null
             },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
-            // «Intro» pone lo escrito y deja el teclado abierto para la siguiente.
-            keyboardActions = KeyboardActions(onDone = { if (limpia != null && !yaLaLleva) poner(limpia) }),
+            keyboardActions = KeyboardActions(onDone = { if (limpia != null && !laLlevanTodos) poner(anotaciones.comoSeGuarda(limpia) ?: limpia) }),
             modifier = Modifier.fillMaxWidth().focusRequester(foco),
         )
-
-        Seccion(stringResource(R.string.movimientos_etiquetas_en_este))
-        if (puestas.isEmpty()) {
-            TextoSuave(stringResource(R.string.movimientos_etiquetas_ninguna))
-        } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                puestas.forEach { etiqueta -> ChipQuitar(etiqueta) { alQuitar(Etiquetas.clave(etiqueta)) } }
-            }
-        }
 
         if (nueva != null || sugerencias.isNotEmpty()) {
             Seccion(
                 stringResource(if (escrito.isBlank()) R.string.movimientos_etiquetas_recientes else R.string.movimientos_etiquetas_coinciden),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                nueva?.let { ChipPoner(stringResource(R.string.movimientos_etiqueta_crear, conAlmohadilla(it))) { poner(it) } }
-                sugerencias.forEach { usada -> ChipPoner(conAlmohadilla(usada.etiqueta)) { poner(usada.etiqueta) } }
+                sugerencias.forEach { usada -> ChipSugerida(usada.etiqueta) { poner(usada.etiqueta) } }
+                nueva?.let { ChipCrear(it) { poner(it) } }
             }
         } else if (anotaciones.etiquetas.isEmpty() && escrito.isBlank()) {
             TextoSuave(stringResource(R.string.movimientos_etiquetas_ayuda))
         }
 
-        Button(onClick = alVolver, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s)) {
-            Text(stringResource(R.string.movimientos_listo))
+        if (puestas.isNotEmpty() || sinPuestas != null) Seccion(tituloPuestas)
+        if (puestas.isEmpty()) {
+            sinPuestas?.let { TextoSuave(it) }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                puestas.forEach { puesta ->
+                    val texto = puesta.cuantos?.let { stringResource(R.string.movimientos_etiqueta_en, puesta.etiqueta, it) } ?: puesta.etiqueta
+                    ChipQuitar(texto, puesta.etiqueta) { alQuitar(Etiquetas.clave(puesta.etiqueta)) }
+                }
+            }
+        }
+
+        if (listo != null) {
+            Button(onClick = listo, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s)) {
+                Text(stringResource(R.string.movimientos_listo))
+            }
         }
     }
 }

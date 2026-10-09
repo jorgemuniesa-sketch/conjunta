@@ -137,12 +137,14 @@ class RepositorioNotasTest {
         notas.guardarNota(OTRA, "m4", "Sin etiquetas")
 
         // Al nombre de otra que ya existe: se juntan, escritas como el nombre nuevo.
-        assertEquals(3, notas.renombrar(Etiquetas.clave("viaje"), "lisboa"))
+        val renombrada = notas.renombrar(Etiquetas.clave("viaje"), "lisboa")!!
+        assertEquals("viaje", renombrada.anterior)
+        assertEquals(3, renombrada.cambiados.size)
         assertEquals(listOf("lisboa", "cenas"), anotacion("m1")!!.etiquetas)
         assertEquals(listOf("lisboa"), anotacion("m2")!!.etiquetas)
         assertEquals(listOf("lisboa"), anotacion("m3", OTRA)!!.etiquetas)
         assertEquals(setOf("lisboa", "cenas"), notas.leer().etiquetas.map { it.etiqueta }.toSet())
-        assertEquals(0, notas.renombrar(Etiquetas.clave("no-existe"), "otra"))
+        assertNull(notas.renombrar(Etiquetas.clave("no-existe"), "otra"))
 
         val antes = fila("m4", OTRA)
         val lote = notas.borrarEtiqueta(Etiquetas.clave("LISBOA"))!!
@@ -154,11 +156,38 @@ class RepositorioNotasTest {
         assertEquals(antes, fila("m4", OTRA))
         assertNull(notas.borrarEtiqueta(Etiquetas.clave("lisboa")))
 
-        // Y se puede deshacer.
+        // Y se puede deshacer: cada uno vuelve como estaba, en su orden.
         notas.deshacer(lote)
-        assertEquals(listOf("cenas", "lisboa"), anotacion("m1")!!.etiquetas)
+        assertEquals(listOf("lisboa", "cenas"), anotacion("m1")!!.etiquetas)
         assertEquals(listOf("lisboa"), anotacion("m2")!!.etiquetas)
         assertEquals(listOf("lisboa"), anotacion("m3", OTRA)!!.etiquetas)
+
+        // También el renombrado: las que se juntaron se separan otra vez.
+        notas.deshacer(renombrada)
+        assertEquals(listOf("viaje", "cenas"), anotacion("m1")!!.etiquetas)
+        assertEquals(listOf("viaje"), anotacion("m2")!!.etiquetas)
+        assertEquals(listOf("Lisboa"), anotacion("m3", OTRA)!!.etiquetas)
+    }
+
+    @Test
+    fun quitarUnaEtiquetaDeUnosResultadosYDeshacerlo() = runTest {
+        notas.anadirEtiqueta(CUENTA, "m1", "obra")
+        notas.anadirEtiqueta(CUENTA, "m2", "obra")
+        notas.anadirEtiqueta(CUENTA, "m2", "cocina")
+        notas.anadirEtiqueta(OTRA, "m3", "obra")
+        val lote = notas.quitarEnLote(listOf(IdMovimiento(CUENTA, "m1"), IdMovimiento(CUENTA, "m2"), IdMovimiento(OTRA, "m4")), Etiquetas.clave("OBRA"))!!
+        assertEquals(Operacion.QUITADA, lote.operacion)
+        assertEquals(listOf(IdMovimiento(CUENTA, "m1"), IdMovimiento(CUENTA, "m2")), lote.cambiados)
+        assertEquals(1, lote.yaLaLlevaban)
+        assertTrue(fila("m1")!!.borrado)
+        assertEquals(listOf("cocina"), anotacion("m2")!!.etiquetas)
+        // El que no estaba entre los pedidos la sigue llevando.
+        assertEquals(listOf("obra"), anotacion("m3", OTRA)!!.etiquetas)
+        assertNull(notas.quitarEnLote(listOf(IdMovimiento(CUENTA, "m1")), Etiquetas.clave("no-existe")))
+
+        notas.deshacer(lote)
+        assertEquals(listOf("obra"), anotacion("m1")!!.etiquetas)
+        assertEquals(listOf("obra", "cocina"), anotacion("m2")!!.etiquetas)
     }
 
     @Test

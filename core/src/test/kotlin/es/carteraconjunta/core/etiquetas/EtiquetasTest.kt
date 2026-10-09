@@ -99,4 +99,23 @@ class EtiquetasTest {
         assertEquals(500, Etiquetas.limpiarNota(larga).length)
         assertEquals("🎂".repeat(500), Etiquetas.limpiarNota("🎂".repeat(501)))
     }
+
+    @Test
+    fun deshacerVuelveALoDeAntesSinPisarLoQueSeCambioDespues() {
+        // Nadie lo ha tocado: vuelve tal cual, en su orden y como se escribía.
+        assertEquals(listOf("cena", "Lisboa"), Etiquetas.revertir(listOf("cena", "Lisboa", "obra"), listOf("cena", "Lisboa"), listOf("cena", "Lisboa", "obra")))
+        // Se puso «obra» y después, en el otro móvil, «regalo»: deshacer quita «obra» y deja «regalo».
+        assertEquals(listOf("cena", "regalo"), Etiquetas.revertir(listOf("cena", "obra", "regalo"), listOf("cena"), listOf("cena", "obra")))
+        // Se borró «viaje» y después se puso «cena»: deshacer devuelve «viaje» al final.
+        assertEquals(listOf("cena", "viaje"), Etiquetas.revertir(listOf("cena"), listOf("viaje"), emptyList()))
+        // Renombrar «lisboa» a «Lisboa 2026», y después se añadió «hotel»: vuelve «lisboa» y se queda «hotel».
+        assertEquals(
+            listOf("hotel", "lisboa"),
+            Etiquetas.revertir(listOf("Lisboa 2026", "hotel"), listOf("lisboa"), listOf("Lisboa 2026")),
+        )
+        // Juntar dos en una: deshacer las separa otra vez.
+        assertEquals(listOf("Lisboa", "viaje-lisboa"), Etiquetas.revertir(listOf("Lisboa"), listOf("Lisboa", "viaje-lisboa"), listOf("Lisboa")))
+        // Si después ya se quitó a mano la que se puso, no hay nada que quitar.
+        assertEquals(listOf("cena"), Etiquetas.revertir(listOf("cena"), listOf("cena"), listOf("cena", "obra")))
+    }
 }

@@ -47,7 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.movimientos.AvisoDeshacer
+import es.carteraconjunta.app.movimientos.AvisoLote
 import es.carteraconjunta.app.movimientos.ConDetalle
 import es.carteraconjunta.app.movimientos.Lote
 import es.carteraconjunta.app.movimientos.notas
@@ -59,7 +59,6 @@ import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.IdMovimiento
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.res.pluralStringResource
 import es.carteraconjunta.core.busqueda.Buscador
 import es.carteraconjunta.core.busqueda.CsvMovimientos
 import es.carteraconjunta.core.busqueda.Filtro
@@ -127,11 +126,10 @@ private fun Buscador(
     val filtro = elegido.copy(vista = vista)
     var minimoTexto by rememberSaveable { mutableStateOf("") }
     var maximoTexto by rememberSaveable { mutableStateOf("") }
-    // Abierto con un filtro (el de una etiqueta), los filtros se ven: así se ve por qué sale lo que sale.
-    var verFiltros by rememberSaveable { mutableStateOf(inicial != null) }
+    var verFiltros by rememberSaveable { mutableStateOf(false) }
     var pidiendoFechas by rememberSaveable { mutableStateOf(false) }
     var etiquetando by rememberSaveable { mutableStateOf(false) }
-    // Lo último que se ha etiquetado a la vez, para poder deshacerlo.
+    // Lo último que se ha etiquetado (o quitado) a la vez, para poder deshacerlo.
     var etiquetado by remember { mutableStateOf<Lote?>(null) }
 
     val (desde, hasta) = filtro.fechas(hoy)
@@ -220,6 +218,13 @@ private fun Buscador(
                     maximoTexto = ""
                 }
             }
+            // Las etiquetas elegidas se ven siempre, también con los filtros cerrados (al llegar desde una etiqueta): así
+            // se ve por qué sale lo que sale, y se quitan con un toque.
+            if (!verFiltros && filtro.etiquetas.isNotEmpty()) {
+                item {
+                    EtiquetasElegidas(filtro, leido?.anotaciones) { elegido = elegido.copy(etiquetas = elegido.etiquetas - it) }
+                }
+            }
             if (verFiltros) {
                 item {
                     MasFiltros(
@@ -265,8 +270,8 @@ private fun Buscador(
         }
     }
         etiquetado?.let { lote ->
-            AvisoDeshacer(
-                texto = pluralStringResource(R.plurals.buscador_etiquetados, lote.cambiados.size, "#" + lote.etiqueta, lote.cambiados.size),
+            AvisoLote(
+                lote = lote,
                 alDeshacer = {
                     etiquetado = null
                     app.ambito.launch { notas.deshacer(lote) }
@@ -287,18 +292,22 @@ private fun Buscador(
     val aEtiquetar = hecha?.takeIf { etiquetando && it.resultado.isNotEmpty() }
     if (aEtiquetar != null) {
         val ids = remember(aEtiquetar) { aEtiquetar.resultado.map(IdMovimiento::de) }
-        DialogoEtiquetarLote(
+        val puestas = remember(aEtiquetar) { puestasEn(aEtiquetar.resultado, aEtiquetar.anotaciones) }
+        // Poner o quitar cierra la hoja; lo hecho sale abajo, con «Deshacer».
+        fun hacer(cambio: suspend () -> Lote?) {
+            etiquetando = false
+            app.ambito.launch {
+                val lote = cambio()
+                withContext(Dispatchers.Main) { etiquetado = lote }
+            }
+        }
+        HojaEtiquetarLote(
             cantidad = ids.size,
+            puestas = puestas,
             anotaciones = aEtiquetar.anotaciones,
-            yaLaLlevan = { clave -> aEtiquetar.resultado.count { aEtiquetar.anotaciones.tiene(it, clave) } },
+            alPoner = { etiqueta -> hacer { notas.etiquetarEnLote(ids, etiqueta) } },
+            alQuitar = { clave -> hacer { notas.quitarEnLote(ids, clave) } },
             alCerrar = { etiquetando = false },
-            alEtiquetar = { etiqueta ->
-                etiquetando = false
-                app.ambito.launch {
-                    val lote = notas.etiquetarEnLote(ids, etiqueta)
-                    withContext(Dispatchers.Main) { etiquetado = lote?.takeIf { it.cambiados.isNotEmpty() } }
-                }
-            },
         )
     }
 }

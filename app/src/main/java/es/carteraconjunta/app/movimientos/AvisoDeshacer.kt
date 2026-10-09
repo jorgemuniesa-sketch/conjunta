@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -23,22 +24,38 @@ import kotlinx.coroutines.delay
 private const val AVISO_MS = 10_000L
 
 /**
- * El aviso de algo que se acaba de hacer a muchos movimientos a la vez (poner o borrar una etiqueta), con «Deshacer».
- * Va abajo, encima del contenido, y se va solo al cabo de unos segundos ([alCerrar]); los lectores de pantalla lo leen
- * en cuanto sale.
+ * El aviso de lo que se acaba de hacer con una etiqueta en muchos movimientos a la vez (ponerla, quitarla, borrarla o
+ * renombrarla), con «Deshacer» si cambió algo. Va abajo, encima del contenido, y se va solo al cabo de unos segundos
+ * ([alCerrar]); los lectores de pantalla lo leen en cuanto sale.
  */
 @Composable
-internal fun AvisoDeshacer(texto: String, alDeshacer: () -> Unit, alCerrar: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AvisoLote(lote: Lote, alDeshacer: () -> Unit, alCerrar: () -> Unit, modifier: Modifier = Modifier) {
     val cerrar by rememberUpdatedState(alCerrar)
-    LaunchedEffect(texto) {
+    LaunchedEffect(lote) {
         delay(AVISO_MS)
         cerrar()
     }
+    val n = lote.cambios.size
+    val etiqueta = conAlmohadilla(lote.etiqueta)
+    val texto = when {
+        n == 0 && lote.operacion == Operacion.PUESTA -> stringResource(R.string.movimientos_lote_ya_la_llevaban, etiqueta)
+        n == 0 -> stringResource(R.string.movimientos_lote_ninguno, etiqueta)
+        else -> when (lote.operacion) {
+            Operacion.PUESTA -> pluralStringResource(R.plurals.movimientos_lote_puesta, n, etiqueta, n)
+            Operacion.QUITADA -> pluralStringResource(R.plurals.movimientos_lote_quitada, n, etiqueta, n)
+            Operacion.BORRADA -> stringResource(R.string.movimientos_etiqueta_borrada, etiqueta)
+            Operacion.RENOMBRADA -> stringResource(R.string.movimientos_etiqueta_renombrada, conAlmohadilla(lote.anterior.orEmpty()), etiqueta)
+        }
+    }
     Snackbar(
         modifier = modifier.padding(Espacio.l).semantics { liveRegion = LiveRegionMode.Polite },
-        action = {
-            TextButton(onClick = alDeshacer, colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)) {
-                Text(stringResource(R.string.movimientos_deshacer))
+        action = if (n == 0) {
+            null
+        } else {
+            {
+                TextButton(onClick = alDeshacer, colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)) {
+                    Text(stringResource(R.string.movimientos_deshacer))
+                }
             }
         },
     ) {
