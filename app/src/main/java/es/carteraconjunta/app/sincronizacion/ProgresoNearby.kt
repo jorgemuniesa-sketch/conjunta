@@ -10,6 +10,17 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -75,13 +86,13 @@ internal fun ProgresoNearby(
                 OutlinedButton(onClick = { alResponder(false) }) { Text(stringResource(R.string.sinc_no_coincide)) }
             }
         }
-        is EstadoNearby.Hecho -> {
-            FilaEstado(R.drawable.ic_check_circulo, Conjunta.colores.positivo, textoHecho(estado), null)
-            TextButton(onClick = alAceptar) { Text(stringResource(R.string.sinc_vale)) }
+        is EstadoNearby.Hecho -> Panel(Conjunta.colores.positivoSuave) {
+            FilaPanel(R.drawable.ic_check_circulo, Conjunta.colores.positivo, textoHecho(estado), null)
+            TextButton(onClick = alAceptar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.sinc_vale)) }
         }
         is EstadoNearby.Fallo -> AvisoFallo(estado, modo, alAceptar, alReintentar)
-        is EstadoNearby.Buscando -> {
-            FilaEstado(
+        is EstadoNearby.Buscando -> Panel(MaterialTheme.colorScheme.surfaceVariant) {
+            FilaPanel(
                 null,
                 MaterialTheme.colorScheme.primary,
                 stringResource(R.string.sinc_buscando),
@@ -89,22 +100,57 @@ internal fun ProgresoNearby(
                     " " + stringResource(R.string.sinc_buscando_rato),
             )
             if (estado.ubicacionApagada) {
-                Text(
-                    stringResource(R.string.sinc_buscando_sin_ubicacion),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                FilaPanel(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, null, stringResource(R.string.sinc_buscando_sin_ubicacion))
             }
-            TextButton(onClick = alCancelar) { Text(stringResource(R.string.sinc_cancelar)) }
+            TextButton(onClick = alCancelar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.sinc_cancelar)) }
         }
-        else -> {
+        else -> Panel(MaterialTheme.colorScheme.surfaceVariant) {
             val (titulo, detalle) = when (estado) {
                 EstadoNearby.EsperandoAlOtro -> R.string.sinc_esperando_otro to null
                 EstadoNearby.Sincronizando -> R.string.sinc_sincronizando to null
                 else -> R.string.sinc_conectando to R.string.sinc_conectando_detalle
             }
-            FilaEstado(null, MaterialTheme.colorScheme.primary, stringResource(titulo), detalle?.let { stringResource(it) })
-            TextButton(onClick = alCancelar) { Text(stringResource(R.string.sinc_cancelar)) }
+            FilaPanel(null, MaterialTheme.colorScheme.primary, stringResource(titulo), detalle?.let { stringResource(it) })
+            TextButton(onClick = alCancelar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.sinc_cancelar)) }
+        }
+    }
+}
+
+/** Un recuadro de color suave dentro de la tarjeta: lo que pasa ahora, aparte de lo que explica la tarjeta. */
+@Composable
+private fun Panel(fondo: Color, contenido: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(fondo)
+            .padding(start = Espacio.m, end = Espacio.s, top = Espacio.m, bottom = Espacio.xs),
+        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+        content = contenido,
+    )
+}
+
+/**
+ * Una línea del panel: el icono (o un indicador de progreso si [icono] es null) en una columna estrecha y, al lado, el
+ * título y el detalle, alineados entre líneas.
+ */
+@Composable
+private fun FilaPanel(@DrawableRes icono: Int?, color: Color, titulo: String?, detalle: String?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m), modifier = Modifier.padding(end = Espacio.s)) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            if (icono == null) {
+                CircularProgressIndicator(Modifier.size(20.dp), color = color, strokeWidth = 2.dp)
+            } else {
+                Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (titulo != null) {
+                Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            }
+            if (detalle != null) {
+                Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -127,10 +173,10 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
     val activarBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) alReintentar()
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        AvisoError(textoFallo(estado, modo))
+    Panel(Conjunta.colores.negativoSuave) {
+        FilaPanel(R.drawable.ic_error_circulo, MaterialTheme.colorScheme.error, stringResource(tituloFallo(estado.motivo)), textoFallo(estado, modo))
         if (estado.ubicacionApagada && estado.motivo in setOf(MotivoFallo.NO_ENCONTRADO, MotivoFallo.NO_CONECTA)) {
-            Text(stringResource(R.string.sinc_fallo_ubicacion_apagada), style = MaterialTheme.typography.bodyMedium)
+            FilaPanel(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, null, stringResource(R.string.sinc_fallo_ubicacion_apagada))
         }
         if (estado.codigo != null) {
             // El código exacto de Nearby: con él se sabe qué ha fallado si hay que preguntar.
@@ -138,28 +184,50 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
                 stringResource(R.string.sinc_fallo_codigo, estado.codigo),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp + Espacio.m),
             )
         }
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        arreglo(estado)?.let { arreglo ->
-            OutlinedButton(onClick = {
-                if (arreglo == Arreglo.ACTIVAR_BLUETOOTH) {
-                    try {
-                        activarBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                    } catch (e: RuntimeException) {
-                        // Sin el aviso de Android (o sin permiso para pedirlo), a los ajustes del Bluetooth.
-                        abrir(context, Arreglo.ABRIR_BLUETOOTH)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+        ) {
+            if (estado.motivo != MotivoFallo.VERSION) {
+                Button(onClick = alReintentar) { Text(stringResource(R.string.sinc_volver_a_probar)) }
+            }
+            arreglo(estado)?.let { arreglo ->
+                OutlinedButton(onClick = {
+                    if (arreglo == Arreglo.ACTIVAR_BLUETOOTH) {
+                        try {
+                            activarBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                        } catch (e: RuntimeException) {
+                            // Sin el aviso de Android (o sin permiso para pedirlo), a los ajustes del Bluetooth.
+                            abrir(context, Arreglo.ABRIR_BLUETOOTH)
+                        }
+                    } else {
+                        abrir(context, arreglo)
                     }
-                } else {
-                    abrir(context, arreglo)
-                }
-            }) { Text(stringResource(arreglo.texto)) }
+                }) { Text(stringResource(arreglo.texto)) }
+            }
+            TextButton(onClick = alAceptar) { Text(stringResource(R.string.sinc_vale)) }
         }
-        if (estado.motivo != MotivoFallo.VERSION) {
-            Button(onClick = alReintentar) { Text(stringResource(R.string.sinc_volver_a_probar)) }
-        }
-        TextButton(onClick = alAceptar) { Text(stringResource(R.string.sinc_vale)) }
+    }
+}
+
+/** Android no ha dado los permisos para buscar el otro móvil: qué falta y el botón que lleva a darlos. */
+@Composable
+internal fun AvisoSinPermiso() {
+    val context = LocalContext.current
+    Panel(Conjunta.colores.negativoSuave) {
+        FilaPanel(
+            R.drawable.ic_error_circulo,
+            MaterialTheme.colorScheme.error,
+            stringResource(R.string.sinc_fallo_permiso_titulo),
+            stringResource(R.string.sinc_permiso_denegado),
+        )
+        OutlinedButton(
+            onClick = { abrir(context, Arreglo.PERMISOS) },
+            modifier = Modifier.padding(bottom = Espacio.s),
+        ) { Text(stringResource(Arreglo.PERMISOS.texto)) }
     }
 }
 
@@ -209,7 +277,27 @@ internal fun abrir(context: Context, arreglo: Arreglo) {
 
 private const val SERVICIOS_GOOGLE = "com.google.android.gms"
 
-/** El texto de un fallo: qué ha pasado y qué hacer. */
+/** El título corto de un fallo: qué ha pasado. */
+@StringRes
+internal fun tituloFallo(motivo: MotivoFallo): Int = when (motivo) {
+    MotivoFallo.NO_ENCONTRADO -> R.string.sinc_fallo_no_encontrado_titulo
+    MotivoFallo.NO_CONECTA -> R.string.sinc_fallo_no_conecta_titulo
+    MotivoFallo.NEARBY -> R.string.sinc_fallo_nearby_titulo
+    MotivoFallo.BLUETOOTH_APAGADO -> R.string.sinc_fallo_bluetooth_titulo
+    MotivoFallo.BLUETOOTH_ERROR -> R.string.sinc_fallo_bluetooth_error_titulo
+    MotivoFallo.UBICACION_APAGADA -> R.string.sinc_fallo_ubicacion_titulo
+    MotivoFallo.SIN_PERMISO -> R.string.sinc_fallo_permiso_titulo
+    MotivoFallo.GOOGLE_PLAY -> R.string.sinc_fallo_google_play_titulo
+    MotivoFallo.OTRA_APP -> R.string.sinc_fallo_otra_app_titulo
+    MotivoFallo.NO_COINCIDE -> R.string.sinc_fallo_no_coincide_titulo
+    MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro_titulo
+    MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado_titulo
+    MotivoFallo.VERSION -> R.string.sinc_fallo_version_titulo
+    MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado_titulo
+    MotivoFallo.CONEXION -> R.string.sinc_fallo_conexion_titulo
+}
+
+/** El detalle de un fallo: qué hacer. */
 @Composable
 internal fun textoFallo(e: EstadoNearby.Fallo, modo: Modo): String = when (e.motivo) {
     MotivoFallo.NO_ENCONTRADO -> stringResource(

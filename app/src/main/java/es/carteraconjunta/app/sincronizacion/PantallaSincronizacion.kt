@@ -238,7 +238,7 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
                 Text(stringResource(R.string.sinc_ahora), Modifier.padding(start = Espacio.s))
             }
         }
-        if (sinPermiso && enCursoPara == null && !emparejarArriba) AvisoPermiso()
+        if (sinPermiso && enCursoPara == null && !emparejarArriba) AvisoSinPermiso()
     }
 
     TarjetaForma(R.drawable.ic_sinc_wifi, R.string.sinc_casa_titulo, R.string.sinc_casa_subtitulo) {
@@ -545,7 +545,7 @@ private fun TarjetaEmparejamiento(
                 Button(onClick = alEmparejar) { Text(stringResource(R.string.sinc_emparejar)) }
             }
         }
-        if (sinPermiso && !enCurso) AvisoPermiso()
+        if (sinPermiso && !enCurso) AvisoSinPermiso()
         if (noSePudoDesemparejar) AvisoError(stringResource(R.string.sinc_desemparejar_no_se_pudo))
     }
 }
@@ -555,7 +555,7 @@ private fun TarjetaEmparejamiento(
  * lado lo que pasa y, debajo, el detalle.
  */
 @Composable
-internal fun FilaEstado(
+private fun FilaEstado(
     @DrawableRes icono: Int?,
     color: Color,
     titulo: String,
@@ -594,16 +594,8 @@ private fun Texto(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** Sin los permisos para buscar el otro móvil: qué falta y el botón que lleva a darlos. */
 @Composable
-private fun AvisoPermiso() {
-    val context = LocalContext.current
-    AvisoError(stringResource(R.string.sinc_permiso_denegado))
-    OutlinedButton(onClick = { abrir(context, Arreglo.PERMISOS) }) { Text(stringResource(Arreglo.PERMISOS.texto)) }
-}
-
-@Composable
-internal fun AvisoError(texto: String) {
+private fun AvisoError(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 }
 
