@@ -25,6 +25,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Versión 3 · Cada pantalla a tu gusto y las cifras del banco al céntimo | Hecha (base de datos versión 7). Falta verla con los datos reales de Ibercaja y Trade Republic |
 | Versión 3 · Segunda tanda | Hecha (base de datos versión 7): sin estimaciones y las mismas cifras en los dos móviles, cuenta conjunta en bruto (nada de quién aporta), vuestro patrimonio, notas y etiquetas, recibos y suscripciones, avisos inteligentes, widgets y emparejar por Bluetooth que se reintenta solo. Emparejar por Bluetooth ya funciona en los móviles de verdad (v1.0.121) |
 | Versión 3 · Tercera tanda | Hecha (base de datos versión 7): cada gasto en su categoría por su concepto (todo el texto del banco, unas 670 palabras clave y lo que se corrige a mano se aprende), Bizum que entra como devolución, cada inversión a su ETF sola por el concepto o el plan, y las cifras de «Este mes» llevan a sus movimientos. Falta verla con los textos reales de Ibercaja y Trade Republic |
+| Versión 3 · Cuarta tanda | Hecha (base de datos versión 8, mismas tablas): 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa, cuidado personal, deporte, educación, mascotas, regalos, comisiones, ayudas y ventas), unas 1.590 palabras clave y todo se clasifica solo; revisión completa de la app con tres fallos arreglados |
 
 ## Instalación y actualizaciones
 
@@ -39,7 +40,11 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
 - Para descargarla hay que tener acceso al repositorio. A quien no lo tenga se le invita en GitHub, en *Settings* → *Collaborators*.
 
-## Siguiente sesión (pendiente a 11 de octubre de 2026)
+## Siguiente sesión (pendiente a 11 de octubre de 2026, noche)
+
+- **Instalar la versión nueva en los dos móviles:** la base de datos pasa a la versión 8 (mismas tablas; categorías nuevas) y, hasta que los dos la tengan, no se pasan cambios por ninguna vía.
+- **Trade Republic no da texto por PSD2** (ni concepto, ni comercio, ni MCC): no es un fallo de la app. El texto solo llega con su CSV de transacciones (Perfil → Extractos → Exportar transacciones). Pendiente de decidir con el dueño cómo hacerlo cómodo (ver la investigación de mejoras).
+- **Pendiente de decidir:** los presupuestos de «hogar» de antes valen ahora solo para Hogar (muebles, limpieza…), no para luz, agua y gas.
 
 **La tercera tanda de la versión 3, que es lo último** (el detalle, en *Versión 3 · Tercera tanda* de [`docs/PLAN.md`](docs/PLAN.md)):
 
@@ -95,7 +100,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 - Emparejar por Bluetooth con los dos móviles reales. Si falla, la pantalla enseña un código: con él se sabe qué pasa.
 - Qué mandan de verdad Ibercaja y Trade Republic en el código de comercio y el de operación (puede que Trade Republic no mande ninguno; entonces todo sigue como antes) y si el aviso de saldo que no cuadra salta sin motivo.
-- La migración a la versión 7 sobre los datos de verdad.
+- La migración a las versiones 7 y 8 sobre los datos de verdad.
 - La migración a la versión 6 sobre los datos de verdad, y que los cuadres y el uso de cada cuenta viajan entre los dos móviles.
 - Las inversiones con movimientos reales de Trade Republic: que la fecha con la que el banco apunta una compra no caiga después del día en que se cuadró (se contaría dos veces hasta el siguiente cuadre) y cuánto se separan las participaciones estimadas de las de verdad.
 - *Cómo va la bolsa* con un año de precios reales: las capturas solo tienen unos ocho meses inventados.

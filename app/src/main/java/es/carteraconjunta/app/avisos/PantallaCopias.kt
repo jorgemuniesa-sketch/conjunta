@@ -112,6 +112,7 @@ internal fun PantallaCopias(app: AppConjunta) {
     val textoNoExportada = stringResource(R.string.copias_no_exportada)
     val textoRestaurada = stringResource(R.string.copias_restaurada)
     val textoOcupada = stringResource(R.string.copias_sincronizando)
+    val textoNoRestaurada = stringResource(R.string.copias_no_restaurada)
 
     /** Trabajo en el ámbito de la app (termina aunque se cierre la pantalla); el resultado vuelve a la pantalla. */
     fun enSegundoPlano(trabajo: suspend () -> Resultado) {
@@ -187,6 +188,9 @@ internal fun PantallaCopias(app: AppConjunta) {
                             Resultado(e.message)
                         } catch (e: SincronizacionOcupada) {
                             Resultado(textoOcupada)
+                        } catch (e: Exception) {
+                            // Algo inesperado al guardar o al recalcular: se dice y la pantalla no se queda trabajando.
+                            Resultado(textoNoRestaurada)
                         }
                     }
                 }) { Text(stringResource(R.string.copias_sustituir)) }

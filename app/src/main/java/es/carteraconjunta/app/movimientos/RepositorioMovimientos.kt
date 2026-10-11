@@ -29,6 +29,8 @@ import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.ReglaCategoria
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -108,6 +110,9 @@ data class Simulacion(
  * `movements.category`, `category_source` y `pair_id`, y `category_rules`; cada escritura sella
  * `actualizado_en` y `origen`, y borrar una regla es marcarla.
  */
+/** Un recálculo de categorías cada vez en todo el proceso (ver [RepositorioMovimientos.recalcular]). */
+private val TURNO_RECALCULO = Mutex()
+
 class RepositorioMovimientos(
     private val db: BaseDatos,
     private val origen: () -> String,
@@ -357,7 +362,14 @@ class RepositorioMovimientos(
      * cambian de categoría, de origen de categoría o de par. Nunca toca los manuales. Devuelve cuántos
      * movimientos cambió; una segunda llamada seguida devuelve 0.
      */
-    suspend fun recalcular(): Int {
+    suspend fun recalcular(): Int = TURNO_RECALCULO.withLock { recalcularEnSuTurno() }
+
+    /**
+     * Lo de [recalcular], de uno en uno en todo el proceso: el recálculo de las compras (al llegar precios, al dar de alta
+     * un ETF o al asignar una compra) puede proponer un plan y recategorizar a la vez que otra pasada, y la que leyó antes
+     * no puede escribir encima de lo que la otra ya dejó bien.
+     */
+    private suspend fun recalcularEnSuTurno(): Int {
         sembrarReglas()
         val cuentas = dao.cuentas().mapNotNull(::aCuenta)
         val pares = filasVivas(cuentas).mapNotNull { fila -> aMovimiento(fila)?.let { fila to it } }
