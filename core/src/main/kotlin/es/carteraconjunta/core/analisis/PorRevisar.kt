@@ -173,7 +173,7 @@ object PorRevisar {
     }
 
     /** Una palabra que dice algo del comercio: no es de relleno ni una letra suelta. */
-    private fun significativa(palabra: String): Boolean = palabra.length > 1 && palabra !in RUIDO
+    private fun significativa(palabra: String): Boolean = palabra.length > 1 && palabra !in RUIDO && !Comercios.esTarjetaTapada(palabra)
 
     /** El texto sobre el que se comparan las reglas: la descripción más la contraparte. */
     private fun textoCompleto(m: Movimiento): String = listOfNotNull(m.descripcion, m.contraparte).joinToString(" ")
