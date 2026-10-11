@@ -1,5 +1,9 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.runtime.produceState
+import es.carteraconjunta.core.inversiones.MotivoEtf
+import es.carteraconjunta.app.cartera.textoMotivoEtf
+import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -144,6 +148,10 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     val notas = app.notas
     val anotaciones = remember(notas) { notas.anotaciones }.collectAsStateWithLifecycle(null).value
     val anotacion = anotaciones?.de(IdMovimiento(cuentaId, id))
+    // Si la salida es una compra de ETF, por qué va a ese ETF («Por el ISIN del concepto», «Por el plan de los lunes…»).
+    val motivoEtf = produceState<MotivoEtf?>(null, cuentaId, id, leido) {
+        value = if (leido?.detalle?.compra != null) motivoDeCompra(app, cuentaId, id) else null
+    }.value
     // La nota recién escrita se enseña ya, sin esperar a que vuelva de la base de datos: así no se ve un momento la anterior.
     var notaEscrita by remember(cuentaId, id) { mutableStateOf<String?>(null) }
     LaunchedEffect(anotacion?.nota, notaEscrita) { if (notaEscrita != null && anotacion?.nota.orEmpty() == notaEscrita) notaEscrita = null }
@@ -202,6 +210,7 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             )
             else -> ContenidoDetalle(
                 detalle = detalle,
+                motivoEtf = motivoEtf,
                 aprendida = aprendida,
                 alDeshacer = { a ->
                     aprendida = null
@@ -262,6 +271,7 @@ private fun ContenidoDetalle(
     alCambiar: () -> Unit,
     alVolverAAutomatica: () -> Unit,
     alCrearRegla: () -> Unit,
+    motivoEtf: MotivoEtf? = null,
 ) {
     val m = detalle.movimiento
     val esTraspaso = m.categoria == Categoria.TRASPASO
@@ -308,7 +318,7 @@ private fun ContenidoDetalle(
             ) { IconoCategoria(m.categoria) }
             detalle.compra?.let { compra ->
                 Separador()
-                DatoCompra(compra)
+                DatoCompra(compra, motivoEtf)
             }
             detalle.cuenta?.let { cuenta ->
                 Separador()
@@ -415,7 +425,7 @@ private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Com
 
 /** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, con el cierre de Xetra del día de la compra. */
 @Composable
-private fun DatoCompra(compra: CompraDeEtf) {
+private fun DatoCompra(compra: CompraDeEtf, motivo: MotivoEtf?) {
     val participaciones = compra.participaciones
     val precio = compra.precio
     val fechaPrecio = compra.fechaPrecio
@@ -434,10 +444,13 @@ private fun DatoCompra(compra: CompraDeEtf) {
             compra.nombre != null && compra.ticker != null -> stringResource(R.string.movimientos_etf_nombre, compra.nombre, compra.ticker)
             else -> compra.nombre ?: compra.isin
         },
-        detalle = when {
-            compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
-            else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
-        },
+        detalle = listOfNotNull(
+            when {
+                compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
+                else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
+            },
+            motivo?.takeIf { compra.isin != null }?.let { textoMotivoEtf(it) },
+        ).joinToString("\n"),
     ) { IconoDato(R.drawable.ic_cartera) }
 }
 

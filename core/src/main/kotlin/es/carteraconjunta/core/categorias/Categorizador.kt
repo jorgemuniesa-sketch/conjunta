@@ -46,7 +46,7 @@ object Categorizador {
     val TEXTOS_INVERSION: List<String> = listOf(
         "plan de inversion", "savings plan", "sparplan", "compra de valores", "compra valores", "wertpapierkauf",
         "suscripcion de fondos", "suscripcion fondos", "suscripcion fondo", "suscripcion de participaciones",
-        "buy trade", "kauforder",
+        "buy trade", "kauforder", "plan de ahorro", "ejecucion del plan",
     )
 
     /** Prioridad de las palabras que dejan un comercio en otros gastos u otros ingresos: cualquier otra les gana. */

@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.pareja
 
+import es.carteraconjunta.core.categorias.Concepto
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -54,7 +55,6 @@ import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.LeyendaIngresosGastos
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
@@ -371,8 +371,7 @@ private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, ho
 @Composable
 private fun FilaMovimiento(m: Movimiento, alTocar: () -> Unit) {
     // Sin concepto, lo que diga el banco del tipo de operación y de comercio.
-    val concepto = m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { SegunElBanco.concepto(m).orEmpty() }
-        .ifBlank { stringResource(R.string.pareja_sin_concepto) }
+    val concepto = Concepto.de(m) ?: stringResource(R.string.pareja_sin_concepto)
     val categoria = m.categoria?.nombre ?: stringResource(R.string.pareja_sin_categoria)
     Row(
         Modifier
