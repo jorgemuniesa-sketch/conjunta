@@ -57,6 +57,7 @@
     <string name="destacados_gravedad_neutro">Para saber</string>
     <string name="destacados_por_ciento">%1$d\u00A0%%</string>
     <string name="destacados_la_cuenta">La cuenta</string>
+    <string name="destacados_ver_movimientos">Ver sus movimientos</string>
 
     <string name="destacados_saldo_negativo_titulo">%1$s se quedaría en negativo</string>
     <string name="destacados_saldo_negativo_detalle">El día %1$d, con lo previsto: hasta %2$s</string>
@@ -74,13 +75,14 @@
     <string name="destacados_ingreso_retrasado_titulo">%1$s aún no ha llegado</string>
     <string name="destacados_ingreso_retrasado_detalle">Se esperaba el día %1$d: %2$s</string>
 
-    <string name="destacados_ritmo_mas_titulo">Gasto un %1$s por encima de lo habitual</string>
-    <string name="destacados_ritmo_menos_titulo">Gasto un %1$s por debajo de lo habitual</string>
-    <string name="destacados_ritmo_detalle">%1$s frente a %2$s de media a estas alturas del mes</string>
+    <string name="destacados_ritmo_mas_titulo">Este mes se gasta un %1$s más de lo habitual</string>
+    <string name="destacados_ritmo_menos_titulo">Este mes se gasta un %1$s menos de lo habitual</string>
+    <string name="destacados_ritmo_detalle">%1$s hasta hoy; otros meses, %2$s de media a estas alturas</string>
+    <string name="destacados_ritmo_detalle_categoria">%1$s hasta hoy; otros meses, %2$s de media a estas alturas. Sobre todo en %3$s</string>
 
     <string name="destacados_categoria_mas_titulo">%1$s: %2$s más de lo habitual</string>
     <string name="destacados_categoria_menos_titulo">%1$s: %2$s menos de lo habitual</string>
-    <string name="destacados_categoria_detalle">%1$s frente a %2$s de media a estas alturas del mes</string>
+    <string name="destacados_categoria_detalle">%1$s hasta hoy; otros meses, %2$s de media a estas alturas</string>
 
     <string name="destacados_recibo_titulo">%1$s ha llegado un %2$s más caro</string>
     <string name="destacados_recibo_detalle">%1$s frente a %2$s de costumbre</string>

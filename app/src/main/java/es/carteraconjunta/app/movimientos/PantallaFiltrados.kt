@@ -66,13 +66,23 @@ internal val GuardaFiltroLista: Saver<FiltroLista?, Any> = listSaver<FiltroLista
 /**
  * Los movimientos de una categoría o de un comercio en un mes o en un año, con su total: a donde lleva el análisis al
  * tocar una categoría o un comercio. Tocar un movimiento abre su detalle. Se lee y se calcula fuera del hilo de la
- * pantalla, y sigue vivo: si un movimiento cambia de categoría desde aquí, sale de la lista.
+ * pantalla, y sigue vivo: si un movimiento cambia de categoría desde aquí, sale de la lista. También se llega desde
+ * Inicio (un destacado de una categoría) y desde la pantalla de los gastos o los ingresos del mes.
  */
 @Composable
-internal fun PantallaFiltrados(app: AppConjunta, modifier: Modifier, vista: Vista, filtro: FiltroLista, volverA: String, alVolver: () -> Unit) {
+internal fun PantallaFiltrados(
+    app: AppConjunta,
+    modifier: Modifier,
+    vista: Vista,
+    filtro: FiltroLista,
+    volverA: String,
+    alVolver: () -> Unit,
+    conAtras: Boolean = true,
+) {
     val titulo = filtro.categoria?.nombre ?: filtro.nombre.ifBlank { stringResource(R.string.movimientos_sin_concepto) }
     ConDetalle(app, volverA = titulo, modifier = modifier) { alTocar ->
-        BackHandler(onBack = alVolver)
+        // Sin [conAtras], el botón atrás del móvil lo atiende quien está por encima (la vuelta a Inicio).
+        BackHandler(enabled = conAtras, onBack = alVolver)
         val repo = app.movimientos
         val notas = app.notas
         val calculo = LocalCalculo.current

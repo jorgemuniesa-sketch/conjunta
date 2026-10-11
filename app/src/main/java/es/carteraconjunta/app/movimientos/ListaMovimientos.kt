@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -69,6 +70,7 @@ import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
 import es.carteraconjunta.core.categorias.SegunElBanco
@@ -83,6 +85,7 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
+import es.carteraconjunta.core.pantallas.PestanaEntrada
 import es.carteraconjunta.core.pantallas.SeccionAnalisis
 import es.carteraconjunta.core.pantallas.SeccionMovimientos
 import java.time.LocalDate
@@ -93,9 +96,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
-/** Lo que se ve en la pestaña Movimientos: la lista del mes o una de las pantallas interiores a las que lleva. */
+/**
+ * Lo que se ve en la pestaña Movimientos: la lista del mes o una de las pantallas interiores a las que lleva. [INICIO]
+ * no es una pantalla de aquí: es la pestaña Inicio, desde la que se ha abierto una cifra o una categoría.
+ */
 private enum class Subpantalla {
-    LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS, POR_REVISAR, RESUMEN_ANUAL, FILTRADOS, ETIQUETAS, ETIQUETA
+    LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS, POR_REVISAR, RESUMEN_ANUAL, FILTRADOS, ETIQUETAS, ETIQUETA, CIFRA, INICIO
 }
 
 /**
@@ -126,18 +132,21 @@ private fun recordarMes(app: AppConjunta, vista: Vista, mes: YearMonth): MesEnVi
  * Siembra las reglas iniciales la primera vez.
  */
 @Composable
-internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
+internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolverAInicio: (() -> Unit)? = null) {
     var subpantalla by rememberSaveable { mutableStateOf(Subpantalla.LISTA) }
     val mesActual = YearMonth.from(AppConjunta.hoyMadridFecha())
     // La vista es la de toda la app: la que se elija aquí es la de Inicio y el buscador, y se recuerda.
     val vista = vistaElegida(app)
     val alCambiarVista = { nueva: Vista -> app.preferencias.elegirVista(nueva) }
     var mesTexto by rememberSaveable { mutableStateOf(mesActual.toString()) }
-    val mes = YearMonth.parse(mesTexto)
     var ano by rememberSaveable { mutableIntStateOf(mesActual.year) }
     // Los movimientos de una categoría o de un comercio que se han pedido ver, y la pantalla desde la que se pidieron.
     var filtro by rememberSaveable(stateSaver = GuardaFiltroLista) { mutableStateOf<FiltroLista?>(null) }
     var filtroDesde by rememberSaveable { mutableStateOf(Subpantalla.ANALISIS) }
+    // Las cifras del mes abiertas, una encima de otra (el ahorro y, desde él, los gastos), por sus ids separados por
+    // comas, y la pantalla desde la que se abrió la primera.
+    var cifrasTexto by rememberSaveable { mutableStateOf("") }
+    var cifraDesde by rememberSaveable { mutableStateOf(Subpantalla.LISTA) }
     // La etiqueta abierta (su clave) y la pantalla desde la que se abrió el buscador, con la etiqueta que filtra si se
     // abrió desde ella ("" si no).
     var etiqueta by rememberSaveable { mutableStateOf("") }
@@ -148,12 +157,69 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
     var borrada by remember { mutableStateOf<Lote?>(null) }
     val estadoLista = rememberLazyListState()
     val estados = rememberSaveableStateHolder()
+    // Lo pedido desde Inicio (una cifra de «Este mes» o un destacado) se abre al entrar en la pestaña, del mes pedido
+    // y en la vista de toda la app. Lo que se abrió así no se queda: si se vuelve a Inicio y luego se entra en la
+    // pestaña por abajo, se ve la lista, como siempre.
+    remember {
+        val pedido = app.irAMovimientos.tomar()
+        val desdeInicio = (subpantalla == Subpantalla.CIFRA && cifraDesde == Subpantalla.INICIO) ||
+            (
+                subpantalla == Subpantalla.FILTRADOS &&
+                    (filtroDesde == Subpantalla.INICIO || (filtroDesde == Subpantalla.CIFRA && cifraDesde == Subpantalla.INICIO))
+                )
+        if (pedido != null || desdeInicio) {
+            if (subpantalla == Subpantalla.CIFRA) estados.removeState(claveDe(Subpantalla.CIFRA, cifrasTexto))
+            estados.removeState(Subpantalla.FILTRADOS.name)
+            subpantalla = Subpantalla.LISTA
+            cifrasTexto = ""
+        }
+        when (pedido) {
+            null -> Unit
+            is DestinoMovimientos.Cifra -> {
+                mesTexto = pedido.mes.toString()
+                cifrasTexto = pedido.cifra.id
+                cifraDesde = Subpantalla.INICIO
+                subpantalla = Subpantalla.CIFRA
+            }
+            is DestinoMovimientos.DeCategoria -> {
+                mesTexto = pedido.mes.toString()
+                filtro = FiltroLista.deCategoria(pedido.categoria, pedido.mes)
+                filtroDesde = Subpantalla.INICIO
+                subpantalla = Subpantalla.FILTRADOS
+            }
+        }
+    }
+    val mes = YearMonth.parse(mesTexto)
+    val cifras = cifrasTexto.split(',').mapNotNull(CifraDelMes::deId)
+    // Cada cifra abierta guarda lo suyo (por dónde iba), aunque sean la misma pantalla.
+    val clave = claveDe(subpantalla, cifrasTexto)
     // Entrar en una pantalla interior conserva la que se deja; salir de ella hacia atrás la olvida.
     val abrir = { destino: Subpantalla -> subpantalla = destino }
     val volver = { destino: Subpantalla ->
-        estados.removeState(subpantalla.name)
+        estados.removeState(clave)
         subpantalla = destino
     }
+    // Volver a Inicio: con el enganche de la app si lo hay; si no, con el botón atrás del móvil, que lleva a la pestaña
+    // de entrada cuando es Inicio. Si la pestaña de entrada es otra, se vuelve a la lista.
+    val entrada by app.preferencias.pestanaEntrada.collectAsStateWithLifecycle()
+    val inicioPorAtras = alVolverAInicio == null && PestanaEntrada.deId(entrada) == PestanaEntrada.INICIO
+    val despachador = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val volverAInicio = {
+        when {
+            alVolverAInicio != null -> alVolverAInicio()
+            inicioPorAtras && despachador != null -> despachador.onBackPressed()
+            else -> volver(Subpantalla.LISTA)
+        }
+    }
+    val volverAInicioTexto = stringResource(
+        if (alVolverAInicio != null || inicioPorAtras) R.string.movimientos_volver_inicio else R.string.movimientos_volver,
+    )
+    val abrirCifra = { cifra: CifraDelMes, desde: Subpantalla ->
+        cifrasTexto = cifra.id
+        cifraDesde = desde
+        abrir(Subpantalla.CIFRA)
+    }
+    val titulosCifras = cifras.map { tituloDe(it) }
     // Se recuerdan aquí, por encima de las pantallas interiores: al volver de una, la lista ya tiene sus datos y sigue
     // donde estaba en vez de volver arriba.
     val delMes = recordarMes(app, vista, mes)
@@ -169,7 +235,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
     }
 
     LaunchedEffect(Unit) { app.ambito.launch { app.movimientos.sembrarReglas() } }
-    estados.SaveableStateProvider(subpantalla.name) {
+    estados.SaveableStateProvider(clave) {
         when (subpantalla) {
             Subpantalla.LISTA -> ConDetalle(app, volverAMovimientos, modifier) { alTocar ->
                 ListaMovimientos(
@@ -255,6 +321,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
                     filtroDesde = Subpantalla.ANALISIS
                     abrir(Subpantalla.FILTRADOS)
                 },
+                alVerCifra = { abrirCifra(it, Subpantalla.ANALISIS) },
                 alVerAno = {
                     ano = mes.year
                     abrir(Subpantalla.RESUMEN_ANUAL)
@@ -300,14 +367,66 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier) {
                         modifier = modifier,
                         vista = vista,
                         filtro = pedido,
-                        volverA = if (filtroDesde == Subpantalla.RESUMEN_ANUAL) volverAAno else volverAAnalisis,
-                        alVolver = { volver(filtroDesde) },
+                        volverA = when (filtroDesde) {
+                            Subpantalla.RESUMEN_ANUAL -> volverAAno
+                            Subpantalla.CIFRA -> titulosCifras.lastOrNull() ?: volverAMovimientos
+                            Subpantalla.INICIO -> volverAInicioTexto
+                            else -> volverAAnalisis
+                        },
+                        alVolver = { if (filtroDesde == Subpantalla.INICIO) volverAInicio() else volver(filtroDesde) },
+                        // Abierta desde Inicio, el botón atrás del móvil ya lleva allí.
+                        conAtras = !(filtroDesde == Subpantalla.INICIO && inicioPorAtras),
                     )
                 }
             }
+            Subpantalla.CIFRA -> {
+                val cifra = cifras.lastOrNull()
+                if (cifra == null) {
+                    LaunchedEffect(Unit) { volver(Subpantalla.LISTA) }
+                } else {
+                    val enLaBase = cifras.size == 1
+                    val atras = {
+                        when {
+                            !enLaBase -> {
+                                estados.removeState(clave)
+                                cifrasTexto = cifras.dropLast(1).joinToString(",") { it.id }
+                            }
+                            cifraDesde == Subpantalla.INICIO -> volverAInicio()
+                            else -> volver(cifraDesde)
+                        }
+                    }
+                    // Abierta desde Inicio, el botón atrás del móvil ya lleva allí.
+                    BackHandler(enabled = !(enLaBase && cifraDesde == Subpantalla.INICIO && inicioPorAtras), onBack = atras)
+                    PantallaCifra(
+                        app = app,
+                        modifier = modifier,
+                        vista = vista,
+                        cifra = cifra,
+                        mes = mes,
+                        volverA = when {
+                            !enLaBase -> titulosCifras[titulosCifras.size - 2]
+                            cifraDesde == Subpantalla.INICIO -> volverAInicioTexto
+                            cifraDesde == Subpantalla.ANALISIS -> volverAAnalisis
+                            else -> volverAMovimientos
+                        },
+                        alVolver = atras,
+                        alVerCifra = { otra -> if (otra != cifra) cifrasTexto = (cifras + otra).joinToString(",") { it.id } },
+                        alVerCategoria = { categoria ->
+                            filtro = FiltroLista.deCategoria(categoria, mes)
+                            filtroDesde = Subpantalla.CIFRA
+                            abrir(Subpantalla.FILTRADOS)
+                        },
+                    )
+                }
+            }
+            Subpantalla.INICIO -> LaunchedEffect(Unit) { subpantalla = Subpantalla.LISTA }
         }
     }
 }
+
+/** La clave con la que cada pantalla interior guarda lo suyo; la de una cifra lleva las cifras abiertas. */
+private fun claveDe(subpantalla: Subpantalla, cifras: String): String =
+    if (subpantalla == Subpantalla.CIFRA) subpantalla.name + ":" + cifras else subpantalla.name
 
 /**
  * El análisis del mes y de la vista que se estaban viendo en la lista, con los presupuestos, los gastos por categoría
@@ -326,6 +445,7 @@ private fun AnalisisDelMes(
     alCambiarMes: (YearMonth) -> Unit,
     alEditarPresupuestos: () -> Unit,
     alVerFiltrados: (FiltroLista) -> Unit,
+    alVerCifra: (CifraDelMes) -> Unit,
     alVerAno: () -> Unit,
     alVolver: () -> Unit,
 ) {
@@ -362,6 +482,7 @@ private fun AnalisisDelMes(
             Modifier.weight(1f),
             alVerCategoria = { alVerFiltrados(FiltroLista.deCategoria(it, mes)) },
             alVerComercio = { alVerFiltrados(FiltroLista.deComercio(it.clave, it.nombre, mes)) },
+            alVerCifra = alVerCifra,
             alVerAno = alVerAno,
             disposicion = disposicion,
             extra = { seccion ->
