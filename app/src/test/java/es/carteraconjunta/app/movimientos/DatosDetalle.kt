@@ -42,6 +42,7 @@ internal object DatosDetalle {
         "plan-sin-precio" to (TR_LUIS to "det-plan-sin-precio"),
         "concepto" to (TR_ANA to "det-concepto"),
         "por-dar-de-alta" to (TR_ANA to "det-alta"),
+        "concepto-con-eszett" to (TR_ANA to "det-strasse"),
         "sin-etf" to (TR_ANA to "det-sin-etf"),
         "plan-sin-etf" to (TR_LUIS to "det-plan-detectado"),
         "nota" to (IBERCAJA to "det-nota"),
@@ -101,6 +102,8 @@ internal object DatosDetalle {
                 mov("plan-sin-precio", hoy, -2_500, ""),
                 mov("concepto", hoy.minusDays(1), -3_000, CONCEPTO_PLAN),
                 mov("por-dar-de-alta", hoy.minusDays(3), -5_000, "Compra de valores · $SIN_ALTA Vanguard FTSE All-World"),
+                // «ß» crece al pasarla a mayúsculas («SS»): con el ISIN al final, leer el concepto se salía del texto.
+                mov("concepto-con-eszett", hoy.minusDays(6), -3_000, "Compra de valores · Großhandel Straße $MUNDO"),
                 mov("sin-etf", hoy.minusDays(4), -4_000, ""),
                 mov("plan-sin-etf", antes, -1_000, ""),
                 mov("nota", hoy.minusDays(1), -4_550, "COMPRA TARJ. RESTAURANTE INVENTADO"),
@@ -142,7 +145,11 @@ internal object DatosDetalle {
             "UPDATE movements SET category = 'categoria_de_otra_version', category_source = 'regla' WHERE id = 'det-desconocida'",
         )
         db.cartera().guardarCompras(
-            listOf(CompraE("det-plan-sin-precio", "p2", SP500, "det-plan-luis", hoy.toString(), 2_500, "no-es-un-numero", "ayer", "x", "plan", ahora, ORIGEN)),
+            listOf(
+                CompraE("det-plan-sin-precio", "p2", SP500, "det-plan-luis", hoy.toString(), 2_500, "no-es-un-numero", "ayer", "x", "plan", ahora, ORIGEN),
+                // La compra de la salida con «ß», como la dejaría el otro móvil o una versión anterior.
+                CompraE("det-strasse", "p1", MUNDO, null, hoy.minusDays(6).toString(), 3_000, "110.77", hoy.minusDays(6).toString(), "0.270833", "plan", ahora, ORIGEN),
+            ),
         )
     }
 

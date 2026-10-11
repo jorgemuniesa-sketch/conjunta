@@ -52,7 +52,8 @@ class DetalleDeTodosTest {
     fun datos() = runBlocking { DatosDetalle.sembrar(app) }
 
     @Test
-    fun comprasDeEtf() = recorrer("plan", "plan-sin-precio", "concepto", "por-dar-de-alta", "sin-etf", "plan-sin-etf", "venta")
+    fun comprasDeEtf() =
+        recorrer("plan", "plan-sin-precio", "concepto", "por-dar-de-alta", "concepto-con-eszett", "sin-etf", "plan-sin-etf", "venta")
 
     @Test
     fun traspasosDevolucionesYBizum() = recorrer("traspaso-sale", "traspaso-entra", "gasto-devuelto", "devolucion", "bizum")

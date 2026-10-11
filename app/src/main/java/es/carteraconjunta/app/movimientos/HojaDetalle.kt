@@ -79,8 +79,10 @@ import es.carteraconjunta.core.modelo.GrupoCategoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Plan
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -142,7 +144,8 @@ private enum class PaginaDetalle { DETALLE, CATEGORIA, NOTA, ETIQUETAS }
 @Composable
 private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar: () -> Unit, alCrearRegla: (BorradorRegla) -> Unit) {
     val repo = app.movimientos
-    val flujo = remember(repo, cuentaId, id) { repo.detalle(cuentaId, id).map(::Leido) }
+    // Cualquier escritura en las tablas vuelve a leerlo: solo se pinta otra vez si ha cambiado algo de lo que enseña.
+    val flujo = remember(repo, cuentaId, id) { repo.detalle(cuentaId, id).distinctUntilChanged().map(::Leido) }
     // Se lee aquí, en la composición de la pantalla, y no solo dentro de la hoja: la hoja se compone aparte y más tarde,
     // y un valor que llegara justo entonces desde otro hilo (pasa en las pruebas) podría quedarse sin pintar.
     val leido = flujo.collectAsStateWithLifecycle(null).value
@@ -150,8 +153,22 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     val anotaciones = remember(notas) { notas.anotaciones }.collectAsStateWithLifecycle(null).value
     val anotacion = anotaciones?.de(IdMovimiento(cuentaId, id))
     // Si la salida es una compra de ETF, por qué va a ese ETF («Por el ISIN del concepto», «Por el plan de los lunes…»).
-    val motivoEtf = produceState<MotivoEtf?>(null, cuentaId, id, leido) {
-        value = if (leido?.detalle?.compra != null) motivoDeCompra(app, cuentaId, id) else null
+    // Se vuelve a mirar solo si cambia la compra o el concepto, no con cada escritura en la base de datos. Es una línea
+    // de explicación: si no se puede saber, no se dice, pero la hoja (y la app) siguen abiertas.
+    val compra = leido?.detalle?.compra
+    val concepto = leido?.detalle?.movimiento?.descripcion
+    val motivoEtf = produceState<MotivoEtf?>(null, cuentaId, id, compra, concepto) {
+        value = if (compra == null) {
+            null
+        } else {
+            try {
+                motivoDeCompra(app, cuentaId, id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+        }
     }.value
     // La nota recién escrita se enseña ya, sin esperar a que vuelva de la base de datos: así no se ve un momento la anterior.
     var notaEscrita by remember(cuentaId, id) { mutableStateOf<String?>(null) }
