@@ -180,7 +180,7 @@ enum class GrupoCategoria(val nombre: String) {
     COMIDA("Comida"),
     CASA("Casa"),
     MOVERSE("Moverse"),
-    COMPRAS("Compras"),
+    COMPRAS("Tiendas"),
     TIEMPO_LIBRE("Tiempo libre"),
     SALUD_Y_FAMILIA("Salud, estudios y mascotas"),
     DINERO("Bancos, impuestos y efectivo"),

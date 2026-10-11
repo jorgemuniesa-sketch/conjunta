@@ -84,8 +84,8 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Crear una regla con este comercio")
             esperar("Regla nueva")
             foto("movimientos-regla")
-            pulsar("Compras")
-            esperar("pasan a Compras", subcadena = true)
+            pulsar("Regalos y donaciones")
+            esperar("pasan a Regalos y donaciones", subcadena = true)
             foto("movimientos-regla-con-categoria", alta = true)
         }
     }
@@ -117,13 +117,13 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO", enLista = true)
             pulsar("Cambiar la categoría")
             esperar("Bizum")
-            pulsar("Compras")
+            pulsar("Regalos y donaciones")
             esperar("A partir de ahora", subcadena = true)
             foto("movimientos-regla-aprendida")
             // Se deshace y se vuelve a la automática para que la pasada en oscuro empiece igual.
             pulsar("Deshacer")
             pulsar("Volver a automática")
-            esperar("Automática: ninguna palabra clave la reconoce")
+            esperar("Automática: pago con tarjeta en un comercio que no se conoce")
         }
     }
 
