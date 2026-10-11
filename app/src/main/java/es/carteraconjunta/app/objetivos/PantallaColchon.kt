@@ -18,7 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -165,7 +165,7 @@ private fun Meta(colchon: Colchon, elegida: Int, alElegir: (Int) -> Unit) {
 private fun CosteDeUnMes(coste: CosteDeVivir) {
     val c = Conjunta.colores
     val colores = c.serie(0) to c.serie(1)
-    var elegido by rememberSaveable(coste.meses.size) { mutableStateOf(coste.meses.lastIndex) }
+    var elegido by rememberSaveable(coste.meses.size) { mutableIntStateOf(coste.meses.lastIndex) }
     Tarjeta(separacion = Espacio.m) {
         CabeceraSeccion(
             stringResource(R.string.colchon_coste_titulo),

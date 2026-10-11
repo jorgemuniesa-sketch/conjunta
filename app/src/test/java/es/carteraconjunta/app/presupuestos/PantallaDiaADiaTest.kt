@@ -1,0 +1,92 @@
+package es.carteraconjunta.app.presupuestos
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Vista
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.YearMonth
+
+/**
+ * La tarjeta del gasto del día a día con los presupuestos y su pantalla, que dice de dónde sale la cifra y lleva a los
+ * movimientos de cada categoría. Datos inventados.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h2400dp")
+class PantallaDiaADiaTest {
+
+    @get:Rule
+    val pantalla = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+    private val mes = YearMonth.from(AppConjunta.hoyMadridFecha())
+
+    @Before
+    fun datos() {
+        app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, currency, owner, connected_by, balance_cents, status, " +
+                "identification_hash, actualizado_en, origen, borrado) VALUES ('casa', 'Banco Inventado', 'ES', 'Cuenta de casa', " +
+                "'EUR', 'conjunta', 'p1', 300000, 'activa', 'hash-casa', 1, 'movil-a', 0)",
+        )
+        listOf("FRUTERIA ALAMO" to -4_000L, "CAFE BREZO" to -1_500L).forEachIndexed { i, (texto, centimos) ->
+            sql.execSQL(
+                "INSERT INTO movements (account_id, id, date, amount_cents, description, source, category, category_source, " +
+                    "actualizado_en, origen, borrado) VALUES ('casa', ?, ?, ?, ?, 'banco', ?, 'manual', 1, 'movil-a', 0)",
+                arrayOf<Any>("m$i", mes.atDay(1).toString(), centimos, texto, if (i == 0) "supermercado" else "restaurantes"),
+            )
+        }
+        runBlocking { app.presupuestos.guardar(Vista.TOTAL, null, Dinero(20_000), mes, diaADia = true) }
+    }
+
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.waitUntil(timeoutMillis = 10_000) {
+        pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun laTarjetaSeMideConSuPresupuestoYSeAbre() {
+        var abierta = false
+        pantalla.setContent { TemaConjunta { TarjetasPresupuesto(app, Vista.TOTAL, mes, alVerDiaADia = { abierta = true }) } }
+        esperar("Sin recibos · frente a su presupuesto")
+        esperar("55,00 € de 200,00 €")
+        esperar("27 %")
+        pantalla.onNodeWithText("Gasto del día a día").performClick()
+        assertTrue(abierta)
+    }
+
+    @Test
+    fun laPantallaDiceDeDondeSaleYLlevaACadaCategoria() {
+        var volver = 0
+        val categorias = mutableListOf<Categoria>()
+        pantalla.setContent {
+            TemaConjunta {
+                PantallaDiaADia(app, Vista.TOTAL, mes, "Análisis", alVolver = { volver++ }, alVerCategoria = { categorias += it })
+            }
+        }
+        esperar("2 movimientos")
+        esperar("Presupuesto")
+        esperar("FRUTERIA ALAMO")
+        esperar("CAFE BREZO")
+        pantalla.onNodeWithText("Supermercado").performScrollTo().performClick()
+        assertEquals(listOf(Categoria.SUPERMERCADO), categorias)
+        pantalla.onNodeWithText("Análisis").performClick()
+        assertEquals(1, volver)
+    }
+}

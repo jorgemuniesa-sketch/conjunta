@@ -31,12 +31,6 @@
     <string name="dia_a_dia_habitual_menos">%1$s menos que lo habitual a estas alturas (%2$s)</string>
     <string name="dia_a_dia_habitual_igual">Como lo habitual a estas alturas (%1$s)</string>
     <string name="dia_a_dia_sin_habitual">Con dos meses de movimientos se compara con lo habitual.</string>
-    <plurals name="dia_a_dia_recibos_fuera">
-        <item quantity="one">Fuera queda %1$d recibo: %2$s</item>
-        <item quantity="many">Fuera quedan %1$d recibos: %2$s</item>
-        <item quantity="other">Fuera quedan %1$d recibos: %2$s</item>
-    </plurals>
-    <string name="dia_a_dia_abrir">Ver los gastos del día a día</string>
     <string name="dia_a_dia_ayuda">Lo gastado este mes sin los recibos y suscripciones que se repiten, con las devoluciones restando. Es lo que se decide cada día.</string>
     <string name="dia_a_dia_limite">Presupuesto</string>
     <string name="dia_a_dia_habitual_mes">Lo habitual en un mes</string>
