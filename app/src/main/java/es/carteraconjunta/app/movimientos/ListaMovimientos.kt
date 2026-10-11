@@ -160,7 +160,9 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
     // Lo pedido desde Inicio (una cifra de «Este mes» o un destacado) se abre al entrar en la pestaña, del mes pedido
     // y en la vista de toda la app. Lo que se abrió así no se queda: si se vuelve a Inicio y luego se entra en la
     // pestaña por abajo, se ve la lista, como siempre.
-    remember {
+    val alEntrar = remember { AlEntrar() }
+    if (!alEntrar.hecho) {
+        alEntrar.hecho = true
         val pedido = app.irAMovimientos.tomar()
         val desdeInicio = (subpantalla == Subpantalla.CIFRA && cifraDesde == Subpantalla.INICIO) ||
             (
@@ -422,6 +424,11 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
             Subpantalla.INICIO -> LaunchedEffect(Unit) { subpantalla = Subpantalla.LISTA }
         }
     }
+}
+
+/** Lo que se hace una sola vez cada vez que se entra en la pestaña: atender lo pedido desde Inicio. */
+private class AlEntrar {
+    var hecho = false
 }
 
 /** La clave con la que cada pantalla interior guarda lo suyo; la de una cifra lleva las cifras abiertas. */
