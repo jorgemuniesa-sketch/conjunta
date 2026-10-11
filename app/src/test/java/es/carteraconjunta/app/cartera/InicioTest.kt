@@ -127,7 +127,7 @@ class InicioTest {
         pantalla.waitUntil(timeoutMillis = 10_000) {
             pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals("patrimonio,mercado,destacados,-este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,destacados,-este_mes,proximos,cuentas,conjunta,objetivos,colchon,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -138,12 +138,12 @@ class InicioTest {
         esperar("Volver a lo de fábrica")
 
         pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
-        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,colchon,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
         pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
-        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,colchon,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
 
         pantalla.onNodeWithText("Volver a lo de fábrica").performClick()
-        assertEquals("patrimonio,mercado,destacados,este_mes,proximos,cuentas,conjunta,objetivos,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,mercado,destacados,este_mes,proximos,cuentas,conjunta,objetivos,colchon,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
