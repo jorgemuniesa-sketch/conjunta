@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cierres_aviso">La app se cerró por un error. ¿Copiar el informe para enviarlo?</string>
+    <string name="cierres_copiar">Copiar</string>
+    <string name="cierres_ahora_no">Ahora no</string>
+    <string name="cierres_copiado">Informe copiado</string>
+    <string name="cierres_titulo">Último cierre inesperado</string>
+    <!-- Ejemplo: «12 oct, 13:42 · Cartera conjunta 1.0.127 (127)». -->
+    <string name="cierres_cuando">%1$s · %2$s</string>
+    <string name="cierres_ayuda">Solo está en este móvil. Cópialo para mandarlo; no lleva importes ni textos de tus movimientos.</string>
+    <string name="cierres_borrar">Borrar</string>
+</resources>

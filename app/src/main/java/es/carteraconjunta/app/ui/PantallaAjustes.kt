@@ -312,6 +312,9 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
             ),
         )
 
+        // Solo si la app se cerró por un error: el informe, para copiarlo o borrarlo.
+        es.carteraconjunta.app.cierres.FilaUltimoCierre()
+
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             Text(
                 stringResource(R.string.ajustes_pie),

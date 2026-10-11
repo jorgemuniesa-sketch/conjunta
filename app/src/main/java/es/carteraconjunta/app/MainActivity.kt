@@ -85,7 +85,11 @@ class MainActivity : FragmentActivity() {
                         app.sembrarNombres()
                         configurada = true
                     }
-                    else -> PantallaPrincipal(app)
+                    else -> {
+                        PantallaPrincipal(app)
+                        // Si la app se cerró por un error la última vez, un aviso para copiar el informe.
+                        es.carteraconjunta.app.cierres.AvisoUltimoCierre()
+                    }
                 }
             }
         }
