@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.objetivos
 
-import es.carteraconjunta.core.banco.NombreCuenta
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.Panel
 import es.carteraconjunta.app.cartera.RepositorioPanel
@@ -137,7 +136,7 @@ class RepositorioObjetivos(
             val limite = if (e.deadline == null) null else fecha(e.deadline) ?: return null
             return Objetivo(
                 id = e.id,
-                nombre = NombreCuenta.legible(e.name, e.bank),
+                nombre = e.name,
                 importe = Dinero(e.targetCents),
                 fechaLimite = limite,
                 vista = vista,
