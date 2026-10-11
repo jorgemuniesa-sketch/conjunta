@@ -54,7 +54,7 @@ class MotivoYReglaNuevaTest {
     fun sinReglaVaAOtros() {
         val todos = categorizar(
             listOf(
-                mov("g", IBERCAJA, "2026-09-10", -1_200, "FRUTERIA EL HUERTO"),
+                mov("g", IBERCAJA, "2026-09-10", -1_200, "ARTESANIA EL TORNO"),
                 mov("i", IBERCAJA, "2026-09-11", 5_000, "DEVOLUCION TIENDA"),
             ),
         )
@@ -140,14 +140,14 @@ class MotivoYReglaNuevaTest {
     fun cuentaLosMovimientosQueCambiarianDeCategoria() {
         val todos = categorizar(
             listOf(
-                mov("a", IBERCAJA, "2026-09-10", -1_200, "FRUTERIA EL HUERTO"),
-                mov("b", IBERCAJA, "2026-08-10", -900, "COMPRA TARJ. FRUTERIA EL HUERTO 0123"),
-                mov("c", IBERCAJA, "2026-09-11", -2_000, "LIBRERIA CALAMO"),
+                mov("a", IBERCAJA, "2026-09-10", -1_200, "ARTESANIA EL TORNO"),
+                mov("b", IBERCAJA, "2026-08-10", -900, "COMPRA TARJ. ARTESANIA EL TORNO 0123"),
+                mov("c", IBERCAJA, "2026-09-11", -2_000, "ENCUADERNACION CALAMO"),
                 // A mano: una regla nueva no lo toca.
-                mov("d", IBERCAJA, "2026-09-12", -700, "FRUTERIA EL HUERTO", categoria = Categoria.RESTAURANTES, origen = OrigenCategoria.MANUAL),
+                mov("d", IBERCAJA, "2026-09-12", -700, "ARTESANIA EL TORNO", categoria = Categoria.RESTAURANTES, origen = OrigenCategoria.MANUAL),
             ),
         )
-        val cambios = ReglaNueva.cambios(todos, CUENTAS, emptyList(), reglas, regla("fruteria el huerto", Categoria.SUPERMERCADO))
+        val cambios = ReglaNueva.cambios(todos, CUENTAS, emptyList(), reglas, regla("artesania el torno", Categoria.SUPERMERCADO))
         assertEquals(listOf("a", "b"), cambios.map { it.id })
         assertEquals(listOf(Categoria.SUPERMERCADO, Categoria.SUPERMERCADO), cambios.map { it.categoria })
         assertEquals(listOf(OrigenCategoria.REGLA, OrigenCategoria.REGLA), cambios.map { it.origenCategoria })
@@ -159,8 +159,20 @@ class MotivoYReglaNuevaTest {
         val todos = categorizar(listOf(mov("a", IBERCAJA, "2026-09-10", -1_200, "BAR MERCADONA CENTRO")))
         assertEquals(Categoria.SUPERMERCADO, todos.single().categoria)
         val prioridadRestaurantes = reglas.first { it.categoria == Categoria.RESTAURANTES }.prioridad
-        val nueva = regla("bar mercadona", Categoria.RESTAURANTES, prioridadRestaurantes)
+        val nueva = regla("bar centro", Categoria.RESTAURANTES, prioridadRestaurantes)
         assertEquals(emptyList<Movimiento>(), ReglaNueva.cambios(todos, CUENTAS, emptyList(), reglas, nueva))
+    }
+
+    @Test
+    fun laPalabraQueContieneAOtraGanaAunqueTengaMenosPrioridad() {
+        // «bar mercadona» es más concreta que «mercadona»: gana aunque restaurantes vaya detrás de supermercado.
+        val todos = categorizar(listOf(mov("a", IBERCAJA, "2026-09-10", -1_200, "BAR MERCADONA CENTRO")))
+        val prioridadRestaurantes = reglas.first { it.categoria == Categoria.RESTAURANTES }.prioridad
+        val nueva = regla("bar mercadona", Categoria.RESTAURANTES, prioridadRestaurantes)
+        assertEquals(listOf(Categoria.RESTAURANTES), ReglaNueva.cambios(todos, CUENTAS, emptyList(), reglas, nueva).map { it.categoria })
+        // Pero una de «dejarlo como está» nunca gana así.
+        val dejar = regla("mercadona centro", Categoria.OTROS_GASTOS, prioridad = 0)
+        assertEquals(emptyList<Movimiento>(), ReglaNueva.cambios(todos, CUENTAS, emptyList(), reglas, dejar))
     }
 
     @Test
@@ -199,8 +211,8 @@ class MotivoYReglaNuevaTest {
 
     @Test
     fun dejarUnComercioEnOtrosGastosNoCambiaSuCategoriaPeroSiSuOrigen() {
-        val todos = categorizar(listOf(mov("a", IBERCAJA, "2026-09-10", -1_200, "FRUTERIA EL HUERTO")))
-        val dejar = regla("fruteria el huerto", Categoria.OTROS_GASTOS, prioridad = 0)
+        val todos = categorizar(listOf(mov("a", IBERCAJA, "2026-09-10", -1_200, "ARTESANIA EL TORNO")))
+        val dejar = regla("artesania el torno", Categoria.OTROS_GASTOS, prioridad = 0)
         // No cambia de categoría: no hay nada que contar.
         assertEquals(emptyList<Movimiento>(), ReglaNueva.cambios(todos, CUENTAS, emptyList(), reglas, dejar))
         // Pero pasa a estar clasificado por una regla, y así deja de estar por revisar.
@@ -208,7 +220,7 @@ class MotivoYReglaNuevaTest {
         assertEquals(Categoria.OTROS_GASTOS, despues.categoria)
         assertEquals(OrigenCategoria.REGLA, despues.origenCategoria)
         // Una palabra con categoría de verdad gana siempre a la de «dejar como está».
-        val conOtra = categorizar(todos, con = ReglaNueva.con(ReglaNueva.con(reglas, dejar), regla("fruteria", Categoria.SUPERMERCADO))).single()
+        val conOtra = categorizar(todos, con = ReglaNueva.con(ReglaNueva.con(reglas, dejar), regla("artesania", Categoria.SUPERMERCADO))).single()
         assertEquals(Categoria.SUPERMERCADO, conOtra.categoria)
     }
 }

@@ -44,9 +44,14 @@ object Devoluciones {
     val DE_GASTO: Set<Categoria> = Categoria.entries.toSet() -
         setOf(Categoria.NOMINA, Categoria.INTERESES, Categoria.OTROS_INGRESOS, Categoria.TRASPASO, Categoria.INVERSION)
 
-    /** Si [m] es una devolución ya clasificada: una entrada con la marca en su `pair_id` y una categoría de gasto. */
+    /**
+     * Si [m] es una devolución ya clasificada: una entrada con una categoría de gasto y la marca en su `pair_id`, o puesta
+     * a mano en una categoría de gasto (quien pone a mano en restaurantes un Bizum que le llega dice que devuelve una
+     * cena, no que sea un ingreso).
+     */
     fun esDevolucion(m: Movimiento): Boolean =
-        m.importe.centimos > 0 && m.parId?.startsWith(PREFIJO) == true && m.categoria in DE_GASTO
+        m.importe.centimos > 0 && m.categoria in DE_GASTO &&
+            (m.parId?.startsWith(PREFIJO) == true || m.origenCategoria == OrigenCategoria.MANUAL)
 
     /** El `pair_id` de una devolución de [gasto], o el de una sin gasto conocido. */
     fun parId(gasto: Movimiento?): String = if (gasto == null) PREFIJO else "$PREFIJO$SEPARADOR${gasto.cuentaId}$SEPARADOR${gasto.id}"

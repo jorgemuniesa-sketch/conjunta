@@ -67,7 +67,7 @@
     <string name="cartera_precio_grafico_resumen">Precio de %1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Toca el gráfico para ver el cierre de un día.</string>
     <string name="cartera_sin_precio_texto">Los cierres llegan solos cada día con el token de EODHD de Ajustes. Mientras, puedes poner uno a mano.</string>
     <string name="cartera_etf_compras">Compras</string>
-    <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic, con el día en que se compró. Las participaciones salen del cierre de Xetra de ese día.</string>
+    <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del cierre de Xetra de ese día.</string>
     <string name="cartera_etf_sin_compras">Aún no hay compras deducidas de este ETF.</string>
     <string name="cartera_etf_planes">Planes que lo compran</string>
     <string name="cartera_etf_sin_planes">Ningún plan semanal compra este ETF.</string>
@@ -172,20 +172,53 @@
 
     <!-- Planes detectados y compras (fase 9) -->
     <string name="cartera_detectados">Planes detectados</string>
-    <string name="cartera_detectados_ayuda">Salidas iguales cada semana en Trade Republic. Elige el ETF que compra cada plan o descártalo si no es un plan.</string>
+    <string name="cartera_detectados_ayuda">Salidas iguales cada semana en Trade Republic. Di qué ETF compra cada plan, o descártalo si no es un plan: lo eliges una vez y vale para todas sus compras.</string>
     <string name="cartera_detectado_hasta">%1$s hasta el %2$s</string>
-    <string name="cartera_elegir_etf">Elegir ETF</string>
     <string name="cartera_descartar">Descartar</string>
     <string name="cartera_elegir_etf_titulo">¿Qué ETF compra este plan?</string>
     <string name="cartera_compras">Compras deducidas</string>
-    <string name="cartera_compras_ayuda">Salidas de inversión de Trade Republic, con el día en que se compró. Las participaciones salen del cierre de Xetra de ese día.</string>
+    <string name="cartera_compras_ayuda">Salidas de inversión de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del cierre de Xetra de ese día.</string>
     <string name="cartera_sin_compras">Aún no hay compras deducidas de Trade Republic.</string>
     <string name="cartera_sin_asignar">Sin asignar</string>
     <string name="cartera_compra_con_precio">%1$s part. a %2$s (cierre del %3$s)</string>
     <string name="cartera_compra_sin_precio">A coste: aún no hay precio</string>
-    <string name="cartera_compra_a_mano">asignada a mano</string>
+    <string name="cartera_compra_precio_concepto">%1$s part. a %2$s, según el concepto</string>
     <string name="cartera_pendientes_compras">Compras sin asignar</string>
-    <string name="cartera_pendientes_compras_ayuda">Salidas de inversión de Trade Republic que no encajan con ningún plan. Cuentan por lo que costaron hasta que les asignes el ETF.</string>
+    <string name="cartera_pendientes_compras_ayuda">Salidas de inversión de Trade Republic sin plan y sin ETF en su concepto. Cuentan por lo que costaron hasta que digas de qué ETF son.</string>
+    <string name="cartera_que_etf_plan">¿Qué ETF compra?</string>
+    <string name="cartera_que_etf_compra">¿De qué ETF es?</string>
+    <string name="cartera_lo_mas_probable">Lo más probable</string>
+    <string name="cartera_es_este">Es este</string>
+    <string name="cartera_otro_etf">Otro ETF</string>
+    <string name="cartera_otro_etf_chip">Otro…</string>
+    <string name="cartera_propuesta_unico">Es el único ETF de %1$s</string>
+    <string name="cartera_propuesta_sin_plan">Es el único ETF de %1$s que no compra ningún plan</string>
+    <string name="cartera_propuesta_cuadre">Su siguiente cuadre con Trade Republic tiene justo esas participaciones de más</string>
+    <string name="cartera_detectado_espera">Su concepto dice %1$s, que aún no está en Cartera. Dalo de alta arriba y el plan irá solo a él.</string>
+    <string name="cartera_nuevos">ETF por dar de alta</string>
+    <string name="cartera_nuevos_ayuda">Los conceptos de Trade Republic dicen estos ISIN y sus compras ya van a ellos. Dalos de alta con su ticker de Xetra para ver su nombre y su precio.</string>
+    <string name="cartera_dar_de_alta">Dar de alta</string>
+    <string name="cartera_etf_sin_alta">%1$s, sin dar de alta</string>
+    <string name="cartera_etf_dar_de_alta">Dar de alta %1$s</string>
+    <plurals name="cartera_nuevo_compras">
+        <item quantity="one">%1$d compra</item>
+        <item quantity="many">%1$d compras</item>
+        <item quantity="other">%1$d compras</item>
+    </plurals>
+    <plurals name="cartera_nuevo_planes">
+        <item quantity="one">Un plan detectado irá solo a él</item>
+        <item quantity="many">%1$d planes detectados irán solos a él</item>
+        <item quantity="other">%1$d planes detectados irán solos a él</item>
+    </plurals>
+
+    <!-- Por qué una compra va a su ETF -->
+    <string name="cartera_motivo_isin">Por el ISIN del concepto</string>
+    <string name="cartera_motivo_ticker">Por el ticker del concepto</string>
+    <string name="cartera_motivo_nombre">Por el nombre del ETF en el concepto</string>
+    <string name="cartera_motivo_plan">Por el plan de %1$s de %2$s</string>
+    <string name="cartera_motivo_plan_semanal">Por el plan semanal de %1$s</string>
+    <string name="cartera_motivo_a_mano">Elegido a mano</string>
+    <string name="cartera_motivo_sin_asignar">Sin ETF: dilo arriba, en lo pendiente</string>
     <string name="cartera_asignar">Asignar ETF</string>
     <string name="cartera_asignar_titulo">ETF de la compra del %1$s</string>
     <string name="cartera_ver_todas">Ver todas (%1$d)</string>

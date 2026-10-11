@@ -104,13 +104,13 @@ class CarteraEntreMovilesTest {
         ),
     )
 
-    /** Una salida sin concepto de Trade Republic, como llega del banco: sin categoría. */
-    private fun salida(m: Movil, cuenta: String, id: String, fecha: String, centimos: Long) = m.insertar(
+    /** Una salida de Trade Republic, como llega del banco: sin categoría y, si el banco no lo da, sin concepto. */
+    private fun salida(m: Movil, cuenta: String, id: String, fecha: String, centimos: Long, concepto: String = "", codigo: String? = null) = m.insertar(
         "movements",
         mapOf(
-            "account_id" to cuenta, "id" to id, "date" to fecha, "amount_cents" to -centimos, "description" to "",
+            "account_id" to cuenta, "id" to id, "date" to fecha, "amount_cents" to -centimos, "description" to concepto,
             "counterparty" to null, "source" to "banco", "category" to null, "category_source" to null, "pair_id" to null,
-            "actualizado_en" to m.reloj++, "origen" to m.id, "borrado" to false,
+            "actualizado_en" to m.reloj++, "origen" to m.id, "borrado" to false, "bank_code" to codigo,
         ),
     )
 
@@ -234,5 +234,50 @@ class CarteraEntreMovilesTest {
         porElBuzon()
         assertEquals(cifrasDeInicio(a), cifrasDeInicio(b))
         assertEquals(Dinero(50_018), cifrasDeInicio(b).getValue(Vista.P2).valor)
+    }
+
+    @Test
+    fun unaCompraQueVaASuEtfPorElConceptoDaLoMismoEnLosDosMoviles() = runBlocking {
+        // Luis no tiene ningún plan dado de alta. El banco da el concepto de dos de sus salidas: la ejecución de un plan
+        // del MSCI Europe con sus participaciones y su precio, y una compra suelta del S&P 500, que solo ha dado de alta
+        // Ana, sin cifras y con el código de una compra de valores. La tercera es otra compra de valores sin concepto.
+        cuenta(a, "tr-p1", "p1", 31_250)
+        cuenta(b, "tr-p2", "p2", 18_040)
+        porElBuzon()
+        cartera(a).guardarFondo(world)
+        cartera(a).guardarFondo(sp500)
+        precios(a).guardar(cierres())
+        cartera(b).guardarFondo(europa)
+        // 0,524109 × 76,32 = 40,0000 €.
+        salida(b, "tr-p2", "h:luis-1007", "2026-10-07", 4_000, "Sparplanausführung IE00B4K48X80 iShares MSCI Europe, Menge 0,524109, Kurs 76,32 EUR")
+        salida(b, "tr-p2", "h:luis-1008", "2026-10-08", 30_000, "Buy trade IE00B5BMR087 iShares Core S&P 500", codigo = "SETT/TRAD")
+        salida(b, "tr-p2", "h:luis-1009", "2026-10-09", 2_000, codigo = "SETT/TRAD")
+
+        recalcular(b)
+        porElBuzon()
+        repeat(3) {
+            recalcular(a)
+            recalcular(b)
+            porElBuzon()
+        }
+
+        for (tabla in listOf("purchases", "prices", "plans", "movements", "funds")) {
+            assertEquals(tabla, a.volcar(tabla), b.volcar(tabla))
+        }
+        val enA = cifrasDeInicio(a)
+        for (vista in Vista.entries) assertEquals(vista.name, enA.getValue(vista), cifrasDeInicio(b).getValue(vista))
+
+        val compras = panel(a).leerDatos().compras.associateBy { it.movimientoId }
+        // La del plan, con las participaciones y el precio del concepto, que son los de verdad.
+        val europaDeLuis = compras.getValue("h:luis-1007")
+        assertEquals(europa.isin, europaDeLuis.isin)
+        assertEquals(BigDecimal("0.524109"), europaDeLuis.participaciones)
+        assertEquals(BigDecimal("76.32"), europaDeLuis.precio)
+        // La suelta, al S&P 500 con el cierre del día 8 y sin el euro de comisión: 299 / 506,90.
+        val sp500DeLuis = compras.getValue("h:luis-1008")
+        assertEquals(sp500.isin, sp500DeLuis.isin)
+        assertEquals(BigDecimal("0.589860"), sp500DeLuis.participaciones)
+        // La que no dice qué compró queda sin ETF, a coste.
+        assertEquals(null, compras.getValue("h:luis-1009").isin)
     }
 }

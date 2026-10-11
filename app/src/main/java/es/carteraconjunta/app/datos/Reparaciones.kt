@@ -6,6 +6,7 @@ import androidx.room.withTransaction
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.banco.NormalizarMovimientos
+import es.carteraconjunta.core.categorias.ReglasIniciales
 import java.time.LocalDate
 
 /**
@@ -34,8 +35,43 @@ object Reparaciones {
             cambios = hayCompras(db) || cambios
             prefs.edit { putBoolean(COMPRAS_DIA_DE_EJECUCION, true) }
         }
+        if (!prefs.getBoolean(CATEGORIAS_AMPLIADAS, false)) {
+            // Tampoco hay nada que borrar: el recálculo siembra las palabras clave nuevas y vuelve a categorizar todo con
+            // las reglas de ahora, sin tocar lo puesto a mano. Solo si el móvil ya tenía sembradas las de antes: en una
+            // instalación nueva no hay nada que rehacer.
+            cambios = faltanReglasDeFabrica(db) || cambios
+            prefs.edit { putBoolean(CATEGORIAS_AMPLIADAS, true) }
+        }
+        if (!prefs.getBoolean(COMPRAS_POR_CONCEPTO, false)) {
+            // Igual: las compras guardadas y los planes detectados se vuelven a deducir una vez con las reglas nuevas.
+            cambios = hayCompras(db) || cambios
+            prefs.edit { putBoolean(COMPRAS_POR_CONCEPTO, true) }
+        }
         return cambios
     }
+
+    /**
+     * Desde la versión 3, tercera tanda, las categorías leen todo el texto del banco, hay muchas más palabras clave, un
+     * Bizum que entra es una devolución y no un ingreso, y la app aprende de los cambios a mano (ver *Categorías* en
+     * docs/PLAN.md). Al actualizar se recategoriza todo una vez; la descripción nueva de cada movimiento llega con la
+     * siguiente lectura del banco, que reescribe los que relee.
+     */
+    private const val CATEGORIAS_AMPLIADAS = "categorias_ampliadas_v1"
+
+    /** Si el móvil ya sembró palabras clave de fábrica y le faltan las de esta versión. */
+    private fun faltanReglasDeFabrica(db: BaseDatos): Boolean {
+        val hay = db.openHelper.writableDatabase.query("SELECT id FROM category_rules").use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        return hay.isNotEmpty() && ReglasIniciales.reglas.any { it.id !in hay }
+    }
+
+    /**
+     * Desde la versión siguiente a la 1.0.123 cada inversión va sola a su ETF por lo que dice su concepto, y los planes
+     * detectados reciben su ETF solos cuando no hay duda (ver *Compras automáticas de ETF* en docs/PLAN.md). Al arrancar se
+     * vuelve a deducir una vez: lo elegido a mano se conserva y el otro móvil llega a lo mismo con los mismos datos.
+     */
+    private const val COMPRAS_POR_CONCEPTO = "compras_por_concepto_v1"
 
     /**
      * Hasta la 1.0.121 las compras de los planes eran del día del apunte del banco, con el cierre de ese día, y una compra

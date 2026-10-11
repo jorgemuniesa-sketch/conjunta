@@ -107,6 +107,13 @@ interface MovimientosDao {
     @Query("SELECT * FROM funds WHERE isin = :isin AND borrado = 0")
     suspend fun fondo(isin: String): FondoE?
 
+    /** Las compras de ETF deducidas entre dos fechas `YYYY-MM-DD`, ambas incluidas: el ETF de cada inversión del mes. */
+    @Query("SELECT * FROM purchases WHERE borrado = 0 AND date BETWEEN :desde AND :hasta")
+    fun comprasEntre(desde: String, hasta: String): Flow<List<CompraE>>
+
+    @Query("SELECT * FROM funds WHERE borrado = 0")
+    fun fondosVivos(): Flow<List<FondoE>>
+
     // ---- Palabras clave ----
 
     @Query("SELECT * FROM category_rules WHERE borrado = 0")
@@ -145,8 +152,13 @@ object Categorizacion {
     }
 }
 
-/** Pestaña Movimientos: lista por mes y vista, cambio de categoría, palabras clave y resumen mensual. */
+/**
+ * Pestaña Movimientos: lista por mes y vista, cambio de categoría, palabras clave y resumen mensual. Al entrar abre lo
+ * que haya pedido Inicio ([IrAMovimientos]: una cifra de «Este mes» o un destacado), y desde ahí se vuelve a Inicio con
+ * [alVolverAInicio] si se da (lo que hace la barra de abajo al tocar Inicio) o, si no, con el botón atrás del móvil,
+ * que lleva a la pestaña de entrada.
+ */
 @Composable
-fun PantallaMovimientos(app: AppConjunta, modifier: Modifier = Modifier) {
-    ContenidoMovimientos(app, modifier)
+fun PantallaMovimientos(app: AppConjunta, modifier: Modifier = Modifier, alVolverAInicio: (() -> Unit)? = null) {
+    ContenidoMovimientos(app, modifier, alVolverAInicio)
 }

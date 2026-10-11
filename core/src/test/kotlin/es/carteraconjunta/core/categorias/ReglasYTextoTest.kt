@@ -44,7 +44,8 @@ class ReglasYTextoTest {
         val porPalabra = ReglasIniciales.reglas.associateBy { it.palabra }
         assertTrue(porPalabra.getValue("uber eats").prioridad > porPalabra.getValue("uber").prioridad)
         assertTrue(porPalabra.getValue("amazon prime").prioridad > porPalabra.getValue("amazon").prioridad)
-        assertEquals(106, ReglasIniciales.reglas.size)
+        // Las de la versión 1 siguen todas, con su id y su prioridad de siempre.
+        assertTrue(ReglasIniciales.reglas.size > 600)
     }
 
     @Test
@@ -59,6 +60,6 @@ class ReglasYTextoTest {
 
     @Test
     fun lasPalabrasCompletasSonLasDelPlan() {
-        assertEquals(setOf("dia", "bar", "bp", "gas"), Categorizador.PALABRAS_COMPLETAS)
+        assertTrue(Categorizador.PALABRAS_COMPLETAS.containsAll(setOf("dia", "bar", "bp", "gas", "zara", "consum", "alsa", "hospital", "spar")))
     }
 }

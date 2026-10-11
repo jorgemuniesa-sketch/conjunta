@@ -8,6 +8,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.MovimientoE
+import es.carteraconjunta.app.movimientos.movimientos
+import es.carteraconjunta.core.modelo.Categoria
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,10 +31,14 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CapturasMovimientosTest : CapturasBase() {
 
-    /** Los datos de siempre, pasados por el categorizador: así cada movimiento tiene su motivo de verdad. */
-    private fun datos() {
+    /**
+     * Los datos de siempre, pasados por el categorizador: así cada movimiento tiene su motivo de verdad. Con
+     * [conExtracto], además los movimientos de [sembrarExtracto].
+     */
+    private fun datos(conExtracto: Boolean = false) {
         configurar()
         sembrar()
+        if (conExtracto) sembrarExtracto()
         runBlocking { app.alCambiarMovimientos() }
     }
 
@@ -68,17 +77,103 @@ class CapturasMovimientosTest : CapturasBase() {
 
     @Test
     fun reglaConUnComercio() {
-        datos()
+        datos(conExtracto = true)
         escena {
             pestana("Movimientos")
-            pulsar("GIMNASIO DELICIAS CUOTA", enLista = true)
+            pulsar("COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO", enLista = true)
             pulsar("Crear una regla con este comercio")
             esperar("Regla nueva")
             foto("movimientos-regla")
-            pulsar("Salud")
-            esperar("pasan a Salud", subcadena = true)
+            pulsar("Compras")
+            esperar("pasan a Compras", subcadena = true)
             foto("movimientos-regla-con-categoria", alta = true)
         }
+    }
+
+    /**
+     * Un extracto como los de verdad, con los formatos de Ibercaja: todo cae solo en su categoría, el Bizum que entra
+     * resta de la cena que devuelve, y lo único sin saber (una transferencia sin concepto) enseña su IBAN.
+     */
+    @Test
+    fun todoEnSuCategoria() {
+        datos(conExtracto = true)
+        escena {
+            pestana("Movimientos")
+            esperar("PAGO MOVIL EN BAR LA ESQUINA", enLista = true)
+            foto("movimientos-extracto", alta = true)
+            pulsar("BIZUM DE MARTA GIL", enLista = true)
+            esperar("Bizum recibido: no es un ingreso", subcadena = true)
+            foto("movimientos-detalle-bizum")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Transferencia enviada · ES91 2100 0418 4502 0005 1332", enLista = true)
+            esperar("Cambiar la categoría")
+            foto("movimientos-detalle-sin-concepto")
+        }
+        escena {
+            // Poner a mano la categoría de un comercio que la app no conocía: lo aprende para los siguientes.
+            pestana("Movimientos")
+            pulsar("COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO", enLista = true)
+            pulsar("Cambiar la categoría")
+            esperar("Bizum")
+            pulsar("Compras")
+            esperar("A partir de ahora", subcadena = true)
+            foto("movimientos-regla-aprendida")
+            // Se deshace y se vuelve a la automática para que la pasada en oscuro empiece igual.
+            pulsar("Deshacer")
+            pulsar("Volver a automática")
+            esperar("Automática: ninguna palabra clave la reconoce")
+        }
+    }
+
+    /** Las palabras clave: primero las vuestras (una aprendida de un cambio a mano) y unas pocas de las de fábrica. */
+    @Test
+    fun palabrasClave() {
+        datos(conExtracto = true)
+        runBlocking {
+            val repo = app.movimientos
+            val id = app.db.movimientos().movimientos().first { it.description == "COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO" }.id
+            repo.ponerManual(DatosCapturas.CASA, id, Categoria.COMPRAS)
+            repo.aprender(DatosCapturas.CASA, id, Categoria.COMPRAS)
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Palabras clave", enLista = true)
+            esperar("salario")
+            foto("movimientos-palabras-clave-arriba")
+            arriba("artesania el torno", enLista = true)
+            arriba("Compras")
+            foto("movimientos-palabras-clave-compras")
+        }
+    }
+
+    /** Los movimientos del extracto, inventados, en la cuenta de casa: de hoy y de ayer, para que salgan arriba. */
+    private fun sembrarExtracto() = runBlocking {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        var n = 0
+        fun mov(dias: Long, centimos: Long, texto: String, contraparte: String? = null, codigo: String? = null) = MovimientoE(
+            DatosCapturas.CASA, "extracto-${n++}", hoy.minusDays(dias).toString(), centimos, texto, contraparte, "banco",
+            null, null, null, ahora, "movil-capturas", bankCode = codigo,
+        )
+        app.db.bancos().guardarMovimientos(
+            listOf(
+                mov(0, -4_000, "PAGO MOVIL EN BAR LA ESQUINA"),
+                mov(0, 2_000, "BIZUM DE MARTA GIL", contraparte = "MARTA GIL"),
+                mov(0, -3_215, "COMPRA TARJ. 5402XXXXXXXX1234 MERCADONA ZARAGOZA"),
+                mov(0, -1_499, "PAYPAL *NETFLIX 35314369001"),
+                mov(0, -2_450, "COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO"),
+                mov(1, -5_620, "RECIBO IBERDROLA CLIENTES SAU", codigo = "PMNT/IDDT: RECIBO IBERDROLA CLIENTES SAU"),
+                mov(1, -4_850, "COMPRA TARJ. 5402XXXX PLENOIL ZARAGOZA"),
+                mov(1, -2_390, "COMPRA INTERNET EN AMAZON.ES"),
+                mov(1, -26_000, "", contraparte = "ES91 2100 0418 4502 0005 1332", codigo = "PMNT/ICDT: TRANSFERENCIA EMITIDA"),
+                mov(1, -1_275, "COMPRA TARJ. FARMACIA LDO PEREZ"),
+                mov(1, -300, "COMISION MANTENIMIENTO"),
+                mov(2, -1_800, "PAGO MOVIL EN ARTESANIA EL TORNO"),
+            ),
+        )
     }
 
     @Test
@@ -88,13 +183,74 @@ class CapturasMovimientosTest : CapturasBase() {
             pestana("Movimientos")
             pulsarLoQueContiene("por revisar")
             esperar("Por revisar")
-            esperar("FRUTERIA EL HUERTO")
+            // Casi todo cae solo en su categoría: queda lo que Luis manda a la cuenta de casa desde la suya.
+            esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
             foto("movimientos-por-revisar", alta = true)
-            pulsar("FRUTERIA EL HUERTO")
-            esperar("Es otros gastos, dejarlo así")
-            pulsar("Supermercado")
-            esperar("pasan a Supermercado", subcadena = true)
+            pulsar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
+            esperar("Es otros ingresos, dejarlo así")
+            pulsar("Traspaso")
+            esperar("pasan a Traspaso", subcadena = true)
             foto("movimientos-por-revisar-regla", alta = true)
+        }
+    }
+
+    /**
+     * Cada cifra de «Este mes» de Inicio abre sus movimientos: la tarjeta, los gastos (con lo que suma cada categoría),
+     * los ingresos, cómo sale el ahorro (y, desde él, lo que no cuenta) y lo invertido por cuenta y por ETF.
+     */
+    @Test
+    fun lasCifrasDeEsteMes() {
+        datos()
+        // Este mes aún no ha pasado ningún lunes del plan de Luis: se le añade una compra del plan de hoy y otra suelta,
+        // aún sin ETF, para que haya algo invertido que abrir.
+        runBlocking {
+            DatosCapturas.conCompraSinAsignar(app)
+            val hoy = AppConjunta.hoyMadridFecha()
+            val ahora = System.currentTimeMillis()
+            app.db.bancos().guardarMovimientos(
+                listOf(MovimientoE(DatosCapturas.BROKER, "cap-este-mes-plan", hoy.toString(), -5_000, "", null, "banco", "inversion", "auto", null, ahora, "movil-capturas")),
+            )
+            app.db.cartera().guardarCompras(
+                listOf(CompraE("cap-este-mes-plan", "p2", "IE00B4L5Y983", null, hoy.toString(), 5_000, null, null, null, "plan", ahora, "movil-capturas")),
+            )
+        }
+        escena {
+            esperar("Este mes")
+            arriba("Este mes")
+            foto("inicio-este-mes")
+            pulsar("Gastos")
+            esperar("Gastos por categoría")
+            foto("este-mes-gastos", alta = true)
+        }
+        escena {
+            esperar("Este mes")
+            pulsar("Ingresos")
+            esperar("Ingresos por categoría")
+            foto("este-mes-ingresos", alta = true)
+        }
+        escena {
+            esperar("Este mes")
+            pulsar("Ahorro")
+            esperar("Cómo sale")
+            foto("este-mes-ahorro", alta = true)
+            pulsar("Traspasos entre cuentas")
+            esperar("Dinero que pasa de una cuenta a otra", subcadena = true)
+            foto("este-mes-traspasos")
+        }
+        escena {
+            esperar("Este mes")
+            pulsar("Invertido")
+            esperar("Por cuenta")
+            foto("este-mes-invertido", alta = true)
+        }
+        escena {
+            // El mismo resumen en el análisis del mes, con sus cifras que se tocan.
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("Análisis")
+            esperar("Gastos del mes", enLista = false)
+            arriba("Gastos del mes")
+            foto("movimientos-analisis-resumen")
         }
     }
 

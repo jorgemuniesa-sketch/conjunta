@@ -4,16 +4,20 @@ import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CuentaBanco
+import es.carteraconjunta.core.banco.ImporteJson
 import es.carteraconjunta.core.banco.LectorCuenta
 import es.carteraconjunta.core.banco.NormalizarMovimientos
+import es.carteraconjunta.core.banco.ParteJson
 import es.carteraconjunta.core.banco.SaldoCuenta
 import es.carteraconjunta.core.banco.SesionBanco
+import es.carteraconjunta.core.banco.TransaccionBanco
 import es.carteraconjunta.core.banco.VentanaBajas
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -162,6 +166,28 @@ class RepositorioBancosTest {
         // Repetir la lectura no escribe nada.
         assertEquals(0, e.repo.guardarMovimientos("cta-1", listOf(seQueda), ventana))
         assertEquals(despues, dao.movimientosDeCuenta("cta-1").associateBy { it.id })
+    }
+
+    @Test
+    fun laDescripcionNuevaLlegaAlReleerSinDuplicarNiDarDeBaja() = runTest {
+        // Lo guardado por una versión anterior: solo el concepto, con su línea repetida y la referencia.
+        val transaccion = TransaccionBanco(
+            importe = ImporteJson("EUR", "20.00"), indicador = "CRDT", status = "BOOK", fechaContable = "2026-09-30",
+            debtor = ParteJson("ANA GIL"), concepto = listOf("BIZUM DE ANA GIL", "0034600000000"),
+        )
+        val antes = NormalizarMovimientos.normalizar("cta-1", listOf(transaccion)).single()
+            .let { it.copy(descripcion = "BIZUM DE ANA GIL 0034600000000") }
+        assertEquals(1, e.repo.guardarMovimientos("cta-1", listOf(antes)))
+        // La lectura de ahora, con la nota del banco: mismo identificador, descripción nueva.
+        val ahora = NormalizarMovimientos.normalizar("cta-1", listOf(transaccion.copy(nota = JsonPrimitive("Cena del viernes")))).single()
+        assertEquals(antes.id, ahora.id)
+        assertEquals("BIZUM DE ANA GIL · Cena del viernes", ahora.descripcion)
+        assertEquals(1, e.repo.guardarMovimientos("cta-1", listOf(ahora), ventana))
+        val vivos = vivos()
+        assertEquals(1, vivos.size)
+        assertEquals("BIZUM DE ANA GIL · Cena del viernes", vivos.single().description)
+        // Y la siguiente lectura igual ya no escribe nada.
+        assertEquals(0, e.repo.guardarMovimientos("cta-1", listOf(ahora), ventana))
     }
 
     @Test

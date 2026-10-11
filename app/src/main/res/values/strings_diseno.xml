@@ -56,7 +56,6 @@
 
     <!-- Movimientos -->
     <string name="diseno_movimientos_del_mes">Movimientos (%1$d)</string>
-    <string name="diseno_tasa_ahorro">%1$s de los ingresos</string>
     <string name="diseno_ingresos_gastos">Ingresos y gastos</string>
     <string name="diseno_ingresos_gastos_ayuda">Últimos 12 meses · toca un mes para verlo</string>
     <plurals name="diseno_medias">

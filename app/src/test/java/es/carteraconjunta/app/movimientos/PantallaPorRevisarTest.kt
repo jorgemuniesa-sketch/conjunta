@@ -65,15 +65,15 @@ class PantallaPorRevisarTest {
         pantalla.onNodeWithText("4 movimientos por revisar").performClick()
 
         esperar("Por revisar")
-        esperar("FRUTERIA INVENTADA")
+        esperar("ARTESANIA INVENTADA")
         // Cada comercio, una sola vez, con cuántos movimientos son y lo que suman.
-        assertEquals(1, pantalla.onAllNodesWithText("FRUTERIA INVENTADA").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("ARTESANIA INVENTADA").fetchSemanticsNodes().size)
         esperar("2 movimientos · último, ${Fechas.corta(hoy)}")
         esperar("-29,00 €")
         esperar("-9,00 €")
         esperar("+120,00 €")
         // De mayor a menor importe.
-        val alturas = listOf("TRANSFERENCIA DE UN AMIGO INVENTADO", "FRUTERIA INVENTADA", "QUIOSCO INVENTADO").map {
+        val alturas = listOf("TRANSFERENCIA DE UN AMIGO INVENTADO", "ARTESANIA INVENTADA", "QUIOSCO INVENTADO").map {
             pantalla.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y
         }
         assertEquals(alturas.sorted(), alturas)
@@ -88,8 +88,8 @@ class PantallaPorRevisarTest {
         abrir()
         esperar("4 movimientos por revisar")
         pantalla.onNodeWithText("4 movimientos por revisar").performClick()
-        esperar("FRUTERIA INVENTADA")
-        pantalla.onNodeWithText("FRUTERIA INVENTADA").performClick()
+        esperar("ARTESANIA INVENTADA")
+        pantalla.onNodeWithText("ARTESANIA INVENTADA").performClick()
 
         esperar("Regla nueva")
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performClick()
@@ -98,7 +98,7 @@ class PantallaPorRevisarTest {
 
         // De vuelta en la bandeja, el grupo ya no está y los demás siguen.
         esperar("Por revisar")
-        esperarQueNoEste("FRUTERIA INVENTADA")
+        esperarQueNoEste("ARTESANIA INVENTADA")
         esperar("QUIOSCO INVENTADO")
         assertEquals("supermercado" to "regla", categoriaDe("f1"))
         assertEquals("supermercado" to "regla", categoriaDe("f2"))
@@ -146,11 +146,11 @@ class PantallaPorRevisarTest {
         abrir()
         esperar("4 movimientos por revisar")
         pantalla.onNodeWithText("4 movimientos por revisar").performClick()
-        esperar("FRUTERIA INVENTADA")
+        esperar("ARTESANIA INVENTADA")
 
         // En la vista de Ana solo está lo de su cuenta.
         pantalla.onNodeWithText("Ana").performClick()
-        esperarQueNoEste("FRUTERIA INVENTADA")
+        esperarQueNoEste("ARTESANIA INVENTADA")
         esperar("TRANSFERENCIA DE UN AMIGO INVENTADO")
         // Benito no tiene nada por revisar: se dice, en vez de enseñar lo de otra vista.
         pantalla.onNodeWithText("Benito").performClick()
@@ -159,8 +159,8 @@ class PantallaPorRevisarTest {
 
     /** Dos pagos en una frutería y uno en un quiosco con la cuenta conjunta, y una entrada en la de Ana. */
     private fun tresComercios() {
-        movimiento("conjunta", "f1", -2_000, "FRUTERIA INVENTADA")
-        movimiento("conjunta", "f2", -900, "COMPRA TARJ. 0002 FRUTERIA INVENTADA")
+        movimiento("conjunta", "f1", -2_000, "ARTESANIA INVENTADA")
+        movimiento("conjunta", "f2", -900, "COMPRA TARJ. 0002 ARTESANIA INVENTADA")
         movimiento("conjunta", "q1", -900, "QUIOSCO INVENTADO")
         movimiento("de-ana", "t1", 12_000, "TRANSFERENCIA DE UN AMIGO INVENTADO")
         movimiento("conjunta", "s1", -4_000, "MERCADONA INVENTADA")

@@ -9,10 +9,12 @@ import es.carteraconjunta.app.datos.db.ReglaE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.PorRevisar
+import es.carteraconjunta.core.categorias.BizumRecibido
 import es.carteraconjunta.core.categorias.Categorizador
 import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Motivo
 import es.carteraconjunta.core.categorias.Motivos
+import es.carteraconjunta.core.categorias.NombreComercio
 import es.carteraconjunta.core.categorias.ReglaNueva
 import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.categorias.Texto
@@ -70,6 +72,24 @@ data class DetalleMovimiento(
     val palabra: String,
 )
 
+/**
+ * La palabra clave que la app aprendió de un cambio a mano (ver [RepositorioMovimientos.aprender]): lo que dice el aviso
+ * («A partir de ahora, Mercadona irá a Supermercado») y lo que hace falta para deshacerla.
+ */
+data class ReglaAprendida(
+    /** El comercio, como se dice: «Mercadona». */
+    val comercio: String,
+    /** La palabra clave guardada, sin mayúsculas ni tildes. */
+    val palabra: String,
+    val categoria: Categoria,
+    /** El id de la regla guardada. */
+    val id: String,
+    /** El id de la regla que asignaba esa palabra a otra categoría y se ha quitado; deshacer la vuelve a poner. */
+    val desplazada: String?,
+    /** Cuántos otros movimientos ya guardados cambian de categoría con ella. */
+    val cambian: Int,
+)
+
 /** Lo que pasaría al guardar una palabra clave: se enseña antes de guardarla. */
 data class Simulacion(
     /** La palabra como se guardaría: sin mayúsculas ni tildes. */
@@ -111,6 +131,17 @@ class RepositorioMovimientos(
     fun movimientosEntre(desde: LocalDate, hasta: LocalDate): Flow<List<Movimiento>> =
         dao.delPeriodo(desde.toString(), hasta.toString()).map { filas -> filas.mapNotNull(::aMovimiento) }
 
+    /**
+     * El ETF (su ISIN) de las compras deducidas de los movimientos de [mes], por persona e id del movimiento. Se leen con
+     * unos días de margen por si la compra lleva la fecha de su ejecución y no la del movimiento.
+     */
+    fun etfsDelMes(mes: YearMonth): Flow<Map<Pair<String, String>, String>> =
+        dao.comprasEntre(mes.atDay(1).minusDays(MARGEN_COMPRAS).toString(), mes.atEndOfMonth().plusDays(MARGEN_COMPRAS).toString())
+            .map { filas -> filas.mapNotNull { c -> c.isin?.let { (c.person to c.movementId) to it } }.toMap() }
+
+    /** El nombre de cada ETF dado de alta, por ISIN. */
+    val nombresDeEtf: Flow<Map<String, String>> = dao.fondosVivos().map { filas -> filas.associate { it.isin to it.name } }
+
     /** Los movimientos entre los que se busca lo que está por revisar: los de los últimos [PorRevisar.DIAS] días hasta [hoy]. */
     fun recientes(hoy: LocalDate): Flow<List<Movimiento>> = movimientosEntre(PorRevisar.desde(hoy), hoy)
 
@@ -150,7 +181,7 @@ class RepositorioMovimientos(
                 val fondo = c.isin?.let { dao.fondo(it) }
                 CompraDeEtf(c.isin, fondo?.name, fondo?.ticker, c.shares?.let(::decimal), c.price?.let(::decimal), c.priceDate?.let(::fecha))
             },
-            palabra = PorRevisar.palabraPara(listOf(m)),
+            palabra = NombreComercio.de(m)?.palabra ?: PorRevisar.palabraPara(listOf(m)),
         )
     }
 
@@ -255,6 +286,48 @@ class RepositorioMovimientos(
         dao.ponerCategoria(cuentaId, id, categoria.id, OrigenCategoria.MANUAL.id, null, ahora(), origen())
     }
 
+    /**
+     * Aprende de un cambio a mano (ver *Categorías* en docs/PLAN.md): si el movimiento tiene un comercio reconocible
+     * ([NombreComercio]), guarda su palabra clave en [categoria], igual que «Crear una regla con este comercio», para que
+     * los siguientes de ese comercio (en cualquier cuenta) vayan solos a esa categoría. Es una regla como las demás:
+     * viaja al otro móvil, se ve y se borra en *Palabras clave*, y lo puesto a mano en un movimiento le sigue ganando.
+     *
+     * No aprende nada (null) de un movimiento sin comercio, de un Bizum (cada uno es de una cosa distinta), si la
+     * categoría es otros gastos u otros ingresos (no dicen nada) o si las palabras clave ya lo llevan a esa categoría.
+     * Llamarla dos veces seguidas da null la segunda.
+     */
+    suspend fun aprender(cuentaId: String, id: String, categoria: Categoria): ReglaAprendida? = db.withTransaction {
+        if (categoria !in CATEGORIAS_DE_REGLA) return@withTransaction null
+        val m = dao.buscarMovimiento(cuentaId, id)?.takeIf { !it.borrado }?.let(::aMovimiento) ?: return@withTransaction null
+        if (BizumRecibido.esBizum(m)) return@withTransaction null
+        val reconocido = NombreComercio.de(m) ?: return@withTransaction null
+        val palabra = palabraDe(reconocido.palabra)
+        if (palabra.length < NombreComercio.LARGO_MINIMO) return@withTransaction null
+        val filas = dao.reglas()
+        val reglas = filas.mapNotNull(::aRegla)
+        // Si las palabras clave ya lo llevan ahí (con esta palabra u otra), no hay nada que aprender.
+        val sinMano = m.copy(categoria = null, origenCategoria = null)
+        val actual = Categorizador.porPalabras(sinMano, reglas)
+        if (actual != null && Categorizador.categoriaPorPalabra(sinMano, actual) == categoria) return@withTransaction null
+        val existente = filas.firstOrNull { Texto.normalizar(it.keyword) == palabra }
+        if (existente?.category == categoria.id) return@withTransaction null
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val nueva = ReglaCategoria(idDe(categoria, palabra), palabra, categoria, prioridadDe(categoria))
+        val cambian = ReglaNueva.cambios(movimientosVivos(cuentas), cuentas, dao.planes().mapNotNull(::aPlan), reglas, nueva).size
+        if (ponerPalabra(categoria, palabra) != ResultadoPalabra.Anadida) return@withTransaction null
+        ReglaAprendida(reconocido.nombre, palabra, categoria, nueva.id, existente?.id, cambian)
+    }
+
+    /**
+     * Deshace [aprendida]: quita su regla y vuelve a poner la que asignaba la palabra a otra categoría, si se quitó al
+     * aprenderla. El cambio a mano del movimiento se queda. Quien llama recalcula después las categorías.
+     */
+    suspend fun deshacer(aprendida: ReglaAprendida) = db.withTransaction {
+        borrarRegla(aprendida.id)
+        val desplazada = aprendida.desplazada?.let { dao.buscarRegla(it) } ?: return@withTransaction
+        if (desplazada.borrado) dao.guardarRegla(desplazada.copy(borrado = false, actualizadoEn = ahora(), origen = origen()))
+    }
+
     /** Quita el cambio a mano; el siguiente [recalcular] le pone la categoría automática. */
     suspend fun quitarManual(cuentaId: String, id: String) {
         dao.quitarManual(cuentaId, id, ahora(), origen())
@@ -353,6 +426,9 @@ class RepositorioMovimientos(
         const val SIEMBRA = 0L
 
         const val LARGO_MAXIMO = PorRevisar.LARGO_MAXIMO
+
+        /** Días de margen al buscar las compras de los movimientos de un mes. */
+        const val MARGEN_COMPRAS = 7L
 
         /** Prioridad de las palabras que dejan un comercio en otros gastos u otros ingresos: cualquier otra les gana. */
         const val PRIORIDAD_DEJAR = 0

@@ -1,10 +1,13 @@
 package es.carteraconjunta.app.destacados
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -13,12 +16,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
@@ -27,43 +33,43 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Destacados
 import es.carteraconjunta.core.analisis.Gravedad
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
+import java.time.YearMonth
 
 /**
  * La tarjeta «Destacado» con lo ya calculado de una vista: como mucho [Destacados.MAXIMO] hechos, cada uno con su
- * icono del color de su gravedad, su frase y sus cifras. Toda la tarjeta lleva a Movimientos. Sin nada que destacar,
- * no pinta nada.
+ * icono del color de su gravedad, su frase y sus cifras. Un destacado de gasto, de ingresos o de inversión se toca (con
+ * su chevron) y lleva a esos movimientos en Movimientos ([destinoDe]) con [alAbrir]; los demás solo se leen. Sin nada
+ * que destacar, no pinta nada.
  */
 @Composable
-internal fun DestacadosDeVista(datos: InicioDeVista, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) {
+internal fun DestacadosDeVista(datos: InicioDeVista, modifier: Modifier = Modifier, alAbrir: ((DestinoMovimientos) -> Unit)? = null) {
     val lista = datos.destacados.take(Destacados.MAXIMO)
     if (lista.isEmpty()) return
-    val flecha: (@Composable () -> Unit)? = if (alAbrirMovimientos == null) {
-        null
-    } else {
-        {
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+    Tarjeta(modifier, separacion = Espacio.s) {
+        CabeceraSeccion(stringResource(R.string.destacados_titulo), Modifier.padding(bottom = Espacio.xs))
+        lista.forEach { d ->
+            val destino = if (alAbrir == null) null else destinoDe(d, datos.prevision.mes)
+            FilaDestacado(d, datos.cuentas, destino?.let { { alAbrir?.invoke(it) } })
         }
-    }
-    Tarjeta(modifier, alTocar = alAbrirMovimientos, separacion = Espacio.l) {
-        CabeceraSeccion(stringResource(R.string.destacados_titulo), accion = flecha)
-        lista.forEach { FilaDestacado(it, datos.cuentas) }
     }
 }
 
 @Composable
-private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>) {
+private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>, alTocar: (() -> Unit)?) {
     val texto = textoDe(destacado, cuentas)
+    val base = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+    val accion = stringResource(R.string.destacados_ver_movimientos)
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        (if (alTocar == null) base else base.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar))
+            .heightIn(min = 48.dp)
+            .padding(vertical = Espacio.xs)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
@@ -80,6 +86,37 @@ private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>) {
                 Text(texto.detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (alTocar != null) {
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Adónde lleva tocar [destacado] en Movimientos, del mes [mes]: el gasto frente a la media y el presupuesto del mes, a
+ * los gastos; una categoría, un presupuesto de una categoría, un recibo o un gasto grande, a los movimientos de su
+ * categoría; lo invertido, a lo invertido; y el cierre del mes anterior, a cómo salió su ahorro. Un saldo en negativo o
+ * un ingreso que no ha llegado no tienen movimientos que enseñar: null.
+ */
+internal fun destinoDe(destacado: Destacado, mes: YearMonth): DestinoMovimientos? {
+    fun deCategoria(c: Categoria?) = if (c == null) DestinoMovimientos.Cifra(CifraDelMes.GASTOS, mes) else DestinoMovimientos.DeCategoria(c, mes)
+    return when (destacado) {
+        is Destacado.SaldoNegativo, is Destacado.IngresoRetrasado -> null
+        is Destacado.PresupuestoSuperado -> deCategoria(destacado.categoria)
+        is Destacado.PresupuestoEnRiesgo -> deCategoria(destacado.categoria)
+        is Destacado.RitmoDeGasto -> DestinoMovimientos.Cifra(CifraDelMes.GASTOS, mes)
+        is Destacado.CategoriaDesviada -> DestinoMovimientos.DeCategoria(destacado.categoria, mes)
+        is Destacado.ReciboMasCaro -> deCategoria(destacado.categoria)
+        is Destacado.ReciboSube -> deCategoria(destacado.categoria)
+        is Destacado.RecurrenteNuevo -> deCategoria(destacado.categoria)
+        is Destacado.GastoGrande -> deCategoria(destacado.categoria ?: Categoria.OTROS_GASTOS)
+        is Destacado.CierreDelMesAnterior -> DestinoMovimientos.Cifra(CifraDelMes.AHORRO, destacado.mes)
+        is Destacado.Invertido -> DestinoMovimientos.Cifra(CifraDelMes.INVERTIDO, mes)
     }
 }
 
@@ -129,7 +166,9 @@ internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>): TextoD
             if (destacado.diferencia.centimos > 0) R.string.destacados_ritmo_mas_titulo else R.string.destacados_ritmo_menos_titulo,
             porCiento(FormatoDestacados.enteros(destacado.porcentaje)),
         ),
-        stringResource(R.string.destacados_ritmo_detalle, destacado.gastado.enFrase(), destacado.media.enFrase()),
+        destacado.sobreTodo?.let {
+            stringResource(R.string.destacados_ritmo_detalle_categoria, destacado.gastado.enFrase(), destacado.media.enFrase(), it.nombre)
+        } ?: stringResource(R.string.destacados_ritmo_detalle, destacado.gastado.enFrase(), destacado.media.enFrase()),
     )
     is Destacado.CategoriaDesviada -> TextoDestacado(
         stringResource(

@@ -124,11 +124,12 @@ class DestacadosTest {
         val taller = Casa.DE_JUNIO_A_SEPTIEMBRE.map { Casa.mov(Casa.CONJUNTA, "$it-08", -30_000, "TALLER INVENTADO", Categoria.TRANSPORTE) }
         val lista = destacados(historia() + taller + compra("2026-10", 3, 10) + alquiler("2026-10"), dia("2026-10-15"))
         val ritmo = lista.de<Destacado.RitmoDeGasto>().single()
-        assertEquals(Destacado.RitmoDeGasto(Dinero(109_000), Dinero(139_000), 4), ritmo)
+        // Con la categoría que lo explica dentro: los 300 € del taller son toda la diferencia, y decirlo aparte sería
+        // repetirlo.
+        assertEquals(Destacado.RitmoDeGasto(Dinero(109_000), Dinero(139_000), 4, sobreTodo = Categoria.TRANSPORTE), ritmo)
         assertEquals(Gravedad.BUENO, ritmo.gravedad)
         assertEquals(BigDecimal("-21.6"), ritmo.porcentaje)
-        // Y la categoría que lo explica.
-        assertEquals(Destacado.CategoriaDesviada(Categoria.TRANSPORTE, Dinero.CERO, Dinero(30_000)), lista.de<Destacado.CategoriaDesviada>().single())
+        assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
     }
 
     @Test
@@ -398,5 +399,81 @@ class DestacadosTest {
         val categoria = Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(30_000), Dinero(10_000))
         val nuevo = Destacado.RecurrenteNuevo("X", null, Dinero(100))
         assertEquals(listOf(caro, sube, categoria, nuevo), Destacados.ordenar(listOf(nuevo, categoria, sube, caro)))
+    }
+
+    @Test
+    fun siCasiTodoElGastoEsDeUnaCategoriaSeDiceUnaVezConLaCategoriaDentro() {
+        // Lo que vio el dueño: todo el gasto, sin clasificar. El gasto total y «Otros gastos» tenían las mismas cifras.
+        val antes = Casa.DE_JUNIO_A_SEPTIEMBRE.flatMap { mes ->
+            listOf(
+                Casa.mov(Casa.CONJUNTA, "$mes-03", -10_000, "TIENDA INVENTADA"),
+                Casa.mov(Casa.CONJUNTA, "$mes-09", -7_579, "OTRA TIENDA INVENTADA"),
+                Casa.mov(Casa.CONJUNTA, "$mes-20", -20_000, "TIENDA INVENTADA"),
+                nomina(mes),
+            )
+        }
+        val octubre = (1..10).map { d -> Casa.mov(Casa.CONJUNTA, "2026-10-${d.toString().padStart(2, '0')}", if (d == 1) -4_514 else -4_510, "COMPRA INVENTADA $d") }
+        val lista = destacados(antes + octubre, dia("2026-10-11"))
+        assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, sobreTodo = Categoria.OTROS_GASTOS)), lista.de<Destacado.RitmoDeGasto>())
+        assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
+        // Y ningún par de destacados dice el mismo importe frente al mismo importe.
+        val pares = lista.mapNotNull(Destacados::cifras)
+        assertEquals(pares.size, pares.toSet().size)
+    }
+
+    @Test
+    fun siLaCategoriaSoloExplicaParteDelGastoSeDicenLasDos() {
+        val antes = Casa.DE_JUNIO_A_SEPTIEMBRE.flatMap { mes ->
+            listOf(
+                Casa.mov(Casa.CONJUNTA, "$mes-03", -10_000, "SUPER INVENTADO", Categoria.SUPERMERCADO),
+                Casa.mov(Casa.CONJUNTA, "$mes-04", -6_000, "BAR INVENTADO", Categoria.RESTAURANTES),
+                nomina(mes),
+            )
+        }
+        val octubre = listOf(
+            Casa.mov(Casa.CONJUNTA, "2026-10-03", -10_000, "SUPER INVENTADO", Categoria.SUPERMERCADO),
+            Casa.mov(Casa.CONJUNTA, "2026-10-05", -10_000, "SUPER INVENTADO", Categoria.SUPERMERCADO),
+            Casa.mov(Casa.CONJUNTA, "2026-10-04", -8_000, "BAR INVENTADO", Categoria.RESTAURANTES),
+            Casa.mov(Casa.CONJUNTA, "2026-10-06", -7_900, "BAR INVENTADO", Categoria.RESTAURANTES),
+        )
+        val lista = destacados(antes + octubre, dia("2026-10-11"))
+        // El gasto se aparta 199 €: 100 por el súper y 99 por los bares. Ninguna explica casi todo.
+        assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(35_900), Dinero(16_000), 4)), lista.de<Destacado.RitmoDeGasto>())
+        assertEquals(listOf(Destacado.CategoriaDesviada(Categoria.SUPERMERCADO, Dinero(20_000), Dinero(10_000))), lista.de<Destacado.CategoriaDesviada>())
+    }
+
+    @Test
+    fun unaCategoriaQueSeDisparaPorUnGastoGrandeNoSeRepite() {
+        val antes = Casa.DE_JUNIO_A_SEPTIEMBRE.flatMap { mes ->
+            listOf(
+                Casa.mov(Casa.CONJUNTA, "$mes-03", -2_000, "TIENDA INVENTADA", Categoria.COMPRAS),
+                Casa.mov(Casa.CONJUNTA, "$mes-05", -65_000, "SUPER INVENTADO", Categoria.SUPERMERCADO),
+                nomina(mes),
+            )
+        }
+        val octubre = listOf(
+            Casa.mov(Casa.CONJUNTA, "2026-10-05", -10_000, "SUPER INVENTADO", Categoria.SUPERMERCADO),
+            Casa.mov(Casa.CONJUNTA, "2026-10-07", -60_000, "SOFA INVENTADO", Categoria.COMPRAS),
+        )
+        val lista = destacados(antes + octubre, dia("2026-10-11"))
+        // Compras se aparta 580 € y el sofá son 600: lo dice el gasto grande, no hace falta decirlo de la categoría.
+        assertEquals(Dinero(60_000), lista.de<Destacado.GastoGrande>().single().importe)
+        assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
+        assertTrue(lista.de<Destacado.RitmoDeGasto>().isEmpty())
+    }
+
+    @Test
+    fun dosDestacadosNoDicenElMismoImporteFrenteAlMismoImporte() {
+        val recibo = Destacado.ReciboMasCaro("LUZ INVENTADA", Categoria.HOGAR, Dinero(18_000), Dinero(6_000))
+        // La luz es todo el gasto de hogar: la categoría diría lo mismo con otras palabras.
+        val categoria = Destacado.CategoriaDesviada(Categoria.HOGAR, Dinero(18_000), Dinero(6_000))
+        val invertido = Destacado.Invertido(Dinero(9_000), Dinero.CERO)
+        val otroInvertido = Destacado.Invertido(Dinero(9_000), Dinero.CERO)
+        assertEquals(listOf(recibo, invertido, otroInvertido), Destacados.sinRepetir(Destacados.ordenar(listOf(categoria, invertido, recibo, otroInvertido))))
+        assertTrue(Destacados.explicaCasiTodo(Dinero(80), Dinero(100)))
+        assertTrue(Destacados.explicaCasiTodo(Dinero(-120), Dinero(-100)))
+        assertTrue(!Destacados.explicaCasiTodo(Dinero(79), Dinero(100)))
+        assertTrue(!Destacados.explicaCasiTodo(Dinero(-100), Dinero(100)))
+        assertTrue(!Destacados.explicaCasiTodo(Dinero(100), Dinero.CERO))
     }
 }

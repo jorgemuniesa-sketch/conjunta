@@ -197,6 +197,10 @@ class PorRevisarTest {
     @Test
     fun laPalabraPropuestaEsElComercioSinRellenoNiNumeros() {
         assertEquals("fruteria el huerto", PorRevisar.palabraPropuesta("COMPRA TARJ. 4821 FRUTERIA EL HUERTO 03/10"))
+        // Las equis de una tarjeta tapada no son el comercio (ni una palabra que encajaría con todas las compras con tarjeta).
+        assertEquals("mercadona valencia", PorRevisar.palabraPropuesta("COMPRA TARJ. 5402XXXXXXXX1234 MERCADONA VALENCIA"))
+        assertEquals("mercadona valencia", PorRevisar.palabraPropuesta("COMPRA TARJ. 5402XXXX MERCADONA VALENCIA 02/10"))
+        assertEquals("mercadona valencia", Comercios.clave("COMPRA TARJ. 5402XXXXXXXX1234 MERCADONA VALENCIA"))
         assertEquals("gimnasio delicias", PorRevisar.palabraPropuesta("GIMNASIO DELICIAS CUOTA"))
         assertEquals("libreria calamo", PorRevisar.palabraPropuesta("Librería Cálamo"))
         assertEquals("luis gastos", PorRevisar.palabraPropuesta("TRANSFERENCIA DE LUIS GASTOS DE CASA"))
@@ -246,11 +250,11 @@ class PorRevisarTest {
         val movimientos = listOf(
             mov("2026-09-01", -1_000, "COMPRA TARJ. 4821 PELUQUERIA NUEVO ESTILO 01/09"),
             mov("2026-09-20", -1_800, "PELUQUERIA NUEVO ESTILO"),
-            mov("2026-09-25", -2_300, "LIBRERIA CALAMO"),
+            mov("2026-09-25", -2_300, "ENCUADERNACION CALAMO"),
         )
         val grupo = PorRevisar.bandeja(movimientos, cuentas, Vista.TOTAL, hoy).first { it.clave == "peluqueria nuevo" }
         val regla = ReglaCategoria("propia-salud-${grupo.palabra}", grupo.palabra, Categoria.SALUD, 100)
         val recalculados = Categorizador.aplicar(movimientos, cuentas, emptyList(), ReglasIniciales.reglas + regla)
-        assertEquals(listOf("LIBRERIA CALAMO"), PorRevisar.bandeja(recalculados, cuentas, Vista.TOTAL, hoy).map { it.nombre })
+        assertEquals(listOf("ENCUADERNACION CALAMO"), PorRevisar.bandeja(recalculados, cuentas, Vista.TOTAL, hoy).map { it.nombre })
     }
 }

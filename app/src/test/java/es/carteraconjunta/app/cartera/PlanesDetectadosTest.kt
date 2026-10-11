@@ -7,6 +7,9 @@ import androidx.compose.ui.test.performClick
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.PropuestaEtf
+import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Plan
 import org.junit.Assert.assertEquals
@@ -15,9 +18,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.math.BigDecimal
 import java.time.LocalDate
 
-/** Los planes detectados de la pestaña Cartera: el que la detección propone con fin enseña hasta cuándo. Datos inventados. */
+/**
+ * Los planes detectados de la pestaña Cartera: el que la detección propone con fin enseña hasta cuándo, y su ETF se elige
+ * con un toque. Datos inventados.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
 class PlanesDetectadosTest {
@@ -34,12 +41,22 @@ class PlanesDetectadosTest {
         LocalDate.parse("2026-09-07"), null, OrigenPlan.DETECTADO,
     )
 
+    private val world = Fondo("IE00B4L5Y983", "EUNL", "MSCI World inventado", Indice.WORLD, BigDecimal("0.20"))
+    private val sp500 = Fondo("IE00B5BMR087", "SXR8", "S&P 500 inventado", Indice.SP500, BigDecimal("0.07"))
+
     @Test
     fun elPlanPropuestoConFinEnsenaHastaCuandoYElQueNoLoTieneSoloDesdeCuando() {
-        val elegidos = ArrayList<Plan>()
+        val elegidos = ArrayList<Pair<Plan, String>>()
         pantalla.setContent {
             TemaConjunta {
-                PlanesDetectados(listOf(conFin, sinFin), { if (it == Persona.P1) "Ana" else "Benito" }, { elegidos += it }, {})
+                PlanesDetectados(
+                    listOf(conFin, sinFin),
+                    { if (it == Persona.P1) "Ana" else "Benito" },
+                    { OpcionesEtf(fondos = listOf(world, sp500)) },
+                    alElegirEtf = { plan, isin -> elegidos += plan to isin },
+                    alElegirOtro = {},
+                    alDescartar = {},
+                )
             }
         }
 
@@ -47,8 +64,51 @@ class PlanesDetectadosTest {
         pantalla.onNodeWithText("cualquier día · 07/09/2026").assertExists()
         assertEquals(1, pantalla.onAllNodesWithText("hasta el", substring = true).fetchSemanticsNodes().size)
 
-        // El plan que se elige es el mismo que se pinta, con su fin.
-        pantalla.onAllNodesWithText("Elegir ETF")[0].performClick()
-        assertEquals(listOf(conFin), elegidos)
+        // Sin propuesta, cada ETF es un chip: un toque y el plan que se elige es el mismo que se pinta, con su fin.
+        pantalla.onAllNodesWithText("S&P 500 inventado")[0].performClick()
+        assertEquals(listOf(conFin to sp500.isin), elegidos)
+    }
+
+    @Test
+    fun conPropuestaBastaConTocarEsEste() {
+        val elegidos = ArrayList<Pair<Plan, String>>()
+        val otros = ArrayList<Plan>()
+        pantalla.setContent {
+            TemaConjunta {
+                PlanesDetectados(
+                    listOf(sinFin),
+                    { if (it == Persona.P1) "Ana" else "Benito" },
+                    { OpcionesEtf(propuesta = sp500 to PropuestaEtf.Por.SIN_PLAN, fondos = listOf(world, sp500)) },
+                    alElegirEtf = { plan, isin -> elegidos += plan to isin },
+                    alElegirOtro = { otros += it },
+                    alDescartar = {},
+                )
+            }
+        }
+        pantalla.onNodeWithText("Lo más probable").assertExists()
+        pantalla.onNodeWithText("Es el único ETF de Benito que no compra ningún plan").assertExists()
+        pantalla.onNodeWithText("Otro ETF").performClick()
+        assertEquals(listOf(sinFin), otros)
+        pantalla.onNodeWithText("Es este").performClick()
+        assertEquals(listOf(sinFin to sp500.isin), elegidos)
+    }
+
+    @Test
+    fun siElConceptoDiceUnEtfQueNoEstaSoloSeDice() {
+        pantalla.setContent {
+            TemaConjunta {
+                PlanesDetectados(
+                    listOf(conFin),
+                    { "Ana" },
+                    { OpcionesEtf(fondos = listOf(world), esperaA = "IE00BK5BQT80") },
+                    alElegirEtf = { _, _ -> },
+                    alElegirOtro = {},
+                    alDescartar = {},
+                )
+            }
+        }
+        pantalla.onNodeWithText("IE00BK5BQT80", substring = true).assertExists()
+        pantalla.onNodeWithText("MSCI World inventado").assertDoesNotExist()
+        pantalla.onNodeWithText("Descartar").assertExists()
     }
 }

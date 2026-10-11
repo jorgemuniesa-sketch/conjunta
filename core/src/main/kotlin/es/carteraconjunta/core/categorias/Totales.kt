@@ -61,6 +61,13 @@ object Totales {
     fun patrimonio(cuentas: List<Cuenta>, vista: Vista, valorCartera: Dinero): Dinero =
         valorCartera + cuentas.filter { vista.incluye(it.titular) }.mapNotNull { it.saldo }.suma()
 
+    /**
+     * Ingresos, gastos e invertido de unos movimientos cualesquiera (lo que deja el buscador), con las mismas reglas que
+     * un mes. [TotalesMes.mes] es el del más reciente, o el actual si no hay ninguno: no dice nada.
+     */
+    fun sumar(movimientos: List<Movimiento>): TotalesMes =
+        calcular(movimientos.maxOfOrNull { it.fecha }?.let(YearMonth::from) ?: YearMonth.now(), movimientos)
+
     private fun calcular(mes: YearMonth, movimientos: List<Movimiento>): TotalesMes {
         val ingresos = HashMap<Categoria, Dinero>()
         val gastos = HashMap<Categoria, Dinero>()
@@ -78,9 +85,9 @@ object Totales {
                 m.importe.centimos < 0 -> gastos.sumar(m.categoria ?: Categoria.OTROS_GASTOS, -m.importe)
             }
         }
-        // Lo devuelto resta del gasto del mes en su categoría, hasta dejarlo en cero. Si el gasto era de un mes anterior
-        // y en este se ha gastado menos de lo devuelto, lo que sobra entra como ingreso de esa categoría: así ninguna
-        // cifra queda en negativo y el ahorro es el de verdad.
+        // Lo devuelto (también un Bizum que entra, regla 3 ter) resta del gasto del mes en su categoría, hasta dejarlo en
+        // cero. Si el gasto era de un mes anterior y en este se ha gastado menos de lo devuelto, lo que sobra entra como
+        // ingreso de esa categoría: así ninguna cifra queda en negativo y el ahorro es el de verdad.
         for ((categoria, importe) in devuelto) {
             val gastado = gastos[categoria] ?: Dinero.CERO
             val resta = if (importe.centimos < gastado.centimos) importe else gastado

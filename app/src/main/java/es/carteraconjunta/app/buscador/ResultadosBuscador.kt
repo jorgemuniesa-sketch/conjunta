@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.buscador
 
+import es.carteraconjunta.core.categorias.Concepto
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,6 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.busqueda.TotalesFiltro
-import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.modelo.Cuenta
@@ -127,11 +127,10 @@ private fun textoCategoria(m: Movimiento): String {
     return if (m.origenCategoria == OrigenCategoria.MANUAL) stringResource(R.string.buscador_a_mano, actual.nombre) else actual.nombre
 }
 
-/** La descripción; si no hay, la contraparte; si tampoco, «Sin concepto». */
+/** El concepto que se enseña ([Concepto.de]: descripción, contraparte o lo que dice el banco); si no hay, «Sin concepto». */
 @Composable
 private fun concepto(m: Movimiento): String =
-    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { SegunElBanco.concepto(m).orEmpty() }
-        .ifBlank { stringResource(R.string.buscador_sin_concepto) }
+    Concepto.de(m) ?: stringResource(R.string.buscador_sin_concepto)
 
 @Composable
 private fun Cifra(etiqueta: String, valor: String, color: Color?, destacada: Boolean = false) {

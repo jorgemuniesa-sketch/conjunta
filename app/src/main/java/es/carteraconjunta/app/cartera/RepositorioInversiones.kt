@@ -6,21 +6,34 @@ import es.carteraconjunta.app.datos.db.PlanDescartadoE
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.ComprasAutomaticas
 import es.carteraconjunta.core.inversiones.DeteccionPlanes
+import es.carteraconjunta.core.inversiones.EtfDeLosPlanes
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenPlan
+import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Precio
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Lo que cambió al recalcular: compras escritas o borradas y planes propuestos nuevos. */
-data class CambiosInversiones(val comprasEscritas: Int, val comprasBorradas: Int, val planesPropuestos: Int)
+/**
+ * Lo que cambió al recalcular: compras escritas o borradas, planes propuestos nuevos y planes detectados a los que la app
+ * ha dado su ETF sola.
+ */
+data class CambiosInversiones(
+    val comprasEscritas: Int,
+    val comprasBorradas: Int,
+    val planesPropuestos: Int,
+    val planesConEtf: Int = 0,
+)
 
 /**
- * Compras de ETF deducidas y planes detectados (fase 9). Todo sale de [ComprasAutomaticas] y [DeteccionPlanes],
- * que son funciones puras: repetir [recalcular] con los mismos datos no escribe nada.
+ * Compras de ETF deducidas y planes detectados (fase 9). Todo sale de [ComprasAutomaticas], [DeteccionPlanes] y
+ * [EtfDeLosPlanes], que son funciones puras: repetir [recalcular] con los mismos datos no escribe nada.
  */
 class RepositorioInversiones(private val db: BaseDatos, private val origen: () -> String, private val ahora: () -> Long) {
 
@@ -31,50 +44,99 @@ class RepositorioInversiones(private val db: BaseDatos, private val origen: () -
      * Vuelve a deducir las compras de las dos personas y guarda solo lo que cambia: compras nuevas o distintas se
      * escriben, y las que ya no salen (el movimiento dejó de ser inversión o quedó antes del punto de partida de un
      * CSV) se marcan como borradas. Las asignadas a mano se conservan. Después propone los planes detectados que
-     * no se habían propuesto ni descartado.
+     * no se habían propuesto ni descartado y da su ETF a los que no dejan duda ([EtfDeLosPlanes]); si da alguno, vuelve
+     * a deducir las compras, que ya van a ese ETF.
      */
     suspend fun recalcular(): CambiosInversiones = enCurso.withLock {
         db.withTransaction {
             val cuentas = dao.leerCuentas().mapNotNull { it.aModelo() }
             val movimientos = dao.movimientos().mapNotNull { it.aModelo() }
             val partida = dao.participaciones().mapNotNull { it.aModelo() }
-            val planesFilas = dao.planesConBorrados()
-            val planes = planesFilas.filterNot { it.borrado }.mapNotNull { it.aModelo() }
+            val fondos = dao.fondos().map { it.aModelo() }
             val historico = HistoricoPrecios(precios())
-            var escritas = 0
-            var borradas = 0
-            val comprasActuales = mutableListOf<Compra>()
 
-            for (persona in Persona.entries) {
-                val guardadas = dao.comprasConBorradas(persona.id)
-                val existentes = guardadas.mapNotNull { it.aModelo() }
-                val deducidas = ComprasAutomaticas.deducir(persona, cuentas, movimientos, partida, planes, historico, existentes)
-                comprasActuales += deducidas
-                val t = ahora()
-                val o = origen()
-                val porMovimiento = guardadas.associateBy { it.movementId }
-                val cambiadas = deducidas.map { it.aFila(t, o) }.filter { nueva ->
-                    val previa = porMovimiento[nueva.movementId]
-                    previa == null || previa.borrado || !previa.mismoContenido(nueva)
-                }
-                val ids = deducidas.map { it.movimientoId }.toSet()
-                val sobran = guardadas.filter { !it.borrado && it.movementId !in ids }
-                    .map { it.copy(borrado = true, actualizadoEn = t, origen = o) }
-                if (cambiadas.isNotEmpty() || sobran.isNotEmpty()) dao.guardarCompras(cambiadas + sobran)
-                escritas += cambiadas.size
-                borradas += sobran.size
-            }
-
-            val propuestos = proponerPlanes(planesFilas.map { it.id }.toSet(), planes, cuentas, movimientos, comprasActuales)
-            CambiosInversiones(escritas, borradas, propuestos)
+            val primera = deducirYGuardar(cuentas, movimientos, partida, planesVigentes(), historico, fondos)
+            val propuestos = proponerPlanes(dao.planesConBorrados().map { it.id }.toSet(), planesVigentes(), cuentas, movimientos, primera.compras)
+            val conEtf = darEtfALosPlanes(cuentas, movimientos, partida, fondos, primera.compras, historico)
+            val segunda = if (conEtf > 0) deducirYGuardar(cuentas, movimientos, partida, planesVigentes(), historico, fondos) else null
+            CambiosInversiones(
+                comprasEscritas = primera.escritas + (segunda?.escritas ?: 0),
+                comprasBorradas = primera.borradas + (segunda?.borradas ?: 0),
+                planesPropuestos = propuestos,
+                planesConEtf = conEtf,
+            )
         }
+    }
+
+    private class Deducidas(val compras: List<Compra>, val escritas: Int, val borradas: Int)
+
+    private suspend fun planesVigentes(): List<Plan> = dao.planesConBorrados().filterNot { it.borrado }.mapNotNull { it.aModelo() }
+
+    private suspend fun deducirYGuardar(
+        cuentas: List<Cuenta>,
+        movimientos: List<Movimiento>,
+        partida: List<Participaciones>,
+        planes: List<Plan>,
+        historico: HistoricoPrecios,
+        fondos: List<Fondo>,
+    ): Deducidas {
+        var escritas = 0
+        var borradas = 0
+        val todas = mutableListOf<Compra>()
+        for (persona in Persona.entries) {
+            val guardadas = dao.comprasConBorradas(persona.id)
+            val existentes = guardadas.mapNotNull { it.aModelo() }
+            val deducidas = ComprasAutomaticas.deducir(persona, cuentas, movimientos, partida, planes, historico, existentes, fondos)
+            todas += deducidas
+            val t = ahora()
+            val o = origen()
+            val porMovimiento = guardadas.associateBy { it.movementId }
+            val cambiadas = deducidas.map { it.aFila(t, o) }.filter { nueva ->
+                val previa = porMovimiento[nueva.movementId]
+                previa == null || previa.borrado || !previa.mismoContenido(nueva)
+            }
+            val ids = deducidas.map { it.movimientoId }.toSet()
+            val sobran = guardadas.filter { !it.borrado && it.movementId !in ids }
+                .map { it.copy(borrado = true, actualizadoEn = t, origen = o) }
+            if (cambiadas.isNotEmpty() || sobran.isNotEmpty()) dao.guardarCompras(cambiadas + sobran)
+            escritas += cambiadas.size
+            borradas += sobran.size
+        }
+        return Deducidas(todas, escritas, borradas)
+    }
+
+    /**
+     * Da su ETF a los planes detectados que no dejan duda ([EtfDeLosPlanes.decidir]): por el concepto de sus ejecuciones,
+     * porque la persona solo tiene un ETF y ningún otro plan, o porque los cuadres solo encajan de una forma. Queda como
+     * si alguien se lo hubiera elegido: vale para todas sus ejecuciones. Devuelve cuántos.
+     */
+    private suspend fun darEtfALosPlanes(
+        cuentas: List<Cuenta>,
+        movimientos: List<Movimiento>,
+        partida: List<Participaciones>,
+        fondos: List<Fondo>,
+        compras: List<Compra>,
+        historico: HistoricoPrecios,
+    ): Int {
+        val filas = dao.planesConBorrados().filterNot { it.borrado }
+        val planes = filas.mapNotNull { it.aModelo() }
+        if (planes.none { EtfDeLosPlanes.esPendiente(it) }) return 0
+        val cuadres = dao.leerCuadres().mapNotNull { it.aModelo() }
+        val decisiones = EtfDeLosPlanes.decidir(cuentas, movimientos, planes, fondos, partida, cuadres, compras, historico).decisiones
+        if (decisiones.isEmpty()) return 0
+        val porId = filas.associateBy { it.id }
+        val t = ahora()
+        val o = origen()
+        val cambiadas = decisiones.mapNotNull { d -> porId[d.planId]?.copy(isin = d.isin, actualizadoEn = t, origen = o) }
+        dao.guardarPlanes(cambiadas)
+        return cambiadas.size
     }
 
     private suspend fun proponerPlanes(
         idsExistentes: Set<String>,
         planes: List<Plan>,
-        cuentas: List<es.carteraconjunta.core.modelo.Cuenta>,
-        movimientos: List<es.carteraconjunta.core.modelo.Movimiento>,
+        cuentas: List<Cuenta>,
+        movimientos: List<Movimiento>,
         compras: List<Compra>,
     ): Int {
         val descartados = dao.descartes().map { it.id }.toSet()

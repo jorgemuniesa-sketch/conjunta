@@ -37,6 +37,12 @@ object Comercios {
     /** Palabras significativas que se usan como clave. */
     private const val PALABRAS_CLAVE = 2
 
+    /**
+     * Las equis de un número de tarjeta tapado («5402XXXXXXXX1234»), que sin las cifras parecen una palabra: no dicen
+     * quién cobra.
+     */
+    fun esTarjetaTapada(palabra: String): Boolean = palabra.length >= 3 && palabra.all { it == 'x' }
+
     /** Quién cobra según el banco: la contraparte si la hay; si no, la descripción. */
     fun texto(m: Movimiento): String =
         (m.contraparte?.takeIf { it.isNotBlank() } ?: m.descripcion).trim().replace(ESPACIOS, " ")
@@ -48,7 +54,7 @@ object Comercios {
      */
     fun clave(texto: String): String =
         Texto.normalizar(texto).replace(NO_LETRAS, " ").split(' ')
-            .filter { it.isNotEmpty() && it !in RUIDO }
+            .filter { it.isNotEmpty() && it !in RUIDO && !esTarjetaTapada(it) }
             .take(PALABRAS_CLAVE)
             .joinToString(" ")
 

@@ -166,7 +166,7 @@ fun PantallaPrincipal(app: AppConjunta) {
                             alAbrirCuentaPedida = { cuentaPedida = null },
                         )
                     }
-                    Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador)
+                    Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador, alVolverAInicio = { pestana = Pestana.INICIO })
                     Pestana.CARTERA -> PantallaCartera(app, modificador)
                     Pestana.AJUSTES -> PantallaAjustes(
                         app,

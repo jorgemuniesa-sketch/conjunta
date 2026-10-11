@@ -1,5 +1,9 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.runtime.produceState
+import es.carteraconjunta.core.inversiones.MotivoEtf
+import es.carteraconjunta.app.cartera.textoMotivoEtf
+import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -30,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -39,9 +44,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,8 +78,11 @@ import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Plan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /*
@@ -137,12 +148,20 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     val notas = app.notas
     val anotaciones = remember(notas) { notas.anotaciones }.collectAsStateWithLifecycle(null).value
     val anotacion = anotaciones?.de(IdMovimiento(cuentaId, id))
+    // Si la salida es una compra de ETF, por qué va a ese ETF («Por el ISIN del concepto», «Por el plan de los lunes…»).
+    val motivoEtf = produceState<MotivoEtf?>(null, cuentaId, id, leido) {
+        value = if (leido?.detalle?.compra != null) motivoDeCompra(app, cuentaId, id) else null
+    }.value
     // La nota recién escrita se enseña ya, sin esperar a que vuelva de la base de datos: así no se ve un momento la anterior.
     var notaEscrita by remember(cuentaId, id) { mutableStateOf<String?>(null) }
     LaunchedEffect(anotacion?.nota, notaEscrita) { if (notaEscrita != null && anotacion?.nota.orEmpty() == notaEscrita) notaEscrita = null }
     var pagina by rememberSaveable { mutableStateOf(PaginaDetalle.DETALLE) }
     val contexto = LocalContext.current
     val textoCambiada = stringResource(R.string.movimientos_categoria_cambiada)
+    val textoQuitada = stringResource(R.string.movimientos_aprendida_quitada)
+    // La palabra clave que se acaba de aprender del cambio a mano, para el aviso con «Deshacer».
+    var aprendida by remember(cuentaId, id) { mutableStateOf<ReglaAprendida?>(null) }
+    val ambitoUi = rememberCoroutineScope()
 
     ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val detalle = leido?.detalle
@@ -156,11 +175,18 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                     alVolver = { pagina = PaginaDetalle.DETALLE },
                     alElegir = { categoria ->
                         pagina = PaginaDetalle.DETALLE
-                        app.ambito.launch {
-                            repo.ponerManual(cuentaId, id, categoria)
-                            app.alCambiarMovimientos()
+                        aprendida = null
+                        ambitoUi.launch {
+                            // Lo que se escribe no se corta aunque se cierre la hoja.
+                            val nueva = withContext(NonCancellable + Dispatchers.IO) {
+                                repo.ponerManual(cuentaId, id, categoria)
+                                repo.aprender(cuentaId, id, categoria)
+                            }
+                            app.ambito.launch { app.alCambiarMovimientos() }
+                            withContext(Dispatchers.Main) {
+                                if (nueva == null) Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show() else aprendida = nueva
+                            }
                         }
-                        Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show()
                     },
                 )
             }
@@ -184,6 +210,16 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             )
             else -> ContenidoDetalle(
                 detalle = detalle,
+                motivoEtf = motivoEtf,
+                aprendida = aprendida,
+                alDeshacer = { a ->
+                    aprendida = null
+                    ambitoUi.launch {
+                        withContext(NonCancellable + Dispatchers.IO) { repo.deshacer(a) }
+                        app.ambito.launch { app.alCambiarMovimientos() }
+                        withContext(Dispatchers.Main) { Toast.makeText(contexto, textoQuitada, Toast.LENGTH_SHORT).show() }
+                    }
+                },
                 anotacion = notaEscrita?.let { Anotacion(it, anotacion?.etiquetas.orEmpty()) } ?: anotacion,
                 anotaciones = anotaciones,
                 alEditarNota = { pagina = PaginaDetalle.NOTA },
@@ -224,6 +260,8 @@ internal fun textoDelBanco(m: Movimiento): String =
 @Composable
 private fun ContenidoDetalle(
     detalle: DetalleMovimiento,
+    aprendida: ReglaAprendida?,
+    alDeshacer: (ReglaAprendida) -> Unit,
     anotacion: Anotacion?,
     anotaciones: Anotaciones,
     alEditarNota: () -> Unit,
@@ -233,6 +271,7 @@ private fun ContenidoDetalle(
     alCambiar: () -> Unit,
     alVolverAAutomatica: () -> Unit,
     alCrearRegla: () -> Unit,
+    motivoEtf: MotivoEtf? = null,
 ) {
     val m = detalle.movimiento
     val esTraspaso = m.categoria == Categoria.TRASPASO
@@ -265,6 +304,9 @@ private fun ContenidoDetalle(
             )
         }
 
+        // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
+        aprendida?.let { AvisoAprendida(it, alDeshacer = { alDeshacer(it) }) }
+
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             Dato(
                 etiqueta = stringResource(R.string.movimientos_elegir_categoria),
@@ -276,7 +318,7 @@ private fun ContenidoDetalle(
             ) { IconoCategoria(m.categoria) }
             detalle.compra?.let { compra ->
                 Separador()
-                DatoCompra(compra)
+                DatoCompra(compra, motivoEtf)
             }
             detalle.cuenta?.let { cuenta ->
                 Separador()
@@ -323,6 +365,44 @@ private fun ContenidoDetalle(
     }
 }
 
+/**
+ * El aviso de una palabra clave aprendida de un cambio a mano: «A partir de ahora, Mercadona irá a Supermercado», cuántos
+ * movimientos ya guardados cambian con ella y «Deshacer». Los lectores de pantalla lo leen en cuanto sale.
+ */
+@Composable
+private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(colores.secondaryContainer)
+            .padding(start = Espacio.l, top = Espacio.m, bottom = Espacio.m, end = Espacio.xs)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        IconoCategoria(aprendida.categoria, tamano = 36.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colores.onSecondaryContainer,
+            )
+            if (aprendida.cambian > 0) {
+                Text(
+                    pluralStringResource(R.plurals.movimientos_aprendida_cambian, aprendida.cambian, aprendida.cambian),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colores.onSecondaryContainer.copy(alpha = 0.8f),
+                )
+            }
+        }
+        TextButton(onClick = alDeshacer, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.movimientos_deshacer))
+        }
+    }
+}
+
 /** Un dato del detalle: su icono, qué es, lo que vale y, debajo, una explicación. */
 @Composable
 private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Composable () -> Unit)? = null, icono: @Composable () -> Unit) {
@@ -345,7 +425,7 @@ private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Com
 
 /** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, con el cierre de Xetra del día de la compra. */
 @Composable
-private fun DatoCompra(compra: CompraDeEtf) {
+private fun DatoCompra(compra: CompraDeEtf, motivo: MotivoEtf?) {
     val participaciones = compra.participaciones
     val precio = compra.precio
     val fechaPrecio = compra.fechaPrecio
@@ -364,10 +444,15 @@ private fun DatoCompra(compra: CompraDeEtf) {
             compra.nombre != null && compra.ticker != null -> stringResource(R.string.movimientos_etf_nombre, compra.nombre, compra.ticker)
             else -> compra.nombre ?: compra.isin
         },
-        detalle = when {
-            compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
-            else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
-        },
+        detalle = listOfNotNull(
+            when {
+                compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
+                else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
+            },
+            // Por el plan ya lo dice la categoría, justo encima: aquí solo lo que no se ve en otro sitio.
+            motivo?.takeIf { compra.isin != null && (it is MotivoEtf.PorConcepto || it == MotivoEtf.AMano) }
+                ?.let { textoMotivoEtf(it) },
+        ).joinToString("\n"),
     ) { IconoDato(R.drawable.ic_cartera) }
 }
 
@@ -386,6 +471,8 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     Motivo.SinRegla -> stringResource(R.string.movimientos_motivo_sin_regla)
     Motivo.Automatica -> stringResource(R.string.movimientos_motivo_automatica)
     Motivo.PorTextoDeInversion -> stringResource(R.string.movimientos_motivo_texto_inversion)
+    is Motivo.PorBizum -> motivo.gasto?.let { stringResource(R.string.movimientos_motivo_bizum, Fechas.corta(it.fecha)) }
+        ?: stringResource(R.string.movimientos_motivo_bizum_sin_gasto)
     Motivo.PorCuentaDeInversion -> stringResource(R.string.movimientos_motivo_cuenta_inversion)
     is Motivo.PorPalabra -> stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
     is Motivo.PorPlan -> textoPlan(motivo.plan)
