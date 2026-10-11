@@ -307,9 +307,83 @@ object ProximosCargos {
         hoy: LocalDate,
         planes: List<Plan> = emptyList(),
         ocultos: Set<String> = emptySet(),
-    ): PrevisionDelMes {
-        val mes = YearMonth.from(hoy)
+    ): PrevisionDelMes = delMes(base(movimientos, cuentas, vista, hoy, planes, ocultos, YearMonth.from(hoy).atEndOfMonth()))
+
+    /**
+     * Lo mismo que [calcular] y, con las mismas series y en la misma pasada, el [Calendario] de los [dias] siguientes a
+     * [hoy] (ver *Calendario* en docs/PLAN.md): lo que falta del mes es exactamente lo que el calendario prevé hasta fin
+     * de mes.
+     */
+    fun conCalendario(
+        movimientos: List<Movimiento>,
+        cuentas: List<Cuenta>,
+        vista: Vista,
+        hoy: LocalDate,
+        planes: List<Plan> = emptyList(),
+        ocultos: Set<String> = emptySet(),
+        dias: Long = Calendario.HORIZONTE_DIAS,
+    ): Pair<PrevisionDelMes, Calendario> {
+        val base = base(movimientos, cuentas, vista, hoy, planes, ocultos, hoy.plusDays(dias))
+        return delMes(base) to Calendario.de(base, movimientos, cuentas)
+    }
+
+    /** Lo previsto de una vista hasta [Base.fin], con todo lo que hace falta para el mes y para el calendario. */
+    internal class Base(
+        val vista: Vista,
+        val hoy: LocalDate,
+        val fin: LocalDate,
+        /** Las cuentas de la vista, en su orden. */
+        val cuentas: List<Cuenta>,
+        /** Los movimientos de la vista hasta hoy, sin los de importe cero. */
+        val movimientos: List<Movimiento>,
+        /** Todo lo previsto hasta [fin], sin ordenar. */
+        val previstos: List<Previsto>,
+        val series: List<SerieRecurrente>,
+        val llegados: List<ReciboLlegado>,
+        val recibos: List<Recibo>,
+        val ocultos: Set<String>,
+        /** La fecha desde la que se mira cada cuenta: la de su saldo, si es de antes de hoy. */
+        val referencia: (String) -> LocalDate,
+    )
+
+    /** El orden de lo previsto: por día, del mayor importe al menor. */
+    internal val ORDEN_PREVISTOS: Comparator<Previsto> =
+        compareBy<Previsto> { it.fecha }.thenByDescending { it.importe }.thenBy { it.nombre }.thenBy { it.cuentaId }
+
+    /** Lo que falta del mes de hoy, de lo previsto en [base]. */
+    private fun delMes(base: Base): PrevisionDelMes {
+        val mes = YearMonth.from(base.hoy)
         val fin = mes.atEndOfMonth()
+        val previstos = base.previstos.filter { !it.fecha.isAfter(fin) }
+        return PrevisionDelMes(
+            vista = base.vista,
+            mes = mes,
+            hoy = base.hoy,
+            cargos = previstos.filter { it.clase == ClasePrevisto.CARGO }.sortedWith(ORDEN_PREVISTOS),
+            ingresos = previstos.filter { it.clase == ClasePrevisto.INGRESO }.sortedWith(ORDEN_PREVISTOS),
+            otros = previstos.filter { it.clase == ClasePrevisto.TRASPASO || it.clase == ClasePrevisto.INVERSION }.sortedWith(ORDEN_PREVISTOS),
+            saldos = base.cuentas.mapNotNull { saldo(it, previstos, base.hoy, fin) },
+            series = base.series,
+            llegados = base.llegados,
+            recibos = base.recibos,
+            ocultos = base.ocultos,
+        )
+    }
+
+    /**
+     * Lo previsto en las cuentas de [vista] desde la fecha de su saldo hasta [fin]: las mismas reglas para el mes y para
+     * el calendario. Lo que no cabe hasta [fin] no se prevé, pero las series y los recibos son los mismos.
+     */
+    internal fun base(
+        movimientos: List<Movimiento>,
+        cuentas: List<Cuenta>,
+        vista: Vista,
+        hoy: LocalDate,
+        planes: List<Plan>,
+        ocultos: Set<String>,
+        fin: LocalDate,
+    ): Base {
+        val mes = YearMonth.from(hoy)
         val deLaVista = cuentas.filter { vista.incluye(it.titular) }
         val movs = Totales.deLaVista(movimientos, cuentas, vista).filter { !it.fecha.isAfter(hoy) && it.importe.centimos != 0L }
         // Cada cuenta se mira desde la fecha de su saldo: lo que se esperaba después y no está es lo que le falta.
@@ -341,20 +415,33 @@ object ProximosCargos {
         previstos += patasQueFaltan(previstos, visibles, movs)
         previstos += dePlanes(planes, deLaVista, movs, ::referencia, hoy, fin)
 
-        val orden = compareBy<Previsto> { it.fecha }.thenByDescending { it.importe }.thenBy { it.nombre }.thenBy { it.cuentaId }
-        return PrevisionDelMes(
+        return Base(
             vista = vista,
-            mes = mes,
             hoy = hoy,
-            cargos = previstos.filter { it.clase == ClasePrevisto.CARGO }.sortedWith(orden),
-            ingresos = previstos.filter { it.clase == ClasePrevisto.INGRESO }.sortedWith(orden),
-            otros = previstos.filter { it.clase == ClasePrevisto.TRASPASO || it.clase == ClasePrevisto.INVERSION }.sortedWith(orden),
-            saldos = deLaVista.mapNotNull { saldo(it, previstos, hoy) },
+            fin = fin,
+            cuentas = deLaVista,
+            movimientos = movs,
+            previstos = previstos,
             series = visibles.map(::esperada),
             llegados = llegados.sortedWith(compareBy<ReciboLlegado> { it.fecha }.thenBy { it.serie.nombre }),
             recibos = recibos.todos,
             ocultos = ocultos,
+            referencia = ::referencia,
         )
+    }
+
+    /**
+     * Las nóminas que se esperan hasta [fin] en cualquier cuenta (con categoría nómina): para saber cuándo llega la
+     * próxima en una vista que no la cobra (la conjunta). Son las mismas series que vería la vista total.
+     */
+    internal fun nominas(movimientos: List<Movimiento>, cuentas: List<Cuenta>, hoy: LocalDate, fin: LocalDate): List<Previsto> {
+        val ingresos = Totales.deLaVista(movimientos, cuentas, Vista.TOTAL)
+            .filter { !it.fecha.isAfter(hoy) && it.importe.centimos != 0L && clase(it) == ClasePrevisto.INGRESO }
+        val referencias = cuentas.associate { c -> c.id to (c.fechaSaldo?.takeIf { it.isBefore(hoy) } ?: hoy) }
+        // Las series de ingresos salen igual con solo los ingresos: cada clase se busca aparte.
+        return detectar(ingresos, hoy).map { it.datos }
+            .filter { it.categoria == Categoria.NOMINA }
+            .flatMap { pendientes(it, it.ultimo, referencias[it.cuentaId] ?: hoy, hoy, fin) }
     }
 
     /** La clase de un movimiento, con las reglas de *Totales*. */
@@ -763,25 +850,15 @@ object ProximosCargos {
 
     // ---- Saldos ----
 
-    /** El saldo de [cuenta] día a día con lo previsto para ella; null si no tiene saldo leído. */
-    private fun saldo(cuenta: Cuenta, previstos: List<Previsto>, hoy: LocalDate): SaldoPrevisto? {
-        val inicial = cuenta.saldo ?: return null
-        // Lo atrasado puede llegar en cualquier momento: cuenta desde hoy.
-        val porDia = previstos.filter { it.cuentaId == cuenta.id }.groupBy { if (it.fecha.isBefore(hoy)) hoy else it.fecha }.toSortedMap()
-        var saldo = inicial
-        var minimo = inicial
-        var diaMinimo = hoy
-        var primerNegativo = if (inicial.esNegativo) hoy else null
-        for ((dia, delDia) in porDia) {
-            saldo += delDia.map { it.efecto }.suma()
-            if (saldo < minimo) {
-                minimo = saldo
-                diaMinimo = dia
-            }
-            if (primerNegativo == null && saldo.esNegativo) primerNegativo = dia
-        }
-        return SaldoPrevisto(cuenta.id, inicial, saldo, minimo, diaMinimo, primerNegativo)
+    /** El saldo de [cuenta] día a día hasta [fin] con lo previsto para ella; null si no tiene saldo leído. */
+    private fun saldo(cuenta: Cuenta, previstos: List<Previsto>, hoy: LocalDate, fin: LocalDate): SaldoPrevisto? {
+        val diario = SaldoDiario.de(cuenta, previstos, hoy, fin) ?: return null
+        val tramo = diario.tramo(hoy, fin)
+        return SaldoPrevisto(cuenta.id, diario.inicial, tramo.final, tramo.minimo, tramo.diaMinimo, tramo.primerDiaEnNegativo)
     }
+
+    /** El día en que cuenta un previsto para el saldo: lo atrasado puede llegar en cualquier momento, así que cuenta desde hoy. */
+    internal fun diaDelSaldo(previsto: Previsto, hoy: LocalDate): LocalDate = if (previsto.fecha.isBefore(hoy)) hoy else previsto.fecha
 
     // ---- Cuentas menudas ----
 
