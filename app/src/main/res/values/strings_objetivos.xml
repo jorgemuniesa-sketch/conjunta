@@ -84,4 +84,89 @@
     <string name="objetivos_borrar">Borrar objetivo</string>
     <string name="objetivos_borrar_titulo">¿Borrar «%1$s»?</string>
     <string name="objetivos_borrar_texto">Se borra en los dos móviles. El dinero no se toca.</string>
+
+    <!-- Vuestro colchón: tarjeta de Inicio y su pantalla -->
+    <string name="inicio_tarjeta_colchon">Vuestro colchón</string>
+    <string name="colchon_ver">Ver</string>
+    <plurals name="colchon_meses">
+        <item quantity="one">%1$s mes</item>
+        <item quantity="many">%1$s meses</item>
+        <item quantity="other">%1$s meses</item>
+    </plurals>
+    <string name="colchon_cubiertos">cubiertos con lo que hay en las cuentas</string>
+    <plurals name="colchon_faltan_para_meta">
+        <item quantity="one">Faltan %2$s para %1$d mes</item>
+        <item quantity="many">Faltan %2$s para %1$d meses</item>
+        <item quantity="other">Faltan %2$s para %1$d meses</item>
+    </plurals>
+    <plurals name="colchon_meta_cumplida">
+        <item quantity="one">Meta de %1$d mes cumplida</item>
+        <item quantity="many">Meta de %1$d meses cumplida</item>
+        <item quantity="other">Meta de %1$d meses cumplida</item>
+    </plurals>
+    <string name="colchon_cuesta_un_mes">Vivir un mes cuesta</string>
+    <string name="colchon_para_los_anuales">Para los gastos de cada año</string>
+    <string name="colchon_al_mes">%1$s al mes</string>
+    <string name="colchon_proximo">Próximo: %1$s, %2$s</string>
+    <plurals name="colchon_aun_no_se_sabe">
+        <item quantity="one">Aún no se sabe lo que cuesta vivir un mes: falta %1$d mes completo de movimientos.</item>
+        <item quantity="many">Aún no se sabe lo que cuesta vivir un mes: faltan %1$d meses completos de movimientos.</item>
+        <item quantity="other">Aún no se sabe lo que cuesta vivir un mes: faltan %1$d meses completos de movimientos.</item>
+    </plurals>
+    <string name="colchon_hay_en_cuentas">En las cuentas hay %1$s.</string>
+    <string name="colchon_ayuda">Cuántos meses se podría vivir con lo que hay en las cuentas y cuánto conviene apartar al mes para los gastos de cada año.</string>
+    <string name="colchon_meses_cubiertos">Meses cubiertos</string>
+    <string name="colchon_meta">Meta</string>
+    <string name="colchon_meta_ayuda">Cuántos meses de gastos queréis tener en las cuentas. Es la misma en los dos móviles.</string>
+    <plurals name="colchon_meta_opcion">
+        <item quantity="one">%1$d mes</item>
+        <item quantity="many">%1$d meses</item>
+        <item quantity="other">%1$d meses</item>
+    </plurals>
+    <plurals name="colchon_hacen_falta">
+        <item quantity="one">Para %1$d mes hacen falta %2$s.</item>
+        <item quantity="many">Para %1$d meses hacen falta %2$s.</item>
+        <item quantity="other">Para %1$d meses hacen falta %2$s.</item>
+    </plurals>
+    <string name="colchon_coste_titulo">Lo que cuesta vivir un mes</string>
+    <plurals name="colchon_coste_ayuda">
+        <item quantity="one">Con el último mes completo.</item>
+        <item quantity="many">Con los últimos %1$d meses completos.</item>
+        <item quantity="other">Con los últimos %1$d meses completos.</item>
+    </plurals>
+    <string name="colchon_recibos">Recibos y suscripciones</string>
+    <plurals name="colchon_recibos_detalle">
+        <item quantity="one">%1$d recibo, los anuales entre doce</item>
+        <item quantity="many">%1$d recibos, los anuales entre doce</item>
+        <item quantity="other">%1$d recibos, los anuales entre doce</item>
+    </plurals>
+    <string name="colchon_variable">Gasto del día a día</string>
+    <string name="colchon_variable_detalle">Lo habitual de un mes, sin recibos</string>
+    <string name="colchon_leyenda_recibos">Recibos</string>
+    <string name="colchon_leyenda_variable">Día a día</string>
+    <string name="colchon_grafico">Gasto de cada mes, en recibos y día a día: %1$s</string>
+    <string name="colchon_grafico_mes">%1$s, recibos %2$s y día a día %3$s</string>
+    <string name="colchon_mediana_nota">El día a día es la mediana de esos meses: un mes con un gasto fuera de lo normal no la mueve.</string>
+    <string name="colchon_aun_no_titulo">Aún no se sabe</string>
+    <plurals name="colchon_aun_no_texto">
+        <item quantity="one">Hace falta %1$d mes completo más de movimientos para saber lo que cuesta vivir un mes. Hasta entonces no se cuentan los meses cubiertos.</item>
+        <item quantity="many">Hacen falta %1$d meses completos más de movimientos para saber lo que cuesta vivir un mes. Hasta entonces no se cuentan los meses cubiertos.</item>
+        <item quantity="other">Hacen falta %1$d meses completos más de movimientos para saber lo que cuesta vivir un mes. Hasta entonces no se cuentan los meses cubiertos.</item>
+    </plurals>
+    <string name="colchon_liquido_titulo">Lo que hay en las cuentas</string>
+    <string name="colchon_liquido_ayuda">La suma de los saldos de las cuentas de esta vista. La cartera no cuenta.</string>
+    <plurals name="colchon_sin_saldo">
+        <item quantity="one">%1$d cuenta aún sin saldo leído no suma.</item>
+        <item quantity="many">%1$d cuentas aún sin saldo leído no suman.</item>
+        <item quantity="other">%1$d cuentas aún sin saldo leído no suman.</item>
+    </plurals>
+    <string name="colchon_sin_cuentas">Esta vista aún no tiene cuentas con saldo.</string>
+    <string name="colchon_anuales_titulo">Gastos anuales e irregulares</string>
+    <string name="colchon_anuales_ayuda">Los recibos de cada año o de cada varios meses: el IBI, los seguros, la ITV, una matrícula…</string>
+    <string name="colchon_anuales_al_ano">Al año</string>
+    <string name="colchon_anuales_apartar">Apartar al mes</string>
+    <string name="colchon_anuales_proximo">El próximo</string>
+    <string name="colchon_anuales_vacio">Aún no hay recibos de cada año ni de cada varios meses. Salen solos cuando un cargo se repite: el mismo comercio, en la misma cuenta, cada año o cada pocos meses.</string>
+    <string name="colchon_al_ano">%1$s al año</string>
+    <string name="colchon_nota">Es una cuenta con lo que ha pasado, no una previsión ni un consejo. La app no aparta ni mueve dinero.</string>
 </resources>

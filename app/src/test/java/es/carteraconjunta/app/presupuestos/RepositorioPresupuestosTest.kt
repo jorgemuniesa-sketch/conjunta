@@ -209,6 +209,49 @@ class RepositorioPresupuestosTest {
         conexion.close()
     }
 
+    @Test
+    fun elPresupuestoDelDiaADiaSeGuardaAparteDelTotal() = runTest {
+        repo.guardar(Vista.TOTAL, null, Dinero(200_000), septiembre)
+        assertTrue(repo.guardar(Vista.TOTAL, null, Dinero(90_000), septiembre, diaADia = true))
+        val fila = db.presupuestos().buscar("total:dia_a_dia:2026-09")!!
+        assertEquals("dia_a_dia", fila.category)
+        val vigentes = repo.vigentes(Vista.TOTAL, octubre).first()
+        assertEquals(listOf(false, true), vigentes.map { it.diaADia })
+        assertEquals(listOf(Dinero(200_000), Dinero(90_000)), vigentes.map { it.importe })
+        // Quitarlo deja el del total.
+        assertEquals(1, repo.borrar(Vista.TOTAL, null, diaADia = true))
+        assertEquals(listOf(Dinero(200_000)), repo.vigentes(Vista.TOTAL, octubre).first().map { it.importe })
+        // El progreso de los presupuestos (destacados, avisos, «Este mes») no lo cuenta nunca como gasto total.
+        repo.guardar(Vista.TOTAL, null, Dinero(90_000), septiembre, diaADia = true)
+        assertEquals(listOf(null), repo.progreso(Vista.TOTAL, septiembre) { LocalDate.of(2026, 9, 15) }.first().map { it.categoria })
+    }
+
+    @Test
+    fun elGastoDelDiaADiaDejaFueraLosRecibosYSeMideConSuPresupuesto() = runTest {
+        cuenta("ibercaja", "conjunta")
+        movimiento("ibercaja", "alquiler", "2026-09-01", -80_000, "vivienda")
+        movimiento("ibercaja", "compra", "2026-09-05", -12_000, "supermercado")
+        movimiento("ibercaja", "cena", "2026-09-12", -4_000, "restaurantes")
+        repo.guardar(Vista.CONJUNTA, null, Dinero(30_000), septiembre, diaADia = true)
+        val alquiler = es.carteraconjunta.core.analisis.Recibo(
+            id = "r", idBase = "r", idConDia = "r", cuentaId = "ibercaja", clave = "alquiler", nombre = "ALQUILER", categoria = Categoria.VIVIENDA,
+            segunElBanco = null, cadaMeses = 1, dia = 1, importe = Dinero(80_000), variable = false,
+            cobros = listOf(es.carteraconjunta.core.analisis.CobroRecibo(LocalDate.of(2026, 9, 1), Dinero(80_000), "alquiler")),
+            siguiente = LocalDate.of(2026, 10, 1), alMes = Dinero(80_000), alAno = Dinero(960_000), cambio = null,
+            cambioReciente = false, estado = es.carteraconjunta.core.analisis.EstadoRecibo.ACTIVO, retrasado = false,
+        )
+        val recibos = kotlinx.coroutines.flow.flowOf(mapOf(Vista.CONJUNTA to RecibosDeLaVista(listOf(alquiler), emptySet())))
+        val diaADia = RepositorioDiaADia(movimientos, repo.presupuestos, recibos) { LocalDate.of(2026, 9, 15) }
+        val gasto = diaADia.gasto(Vista.CONJUNTA, septiembre).first()
+        assertEquals(Dinero(16_000), gasto.gastado)
+        assertEquals(Dinero(80_000), gasto.recibos)
+        assertEquals(Dinero(14_000), gasto.restante)
+        // 140 € entre los 16 días que quedan: 8,75 € al día.
+        assertEquals(Dinero(875), gasto.ritmoDiario)
+        val desglose = diaADia.desglose(Vista.CONJUNTA, septiembre).first()
+        assertEquals(listOf("cena", "compra"), desglose.desglose.movimientos(es.carteraconjunta.core.analisis.CifraDelMes.GASTOS).map { it.id })
+    }
+
     private fun cuenta(id: String, titular: String) {
         sql.execSQL(
             "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +

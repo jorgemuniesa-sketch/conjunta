@@ -3,10 +3,12 @@ package es.carteraconjunta.app.datos
 import android.content.Context
 import androidx.core.content.edit
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.banco.NormalizarMovimientos
 import es.carteraconjunta.core.categorias.ReglasIniciales
+import es.carteraconjunta.core.modelo.Categoria
 import java.time.LocalDate
 
 /**
@@ -58,6 +60,11 @@ object Reparaciones {
             cambios = hayReglas(db) || cambios
             prefs.edit { putBoolean(TODAS_LAS_CATEGORIAS, true) }
         }
+        if (!prefs.getBoolean(PRESUPUESTOS_HOGAR, false)) {
+            // Solo cambian presupuestos: no hay nada que recalcular.
+            presupuestosDeHogarASuministros(db, origen, ahora)
+            prefs.edit { putBoolean(PRESUPUESTOS_HOGAR, true) }
+        }
         if (cambios) prefs.edit(commit = true) { putBoolean(RECALCULO_PENDIENTE, true) }
         return cambios
     }
@@ -66,6 +73,78 @@ object Reparaciones {
     fun recalculado(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { remove(RECALCULO_PENDIENTE) }
     }
+
+    private const val PRESUPUESTOS_HOGAR = "presupuestos_hogar_a_suministros_v1"
+
+    /**
+     * Ajuste compartido con la hora desde la que un presupuesto de `hogar` es ya el de Hogar (muebles, limpieza…) y no
+     * el de «Hogar y suministros». Lo deja el primer móvil que pasa los presupuestos y viaja al otro.
+     */
+    const val AJUSTE_HOGAR_DESDE = "presupuestos.hogar_desde"
+
+    /**
+     * Ajuste compartido que avisa de que el presupuesto de `hogar` de una vista (`presupuestos.hogar_revisar:<vista>`) no
+     * se ha pasado a luz, agua y gas porque esa vista ya tenía uno: es de cuando Hogar incluía los suministros.
+     */
+    const val AJUSTE_HOGAR_REVISAR = "presupuestos.hogar_revisar:"
+
+    /**
+     * Hasta la versión 3, cuarta tanda, «Hogar y suministros» (`hogar`) era la luz, el agua, el gas y la casa; ahora la luz,
+     * el agua y el gas son `suministros` y `hogar` es solo Hogar. Lo que solía presupuestarse en `hogar` eran los
+     * suministros, así que cada presupuesto vivo de `hogar` de antes de este cambio pasa a `suministros`, una sola vez:
+     *
+     * - **De antes.** Los sellados antes de [AJUSTE_HOGAR_DESDE], que deja el primer móvil que lo hace (si no lo hay, ahora)
+     *   y viaja al otro: un presupuesto de Hogar creado después en cualquiera de los dos no se mueve.
+     * - **Mismo id.** Cada tramo pasa al id de `suministros` de su vista y su mes (`Presupuestos.id`), con el mismo límite,
+     *   y el de `hogar` se marca borrado; los dos se sellan ahora con este móvil. Si los dos móviles lo hacen antes de
+     *   pasarse los cambios, dejan las mismas filas y la unión se queda con una de ellas, igual en los dos.
+     * - **Si la vista ya tenía Luz, agua y gas** (alguien lo puso tras la cuarta tanda), no se suma ni se duplica: el de
+     *   `hogar` se queda como está y [AJUSTE_HOGAR_REVISAR] avisa en el editor para que alguien lo revise.
+     *
+     * Devuelve cuántos tramos ha pasado.
+     */
+    internal suspend fun presupuestosDeHogarASuministros(db: BaseDatos, origen: String, ahora: Long): Int = db.withTransaction {
+        val sql = db.openHelper.writableDatabase
+        val desde = sql.query("SELECT value FROM shared_settings WHERE id = ? AND borrado = 0", arrayOf<Any>(AJUSTE_HOGAR_DESDE))
+            .use { c -> if (c.moveToFirst()) c.getString(0).toLongOrNull() else null }
+        val corte = desde ?: ahora
+        if (desde == null) guardarAjuste(sql, AJUSTE_HOGAR_DESDE, ahora.toString(), origen, ahora)
+        class Tramo(val id: String, val scope: String, val importe: Long, val mes: String)
+        val hogar = sql.query(
+            "SELECT id, scope, amount_cents, desde FROM budgets WHERE category = ? AND borrado = 0 AND actualizado_en < ?",
+            arrayOf<Any>(Categoria.HOGAR.id, corte),
+        ).use { c -> buildList { while (c.moveToNext()) add(Tramo(c.getString(0), c.getString(1), c.getLong(2), c.getString(3))) } }
+        if (hogar.isEmpty()) return@withTransaction 0
+        val conSuministros = sql.query(
+            "SELECT DISTINCT scope FROM budgets WHERE category = ? AND borrado = 0",
+            arrayOf<Any>(Categoria.SUMINISTROS.id),
+        ).use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
+        var pasados = 0
+        for ((scope, tramos) in hogar.groupBy { it.scope }) {
+            if (scope in conSuministros) {
+                guardarAjuste(sql, AJUSTE_HOGAR_REVISAR + scope, tramos.maxBy { it.mes }.importe.toString(), origen, ahora)
+                continue
+            }
+            for (t in tramos) {
+                sql.execSQL(
+                    "INSERT OR REPLACE INTO budgets (id, scope, category, amount_cents, desde, actualizado_en, origen, borrado) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+                    arrayOf<Any>(idSuministros(scope, t.mes), scope, Categoria.SUMINISTROS.id, t.importe, t.mes, ahora, origen),
+                )
+                sql.execSQL("UPDATE budgets SET borrado = 1, actualizado_en = ?, origen = ? WHERE id = ?", arrayOf<Any>(ahora, origen, t.id))
+                pasados++
+            }
+        }
+        pasados
+    }
+
+    /** El id de `suministros` de la vista [scope] desde [mes], el mismo que daría `Presupuestos.id`. */
+    private fun idSuministros(scope: String, mes: String): String = "$scope:${Categoria.SUMINISTROS.id}:$mes"
+
+    private fun guardarAjuste(sql: SupportSQLiteDatabase, id: String, valor: String, origen: String, ahora: Long) = sql.execSQL(
+        "INSERT OR REPLACE INTO shared_settings (id, value, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, 0)",
+        arrayOf<Any>(id, valor, ahora, origen),
+    )
 
     /** Una reparación pidió recalcular y aún no ha terminado ningún recálculo. */
     private const val RECALCULO_PENDIENTE = "recalculo_pendiente"

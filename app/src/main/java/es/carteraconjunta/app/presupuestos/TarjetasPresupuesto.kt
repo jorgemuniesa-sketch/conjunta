@@ -22,11 +22,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.EstadoPresupuesto
 import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
+import kotlinx.coroutines.flow.flowOn
 import java.time.YearMonth
 
 /** Verde por debajo del 75 %, ámbar del 75 % al 100 % y rojo por encima. */
@@ -37,16 +39,28 @@ fun colorPresupuesto(estado: EstadoPresupuesto): Color = when (estado) {
 }
 
 /**
- * Tarjetas con el progreso de los presupuestos de [vista] en [mes]: una por categoría con límite (el gasto total
- * primero), con barra de color, lo que queda, el ritmo diario permitido y un aviso si a este ritmo se pasará.
+ * Tarjetas con el progreso de los presupuestos de [vista] en [mes]: primero el gasto del día a día ([TarjetaDiaADia]),
+ * que sale siempre, y después una por categoría con límite (el gasto total primero), con barra de color, lo que queda,
+ * el ritmo diario permitido y un aviso si a este ritmo se pasará. [alVerDiaADia] abre los gastos del día a día
+ * ([PantallaDiaADia]); sin él, esa tarjeta no se toca.
  */
 @Composable
-fun TarjetasPresupuesto(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Modifier = Modifier) {
+fun TarjetasPresupuesto(
+    app: AppConjunta,
+    vista: Vista,
+    mes: YearMonth,
+    modifier: Modifier = Modifier,
+    alVerDiaADia: (() -> Unit)? = null,
+) {
     val repo = app.presupuestos
+    val calculo = LocalCalculo.current
     val flujo = remember(repo, vista, mes) { repo.progreso(vista, mes) }
     val progreso by flujo.collectAsStateWithLifecycle(null)
+    val flujoDiaADia = remember(app, vista, mes, calculo) { app.diaADia.gasto(vista, mes).flowOn(calculo) }
+    val diaADia = flujoDiaADia.collectAsStateWithLifecycle(null).value?.takeIf { it.vista == vista && it.mes == mes }
     val lista = progreso ?: return
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        diaADia?.let { TarjetaDiaADia(it, alAbrir = alVerDiaADia) }
         if (lista.isEmpty()) {
             Text(
                 stringResource(R.string.presupuestos_vacio),
@@ -56,6 +70,19 @@ fun TarjetasPresupuesto(app: AppConjunta, vista: Vista, mes: YearMonth, modifier
         }
         lista.forEach { TarjetaPresupuesto(it) }
     }
+}
+
+/** La barra de un presupuesto: [porcentaje] gastado, en su color y sin pasar de llena. */
+@Composable
+internal fun BarraPresupuesto(porcentaje: Int, color: Color) {
+    LinearProgressIndicator(
+        progress = { (porcentaje / 100f).coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+        color = color,
+        trackColor = color.copy(alpha = 0.2f),
+        drawStopIndicator = {},
+        gapSize = 0.dp,
+    )
 }
 
 /** Una tarjeta de presupuesto. Pública para que otras pantallas la puedan pintar con un progreso ya calculado. */
@@ -76,14 +103,7 @@ fun TarjetaPresupuesto(progreso: ProgresoPresupuesto, modifier: Modifier = Modif
                 color = color,
             )
         }
-        LinearProgressIndicator(
-            progress = { (progreso.porcentaje / 100f).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-            color = color,
-            trackColor = color.copy(alpha = 0.2f),
-            drawStopIndicator = {},
-            gapSize = 0.dp,
-        )
+        BarraPresupuesto(progreso.porcentaje, color)
         Text(
             stringResource(R.string.presupuestos_gastado_de, progreso.gastado.formatear(), progreso.limite.formatear()),
             style = MaterialTheme.typography.bodyMedium,
@@ -115,3 +135,8 @@ private fun textoRestante(p: ProgresoPresupuesto): String = when {
 @Composable
 internal fun nombreCategoria(categoria: Categoria?): String =
     categoria?.nombre ?: stringResource(R.string.presupuestos_total)
+
+/** Nombre de lo que mide un presupuesto: su categoría, el gasto total o el del día a día. */
+@Composable
+internal fun nombrePresupuesto(categoria: Categoria?, diaADia: Boolean): String =
+    if (diaADia) stringResource(R.string.presupuestos_dia_a_dia) else nombreCategoria(categoria)

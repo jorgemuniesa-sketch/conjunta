@@ -51,6 +51,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.PantallaAnalisis
 import es.carteraconjunta.app.analisis.PantallaResumenAnual
 import es.carteraconjunta.app.buscador.PantallaBuscador
+import es.carteraconjunta.app.presupuestos.PantallaDiaADia
 import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.presupuestos.TarjetasPresupuesto
 import es.carteraconjunta.app.ui.Conjunta
@@ -102,7 +103,7 @@ import kotlinx.coroutines.launch
  * no es una pantalla de aquí: es la pestaña Inicio, desde la que se ha abierto una cifra o una categoría.
  */
 private enum class Subpantalla {
-    LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS, POR_REVISAR, RESUMEN_ANUAL, FILTRADOS, ETIQUETAS, ETIQUETA, CIFRA, INICIO
+    LISTA, PALABRAS, BUSCADOR, ANALISIS, PRESUPUESTOS, POR_REVISAR, RESUMEN_ANUAL, FILTRADOS, ETIQUETAS, ETIQUETA, CIFRA, INICIO, DIA_A_DIA
 }
 
 /**
@@ -229,6 +230,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
     val bandeja = recordarBandeja(app, vista)
     val volverAMovimientos = stringResource(R.string.movimientos_volver)
     val volverAAnalisis = stringResource(R.string.movimientos_analisis)
+    val volverADiaADia = stringResource(R.string.presupuestos_dia_a_dia)
     val volverAAno = stringResource(R.string.analisis_ano_titulo, ano)
     val volverAEtiquetas = stringResource(R.string.movimientos_etiquetas)
     val abrirBuscador = { desde: Subpantalla, conEtiqueta: String ->
@@ -319,6 +321,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                 alCambiarVista = alCambiarVista,
                 alCambiarMes = { mesTexto = it.toString() },
                 alEditarPresupuestos = { abrir(Subpantalla.PRESUPUESTOS) },
+                alVerDiaADia = { abrir(Subpantalla.DIA_A_DIA) },
                 alVerFiltrados = {
                     filtro = it
                     filtroDesde = Subpantalla.ANALISIS
@@ -336,6 +339,20 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                 app,
                 volverAAnalisis,
                 alVolver = { volver(Subpantalla.ANALISIS) },
+                modifier = modifier,
+            )
+            // Al gasto del día a día se llega desde los presupuestos del análisis, y allí se vuelve.
+            Subpantalla.DIA_A_DIA -> PantallaDiaADia(
+                app = app,
+                vista = vista,
+                mes = mes,
+                volverA = volverAAnalisis,
+                alVolver = { volver(Subpantalla.ANALISIS) },
+                alVerCategoria = { categoria ->
+                    filtro = FiltroLista.deCategoria(categoria, mes)
+                    filtroDesde = Subpantalla.DIA_A_DIA
+                    abrir(Subpantalla.FILTRADOS)
+                },
                 modifier = modifier,
             )
             // Al resumen del año también se llega desde el análisis.
@@ -374,6 +391,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                             Subpantalla.RESUMEN_ANUAL -> volverAAno
                             Subpantalla.CIFRA -> titulosCifras.lastOrNull() ?: volverAMovimientos
                             Subpantalla.INICIO -> volverAInicioTexto
+                            Subpantalla.DIA_A_DIA -> volverADiaADia
                             else -> volverAAnalisis
                         },
                         alVolver = { if (filtroDesde == Subpantalla.INICIO) volverAInicio() else volver(filtroDesde) },
@@ -452,6 +470,7 @@ private fun AnalisisDelMes(
     alCambiarVista: (Vista) -> Unit,
     alCambiarMes: (YearMonth) -> Unit,
     alEditarPresupuestos: () -> Unit,
+    alVerDiaADia: () -> Unit,
     alVerFiltrados: (FiltroLista) -> Unit,
     alVerCifra: (CifraDelMes) -> Unit,
     alVerAno: () -> Unit,
@@ -505,7 +524,7 @@ private fun AnalisisDelMes(
                                 }
                             },
                         )
-                        TarjetasPresupuesto(app, vista, mes)
+                        TarjetasPresupuesto(app, vista, mes, alVerDiaADia = alVerDiaADia)
                     }
                     SeccionAnalisis.GASTOS_POR_CATEGORIA -> if (totales != null && totales.gastosPorCategoria.isNotEmpty()) {
                         GastosPorCategoria(totales) { alVerFiltrados(FiltroLista.deCategoria(it, mes)) }
