@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +35,9 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.movimientos.accionDe
 import es.carteraconjunta.core.analisis.AnalisisMes
+import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Comercio
 import es.carteraconjunta.core.analisis.GastoCategoria
 import es.carteraconjunta.core.analisis.Variacion
@@ -49,32 +52,57 @@ fun ResumenMensual(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Mod
     if (analisis == null) CargandoAnalisis(modifier) else ResumenMensual(analisis, modifier)
 }
 
+/**
+ * Con [alVerCifra], los gastos, los ingresos, el ahorro y lo invertido se tocan (con su chevron) para ver de dónde
+ * salen: en Movimientos abren sus movimientos del mes.
+ */
 @Composable
-fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier) {
+fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, alVerCifra: ((CifraDelMes) -> Unit)? = null) {
     val r = analisis.resumen
     val t = r.totales
     TarjetaAnalisis(FormatoAnalisis.mes(r.mes), modifier) {
-        Text(
-            stringResource(R.string.analisis_resumen_gastos),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(t.gastos.formatear(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier.tocable(alVerCifra?.let { { it(CifraDelMes.GASTOS) } }, accionDe(CifraDelMes.GASTOS), MaterialTheme.shapes.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.analisis_resumen_gastos),
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(t.gastos.formatear(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            }
+            if (alVerCifra != null) Flecha()
+        }
         ChipVariacion(r.gastosVsAnterior, masEsMejor = false, R.string.analisis_vs_mes_anterior)
         r.gastosVsMedia?.let { ChipVariacion(it, masEsMejor = false, R.string.analisis_vs_media) }
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Cifra(stringResource(R.string.analisis_ingresos), FormatoAnalisis.eurosRedondos(t.ingresos), ColoresAnalisis.mejor())
-            Cifra(
+            CifraTocable(
+                stringResource(R.string.analisis_ingresos), FormatoAnalisis.eurosRedondos(t.ingresos), ColoresAnalisis.mejor(),
+                CifraDelMes.INGRESOS, alVerCifra,
+            )
+            CifraTocable(
                 stringResource(R.string.analisis_ahorro), FormatoAnalisis.eurosRedondos(t.ahorro),
                 ColoresAnalisis.deTono(FormatoAnalisis.tono(t.ahorro, masEsMejor = true)),
+                CifraDelMes.AHORRO, alVerCifra,
             )
             Cifra(
                 stringResource(R.string.analisis_tasa_ahorro),
                 r.tasaAhorro?.let(FormatoAnalisis::porcentaje) ?: stringResource(R.string.analisis_sin_dato),
                 MaterialTheme.colorScheme.onSurface,
+                Modifier.padding(vertical = 4.dp),
             )
         }
-        if (t.invertido.centimos > 0) Secundario(stringResource(R.string.analisis_invertido, t.invertido.formatear()))
+        if (t.invertido.centimos > 0) {
+            Row(
+                Modifier.fillMaxWidth().tocable(alVerCifra?.let { { it(CifraDelMes.INVERTIDO) } }, accionDe(CifraDelMes.INVERTIDO), MaterialTheme.shapes.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Secundario(stringResource(R.string.analisis_invertido, t.invertido.formatear()), Modifier.weight(1f))
+                if (alVerCifra != null) Flecha()
+            }
+        }
         val acumulado = analisis.acumulado
         val proyeccion = acumulado.proyeccion
         if (proyeccion != null && acumulado.actual.size < acumulado.diasMes) {
@@ -182,6 +210,27 @@ fun TopComercios(comercios: List<Comercio>, modifier: Modifier = Modifier, alVer
  */
 internal fun Modifier.tocable(alTocar: (() -> Unit)?, accion: String, forma: Shape): Modifier =
     if (alTocar == null) this else clip(forma).clickable(onClickLabel = accion, onClick = alTocar).padding(vertical = 4.dp)
+
+/** Una cifra del resumen que, con [alVer], se toca para ver de dónde sale: lleva un chevron pequeño junto al título. */
+@Composable
+private fun CifraTocable(titulo: String, valor: String, color: Color, cifra: CifraDelMes, alVer: ((CifraDelMes) -> Unit)?) {
+    Column(
+        Modifier.tocable(alVer?.let { { it(cifra) } }, accionDe(cifra), MaterialTheme.shapes.small).heightIn(min = 48.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (alVer != null) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_derecha),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 2.dp).size(14.dp),
+                )
+            }
+        }
+        Text(valor, style = MaterialTheme.typography.titleMedium, color = color)
+    }
+}
 
 /** La flecha que dice que la fila lleva a otra pantalla. */
 @Composable

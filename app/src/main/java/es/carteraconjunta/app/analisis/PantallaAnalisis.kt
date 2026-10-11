@@ -30,6 +30,7 @@ import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Comercio
 import es.carteraconjunta.core.analisis.GastoRecurrente
 import es.carteraconjunta.core.modelo.Categoria
@@ -92,7 +93,8 @@ private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
  * quien la usa poner algo propio debajo del título.
  *
  * Si se dan, tocar una categoría llama a [alVerCategoria] y tocar un comercio a [alVerComercio] (en Movimientos abren
- * sus movimientos de ese mes), y debajo del título sale la entrada al resumen del año de ese mes ([alVerAno]).
+ * sus movimientos de ese mes), y debajo del título sale la entrada al resumen del año de ese mes ([alVerAno]). Con
+ * [alVerCifra], los gastos, los ingresos, el ahorro y lo invertido del resumen se tocan para ver de dónde salen.
  *
  * Las tarjetas salen en el orden de [disposicion] y sin las que la persona haya ocultado; las que no son de aquí
  * (presupuestos, gastos por categoría, ingresos y gastos) las pinta [extra] en su sitio, si se da. Sin ninguna tarjeta
@@ -106,6 +108,7 @@ fun PantallaAnalisis(
     modifier: Modifier = Modifier,
     alVerCategoria: ((Categoria) -> Unit)? = null,
     alVerComercio: ((Comercio) -> Unit)? = null,
+    alVerCifra: ((CifraDelMes) -> Unit)? = null,
     alVerAno: (() -> Unit)? = null,
     disposicion: Disposicion<SeccionAnalisis> = Disposicion.deFabrica(SeccionAnalisis.entries),
     extra: (@Composable (SeccionAnalisis) -> Unit)? = null,
@@ -132,7 +135,7 @@ fun PantallaAnalisis(
                 // Mientras se calcula, un solo «cargando» en el sitio de la primera tarjeta del análisis.
                 analisis == null -> if (seccion == delAnalisis.first()) CargandoAnalisis()
                 else -> when (seccion) {
-                    SeccionAnalisis.RESUMEN -> ResumenMensual(analisis)
+                    SeccionAnalisis.RESUMEN -> ResumenMensual(analisis, alVerCifra = alVerCifra)
                     SeccionAnalisis.RITMO -> GraficoGastoAcumulado(analisis.acumulado)
                     SeccionAnalisis.CATEGORIAS -> RankingCategorias(analisis.resumen.categorias, alVer = alVerCategoria)
                     SeccionAnalisis.COMERCIOS -> TopComercios(analisis.comercios, alVer = alVerComercio)

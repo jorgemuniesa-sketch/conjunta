@@ -2,10 +2,12 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +33,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.componentes.esOscuro
@@ -41,6 +45,7 @@ import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.app.ui.graficos.Parte
 import es.carteraconjunta.app.ui.graficos.Reparto
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.modelo.Categoria
 import java.time.YearMonth
@@ -50,34 +55,72 @@ import java.time.YearMonth
  * mes por categoría. Solo presentación: las cifras salen de core.categorias.Totales.
  */
 
-/** Ingresos, gastos, ahorro (con su tasa sobre los ingresos) e invertido del mes, en cuatro baldosas. */
+/**
+ * Ingresos, gastos, ahorro e invertido del mes, en cuatro baldosas. El ahorro dice en una línea qué quiere decir (lo
+ * que queda de lo que entra, o que sale más de lo que entra) y, si hay inversión, debajo se aclara que no es un gasto
+ * ni baja el ahorro, también cuando es más de lo ahorrado.
+ *
+ * Con [alAbrir], cada baldosa es un botón (con su chevron) que lleva a los movimientos de esa cifra. Con [ocultos] los
+ * importes van tapados y se quedan las frases, que no llevan cifras.
+ */
 @Composable
-internal fun ResumenMes(t: TotalesMes) {
+internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((CifraDelMes) -> Unit)? = null) {
     val c = Conjunta.colores
+    fun valor(texto: String) = if (ocultos) IMPORTE_OCULTO else texto
     Tarjeta(separacion = Espacio.s) {
         Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Baldosa(stringResource(R.string.movimientos_ingresos), "+" + t.ingresos.formatear(), c.positivo, R.drawable.ic_flecha_subida, Modifier.weight(1f))
-            Baldosa(stringResource(R.string.movimientos_gastos), "-" + t.gastos.formatear(), c.negativo, R.drawable.ic_flecha_bajada, Modifier.weight(1f))
+            Baldosa(
+                stringResource(R.string.movimientos_ingresos), valor("+" + t.ingresos.formatear()), c.positivo, R.drawable.ic_flecha_subida,
+                Modifier.weight(1f), accion = accionDe(CifraDelMes.INGRESOS), alTocar = alAbrir?.let { { it(CifraDelMes.INGRESOS) } },
+            )
+            Baldosa(
+                stringResource(R.string.movimientos_gastos), valor("-" + t.gastos.formatear()), c.negativo, R.drawable.ic_flecha_bajada,
+                Modifier.weight(1f), accion = accionDe(CifraDelMes.GASTOS), alTocar = alAbrir?.let { { it(CifraDelMes.GASTOS) } },
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            // Con muy pocos ingresos (p. ej. a principio de mes) el porcentaje se dispara y no dice nada: se oculta.
-            val tasa = Meses.tasaAhorro(t.ingresos, t.ahorro)?.takeIf { it.abs() <= java.math.BigDecimal(100) }
             Baldosa(
                 stringResource(R.string.movimientos_ahorro),
-                conSigno(t.ahorro),
-                if (t.ahorro.esNegativo) c.negativo else MaterialTheme.colorScheme.primary,
+                valor(conSigno(t.ahorro)),
+                colorAhorro(t.ahorro),
                 R.drawable.ic_cat_efectivo,
                 Modifier.weight(1f),
-                detalle = tasa?.let { stringResource(R.string.diseno_tasa_ahorro, Formato.porcentaje(it)) },
+                detalle = detalleAhorro(t),
+                accion = accionDe(CifraDelMes.AHORRO),
+                alTocar = alAbrir?.let { { it(CifraDelMes.AHORRO) } },
             )
             Baldosa(
                 stringResource(R.string.movimientos_invertido),
-                t.invertido.formatear(),
+                valor(t.invertido.formatear()),
                 c.serie(1),
                 R.drawable.ic_cat_inversion,
                 Modifier.weight(1f),
+                accion = accionDe(CifraDelMes.INVERTIDO),
+                alTocar = alAbrir?.let { { it(CifraDelMes.INVERTIDO) } },
             )
         }
+        if (t.invertido.centimos > 0) {
+            Text(
+                stringResource(if (t.ahorro >= t.invertido) R.string.movimientos_invertido_no_resta else R.string.movimientos_invertido_mas_que_ahorro),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Espacio.xs),
+            )
+        }
+    }
+}
+
+/**
+ * La línea de debajo del ahorro: qué parte de lo que entra queda o, si es negativo, que sale más de lo que entra. Con
+ * muy pocos ingresos (p. ej. a principio de mes) el porcentaje se dispara y no dice nada: no se da.
+ */
+@Composable
+private fun detalleAhorro(t: TotalesMes): String? {
+    val tasa = Meses.tasaAhorro(t.ingresos, t.ahorro)?.takeIf { it.abs() <= java.math.BigDecimal(100) }
+    return when {
+        t.ahorro.esNegativo -> stringResource(R.string.movimientos_ahorro_negativo)
+        t.ahorro.centimos > 0 && tasa != null -> stringResource(R.string.movimientos_ahorro_queda, Formato.porcentaje(tasa))
+        else -> null
     }
 }
 
@@ -110,19 +153,43 @@ private fun Cifra(etiqueta: String, valor: String, color: Color, modifier: Modif
     }
 }
 
+/**
+ * Una cifra del mes en su baldosa de color. Con [alTocar] es un botón: ripple, un chevron pequeño junto a la etiqueta y
+ * [accion] como lo que dice un lector de pantalla al tocarla.
+ */
 @Composable
-private fun Baldosa(etiqueta: String, valor: String, color: Color, @DrawableRes icono: Int, modifier: Modifier, detalle: String? = null) {
+private fun Baldosa(
+    etiqueta: String,
+    valor: String,
+    color: Color,
+    @DrawableRes icono: Int,
+    modifier: Modifier,
+    detalle: String? = null,
+    accion: String? = null,
+    alTocar: (() -> Unit)? = null,
+) {
+    val fondo = modifier
+        .clip(MaterialTheme.shapes.medium)
+        .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
+    val tocable = if (alTocar == null) fondo else fondo.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar)
     Column(
-        modifier
-            .clip(MaterialTheme.shapes.medium)
-            .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
+        tocable
+            .heightIn(min = 48.dp)
             .padding(Espacio.m)
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            if (alTocar != null) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_derecha),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
         Text(valor, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
         if (detalle != null) Text(detalle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -178,25 +245,48 @@ internal fun IngresosYGastos(porMes: List<TotalesMes>, mes: YearMonth, alElegir:
  */
 @Composable
 internal fun GastosPorCategoria(t: TotalesMes, alAbrir: (Categoria) -> Unit) {
+    RepartoPorCategoria(
+        titulo = stringResource(R.string.movimientos_gastos_por_categoria),
+        tituloCentro = stringResource(R.string.movimientos_gastos),
+        total = t.gastos,
+        porCategoria = t.gastosPorCategoria,
+        alAbrir = alAbrir,
+    )
+}
+
+/**
+ * Donut de [porCategoria] (lo que suma cada categoría, que entre todas es [total]) con su leyenda, que se toca para
+ * abrir los movimientos de una categoría ([alAbrir]). Con más de [maximo] categorías, las menores se juntan en «Otros»,
+ * que solo se resalta. Sin nada que repartir no pinta nada.
+ */
+@Composable
+internal fun RepartoPorCategoria(
+    titulo: String,
+    tituloCentro: String,
+    total: Dinero,
+    porCategoria: Map<Categoria, Dinero>,
+    alAbrir: (Categoria) -> Unit,
+    maximo: Int = 7,
+) {
     val otros = stringResource(R.string.diseno_otros)
-    val porciones = remember(t) {
-        Reparto.porciones(t.gastosPorCategoria.map { (cat, importe) -> Parte(cat.id, cat.nombre, importe) }, otros, maximo = 7)
+    val porciones = remember(porCategoria, maximo) {
+        Reparto.porciones(porCategoria.map { (cat, importe) -> Parte(cat.id, cat.nombre, importe) }, otros, maximo = maximo)
     }
     if (porciones.isEmpty()) return
-    var seleccion by remember(t) { mutableStateOf<Int?>(null) }
+    var seleccion by remember(porCategoria) { mutableStateOf<Int?>(null) }
     val oscuro = esOscuro()
     val categorias = porciones.map { p -> Categoria.entries.firstOrNull { it.id == p.clave } }
     Tarjeta {
         CabeceraSeccion(
-            stringResource(R.string.movimientos_gastos_por_categoria),
+            titulo,
             icono = R.drawable.ic_cartera,
             subtitulo = stringResource(R.string.movimientos_gastos_por_categoria_ayuda),
         )
         GraficoDonut(
             porciones = porciones,
             colores = categorias.map { VisualCategoria.color(it, oscuro) },
-            tituloCentro = stringResource(R.string.movimientos_gastos),
-            valorCentro = Formato.compacto(t.gastos),
+            tituloCentro = tituloCentro,
+            valorCentro = Formato.compacto(total),
             descripcion = stringResource(
                 R.string.diseno_categorias_resumen,
                 porciones.joinToString("; ") { "${it.etiqueta}, ${it.importe.formatear()} (${Formato.porcentaje(it.porcentaje)})" },

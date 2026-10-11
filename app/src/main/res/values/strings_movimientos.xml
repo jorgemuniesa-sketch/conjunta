@@ -216,4 +216,47 @@
     </plurals>
     <string name="movimientos_palabras_menos">Ver menos</string>
     <string name="movimientos_borrar_palabra_texto">Los movimientos que la llevan se volverán a clasificar. Los cambiados a mano no se tocan.</string>
+
+    <!-- De dónde sale cada cifra del mes (desde «Este mes» de Inicio, el análisis y los destacados) -->
+    <string name="movimientos_volver_inicio">Inicio</string>
+    <string name="movimientos_cifra_traspasos">Traspasos entre cuentas</string>
+    <string name="movimientos_cifra_abrir_ingresos">Ver los ingresos del mes</string>
+    <string name="movimientos_cifra_abrir_gastos">Ver los gastos del mes</string>
+    <string name="movimientos_cifra_abrir_ahorro">Ver cómo sale el ahorro</string>
+    <string name="movimientos_cifra_abrir_invertido">Ver lo invertido del mes</string>
+    <string name="movimientos_cifra_abrir_traspasos">Ver los traspasos del mes</string>
+    <string name="movimientos_cifra_ayuda_ingresos">Lo que ha entrado. No cuentan los traspasos entre cuentas ni lo que vuelve de la cartera.</string>
+    <string name="movimientos_cifra_ayuda_gastos">Lo que ha salido. No cuentan los traspasos entre cuentas ni lo invertido.</string>
+    <string name="movimientos_cifra_ayuda_invertido">No es un gasto: el dinero pasa del efectivo a la cartera y no baja el ahorro.</string>
+    <string name="movimientos_cifra_ayuda_traspasos">Dinero que pasa de una cuenta a otra de la app: no es gasto ni ingreso.</string>
+    <string name="movimientos_cifra_incluye_devuelto">Incluye %1$s devueltos de gastos de otros meses</string>
+    <string name="movimientos_cifra_devuelto_restado">Ya restados %1$s de devoluciones</string>
+    <string name="movimientos_cifra_devuelto_a_ingresos">%1$s devueltos son de gastos de otros meses: cuentan como ingreso</string>
+    <string name="movimientos_cifra_ingresos_por_categoria">Ingresos por categoría</string>
+    <string name="movimientos_cifra_como_sale">Cómo sale</string>
+    <string name="movimientos_cifra_ahorro_negativo">Este mes ha salido %1$s más de lo que ha entrado.</string>
+    <string name="movimientos_cifra_ahorro_positivo">Queda el %1$s de lo que ha entrado.</string>
+    <string name="movimientos_cifra_ahorro_positivo_sin_tasa">Han quedado %1$s de lo que ha entrado.</string>
+    <string name="movimientos_cifra_ahorro_cero">Ha salido lo mismo que ha entrado.</string>
+    <string name="movimientos_cifra_no_cuenta">No cuenta en el ahorro</string>
+    <string name="movimientos_cifra_no_cuenta_ayuda">Es dinero que solo cambia de sitio.</string>
+    <string name="movimientos_cifra_invertido_detalle">Pasa a la cartera</string>
+    <string name="movimientos_cifra_vuelve">Vuelve de la cartera</string>
+    <string name="movimientos_cifra_vuelve_corto">No es un ingreso</string>
+    <string name="movimientos_cifra_vuelve_detalle">%1$s: no es un ingreso ni resta de lo invertido.</string>
+    <string name="movimientos_cifra_traspasos_detalle">Entran %1$s · salen %2$s</string>
+    <string name="movimientos_cifra_entran">Entran</string>
+    <string name="movimientos_cifra_salen">Salen</string>
+    <string name="movimientos_cifra_que_cuentan">Los movimientos que cuentan</string>
+    <string name="movimientos_cifra_los_movimientos">Los movimientos</string>
+    <string name="movimientos_cifra_por_cuenta">Por cuenta</string>
+    <string name="movimientos_cifra_por_etf">Por ETF</string>
+    <string name="movimientos_cifra_sin_etf">Sin ETF asignado</string>
+    <string name="movimientos_cifra_vacio">No hay movimientos este mes.</string>
+
+    <!-- La tarjeta «Este mes» de Inicio -->
+    <string name="movimientos_ahorro_queda">Queda el %1$s de lo que entra</string>
+    <string name="movimientos_ahorro_negativo">Sale más de lo que entra</string>
+    <string name="movimientos_invertido_no_resta">Lo invertido no es un gasto: pasa a la cartera y no baja el ahorro.</string>
+    <string name="movimientos_invertido_mas_que_ahorro">Lo invertido no es un gasto ni baja el ahorro. Este mes es más de lo ahorrado: sale del saldo de las cuentas.</string>
 </resources>

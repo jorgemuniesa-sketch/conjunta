@@ -131,6 +131,17 @@ class RepositorioMovimientos(
     fun movimientosEntre(desde: LocalDate, hasta: LocalDate): Flow<List<Movimiento>> =
         dao.delPeriodo(desde.toString(), hasta.toString()).map { filas -> filas.mapNotNull(::aMovimiento) }
 
+    /**
+     * El ETF (su ISIN) de las compras deducidas de los movimientos de [mes], por persona e id del movimiento. Se leen con
+     * unos días de margen por si la compra lleva la fecha de su ejecución y no la del movimiento.
+     */
+    fun etfsDelMes(mes: YearMonth): Flow<Map<Pair<String, String>, String>> =
+        dao.comprasEntre(mes.atDay(1).minusDays(MARGEN_COMPRAS).toString(), mes.atEndOfMonth().plusDays(MARGEN_COMPRAS).toString())
+            .map { filas -> filas.mapNotNull { c -> c.isin?.let { (c.person to c.movementId) to it } }.toMap() }
+
+    /** El nombre de cada ETF dado de alta, por ISIN. */
+    val nombresDeEtf: Flow<Map<String, String>> = dao.fondosVivos().map { filas -> filas.associate { it.isin to it.name } }
+
     /** Los movimientos entre los que se busca lo que está por revisar: los de los últimos [PorRevisar.DIAS] días hasta [hoy]. */
     fun recientes(hoy: LocalDate): Flow<List<Movimiento>> = movimientosEntre(PorRevisar.desde(hoy), hoy)
 
@@ -415,6 +426,9 @@ class RepositorioMovimientos(
         const val SIEMBRA = 0L
 
         const val LARGO_MAXIMO = PorRevisar.LARGO_MAXIMO
+
+        /** Días de margen al buscar las compras de los movimientos de un mes. */
+        const val MARGEN_COMPRAS = 7L
 
         /** Prioridad de las palabras que dejan un comercio en otros gastos u otros ingresos: cualquier otra les gana. */
         const val PRIORIDAD_DEJAR = 0

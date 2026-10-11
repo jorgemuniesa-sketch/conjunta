@@ -52,8 +52,12 @@ sealed interface Destacado {
         override val gravedad: Gravedad get() = Gravedad.AVISO
     }
 
-    /** Lo gastado en el mes frente a la media de los [meses] meses previos hasta el mismo día del mes. */
-    data class RitmoDeGasto(val gastado: Dinero, val media: Dinero, val meses: Int) : Destacado {
+    /**
+     * Lo gastado en el mes frente a la media de los [meses] meses previos hasta el mismo día del mes. [sobreTodo] es la
+     * categoría que explica casi toda la diferencia, si la hay: entonces no se destaca además esa categoría, que diría
+     * lo mismo con otras cifras (ver [Destacados.CASI_TODO_POR_CIENTO]).
+     */
+    data class RitmoDeGasto(val gastado: Dinero, val media: Dinero, val meses: Int, val sobreTodo: Categoria? = null) : Destacado {
         override val gravedad: Gravedad get() = if (gastado > media) Gravedad.AVISO else Gravedad.BUENO
         val diferencia: Dinero get() = gastado - media
 
@@ -160,6 +164,13 @@ object Destacados {
     /** Días de retraso desde los que se dice que un ingreso no ha llegado. */
     const val RETRASO_DIAS = 3L
 
+    /**
+     * Una categoría que se aparta en el mismo sentido que el gasto total y explica al menos este tanto por ciento de su
+     * diferencia dice lo mismo que el gasto total: va dentro de él, como [Destacado.RitmoDeGasto.sobreTodo]. Y un gasto
+     * grande que explica al menos este tanto por ciento de lo que se aparta su categoría ya lo dice él.
+     */
+    const val CASI_TODO_POR_CIENTO = 80L
+
     /** Un gasto suelto es grande desde este importe y este tanto por ciento del gasto medio de un mes. */
     val GASTO_GRANDE_MINIMO = Dinero(15_000)
     const val GASTO_GRANDE_POR_CIENTO = 10L
@@ -208,17 +219,28 @@ object Destacados {
                 sentido(gastado, media(categoria, dia), media(categoria, dia + MARGEN_DIAS), media(categoria, dia - MARGEN_DIAS), porCiento, minimo)
 
             val gastado = resumen.totales.gastos
-            if (desvio(gastado, null, RITMO_POR_CIENTO, RITMO_MINIMO) != 0) {
-                lista += Destacado.RitmoDeGasto(gastado, media(null, dia), resumen.mesesMedia)
+            val ritmo = if (desvio(gastado, null, RITMO_POR_CIENTO, RITMO_MINIMO) != 0) {
+                Destacado.RitmoDeGasto(gastado, media(null, dia), resumen.mesesMedia)
+            } else {
+                null
             }
 
             // De una categoría con presupuesto que ya avisa no se dice dos veces lo mismo.
             val conAviso = presupuestos.filter { it.pasado || it.seVaAPasar }.mapNotNull { it.categoria }.toSet()
-            resumen.categorias
+            val categoria = resumen.categorias
                 .filter { it.categoria !in conAviso && desvio(it.gasto, it.categoria, CATEGORIA_POR_CIENTO, CATEGORIA_MINIMO) != 0 }
                 .map { Destacado.CategoriaDesviada(it.categoria, it.gasto, media(it.categoria, dia)) }
                 .maxWithOrNull(compareBy<Destacado.CategoriaDesviada> { Math.abs(it.diferencia.centimos) }.thenByDescending { it.categoria.ordinal })
-                ?.let { lista += it }
+            // Si casi todo lo que se aparta el gasto es de esa categoría (o todo el gasto es de ella, y las dos frases
+            // tendrían las mismas cifras), se dice una vez: el gasto total, con la categoría dentro.
+            when {
+                ritmo != null && categoria != null && explicaCasiTodo(categoria.diferencia, ritmo.diferencia) ->
+                    lista += ritmo.copy(sobreTodo = categoria.categoria)
+                else -> {
+                    ritmo?.let { lista += it }
+                    categoria?.let { lista += it }
+                }
+            }
         }
 
         // Los recibos que suben de precio este mes. De esos no se dice además que han llegado más caros: es lo mismo.
@@ -237,11 +259,44 @@ object Destacados {
             .sortedWith(compareByDescending<SerieRecurrente> { it.habitual }.thenBy { it.nombre })
             .map { Destacado.RecurrenteNuevo(it.nombre, it.categoria, it.habitual) }
 
-        gastoGrande(gastos, resumen.mediaGastos, prevision.series, mes, hoy)?.let { lista += it }
+        val grande = gastoGrande(gastos, resumen.mediaGastos, prevision.series, mes, hoy)
+        if (grande != null) {
+            lista += grande
+            // Una categoría que se dispara por ese gasto: el gasto grande ya dice qué ha pasado.
+            lista.removeAll { it is Destacado.CategoriaDesviada && it.categoria == (grande.categoria ?: Categoria.OTROS_GASTOS) && explicaCasiTodo(grande.importe, it.diferencia) }
+        }
 
         if (resumen.totales.invertido.centimos > 0) lista += Destacado.Invertido(resumen.totales.invertido, resumen.anterior.invertido)
 
-        return ordenar(lista)
+        return sinRepetir(ordenar(lista))
+    }
+
+    /** Si [parte] va en el mismo sentido que [total] y es al menos el [CASI_TODO_POR_CIENTO] por ciento de él. */
+    internal fun explicaCasiTodo(parte: Dinero, total: Dinero): Boolean =
+        total.centimos != 0L && java.lang.Long.signum(parte.centimos) == java.lang.Long.signum(total.centimos) &&
+            Math.abs(parte.centimos) * 100 >= Math.abs(total.centimos) * CASI_TODO_POR_CIENTO
+
+    /**
+     * Sin dos destacados que digan el mismo importe frente al mismo importe (el gasto total y el de una categoría que
+     * es todo el gasto, un recibo que es toda su categoría, dos presupuestos con el mismo límite y lo mismo gastado): se
+     * queda el primero, que es el más importante.
+     */
+    internal fun sinRepetir(lista: List<Destacado>): List<Destacado> {
+        val dichas = HashSet<Pair<Dinero, Dinero>>()
+        return lista.filter { d -> cifras(d)?.let { dichas.add(it) } ?: true }
+    }
+
+    /** El importe y el importe con el que se compara en la frase de [d], o null si no compara dos importes. */
+    internal fun cifras(d: Destacado): Pair<Dinero, Dinero>? = when (d) {
+        is Destacado.PresupuestoSuperado -> d.gastado to d.limite
+        is Destacado.PresupuestoEnRiesgo -> d.prevision to d.limite
+        is Destacado.RitmoDeGasto -> d.gastado to d.media
+        is Destacado.CategoriaDesviada -> d.gastado to d.media
+        is Destacado.ReciboMasCaro -> d.importe to d.habitual
+        is Destacado.ReciboSube -> d.ahora to d.antes
+        is Destacado.CierreDelMesAnterior -> d.ingresos to d.gastos
+        is Destacado.Invertido -> if (d.mesAnterior.centimos > 0) d.importe to d.mesAnterior else null
+        is Destacado.SaldoNegativo, is Destacado.IngresoRetrasado, is Destacado.RecurrenteNuevo, is Destacado.GastoGrande -> null
     }
 
     /**
