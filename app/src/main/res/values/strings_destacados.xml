@@ -182,4 +182,86 @@
     <string name="recibos_no_es">No es un recibo</string>
     <string name="recibos_no_es_ayuda">Si no lo es, deja de esperarse en Próximos cargos y pasa al final de la lista, aparte. Sus movimientos no cambian, y se puede deshacer.</string>
     <string name="recibos_titular_conjunta">Conjunta</string>
+
+    <!-- Calendario de cobros y pagos -->
+    <string name="calendario_titulo">Calendario</string>
+    <string name="calendario_ayuda">Lo que se espera que entre y salga de las cuentas en los próximos 60 días y el saldo que dejaría cada día.</string>
+    <string name="calendario_ver">Ver los próximos 60 días</string>
+    <string name="calendario_volver">Calendario</string>
+    <string name="calendario_sujeto_conjunta">La conjunta</string>
+    <string name="calendario_sujeto_total">El total de las cuentas</string>
+    <string name="calendario_hoy">hoy</string>
+    <string name="calendario_el_dia">el %1$d</string>
+    <string name="calendario_el_dia_mes">el %1$d de %2$s</string>
+    <string name="calendario_de_hoy">de hoy</string>
+    <string name="calendario_del_dia">del %1$d</string>
+    <string name="calendario_del_dia_mes">del %1$d de %2$s</string>
+    <string name="calendario_llega">%1$s llega a la nómina %2$s con %3$s (lo más bajo, %4$s %5$s).</string>
+    <string name="calendario_llega_justo">%1$s llega a la nómina %2$s con %3$s, lo más bajo de aquí a entonces.</string>
+    <string name="calendario_no_llega">%1$s se quedaría en %2$s %3$s, %4$s.</string>
+    <string name="calendario_no_llega_y_baja">%1$s se quedaría en negativo %2$s, %3$s, y bajaría hasta %4$s %5$s.</string>
+    <string name="calendario_ya_negativo">%1$s está hoy en %2$s y, antes de la nómina %3$s, bajaría hasta %4$s %5$s.</string>
+    <string name="calendario_ya_negativo_sin_mas">%1$s está hoy en %2$s y no bajaría más antes de la nómina %3$s.</string>
+    <plurals name="calendario_dias_antes">
+        <item quantity="one">el día antes de la nómina</item>
+        <item quantity="many">%1$s días antes de la nómina</item>
+        <item quantity="other">%1$s días antes de la nómina</item>
+    </plurals>
+    <string-array name="calendario_numeros">
+        <item>cero</item>
+        <item>un</item>
+        <item>dos</item>
+        <item>tres</item>
+        <item>cuatro</item>
+        <item>cinco</item>
+        <item>seis</item>
+        <item>siete</item>
+        <item>ocho</item>
+        <item>nueve</item>
+        <item>diez</item>
+    </string-array>
+    <string name="calendario_sin_nomina">%1$s no baja de %2$s en los próximos 60 días: lo más bajo llega %3$s.</string>
+    <string name="calendario_sin_nomina_negativo">%1$s se quedaría en negativo %2$s, y bajaría hasta %3$s %4$s.</string>
+    <string name="calendario_sin_nomina_negativo_justo">%1$s se quedaría en %2$s %3$s.</string>
+    <string name="calendario_sin_nomina_ya_negativo">%1$s está hoy en %2$s; lo más bajo en los próximos 60 días, %3$s %4$s.</string>
+    <string name="calendario_sin_saldo">Sin el saldo de las cuentas de esta vista, el calendario enseña lo previsto pero no el saldo de cada día. Se lee al actualizar los bancos.</string>
+    <string name="calendario_nomina_fuera">La nómina llega a %1$s, fuera de esta vista.</string>
+    <string name="calendario_al_llegar_nomina">Al llegar la nómina</string>
+    <string name="calendario_lo_mas_bajo">Lo más bajo</string>
+    <string name="calendario_dentro_de_60">Dentro de 60 días</string>
+    <string name="calendario_cuenta_negativo">%1$s se quedaría en negativo %2$s: hasta %3$s %4$s</string>
+    <string name="calendario_cuenta_ya_negativo">%1$s está en negativo: %2$s</string>
+    <string name="calendario_mes_anterior">Mes anterior</string>
+    <string name="calendario_mes_siguiente">Mes siguiente</string>
+    <string name="calendario_semana">L,M,X,J,V,S,D</string>
+    <string name="calendario_leyenda_entra">Entra</string>
+    <string name="calendario_leyenda_sale">Sale</string>
+    <string name="calendario_leyenda_negativo">En negativo</string>
+    <string name="calendario_leyenda_nomina">Nómina</string>
+    <string name="calendario_casilla">%1$s. %2$s</string>
+    <string name="calendario_casilla_neto">Cambia %1$s</string>
+    <string name="calendario_casilla_saldo">saldo previsto, %1$s</string>
+    <string name="calendario_casilla_nada">Nada previsto</string>
+    <string name="calendario_casilla_hoy">Hoy</string>
+    <string name="calendario_dia_saldo">Saldo previsto al acabar el día</string>
+    <string name="calendario_dia_previsto">Previsto</string>
+    <string name="calendario_dia_llegado">Ya ha llegado</string>
+    <string name="calendario_dia_nada_futuro">No se espera nada este día.</string>
+    <string name="calendario_dia_nada_pasado">Este día no hubo movimientos.</string>
+    <string name="calendario_dia_fuera">Fuera de los 60 días: aún no hay previsión.</string>
+    <string name="calendario_plan">Plan de inversión</string>
+    <string name="calendario_grafico_titulo">Saldo previsto</string>
+    <string name="calendario_grafico_suma">La suma</string>
+    <string name="calendario_grafico_por_cuenta">Por cuenta</string>
+    <string name="calendario_grafico_minimo">Lo más bajo, %1$s: %2$s</string>
+    <string name="calendario_grafico_dia">%1$s: %2$s</string>
+    <string name="calendario_grafico_descripcion">Saldo previsto de los próximos 60 días: hoy %1$s; lo más bajo, %2$s %3$s; al final, %4$s.</string>
+    <string name="calendario_grafico_cero">Cero</string>
+    <string name="calendario_nota">Solo cuenta lo que se repite: recibos, nóminas e ingresos, traspasos entre vuestras cuentas y planes de inversión. La compra y el gasto del día a día no se prevén, así que el saldo de verdad será algo más bajo. Los importes con ≈ varían de una vez a otra.</string>
+    <string name="calendario_vacio_titulo">Aún no hay nada previsto</string>
+    <string name="calendario_vacio_texto">Con tres meses de movimientos, la app reconoce los recibos, la nómina y los traspasos que se repiten, y los pone aquí con el saldo que dejarían cada día.</string>
+    <string name="proximos_hasta_nomina">Hasta la nómina %1$s</string>
+    <string name="proximos_en_60_dias">En los próximos 60 días</string>
+    <string name="proximos_lo_mas_bajo">Lo más bajo, %1$s</string>
+    <string name="proximos_en_negativo_desde">En negativo desde %1$s</string>
 </resources>

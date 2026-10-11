@@ -42,6 +42,7 @@ import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.ClasePrevisto
 import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.PrevisionDelMes
@@ -57,7 +58,12 @@ internal const val CARGOS_A_LA_VISTA = 4
  * cuenta se quedaría en negativo. Sin nada que contar ([PrevisionDelMes.hayQueContar]), no pinta nada.
  */
 @Composable
-internal fun ProximosCargosDeVista(datos: InicioDeVista, modifier: Modifier = Modifier, alVerRecibos: (() -> Unit)? = null) {
+internal fun ProximosCargosDeVista(
+    datos: InicioDeVista,
+    modifier: Modifier = Modifier,
+    alVerRecibos: (() -> Unit)? = null,
+    alVerCalendario: (() -> Unit)? = null,
+) {
     val prevision = datos.prevision
     if (!prevision.hayQueContar) return
     var entera by rememberSaveable(datos.vista) { mutableStateOf(false) }
@@ -98,21 +104,53 @@ internal fun ProximosCargosDeVista(datos: InicioDeVista, modifier: Modifier = Mo
             }
         }
         Cierre(prevision, datos.cuentas)
-        if (alVerRecibos != null) EnlaceRecibos(alVerRecibos)
+        datos.calendario?.let { HastaLaNomina(it) }
+        if (alVerCalendario != null || alVerRecibos != null) {
+            Column(Modifier.offset(x = -Espacio.m)) {
+                if (alVerCalendario != null) Enlace(stringResource(R.string.calendario_ver), alVerCalendario)
+                if (alVerRecibos != null) Enlace(stringResource(R.string.proximos_ver_recibos), alVerRecibos)
+            }
+        }
     }
 }
 
-/** Al pie de la tarjeta, la entrada a la pantalla con todos los recibos y suscripciones. */
+/** Al pie de la tarjeta, la entrada al calendario o a la pantalla con todos los recibos y suscripciones. */
 @Composable
-private fun EnlaceRecibos(alVerRecibos: () -> Unit) {
-    TextButton(onClick = alVerRecibos, modifier = Modifier.offset(x = -Espacio.m)) {
-        Text(stringResource(R.string.proximos_ver_recibos))
+private fun Enlace(texto: String, alPulsar: () -> Unit) {
+    TextButton(onClick = alPulsar) {
+        Text(texto)
         Icon(
             painterResource(R.drawable.ic_chevron_derecha),
             contentDescription = null,
             modifier = Modifier.padding(start = Espacio.xs).size(18.dp),
         )
     }
+}
+
+/**
+ * Lo más bajo que se prevé hasta la próxima nómina (o en los 60 días, si no hay nómina), con el calendario: en rojo
+ * si se quedaría en negativo, con el primer día. Sin saldo leído, nada.
+ */
+@Composable
+private fun HastaLaNomina(calendario: Calendario) {
+    val resumen = ResumenCalendario.de(calendario) ?: return
+    val hoy = calendario.hoy
+    val etiqueta = when (resumen) {
+        is ResumenCalendario.Llega -> stringResource(R.string.proximos_hasta_nomina, delDia(resumen.nomina, hoy))
+        is ResumenCalendario.NoLlega -> stringResource(R.string.proximos_hasta_nomina, delDia(resumen.nomina, hoy))
+        else -> stringResource(R.string.proximos_en_60_dias)
+    }
+    val detalle = when (resumen) {
+        is ResumenCalendario.NoLlega -> stringResource(R.string.proximos_en_negativo_desde, elDia(resumen.primerDia, hoy))
+        is ResumenCalendario.SinNominaEnNegativo -> stringResource(R.string.proximos_en_negativo_desde, elDia(resumen.primerDia, hoy))
+        else -> stringResource(R.string.proximos_lo_mas_bajo, elDia(resumen.diaMinimo, hoy))
+    }
+    FilaCifra(
+        etiqueta,
+        detalle = detalle,
+        valor = aproximado(resumen.minimo.enPantalla(), resumen.aproximado),
+        color = if (resumen.enNegativo) Conjunta.colores.negativo else Color.Unspecified,
+    )
 }
 
 /** Debajo de la lista: los ingresos que faltan, lo demás que mueve el saldo, el saldo previsto y el aviso. */

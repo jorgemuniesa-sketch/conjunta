@@ -78,6 +78,18 @@ import java.time.LocalDate
 
 @Composable
 internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) {
+    // El calendario, si se ha pedido desde la tarjeta de Inicio (se vuelve a Inicio) o desde aquí (se vuelve a la lista).
+    var calendario by rememberSaveable { mutableStateOf(if (app.pedidoCalendario.tomar()) CALENDARIO_DESDE_INICIO else null) }
+    when (calendario) {
+        CALENDARIO_DESDE_INICIO -> {
+            ContenidoCalendario(app, stringResource(R.string.inicio), alVolver, modifier)
+            return
+        }
+        CALENDARIO_DESDE_RECIBOS -> {
+            ContenidoCalendario(app, stringResource(R.string.recibos_volver), { calendario = null }, modifier)
+            return
+        }
+    }
     val inicio by recordarDestacadosDeInicio(app)
     val claves by app.recibosOcultos.claves.collectAsStateWithLifecycle(null)
     val vista = vistaElegida(app)
@@ -146,6 +158,7 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
             else -> {
                 quitado?.let { r -> AvisoQuitado(r, alDeshacer = { app.recibosOcultos.mostrar(r); quitado = null }, alCerrar = { quitado = null }) }
                 if (listo.activos.isNotEmpty()) ResumenRecibos(listo)
+                EnlaceCalendario { calendario = CALENDARIO_DESDE_RECIBOS }
                 // En una vista con varias cuentas, cada recibo dice de cuál se cobra.
                 val conCuenta = datos.cuentas.size > 1
                 listo.secciones.forEach { seccion ->
@@ -162,6 +175,22 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
                     modifier = Modifier.padding(horizontal = Espacio.xs),
                 )
             }
+        }
+    }
+}
+
+/** De dónde se ha abierto el calendario desde la pantalla de recibos. */
+private const val CALENDARIO_DESDE_INICIO = "inicio"
+private const val CALENDARIO_DESDE_RECIBOS = "recibos"
+
+/** La entrada al calendario de los próximos 60 días, debajo del total. */
+@Composable
+private fun EnlaceCalendario(alAbrir: () -> Unit) {
+    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Icon(painterResource(R.drawable.ic_calendario), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Text(stringResource(R.string.calendario_ver), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
     }
 }
