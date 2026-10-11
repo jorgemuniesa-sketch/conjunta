@@ -9,6 +9,7 @@ import es.carteraconjunta.core.inversiones.Datos.euros
 import es.carteraconjunta.core.inversiones.Datos.mov
 import es.carteraconjunta.core.inversiones.Datos.partida
 import es.carteraconjunta.core.inversiones.Datos.plan
+import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Movimiento
@@ -87,10 +88,20 @@ class DeteccionPlanesTest {
     }
 
     @Test
-    fun inversionesYaAsignadasNoProponenPlan() {
+    fun inversionesAsignadasAManoNoProponenPlan() {
         val movimientos = (0..2).map { mov("m$it", d("2026-01-05").plusWeeks(it.toLong()).toString(), "-40.00") }
-        val compras = movimientos.map { compra(it.id, it.fecha.toString(), "40.00", WORLD, "0.4") }
+        val compras = movimientos.map { compra(it.id, it.fecha.toString(), "40.00", WORLD, "0.4", asignadaPor = AsignacionCompra.MANUAL) }
         assertTrue(proponer(movimientos, compras).isEmpty())
+    }
+
+    @Test
+    fun inversionesQueVanASuEtfPorElConceptoProponenPlan() {
+        // Se repiten cada lunes: son un plan, y se propone para darlo de alta con el ETF de su concepto.
+        val movimientos = (0..2).map {
+            mov("m$it", d("2026-01-05").plusWeeks(it.toLong()).toString(), "-40.00", descripcion = "Savings plan execution IE00B4L5Y983")
+        }
+        val compras = movimientos.map { compra(it.id, it.fecha.toString(), "40.00", WORLD, "0.4") }
+        assertEquals(1, proponer(movimientos, compras).size)
     }
 
     @Test

@@ -6,6 +6,7 @@ import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
@@ -64,7 +65,13 @@ object ComprasAutomaticas {
      * ([puntoDePartida]). El reparto entre planes se hace con todas las salidas, también las anteriores, igual que en
      * las categorías: así la ejecución de una semana no cambia de plan según dónde caiga el punto de partida.
      *
-     * @param existentes compras guardadas: las asignadas a mano (`MANUAL`) ganan a los planes.
+     * El ETF de cada compra: el que se eligió a mano; si no, el que dice su concepto ([ConceptoInversion]:
+     * un ISIN válido, o el ticker o el nombre de uno de [fondos]); si no, el del plan que le toca; si no, sin asignar.
+     * Si el concepto dice las participaciones o el precio y cuadran con lo que salió de la cuenta, se usan esos, que son
+     * los de verdad, en vez del cierre de Xetra.
+     *
+     * @param existentes compras guardadas: las asignadas a mano (`MANUAL`) ganan a los planes y al concepto.
+     * @param fondos los ETF dados de alta, para reconocer su ticker o su nombre en el concepto.
      */
     fun deducir(
         persona: Persona,
@@ -74,6 +81,7 @@ object ComprasAutomaticas {
         planes: Iterable<Plan>,
         precios: HistoricoPrecios,
         existentes: Iterable<Compra> = emptyList(),
+        fondos: Collection<Fondo> = emptyList(),
     ): List<Compra> {
         val manuales = existentes
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
@@ -88,16 +96,28 @@ object ComprasAutomaticas {
         return salidas.mapNotNull { mov ->
             val manual = manuales[mov.id]
             val plan = reparto[mov.id]
-            val isin = if (manual != null) manual.isin else plan?.isin
+            val leido = ConceptoInversion.leer(mov)
+            val delConcepto = if (leido.isins.isEmpty() && mov.descripcion.isBlank() && mov.contraparte.isNullOrBlank()) {
+                null
+            } else {
+                ConceptoInversion.etf(leido, mov, fondos)
+            }
+            val isin = when {
+                manual != null -> manual.isin
+                delConcepto != null -> delConcepto.isin
+                else -> plan?.isin
+            }
             val dia = diaDeCompra(ejecuciones[mov.id], mov.fecha)
             val asOf = desde.getOrPut(isin) { puntoDePartida(persona, isin, partida) }
-            val comision = if (mov.id in ejecuciones) Dinero.CERO else COMISION_COMPRA_SUELTA
+            // La ejecución de un plan no lleva comisión, tampoco la de uno que la app no conoce y que dice su concepto.
+            val comision = if (mov.id in ejecuciones || leido.tipo == ConceptoInversion.Tipo.PLAN) Dinero.CERO else COMISION_COMPRA_SUELTA
+            // Las cifras del concepto son las de su ETF: no valen si se eligió a mano otro.
+            val cifras = leido.takeIf { delConcepto != null && isin == delConcepto.isin }
             when {
                 // Lo ejecutado hasta el día de la partida ya va en ella, aunque el banco lo apunte después.
                 asOf != null && !dia.isAfter(asOf) -> null
-                manual != null -> compra(mov, dia, persona, isin, null, AsignacionCompra.MANUAL, precios, comision)
-                plan != null -> compra(mov, dia, persona, isin, plan.id, AsignacionCompra.PLAN, precios, comision)
-                else -> compra(mov, dia, persona, null, null, AsignacionCompra.PLAN, precios, comision)
+                manual != null -> compra(mov, dia, persona, isin, null, AsignacionCompra.MANUAL, precios, comision, cifras)
+                else -> compra(mov, dia, persona, isin, plan?.id, AsignacionCompra.PLAN, precios, comision, cifras)
             }
         }
     }
@@ -163,8 +183,9 @@ object ComprasAutomaticas {
         importe.divide(precio, DECIMALES_PARTICIPACIONES, REDONDEO_PARTICIPACIONES)
 
     /**
-     * La compra de la salida [mov], hecha el día [dia]. El precio es el cierre de Xetra de ese día o, si no hay, el
-     * último anterior; las participaciones, lo que se pagó sin la [comision] entre ese precio.
+     * La compra de la salida [mov], hecha el día [dia]. El precio es el que dice el [concepto], si lo dice y cuadra
+     * ([ConceptoInversion.cifrasDeLaCompra]); si no, el cierre de Xetra de ese día o, si no hay, el último anterior. Las
+     * participaciones, las del concepto o lo que se pagó sin la [comision] entre ese precio.
      */
     private fun compra(
         mov: Movimiento,
@@ -175,10 +196,12 @@ object ComprasAutomaticas {
         asignadaPor: AsignacionCompra,
         precios: HistoricoPrecios,
         comision: Dinero,
+        concepto: ConceptoInversion.Leido?,
     ): Compra {
         val importe = -mov.importe
-        val precio = isin?.let { precios.cierreEnOAntes(it, dia) }?.takeIf { it.precio.signum() > 0 }
+        val cierre = isin?.let { precios.cierreEnOAntes(it, dia) }?.takeIf { it.precio.signum() > 0 }
         val comprado = if (importe > comision) importe - comision else importe
+        val reales = concepto?.let { ConceptoInversion.cifrasDeLaCompra(it, importe, comprado, cierre?.precio) }
         return Compra(
             movimientoId = mov.id,
             persona = persona,
@@ -186,9 +209,9 @@ object ComprasAutomaticas {
             planId = planId,
             fecha = dia,
             importe = importe,
-            precio = precio?.precio,
-            fechaPrecio = precio?.fecha,
-            participaciones = precio?.let { participaciones(comprado.aEuros(), it.precio) },
+            precio = reales?.second ?: cierre?.precio,
+            fechaPrecio = if (reales != null) dia else cierre?.fecha,
+            participaciones = reales?.first ?: cierre?.let { participaciones(comprado.aEuros(), it.precio) },
             asignadaPor = asignadaPor,
         )
     }

@@ -27,7 +27,8 @@ object DeteccionPlanes {
 
     /**
      * Salidas candidatas de la cuenta de Trade Republic de la persona:
-     * - inversiones a las que no les toca ningún plan y que nadie ha asignado a mano, o
+     * - inversiones a las que no les toca ningún plan y que nadie ha asignado a mano (también las que van a su ETF por
+     *   lo que dice su concepto), o
      * - salidas sin descripción ni contraparte de cualquier otra categoría (normalmente otros gastos), porque el
      *   categorizador solo marca como inversión las ejecuciones de un plan que ya existe (ver *Categorías* en docs/PLAN.md).
      * Nunca traspasos ni movimientos con la categoría puesta a mano en otra cosa.
@@ -73,8 +74,8 @@ object DeteccionPlanes {
     private fun esCandidata(mov: Movimiento, compra: Compra?, conPlan: Boolean): Boolean {
         if (!mov.importe.esNegativo || mov.parId != null || mov.categoria == Categoria.TRASPASO) return false
         return if (mov.categoria == Categoria.INVERSION) {
-            !conPlan &&
-                (compra == null || (compra.isin == null && compra.planId == null && compra.asignadaPor == AsignacionCompra.PLAN))
+            // También las que van a su ETF por el concepto: si se repiten, son un plan, y así se le da de alta con ese ETF.
+            !conPlan && (compra == null || (compra.planId == null && compra.asignadaPor == AsignacionCompra.PLAN))
         } else {
             mov.descripcion.isBlank() && mov.contraparte.isNullOrBlank() && mov.origenCategoria != OrigenCategoria.MANUAL &&
                 // Lo que el banco dice que es otra cosa (un pago con tarjeta…) no es la ejecución de un plan.
