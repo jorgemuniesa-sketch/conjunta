@@ -69,11 +69,19 @@ internal class AccionesCartera(
     val editarPartida: (Participaciones) -> Unit,
     val importarPartida: () -> Unit,
     val importarCsv: () -> Unit,
+    /** Abre la lista de los ETF para elegir el de un plan detectado. */
     val elegirEtfDePlan: (Plan) -> Unit,
     val descartarPlan: (Plan) -> Unit,
+    /** Abre la lista de los ETF para elegir el de una compra sin ETF. */
     val asignarCompra: (Compra) -> Unit,
     /** Abre la pantalla de cuadrar con Trade Republic; con una persona, con ella ya elegida. */
     val cuadrar: (Persona?) -> Unit = {},
+    /** Da a un plan detectado el ETF elegido con un toque (su ISIN). */
+    val darEtfAPlan: (Plan, String) -> Unit = { _, _ -> },
+    /** Da a una compra sin ETF el elegido con un toque (su ISIN). */
+    val darEtfACompra: (Compra, String) -> Unit = { _, _ -> },
+    /** Abre el alta de un ETF que dicen los conceptos, con lo que se sabe ya escrito. */
+    val darDeAlta: (EtfNuevo) -> Unit = {},
 )
 
 /** Las cinco secciones de gestión en una tarjeta. [importando] es que se está leyendo un CSV. */
@@ -166,7 +174,7 @@ private fun Compras(estado: EstadoCartera, nombre: (Persona) -> String, acciones
     }
     Seccion(stringResource(R.string.cartera_compras), resumen, R.drawable.ic_cat_inversion) {
         Ayuda(stringResource(if (estado.compras.isEmpty()) R.string.cartera_sin_compras else R.string.cartera_compras_ayuda))
-        ListaCompras(estado.compras, nombre, estado::nombreFondo, acciones.asignarCompra)
+        ListaCompras(estado.compras, nombre, estado::nombreFondo, acciones.asignarCompra, motivo = estado::motivo)
     }
 }
 

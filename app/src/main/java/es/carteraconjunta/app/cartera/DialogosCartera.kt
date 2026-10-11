@@ -60,11 +60,22 @@ private val NOMBRES_INDICE = mapOf(
     Indice.OTRO to "Otro",
 )
 
+/**
+ * Alta o edición de un ETF. [isinPropuesto] y [nombrePropuesto] rellenan un alta con lo que dice el concepto de sus
+ * compras: el ticker no se inventa, lo escribe la persona.
+ */
 @Composable
-fun DialogoFondo(inicial: Fondo?, alCerrar: () -> Unit, alGuardar: (Fondo) -> Unit, alBorrar: (() -> Unit)?) {
-    var isin by remember { mutableStateOf(inicial?.isin.orEmpty()) }
+fun DialogoFondo(
+    inicial: Fondo?,
+    alCerrar: () -> Unit,
+    alGuardar: (Fondo) -> Unit,
+    alBorrar: (() -> Unit)?,
+    isinPropuesto: String? = null,
+    nombrePropuesto: String? = null,
+) {
+    var isin by remember { mutableStateOf(inicial?.isin ?: isinPropuesto.orEmpty()) }
     var ticker by remember { mutableStateOf(inicial?.ticker.orEmpty()) }
-    var nombre by remember { mutableStateOf(inicial?.nombre.orEmpty()) }
+    var nombre by remember { mutableStateOf(inicial?.nombre ?: nombrePropuesto.orEmpty()) }
     var indice by remember { mutableStateOf(inicial?.indice ?: Indice.WORLD) }
     var ter by remember { mutableStateOf(inicial?.ter?.let(Decimales::formatear).orEmpty()) }
     var errores by remember { mutableStateOf(emptyMap<String, String>()) }

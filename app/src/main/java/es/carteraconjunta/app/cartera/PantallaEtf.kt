@@ -52,6 +52,8 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.CosteAnual
+import es.carteraconjunta.core.inversiones.MotivoEtf
+import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.Indice
@@ -79,6 +81,8 @@ internal fun PantallaEtf(
     modifier: Modifier = Modifier,
     disposicion: Disposicion<SeccionEtf> = Disposicion.deFabrica(SeccionEtf.entries),
     personalizar: @Composable ColumnScope.() -> Unit = {},
+    /** Por qué cada compra va a este ETF. */
+    motivo: (Compra) -> MotivoEtf? = { null },
 ) {
     BackHandler(onBack = alVolver)
     val fondo = ficha.fondo
@@ -116,7 +120,7 @@ internal fun PantallaEtf(
             when (seccion) {
                 SeccionEtf.POSICION -> PosicionEnElEtf(ficha, nombre, acciones.cuadrar)
                 SeccionEtf.PRECIO -> PrecioDelEtf(ficha, hoy) { acciones.precioAMano(fondo) }
-                SeccionEtf.COMPRAS -> ComprasDelEtf(ficha, nombre, acciones)
+                SeccionEtf.COMPRAS -> ComprasDelEtf(ficha, nombre, acciones, motivo)
                 SeccionEtf.PLANES -> PlanesDelEtf(ficha, hoy, nombre, acciones)
                 SeccionEtf.COSTE -> CosteDelEtf(ficha)
             }
@@ -383,9 +387,9 @@ private fun variacion(inicio: Precio, fin: Precio): Pair<Dinero, BigDecimal?> {
     return Dinero.deEuros(cambio) to porcentaje
 }
 
-/** Las compras deducidas de este ETF: fecha, de quién, importe, participaciones y precio. */
+/** Las compras deducidas de este ETF: fecha, de quién, importe, participaciones, precio y por qué van a él. */
 @Composable
-private fun ComprasDelEtf(ficha: FichaEtf, nombre: (Persona) -> String, acciones: AccionesCartera) {
+private fun ComprasDelEtf(ficha: FichaEtf, nombre: (Persona) -> String, acciones: AccionesCartera, motivo: (Compra) -> MotivoEtf?) {
     Tarjeta(separacion = Espacio.s) {
         CabeceraSeccion(
             stringResource(R.string.cartera_etf_compras),
@@ -399,7 +403,7 @@ private fun ComprasDelEtf(ficha: FichaEtf, nombre: (Persona) -> String, acciones
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            ListaCompras(ficha.compras, nombre, nombreFondo = null, alAsignar = acciones.asignarCompra, visibles = COMPRAS_EN_ETF)
+            ListaCompras(ficha.compras, nombre, nombreFondo = null, alAsignar = acciones.asignarCompra, visibles = COMPRAS_EN_ETF, motivo = motivo)
         }
     }
 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,22 +26,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.modelo.AsignacionCompra
+import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
-import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Precio
 import es.carteraconjunta.core.precios.PrecioManual
 import java.time.LocalDate
@@ -52,81 +45,11 @@ import java.time.LocalDate
  * la lista de compras deducidas, el precio a mano y la lectura del archivo CSV.
  */
 
-/** Cabecera de una tarjeta de lo pendiente: el icono de aviso, el título y qué hay que hacer. */
-@Composable
-private fun CabeceraPendiente(titulo: String, ayuda: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(R.drawable.ic_info, Conjunta.colores.estimado, tamano = 36.dp)
-        Column(Modifier.weight(1f)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** Planes detectados sin ETF: elegir el ETF los convierte en planes activos; descartarlos no los vuelve a proponer. */
-@Composable
-internal fun PlanesDetectados(
-    planes: List<Plan>,
-    nombre: (Persona) -> String,
-    alElegirEtf: (Plan) -> Unit,
-    alDescartar: (Plan) -> Unit,
-) {
-    if (planes.isEmpty()) return
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraPendiente(stringResource(R.string.cartera_detectados), stringResource(R.string.cartera_detectados_ayuda))
-        planes.forEach { p ->
-            Separador()
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
-                // Una propuesta lleva «hasta» cuando ya hay un plan de ese importe que empieza después: acaba la víspera.
-                val fin = p.fin
-                val fechas = if (fin == null) {
-                    Fechas.corta(p.inicio)
-                } else {
-                    stringResource(R.string.cartera_detectado_hasta, Fechas.corta(p.inicio), Fechas.corta(fin))
-                }
-                Text(
-                    "${es.carteraconjunta.core.cartera.FormularioPlan.nombreDia(p.diaSemana)} · $fechas",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(onClick = { alElegirEtf(p) }) { Text(stringResource(R.string.cartera_elegir_etf)) }
-                    TextButton(onClick = { alDescartar(p) }) { Text(stringResource(R.string.cartera_descartar)) }
-                }
-            }
-        }
-    }
-}
-
-/** Compras sin ETF: salidas de inversión que no encajan con ningún plan. Cuentan a coste hasta que alguien les asigna el ETF. */
-@Composable
-internal fun ComprasSinAsignar(compras: List<Compra>, nombre: (Persona) -> String, alAsignar: (Compra) -> Unit) {
-    if (compras.isEmpty()) return
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraPendiente(stringResource(R.string.cartera_pendientes_compras), stringResource(R.string.cartera_pendientes_compras_ayuda))
-        compras.forEach { c ->
-            Separador()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Column(Modifier.weight(1f)) {
-                    Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "${Fechas.corta(c.fecha)} · ${nombre(c.persona)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                FilledTonalButton(onClick = { alAsignar(c) }) { Text(stringResource(R.string.cartera_asignar)) }
-            }
-        }
-    }
-}
-
 /**
  * Compras deducidas, de la más reciente a la más antigua, con el día en que Trade Republic compró. Las participaciones
- * salen del cierre de Xetra de ese día; las sin asignar se pueden asignar a un ETF a mano. Con [nombreFondo] cada fila dice de qué ETF es; en
- * la pantalla de un ETF no hace falta. Enseña [visibles] y, si hay más, un botón para verlas todas.
+ * salen del concepto si lo dice o, si no, del cierre de Xetra de ese día; debajo, por qué va a su ETF ([motivo]). Las sin
+ * asignar se pueden asignar a un ETF a mano. Con [nombreFondo] cada fila dice de qué ETF es; en la pantalla de un ETF no
+ * hace falta. Enseña [visibles] y, si hay más, un botón para verlas todas.
  */
 @Composable
 internal fun ListaCompras(
@@ -135,6 +58,7 @@ internal fun ListaCompras(
     nombreFondo: ((String) -> String)?,
     alAsignar: (Compra) -> Unit,
     visibles: Int = COMPRAS_VISIBLES,
+    motivo: (Compra) -> MotivoEtf? = { null },
 ) {
     var todas by rememberSaveable { mutableStateOf(false) }
     val lista = if (todas) compras else compras.take(visibles)
@@ -153,19 +77,23 @@ internal fun ListaCompras(
                 )
                 Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
             }
+            val porQue = motivo(c)
             val partes = c.participaciones
             val precio = c.precio
             val fechaPrecio = c.fechaPrecio
-            val detalle = if (partes != null && precio != null && fechaPrecio != null) {
-                stringResource(
+            val detalle = when {
+                partes == null || precio == null || fechaPrecio == null -> stringResource(R.string.cartera_compra_sin_precio)
+                porQue is MotivoEtf.PorConcepto && porQue.conSusCifras ->
+                    stringResource(R.string.cartera_compra_precio_concepto, Decimales.formatear(partes), precioEnEuros(precio))
+                else -> stringResource(
                     R.string.cartera_compra_con_precio,
                     Decimales.formatear(partes), precioEnEuros(precio), Fechas.corta(fechaPrecio),
                 )
-            } else {
-                stringResource(R.string.cartera_compra_sin_precio)
             }
-            val aMano = if (c.asignadaPor == AsignacionCompra.MANUAL) " · " + stringResource(R.string.cartera_compra_a_mano) else ""
-            Text(detalle + aMano, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            porQue?.let { textoMotivoEtf(it) }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
             if (c.isin == null) TextButton(onClick = { alAsignar(c) }) { Text(stringResource(R.string.cartera_asignar)) }
         }
     }
@@ -178,7 +106,7 @@ internal fun ListaCompras(
 
 internal const val COMPRAS_VISIBLES = 10
 
-/** Elegir un ETF de la lista (para un plan detectado o una compra sin asignar). */
+/** Elegir un ETF de la lista (para un plan detectado o una compra sin asignar), con los de la persona delante. */
 @Composable
 internal fun DialogoElegirEtf(titulo: String, fondos: List<Fondo>, alCerrar: () -> Unit, alElegir: (Fondo) -> Unit) {
     AlertDialog(

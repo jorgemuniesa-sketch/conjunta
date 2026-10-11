@@ -7,6 +7,7 @@ import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,9 @@ class RepositorioCartera(private val db: BaseDatos, private val origen: () -> St
         db.fondos().guardar(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen()))
         return true
     }
+
+    /** Las salidas de inversión de todas las cuentas, con su concepto. */
+    val inversiones: Flow<List<Movimiento>> = db.cartera().salidasDeInversion().map { filas -> filas.mapNotNull { it.aModelo() } }
 
     val planes: Flow<List<Plan>> = db.planes().todos().map { filas -> filas.mapNotNull { it.aModelo() } }
 

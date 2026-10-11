@@ -177,6 +177,10 @@ interface CarteraDao {
     @Query("SELECT * FROM movements WHERE borrado = 0")
     suspend fun movimientos(): List<MovimientoE>
 
+    /** Las salidas de inversión, por lo que dice su concepto: de qué ETF son y por qué (ver `Asignaciones`). */
+    @Query("SELECT * FROM movements WHERE borrado = 0 AND category = 'inversion' AND amount_cents < 0")
+    fun salidasDeInversion(): Flow<List<MovimientoE>>
+
     @Query("SELECT * FROM movements WHERE borrado = 0 AND account_id IN (:cuentas) ORDER BY date, id")
     suspend fun movimientosDe(cuentas: List<String>): List<MovimientoE>
 
