@@ -224,6 +224,9 @@ internal fun PanelInicio(
                 InteriorInicio.RECIBOS -> {
                     es.carteraconjunta.app.destacados.PantallaRecibos(app, alVolver = { interior = null }, modifier = modifier)
                 }
+                InteriorInicio.COLCHON -> {
+                    es.carteraconjunta.app.objetivos.PantallaColchon(app, alVolver = { interior = null }, modifier = modifier)
+                }
                 null -> Unit
             }
         }
@@ -259,7 +262,8 @@ internal fun PanelInicio(
     val faltaDestacados = (TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles) &&
         recordarDestacadosDeInicio(app).value == null
     val faltaConjunta = TarjetaInicio.CONJUNTA in visibles && recordarConjuntaDeInicio(app).value == null
-    val faltanObjetivos = TarjetaInicio.OBJETIVOS in visibles && !objetivosDeInicioListos(app)
+    val faltanObjetivos = (TarjetaInicio.OBJETIVOS in visibles && !objetivosDeInicioListos(app)) ||
+        (TarjetaInicio.COLCHON in visibles && !es.carteraconjunta.app.objetivos.colchonDeInicioListo(app))
     var esperaAgotada by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(ESPERA_TARJETAS_MS)
@@ -376,6 +380,7 @@ internal fun PanelInicio(
                                     TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
                                     TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
                                     TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
+                                    TarjetaInicio.COLCHON -> es.carteraconjunta.app.objetivos.TarjetaColchon(app, v, alAbrir = { interior = InteriorInicio.COLCHON })
                                     TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
                                     TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
                                         if (sinDatosDeCartera) {
@@ -407,7 +412,7 @@ internal fun PanelInicio(
 }
 
 /** Las pantallas que se abren dentro de la pestaña Inicio, en lugar de ella. */
-internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, RECIBOS }
+internal enum class InteriorInicio { CUENTAS, CONJUNTA, OBJETIVOS, PATRIMONIO, RECIBOS, COLCHON }
 
 private val TARJETAS_DE_CARTERA = setOf(TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE)
 
