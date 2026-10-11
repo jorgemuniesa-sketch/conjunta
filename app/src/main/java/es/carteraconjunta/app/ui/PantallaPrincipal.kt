@@ -1,24 +1,48 @@
 package es.carteraconjunta.app.ui
 
-import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,8 +54,16 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -39,10 +71,14 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.ProgramacionBancos
 import es.carteraconjunta.app.cartera.PantallaCartera
 import es.carteraconjunta.app.cartera.PantallaPanel
+import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import es.carteraconjunta.app.movimientos.PantallaMovimientos
 import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.LogoConjunta
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.core.pantallas.PestanaEntrada
 
 private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: Int) {
@@ -62,8 +98,9 @@ private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: I
 }
 
 /**
- * La app ya desbloqueada y configurada: cuatro pestañas abajo y el contenido de cada una, con un fundido al cambiar.
- * Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio y su pantalla se abre desde ahí o desde Ajustes.
+ * La app ya desbloqueada y configurada: la cabecera de la pestaña arriba, cuatro pestañas abajo y el contenido de cada
+ * una, que cambia con un fundido. Las cuentas no tienen pestaña: sus saldos están en una tarjeta de Inicio y su
+ * pantalla se abre desde ahí o desde Ajustes.
  *
  * Se abre con la pestaña que la persona eligió en Ajustes > Apariencia (Inicio si no eligió nada), y el botón atrás del
  * móvil vuelve a ella desde cualquier otra.
@@ -71,7 +108,6 @@ private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: I
  * La cabecera de Inicio lleva el ojo que tapa los importes de sus tarjetas ([LocalImportesOcultos]): se recuerda en este
  * móvil y también se cambia en Ajustes > Apariencia.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaPrincipal(app: AppConjunta) {
     // La pestaña de entrada se lee viva: si se cambia en Ajustes, el botón atrás ya lleva a la nueva.
@@ -106,48 +142,34 @@ fun PantallaPrincipal(app: AppConjunta) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (pestana == Pestana.INICIO) LogoConjunta(32.dp, Modifier.padding(end = Espacio.m))
-                        Text(
-                            if (pestana == Pestana.INICIO) stringResource(R.string.app_name) else stringResource(pestana.titulo),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                    }
-                },
-                actions = {
-                    if (pestana == Pestana.INICIO && inicioConImportes) {
-                        BotonOcultarImportes(importesOcultos) { app.preferencias.ocultarImportes(!importesOcultos) }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
+            Cabecera(
+                titulo = if (pestana == Pestana.INICIO) stringResource(R.string.app_name) else stringResource(pestana.titulo),
+                conLogo = pestana == Pestana.INICIO,
+            ) {
+                if (pestana == Pestana.INICIO && inicioConImportes) {
+                    BotonOcultarImportes(importesOcultos) { app.preferencias.ocultarImportes(!importesOcultos) }
+                }
+            }
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                Pestana.entries.forEach { p ->
-                    NavigationBarItem(
-                        selected = pestana == p,
-                        onClick = {
-                            // Tocar Ajustes estando ya en Ajustes vuelve a su menú, como en las apps del móvil.
-                            if (p == Pestana.AJUSTES && pestana == p) seccionAjustes = null
-                            pestana = p
-                        },
-                        icon = { Icon(painterResource(p.icono), contentDescription = null) },
-                        label = { Text(stringResource(p.titulo), maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    )
-                }
+            BarraPestanas(pestana) { p ->
+                // Tocar Ajustes estando ya en Ajustes vuelve a su menú, como en las apps del móvil.
+                if (p == Pestana.AJUSTES && pestana == p) seccionAjustes = null
+                pestana = p
             }
         },
     ) { relleno ->
         val modificador = Modifier.padding(relleno)
-        Crossfade(targetState = pestana, animationSpec = tween(220), label = "pestana") { actual ->
+        // Entre pestañas, un fundido con un leve acercamiento: son hermanas, no hay un antes y un después, así que nada
+        // se desliza. La que se va desaparece deprisa y la que llega se posa despacio.
+        AnimatedContent(
+            targetState = pestana,
+            transitionSpec = {
+                val llega = tween<Float>(Movimiento.MEDIO, delayMillis = 60, easing = Movimiento.Llegada)
+                (fadeIn(llega) + scaleIn(llega, initialScale = 0.985f)) togetherWith fadeOut(tween(90, easing = Movimiento.Salida))
+            },
+            label = "pestana",
+        ) { actual ->
             estados.SaveableStateProvider(actual.name) {
                 when (actual) {
                     // Ocultar los importes es cosa de Inicio, que es lo que se ve al abrir la app delante de otros.
@@ -181,14 +203,126 @@ fun PantallaPrincipal(app: AppConjunta) {
     }
 }
 
+/**
+ * La cabecera de cada pestaña: su nombre en la letra de los títulos (en Inicio, el logo y el nombre de la app) y, a la
+ * derecha, sus [acciones]. Va sobre el lienzo, sin barra ni sombra, y deja sitio a la barra de estado del móvil.
+ */
+@Composable
+private fun Cabecera(titulo: String, conLogo: Boolean, acciones: @Composable () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .heightIn(min = 64.dp)
+            .padding(start = Espacio.margen, end = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (conLogo) LogoConjunta(30.dp, Modifier.padding(end = Espacio.m))
+        Text(
+            titulo,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        acciones()
+    }
+}
+
+/**
+ * La barra de abajo: cuatro pestañas con su icono y su nombre siempre a la vista, y una pastilla que se desliza a la
+ * elegida. Va sobre una superficie lisa con una línea finísima arriba y deja sitio a la barra de navegación del móvil.
+ */
+@Composable
+private fun BarraPestanas(actual: Pestana, alElegir: (Pestana) -> Unit) {
+    val haptico = LocalHapticFeedback.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(if (esOscuro()) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest),
+    ) {
+        Separador()
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(horizontal = Espacio.s),
+        ) {
+            val ancho = maxWidth / Pestana.entries.size
+            val x by animateDpAsState(ancho * actual.ordinal, spring(dampingRatio = 0.82f, stiffness = 520f), label = "indicador")
+            Box(
+                Modifier
+                    .offset(x = x + (ancho - ANCHO_INDICADOR) / 2, y = 10.dp)
+                    .size(ANCHO_INDICADOR, 32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            )
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
+                Pestana.entries.forEach { p ->
+                    val elegida = p == actual
+                    val color by animateColorAsState(
+                        if (elegida) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tween(Movimiento.CORTO),
+                        label = "icono",
+                    )
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 68.dp)
+                            .selectable(
+                                selected = elegida,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                            ) {
+                                if (!elegida) haptico.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                alElegir(p)
+                            }
+                            .padding(top = 10.dp, bottom = Espacio.s),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(Modifier.size(ANCHO_INDICADOR, 32.dp), contentAlignment = Alignment.Center) {
+                            Icon(painterResource(p.icono), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                        }
+                        Text(
+                            stringResource(p.titulo),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val ANCHO_INDICADOR = 60.dp
+
 /** El ojo de la cabecera de Inicio: abierto si los importes se ven, tachado si van tapados. Dice lo que hará al tocarlo. */
 @Composable
 private fun BotonOcultarImportes(ocultos: Boolean, alCambiar: () -> Unit) {
-    IconButton(onClick = alCambiar) {
-        Icon(
-            painterResource(if (ocultos) R.drawable.ic_importes_ocultos else R.drawable.ic_importes_visibles),
-            contentDescription = stringResource(if (ocultos) R.string.inicio_mostrar_importes else R.string.inicio_ocultar_importes),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val haptico = LocalHapticFeedback.current
+    IconButton(onClick = {
+        haptico.performHapticFeedback(if (ocultos) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+        alCambiar()
+    }) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(colorTarjeta()).border(1.dp, Conjunta.colores.trazo, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Crossfade(ocultos, animationSpec = tween(Movimiento.MEDIO), label = "ojo") { tapados ->
+                Icon(
+                    painterResource(if (tapados) R.drawable.ic_importes_ocultos else R.drawable.ic_importes_visibles),
+                    contentDescription = stringResource(if (tapados) R.string.inicio_mostrar_importes else R.string.inicio_ocultar_importes),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }

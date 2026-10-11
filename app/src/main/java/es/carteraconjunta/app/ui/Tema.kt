@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -10,18 +12,25 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.ModoTema
 
 /**
- * Tema de la app: paleta propia en claro y oscuro (ver [EsquemaClaro]), tipografía con jerarquía y cifras de ancho
- * fijo para que los importes se alineen, y formas redondeadas. [materialYou] usa los colores del sistema en Android 12+,
- * pero los colores de ganancia, pérdida y estimado son siempre los de la app.
+ * Tema de la app (ver docs/DISENO.md): la paleta «Pino y salvia» en claro y oscuro ([EsquemaClaro], [EsquemaOscuro]),
+ * dos familias de letra (Fraunces para las cifras grandes y los títulos, Instrument Sans para todo lo demás, con cifras
+ * de ancho fijo) y formas redondeadas por jerarquía. [materialYou] usa los colores del sistema en Android 12+, pero
+ * los colores con significado (`Conjunta.colores`) son siempre los de la app.
  *
  * [modo] dice si va en claro, en oscuro o como el móvil. Sin decirlo es el que la persona eligió en Ajustes >
  * Apariencia (`Preferencias.tema`), y cambia en cuanto ella lo cambia.
@@ -56,38 +65,89 @@ private fun modoElegido(): ModoTema {
     return app.preferencias.tema.collectAsStateWithLifecycle().value
 }
 
-/** Cifras tabulares: todas las cifras miden lo mismo y las columnas de importes no bailan. */
-private fun TextStyle.cifras(peso: FontWeight? = fontWeight) = copy(fontFeatureSettings = "tnum", fontWeight = peso)
-
-private val base = Typography()
-
-internal val Tipografia = Typography(
-    displayLarge = base.displayLarge.cifras(),
-    displayMedium = base.displayMedium.cifras(FontWeight.SemiBold),
-    displaySmall = base.displaySmall.cifras(FontWeight.SemiBold).copy(letterSpacing = (-0.5).sp),
-    headlineLarge = base.headlineLarge.cifras(FontWeight.SemiBold),
-    headlineMedium = base.headlineMedium.cifras(FontWeight.SemiBold),
-    headlineSmall = base.headlineSmall.cifras(FontWeight.SemiBold),
-    titleLarge = base.titleLarge.cifras(FontWeight.SemiBold),
-    titleMedium = base.titleMedium.cifras(FontWeight.SemiBold),
-    titleSmall = base.titleSmall.cifras(FontWeight.SemiBold),
-    bodyLarge = base.bodyLarge.cifras(),
-    bodyMedium = base.bodyMedium.cifras(),
-    bodySmall = base.bodySmall.cifras(),
-    labelLarge = base.labelLarge.cifras(FontWeight.SemiBold),
-    labelMedium = base.labelMedium.cifras(),
-    labelSmall = base.labelSmall.cifras(),
+/**
+ * Instrument Sans (OFL, `res/font/instrument_sans_*`): la letra de la interfaz. Clara, algo estrecha y con cifras de
+ * ancho fijo (`tnum`), para que las columnas de importes no bailen.
+ */
+val LetraTexto = FontFamily(
+    Font(R.font.instrument_sans_regular, FontWeight.Normal),
+    Font(R.font.instrument_sans_medium, FontWeight.Medium),
+    Font(R.font.instrument_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.instrument_sans_bold, FontWeight.Bold),
 )
 
+/**
+ * Fraunces (OFL, `res/font/fraunces_*`) con las serifas suavizadas: la voz de la app. Solo para las cifras grandes
+ * (`display*`, `headline*`) y los títulos de pantalla (`titleLarge`). Nunca en filas, botones ni textos largos.
+ */
+val LetraCifras = FontFamily(
+    Font(R.font.fraunces_cifras, FontWeight.Medium),
+    Font(R.font.fraunces_titulos, FontWeight.SemiBold),
+)
+
+/** Sin el relleno de fuente de Android: así el texto se alinea con la rejilla de 4 dp y no con la caja de la fuente. */
+private val SinRelleno = PlatformTextStyle(includeFontPadding = false)
+private val Recortada = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+private fun texto(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado: TextUnit = 0.sp) = TextStyle(
+    fontFamily = LetraTexto,
+    fontWeight = peso,
+    fontSize = tamano,
+    lineHeight = alto,
+    letterSpacing = espaciado,
+    fontFeatureSettings = "tnum",
+    platformStyle = SinRelleno,
+    lineHeightStyle = Recortada,
+)
+
+private fun cifras(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado: TextUnit) = TextStyle(
+    fontFamily = LetraCifras,
+    fontWeight = peso,
+    fontSize = tamano,
+    lineHeight = alto,
+    letterSpacing = espaciado,
+    platformStyle = SinRelleno,
+    lineHeightStyle = Recortada,
+)
+
+/**
+ * La escala de la app. Los tamaños van en `sp`: crecen con la letra del móvil. Ver la tabla en docs/DISENO.md.
+ */
+internal val Tipografia = Typography(
+    // La cifra protagonista de una pantalla: el patrimonio de Inicio.
+    displayLarge = cifras(52.sp, 58.sp, FontWeight.Medium, (-1.2).sp),
+    displayMedium = cifras(44.sp, 50.sp, FontWeight.Medium, (-0.9).sp),
+    // La cifra principal de un panel o de una pantalla interior.
+    displaySmall = cifras(36.sp, 42.sp, FontWeight.Medium, (-0.6).sp),
+    headlineLarge = cifras(32.sp, 38.sp, FontWeight.Medium, (-0.5).sp),
+    headlineMedium = cifras(28.sp, 34.sp, FontWeight.Medium, (-0.4).sp),
+    headlineSmall = cifras(24.sp, 30.sp, FontWeight.Medium, (-0.3).sp),
+    // El título de una pestaña o de una pantalla interior.
+    titleLarge = cifras(24.sp, 30.sp, FontWeight.SemiBold, (-0.2).sp),
+    // El título de una tarjeta y las cifras de una fila importante.
+    titleMedium = texto(16.sp, 22.sp, FontWeight.SemiBold, (-0.1).sp),
+    titleSmall = texto(14.sp, 20.sp, FontWeight.SemiBold),
+    bodyLarge = texto(16.sp, 24.sp, FontWeight.Normal),
+    bodyMedium = texto(14.sp, 20.sp, FontWeight.Normal, 0.1.sp),
+    bodySmall = texto(12.5.sp, 18.sp, FontWeight.Normal, 0.1.sp),
+    labelLarge = texto(14.sp, 20.sp, FontWeight.SemiBold, 0.1.sp),
+    labelMedium = texto(12.5.sp, 16.sp, FontWeight.Medium, 0.2.sp),
+    labelSmall = texto(11.5.sp, 16.sp, FontWeight.Medium, 0.3.sp),
+)
+
+/**
+ * Radios por jerarquía: cuanto más grande y más afuera, más redondo. Lo de dentro de una tarjeta lleva un radio menor
+ * que la tarjeta (radio de fuera − relleno), para que las curvas vayan paralelas.
+ */
 internal val Formas = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
-/** Espaciados de la app: todo se separa con estos valores. */
+/** Espaciados de la app, en una rejilla de 4 dp: todo se separa con estos valores. */
 object Espacio {
     val xs = 4.dp
     val s = 8.dp
@@ -95,4 +155,40 @@ object Espacio {
     val l = 16.dp
     val xl = 24.dp
     val xxl = 32.dp
+
+    /** El margen de los lados de cada pantalla. */
+    val margen = 16.dp
+
+    /** El relleno de una tarjeta. */
+    val relleno = 20.dp
+
+    /** Entre una tarjeta y la siguiente en una pantalla. */
+    val entreTarjetas = 16.dp
+}
+
+/**
+ * Duraciones y curvas de la app (ver *Movimiento* en docs/DISENO.md). Todo lo que se mueve usa estas: así la app entera
+ * respira al mismo ritmo.
+ */
+object Movimiento {
+    /** Un cambio de color, un ripple, un chip que se marca. */
+    const val CORTO = 120
+
+    /** Un fundido entre dos contenidos, una tarjeta que se despliega. */
+    const val MEDIO = 220
+
+    /** Entrar o salir de una pantalla interior. */
+    const val LARGO = 340
+
+    /** Un gráfico que se dibuja al aparecer. */
+    const val GRAFICO = 900
+
+    /** Para lo que llega: arranca rápido y se posa despacio. */
+    val Llegada: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+    /** Para lo que se va: arranca despacio y se acelera. */
+    val Salida: Easing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
+
+    /** Para lo que cambia de sitio sin salir de la pantalla. */
+    val Estandar: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }

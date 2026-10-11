@@ -9,11 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -36,6 +32,7 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
@@ -137,21 +134,15 @@ private fun Leyenda(series: List<SerieEvolucion>, punto: PuntoEvolucion) {
     }
 }
 
-/** 1M / 3M / 1A / Todo; cada botón se anuncia con su nombre completo. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** 1M / 3M / 1A / Todo, en un [Segmentado]; cada opción se anuncia con su nombre completo. */
 @Composable
 fun SelectorPeriodo(actual: Periodo, alElegir: (Periodo) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        Periodo.entries.forEachIndexed { i, p ->
-            SegmentedButton(
-                selected = actual == p,
-                onClick = { alElegir(p) },
-                shape = SegmentedButtonDefaults.itemShape(i, Periodo.entries.size),
-                icon = {},
-                modifier = Modifier.semantics { contentDescription = p.nombre },
-            ) { Text(p.etiqueta, maxLines = 1) }
-        }
-    }
+    Segmentado(
+        opciones = Periodo.entries.map { it.etiqueta },
+        elegida = Periodo.entries.indexOf(actual),
+        alElegir = { alElegir(Periodo.entries[it]) },
+        descripciones = Periodo.entries.map { it.nombre },
+    )
 }
 
 /** Resumen para lectores de pantalla: inicio, fin, máximo y mínimo de la primera serie. */
