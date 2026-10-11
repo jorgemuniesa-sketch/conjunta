@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.bancos
 
+import es.carteraconjunta.core.banco.NombreCuenta
 import androidx.room.withTransaction
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.BaseDatos
@@ -87,7 +88,8 @@ class RepositorioBancos(
                 bank = sesion.banco,
                 country = sesion.pais,
                 // El nombre del titular según el banco no se guarda: basta con lo que describe la cuenta.
-                name = cuenta.detalles?.takeIf { it.isNotBlank() } ?: cuenta.producto?.takeIf { it.isNotBlank() } ?: sesion.banco,
+                // Un código del tipo de cuenta («checking_account», lo que manda Trade Republic) no es un nombre.
+                name = NombreCuenta.elegir(sesion.banco, cuenta.detalles, cuenta.producto),
                 ibanLast4 = cuenta.ibanUltimos4 ?: previa?.ibanLast4,
                 currency = cuenta.moneda,
                 owner = titular,

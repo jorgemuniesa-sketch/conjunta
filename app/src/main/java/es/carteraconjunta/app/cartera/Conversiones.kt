@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.cartera
 
+import es.carteraconjunta.core.banco.NombreCuenta
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.CuadreE
 import es.carteraconjunta.app.datos.db.CuentaE
@@ -119,7 +120,7 @@ internal fun CuentaE.aModelo(): Cuenta? {
         id = id,
         banco = bank,
         pais = country,
-        nombre = name,
+        nombre = NombreCuenta.legible(name, bank),
         ibanUltimos4 = ibanLast4,
         moneda = currency,
         titular = titular,
