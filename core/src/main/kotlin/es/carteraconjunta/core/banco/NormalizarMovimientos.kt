@@ -5,11 +5,14 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigDecimal
 import java.security.MessageDigest
+import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import java.util.Locale
 
 /** Convierte los movimientos de Enable Banking en [Movimiento] según *Movimientos de los bancos* (docs/PLAN.md). */
 object NormalizarMovimientos {
@@ -27,22 +30,25 @@ object NormalizarMovimientos {
             if (t.status != "BOOK") return@mapNotNull null
             val fecha = fecha(t) ?: return@mapNotNull null
             val importe = importe(t)
-            val descripcion = descripcion(t.concepto)
-            val contraparte = limpiar(if (t.indicador == "DBIT") t.creditor?.name else t.debtor?.name)
-            val id = idEstable(t, fecha, importe, descripcion, contraparte, repeticiones)
+            val nombre = limpiar(if (t.indicador == "DBIT") t.creditor?.name else t.debtor?.name)
+            // El identificador se calcula siempre con el concepto y el nombre como se leían antes: si se calculara con
+            // la descripción de ahora, los movimientos ya guardados volverían como nuevos y se duplicarían.
+            val id = idEstable(t, fecha, importe, descripcion(t.concepto), nombre, repeticiones)
+            val codigo = CodigoBanco.leer(t.codigoBanco)
+            val descripcion = descripcionCompleta(t, codigo)
             Movimiento(
                 cuentaId = cuentaId,
                 id = id,
                 fecha = fecha,
                 importe = importe,
                 descripcion = descripcion,
-                contraparte = contraparte,
+                contraparte = nombre ?: cuentaDeLaOtraParte(t).takeIf { descripcion.isEmpty() },
                 origen = OrigenMovimiento.BANCO,
                 categoria = null,
                 origenCategoria = null,
                 parId = null,
                 mcc = mcc(t.mcc),
-                codigoBanco = CodigoBanco.leer(t.codigoBanco)?.texto,
+                codigoBanco = codigo?.texto,
             )
         }
     }
@@ -90,9 +96,89 @@ object NormalizarMovimientos {
             }
         }
 
-    /** El concepto (`remittance_information`) en una sola línea, con los espacios juntos. */
+    /**
+     * El concepto (`remittance_information`) en una sola línea, con los espacios juntos, tal como se leía hasta la
+     * versión 3: es lo que entra en el identificador de un movimiento sin `entry_reference` ([idEstable]) y no puede
+     * cambiar nunca. Lo que se guarda y se enseña es [descripcionCompleta].
+     */
     internal fun descripcion(lineas: List<String>): String =
         lineas.joinToString(" ") { it.trim() }.replace(ESPACIOS, " ").trim()
+
+    /**
+     * Todo el texto útil que da el banco, en una línea y sin repetir (ver *Movimientos de los bancos* en docs/PLAN.md):
+     *
+     * 1. El concepto (`remittance_information`), con sus líneas juntas como siempre. Las líneas repetidas se cuentan una
+     *    vez, una línea sin ninguna letra (una referencia) se quita si hay otras con texto, y de los conceptos SEPA con
+     *    etiquetas (`EREF+…`, `MREF+…`, `SVWZ+…`) solo queda lo que dice para qué es el pago y quién lo hace.
+     * 2. Detrás, con « · », la nota del banco (`note`), si tiene letras y dice algo que el concepto no dice.
+     * 3. Si no hay ninguna de las dos, la descripción de la operación (`bank_transaction_code.description`) si dice algo
+     *    más que el tipo de operación: hay bancos que ponen ahí el comercio o el recibo («RECIBO IBERDROLA CLIENTES»).
+     *    Una que solo dice qué operación es («Card transaction», «Compra de valores», «Abono de intereses») no se copia:
+     *    ya se guarda aparte ([CodigoBanco]) y un movimiento sin texto tiene que seguir siéndolo, porque así se
+     *    reconocen las ejecuciones de los planes de Trade Republic.
+     *
+     * Vacía si el banco no da ningún texto (Trade Republic).
+     */
+    fun descripcionCompleta(t: TransaccionBanco, codigo: CodigoBanco? = CodigoBanco.leer(t.codigoBanco)): String {
+        val lineas = ArrayList<String>()
+        for (linea in t.concepto.flatMap(::trozosDelConcepto)) {
+            val normal = normalizada(linea)
+            if (lineas.none { normalizada(it) == normal }) lineas += linea
+        }
+        val conLetras = lineas.filter { linea -> linea.any { it.isLetter() } }
+        val concepto = (conLetras.ifEmpty { lineas }).joinToString(" ")
+        // Una nota sin letras (un número) no dice nada que sirva.
+        val nota = limpiar(textoDe(t.nota))?.takeIf { n -> n.any(Char::isLetter) && !normalizada(concepto).contains(normalizada(n)) }
+        val texto = listOfNotNull(concepto.takeIf { it.isNotEmpty() }, nota).joinToString(SEPARADOR_TEXTOS)
+        return texto.ifEmpty { codigo?.descripcion?.takeIf(::diceMasQueLaOperacion).orEmpty() }
+    }
+
+    /**
+     * Si una descripción de la operación dice algo más que el tipo de operación: le queda alguna palabra de tres letras o
+     * más que no es de las que usan los bancos para nombrar operaciones ([PALABRAS_DE_OPERACION]).
+     */
+    internal fun diceMasQueLaOperacion(descripcion: String): Boolean =
+        PALABRA.findAll(Normalizer.normalize(descripcion, Normalizer.Form.NFD).replace(MARCAS, "").lowercase(Locale.ROOT))
+            .map { it.value }
+            .any { it.length >= 3 && it !in PALABRAS_DE_OPERACION }
+
+    /**
+     * Las partes útiles de una línea del concepto. Los conceptos SEPA de los bancos alemanes van con etiquetas: de ellas
+     * quedan el para qué (`SVWZ+`) y el nombre de quien paga o cobra de verdad (`ABWA+`, `ABWE+`); las referencias,
+     * mandatos e identificadores (`EREF+`, `MREF+`, `CRED+`, `KREF+`…) se quitan.
+     */
+    private fun trozosDelConcepto(linea: String): List<String> {
+        val limpia = limpiar(linea) ?: return emptyList()
+        val etiquetas = ETIQUETA_SEPA.findAll(limpia).toList()
+        if (etiquetas.isEmpty()) return listOf(limpia)
+        val antes = limpiar(limpia.substring(0, etiquetas.first().range.first))
+        val utiles = etiquetas.mapIndexedNotNull { i, etiqueta ->
+            val fin = etiquetas.getOrNull(i + 1)?.range?.first ?: limpia.length
+            limpiar(limpia.substring(etiqueta.range.last + 1, fin)).takeIf { etiqueta.groupValues[1] in ETIQUETAS_UTILES }
+        }
+        return listOfNotNull(antes) + utiles
+    }
+
+    /**
+     * La cuenta de la otra parte, para enseñarla si el banco no da ni su nombre ni ningún concepto: si sale dinero, la
+     * del acreedor; si entra, la del deudor. Solo un IBAN, en grupos de cuatro (`ES91 2100 0418 4502 0005 1332`): otra
+     * identificación (un número interno del banco) no dice nada a nadie. null si no viene o no es un IBAN.
+     */
+    fun cuentaDeLaOtraParte(t: TransaccionBanco): String? {
+        val cuenta = (if (t.indicador == "DBIT") t.cuentaAcreedor else t.cuentaDeudor) as? JsonObject ?: return null
+        return textoDe(cuenta["iban"])?.let(::iban)
+    }
+
+    /** Un IBAN en grupos de cuatro, o null si no lo parece. */
+    internal fun iban(texto: String): String? {
+        val junto = texto.filter { it.isLetterOrDigit() }.uppercase()
+        if (!IBAN.matches(junto)) return null
+        return junto.chunked(4).joinToString(" ")
+    }
+
+    private fun textoDe(json: JsonElement?): String? = (json as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+
+    private fun normalizada(texto: String): String = texto.lowercase().filter { it.isLetterOrDigit() }
 
     private fun limpiar(texto: String?): String? = texto?.replace(ESPACIOS, " ")?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -134,6 +220,31 @@ object NormalizarMovimientos {
             .joinToString("") { "%02x".format(it) }
 
     private val ESPACIOS = Regex("\\s+")
+    private val ETIQUETA_SEPA = Regex("\\b(EREF|KREF|MREF|CRED|DEBT|SVWZ|ABWA|ABWE|IBAN|BIC|COAM|OAMT|SQTP|PURP)\\+")
+    private val ETIQUETAS_UTILES = setOf("SVWZ", "ABWA", "ABWE")
+    private val IBAN = Regex("[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}")
+    private const val SEPARADOR_TEXTOS = " · "
+    private val PALABRA = Regex("[a-z]+")
+    private val MARCAS = Regex("\\p{M}+")
+
+    /** Palabras con las que los bancos nombran el tipo de operación, sin tildes, en español, inglés y alemán. */
+    private val PALABRAS_DE_OPERACION = setOf(
+        "compra", "compras", "venta", "ventas", "pago", "pagos", "cobro", "cobros", "recibo", "recibos", "adeudo",
+        "adeudos", "cargo", "cargos", "abono", "abonos", "ingreso", "ingresos", "reintegro", "retirada", "efectivo",
+        "cajero", "transferencia", "transferencias", "transf", "traspaso", "emitida", "recibida", "enviada", "enviado",
+        "recibido", "inmediata", "sepa", "nacional", "internacional", "periodica", "tarjeta", "tarj", "debito",
+        "credito", "domiciliacion", "domiciliado", "movimiento", "operacion", "devolucion", "devuelto", "anulacion",
+        "liquidacion", "interes", "intereses", "dividendo", "dividendos", "comision", "comisiones", "impuesto",
+        "impuestos", "retencion", "nomina", "valores", "inversion", "plan", "ahorro", "bizum", "card", "cards",
+        "transaction", "transactions", "payment", "payments", "transfer", "transfers", "incoming", "outgoing",
+        "direct", "debit", "credit", "withdrawal", "cash", "atm", "interest", "dividend", "dividends", "fee", "fees",
+        "tax", "taxes", "salary", "securities", "savings", "execution", "executed", "order", "buy", "sell", "trade",
+        "round", "saveback", "refund", "reversal", "deposit", "instant", "the", "and", "for", "from",
+        "kartenzahlung", "kartentransaktion", "lastschrift", "uberweisung", "gutschrift", "zinsen", "steuer",
+        "steuern", "wertpapier", "wertpapiere", "wertpapierkauf", "wertpapierverkauf", "sparplan", "ausfuhrung",
+        "kauf", "verkauf", "bargeld", "bargeldabhebung", "einzahlung", "auszahlung", "der", "die", "das", "und", "con",
+        "por", "del", "las", "los", "para",
+    )
     private val CUATRO_CIFRAS = Regex("[0-9]{4}")
     private val UNA_A_CUATRO_CIFRAS = Regex("[0-9]{1,4}")
 

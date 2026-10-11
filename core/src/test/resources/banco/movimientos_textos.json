@@ -1,0 +1,63 @@
+{
+  "transactions": [
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "45.67"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-10-02",
+      "remittance_information": ["COMPRA TARJ. 5402XXXXXXXX1234 MERCADONA VALENCIA 02/10"],
+      "note": "Compra de la semana",
+      "bank_transaction_code": {"code": "PMNT", "sub_code": "CCRD", "description": "COMPRA TARJETA"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "260.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-10-02",
+      "creditor_account": {"iban": "es91 2100 0418 4502 0005 1332"},
+      "bank_transaction_code": {"code": "PMNT", "sub_code": "ICDT", "description": "TRANSFERENCIA EMITIDA"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "56.20"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-10-03",
+      "bank_transaction_code": {"code": "PMNT", "sub_code": "IDDT", "description": "RECIBO IBERDROLA CLIENTES SAU"}
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "20.00"},
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-10-03",
+      "debtor": {"name": "ANA GIL"},
+      "debtor_account": {"iban": "ES7620770024003102575766"},
+      "remittance_information": ["BIZUM DE ANA GIL", "BIZUM DE ANA GIL", "0034600000000"]
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "39.90"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-10-04",
+      "creditor": {"name": "Gimnasio Inventado GmbH"},
+      "remittance_information": ["EREF+ZV0123456789 MREF+M-2026-001 CRED+DE98ZZZ09999999999 SVWZ+Cuota Oktober ABWA+Gimnasio Inventado"]
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "25.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-10-05",
+      "bank_transaction_code": {"code": "SECU", "description": "Savings plan execution"},
+      "creditor_account": {"other": {"identification": "SPARPLAN-0001", "scheme_name": "BBAN"}},
+      "note": 12345
+    },
+    {
+      "transaction_amount": {"currency": "EUR", "amount": "12.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-10-05",
+      "note": {"rara": "forma"},
+      "creditor_account": "ES91",
+      "debtor_account": null
+    }
+  ]
+}

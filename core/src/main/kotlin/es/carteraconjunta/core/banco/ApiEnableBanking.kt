@@ -130,6 +130,15 @@ data class TransaccionBanco(
     @SerialName("merchant_category_code") val mcc: JsonElement? = null,
     /** Tipo de operación según el banco: `code`, `sub_code` y `description` (ver [CodigoBanco]). */
     @SerialName("bank_transaction_code") val codigoBanco: JsonElement? = null,
+    /** Nota libre que algunos bancos dan aparte del concepto (`note`). Texto; cualquier otra forma se ignora. */
+    @SerialName("note") val nota: JsonElement? = null,
+    /**
+     * La cuenta del acreedor (`creditor_account`: `iban` u `other.identification`). Si sale dinero, es a dónde va: se
+     * enseña cuando no hay ni nombre ni concepto (ver [NormalizarMovimientos.contraparte]).
+     */
+    @SerialName("creditor_account") val cuentaAcreedor: JsonElement? = null,
+    /** La cuenta del deudor (`debtor_account`): si entra dinero, de dónde viene. */
+    @SerialName("debtor_account") val cuentaDeudor: JsonElement? = null,
 )
 
 @Serializable

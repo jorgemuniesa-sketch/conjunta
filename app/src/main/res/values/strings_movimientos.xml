@@ -40,6 +40,13 @@
     <string name="movimientos_detalle_regla">Crear una regla con este comercio</string>
     <string name="movimientos_detalle_volver">Volver al detalle</string>
     <string name="movimientos_categoria_cambiada">Categoría cambiada</string>
+    <string name="movimientos_aprendida">A partir de ahora, %1$s irá a %2$s</string>
+    <plurals name="movimientos_aprendida_cambian">
+        <item quantity="one">También cambia %d movimiento que ya teníais</item>
+        <item quantity="many">También cambian %d movimientos que ya teníais</item>
+        <item quantity="other">También cambian %d movimientos que ya teníais</item>
+    </plurals>
+    <string name="movimientos_aprendida_quitada">Regla quitada</string>
 
     <string name="movimientos_motivo_mano">Puesta a mano</string>
     <string name="movimientos_motivo_palabra">Por la palabra «%1$s»</string>
@@ -47,7 +54,9 @@
     <string name="movimientos_motivo_traspaso_sin_par">Es un traspaso entre vuestras cuentas</string>
     <string name="movimientos_motivo_plan">Por el plan de %1$s de los %2$s</string>
     <string name="movimientos_motivo_plan_cualquier_dia">Por el plan semanal de %1$s</string>
-    <string name="movimientos_motivo_texto_inversion">Su texto dice que es de un plan de inversión</string>
+    <string name="movimientos_motivo_texto_inversion">Su texto dice que es una inversión</string>
+    <string name="movimientos_motivo_bizum">Bizum recibido: resta del gasto del %1$s</string>
+    <string name="movimientos_motivo_bizum_sin_gasto">Bizum recibido: resta de lo que mandáis por Bizum</string>
     <string name="movimientos_motivo_cuenta_inversion">Sale de una cuenta solo para invertir</string>
     <string name="movimientos_motivo_sin_regla">Automática: ninguna palabra clave la reconoce</string>
     <string name="movimientos_motivo_automatica">Automática</string>

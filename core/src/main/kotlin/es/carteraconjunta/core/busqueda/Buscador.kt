@@ -3,6 +3,7 @@ package es.carteraconjunta.core.busqueda
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Texto
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
@@ -51,19 +52,10 @@ object Buscador {
 
     /** Ingresos, gastos e inversión de lo filtrado, como en *Totales* de docs/PLAN.md. */
     fun totales(movimientos: List<Movimiento>): TotalesFiltro {
-        var ingresos = Dinero.CERO
-        var gastos = Dinero.CERO
-        var invertido = Dinero.CERO
-        for (m in movimientos) {
-            when (TipoMovimiento.de(m)) {
-                TipoMovimiento.INGRESO -> ingresos += m.importe
-                TipoMovimiento.GASTO -> gastos -= m.importe
-                // Lo que vuelve de la cartera no resta de lo invertido, como en *Totales*.
-                TipoMovimiento.INVERSION -> if (m.importe.centimos < 0) invertido -= m.importe
-                TipoMovimiento.TRASPASO -> Unit
-            }
-        }
-        return TotalesFiltro(ingresos, gastos, invertido, movimientos.size)
+        // Las mismas cuentas que *Totales*: lo devuelto resta del gasto de su categoría hasta dejarlo en cero, y lo que
+        // sobra cuenta como ingreso de esa categoría. Lo que vuelve de la cartera no resta de lo invertido.
+        val cifras = Totales.sumar(movimientos)
+        return TotalesFiltro(cifras.ingresos, cifras.gastos, cifras.invertido, movimientos.size)
     }
 
     /** Por fecha, un grupo por día en el orden de la lista; por importe, un único grupo sin fecha. */

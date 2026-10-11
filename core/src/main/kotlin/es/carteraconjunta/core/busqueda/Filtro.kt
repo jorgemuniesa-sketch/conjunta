@@ -1,6 +1,7 @@
 package es.carteraconjunta.core.busqueda
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
@@ -14,9 +15,11 @@ enum class TipoMovimiento {
     INGRESO, GASTO, TRASPASO, INVERSION;
 
     companion object {
+        /** Una devolución (también un Bizum que entra) no es un ingreso: es un gasto que vuelve, y resta. */
         fun de(m: Movimiento): TipoMovimiento = when {
             m.categoria == Categoria.TRASPASO -> TRASPASO
             m.categoria == Categoria.INVERSION -> INVERSION
+            Devoluciones.esDevolucion(m) -> GASTO
             m.importe.centimos > 0 -> INGRESO
             else -> GASTO
         }

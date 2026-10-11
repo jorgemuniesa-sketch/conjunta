@@ -13,11 +13,12 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  * Aplica las reglas de *Categorías* de docs/PLAN.md en su orden; gana la primera que encaja:
  *
  * 1. Cambio manual: siempre gana y el movimiento se devuelve tal cual.
- * 2. Traspaso entre vuestras cuentas ([Traspasos]), salvo las salidas que son inversión.
+ * 2. Traspaso entre vuestras cuentas ([Traspasos]), salvo las salidas que son inversión. Un Bizum solo se empareja con
+ *    otro Bizum.
  * 3. Inversión: salida sin texto de la cuenta de efectivo de Trade Republic a la que le toca la ejecución de un
  *    plan de su dueño (el mismo reparto que las compras, [ComprasAutomaticas.repartir]), o salida con un texto de
- *    plan de inversión. Una inversión no se empareja como traspaso: la ejecución semanal de un plan no se pierde
- *    porque ese día entre el mismo importe en otra cuenta. Y, en una cuenta solo para invertir
+ *    inversión ([TEXTOS_INVERSION] o un ISIN). Una inversión no se empareja como traspaso: la ejecución semanal de un
+ *    plan no se pierde porque ese día entre el mismo importe en otra cuenta. Y, en una cuenta solo para invertir
  *    ([Cuenta.paraInvertir]), cualquier otra salida sin texto que no sea un traspaso: de esa cuenta no se paga nada,
  *    así que el dinero que sale va a la cartera. Esa sí se empareja antes como traspaso si lo es, igual que una salida
  *    que el banco dice que es una compra de valores ([SegunElBanco.esDeValores]), que también es inversión. Lo que el
@@ -25,7 +26,11 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  *    la ejecución de un plan ni dinero que va a la cartera.
  * 3 bis. Devolución: una entrada que devuelve un gasto de su misma cuenta lleva la categoría de ese gasto y lo resta
  *    ([Devoluciones]). No se empareja como traspaso.
- * 4. Palabra clave de `category_rules`.
+ * 3 ter. Bizum que entra: es una devolución, no un ingreso ([BizumRecibido]).
+ * 4. Palabra clave de `category_rules` ([porPalabras]), sobre la descripción, la contraparte y lo que dice el banco de
+ *    la operación: las de ingresos (nómina, intereses, otros ingresos) solo para lo que entra, y las de otros gastos solo
+ *    para lo que sale; entre dos que encajan, la que contiene a la otra. Unos intereses que se pagan (de un descubierto,
+ *    un préstamo) son impuestos y tasas, como las comisiones del banco, si ninguna otra palabra dice qué son.
  * 5. Lo que dice el banco: la categoría de su tipo de comercio o de su operación ([SegunElBanco.categoria]).
  * 6. Sin regla: otros ingresos u otros gastos según el signo.
  *
@@ -34,10 +39,21 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  */
 object Categorizador {
 
-    /** Palabras cortas que solo cuentan como palabra completa (`dia` no cae en `diario`). */
-    val PALABRAS_COMPLETAS: Set<String> = setOf("dia", "bar", "bp", "gas")
+    /** Palabras que solo cuentan como palabra completa (`dia` no cae en `diario`, ni `zara` en `zaragoza`). */
+    val PALABRAS_COMPLETAS: Set<String> = ReglasIniciales.COMPLETAS
 
-    private val TEXTOS_INVERSION = listOf("plan de inversion", "savings plan", "sparplan")
+    /** Textos que dicen que una salida es una inversión (regla 3), sin mayúsculas ni tildes. */
+    val TEXTOS_INVERSION: List<String> = listOf(
+        "plan de inversion", "savings plan", "sparplan", "compra de valores", "compra valores", "wertpapierkauf",
+        "suscripcion de fondos", "suscripcion fondos", "suscripcion fondo", "suscripcion de participaciones",
+        "buy trade", "kauforder",
+    )
+
+    /** Prioridad de las palabras que dejan un comercio en otros gastos u otros ingresos: cualquier otra les gana. */
+    const val PRIORIDAD_MINIMA = 0
+
+    /** Categorías de ingresos: sus palabras clave solo valen para lo que entra. */
+    private val DE_INGRESOS = setOf(Categoria.NOMINA, Categoria.INTERESES, Categoria.OTROS_INGRESOS)
 
     /**
      * Devuelve los mismos movimientos, en el mismo orden, con `categoria`, `origenCategoria` y `parId`
@@ -53,11 +69,12 @@ object Categorizador {
         val inversiones = inversiones(movimientos, cuentas, planes)
         // Una entrada que devuelve un gasto de su misma cuenta no es la otra pata de un traspaso.
         val devoluciones = Devoluciones.emparejar(movimientos)
-        val pares = Traspasos.emparejar(
-            movimientos.filter {
-                it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones && Traspasos.clave(it) !in devoluciones
-            },
-        )
+        // Un Bizum solo es la otra pata de otro Bizum: una salida de Trade Republic del mismo importe que un Bizum que
+        // entra en la conjunta no es un traspaso.
+        val (bizums, resto) = movimientos.filter {
+            it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones && Traspasos.clave(it) !in devoluciones
+        }.partition(BizumRecibido::esBizum)
+        val pares = (Traspasos.emparejar(resto) + Traspasos.emparejar(bizums))
             .flatMap { listOf(Traspasos.clave(it.salida) to it.parId, Traspasos.clave(it.entrada) to it.parId) }
             .toMap()
         val ordenadas = ordenar(reglas)
@@ -75,7 +92,7 @@ object Categorizador {
                 m.copy(categoria = categoria, origenCategoria = origen, parId = null)
             }
         }
-        return conDevoluciones(categorizados, devoluciones)
+        return conBizums(conDevoluciones(categorizados, devoluciones))
     }
 
     /**
@@ -101,6 +118,38 @@ object Categorizador {
     }
 
     /**
+     * Regla 3 ter: un Bizum que entra es una devolución ([BizumRecibido]). Si ya devuelve un gasto (regla 3 bis), se queda
+     * así. Si una palabra clave lo pone en una categoría de gasto que no es Bizum («cena»), es una devolución de esa
+     * categoría; si lo pone en una de ingresos, sigue siendo un ingreso. Si no, devuelve el gasto que le toca en el
+     * reparto o, si no le toca ninguno, resta de Bizum.
+     */
+    private fun conBizums(categorizados: List<Movimiento>): List<Movimiento> {
+        val recibidos = categorizados.filter { m ->
+            m.origenCategoria != OrigenCategoria.MANUAL && m.importe.centimos > 0 && m.categoria != Categoria.TRASPASO &&
+                m.categoria != Categoria.INVERSION && Devoluciones.gastoDe(m) == null && BizumRecibido.esBizum(m)
+        }
+        if (recibidos.isEmpty()) return categorizados
+        fun porConcepto(m: Movimiento) = m.origenCategoria == OrigenCategoria.REGLA && m.categoria != Categoria.BIZUM
+        val reparto = BizumRecibido.repartir(recibidos.filterNot(::porConcepto), categorizados)
+        val claves = recibidos.mapTo(HashSet()) { Traspasos.clave(it) }
+        return categorizados.map { m ->
+            val clave = Traspasos.clave(m)
+            when {
+                clave !in claves -> m
+                porConcepto(m) -> if (m.categoria in Devoluciones.DE_GASTO) m.copy(parId = Devoluciones.parId(null)) else m
+                else -> {
+                    val gasto = reparto[clave]
+                    m.copy(
+                        categoria = gasto?.categoria ?: Categoria.BIZUM,
+                        origenCategoria = OrigenCategoria.AUTO,
+                        parId = Devoluciones.parId(gasto),
+                    )
+                }
+            }
+        }
+    }
+
+    /**
      * El gasto que devuelve [m] (regla 3 bis), si es una devolución de un gasto que está en [movimientos]. Sirve a la app
      * para explicar por qué un movimiento tiene su categoría.
      */
@@ -110,15 +159,34 @@ object Categorizador {
     /** Reglas 3 a 6 para un movimiento suelto. [reglas] ya en orden de [ordenar]. */
     private fun sinTraspaso(m: Movimiento, esInversion: Boolean, reglas: List<ReglaNormalizada>): Pair<Categoria, OrigenCategoria> {
         if (esInversion) return Categoria.INVERSION to OrigenCategoria.AUTO
-        val texto = texto(m)
-        val regla = reglas.firstOrNull { Texto.contiene(texto, it.palabra, it.completa) }
-        if (regla != null) return regla.categoria to OrigenCategoria.REGLA
+        val salida = m.importe.centimos < 0
+        elegir(m, reglas)?.let { regla ->
+            // Unos intereses que se pagan no son un ingreso: van con las comisiones del banco.
+            val categoria = if (salida && regla.categoria == Categoria.INTERESES) Categoria.IMPUESTOS else regla.categoria
+            return categoria to OrigenCategoria.REGLA
+        }
         SegunElBanco.categoria(m)?.let { return it to OrigenCategoria.AUTO }
         val porSigno = if (m.importe.centimos >= 0) Categoria.OTROS_INGRESOS else Categoria.OTROS_GASTOS
         return porSigno to OrigenCategoria.AUTO
     }
 
-    private fun texto(m: Movimiento) = Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte).joinToString(" "))
+    /**
+     * El texto de [m] para las palabras clave: la descripción, la contraparte y la descripción de la operación que da el
+     * banco (hay bancos que ponen ahí el comercio), sin repetir. Sin normalizar.
+     */
+    fun textoDe(m: Movimiento): String =
+        listOfNotNull(m.descripcion, m.contraparte, SegunElBanco.codigo(m)?.descripcion)
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(" ")
+
+    /**
+     * El texto de [m] para saber si una salida llega «sin texto» (regla 3): la descripción y la contraparte, normalizadas.
+     * Un número de cuenta como contraparte no cuenta: no dice qué es la operación.
+     */
+    private fun texto(m: Movimiento) =
+        Texto.normalizar(listOfNotNull(m.descripcion, m.contraparte?.takeIf { !NombreComercio.pareceCuenta(it) }).joinToString(" "))
+
+    /** Si [texto] (normalizado) dice que es una inversión: un texto de [TEXTOS_INVERSION] o un ISIN. */
+    private fun diceInversion(texto: String): Boolean = TEXTOS_INVERSION.any { texto.contains(it) } || Isin.aparece(texto)
 
     /**
      * Si [m] es una salida sin texto de una de las cuentas solo para invertir ([paraInvertir], sus ids) y el banco no
@@ -163,7 +231,7 @@ object Categorizador {
         val textos = salidas.associate { Traspasos.clave(it) to texto(it) }
         val manuales = salidas.filter { it.origenCategoria == OrigenCategoria.MANUAL }.map { Traspasos.clave(it) }.toSet()
         val porTexto = salidas.map { Traspasos.clave(it) }
-            .filter { clave -> clave !in manuales && TEXTOS_INVERSION.any { textos.getValue(clave).contains(it) } }
+            .filter { clave -> clave !in manuales && diceInversion(textos.getValue(clave)) }
             .toSet()
 
         val porPlan = Persona.entries.flatMap { persona ->
@@ -190,30 +258,77 @@ object Categorizador {
     fun planDe(m: Movimiento, movimientos: List<Movimiento>, cuentas: List<Cuenta>, planes: List<Plan>): Plan? =
         repartoInversion(movimientos, cuentas, planes).porPlan[Traspasos.clave(m)]
 
-    /** Si [m] es una salida que dice en su texto que es de un plan de inversión (regla 3). */
-    fun esInversionPorTexto(m: Movimiento): Boolean {
-        val texto = texto(m)
-        return m.importe.centimos < 0 && TEXTOS_INVERSION.any { texto.contains(it) }
-    }
+    /** Si [m] es una salida que dice en su texto que es de un plan de inversión o de una compra de valores (regla 3). */
+    fun esInversionPorTexto(m: Movimiento): Boolean = m.importe.centimos < 0 && diceInversion(texto(m))
 
     /**
      * La regla de palabra clave que encaja con un texto, o null. Sirve a la app para enseñar qué regla
-     * se aplicaría al editar las palabras clave.
+     * se aplicaría al editar las palabras clave. Sin saber si el dinero entra o sale, valen todas.
      */
-    fun reglaPara(texto: String, reglas: List<ReglaCategoria>): ReglaCategoria? {
-        val normal = Texto.normalizar(texto)
-        return ordenar(reglas).firstOrNull { Texto.contiene(normal, it.palabra, it.completa) }?.regla
+    fun reglaPara(texto: String, reglas: List<ReglaCategoria>): ReglaCategoria? =
+        elegir(Texto.normalizar(texto), entra = null, ordenar(reglas))?.regla
+
+    /**
+     * La regla de palabra clave que le da a [m] su categoría (regla 4), o null si no encaja ninguna. Es la misma elección
+     * que hace [aplicar]: sirve a la app para explicar por qué un movimiento tiene su categoría.
+     */
+    fun porPalabras(m: Movimiento, reglas: List<ReglaCategoria>): ReglaCategoria? = elegir(m, ordenar(reglas))?.regla
+
+    /** La categoría que le da a [m] la regla [regla] (regla 4): la suya, salvo unos intereses que se pagan. */
+    fun categoriaPorPalabra(m: Movimiento, regla: ReglaCategoria): Categoria =
+        if (m.importe.centimos < 0 && regla.categoria == Categoria.INTERESES) Categoria.IMPUESTOS else regla.categoria
+
+    private fun elegir(m: Movimiento, reglas: List<ReglaNormalizada>): ReglaNormalizada? =
+        elegir(Texto.normalizar(textoDe(m)), entra = m.importe.centimos > 0, reglas)
+
+    /**
+     * La regla que gana para un texto ya normalizado. Valen las que encajan y van en el sentido del dinero ([entra]; null
+     * si no se sabe): las de ingresos solo si entra y las de otros gastos solo si sale; unos intereses también si sale
+     * ([categoriaPorPalabra]). Gana la primera de [reglas] (ya en el orden de [ordenar]) salvo que otra que encaje
+     * contenga su palabra y sea más larga: entonces la más larga de esas («repsol luz» le gana a «repsol» aunque
+     * transporte vaya antes que hogar, y «uber eats» a «uber»). Las de prioridad más baja ([PRIORIDAD_MINIMA], las de
+     * «dejarlo como está») nunca ganan así. Unos intereses que se pagan solo ganan si no encaja ninguna otra.
+     */
+    private fun elegir(texto: String, entra: Boolean?, reglas: List<ReglaNormalizada>): ReglaNormalizada? {
+        if (texto.isEmpty()) return null
+        fun encaja(r: ReglaNormalizada) = Texto.contiene(texto, r.palabra, r.completa)
+        fun vale(r: ReglaNormalizada) = enSuSentido(r.categoria, entra) && encaja(r)
+        val primera = reglas.firstOrNull(::vale)
+            ?: return reglas.firstOrNull { entra == false && it.categoria == Categoria.INTERESES && encaja(it) }
+        if (primera.regla.prioridad <= PRIORIDAD_MINIMA) return primera
+        return reglas.asSequence()
+            .filter { it.regla.prioridad > PRIORIDAD_MINIMA && it.palabra.length > primera.palabra.length && it.palabra.contains(primera.palabra) }
+            .filter(::vale)
+            .maxWithOrNull(compareBy<ReglaNormalizada> { it.palabra.length }.thenBy { it.regla.prioridad }.thenByDescending { it.regla.id })
+            ?: primera
+    }
+
+    /** Si una palabra de [categoria] vale para dinero que entra ([entra] true), sale (false) o no se sabe (null). */
+    private fun enSuSentido(categoria: Categoria, entra: Boolean?): Boolean = when {
+        entra == null -> true
+        categoria in DE_INGRESOS -> entra
+        categoria == Categoria.OTROS_GASTOS -> !entra
+        else -> true
     }
 
     /**
      * Mayor prioridad primero; a igual prioridad, la palabra más larga (más concreta) y luego el id,
-     * para que el resultado no dependa del orden en que lleguen las reglas.
+     * para que el resultado no dependa del orden en que lleguen las reglas. Si la misma palabra está dos veces (una de
+     * fábrica y otra puesta por vosotros, que llegaron por separado a cada móvil), vale la vuestra.
      */
     private fun ordenar(reglas: List<ReglaCategoria>): List<ReglaNormalizada> =
         reglas.map { regla ->
             val palabra = Texto.normalizar(regla.palabra)
             ReglaNormalizada(regla, palabra, palabra in PALABRAS_COMPLETAS)
         }.filter { it.palabra.isNotEmpty() }
+            .groupBy { it.palabra }
+            .values.map { iguales ->
+                iguales.minWith(
+                    compareBy<ReglaNormalizada> { ReglasIniciales.esInicial(it.regla) }
+                        .thenByDescending { it.regla.prioridad }
+                        .thenBy { it.regla.id },
+                )
+            }
             .sortedWith(
                 compareByDescending<ReglaNormalizada> { it.regla.prioridad }
                     .thenByDescending { it.palabra.length }

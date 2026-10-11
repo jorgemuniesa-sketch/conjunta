@@ -171,12 +171,16 @@ class SegunElBancoTest {
         assertEquals(Categoria.NOMINA, r.getValue("nomina").categoria)
         assertEquals(Categoria.IMPUESTOS, r.getValue("retencion").categoria)
         assertEquals(Categoria.BIZUM, r.getValue("bizum").categoria)
-        // Los intereses que se pagan pueden ser de un préstamo; un pago con tarjeta o una transferencia no dicen de qué
-        // es el gasto: sin regla.
-        assertEquals(Categoria.OTROS_GASTOS, r.getValue("interes-pagado").categoria)
+        // Los intereses que se pagan (de un descubierto o un préstamo) van con las comisiones del banco, a impuestos y
+        // tasas; un pago con tarjeta o una transferencia no dicen de qué es el gasto: sin regla.
+        assertEquals(Categoria.IMPUESTOS, r.getValue("interes-pagado").categoria)
         assertEquals(Categoria.OTROS_GASTOS, r.getValue("tarjeta").categoria)
         assertEquals(Categoria.OTROS_INGRESOS, r.getValue("transferencia").categoria)
-        assertTrue(r.values.all { it.origenCategoria == OrigenCategoria.AUTO })
+        // La descripción de la operación también la leen las palabras clave: «Bizum enviado» lleva la palabra «bizum» e
+        // «Interest», la palabra «interest».
+        assertEquals(OrigenCategoria.REGLA, r.getValue("bizum").origenCategoria)
+        assertEquals(OrigenCategoria.REGLA, r.getValue("intereses").origenCategoria)
+        assertTrue(r.values.filter { it.id != "bizum" && it.id != "intereses" }.all { it.origenCategoria == OrigenCategoria.AUTO })
     }
 
     @Test
@@ -205,9 +209,9 @@ class SegunElBancoTest {
 
     @Test
     fun `dejar un comercio como esta tambien gana al tipo de comercio`() {
-        val dejar = ReglaCategoria("propia-otros_gastos-fruteria el huerto", "fruteria el huerto", Categoria.OTROS_GASTOS, 0)
+        val dejar = ReglaCategoria("propia-otros_gastos-artesania el torno", "artesania el torno", Categoria.OTROS_GASTOS, 0)
         val r = categorizar(
-            mov("m", IBERCAJA, "2026-09-10", -1_200, "FRUTERIA EL HUERTO").con(mcc = "5499"),
+            mov("m", IBERCAJA, "2026-09-10", -1_200, "ARTESANIA EL TORNO").con(mcc = "5499"),
             reglas = ReglasIniciales.reglas + dejar,
         )
         assertEquals(Categoria.OTROS_GASTOS, r.getValue("m").categoria)
@@ -305,8 +309,8 @@ class SegunElBancoTest {
         assertEquals(Categoria.RESTAURANTES, r.getValue("tarjeta").categoria)
         assertEquals(Categoria.EFECTIVO, r.getValue("cajero").categoria)
         assertEquals(Categoria.INVERSION, r.getValue("sin-datos").categoria)
-        // Una comisión del bróker es un gasto, no dinero que pasa a la cartera.
-        assertEquals(Categoria.OTROS_GASTOS, r.getValue("comision").categoria)
+        // Una comisión del bróker es un gasto (de impuestos y tasas), no dinero que pasa a la cartera.
+        assertEquals(Categoria.IMPUESTOS, r.getValue("comision").categoria)
         val todos = r.values.toList()
         assertEquals(Motivo.PorCuentaDeInversion, Motivos.de(r.getValue("sin-datos"), todos, CUENTAS_DE_INVERSION, emptyList(), ReglasIniciales.reglas))
         assertFalse(Categorizador.esInversionPorCuenta(r.getValue("tarjeta"), CUENTAS_DE_INVERSION))
@@ -374,17 +378,17 @@ class SegunElBancoTest {
     fun `una palabra clave nueva cuenta los que tenian la categoria del banco`() {
         val todos = Categorizador.aplicar(
             listOf(
-                mov("a", IBERCAJA, "2026-09-10", -1_200, "PANADERIA LA ESPIGA").con(mcc = "5462"),
-                mov("b", IBERCAJA, "2026-09-12", -900, "PANADERIA LA ESPIGA"),
+                mov("a", IBERCAJA, "2026-09-10", -1_200, "OBRADOR LA ESPIGA").con(mcc = "5462"),
+                mov("b", IBERCAJA, "2026-09-12", -900, "OBRADOR LA ESPIGA"),
             ),
             CUENTAS, emptyList(), ReglasIniciales.reglas,
         )
         assertEquals(listOf(Categoria.SUPERMERCADO, Categoria.OTROS_GASTOS), todos.map { it.categoria })
-        val nueva = ReglaCategoria("propia-restaurantes-panaderia la espiga", "panaderia la espiga", Categoria.RESTAURANTES, 100)
+        val nueva = ReglaCategoria("propia-restaurantes-obrador la espiga", "obrador la espiga", Categoria.RESTAURANTES, 100)
         val cambios = ReglaNueva.cambios(todos, CUENTAS, emptyList(), ReglasIniciales.reglas, nueva)
         assertEquals(listOf("a", "b"), cambios.map { it.id })
         // Y una de la misma categoría que ya le daba el banco no cambia la categoría: no se cuenta.
-        val igual = ReglaCategoria("propia-supermercado-panaderia la espiga", "panaderia la espiga", Categoria.SUPERMERCADO, 100)
+        val igual = ReglaCategoria("propia-supermercado-obrador la espiga", "obrador la espiga", Categoria.SUPERMERCADO, 100)
         assertEquals(listOf("b"), ReglaNueva.cambios(todos, CUENTAS, emptyList(), ReglasIniciales.reglas, igual).map { it.id })
     }
 

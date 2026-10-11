@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -22,6 +23,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -30,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -39,9 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,8 +77,11 @@ import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Plan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /*
@@ -143,6 +153,10 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     var pagina by rememberSaveable { mutableStateOf(PaginaDetalle.DETALLE) }
     val contexto = LocalContext.current
     val textoCambiada = stringResource(R.string.movimientos_categoria_cambiada)
+    val textoQuitada = stringResource(R.string.movimientos_aprendida_quitada)
+    // La palabra clave que se acaba de aprender del cambio a mano, para el aviso con «Deshacer».
+    var aprendida by remember(cuentaId, id) { mutableStateOf<ReglaAprendida?>(null) }
+    val ambitoUi = rememberCoroutineScope()
 
     ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val detalle = leido?.detalle
@@ -156,11 +170,16 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                     alVolver = { pagina = PaginaDetalle.DETALLE },
                     alElegir = { categoria ->
                         pagina = PaginaDetalle.DETALLE
-                        app.ambito.launch {
-                            repo.ponerManual(cuentaId, id, categoria)
-                            app.alCambiarMovimientos()
+                        aprendida = null
+                        ambitoUi.launch {
+                            // Lo que se escribe no se corta aunque se cierre la hoja.
+                            val nueva = withContext(NonCancellable + Dispatchers.IO) {
+                                repo.ponerManual(cuentaId, id, categoria)
+                                repo.aprender(cuentaId, id, categoria)
+                            }
+                            app.ambito.launch { app.alCambiarMovimientos() }
+                            if (nueva == null) Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show() else aprendida = nueva
                         }
-                        Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show()
                     },
                 )
             }
@@ -184,6 +203,15 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             )
             else -> ContenidoDetalle(
                 detalle = detalle,
+                aprendida = aprendida,
+                alDeshacer = { a ->
+                    aprendida = null
+                    ambitoUi.launch {
+                        withContext(NonCancellable + Dispatchers.IO) { repo.deshacer(a) }
+                        app.ambito.launch { app.alCambiarMovimientos() }
+                        Toast.makeText(contexto, textoQuitada, Toast.LENGTH_SHORT).show()
+                    }
+                },
                 anotacion = notaEscrita?.let { Anotacion(it, anotacion?.etiquetas.orEmpty()) } ?: anotacion,
                 anotaciones = anotaciones,
                 alEditarNota = { pagina = PaginaDetalle.NOTA },
@@ -224,6 +252,8 @@ internal fun textoDelBanco(m: Movimiento): String =
 @Composable
 private fun ContenidoDetalle(
     detalle: DetalleMovimiento,
+    aprendida: ReglaAprendida?,
+    alDeshacer: (ReglaAprendida) -> Unit,
     anotacion: Anotacion?,
     anotaciones: Anotaciones,
     alEditarNota: () -> Unit,
@@ -264,6 +294,9 @@ private fun ContenidoDetalle(
                 textAlign = TextAlign.Center,
             )
         }
+
+        // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
+        aprendida?.let { AvisoAprendida(it, alDeshacer = { alDeshacer(it) }) }
 
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             Dato(
@@ -318,6 +351,32 @@ private fun ContenidoDetalle(
                     Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.movimientos_volver_automatica), Modifier.padding(start = Espacio.s))
                 }
+            }
+        }
+    }
+}
+
+/**
+ * El aviso de una palabra clave aprendida de un cambio a mano: «A partir de ahora, Mercadona irá a Supermercado», cuántos
+ * movimientos ya guardados cambian con ella y «Deshacer». Los lectores de pantalla lo leen en cuanto sale.
+ */
+@Composable
+private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
+    Snackbar(
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        action = {
+            TextButton(onClick = alDeshacer, colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)) {
+                Text(stringResource(R.string.movimientos_deshacer))
+            }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre))
+            if (aprendida.cambian > 0) {
+                Text(
+                    pluralStringResource(R.plurals.movimientos_aprendida_cambian, aprendida.cambian, aprendida.cambian),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }
@@ -386,6 +445,8 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     Motivo.SinRegla -> stringResource(R.string.movimientos_motivo_sin_regla)
     Motivo.Automatica -> stringResource(R.string.movimientos_motivo_automatica)
     Motivo.PorTextoDeInversion -> stringResource(R.string.movimientos_motivo_texto_inversion)
+    is Motivo.PorBizum -> motivo.gasto?.let { stringResource(R.string.movimientos_motivo_bizum, Fechas.corta(it.fecha)) }
+        ?: stringResource(R.string.movimientos_motivo_bizum_sin_gasto)
     Motivo.PorCuentaDeInversion -> stringResource(R.string.movimientos_motivo_cuenta_inversion)
     is Motivo.PorPalabra -> stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
     is Motivo.PorPlan -> textoPlan(motivo.plan)

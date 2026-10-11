@@ -112,15 +112,17 @@ object SegunElBanco {
 
     /**
      * La categoría de una operación, solo cuando no hay duda: una retirada de efectivo es efectivo y un Bizum, Bizum;
-     * los intereses y la nómina, si entran (los intereses que se pagan pueden ser de un préstamo); los impuestos, si
-     * salen. Las demás (un pago con tarjeta, un recibo, una transferencia…) no dicen de qué es el gasto.
+     * los intereses, los dividendos y la nómina, si entran; los impuestos, las comisiones del banco y los intereses que
+     * se pagan (de un descubierto o un préstamo), si salen, van a impuestos y tasas. Las demás (un pago con tarjeta, un
+     * recibo, una transferencia…) no dicen de qué es el gasto.
      */
     fun categoria(operacion: TipoOperacion?, entra: Boolean): Categoria? = when (operacion) {
         TipoOperacion.RETIRADA_EFECTIVO -> Categoria.EFECTIVO
         TipoOperacion.BIZUM -> Categoria.BIZUM
-        TipoOperacion.INTERESES -> Categoria.INTERESES.takeIf { entra }
+        TipoOperacion.INTERESES -> if (entra) Categoria.INTERESES else Categoria.IMPUESTOS
+        TipoOperacion.DIVIDENDOS -> Categoria.INTERESES.takeIf { entra }
         TipoOperacion.NOMINA -> Categoria.NOMINA.takeIf { entra }
-        TipoOperacion.IMPUESTOS -> Categoria.IMPUESTOS.takeIf { !entra }
+        TipoOperacion.IMPUESTOS, TipoOperacion.COMISION -> Categoria.IMPUESTOS.takeIf { !entra }
         else -> null
     }
 

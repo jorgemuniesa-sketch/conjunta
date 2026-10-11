@@ -246,11 +246,11 @@ class PorRevisarTest {
         val movimientos = listOf(
             mov("2026-09-01", -1_000, "COMPRA TARJ. 4821 PELUQUERIA NUEVO ESTILO 01/09"),
             mov("2026-09-20", -1_800, "PELUQUERIA NUEVO ESTILO"),
-            mov("2026-09-25", -2_300, "LIBRERIA CALAMO"),
+            mov("2026-09-25", -2_300, "ENCUADERNACION CALAMO"),
         )
         val grupo = PorRevisar.bandeja(movimientos, cuentas, Vista.TOTAL, hoy).first { it.clave == "peluqueria nuevo" }
         val regla = ReglaCategoria("propia-salud-${grupo.palabra}", grupo.palabra, Categoria.SALUD, 100)
         val recalculados = Categorizador.aplicar(movimientos, cuentas, emptyList(), ReglasIniciales.reglas + regla)
-        assertEquals(listOf("LIBRERIA CALAMO"), PorRevisar.bandeja(recalculados, cuentas, Vista.TOTAL, hoy).map { it.nombre })
+        assertEquals(listOf("ENCUADERNACION CALAMO"), PorRevisar.bandeja(recalculados, cuentas, Vista.TOTAL, hoy).map { it.nombre })
     }
 }

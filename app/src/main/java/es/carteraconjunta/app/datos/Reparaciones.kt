@@ -34,8 +34,27 @@ object Reparaciones {
             cambios = hayCompras(db) || cambios
             prefs.edit { putBoolean(COMPRAS_DIA_DE_EJECUCION, true) }
         }
+        if (!prefs.getBoolean(CATEGORIAS_AMPLIADAS, false)) {
+            // Tampoco hay nada que borrar: el recálculo siembra las palabras clave nuevas y vuelve a categorizar todo con
+            // las reglas de ahora, sin tocar lo puesto a mano. Sin movimientos no hay nada que rehacer.
+            cambios = hayMovimientos(db) || cambios
+            prefs.edit { putBoolean(CATEGORIAS_AMPLIADAS, true) }
+        }
         return cambios
     }
+
+    /**
+     * Desde la versión 3, tercera tanda, las categorías leen todo el texto del banco, hay muchas más palabras clave, un
+     * Bizum que entra es una devolución y no un ingreso, y la app aprende de los cambios a mano (ver *Categorías* en
+     * docs/PLAN.md). Al actualizar se recategoriza todo una vez; la descripción nueva de cada movimiento llega con la
+     * siguiente lectura del banco, que reescribe los que relee.
+     */
+    private const val CATEGORIAS_AMPLIADAS = "categorias_ampliadas_v1"
+
+    private fun hayMovimientos(db: BaseDatos): Boolean =
+        db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM movements WHERE borrado = 0").use { c ->
+            c.moveToFirst() && c.getInt(0) > 0
+        }
 
     /**
      * Hasta la 1.0.121 las compras de los planes eran del día del apunte del banco, con el cierre de ese día, y una compra
