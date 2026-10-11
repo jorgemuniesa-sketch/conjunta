@@ -69,7 +69,7 @@ import java.time.YearMonth
 fun TarjetaDiaADia(gasto: GastoDelDiaADia, modifier: Modifier = Modifier, alAbrir: (() -> Unit)? = null) {
     val limite = gasto.limite
     val estado = gasto.estado
-    val color = estado?.let(::colorPresupuesto) ?: MaterialTheme.colorScheme.primary
+    val color = estado?.let { colorPresupuesto(it) } ?: MaterialTheme.colorScheme.primary
     Tarjeta(modifier, alTocar = alAbrir, separacion = 6.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -258,7 +258,7 @@ private fun CifraDiaADia(gasto: GastoDelDiaADia, cantidad: Int) {
         }
         gasto.habitualHastaHoy?.let { FilaDato(stringResource(R.string.dia_a_dia_habitual_hoy), it.formatear()) }
         gasto.ritmoDiario?.takeIf { gasto.diasRestantes > 0 && it.centimos > 0 }?.let {
-            FilaDato(stringResource(R.string.dia_a_dia_al_dia), it.formatear(), color = gasto.estado?.let(::colorPresupuesto) ?: Color.Unspecified)
+            FilaDato(stringResource(R.string.dia_a_dia_al_dia), it.formatear(), color = gasto.estado?.let { colorPresupuesto(it) } ?: Color.Unspecified)
         }
         if (gasto.cargosDeRecibos > 0) {
             FilaDato(stringResource(R.string.dia_a_dia_recibos_del_mes), gasto.recibos.formatear())

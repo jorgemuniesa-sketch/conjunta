@@ -140,8 +140,8 @@ internal val Tipografia = Typography(
  * que la tarjeta (radio de fuera − relleno), para que las curvas vayan paralelas.
  */
 internal val Formas = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(32.dp),

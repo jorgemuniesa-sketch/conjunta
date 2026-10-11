@@ -38,6 +38,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +67,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -287,12 +290,18 @@ private fun BarraPestanas(actual: Pestana, alElegir: (Pestana) -> Unit) {
                         Box(Modifier.size(ANCHO_INDICADOR, 32.dp), contentAlignment = Alignment.Center) {
                             Icon(painterResource(p.icono), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                         }
-                        Text(
+                        // Con la letra muy grande el nombre se encoge lo justo para caber entero: nunca «Movimiento…».
+                        val estilo = MaterialTheme.typography.labelMedium
+                        BasicText(
                             stringResource(p.titulo),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = estilo.copy(
+                                fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                             maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
+                            modifier = Modifier.padding(horizontal = 2.dp),
                         )
                     }
                 }

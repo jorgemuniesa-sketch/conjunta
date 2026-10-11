@@ -34,6 +34,7 @@ import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import java.time.LocalDate
@@ -89,7 +90,7 @@ fun TarjetaEvolucion(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(punto.valores[0].enPantalla(), style = MaterialTheme.typography.headlineSmall)
+                TextoImporte(punto.valores[0].enPantalla(), estilo = MaterialTheme.typography.headlineMedium)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Espacio.s),
                     verticalArrangement = Arrangement.spacedBy(Espacio.xs),

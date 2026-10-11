@@ -29,7 +29,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -44,7 +43,7 @@ import es.carteraconjunta.app.ui.Movimiento
 
 /*
  * Cómo se pintan las cifras (ver *Números* en docs/DISENO.md): la parte entera manda; los céntimos y el símbolo del
- * euro van más pequeños y un poco subidos en las cifras grandes, para que el ojo lea primero los euros.
+ * euro van más pequeños, sobre la misma línea base, para que el ojo lea primero los euros.
  */
 
 /** Los céntimos y lo que sigue (`,66 €`, `,66 € al mes`) de un importe ya formateado; null si no es un importe. */
@@ -55,12 +54,12 @@ private val CENTIMOS = Regex("""^(.*\d)(,\d{2})(\s?€.*)$""")
  * [proporcion] del tamaño de la parte entera. Lo que no es un importe se pinta tal cual. Para lectores de pantalla y
  * pruebas el texto es el mismo: solo cambia el tamaño de una parte.
  */
-fun textoConCentimos(texto: String, proporcion: Float = 0.58f): AnnotatedString {
+fun textoConCentimos(texto: String, proporcion: Float = 0.6f): AnnotatedString {
     val partes = CENTIMOS.matchEntire(texto) ?: return AnnotatedString(texto)
     val (entero, centimos, resto) = partes.destructured
     return buildAnnotatedString {
         append(entero)
-        withStyle(SpanStyle(fontSize = proporcion.em, baselineShift = BaselineShift(0.62f))) {
+        withStyle(SpanStyle(fontSize = proporcion.em)) {
             append(centimos)
             append(resto)
         }
@@ -77,7 +76,7 @@ fun TextoImporte(
     modifier: Modifier = Modifier,
     estilo: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
-    proporcion: Float = 0.58f,
+    proporcion: Float = 0.6f,
 ) {
     val anotado = remember(texto, proporcion) { textoConCentimos(texto, proporcion) }
     val tinta = if (color.isSpecified) color else LocalContentColor.current

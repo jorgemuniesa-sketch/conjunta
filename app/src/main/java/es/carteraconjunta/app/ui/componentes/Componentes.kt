@@ -2,6 +2,10 @@ package es.carteraconjunta.app.ui.componentes
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -137,6 +141,15 @@ fun Tarjeta(
 @ReadOnlyComposable
 fun colorTarjeta(): Color =
     if (esOscuro()) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
+
+/**
+ * El fondo de una baldosa: un bloque dentro de una tarjeta (una cifra del mes, un periodo de la bolsa, una fecha). Un
+ * gris verdoso apenas distinto de la tarjeta: agrupa sin hacer ruido. Las baldosas llevan `MaterialTheme.shapes.medium`.
+ */
+@Composable
+@ReadOnlyComposable
+fun colorBaldosa(): Color =
+    if (esOscuro()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow
 
 /**
  * Panel de tinta: la cifra principal de una pantalla interior sobre el verde pino de la marca, con una luz suave arriba
@@ -453,6 +466,27 @@ fun BarraComposicion(partes: List<Pair<Float, Color>>, modifier: Modifier = Modi
             val animada by animateFloatAsState(fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "parte")
             Box(Modifier.weight(animada.coerceAtLeast(0.001f)).fillMaxHeight().clip(CircleShape).background(color))
         }
+    }
+}
+
+/**
+ * Una barra de progreso de la app (presupuestos, objetivos, colchón): una pista redonda del mismo color muy diluido y lo
+ * hecho encima, que crece desde cero al aparecer. [fraccion] va de 0 a 1. Se anuncia como progreso.
+ */
+@Composable
+fun BarraProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier, alto: Dp = 8.dp) {
+    val objetivo = fraccion.coerceIn(0f, 1f)
+    val avance = remember { Animatable(0f) }
+    LaunchedEffect(objetivo) { avance.animateTo(objetivo, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(alto)
+            .clip(CircleShape)
+            .background(color.copy(alpha = if (esOscuro()) 0.22f else 0.14f))
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(objetivo, 0f..1f) },
+    ) {
+        Box(Modifier.fillMaxWidth(avance.value).fillMaxHeight().clip(CircleShape).background(color))
     }
 }
 
