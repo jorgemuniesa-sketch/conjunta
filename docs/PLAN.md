@@ -366,6 +366,15 @@ Pedida por el dueño el 11 de octubre: «Añade todas las categorías existentes
 - **«Por revisar»** queda solo para lo realmente desconocido, en una fila discreta.
 - **Revisión de la app:** una cuenta que nunca se leyó entera vuelve a pedir 90 días; con versiones distintas de la base de datos los dos móviles dicen el motivo; los recálculos de categorías van de uno en uno; restaurar una copia que falla lo dice en vez de quedarse trabajando.
 
+### Versión 3 · Quinta tanda: Trade Republic con su comercio, calendario, colchón y gasto del día a día
+
+Pedida por el dueño el 11 de octubre, tras la investigación de mejoras (eligió previsión y calendario, fondo de emergencia y gasto del día a día; y que el concepto de Trade Republic llegue solo, sin CSV). La base de datos sigue en la versión 8.
+
+- **Trade Republic con su comercio** leyendo sus notificaciones en el móvil (ver *Notificaciones de Trade Republic*).
+- **Calendario** de cobros y pagos a 60 días con el saldo previsto de cada día y la próxima nómina (ver *Calendario*); el aviso de saldo en negativo mira hasta la nómina.
+- **Vuestro colchón** y **Gasto del día a día** (ver sus apartados).
+- **Presupuestos de Hogar** pasan a luz, agua y gas (ver *Presupuestos*).
+
 ## Prompts para pegar en Claude Code
 
 Cada sesión empieza en el repo `conjunta`, desde el móvil o desde cualquier PC. Lo que va en mayúsculas lo cambias tú.
@@ -480,6 +489,17 @@ En Trade Republic, Enable Banking solo da fecha, importe y dirección de cada mo
 
 
 Una cuenta que nunca se ha leído entera (el historial de la conexión falló, se cortó o no le quedaron peticiones) pide en cada pasada los últimos 90 días, lo que da el banco pasada la primera hora tras autorizar, hasta que una lectura llega a la última página; desde entonces, los últimos 10 días o desde la última lectura. Trade Republic, por PSD2, no da ningún texto de sus movimientos (ni concepto, ni comercio, ni MCC, ni identificadores; ver securo-finance/securo#1049 y actualbudget/actual#8846): no es un fallo de la lectura ni depende de cuántas veces se lea. El texto solo puede llegar con el CSV de Trade Republic.
+
+### Notificaciones de Trade Republic
+
+Trade Republic no da por PSD2 ningún texto de sus movimientos. Para que su concepto llegue solo, sin CSV:
+
+- **Qué se lee.** Con el permiso de acceso a las notificaciones que la persona da en los ajustes del móvil (*Ajustes* → *Conexiones* → *Notificaciones de Trade Republic*), un `NotificationListenerService` mira de qué app es cada notificación y solo lee las de Trade Republic (`de.traderepublic.app`) y Google Wallet (`com.google.android.apps.walletnfcrel`); de las demás no lee nada. De Google Wallet se ignoran las que nombran la tarjeta de otro banco y no la de Trade Republic. Sin la app configurada no hace nada. Nada sale a internet ni va al registro del sistema.
+- **Qué se entiende.** Reglas ordenadas (`core/.../notificaciones/LectorNotificaciones.kt`), en español, inglés y alemán: primero lo que dice que no pasó (rechazado, cancelado…), que se ignora; después Saveback, redondeo, devolución, retirada, plan de inversión, venta, compra de valores, dividendo, intereses, pago, envío e ingreso. Importes con moneda, coma o punto decimal y signo. Lo que habla de dinero y no se entiende se guarda «sin entender», con su texto, para ajustar las reglas.
+- **Qué se guarda.** Solo en el móvil, cifrado con una clave del Keystore y fuera de copias, exportaciones y buzón: hora, importe, moneda, comercio, ISIN, participaciones y precio si los dice, tipo y app; nunca el texto. Se borra al usarse o a los 60 días. Un mismo pago avisado por Trade Republic y Google Wallet cuenta una vez.
+- **Emparejar.** Antes de cada recategorización y tras llegar una notificación: cada notificación en euros, por orden de hora, se lleva el movimiento sin texto de la cuenta de Trade Republic de quien usa el móvil, del mismo importe exacto con el signo de su tipo, del día de la notificación (Madrid) a 5 días después; con varios, el más cercano en fecha. Una compra de valores sin su importe exacto prueba con el euro de comisión. Una notificación va a un movimiento y un movimiento recibe una.
+- **Qué se escribe.** La descripción del movimiento pasa a ser «Pago con tarjeta · MERCADONA», «Devolución · ZARA», «Plan de inversión · <ISIN> <ETF>…», etc., con su sello, y se recategoriza como cualquier concepto. El identificador no cambia y una lectura posterior no borra el concepto. En `shared_settings` queda `notificaciones.mov:<cuenta>|<movimiento>`: el detalle dice «Según la notificación de Trade Republic del 10 oct, 13:42» en los dos móviles, y si una lectura del otro móvil dejó el movimiento sin texto, cualquiera de los dos lo vuelve a poner.
+- **En pantalla.** *Ajustes* → *Notificaciones de Trade Republic* (estado, botón al ajuste del sistema, qué hacer con «Ajuste restringido», las no entendidas para copiar) y, en la cuenta de Trade Republic, cuántos movimientos siguen sin concepto y la propuesta de activarlo.
 ### Saldo de cada día de una cuenta
 
 El banco solo da el saldo de ahora. El de los días anteriores se reconstruye hacia atrás con los movimientos guardados (`core/.../banco/SaldoReconstruido.kt`); no se guarda en ninguna tabla.
@@ -681,7 +701,8 @@ Un presupuesto es un límite de gasto al mes para una vista y una categoría de 
 - **Previsión.** La de *Totales*, con lo gastado y la media de los meses previos del gasto total o de la categoría del presupuesto; es la misma cifra que da el análisis del mes. Si pasa del límite, la app avisa antes de que ocurra.
 - **Entre móviles.** El id sale de la vista, la categoría y el mes de inicio, así que el mismo presupuesto creado en los dos móviles es una sola fila.
 
-Un presupuesto de `hogar` creado antes de la versión 3, cuarta tanda, sigue valiendo para Hogar (muebles, limpieza…): no se mueve a luz, agua y gas.
+- **Gasto del día a día.** Además del total y de cada categoría, una vista puede tener un presupuesto del gasto del día a día (`category = dia_a_dia`, id `vista:dia_a_dia:mes`). Mide la cifra de *Gasto del día a día* y no cuenta en el progreso de los presupuestos (destacados, avisos, «Este mes»). Una versión anterior de la app se salta esa fila.
+- **De Hogar a luz, agua y gas.** Al actualizar, una sola vez (`Reparaciones`, marca `presupuestos_hogar_a_suministros_v1`), cada presupuesto vivo de `hogar` sellado antes de la hora de `shared_settings` `presupuestos.hogar_desde` pasa a `suministros`. Esa hora la deja el primer móvil que lo hace y viaja al otro. Cada tramo pasa con su mismo mes y límite al id de `suministros` (`vista:suministros:mes`) y el de `hogar` queda borrado; los dos se sellan con la hora y el móvil. Si los dos móviles lo hacen antes de pasarse los cambios, dejan las mismas filas. Si la vista ya tenía un presupuesto de luz, agua y gas, no se suma ni se duplica: el de `hogar` se queda y el editor avisa para revisarlo (`presupuestos.hogar_revisar:<vista>`, «Entendido» lo quita en los dos móviles). Un presupuesto de Hogar creado después de esa hora es de Hogar y no se mueve.
 
 ### Por revisar
 
@@ -737,6 +758,17 @@ Pantalla interior de Inicio; se llega con «Ver todos los recibos» desde *Próx
 - **Pantalla:** selector de vista; total al mes y al año; secciones (suscripciones, «Casa, luz, agua y gas» —vivienda, luz, agua y gas y hogar—, teléfono e internet, seguros, «Impuestos, tasas y comisiones» y otros), cada una con lo que suma; en cada recibo, icono, nombre, cada cuánto, próxima fecha, importe y marca Sube / Baja / Nuevo; después los que parecen cancelados y los que no cuentan como recibos. Detalle con estado, importes, cambio de precio, cargos con gráfico de barras si son 3 o más, cuenta, lo que dice el banco y «No es un recibo».
 - **Destacados:** «Recibo que sube» (aviso), detrás de «Recibo más caro» y en su lugar para ese recibo; «Cargo nuevo» solo si de esa cuenta hay movimientos de al menos un mes antes.
 
+### Calendario
+
+Pantalla interior de Inicio; se llega con «Ver los próximos 60 días» desde *Próximos cargos* o desde *Recibos y suscripciones*. Responde a «¿llega la cuenta hasta la próxima nómina?». Nada se guarda: se calcula con la misma pasada que *Próximos cargos* (`ProximosCargos.conCalendario`).
+
+- **Qué se prevé.** Lo mismo que en *Próximos cargos*, sin cortar a fin de mes: de hoy a hoy + 60 días. Recibos de cada mes, cada dos, cada tres y cada año, ingresos que se repiten, traspasos (cada pata en su cuenta; en una vista con las dos, el total no cambia) y ejecuciones de los planes desde la cuenta de Trade Republic de su persona. Lo marcado como «No es un recibo» no se espera. Importes y días con las reglas de *Próximos cargos*: los que varían, con ≈; un día que cae en fin de semana no se mueve; lo atrasado cuenta hoy. En el mes en curso coincide exactamente con *Próximos cargos*. El gasto del día a día no se prevé, y la pantalla lo dice.
+- **Saldo de cada día.** Cada cuenta con saldo leído parte de ese saldo y suma lo previsto día a día; el de la vista es la suma. Se mira al acabar el día y el saldo de hoy también cuenta para lo más bajo.
+- **Próxima nómina.** El primer ingreso con categoría nómina previsto en la vista que no va con retraso (si todos van con retraso, el primero). Si la vista no cobra nómina (la conjunta), la de cualquier cuenta, y se dice que llega fuera de la vista.
+- **La frase.** Del saldo de hoy al día antes de la nómina: «La conjunta llega a la nómina del 28 con 340 € (lo más bajo, 120 € el 20)». Si algún día acaba en negativo: «La conjunta se quedaría en −85 € el 26, dos días antes de la nómina». Sin nómina en los 60 días, lo más bajo en ellos. Son hechos, no consejos.
+- **Pantalla.** Selector de vista; la frase; en la vista total, el aviso de cada cuenta que se quedaría en negativo; el mes en cuadrícula con hoy marcado, lo que cambia el saldo de la vista cada día (lo pasado en gris, un traspaso que no lo cambia con un punto) y en rojo suave los días en negativo; al tocar un día, su saldo previsto, lo previsto con categoría, cuenta e importe y lo que ya llegó; debajo, el saldo previsto de hoy a los 60 días con `GraficoLineas`, con el cero siempre en la escala y lo más bajo marcado (en la vista total, la suma o cada cuenta). Sin nada que se repita: «Con tres meses de movimientos, la app reconoce los recibos, la nómina y los traspasos que se repiten».
+- **En Inicio.** La tarjeta *Próximos cargos* añade lo más bajo hasta la nómina con su importe (en rojo y «En negativo desde…» si no llega) y el enlace al calendario.
+
 ### Destacados
 
 Los hechos del mes en curso de una vista, cada uno con su gravedad (alerta, aviso, bueno o neutro) y sus cifras. Lo gastado, los ingresos, lo invertido y las medias son los del análisis del mes; los presupuestos, su progreso de *Presupuestos*; los saldos y recibos, los de *Próximos cargos*. La tarjeta enseña los tres primeros.
@@ -772,7 +804,7 @@ La app avisa sola de lo que pasa en las cuentas, sin agobiar (`core/.../avisos/`
 - **Gasto fuera de lo normal.** Lo habitual es la mediana de los gastos de ese comercio en esa cuenta en los 6 meses anteriores, si hay al menos 3; si no, la de su categoría en esa cuenta (al menos 5; nunca otros gastos), y nunca menos que el mayor gasto que ya hubiera en ese comercio. Avisa si el gasto es al menos el triple de lo habitual y 50 € más. Lo devuelto (regla 3 bis) se resta del gasto y de los de antes. No cuentan los recibos que se repiten (ver *Próximos cargos*), la inversión ni los traspasos.
 - **Cargo repetido.** El mismo importe exacto, del mismo comercio (o del mismo texto si no da para comercio) y en la misma cuenta, el mismo día o el siguiente. Un aviso por tanda. Desde 10 €, sin cajero, Bizum, transporte ni coche. Los movimientos sin concepto no avisan: sin comercio no se distingue de dos compras o dos planes iguales. Tampoco si ese comercio ya había cobrado así otras veces, ni si uno de los cargos ya se ha devuelto.
 - **Recibo más caro.** Un recibo que se repite y ha llegado más caro. Si los anteriores costaron todos lo mismo, desde 1 € y un 5 % más; si varían, desde 5 € y un 25 % sobre la mediana de los tres anteriores. El mismo precio nuevo no vuelve a avisar. Ni los recibos sin concepto ni los devueltos.
-- **Saldo previsto en negativo.** Una cuenta que, con lo que falta del mes (ver *Próximos cargos*, sin las ejecuciones de los planes, que se pagan al momento con un adeudo, y sin lo marcado como «No es un recibo»), acabaría algún día en negativo, o ya lo está. Una vez por cuenta y mes, y otra si el saldo más bajo baja al menos 100 € más y queda al menos el doble de negativo. Se leen 24 meses de movimientos, como Inicio.
+- **Saldo previsto en negativo.** Una cuenta que, con lo que falta del mes (ver *Próximos cargos*, sin las ejecuciones de los planes, que se pagan al momento con un adeudo, y sin lo marcado como «No es un recibo»), acabaría algún día en negativo, o ya lo está. Si la próxima nómina (ver *Calendario*) llega el mes que viene, a partir del día 2, se mira hasta el día antes de ella, y el aviso lo dice («hasta la nómina del…»). El aviso es del mes de su primer día en negativo: una vez por cuenta y mes, y otra si el saldo más bajo baja al menos 100 € más y queda al menos el doble de negativo; lo avisado a final de mes de un día del mes siguiente no se repite al empezar ese mes. Se leen 24 meses de movimientos, como Inicio.
 - **Presupuestos.** Al llegar al 80 % y al pasar del límite, una vez por presupuesto, mes y umbral; pasarse deja dicho el 80 %.
 - **Ha llegado la nómina.** Un ingreso con categoría nómina.
 - **Sin agobiar.** Como mucho 3 avisos sueltos al día por móvil, primero el saldo, luego un presupuesto superado, un cargo repetido, un gasto fuera de lo normal, un recibo más caro, un presupuesto al 80 % y la nómina. Los demás de ese día van en un solo aviso «Y N avisos más», con una línea cada uno. Ningún aviso se repite (se recuerda 62 días). Siguen el ajuste *Mostrar el detalle con el móvil bloqueado*: apagado, en la pantalla de bloqueo solo se ve «Tienes un aviso». Tocar un aviso abre la app. Las frases dicen el importe, el comercio y la cuenta, nunca quién aporta ni quién debe.
@@ -790,6 +822,27 @@ Un objetivo de ahorro dice para qué se ahorra, cuánto y, si se quiere, para cu
 - **Orden.** Primero los pendientes (los que tienen fecha, por fecha, y después por antigüedad) y al final los conseguidos. En Inicio salen los de la vista elegida (en el total, todos), dos como mucho, y de los demás se dice cuántos son. La pantalla de objetivos los lista todos.
 - **Entre móviles.** El id es aleatorio: dos objetivos creados a la vez en los dos móviles son dos filas. Editar conserva el id y `created_at`; borrar es marcar. Las fotos diarias viajan también (ver *Foto diaria entre móviles*), así que los dos móviles dan el mismo ritmo.
 
+
+### Colchón
+
+Cuántos meses se podría vivir con lo que hay en las cuentas de una vista (`core/.../colchon/`). Es una cuenta con lo pasado: no aparta ni mueve dinero ni aconseja.
+
+- **Meses que cuentan.** Los 6 meses completos anteriores al de hoy, desde el primer mes con movimientos de la vista. Con menos de 3, no se sabe lo que cuesta vivir y se dice cuántos faltan.
+- **Lo que cuesta vivir un mes.** Los recibos que se cobran (ver *Recibos y suscripciones*: activos y nuevos, sin lo marcado como «No es un recibo»), cada uno con lo que cuesta al mes (los anuales entre doce), más el gasto variable: la mediana de esos meses del gasto de *Totales* sin los cargos de ningún recibo ni lo que los devuelve.
+- **Lo líquido.** La suma de los saldos leídos de las cuentas de la vista; la cartera no cuenta. Una cuenta sin saldo no suma y se dice.
+- **Meses cubiertos.** Lo líquido entre lo que cuesta vivir un mes, con un decimal hacia abajo y nunca menos de cero.
+- **Meta.** 3, 6 o 12 meses (de fábrica, 6), la misma en los dos móviles (`shared_settings` `objetivos.colchon.meta`). Lo que haría falta es la meta por lo que cuesta vivir un mes; debajo, lo que falta o «Meta de N meses cumplida».
+- **Gastos anuales e irregulares.** Los recibos de cada año o cada 2 o 3 meses: lo que suman al año, lo que toca apartar al mes (esa suma entre doce) y el próximo con su fecha.
+- **Tarjeta de Inicio** («Vuestro colchón», `colchon`, detrás de Objetivos) y su pantalla, con selector de vista, meta, lo que cuesta vivir un mes con las barras de cada mes, lo que hay en cada cuenta y los gastos anuales.
+
+### Gasto del día a día
+
+El gasto de un mes en una vista sin los recibos (`core/.../presupuestos/DiaADia.kt`). Va como primera tarjeta de los presupuestos del análisis.
+
+- **Qué es.** El gasto de *Totales* sin los cargos de los recibos que se cobran o parecen cancelados ni lo que los devuelve. Lo que suman los recibos del mes se dice aparte.
+- **Lo habitual.** La mediana de los 6 meses anteriores (con 2 o más), a estas alturas del mes y en el mes entero.
+- **Contra qué se mide.** Su presupuesto si lo hay; si no, lo habitual en un mes. Lo que queda y su ritmo («Quedan 312 €, unos 16 € al día»), el tanto por ciento y el color, como un presupuesto; debajo, cuánto más o menos que lo habitual a estas alturas.
+- **De dónde sale.** Tocarla abre la pantalla de la cifra (como *De dónde sale cada cifra*): la cifra, el presupuesto o lo habitual, lo que queda al día, los recibos del mes que no cuentan, el reparto por categoría y los gastos por días.
 ### Cuenta conjunta
 
 Las cifras de las cuentas de titular conjunta, en bruto, como en el extracto del banco: **entra** es la suma de todas sus entradas y **sale** la de todas sus salidas, también los traspasos (de vuestras cuentas o entre dos conjuntas) y lo que va a invertir; **queda** es entra menos sale, lo que ha cambiado el saldo. Se cuentan por mes, este mes, el año natural (de enero al mes en curso) y los últimos 12 meses (el mes en curso y los once anteriores), y por categoría: lo que entra y lo que sale, cada uno en positivo y de mayor a menor; un movimiento sin categoría cuenta en otros ingresos si entra y en otros gastos si sale. Las partes suman el total al céntimo. El saldo de hoy es la suma de los saldos leídos de las cuentas conjuntas. Ningún movimiento se deja fuera ni se reparte: la app no dice de quién es el dinero ni compara a las dos personas («nadie debe nada a nadie»). Todo en céntimos.
