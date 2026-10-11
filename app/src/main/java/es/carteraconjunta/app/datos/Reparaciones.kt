@@ -6,6 +6,7 @@ import androidx.room.withTransaction
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.banco.NormalizarMovimientos
+import es.carteraconjunta.core.categorias.ReglasIniciales
 import java.time.LocalDate
 
 /**
@@ -36,8 +37,9 @@ object Reparaciones {
         }
         if (!prefs.getBoolean(CATEGORIAS_AMPLIADAS, false)) {
             // Tampoco hay nada que borrar: el recálculo siembra las palabras clave nuevas y vuelve a categorizar todo con
-            // las reglas de ahora, sin tocar lo puesto a mano. Sin movimientos no hay nada que rehacer.
-            cambios = hayMovimientos(db) || cambios
+            // las reglas de ahora, sin tocar lo puesto a mano. Solo si el móvil ya tenía sembradas las de antes: en una
+            // instalación nueva no hay nada que rehacer.
+            cambios = faltanReglasDeFabrica(db) || cambios
             prefs.edit { putBoolean(CATEGORIAS_AMPLIADAS, true) }
         }
         return cambios
@@ -51,10 +53,13 @@ object Reparaciones {
      */
     private const val CATEGORIAS_AMPLIADAS = "categorias_ampliadas_v1"
 
-    private fun hayMovimientos(db: BaseDatos): Boolean =
-        db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM movements WHERE borrado = 0").use { c ->
-            c.moveToFirst() && c.getInt(0) > 0
+    /** Si el móvil ya sembró palabras clave de fábrica y le faltan las de esta versión. */
+    private fun faltanReglasDeFabrica(db: BaseDatos): Boolean {
+        val hay = db.openHelper.writableDatabase.query("SELECT id FROM category_rules").use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(0)) }
         }
+        return hay.isNotEmpty() && ReglasIniciales.reglas.any { it.id !in hay }
+    }
 
     /**
      * Hasta la 1.0.121 las compras de los planes eran del día del apunte del banco, con el cierre de ese día, y una compra

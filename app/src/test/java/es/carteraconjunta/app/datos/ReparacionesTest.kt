@@ -153,15 +153,14 @@ class ReparacionesTest {
         while (!prefs.getBoolean("categorias_ampliadas_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
-        // Sin movimientos no hay nada que recategorizar.
+        // Una instalación nueva, sin palabras clave sembradas: no hay nada que recategorizar.
         prefs.edit().clear().commit()
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
-        // Con movimientos guardados, la primera vez pide recalcular las categorías con las reglas nuevas…
+        // Con las palabras clave de una versión anterior, la primera vez pide recalcular las categorías con las nuevas…
         prefs.edit().clear().commit()
         sql.execSQL(
-            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('ibercaja', 'm1', '2026-10-02', -4567, " +
-                "'COMPRA TARJ. MERCADONA', NULL, 'banco', 'otros_gastos', 'auto', NULL, 1, 'otro', 0)",
+            "INSERT INTO category_rules (id, keyword, category, priority, actualizado_en, origen, borrado) VALUES " +
+                "('inicial-supermercado-mercadona', 'mercadona', 'supermercado', 1200, 0, 'otro', 0)",
         )
         assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
         // …y las siguientes ya no.

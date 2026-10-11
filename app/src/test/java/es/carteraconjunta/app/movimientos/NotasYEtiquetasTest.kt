@@ -163,14 +163,13 @@ class NotasYEtiquetasTest {
         abrirMovimientos()
         pantalla.onNode(hasText("Etiquetas") and hasClickAction()).performClick()
         esperar("viaje-lisboa")
-        // Hotel y restaurante, gastados; el Bizum de Pablo, ingresado.
-        esperar("-62,50 €")
-        esperar("+15,00 €")
+        // Hotel y restaurante, gastados; el Bizum de Pablo no es un ingreso: devuelve su parte del restaurante y resta.
+        esperar("-47,50 €")
+        assertEquals(0, pantalla.onAllNodesWithText("+15,00 €").fetchSemanticsNodes().size)
         esperar("3 movimientos", subcadena = true)
 
         pantalla.onNode(hasText("viaje-lisboa", substring = true) and hasClickAction()).performClick()
         esperar("Gastado")
-        esperar("-62,50 €")
         esperar("-47,50 €")
         esperar("RESTAURANTE INVENTADO")
 

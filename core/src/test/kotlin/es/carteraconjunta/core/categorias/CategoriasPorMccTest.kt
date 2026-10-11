@@ -48,15 +48,28 @@ class CategoriasPorMccTest {
         assertEquals("alquiler de coches", CategoriasPorMcc.tipo("3351")!!.descripcion)
         assertEquals(Categoria.TRANSPORTE, categoria("3500"))
         assertEquals("hoteles y alojamientos", CategoriasPorMcc.tipo("3501")!!.descripcion)
-        assertNull(categoria("3999"))
+        // Los hoteles no tienen categoría propia: van con los viajes, a transporte.
+        assertEquals(Categoria.TRANSPORTE, categoria("3999"))
     }
 
     @Test
-    fun `lo que no tiene categoria en la app se queda sin ella pero se sabe que es`() {
-        for (mcc in listOf("7011", "7832", "8220", "7230", "6012", "6051", "6211", "4829", "0742", "7995")) {
+    fun `lo que no es un gasto de nada en concreto se queda sin categoria pero se sabe que es`() {
+        for (mcc in listOf("6012", "6051", "6211", "4829", "8398")) {
             assertTrue(mcc, CategoriasPorMcc.tipo(mcc) != null)
             assertNull(mcc, categoria(mcc))
         }
+    }
+
+    @Test
+    fun `lo que no tiene categoria propia va a la mas cercana`() {
+        // Viajes y hoteles a transporte; cuidado personal, deporte y veterinario a salud; ocio a compras; educación a
+        // hogar; gestoría a impuestos y tasas.
+        val esperadas = mapOf(
+            "7011" to Categoria.TRANSPORTE, "4722" to Categoria.TRANSPORTE, "7230" to Categoria.SALUD,
+            "7997" to Categoria.SALUD, "0742" to Categoria.SALUD, "7832" to Categoria.COMPRAS, "7995" to Categoria.COMPRAS,
+            "8220" to Categoria.HOGAR, "8351" to Categoria.HOGAR, "8931" to Categoria.IMPUESTOS,
+        )
+        for ((mcc, categoria) in esperadas) assertEquals(mcc, categoria, categoria(mcc))
     }
 
     @Test

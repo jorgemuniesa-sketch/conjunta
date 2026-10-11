@@ -54,8 +54,8 @@ class DetalleMovimientoTest {
         cuenta("de-ana", "Banco Inventado", "Cuenta de Ana", "p1")
         cuenta("broker", "Trade Republic", "Efectivo inventado", "p2")
         movimiento("conjunta", "m1", -1_250, "COMPRA TARJ. 0001 MERCADONA INVENTADA EN UNA CALLE DE NOMBRE MUY LARGO")
-        movimiento("conjunta", "m2", -2_000, "FRUTERIA INVENTADA 0001")
-        movimiento("conjunta", "m3", -900, "FRUTERIA INVENTADA 0002")
+        movimiento("conjunta", "m2", -2_000, "ARTESANIA INVENTADA 0001")
+        movimiento("conjunta", "m3", -900, "ARTESANIA INVENTADA 0002")
         movimiento("conjunta", "m4", -50_000, "ENVIO A LA OTRA CUENTA")
         movimiento("de-ana", "m5", 50_000, "ENVIO RECIBIDO")
         // Un plan de 50 € el día de la semana de hoy, su salida de hoy (Trade Republic no da concepto) y un precio.
@@ -102,7 +102,7 @@ class DetalleMovimientoTest {
     @Test
     fun laCategoriaSeCambiaAManoYSeVuelveALaAutomatica() {
         abrir()
-        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        pantalla.onNodeWithText("ARTESANIA INVENTADA 0001").performClick()
         esperar("Automática: ninguna palabra clave la reconoce")
 
         pantalla.onNodeWithText("Cambiar la categoría").performClick()
@@ -111,8 +111,15 @@ class DetalleMovimientoTest {
         // De vuelta en el detalle, ya con la categoría nueva y su motivo.
         esperar("Puesta a mano")
         assertEquals("salud" to "manual", categoriaDe("m2"))
-        // El otro movimiento del mismo comercio no cambia: un cambio a mano es solo de ese movimiento.
-        assertEquals("otros_gastos" to "auto", categoriaDe("m3"))
+        // La app aprende el comercio: el otro movimiento de la misma tienda va solo a Salud, y se puede deshacer.
+        esperar("A partir de ahora, Artesania Inventada irá a Salud")
+        esperar("También cambia 1 movimiento que ya teníais")
+        pantalla.waitUntil(10_000) { categoriaDe("m3") == "salud" to "regla" }
+        pantalla.onNodeWithText("Deshacer").performClick()
+        pantalla.waitUntil(10_000) { categoriaDe("m3") == "otros_gastos" to "auto" }
+        assertEquals(0, pantalla.onAllNodesWithText("A partir de ahora, Artesania Inventada irá a Salud").fetchSemanticsNodes().size)
+        // Lo puesto a mano en este se queda.
+        assertEquals("salud" to "manual", categoriaDe("m2"))
 
         pantalla.onNodeWithText("Volver a automática").performClick()
         esperar("Automática: ninguna palabra clave la reconoce")
@@ -122,13 +129,13 @@ class DetalleMovimientoTest {
     @Test
     fun desdeElDetalleSeCreaUnaReglaViendoAntesCuantosMovimientosCambia() {
         abrir()
-        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        pantalla.onNodeWithText("ARTESANIA INVENTADA 0001").performClick()
         esperar("Crear una regla con este comercio")
         pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
 
         // La palabra que se propone sale del texto, sin el número de operación, y se puede cambiar.
         esperar("Regla nueva")
-        pantalla.onNode(hasSetTextAction()).assertTextContains("fruteria inventada")
+        pantalla.onNode(hasSetTextAction()).assertTextContains("artesania inventada")
         esperar("Elige una categoría")
         botonGuardar().assertIsNotEnabled()
 
@@ -136,12 +143,12 @@ class DetalleMovimientoTest {
         esperar("Cambiarán 2 movimientos")
         esperar("2 movimientos pasan a Supermercado")
         // Con una palabra más concreta cambia solo uno; con una que ya existe, se dice y no se puede guardar.
-        pantalla.onNode(hasSetTextAction()).performTextReplacement("fruteria inventada 0002")
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("artesania inventada 0002")
         esperar("Cambiará 1 movimiento")
         pantalla.onNode(hasSetTextAction()).performTextReplacement("Mercadona")
         esperar("«mercadona» ya es una palabra clave de Supermercado")
         botonGuardar().assertIsNotEnabled()
-        pantalla.onNode(hasSetTextAction()).performTextReplacement("fruteria inventada")
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("artesania inventada")
         esperar("Cambiarán 2 movimientos")
 
         botonGuardar().assertIsEnabled()
@@ -150,13 +157,13 @@ class DetalleMovimientoTest {
         esperar("Buscar")
         pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("m2") == ("supermercado" to "regla") }
         assertEquals("supermercado" to "regla", categoriaDe("m3"))
-        assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "fruteria inventada" && it.category == "supermercado" })
+        assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "artesania inventada" && it.category == "supermercado" })
     }
 
     @Test
     fun deLaReglaSeVuelveALaListaSinGuardarNada() {
         abrir()
-        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        pantalla.onNodeWithText("ARTESANIA INVENTADA 0001").performClick()
         esperar("Crear una regla con este comercio")
         pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
         esperar("Regla nueva")
@@ -164,7 +171,7 @@ class DetalleMovimientoTest {
 
         pantalla.onNodeWithText("Movimientos").performClick()
         esperar("Buscar")
-        esperar("FRUTERIA INVENTADA 0001")
+        esperar("ARTESANIA INVENTADA 0001")
         assertEquals(antes, runBlocking { app.db.movimientos().reglas() }.size)
     }
 

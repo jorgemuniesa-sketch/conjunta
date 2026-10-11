@@ -142,6 +142,7 @@ class SegunElBancoTest {
             mov("gasolina", TR_P2, "2026-09-11", -5_000).con(mcc = "5541"),
             mov("parking", IBERCAJA, "2026-09-11", -350, "PAGO TPV 4412 APARC. CENTRO").con(mcc = "7523"),
             mov("hotel", TR_P1, "2026-09-12", -12_000).con(mcc = "7011"),
+            mov("banco", TR_P1, "2026-09-12", -12_000).con(mcc = "6012"),
             mov("nada", TR_P1, "2026-09-12", -990),
         )
         assertEquals(Categoria.SUPERMERCADO, r.getValue("super").categoria)
@@ -149,8 +150,9 @@ class SegunElBancoTest {
         assertEquals(Categoria.TRANSPORTE, r.getValue("gasolina").categoria)
         assertEquals(Categoria.TRANSPORTE, r.getValue("parking").categoria)
         for (id in listOf("super", "cena", "gasolina", "parking")) assertEquals(id, OrigenCategoria.AUTO, r.getValue(id).origenCategoria)
-        // Un tipo de comercio sin categoría en la app, o nada, sigue sin regla.
-        assertEquals(Categoria.OTROS_GASTOS, r.getValue("hotel").categoria)
+        // Un hotel va con los viajes, a transporte; un tipo de comercio sin categoría en la app, o nada, sigue sin regla.
+        assertEquals(Categoria.TRANSPORTE, r.getValue("hotel").categoria)
+        assertEquals(Categoria.OTROS_GASTOS, r.getValue("banco").categoria)
         assertEquals(Categoria.OTROS_GASTOS, r.getValue("nada").categoria)
     }
 
@@ -327,7 +329,7 @@ class SegunElBancoTest {
                 mov("intereses", TR_P1, "2026-09-30", 312).con(codigo = "INTR"),
                 mov("valores", TR_P1, "2026-09-11", -15_000).con(codigo = "SECU"),
                 mov("palabra", IBERCAJA, "2026-09-10", -1_250, "MERCADONA").con(mcc = "5812"),
-                mov("hotel", TR_P1, "2026-09-12", -12_000).con(mcc = "7011"),
+                mov("hotel", TR_P1, "2026-09-12", -12_000).con(mcc = "6012"),
             ),
             CUENTAS, emptyList(), ReglasIniciales.reglas,
         )

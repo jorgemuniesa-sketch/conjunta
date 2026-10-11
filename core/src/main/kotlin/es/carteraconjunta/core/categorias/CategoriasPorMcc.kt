@@ -15,7 +15,7 @@ import es.carteraconjunta.core.modelo.Categoria.TRANSPORTE
 
 /**
  * Un tipo de comercio de la ISO 18245 (el MCC de un pago con tarjeta): lo que es, en pocas palabras y en minúsculas
- * («supermercados»), y la categoría de la app que le toca, o null si ninguna le va (un hotel, un cine, un colegio):
+ * («supermercados»), y la categoría de la app que le toca, o null si ninguna le va (un banco, un envío de dinero):
  * entonces el movimiento sigue sin regla, pero el detalle sigue diciendo qué es.
  */
 data class TipoDeComercio(val mcc: String, val descripcion: String, val categoria: Categoria?)
@@ -29,8 +29,10 @@ data class TipoDeComercio(val mcc: String, val descripcion: String, val categori
  * de muebles como IKEA, una ferretería, unos grandes almacenes); los servicios de la casa y sus suministros, a hogar
  * (una reforma, la luz, el alquiler); gasolineras, aparcamientos, peajes, talleres, taxis, trenes y aviones, a
  * transporte; lo digital (aplicaciones, plataformas, servicios en línea), a suscripciones; y el efectivo de un cajero, a
- * efectivo. Lo que no tiene categoría en la app (viajes y hoteles, ocio, educación, cuidado personal, bancos, cambio de
- * divisa y brókeres) se queda sin ella.
+ * efectivo. Lo que no tiene categoría propia en la app va a la más cercana, como sus palabras clave: los viajes y los
+ * hoteles a transporte; el cuidado personal, el deporte y el veterinario a salud; el ocio (cines, espectáculos, museos,
+ * loterías) a compras; la educación a hogar; y la gestoría a impuestos y tasas. Lo que no es un gasto de nada en
+ * concreto (bancos, cambio de divisa, brókeres, envíos de dinero, asociaciones) se queda sin ella.
  */
 object CategoriasPorMcc {
 
@@ -54,7 +56,7 @@ object CategoriasPorMcc {
     /** Ningún código está en dos entradas (lo comprueban las pruebas). */
     private val TABLA: List<Entrada> = listOf(
         // Agricultura y oficios de la casa
-        uno(742, "veterinarios", null),
+        uno(742, "veterinarios", SALUD),
         uno(763, "cooperativas agrícolas", null),
         uno(780, "jardinería y paisajismo", HOGAR),
         uno(1520, "reformas y construcción", HOGAR),
@@ -72,7 +74,7 @@ object CategoriasPorMcc {
         // Viajes: cada aerolínea, empresa de alquiler de coches y cadena hotelera tiene su código
         rango(3000, 3350, "aerolíneas", TRANSPORTE),
         rango(3351, 3500, "alquiler de coches", TRANSPORTE),
-        rango(3501, 3999, "hoteles y alojamientos", null),
+        rango(3501, 3999, "hoteles y alojamientos", TRANSPORTE),
 
         // Transporte, teléfono y suministros
         uno(4011, "ferrocarril", TRANSPORTE),
@@ -89,8 +91,8 @@ object CategoriasPorMcc {
         uno(4468, "puertos deportivos", null),
         uno(4511, "aerolíneas", TRANSPORTE),
         uno(4582, "aeropuertos", TRANSPORTE),
-        uno(4722, "agencias de viajes", null),
-        uno(4723, "viajes organizados", null),
+        uno(4722, "agencias de viajes", TRANSPORTE),
+        uno(4723, "viajes organizados", TRANSPORTE),
         uno(4784, "peajes", TRANSPORTE),
         uno(4789, "servicios de transporte", TRANSPORTE),
         uno(4812, "tiendas de telefonía", TELEFONO),
@@ -214,7 +216,7 @@ object CategoriasPorMcc {
         uno(5950, "menaje y cristalería", COMPRAS),
         uno(5960, "seguros por teléfono o correo", SEGUROS),
         uno(5961, "venta por correo", COMPRAS),
-        uno(5962, "viajes por teléfono", null),
+        uno(5962, "viajes por teléfono", TRANSPORTE),
         uno(5963, "venta a domicilio", COMPRAS),
         uno(5964, "venta por catálogo", COMPRAS),
         uno(5965, "venta por catálogo", COMPRAS),
@@ -254,30 +256,30 @@ object CategoriasPorMcc {
         rango(6529, 6540, "recargas y envíos de dinero", null),
 
         // Servicios
-        uno(7011, "hoteles y alojamientos", null),
+        uno(7011, "hoteles y alojamientos", TRANSPORTE),
         uno(7012, "multipropiedad", null),
         uno(7032, "campamentos", null),
-        uno(7033, "cámpings", null),
+        uno(7033, "cámpings", TRANSPORTE),
         uno(7210, "lavanderías", HOGAR),
         uno(7211, "lavanderías", HOGAR),
         uno(7216, "tintorerías", HOGAR),
         uno(7217, "limpieza de alfombras y tapicerías", HOGAR),
-        uno(7221, "estudios fotográficos", null),
-        uno(7230, "peluquerías y estética", null),
-        uno(7251, "zapateros", null),
+        uno(7221, "estudios fotográficos", COMPRAS),
+        uno(7230, "peluquerías y estética", SALUD),
+        uno(7251, "zapateros", COMPRAS),
         uno(7261, "funerarias", null),
         uno(7273, "citas", null),
-        uno(7276, "asesoría fiscal", null),
+        uno(7276, "asesoría fiscal", IMPUESTOS),
         uno(7277, "asesoramiento personal", null),
         uno(7278, "clubes de compras", null),
         uno(7296, "alquiler de ropa", COMPRAS),
-        uno(7297, "masajes", null),
-        uno(7298, "balnearios y spas", null),
+        uno(7297, "masajes", SALUD),
+        uno(7298, "balnearios y spas", SALUD),
         uno(7299, "servicios personales", null),
         uno(7311, "publicidad", null),
         uno(7321, "informes de crédito", null),
-        uno(7333, "fotografía y diseño", null),
-        uno(7338, "copisterías", null),
+        uno(7333, "fotografía y diseño", COMPRAS),
+        uno(7338, "copisterías", COMPRAS),
         uno(7339, "servicios de secretaría", null),
         uno(7342, "control de plagas", HOGAR),
         uno(7349, "limpieza y mantenimiento", HOGAR),
@@ -288,7 +290,7 @@ object CategoriasPorMcc {
         uno(7392, "consultoría", null),
         uno(7393, "seguridad y alarmas", HOGAR),
         uno(7394, "alquiler de equipos", null),
-        uno(7395, "revelado de fotos", null),
+        uno(7395, "revelado de fotos", COMPRAS),
         uno(7399, "servicios a empresas", null),
         uno(7511, "áreas de servicio para camiones", TRANSPORTE),
         uno(7512, "alquiler de coches", TRANSPORTE),
@@ -302,36 +304,36 @@ object CategoriasPorMcc {
         uno(7538, "talleres de coches", TRANSPORTE),
         uno(7542, "lavado de coches", TRANSPORTE),
         uno(7549, "grúas", TRANSPORTE),
-        uno(7622, "reparación de electrónica", null),
+        uno(7622, "reparación de electrónica", COMPRAS),
         uno(7623, "reparación de aire acondicionado", HOGAR),
         uno(7629, "reparación de electrodomésticos", HOGAR),
-        uno(7631, "relojeros", null),
+        uno(7631, "relojeros", COMPRAS),
         uno(7641, "restauración de muebles", HOGAR),
         uno(7692, "soldadura", null),
         uno(7699, "reparaciones", null),
 
         // Ocio
-        uno(7800, "loterías", null),
+        uno(7800, "loterías", COMPRAS),
         uno(7801, "casinos en línea", null),
         uno(7802, "carreras de caballos", null),
         uno(7829, "producción audiovisual", null),
-        uno(7832, "cines", null),
-        uno(7841, "videoclubs", null),
-        uno(7911, "escuelas de baile", null),
-        uno(7922, "espectáculos y entradas", null),
-        uno(7929, "orquestas y espectáculos", null),
-        uno(7932, "billares", null),
-        uno(7933, "boleras", null),
-        uno(7941, "clubes deportivos", null),
-        uno(7991, "museos y atracciones", null),
-        uno(7992, "campos de golf", null),
-        uno(7993, "videojuegos", null),
-        uno(7994, "salones recreativos", null),
-        uno(7995, "apuestas y loterías", null),
-        uno(7996, "parques de atracciones", null),
-        uno(7997, "clubes deportivos y gimnasios", null),
-        uno(7998, "acuarios y zoos", null),
-        uno(7999, "ocio", null),
+        uno(7832, "cines", COMPRAS),
+        uno(7841, "videoclubs", COMPRAS),
+        uno(7911, "escuelas de baile", SALUD),
+        uno(7922, "espectáculos y entradas", COMPRAS),
+        uno(7929, "orquestas y espectáculos", COMPRAS),
+        uno(7932, "billares", COMPRAS),
+        uno(7933, "boleras", COMPRAS),
+        uno(7941, "clubes deportivos", SALUD),
+        uno(7991, "museos y atracciones", COMPRAS),
+        uno(7992, "campos de golf", SALUD),
+        uno(7993, "videojuegos", COMPRAS),
+        uno(7994, "salones recreativos", COMPRAS),
+        uno(7995, "apuestas y loterías", COMPRAS),
+        uno(7996, "parques de atracciones", COMPRAS),
+        uno(7997, "clubes deportivos y gimnasios", SALUD),
+        uno(7998, "acuarios y zoos", COMPRAS),
+        uno(7999, "ocio", COMPRAS),
 
         // Salud
         uno(8011, "médicos", SALUD),
@@ -348,13 +350,13 @@ object CategoriasPorMcc {
 
         // Profesionales, educación y asociaciones
         uno(8111, "abogados", null),
-        uno(8211, "colegios", null),
-        uno(8220, "universidades", null),
-        uno(8241, "enseñanza a distancia", null),
-        uno(8244, "escuelas de negocios", null),
-        uno(8249, "formación profesional", null),
-        uno(8299, "academias y formación", null),
-        uno(8351, "guarderías", null),
+        uno(8211, "colegios", HOGAR),
+        uno(8220, "universidades", HOGAR),
+        uno(8241, "enseñanza a distancia", HOGAR),
+        uno(8244, "escuelas de negocios", HOGAR),
+        uno(8249, "formación profesional", HOGAR),
+        uno(8299, "academias y formación", HOGAR),
+        uno(8351, "guarderías", HOGAR),
         uno(8398, "ONG y donativos", null),
         uno(8641, "asociaciones", null),
         uno(8651, "partidos políticos", null),
@@ -363,7 +365,7 @@ object CategoriasPorMcc {
         uno(8699, "asociaciones", null),
         uno(8734, "laboratorios de ensayo", null),
         uno(8911, "arquitectura e ingeniería", null),
-        uno(8931, "gestorías y contabilidad", null),
+        uno(8931, "gestorías y contabilidad", IMPUESTOS),
         uno(8999, "servicios profesionales", null),
 
         // Administración
@@ -374,7 +376,7 @@ object CategoriasPorMcc {
         uno(9399, "administración pública", IMPUESTOS),
         uno(9402, "correos", null),
         uno(9405, "administración pública", IMPUESTOS),
-        uno(9406, "loterías públicas", null),
+        uno(9406, "loterías públicas", COMPRAS),
         uno(9700, "servicios automatizados", null),
         uno(9702, "servicios de emergencia", null),
         uno(9751, "supermercados", SUPERMERCADO),
