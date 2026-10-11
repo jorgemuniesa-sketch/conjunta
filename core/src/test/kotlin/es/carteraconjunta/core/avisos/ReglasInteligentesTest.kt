@@ -24,6 +24,7 @@ import es.carteraconjunta.core.presupuestos.Presupuesto
 import es.carteraconjunta.core.presupuestos.Presupuestos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -408,6 +409,41 @@ class ReglasInteligentesTest {
     fun conSaldoDeSobraODeOtraCuentaNoAvisa() {
         assertTrue(saldos(100_000).isEmpty())
         assertTrue(saldos(10_000, deInteres = setOf(CASA.id)).isEmpty())
+    }
+
+    /**
+     * Ana cobra la nómina el día 5 y paga un seguro de 150 € el día 2. Con 100 € hoy (14 de octubre), este mes llega,
+     * pero el 2 de noviembre, tres días antes de la nómina, se quedaría en -50 €.
+     */
+    private fun hastaLaNomina(avisadosNoviembre: Map<String, SaldoAvisado> = emptyMap()): List<SaldoEnNegativo> {
+        val meses = ANTERIORES + YearMonth.from(HOY)
+        val movs = Hogar.cadaMes(anaConPoco, meses, 5, 200_000, "NOMINA TALLERES INVENTADOS", Categoria.NOMINA) +
+            Hogar.cadaMes(anaConPoco, meses, 2, -15_000, "SEGURO INVENTADO", Categoria.SEGUROS)
+        val d = datos(
+            emptyList(), movs, activos = setOf(TipoInteligente.SALDO_EN_NEGATIVO),
+            cuentas = listOf(CASA, anaConPoco, BROKER),
+        ).copy(saldosAvisadosSiguiente = avisadosNoviembre)
+        return solo(revisar(d))
+    }
+
+    @Test
+    fun siLaNominaLlegaElMesQueVieneMiraHastaElDiaAntes() {
+        val aviso = hastaLaNomina().single()
+        assertEquals(ANA.id, aviso.cuentaId)
+        assertEquals(LocalDate.parse("2026-11-02"), aviso.dia)
+        assertEquals(Dinero(-5_000), aviso.minimo)
+        assertEquals(LocalDate.parse("2026-11-05"), aviso.nomina)
+        // Es del mes de su primer día en negativo: al empezar noviembre no se vuelve a decir.
+        assertEquals("saldo:ana:2026-11", aviso.clave)
+        assertTrue(hastaLaNomina(mapOf(ANA.id to SaldoAvisado(Dinero(-5_000), peorAvisado = false))).isEmpty())
+    }
+
+    @Test
+    fun siLaNominaLlegaEsteMesMiraHastaFinDeMesComoSiempre() {
+        // El alquiler del día 20 deja a Ana en negativo este mes; sin nómina, el aviso no dice ninguna.
+        val aviso = saldos(10_000).single()
+        assertNull(aviso.nomina)
+        assertEquals(YearMonth.from(HOY), aviso.mes)
     }
 
     @Test

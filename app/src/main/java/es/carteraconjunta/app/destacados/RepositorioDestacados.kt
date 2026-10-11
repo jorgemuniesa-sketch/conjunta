@@ -10,6 +10,7 @@ import es.carteraconjunta.app.movimientos.movimientos
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Analisis
+import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Destacados
 import es.carteraconjunta.core.analisis.PrevisionDelMes
@@ -59,6 +60,11 @@ data class InicioDeVista(
     val destacados: List<Destacado>,
     /** Las cuentas de la vista por su id, para decir de cuál se habla. */
     val cuentas: Map<String, Cuenta>,
+    /**
+     * Lo previsto en los próximos [Calendario.HORIZONTE_DIAS] días, con las mismas series que [prevision]; null solo
+     * en datos hechos a mano para una prueba.
+     */
+    val calendario: Calendario? = null,
 )
 
 class RepositorioDestacados(
@@ -96,7 +102,8 @@ class RepositorioDestacados(
      * Lee y calcula lo de las cuatro vistas. Las cifras del mes son las del análisis ([RepositorioAnalisis.calcular]) y
      * el progreso de los presupuestos sale de su mismo resumen, como en Movimientos: coinciden al céntimo. Se leen los
      * movimientos de los dos años anteriores al mes en curso: los cargos de cada año se esperan por los de esos años.
-     * [ocultos] es lo que no es un recibo; sin darlo, lo guardado.
+     * La previsión del mes y el calendario de los próximos 60 días salen de la misma pasada. [ocultos] es lo que no es
+     * un recibo; sin darlo, lo guardado.
      */
     suspend fun calcular(ocultos: Set<String>? = null): Map<Vista, InicioDeVista> {
         val dia = hoy()
@@ -108,7 +115,7 @@ class RepositorioDestacados(
         val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
         return Vista.entries.associateWith { vista ->
             val analisisDelMes = analisis.calcular(vista, mes)
-            val prevision = ProximosCargos.calcular(movimientos, cuentas, vista, dia, planes, noSonRecibos)
+            val (prevision, calendario) = ProximosCargos.conCalendario(movimientos, cuentas, vista, dia, planes, noSonRecibos)
             InicioDeVista(
                 vista = vista,
                 prevision = prevision,
@@ -119,6 +126,7 @@ class RepositorioDestacados(
                     prevision,
                 ),
                 cuentas = cuentas.filter { vista.incluye(it.titular) }.associateBy { it.id },
+                calendario = calendario,
             )
         }
     }
@@ -140,7 +148,7 @@ class RepositorioDestacados(
                             descripcion = c.getString(4) ?: "",
                             contraparte = if (c.isNull(5)) null else c.getString(5),
                             origen = OrigenMovimiento.BANCO,
-                            categoria = if (c.isNull(6)) null else Categoria.entries.firstOrNull { it.id == c.getString(6) },
+                            categoria = if (c.isNull(6)) null else Categoria.deId(c.getString(6)),
                             origenCategoria = null,
                             parId = if (c.isNull(7)) null else c.getString(7),
                             mcc = if (c.isNull(8)) null else c.getString(8),

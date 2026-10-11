@@ -11,11 +11,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.destacados.CARGOS_A_LA_VISTA
 import es.carteraconjunta.app.destacados.DestacadosDeVista
 import es.carteraconjunta.app.destacados.InicioDeVista
+import es.carteraconjunta.app.destacados.FormatoDestacados
+import es.carteraconjunta.app.destacados.PantallaCalendario
 import es.carteraconjunta.app.destacados.PantallaRecibos
 import es.carteraconjunta.app.destacados.ProximosCargosDeVista
 import es.carteraconjunta.app.destacados.destacados
@@ -158,7 +165,8 @@ class CapturasDestacadosTest : CapturasBase() {
                 MovimientoE(cuenta, id, fecha.toString(), centimos, texto, null, "banco", categoria, "auto", null, ahora, "movil-capturas")
             val septiembre = hoy.minusMonths(1).withDayOfMonth(11)
             app.db.openHelper.writableDatabase.execSQL(
-                "UPDATE movements SET amount_cents = -1199 WHERE description = 'SPOTIFY' AND date = ?",
+                // Desde septiembre: el día 11 o después también ha llegado el de este mes, que tiene que seguir subido.
+                "UPDATE movements SET amount_cents = -1199 WHERE description = 'SPOTIFY' AND date >= ?",
                 arrayOf<Any>(septiembre.toString()),
             )
             val diaHogar = minOf(hoy.dayOfMonth + 12, hoy.lengthOfMonth())
@@ -223,6 +231,91 @@ class CapturasDestacadosTest : CapturasBase() {
             esperar("Próximos cargos")
             if (inicio.prevision.cargos.size > CARGOS_A_LA_VISTA) pulsar("y ${inicio.prevision.cargos.size - CARGOS_A_LA_VISTA} más")
             foto("recibos-inicio", alta = true)
+        }
+    }
+
+    /** Pulsa la casilla del calendario de [fecha] (su descripción empieza por el día de la semana y la fecha). */
+    private fun pulsarDia(fecha: LocalDate) {
+        val texto = FormatoDestacados.diaDeLaSemana(fecha) + ", " + fecha.dayOfMonth + " de " + FormatoDestacados.mes(YearMonth.from(fecha)).lowercase()
+        val nodo = pantalla.onAllNodes(hasContentDescription(texto, substring = true) and hasClickAction()).onFirst()
+        nodo.performScrollTo()
+        nodo.performClick()
+    }
+
+    /** El día 28 que viene: el de la nómina de Ana en [DatosCapturas]. */
+    private fun diaDeNomina(hoy: LocalDate): LocalDate = hoy.withDayOfMonth(28).let { if (it.isBefore(hoy)) it.plusMonths(1) else it }
+
+    @Test
+    fun calendario() {
+        configurar()
+        sembrar()
+        val hoy = AppConjunta.hoyMadridFecha()
+        val nomina = diaDeNomina(hoy)
+        escena(contenido = { Fondo { PantallaCalendario(app, alVolver = {}) } }) {
+            esperar("Calendario")
+            esperar("Saldo previsto")
+            foto("calendario", alta = true)
+            pulsarDia(nomina)
+            esperar("Previsto")
+            arriba("Previsto")
+            foto("calendario-dia")
+            arriba("Saldo previsto")
+            foto("calendario-grafico")
+            pulsar("Por cuenta")
+            foto("calendario-grafico-por-cuenta")
+        }
+        escena(contenido = { Fondo { PantallaCalendario(app, alVolver = {}) } }) {
+            esperar("Calendario")
+            pulsar("Conjunta")
+            esperar("La conjunta", subcadena = true)
+            foto("calendario-conjunta", alta = true)
+            pulsar("Mes siguiente")
+            foto("calendario-conjunta-mes-siguiente")
+        }
+    }
+
+    @Test
+    fun calendarioConLaCuentaDeCasaJusta() {
+        configurar()
+        sembrar()
+        runBlocking {
+            val casa = app.db.bancos().cuenta(DatosCapturas.CASA)!!
+            app.db.bancos().guardarCuenta(casa.copy(balanceCents = 8_240))
+        }
+        escena(contenido = { Fondo { PantallaCalendario(app, alVolver = {}) } }) {
+            esperar("Calendario")
+            pulsar("Conjunta")
+            esperar("La conjunta", subcadena = true)
+            foto("calendario-justa", alta = true)
+        }
+        escena {
+            esperar("Próximos cargos")
+            pulsar("Conjunta")
+            arriba("Próximos cargos")
+            foto("calendario-inicio-justa")
+        }
+    }
+
+    @Test
+    fun calendarioDesdeInicio() {
+        configurar()
+        sembrar()
+        escena {
+            esperar("Próximos cargos")
+            arriba("Próximos cargos")
+            foto("calendario-inicio-proximos", alta = true)
+            pulsar("Ver los próximos 60 días")
+            esperar("Calendario")
+            foto("calendario-desde-inicio")
+        }
+    }
+
+    @Test
+    fun calendarioVacio() {
+        configurar()
+        escena(contenido = { Fondo { PantallaCalendario(app, alVolver = {}) } }) {
+            esperar("Aún no hay nada previsto")
+            foto("calendario-vacio")
         }
     }
 

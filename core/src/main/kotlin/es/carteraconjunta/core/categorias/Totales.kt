@@ -20,7 +20,10 @@ data class TotalesMes(
     val gastos: Dinero,
     /** Lo que ha pasado del efectivo a la cartera: las salidas de inversión. No es un gasto y va aparte. */
     val invertido: Dinero,
-    /** Desglose de [ingresos], en el orden de [Categoria]. */
+    /**
+     * Desglose de [ingresos]: primero las categorías de ingresos y después lo que sobra de las devoluciones, cada parte
+     * en el orden de [Categoria].
+     */
     val ingresosPorCategoria: Map<Categoria, Dinero>,
     /** Desglose de [gastos], en el orden de [Categoria]. */
     val gastosPorCategoria: Map<Categoria, Dinero>,
@@ -99,7 +102,7 @@ object Totales {
             ingresos = ingresos.values.suma(),
             gastos = gastos.values.suma(),
             invertido = invertido,
-            ingresosPorCategoria = ingresos.enOrden(),
+            ingresosPorCategoria = ingresos.enOrden(primeroLosIngresos = true),
             gastosPorCategoria = gastos.enOrden(),
         )
     }
@@ -108,6 +111,7 @@ object Totales {
         this[categoria] = (this[categoria] ?: Dinero.CERO) + importe
     }
 
-    private fun Map<Categoria, Dinero>.enOrden(): Map<Categoria, Dinero> =
-        entries.sortedBy { it.key.ordinal }.associate { it.key to it.value }
+    private fun Map<Categoria, Dinero>.enOrden(primeroLosIngresos: Boolean = false): Map<Categoria, Dinero> =
+        entries.sortedWith(compareBy<Map.Entry<Categoria, Dinero>> { primeroLosIngresos && !it.key.esIngreso }.thenBy { it.key.ordinal })
+            .associate { it.key to it.value }
 }

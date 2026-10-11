@@ -207,6 +207,14 @@ class RepositorioDestacadosTest {
         assertEquals(Dinero(50_000), inicio.getValue(Vista.CONJUNTA).prevision.saldoFinDeMes)
         assertEquals(Dinero(2_000), inicio.getValue(Vista.P2).prevision.saldoFinDeMes)
         assertEquals(Dinero(200_000 - 1_299 + 224_000), inicio.getValue(Vista.P1).prevision.saldoFinDeMes)
+
+        // El calendario de cada vista sale de la misma pasada: a fin de mes dice el mismo saldo, y sigue 60 días.
+        Vista.entries.forEach { vista ->
+            val delMes = inicio.getValue(vista).prevision
+            val calendario = inicio.getValue(vista).calendario!!
+            assertEquals(delMes.saldoFinDeMes, calendario.dia(delMes.mes.atEndOfMonth())!!.saldo)
+            assertEquals(delMes.hoy.plusDays(60), calendario.hasta)
+        }
     }
 
     @Test

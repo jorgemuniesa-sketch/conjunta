@@ -46,9 +46,13 @@ data class ResultadoSincronizacion(
 /** Mensajes dentro de la sesión cifrada. */
 @Serializable
 internal sealed class MensajeSesion {
+    /**
+     * [esquema] es la versión de la base de datos de quien lo envía (0 si no se dice: una app anterior a la versión 8, que
+     * no la mandaba). Con versiones distintas no se pasan cambios.
+     */
     @Serializable
     @SerialName("inicio")
-    data class Inicio(val marca: MarcaDeAgua) : MensajeSesion()
+    data class Inicio(val marca: MarcaDeAgua, val esquema: Int = 0) : MensajeSesion()
 
     @Serializable
     @SerialName("lote")
@@ -70,7 +74,10 @@ internal sealed class MensajeSesion {
  * Una sincronización completa entre los dos móviles, en el orden:
  *
  * 1. Saludo y autenticación mutua ([SesionCifrada]).
- * 2. Cada uno envía su [MarcaDeAgua]: lo que ya ha recibido del otro.
+ * 2. Cada uno envía su [MarcaDeAgua]: lo que ya ha recibido del otro, con la versión de su base de datos ([esquema]). Si
+ *    no es la misma, no se pasa nada ([ErrorSincronizacion.VersionDistinta]): un móvil con la app anterior no entiende
+ *    lo que guarda el nuevo (una categoría que no conoce, por ejemplo). Una app anterior a la versión 8 de la base de
+ *    datos no manda versión ni entiende el campo: tampoco se pasa nada.
  * 3. El iniciador envía sus cambios en lotes y luego sus secretos; el respondedor los aplica.
  * 4. El respondedor envía los suyos (ya con lo recibido aplicado) y el iniciador los aplica.
  * 5. Confirmación: cada uno dice cuántos registros recibió y el otro lo comprueba.
@@ -86,6 +93,8 @@ class Sincronizacion(
     private val maximoMensaje: Int = Limites.MAXIMO_MENSAJE,
     private val aleatorio: SecureRandom = SecureRandom(),
     private val alAutenticar: () -> Unit = {},
+    /** La versión de la base de datos de este móvil; la del otro tiene que ser la misma. */
+    private val esquema: Int = 0,
 ) {
     init {
         require(IdMovil.valido(idPropio)) { "Identificador de móvil no válido" }
@@ -105,11 +114,14 @@ class Sincronizacion(
         val miMarca = datos.marcaDeAgua(otro)
         val suMarca: MarcaDeAgua
         if (rol == Rol.INICIADOR) {
-            enviar(sesion, MensajeSesion.Inicio(miMarca))
-            suMarca = recibir<MensajeSesion.Inicio>(sesion).marca
+            enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
+            suMarca = mismoEsquema(recibir(sesion))
         } else {
-            suMarca = recibir<MensajeSesion.Inicio>(sesion).marca
-            enviar(sesion, MensajeSesion.Inicio(miMarca))
+            // Primero se contesta con la versión propia y después se comprueba la del otro: así el que empezó también
+            // sabe que es cosa de la versión y lo dice, en vez de quedarse con que se cortó la conexión.
+            val suInicio = recibir<MensajeSesion.Inicio>(sesion)
+            enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
+            suMarca = mismoEsquema(suInicio)
         }
 
         val enviados: Int
@@ -133,6 +145,12 @@ class Sincronizacion(
         }
         if (confirmados != enviados) throw ErrorSincronizacion.ProtocoloInvalido("el otro móvil no recibió todos los cambios")
         return ResultadoSincronizacion(otro, enviados, aplicado.recibidos, aplicado.cambiados, aplicado.secretosCambiados)
+    }
+
+    /** La marca del otro, si su base de datos es de la misma versión que la nuestra. */
+    private fun mismoEsquema(inicio: MensajeSesion.Inicio): MarcaDeAgua {
+        if (inicio.esquema != esquema) throw ErrorSincronizacion.VersionDistinta(esquema, inicio.esquema)
+        return inicio.marca
     }
 
     private class Recibido(val registros: List<Registro>, val secretos: Map<String, Secreto>)

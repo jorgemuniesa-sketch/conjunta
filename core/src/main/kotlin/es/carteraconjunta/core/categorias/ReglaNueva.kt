@@ -10,11 +10,14 @@ object ReglaNueva {
 
     /**
      * Las reglas que quedarían al añadir [nueva]: sustituye a la que tenga su id o su misma palabra (sin mayúsculas ni
-     * tildes), porque una palabra solo puede asignar una categoría.
+     * tildes) en el mismo sentido, porque una palabra solo puede asignar una categoría a lo que entra y otra a lo que
+     * sale ([Categorizador.mismoSentido]).
      */
     fun con(reglas: List<ReglaCategoria>, nueva: ReglaCategoria): List<ReglaCategoria> {
         val palabra = Texto.normalizar(nueva.palabra)
-        return reglas.filter { it.id != nueva.id && Texto.normalizar(it.palabra) != palabra } + nueva
+        return reglas.filter {
+            it.id != nueva.id && (Texto.normalizar(it.palabra) != palabra || !Categorizador.mismoSentido(it.categoria, nueva.categoria))
+        } + nueva
     }
 
     /**

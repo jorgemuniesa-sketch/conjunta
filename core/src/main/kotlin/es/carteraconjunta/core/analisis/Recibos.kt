@@ -20,13 +20,16 @@ enum class TipoRecibo {
     SUSCRIPCIONES, CASA, TELEFONO, SEGUROS, IMPUESTOS, OTROS;
 
     companion object {
-        /** La sección de un recibo por su categoría: hogar y suministros es la casa; lo que no es de las cinco, otros. */
+        /**
+         * La sección de un recibo por su categoría: la vivienda, la luz, el agua y el gas y el hogar son la casa; las
+         * comisiones del banco van con los impuestos; lo que no es de las cinco, otros.
+         */
         fun de(categoria: Categoria?): TipoRecibo = when (categoria) {
             Categoria.SUSCRIPCIONES -> SUSCRIPCIONES
-            Categoria.HOGAR -> CASA
+            Categoria.VIVIENDA, Categoria.SUMINISTROS, Categoria.HOGAR -> CASA
             Categoria.TELEFONO -> TELEFONO
             Categoria.SEGUROS -> SEGUROS
-            Categoria.IMPUESTOS -> IMPUESTOS
+            Categoria.IMPUESTOS, Categoria.COMISIONES -> IMPUESTOS
             else -> OTROS
         }
     }

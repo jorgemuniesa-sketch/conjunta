@@ -411,7 +411,8 @@ class LectorBancosTest {
         e.t = ultima + 20 * dia
         assertEquals(21, e.lector.diasALeer(ultima))
         assertEquals(LectorBancos.DIAS_LECTURA, e.lector.diasALeer(e.t - dia))
-        assertEquals(LectorBancos.DIAS_LECTURA, e.lector.diasALeer(null))
+        // Nunca leída entera (el historial de la conexión falló o se cortó): todo lo que da el banco.
+        assertEquals(LectorBancos.DIAS_MAXIMOS, e.lector.diasALeer(null))
         assertEquals(LectorBancos.DIAS_MAXIMOS, e.lector.diasALeer(ultima - 400 * dia))
     }
 

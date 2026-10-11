@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,7 +48,6 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -80,7 +78,7 @@ internal val GuardaBorrador: Saver<BorradorRegla?, Any> = listSaver<BorradorRegl
     },
 )
 
-private fun categoriaDeId(id: String): Categoria? = Categoria.entries.firstOrNull { it.id == id }
+private fun categoriaDeId(id: String): Categoria? = Categoria.deId(id)
 
 /** Una simulación ya hecha, con la palabra y la categoría para las que se hizo. [simulacion] es null si la palabra queda vacía. */
 private class Simulada(val texto: String, val categoria: Categoria, val simulacion: Simulacion?)
@@ -171,11 +169,12 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
 
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 CabeceraSeccion(stringResource(R.string.movimientos_elegir_categoria))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    RepositorioMovimientos.CATEGORIAS_DE_REGLA.forEach { c ->
-                        ChipOpcion(c.nombre, c == categoria, { categoriaId = c.id })
-                    }
-                }
+                RejillaCategorias(
+                    RepositorioMovimientos.CATEGORIAS_DE_REGLA,
+                    categoria,
+                    { categoriaId = it.id },
+                    primeroLosIngresos = borrador.dejarEn == Categoria.OTROS_INGRESOS,
+                )
             }
 
             borrador.dejarEn?.let { otros ->

@@ -68,16 +68,16 @@ class RepositorioPresupuestos(
         }
 
     /**
-     * Guarda el presupuesto de [categoria] (null = gasto total) en [vista] a partir de [desde]. Los tramos que
-     * empezaban después dejan de valer. Devuelve false si el importe no es positivo.
+     * Guarda el presupuesto de [categoria] (null = gasto total o, con [diaADia], el del día a día) en [vista] a partir
+     * de [desde]. Los tramos que empezaban después dejan de valer. Devuelve false si el importe no es positivo.
      */
-    suspend fun guardar(vista: Vista, categoria: Categoria?, importe: Dinero, desde: YearMonth): Boolean {
+    suspend fun guardar(vista: Vista, categoria: Categoria?, importe: Dinero, desde: YearMonth, diaADia: Boolean = false): Boolean {
         if (importe.centimos <= 0 || importe > MAXIMO) return false
         dao.guardarDesde(
             PresupuestoE(
-                id = Presupuestos.id(vista, categoria, desde),
+                id = Presupuestos.id(vista, categoria, desde, diaADia),
                 scope = scope(vista),
-                category = categoria?.id ?: Presupuestos.TODOS,
+                category = Presupuestos.clave(categoria, diaADia),
                 amountCents = importe.centimos,
                 desde = desde.toString(),
                 actualizadoEn = ahora(),
@@ -87,9 +87,9 @@ class RepositorioPresupuestos(
         return true
     }
 
-    /** Quita el presupuesto de [categoria] en [vista] (todos sus tramos, con marca). */
-    suspend fun borrar(vista: Vista, categoria: Categoria?): Int =
-        dao.borrar(scope(vista), categoria?.id ?: Presupuestos.TODOS, ahora(), origen())
+    /** Quita el presupuesto de [categoria] (o el del día a día) en [vista]: todos sus tramos, con marca. */
+    suspend fun borrar(vista: Vista, categoria: Categoria?, diaADia: Boolean = false): Int =
+        dao.borrar(scope(vista), Presupuestos.clave(categoria, diaADia), ahora(), origen())
 
     companion object {
         /** Tope de un presupuesto mensual: un millón de euros. */
@@ -117,13 +117,14 @@ class RepositorioPresupuestos(
         /** Conversión desde Room. Indulgente: una fila rara (de otra versión) se salta en vez de tumbar la app. */
         internal fun aPresupuesto(e: PresupuestoE): Presupuesto? {
             val vista = Vista.entries.firstOrNull { scope(it) == e.scope } ?: return null
-            val categoria = if (e.category == Presupuestos.TODOS) {
+            val diaADia = e.category == Presupuestos.DIA_A_DIA
+            val categoria = if (e.category == Presupuestos.TODOS || diaADia) {
                 null
             } else {
-                Categoria.entries.firstOrNull { it.id == e.category } ?: return null
+                Categoria.deId(e.category) ?: return null
             }
             val desde = runCatching { YearMonth.parse(e.desde) }.getOrNull() ?: return null
-            return Presupuesto(e.id, vista, categoria, Dinero(e.amountCents), desde)
+            return Presupuesto(e.id, vista, categoria, Dinero(e.amountCents), desde, diaADia)
         }
     }
 }

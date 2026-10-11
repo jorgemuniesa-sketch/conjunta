@@ -1,0 +1,121 @@
+package es.carteraconjunta.core.notificaciones
+
+import es.carteraconjunta.core.notificaciones.EmparejarNotificaciones.Libre
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+class EmparejarNotificacionesTest {
+
+    private val madrid = ZoneId.of("Europe/Madrid")
+
+    private fun hora(texto: String): Long = LocalDateTime.parse(texto).atZone(madrid).toInstant().toEpochMilli()
+
+    private fun capturada(id: String, cuando: String, tipo: TipoNotificacion, centimos: Long, moneda: String = "EUR") =
+        Capturada(id, "clave-$id", hora(cuando), FuenteNotificacion.TRADE_REPUBLIC.id, tipo.id, centimos, moneda, "Comercio $id")
+
+    private fun libre(id: String, fecha: String, centimos: Long, cuenta: String = TR) = Libre(cuenta, id, LocalDate.parse(fecha), centimos)
+
+    private fun parejas(capturadas: List<Capturada>, libres: List<Libre>): Map<String, String> {
+        val una = EmparejarNotificaciones.emparejar(capturadas, libres).associate { it.capturada.id to it.movimiento.id }
+        // No depende del orden de las listas.
+        assertEquals(una, EmparejarNotificaciones.emparejar(capturadas.reversed(), libres.reversed()).associate { it.capturada.id to it.movimiento.id })
+        return una
+    }
+
+    @Test
+    fun mismoImporteDelDiaDeLaNotificacionACincoDiasDespues() {
+        val pago = capturada("n1", "2026-10-10T13:42", TipoNotificacion.PAGO, 1_250)
+        assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-10", -1_250))))
+        assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-15", -1_250))))
+        // Antes de la notificación, más de cinco días después, otro importe u otro signo: no.
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-09", -1_250))))
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-16", -1_250))))
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-11", -1_251))))
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-11", 1_250))))
+    }
+
+    @Test
+    fun elDiaEsElDeMadrid() {
+        // A las 00:30 del 11 en Madrid es aún el 10 en UTC: cuenta el 11.
+        val pago = capturada("n1", "2026-10-11T00:30", TipoNotificacion.PAGO, 1_250)
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-10", -1_250))))
+    }
+
+    @Test
+    fun conVariosCandidatosElMasCercanoEnFecha() {
+        val pago = capturada("n1", "2026-10-10T13:42", TipoNotificacion.PAGO, 1_250)
+        val libres = listOf(libre("lejos", "2026-10-14", -1_250), libre("cerca", "2026-10-11", -1_250), libre("medio", "2026-10-12", -1_250))
+        assertEquals(mapOf("n1" to "cerca"), parejas(listOf(pago), libres))
+    }
+
+    @Test
+    fun importesIgualesElMismoDiaUnoACadaUnoYEnOrden() {
+        val manana = capturada("cafe-manana", "2026-10-10T09:05", TipoNotificacion.PAGO, 250)
+        val tarde = capturada("cafe-tarde", "2026-10-10T17:30", TipoNotificacion.PAGO, 250)
+        val libres = listOf(libre("m-11", "2026-10-11", -250), libre("m-12", "2026-10-12", -250))
+        assertEquals(mapOf("cafe-manana" to "m-11", "cafe-tarde" to "m-12"), parejas(listOf(tarde, manana), libres))
+
+        // Con un solo movimiento, se lo lleva la primera; la otra espera al suyo.
+        assertEquals(mapOf("cafe-manana" to "m-11"), parejas(listOf(tarde, manana), listOf(libre("m-11", "2026-10-11", -250))))
+
+        // Los dos movimientos el mismo día: uno a cada una, siempre el mismo.
+        val mismoDia = listOf(libre("b", "2026-10-10", -250), libre("a", "2026-10-10", -250))
+        assertEquals(mapOf("cafe-manana" to "a", "cafe-tarde" to "b"), parejas(listOf(manana, tarde), mismoDia))
+    }
+
+    @Test
+    fun devolucionesIngresosYPlanesConSuSigno() {
+        val devolucion = capturada("dev", "2026-10-10T10:00", TipoNotificacion.DEVOLUCION, 1_999)
+        val plan = capturada("plan", "2026-10-06T08:00", TipoNotificacion.PLAN, 2_500)
+        val ingreso = capturada("ing", "2026-10-07T08:00", TipoNotificacion.INGRESO, 10_000)
+        val libres = listOf(
+            libre("salida-1999", "2026-10-11", -1_999),
+            libre("entrada-1999", "2026-10-12", 1_999),
+            libre("plan-ma", "2026-10-07", -2_500),
+            libre("entrada-100", "2026-10-07", 10_000),
+        )
+        assertEquals(
+            mapOf("dev" to "entrada-1999", "plan" to "plan-ma", "ing" to "entrada-100"),
+            parejas(listOf(devolucion, plan, ingreso), libres),
+        )
+    }
+
+    @Test
+    fun unaOrdenPruebaConElEuroDeComisionSiNoEstaElExacto() {
+        val compra = capturada("compra", "2026-10-08T15:00", TipoNotificacion.COMPRA, 31_560)
+        assertEquals(mapOf("compra" to "con-comision"), parejas(listOf(compra), listOf(libre("con-comision", "2026-10-09", -31_660))))
+        // El exacto gana aunque esté más lejos.
+        assertEquals(
+            mapOf("compra" to "exacto"),
+            parejas(listOf(compra), listOf(libre("con-comision", "2026-10-08", -31_660), libre("exacto", "2026-10-10", -31_560))),
+        )
+        val venta = capturada("venta", "2026-10-08T15:00", TipoNotificacion.VENTA, 76_860)
+        assertEquals(mapOf("venta" to "neto"), parejas(listOf(venta), listOf(libre("neto", "2026-10-09", 76_760))))
+        // Un pago no prueba con comisión.
+        val pago = capturada("pago", "2026-10-08T15:00", TipoNotificacion.PAGO, 1_000)
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-09", -1_100))))
+    }
+
+    @Test
+    fun otraMonedaYElSavebackNoSeEmparejan() {
+        val dolares = capturada("usd", "2026-10-10T13:42", TipoNotificacion.PAGO, 2_000, moneda = "USD")
+        val saveback = capturada("sb", "2026-10-10T13:42", TipoNotificacion.SAVEBACK, 123)
+        val libres = listOf(libre("m", "2026-10-11", -2_000), libre("s", "2026-10-11", -123), libre("s2", "2026-10-11", 123))
+        assertEquals(emptyMap<String, String>(), parejas(listOf(dolares, saveback), libres))
+    }
+
+    @Test
+    fun cadaMovimientoRecibeUnaSolaNotificacionAunqueSeRepitaEnDosCuentas() {
+        val pago = capturada("n1", "2026-10-10T13:42", TipoNotificacion.PAGO, 1_250)
+        val otraIgual = capturada("n2", "2026-10-10T13:43", TipoNotificacion.PAGO, 1_250)
+        val libres = listOf(libre("m", "2026-10-11", -1_250), libre("m", "2026-10-11", -1_250))
+        assertEquals(mapOf("n1" to "m"), parejas(listOf(pago, otraIgual), libres))
+    }
+
+    private companion object {
+        const val TR = "cta-tr-ana"
+    }
+}

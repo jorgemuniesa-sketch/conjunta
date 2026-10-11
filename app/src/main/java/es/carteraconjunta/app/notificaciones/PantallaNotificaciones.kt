@@ -1,0 +1,282 @@
+package es.carteraconjunta.app.notificaciones
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Hace
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.PantallaInterior
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.horaDeAhora
+import es.carteraconjunta.app.ui.componentes.textoHace
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.notificaciones.ConceptoPuesto
+import es.carteraconjunta.core.notificaciones.FuenteNotificacion
+import es.carteraconjunta.core.notificaciones.SinEntender
+import kotlinx.coroutines.flow.map
+
+/**
+ * Si este móvil deja leer las notificaciones, mirado otra vez cada vez que se vuelve a la app (el permiso se da fuera,
+ * en los ajustes del sistema).
+ */
+@Composable
+fun recordarActivadas(): Boolean {
+    val context = LocalContext.current
+    var vueltas by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        vueltas++
+        onPauseOrDispose { }
+    }
+    return remember(vueltas) { Notificaciones.activadas(context) }
+}
+
+/**
+ * La línea de estado de la fila «Notificaciones de Trade Republic» del menú de Ajustes: «Activadas · última leída hace
+ * 2 h» o «Desactivadas». Va en *Conexiones*, detrás de *Precios*, y abre [PantallaNotificaciones].
+ */
+@Composable
+fun estadoEnAjustes(app: AppConjunta): String {
+    val activadas = recordarActivadas()
+    val capturas by app.notificaciones.capturas.collectAsStateWithLifecycle()
+    val ahora by horaDeAhora()
+    val ultima = capturas.ultima
+    return when {
+        !activadas -> stringResource(R.string.notificaciones_desactivadas)
+        ultima == null -> stringResource(R.string.notificaciones_activadas)
+        else -> stringResource(R.string.notificaciones_activadas) + " · " + textoHace(Hace.entre(ultima, ahora))
+    }
+}
+
+/**
+ * Ajustes → *Notificaciones de Trade Republic*: si están activadas y la última leída, el botón al ajuste del sistema,
+ * qué lee y qué no, dónde se queda, qué hacer si el móvil dice «Ajuste restringido» y, discreta al final, la lista de
+ * las que no se han entendido, con su texto para pasar su formato, que se puede copiar y borrar.
+ */
+@Composable
+fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val activadas = recordarActivadas()
+    val capturas by app.notificaciones.capturas.collectAsStateWithLifecycle()
+    val puestos by remember(app) { app.ajustesCompartidos.conPrefijo(ConceptoPuesto.PREFIJO).map { it.size } }
+        .collectAsStateWithLifecycle(null)
+    val cuentas by remember(app) { app.db.bancos().cuentas() }.collectAsStateWithLifecycle(null)
+    val ahora by horaDeAhora()
+    var sinAjuste by remember { mutableStateOf(false) }
+    val yo = app.preferencias.yo
+    val tieneCuenta = cuentas?.any { Cuenta.esTradeRepublic(it.bank) && yo != null && it.owner == Titular.de(yo).id }
+
+    PantallaInterior(
+        volverA,
+        alVolver,
+        modifier,
+        titulo = stringResource(R.string.notificaciones_titulo),
+        descripcion = stringResource(R.string.notificaciones_descripcion),
+    ) {
+        Tarjeta {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                IconoCirculo(
+                    if (activadas) R.drawable.ic_check_circulo else R.drawable.ic_avisos,
+                    if (activadas) Conjunta.colores.positivo else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(if (activadas) R.string.notificaciones_activadas else R.string.notificaciones_desactivadas),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    val ultima = capturas.ultima
+                    Text(
+                        when {
+                            !activadas -> stringResource(R.string.notificaciones_apagadas)
+                            ultima == null -> stringResource(R.string.notificaciones_ninguna)
+                            else -> stringResource(R.string.notificaciones_ultima, textoHace(Hace.entre(ultima, ahora)), nombreFuente(capturas.ultimaFuente))
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val esperan = capturas.entendidas.size
+            val hechos = puestos ?: 0
+            if (esperan > 0 || hechos > 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                    if (hechos > 0) Cifra(pluralStringResource(R.plurals.notificaciones_puestos, hechos, hechos))
+                    if (esperan > 0) Cifra(pluralStringResource(R.plurals.notificaciones_esperan, esperan, esperan))
+                }
+            }
+            if (activadas && tieneCuenta == false) {
+                Text(
+                    stringResource(R.string.notificaciones_sin_cuenta),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Conjunta.colores.estimado,
+                )
+            }
+            val abrir = { sinAjuste = !Notificaciones.abrirAjusteDelSistema(context) }
+            if (activadas) {
+                OutlinedButton(onClick = abrir, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.notificaciones_cambiar)) }
+            } else {
+                Button(onClick = abrir, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.notificaciones_activar)) }
+            }
+            if (sinAjuste) {
+                Text(stringResource(R.string.notificaciones_sin_ajuste), style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.estimado)
+            }
+        }
+
+        Tarjeta {
+            CabeceraSeccion(stringResource(R.string.notificaciones_que_lee), icono = R.drawable.ic_info)
+            Punto(R.drawable.ic_check, Conjunta.colores.positivo, stringResource(R.string.notificaciones_lee_cuales))
+            Punto(R.drawable.ic_check, Conjunta.colores.positivo, stringResource(R.string.notificaciones_lee_que))
+            Punto(R.drawable.ic_quitar, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.notificaciones_no_otras))
+            Punto(R.drawable.ic_quitar, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.notificaciones_no_pin))
+        }
+
+        Tarjeta {
+            CabeceraSeccion(stringResource(R.string.notificaciones_donde), icono = R.drawable.ic_candado)
+            Punto(R.drawable.ic_check, Conjunta.colores.positivo, stringResource(R.string.notificaciones_donde_movil))
+            Punto(R.drawable.ic_check, Conjunta.colores.positivo, stringResource(R.string.notificaciones_donde_otro))
+            Punto(R.drawable.ic_check, Conjunta.colores.positivo, stringResource(R.string.notificaciones_donde_internet))
+        }
+
+        if (!activadas) {
+            Tarjeta {
+                CabeceraSeccion(stringResource(R.string.notificaciones_restringido), icono = R.drawable.ic_candado)
+                Text(
+                    stringResource(R.string.notificaciones_restringido_texto),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = { Notificaciones.abrirInformacionDeLaApp(context) },
+                    modifier = Modifier.padding(start = 0.dp),
+                ) { Text(stringResource(R.string.notificaciones_restringido_abrir)) }
+            }
+        }
+
+        if (capturas.sinEntender.isNotEmpty()) {
+            SinEntenderLista(capturas.sinEntender.sortedByDescending { it.hora }, alBorrar = { app.notificaciones.borrarSinEntender() })
+        }
+    }
+}
+
+@Composable
+private fun Cifra(texto: String) {
+    Text(texto, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Una línea de una lista con su icono pequeño delante. */
+@Composable
+private fun Punto(@DrawableRes icono: Int, color: Color, texto: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m), verticalAlignment = Alignment.Top) {
+        Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+        Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
+}
+
+/** La lista discreta de las notificaciones que no se han entendido: su fecha, su texto, copiar y borrar la lista. */
+@Composable
+private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
+    val context = LocalContext.current
+    val copiada = stringResource(R.string.notificaciones_copiada)
+    Column(Modifier.fillMaxWidth().padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Text(
+            stringResource(R.string.notificaciones_sin_entender),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.notificaciones_sin_entender_texto),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Espacio.xs),
+        )
+        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+            lista.forEachIndexed { i, s ->
+                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = Espacio.l), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Row(
+                    Modifier.fillMaxWidth().padding(start = Espacio.l, end = Espacio.xs, top = Espacio.m, bottom = Espacio.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            FormatoNotificaciones.diaYHora(s.hora) + " · " + nombreFuente(s.fuente),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(s.texto, style = MaterialTheme.typography.bodySmall)
+                    }
+                    val descripcion = stringResource(R.string.notificaciones_copiar_descripcion)
+                    TextButton(
+                        onClick = {
+                            copiar(context, s.texto)
+                            Toast.makeText(context, copiada, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion },
+                    ) { Text(stringResource(R.string.notificaciones_copiar)) }
+                }
+            }
+        }
+        TextButton(onClick = alBorrar) {
+            Icon(painterResource(R.drawable.ic_papelera), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.notificaciones_borrar_lista), Modifier.padding(start = Espacio.s))
+        }
+    }
+}
+
+private fun copiar(context: Context, texto: String) {
+    val portapapeles = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    portapapeles.setPrimaryClip(ClipData.newPlainText("notificacion", texto))
+}
+
+/** «Trade Republic» o «Google Wallet». */
+@Composable
+internal fun nombreFuente(id: String?): String = when (FuenteNotificacion.deId(id)) {
+    FuenteNotificacion.GOOGLE_WALLET -> stringResource(R.string.notificaciones_fuente_wallet)
+    else -> stringResource(R.string.notificaciones_fuente_tr)
+}
+
+/** El nombre de la otra persona, para decir de qué móvil llegan los conceptos de su cuenta. */
+internal fun otraPersona(app: AppConjunta, titular: String): String? =
+    Persona.entries.firstOrNull { Titular.de(it).id == titular }?.let(app.preferencias::nombre)

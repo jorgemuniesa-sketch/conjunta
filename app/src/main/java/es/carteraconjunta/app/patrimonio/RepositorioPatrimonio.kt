@@ -83,8 +83,8 @@ class RepositorioPatrimonio(
                             descripcion = "",
                             contraparte = null,
                             origen = OrigenMovimiento.BANCO,
-                            categoria = c.texto(4)?.let { id -> Categoria.entries.firstOrNull { it.id == id } },
-                            origenCategoria = c.texto(5)?.let { id -> OrigenCategoria.entries.firstOrNull { it.id == id } },
+                            categoria = c.texto(4)?.let { id -> Categoria.deId(id) },
+                            origenCategoria = c.texto(5)?.let { id -> OrigenCategoria.deId(id) },
                             parId = c.texto(6),
                         ),
                     )

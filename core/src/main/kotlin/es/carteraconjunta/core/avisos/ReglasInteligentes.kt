@@ -3,7 +3,8 @@ package es.carteraconjunta.core.avisos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.ClasePrevisto
 import es.carteraconjunta.core.analisis.Comercios
-import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.Calendario
+import es.carteraconjunta.core.analisis.SaldoPrevisto
 import es.carteraconjunta.core.analisis.ProximosCargos
 import es.carteraconjunta.core.analisis.ReciboLlegado
 import es.carteraconjunta.core.analisis.SerieRecurrente
@@ -104,10 +105,10 @@ object ReglasInteligentes {
     const val DIAS_REPETIDO = 1L
 
     /**
-     * Categorías en las que dos cargos iguales seguidos son lo normal: el cajero, los Bizum (los hace uno mismo) y el
-     * transporte (la ida y la vuelta de un peaje, dos billetes, dos aparcamientos).
+     * Categorías en las que dos cargos iguales seguidos son lo normal: el cajero, los Bizum (los hace uno mismo), el
+     * transporte (dos billetes) y el coche (la ida y la vuelta de un peaje, dos aparcamientos).
      */
-    val SIN_REPETIDOS: Set<Categoria> = setOf(Categoria.EFECTIVO, Categoria.BIZUM, Categoria.TRANSPORTE)
+    val SIN_REPETIDOS: Set<Categoria> = setOf(Categoria.EFECTIVO, Categoria.BIZUM, Categoria.TRANSPORTE, Categoria.COCHE)
 
     /**
      * Cargos repetidos: gastos del mismo importe exacto, del mismo comercio (o, si su texto no da para un comercio, del
@@ -211,24 +212,39 @@ object ReglasInteligentes {
     val EMPEORA_MINIMO = Dinero(10_000)
 
     /**
-     * Cuentas de [cuentasDeInteres] que, con lo que falta por llegar este mes ([prevision], de «Próximos cargos»),
-     * acabarían algún día en negativo: el primer aviso del mes. Si ya se avisó ([avisados]), otro solo si el saldo más
-     * bajo ha empeorado mucho ([empeoraMucho]), y ya ninguno más ese mes.
+     * Cuentas de [cuentasDeInteres] que, con lo que falta por llegar ([calendario], de «Próximos cargos»), acabarían
+     * algún día en negativo: hasta fin de mes o, si la próxima nómina ([Calendario.nomina], de cualquier cuenta) llega
+     * pasado este mes, hasta el día antes. El aviso es del mes de su primer día en negativo y [avisados] dice lo que ya
+     * se avisó en cada mes: uno por cuenta y mes y, si el saldo más bajo empeora mucho ([empeoraMucho]), otro, y ya
+     * ninguno más ese mes. Lo avisado a final de mes de un día del mes siguiente no se repite al empezar ese mes.
      *
      * La previsión se hace sin los planes de inversión: sus ejecuciones suelen pagarse con un adeudo desde otra cuenta
      * que llega el mismo día, y avisar cada semana de un negativo que no llega a pasar sería ruido.
      */
-    fun saldos(prevision: PrevisionDelMes, cuentasDeInteres: Set<String>, avisados: Map<String, SaldoAvisado>): List<SaldoEnNegativo> =
-        prevision.enNegativo.filter { it.cuentaId in cuentasDeInteres }.mapNotNull { s ->
-            val dia = s.primerDiaEnNegativo ?: return@mapNotNull null
-            val antes = avisados[s.cuentaId]
-            when {
-                antes == null -> SaldoEnNegativo(s.cuentaId, prevision.mes, dia, s.minimo, s.hoy)
-                !antes.peorAvisado && empeoraMucho(antes.minimo, s.minimo) ->
-                    SaldoEnNegativo(s.cuentaId, prevision.mes, dia, s.minimo, s.hoy, antes = antes.minimo)
-                else -> null
+    fun saldosHastaLaNomina(
+        calendario: Calendario,
+        cuentasDeInteres: Set<String>,
+        avisados: Map<YearMonth, Map<String, SaldoAvisado>>,
+    ): List<SaldoEnNegativo> {
+        val hoy = calendario.hoy
+        val finDeMes = YearMonth.from(hoy).atEndOfMonth()
+        val nomina = calendario.nomina?.fecha?.takeIf { it.isAfter(finDeMes.plusDays(1)) }
+        val hasta = nomina?.minusDays(1) ?: finDeMes
+        return calendario.saldosHasta(hasta)
+            .filter { it.cuentaId in cuentasDeInteres && it.primerDiaEnNegativo != null }
+            .sortedWith(compareBy<SaldoPrevisto> { it.primerDiaEnNegativo }.thenBy { it.minimo })
+            .mapNotNull { s ->
+                val dia = s.primerDiaEnNegativo ?: return@mapNotNull null
+                val mes = YearMonth.from(dia)
+                val antes = avisados[mes]?.get(s.cuentaId)
+                when {
+                    antes == null -> SaldoEnNegativo(s.cuentaId, mes, dia, s.minimo, s.hoy, nomina = nomina)
+                    !antes.peorAvisado && empeoraMucho(antes.minimo, s.minimo) ->
+                        SaldoEnNegativo(s.cuentaId, mes, dia, s.minimo, s.hoy, antes = antes.minimo, nomina = nomina)
+                    else -> null
+                }
             }
-        }
+    }
 
     /** …y queda al menos el doble de negativo que el que se avisó: de -50 € a -150 €, de -500 € a -1.000 €. */
     fun empeoraMucho(antes: Dinero, ahora: Dinero): Boolean {

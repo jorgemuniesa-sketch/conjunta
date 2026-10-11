@@ -50,6 +50,10 @@ class TextosInteligentesTest {
             SaldoEnNegativo("casa", mes, dia, Dinero(-80_000), Dinero(10_000)) to
                 ("Saldo previsto en negativo" to "Con los recibos que faltan este mes, Cuenta de casa bajaría a -800,00 € el 20/10/2026."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-3_520), Dinero(-3_520)) to ("Cuenta en negativo" to "Cuenta de casa está en -35,20 €."),
+            SaldoEnNegativo("casa", mes, dia, Dinero(-5_000), Dinero(10_000), nomina = dia.plusDays(10)) to
+                ("Saldo previsto en negativo" to "Con los recibos que faltan hasta la nómina del 30/10/2026, Cuenta de casa bajaría a -50,00 € el 20/10/2026."),
+            SaldoEnNegativo("casa", mes, dia, Dinero(-9_000), Dinero(-1_000), nomina = dia.plusDays(10)) to
+                ("Cuenta en negativo" to "Cuenta de casa está en -10,00 € y, con los recibos que faltan hasta la nómina del 30/10/2026, bajaría a -90,00 €."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-180_000), Dinero(10_000), antes = Dinero(-80_000)) to
                 ("El saldo previsto empeora" to "Cuenta de casa bajaría ahora a -1.800,00 € el 20/10/2026. Antes se preveían -800,00 €."),
             PresupuestoAlcanzado(Vista.TOTAL, Categoria.RESTAURANTES, mes, 80, Dinero(24_600), Dinero(30_000), 82, dia) to

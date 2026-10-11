@@ -140,9 +140,13 @@ internal fun MasFiltros(
         }
 
         Seccion(stringResource(R.string.buscador_seccion_categorias))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Categoria.entries.forEach { cat ->
-                ChipOpcion(cat.nombre, cat in filtro.categorias, { alCambiar(filtro.copy(categorias = filtro.categorias.alternar(cat))) })
+        // Por grupos (comida, casa, moverse…), para encontrarlas antes entre tantas.
+        Categoria.entries.groupBy { it.grupo }.forEach { (grupo, categorias) ->
+            Text(grupo.nombre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                categorias.forEach { cat ->
+                    ChipOpcion(cat.nombre, cat in filtro.categorias, { alCambiar(filtro.copy(categorias = filtro.categorias.alternar(cat))) })
+                }
             }
         }
 

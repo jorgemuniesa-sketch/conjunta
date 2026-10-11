@@ -113,6 +113,20 @@
         </receiver>
         <!-- fin: escritorio -->
 
+        <!-- inicio: notificaciones (lee las notificaciones de Trade Republic y Google Wallet; solo lo cambia ese módulo) -->
+        <!-- Solo el sistema se puede enlazar con él (BIND_NOTIFICATION_LISTENER_SERVICE), y solo después de que la persona
+             lo active en los ajustes del móvil. De las notificaciones de otras apps no lee nada. -->
+        <service
+            android:name=".notificaciones.EscuchaNotificaciones"
+            android:exported="true"
+            android:label="@string/notificaciones_servicio"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!-- fin: notificaciones -->
+
         <!-- inicio: avisos (componentes del módulo de avisos dentro de la aplicación; solo los cambia ese módulo) -->
         <!-- fin: avisos -->
     </application>

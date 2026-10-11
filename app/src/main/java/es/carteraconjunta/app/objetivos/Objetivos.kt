@@ -41,3 +41,32 @@ fun TarjetaObjetivos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifi
 @Composable
 fun PantallaObjetivos(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) =
     PantallaDeObjetivos(app, alVolver, modifier)
+
+/**
+ * Si ya se sabe cómo va el colchón. Quien pinta Inicio lo espera, como [objetivosDeInicioListos], para que la tarjeta
+ * salga con todo lo demás.
+ */
+@Composable
+fun colchonDeInicioListo(app: AppConjunta): Boolean {
+    val repo = app.colchon
+    val calculo = LocalCalculo.current
+    return produceState(repo.ultimo != null, repo, calculo) {
+        if (!value) {
+            repo.ultimo = repo.estado().flowOn(calculo).first()
+            value = true
+        }
+    }.value
+}
+
+/**
+ * Tarjeta «Vuestro colchón» de Inicio: los meses cubiertos de [vista] con su meta, lo que cuesta vivir un mes y lo que
+ * toca apartar al mes para los gastos de cada año. [alAbrir] abre [PantallaColchon].
+ */
+@Composable
+fun TarjetaColchon(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrir: () -> Unit) =
+    ColchonEnInicio(app, vista, modifier, alAbrir)
+
+/** Pantalla interior de Inicio con todo el detalle del colchón y la meta. [alVolver] vuelve a Inicio. */
+@Composable
+fun PantallaColchon(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) =
+    PantallaDeColchon(app, alVolver, modifier)

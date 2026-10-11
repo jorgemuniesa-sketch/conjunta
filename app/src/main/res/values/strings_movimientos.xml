@@ -61,6 +61,8 @@
     <string name="movimientos_motivo_cuenta_inversion">Sale de una cuenta solo para invertir</string>
     <string name="movimientos_motivo_sin_regla">Automática: ninguna palabra clave la reconoce</string>
     <string name="movimientos_motivo_automatica">Automática</string>
+    <string name="movimientos_resto">Resto</string>
+    <string name="movimientos_motivo_tarjeta">Automática: pago con tarjeta en un comercio que no se conoce</string>
     <string name="movimientos_motivo_sin_clasificar">Aún sin clasificar</string>
 
     <!-- La nota y las etiquetas de un movimiento -->
@@ -179,12 +181,12 @@
 
     <!-- La bandeja «Por revisar» -->
     <plurals name="movimientos_por_revisar">
-        <item quantity="one">%1$d movimiento por revisar</item>
-        <item quantity="many">%1$d movimientos por revisar</item>
-        <item quantity="other">%1$d movimientos por revisar</item>
+        <item quantity="one">%1$d movimiento sin saber de qué es</item>
+        <item quantity="many">%1$d movimientos sin saber de qué son</item>
+        <item quantity="other">%1$d movimientos sin saber de qué son</item>
     </plurals>
     <string name="movimientos_por_revisar_titulo">Por revisar</string>
-    <string name="movimientos_por_revisar_ayuda">Comercios de los últimos 90 días que ninguna palabra clave reconoce. Elige la categoría de cada uno una vez y la app se acordará.</string>
+    <string name="movimientos_por_revisar_ayuda">Lo de los últimos 90 días que la app no sabe de qué es, porque nada en el texto ni en lo que dice el banco lo deja claro: una transferencia a alguien, un recibo de una empresa que no conoce. Ya cuenta en otros gastos u otros ingresos. Si quieres, elige su categoría una vez y la app se acordará.</string>
     <plurals name="movimientos_por_revisar_grupo">
         <item quantity="one">%1$d movimiento · %2$s</item>
         <item quantity="many">%1$d movimientos · último, %2$s</item>

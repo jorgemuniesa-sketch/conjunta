@@ -18,7 +18,7 @@ import java.time.temporal.ChronoUnit
  *    triple…, hasta diez partes); si no hay, el más reciente y, a igualdad de día, el mayor. Así, si pagasteis la cena
  *    de 60 € con tarjeta y al día siguiente llegan dos Bizum de 20 €, los dos restan de restaurantes, y no más de lo que
  *    costó.
- *    No cuentan los gastos de efectivo ni de impuestos y tasas ([SIN_DEVOLVER]): nadie devuelve una parte de ellos.
+ *    No cuentan los gastos de efectivo, de impuestos y tasas ni de comisiones del banco ([SIN_DEVOLVER]): nadie devuelve una parte de ellos.
  * 4. Si no hay ninguno, resta de Bizum (lo que habéis mandado por Bizum ese mes).
  *
  * Un Bizum que sale sigue siendo un gasto, y un Bizum que una regla vuestra pone en una categoría de ingresos sigue
@@ -30,7 +30,7 @@ object BizumRecibido {
     const val DIAS = 7L
 
     /** Gastos de los que nadie devuelve una parte por Bizum. */
-    val SIN_DEVOLVER: Set<Categoria> = setOf(Categoria.EFECTIVO, Categoria.IMPUESTOS)
+    val SIN_DEVOLVER: Set<Categoria> = setOf(Categoria.EFECTIVO, Categoria.IMPUESTOS, Categoria.COMISIONES)
 
     /** Si [m] es un Bizum, entre o salga: lo dice su texto o el banco. */
     fun esBizum(m: Movimiento): Boolean =

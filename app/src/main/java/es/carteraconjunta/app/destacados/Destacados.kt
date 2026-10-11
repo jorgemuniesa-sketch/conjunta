@@ -4,12 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.movimientos.IrAMovimientos
 import es.carteraconjunta.app.movimientos.irAMovimientos
 import es.carteraconjunta.core.modelo.Vista
+import java.util.concurrent.atomic.AtomicBoolean
 
 /*
  * Enganches del módulo de destacados con Inicio. Las firmas no se cambian: las usa `PantallaPanel`.
@@ -46,15 +49,25 @@ fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modif
 }
 
 /**
- * Tarjeta «Próximos cargos» de Inicio: los recibos y suscripciones que quedan por llegar este mes en [vista] y el
- * saldo que quedará. Si no hay ninguno previsto, no pinta nada. Al pie, «Ver todos los recibos» llama a [alVerRecibos],
- * que abre [PantallaRecibos].
+ * Tarjeta «Próximos cargos» de Inicio: los recibos y suscripciones que quedan por llegar este mes en [vista], el
+ * saldo que quedará y lo más bajo hasta la próxima nómina. Si no hay ninguno previsto, no pinta nada. Al pie, «Ver
+ * todos los recibos» llama a [alVerRecibos], que abre [PantallaRecibos]; «Ver los próximos 60 días» apunta que se
+ * quiere el calendario ([PedidoCalendario]) y llama también a [alVerRecibos]: [PantallaRecibos] lo recoge y se abre en
+ * el calendario. Así Inicio no necesita otra pantalla interior para llegar a él.
  */
 @Composable
 fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alVerRecibos: () -> Unit = {}) {
     val inicio by recordarDestacadosDeInicio(app)
     val datos = inicio?.get(vista) ?: return
-    ProximosCargosDeVista(datos, modifier, alVerRecibos)
+    ProximosCargosDeVista(
+        datos,
+        modifier,
+        alVerRecibos,
+        alVerCalendario = {
+            app.pedidoCalendario.pedir()
+            alVerRecibos()
+        },
+    )
 }
 
 /**
@@ -66,3 +79,30 @@ fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = M
 fun PantallaRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     ContenidoRecibos(app, alVolver, modifier)
 }
+
+/**
+ * Pantalla interior «Calendario»: lo que se espera que entre y salga en los próximos 60 días en las cuentas de la vista
+ * elegida, mes a mes, con el saldo previsto de cada día y si llega a la próxima nómina. [alVolver] vuelve a la pantalla
+ * desde la que se abrió, que se llama [volverA] (de fábrica, Inicio). Para abrirla desde Inicio basta con la tarjeta
+ * «Próximos cargos» ([TarjetaProximosCargos]); esta función es para abrirla desde otro sitio (Movimientos).
+ */
+@Composable
+fun PantallaCalendario(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier, volverA: String? = null) {
+    ContenidoCalendario(app, volverA ?: stringResource(R.string.inicio), alVolver, modifier)
+}
+
+/**
+ * Lo pedido desde la tarjeta «Próximos cargos»: abrir el calendario en vez de la lista de recibos. Se apunta antes de
+ * abrir la pantalla de recibos, que lo recoge al entrar. Uno por app.
+ */
+class PedidoCalendario {
+    private val pedido = AtomicBoolean(false)
+
+    fun pedir() = pedido.set(true)
+
+    /** Si se había pedido, y deja de estarlo. */
+    fun tomar(): Boolean = pedido.getAndSet(false)
+}
+
+internal val AppConjunta.pedidoCalendario: PedidoCalendario
+    get() = servicio("destacados.calendario") { PedidoCalendario() }

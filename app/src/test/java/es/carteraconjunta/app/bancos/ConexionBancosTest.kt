@@ -235,5 +235,16 @@ class ConexionBancosTest {
         assertEquals(1, dao.leerCuentas().size)
         assertNotNull(e.sesiones.leer(RepositorioBancos.idDeHash(Respuestas.HASH_IBERCAJA)))
         assertFalse(dao.ultimaEjecucion()!!.ok)
+
+        // La cuenta nunca se ha leído entera: la siguiente pasada pide los 90 días que da el banco, no solo los 10 últimos.
+        e.vaciar()
+        e.responder(Respuestas.SALDOS)
+        e.responder(Respuestas.MOVIMIENTOS_P3)
+        e.lector.leerTodas(null)
+        e.recibida()
+        val lectura = e.recibida()
+        assertEquals("2026-07-04", lectura.url.queryParameter("date_from"))
+        assertEquals("2026-10-02", lectura.url.queryParameter("date_to"))
+        assertNotNull(dao.cuenta(RepositorioBancos.idDeHash(Respuestas.HASH_IBERCAJA))!!.lastSync)
     }
 }

@@ -3,10 +3,12 @@ package es.carteraconjunta.app.datos
 import android.content.Context
 import androidx.core.content.edit
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.banco.NormalizarMovimientos
 import es.carteraconjunta.core.categorias.ReglasIniciales
+import es.carteraconjunta.core.modelo.Categoria
 import java.time.LocalDate
 
 /**
@@ -17,10 +19,14 @@ object Reparaciones {
     private const val PREFS = "reparaciones"
     private const val DIA_MS = 24 * 60 * 60_000L
 
-    /** Devuelve si ha cambiado algo (y por tanto hay que recalcular categorías y compras). */
+    /**
+     * Devuelve si ha cambiado algo (y por tanto hay que recalcular categorías y compras). Quien llama, tras recalcular,
+     * avisa con [recalculado]: hasta entonces cada arranque vuelve a pedir el recálculo, porque si Android cierra la app
+     * en medio (el primero tras actualizar es largo) las categorías se quedarían con las reglas de antes.
+     */
     suspend fun aplicar(context: Context, db: BaseDatos, origen: String, ahora: Long): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        var cambios = false
+        var cambios = prefs.getBoolean(RECALCULO_PENDIENTE, false)
         if (!prefs.getBoolean(DUPLICADOS_TRANSACTION_ID, false)) {
             cambios = quitarDuplicadosPorTransactionId(db, origen, ahora) || cambios
             prefs.edit { putBoolean(DUPLICADOS_TRANSACTION_ID, true) }
@@ -47,8 +53,113 @@ object Reparaciones {
             cambios = hayCompras(db) || cambios
             prefs.edit { putBoolean(COMPRAS_POR_CONCEPTO, true) }
         }
+        if (!prefs.getBoolean(TODAS_LAS_CATEGORIAS, false)) {
+            // Tampoco hay nada que borrar: el recálculo siembra las palabras de fábrica de las categorías nuevas, retira las
+            // que cambiaron de categoría, pone a cada palabra la prioridad de su categoría y vuelve a categorizar todo, sin
+            // tocar lo puesto a mano. Solo si el móvil ya tenía palabras sembradas: en una instalación nueva no hay nada.
+            cambios = hayReglas(db) || cambios
+            prefs.edit { putBoolean(TODAS_LAS_CATEGORIAS, true) }
+        }
+        if (!prefs.getBoolean(PRESUPUESTOS_HOGAR, false)) {
+            // Solo cambian presupuestos: no hay nada que recalcular.
+            presupuestosDeHogarASuministros(db, origen, ahora)
+            prefs.edit { putBoolean(PRESUPUESTOS_HOGAR, true) }
+        }
+        if (cambios) prefs.edit(commit = true) { putBoolean(RECALCULO_PENDIENTE, true) }
         return cambios
     }
+
+    /** El recálculo que pidió [aplicar] ha terminado: el siguiente arranque ya no lo repite. */
+    fun recalculado(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { remove(RECALCULO_PENDIENTE) }
+    }
+
+    private const val PRESUPUESTOS_HOGAR = "presupuestos_hogar_a_suministros_v1"
+
+    /**
+     * Ajuste compartido con la hora desde la que un presupuesto de `hogar` es ya el de Hogar (muebles, limpieza…) y no
+     * el de «Hogar y suministros». Lo deja el primer móvil que pasa los presupuestos y viaja al otro.
+     */
+    const val AJUSTE_HOGAR_DESDE = "presupuestos.hogar_desde"
+
+    /**
+     * Ajuste compartido que avisa de que el presupuesto de `hogar` de una vista (`presupuestos.hogar_revisar:<vista>`) no
+     * se ha pasado a luz, agua y gas porque esa vista ya tenía uno: es de cuando Hogar incluía los suministros.
+     */
+    const val AJUSTE_HOGAR_REVISAR = "presupuestos.hogar_revisar:"
+
+    /**
+     * Hasta la versión 3, cuarta tanda, «Hogar y suministros» (`hogar`) era la luz, el agua, el gas y la casa; ahora la luz,
+     * el agua y el gas son `suministros` y `hogar` es solo Hogar. Lo que solía presupuestarse en `hogar` eran los
+     * suministros, así que cada presupuesto vivo de `hogar` de antes de este cambio pasa a `suministros`, una sola vez:
+     *
+     * - **De antes.** Los sellados antes de [AJUSTE_HOGAR_DESDE], que deja el primer móvil que lo hace (si no lo hay, ahora)
+     *   y viaja al otro: un presupuesto de Hogar creado después en cualquiera de los dos no se mueve.
+     * - **Mismo id.** Cada tramo pasa al id de `suministros` de su vista y su mes (`Presupuestos.id`), con el mismo límite,
+     *   y el de `hogar` se marca borrado; los dos se sellan ahora con este móvil. Si los dos móviles lo hacen antes de
+     *   pasarse los cambios, dejan las mismas filas y la unión se queda con una de ellas, igual en los dos.
+     * - **Si la vista ya tenía Luz, agua y gas** (alguien lo puso tras la cuarta tanda), no se suma ni se duplica: el de
+     *   `hogar` se queda como está y [AJUSTE_HOGAR_REVISAR] avisa en el editor para que alguien lo revise.
+     *
+     * Devuelve cuántos tramos ha pasado.
+     */
+    internal suspend fun presupuestosDeHogarASuministros(db: BaseDatos, origen: String, ahora: Long): Int = db.withTransaction {
+        val sql = db.openHelper.writableDatabase
+        val desde = sql.query("SELECT value FROM shared_settings WHERE id = ? AND borrado = 0", arrayOf<Any>(AJUSTE_HOGAR_DESDE))
+            .use { c -> if (c.moveToFirst()) c.getString(0).toLongOrNull() else null }
+        val corte = desde ?: ahora
+        if (desde == null) guardarAjuste(sql, AJUSTE_HOGAR_DESDE, ahora.toString(), origen, ahora)
+        class Tramo(val id: String, val scope: String, val importe: Long, val mes: String)
+        val hogar = sql.query(
+            "SELECT id, scope, amount_cents, desde FROM budgets WHERE category = ? AND borrado = 0 AND actualizado_en < ?",
+            arrayOf<Any>(Categoria.HOGAR.id, corte),
+        ).use { c -> buildList { while (c.moveToNext()) add(Tramo(c.getString(0), c.getString(1), c.getLong(2), c.getString(3))) } }
+        if (hogar.isEmpty()) return@withTransaction 0
+        val conSuministros = sql.query(
+            "SELECT DISTINCT scope FROM budgets WHERE category = ? AND borrado = 0",
+            arrayOf<Any>(Categoria.SUMINISTROS.id),
+        ).use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
+        var pasados = 0
+        for ((scope, tramos) in hogar.groupBy { it.scope }) {
+            if (scope in conSuministros) {
+                guardarAjuste(sql, AJUSTE_HOGAR_REVISAR + scope, tramos.maxBy { it.mes }.importe.toString(), origen, ahora)
+                continue
+            }
+            for (t in tramos) {
+                sql.execSQL(
+                    "INSERT OR REPLACE INTO budgets (id, scope, category, amount_cents, desde, actualizado_en, origen, borrado) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+                    arrayOf<Any>(idSuministros(scope, t.mes), scope, Categoria.SUMINISTROS.id, t.importe, t.mes, ahora, origen),
+                )
+                sql.execSQL("UPDATE budgets SET borrado = 1, actualizado_en = ?, origen = ? WHERE id = ?", arrayOf<Any>(ahora, origen, t.id))
+                pasados++
+            }
+        }
+        pasados
+    }
+
+    /** El id de `suministros` de la vista [scope] desde [mes], el mismo que daría `Presupuestos.id`. */
+    private fun idSuministros(scope: String, mes: String): String = "$scope:${Categoria.SUMINISTROS.id}:$mes"
+
+    private fun guardarAjuste(sql: SupportSQLiteDatabase, id: String, valor: String, origen: String, ahora: Long) = sql.execSQL(
+        "INSERT OR REPLACE INTO shared_settings (id, value, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, 0)",
+        arrayOf<Any>(id, valor, ahora, origen),
+    )
+
+    /** Una reparación pidió recalcular y aún no ha terminado ningún recálculo. */
+    private const val RECALCULO_PENDIENTE = "recalculo_pendiente"
+
+    /**
+     * Desde la versión 3, cuarta tanda, hay 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa…) y las
+     * palabras de fábrica se reparten entre ellas (ver *Categorías* en docs/PLAN.md). Al actualizar se recategoriza todo
+     * una vez. Lo puesto a mano, las palabras vuestras (en su categoría de siempre: «hogar» sigue siendo hogar) y los
+     * presupuestos no cambian.
+     */
+    private const val TODAS_LAS_CATEGORIAS = "todas_las_categorias_v1"
+
+    /** Si el móvil ya sembró palabras clave (de una versión anterior). */
+    private fun hayReglas(db: BaseDatos): Boolean =
+        db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM category_rules").use { c -> c.moveToFirst() && c.getInt(0) > 0 }
 
     /**
      * Desde la versión 3, tercera tanda, las categorías leen todo el texto del banco, hay muchas más palabras clave, un

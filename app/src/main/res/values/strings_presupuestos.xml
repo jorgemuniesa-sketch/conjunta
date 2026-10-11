@@ -19,4 +19,33 @@
     <string name="presupuestos_guardar">Guardar</string>
     <string name="presupuestos_quitar">Quitar límite</string>
     <string name="presupuestos_cancelar">Cancelar</string>
+
+    <!-- Gasto del día a día -->
+    <string name="presupuestos_dia_a_dia">Gasto del día a día</string>
+    <string name="presupuestos_dia_a_dia_editor">El gasto del mes sin recibos ni suscripciones</string>
+    <string name="dia_a_dia_frente_presupuesto">Sin recibos · frente a su presupuesto</string>
+    <string name="dia_a_dia_frente_habitual">Sin recibos · frente a lo habitual en un mes</string>
+    <string name="dia_a_dia_sin_recibos">Sin recibos ni suscripciones</string>
+    <string name="dia_a_dia_quedan_ritmo">Quedan %1$s, unos %2$s al día</string>
+    <string name="dia_a_dia_habitual_mas">%1$s más que lo habitual a estas alturas (%2$s)</string>
+    <string name="dia_a_dia_habitual_menos">%1$s menos que lo habitual a estas alturas (%2$s)</string>
+    <string name="dia_a_dia_habitual_igual">Como lo habitual a estas alturas (%1$s)</string>
+    <string name="dia_a_dia_sin_habitual">Con dos meses de movimientos se compara con lo habitual.</string>
+    <string name="dia_a_dia_ayuda">Lo gastado este mes sin los recibos y suscripciones que se repiten, con las devoluciones restando. Es lo que se decide cada día.</string>
+    <string name="dia_a_dia_limite">Presupuesto</string>
+    <string name="dia_a_dia_habitual_mes">Lo habitual en un mes</string>
+    <string name="dia_a_dia_habitual_hoy">Lo habitual a estas alturas</string>
+    <string name="dia_a_dia_al_dia">Al día, lo que queda</string>
+    <string name="dia_a_dia_recibos_del_mes">Recibos del mes (no cuentan)</string>
+    <plurals name="dia_a_dia_meses">
+        <item quantity="one">La mediana de %1$d mes anterior.</item>
+        <item quantity="many">La mediana de los %1$d meses anteriores.</item>
+        <item quantity="other">La mediana de los %1$d meses anteriores.</item>
+    </plurals>
+    <string name="dia_a_dia_por_categoria">Por categoría</string>
+    <string name="dia_a_dia_los_movimientos">Los gastos</string>
+    <string name="dia_a_dia_vacio">Este mes aún no hay gastos del día a día.</string>
+    <string name="dia_a_dia_periodo">%1$s · %2$s</string>
+    <string name="presupuestos_hogar_revisar">El presupuesto de Hogar es de cuando incluía la luz, el agua y el gas. Como ya había uno de Luz, agua y gas, no se ha movido: mira si sigue valiendo para muebles, limpieza y demás.</string>
+    <string name="presupuestos_hogar_entendido">Entendido</string>
 </resources>

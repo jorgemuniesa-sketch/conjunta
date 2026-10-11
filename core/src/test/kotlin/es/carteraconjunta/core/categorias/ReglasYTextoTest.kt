@@ -32,10 +32,12 @@ class ReglasYTextoTest {
         val categorias = ReglasIniciales.reglas.map { it.categoria }.distinct()
         assertEquals(
             listOf(
-                Categoria.NOMINA, Categoria.INTERESES, Categoria.SUPERMERCADO, Categoria.RESTAURANTES,
-                Categoria.TRANSPORTE, Categoria.HOGAR, Categoria.TELEFONO, Categoria.SUSCRIPCIONES,
-                Categoria.COMPRAS, Categoria.SALUD, Categoria.SEGUROS, Categoria.IMPUESTOS,
-                Categoria.EFECTIVO, Categoria.BIZUM,
+                Categoria.NOMINA, Categoria.AYUDAS, Categoria.INTERESES, Categoria.VENTAS, Categoria.VIAJES, Categoria.COCHE,
+                Categoria.SUPERMERCADO, Categoria.RESTAURANTES, Categoria.TRANSPORTE, Categoria.SUMINISTROS,
+                Categoria.VIVIENDA, Categoria.TELEFONO, Categoria.SUSCRIPCIONES, Categoria.SEGUROS, Categoria.MASCOTAS,
+                Categoria.SALUD, Categoria.EDUCACION, Categoria.DEPORTE, Categoria.CUIDADO_PERSONAL, Categoria.OCIO,
+                Categoria.ROPA, Categoria.HOGAR, Categoria.REGALOS, Categoria.COMPRAS, Categoria.IMPUESTOS,
+                Categoria.COMISIONES, Categoria.EFECTIVO, Categoria.BIZUM,
             ),
             categorias,
         )
@@ -44,8 +46,7 @@ class ReglasYTextoTest {
         val porPalabra = ReglasIniciales.reglas.associateBy { it.palabra }
         assertTrue(porPalabra.getValue("uber eats").prioridad > porPalabra.getValue("uber").prioridad)
         assertTrue(porPalabra.getValue("amazon prime").prioridad > porPalabra.getValue("amazon").prioridad)
-        // Las de la versión 1 siguen todas, con su id y su prioridad de siempre.
-        assertTrue(ReglasIniciales.reglas.size > 600)
+        assertTrue(ReglasIniciales.reglas.size > 1_500)
     }
 
     @Test

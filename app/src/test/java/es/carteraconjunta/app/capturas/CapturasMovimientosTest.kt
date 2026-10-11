@@ -47,7 +47,7 @@ class CapturasMovimientosTest : CapturasBase() {
         datos()
         escena {
             pestana("Movimientos")
-            esperar("por revisar", subcadena = true)
+            esperar("sin saber de qué", subcadena = true)
             foto("movimientos-con-por-revisar")
             pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
             esperar("Cambiar la categoría")
@@ -84,8 +84,8 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Crear una regla con este comercio")
             esperar("Regla nueva")
             foto("movimientos-regla")
-            pulsar("Compras")
-            esperar("pasan a Compras", subcadena = true)
+            pulsar("Regalos y donaciones")
+            esperar("pasan a Regalos y donaciones", subcadena = true)
             foto("movimientos-regla-con-categoria", alta = true)
         }
     }
@@ -117,13 +117,13 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO", enLista = true)
             pulsar("Cambiar la categoría")
             esperar("Bizum")
-            pulsar("Compras")
+            pulsar("Regalos y donaciones")
             esperar("A partir de ahora", subcadena = true)
             foto("movimientos-regla-aprendida")
             // Se deshace y se vuelve a la automática para que la pasada en oscuro empiece igual.
             pulsar("Deshacer")
             pulsar("Volver a automática")
-            esperar("Automática: ninguna palabra clave la reconoce")
+            esperar("Automática: pago con tarjeta en un comercio que no se conoce")
         }
     }
 
@@ -134,18 +134,18 @@ class CapturasMovimientosTest : CapturasBase() {
         runBlocking {
             val repo = app.movimientos
             val id = app.db.movimientos().movimientos().first { it.description == "COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO" }.id
-            repo.ponerManual(DatosCapturas.CASA, id, Categoria.COMPRAS)
-            repo.aprender(DatosCapturas.CASA, id, Categoria.COMPRAS)
+            repo.ponerManual(DatosCapturas.CASA, id, Categoria.REGALOS)
+            repo.aprender(DatosCapturas.CASA, id, Categoria.REGALOS)
             app.alCambiarMovimientos()
         }
         escena {
             pestana("Movimientos")
             pulsar("Palabras clave", enLista = true)
-            esperar("salario")
+            esperar("mercadona")
             foto("movimientos-palabras-clave-arriba")
             arriba("artesania el torno", enLista = true)
-            arriba("Compras")
-            foto("movimientos-palabras-clave-compras")
+            arriba("Regalos y donaciones")
+            foto("movimientos-palabras-clave-regalos")
         }
     }
 
@@ -181,7 +181,7 @@ class CapturasMovimientosTest : CapturasBase() {
         datos()
         escena {
             pestana("Movimientos")
-            pulsarLoQueContiene("por revisar")
+            pulsarLoQueContiene("sin saber de qué")
             esperar("Por revisar")
             // Casi todo cae solo en su categoría: queda lo que Luis manda a la cuenta de casa desde la suya.
             esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
@@ -265,8 +265,8 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Análisis")
             esperar("Dónde más gastáis")
             foto("movimientos-analisis-con-ano")
-            // Compras no tiene presupuesto: su primera fila que se puede tocar es la del reparto de gastos.
-            pulsar("Compras")
+            // Hogar no tiene presupuesto: su primera fila que se puede tocar es la del reparto de gastos.
+            pulsar("Hogar")
             esperar("Septiembre de 2026 · Total")
             esperar("IKEA", enLista = true)
             foto("movimientos-categoria-del-mes", alta = true)

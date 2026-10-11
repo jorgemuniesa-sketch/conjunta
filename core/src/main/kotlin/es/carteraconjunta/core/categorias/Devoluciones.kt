@@ -41,8 +41,7 @@ object Devoluciones {
     )
 
     /** Categorías de gasto: las que una devolución puede restar. */
-    val DE_GASTO: Set<Categoria> = Categoria.entries.toSet() -
-        setOf(Categoria.NOMINA, Categoria.INTERESES, Categoria.OTROS_INGRESOS, Categoria.TRASPASO, Categoria.INVERSION)
+    val DE_GASTO: Set<Categoria> = Categoria.DE_GASTO.toSet()
 
     /**
      * Si [m] es una devolución ya clasificada: una entrada con una categoría de gasto y la marca en su `pair_id`, o puesta

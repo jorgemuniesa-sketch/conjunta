@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
@@ -54,15 +55,15 @@ class PantallaPorRevisarTest {
         clasificar()
         abrir()
         esperar("MERCADONA INVENTADA")
-        assertEquals(0, pantalla.onAllNodesWithText("por revisar", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("sin saber de qué", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test
     fun laListaDiceCuantosHayYLaBandejaLosAgrupaPorComercioDeMayorAMenor() {
         tresComercios()
         abrir()
-        esperar("4 movimientos por revisar")
-        pantalla.onNodeWithText("4 movimientos por revisar").performClick()
+        esperar("4 movimientos sin saber de qué son")
+        pantalla.onNodeWithText("4 movimientos sin saber de qué son").performClick()
 
         esperar("Por revisar")
         esperar("ARTESANIA INVENTADA")
@@ -73,7 +74,7 @@ class PantallaPorRevisarTest {
         esperar("-9,00 €")
         esperar("+120,00 €")
         // De mayor a menor importe.
-        val alturas = listOf("TRANSFERENCIA DE UN AMIGO INVENTADO", "ARTESANIA INVENTADA", "QUIOSCO INVENTADO").map {
+        val alturas = listOf("TRANSFERENCIA DE UN AMIGO INVENTADO", "ARTESANIA INVENTADA", "ALFARERIA INVENTADA").map {
             pantalla.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y
         }
         assertEquals(alturas.sorted(), alturas)
@@ -86,8 +87,8 @@ class PantallaPorRevisarTest {
     fun elegirLaCategoriaDeUnGrupoCreaLaReglaYLoSacaDeLaBandeja() {
         tresComercios()
         abrir()
-        esperar("4 movimientos por revisar")
-        pantalla.onNodeWithText("4 movimientos por revisar").performClick()
+        esperar("4 movimientos sin saber de qué son")
+        pantalla.onNodeWithText("4 movimientos sin saber de qué son").performClick()
         esperar("ARTESANIA INVENTADA")
         pantalla.onNodeWithText("ARTESANIA INVENTADA").performClick()
 
@@ -99,44 +100,44 @@ class PantallaPorRevisarTest {
         // De vuelta en la bandeja, el grupo ya no está y los demás siguen.
         esperar("Por revisar")
         esperarQueNoEste("ARTESANIA INVENTADA")
-        esperar("QUIOSCO INVENTADO")
+        esperar("ALFARERIA INVENTADA")
         assertEquals("supermercado" to "regla", categoriaDe("f1"))
         assertEquals("supermercado" to "regla", categoriaDe("f2"))
 
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("2 movimientos por revisar")
+        esperar("2 movimientos sin saber de qué son")
     }
 
     @Test
     fun dejarUnGrupoComoEstaLoSacaDeLaBandejaSinCambiarSuCategoria() {
-        movimiento("conjunta", "q1", -900, "QUIOSCO INVENTADO 0001")
+        movimiento("conjunta", "q1", -900, "ALFARERIA INVENTADA 0001")
         clasificar()
         abrir()
-        esperar("1 movimiento por revisar")
-        pantalla.onNodeWithText("1 movimiento por revisar").performClick()
-        esperar("QUIOSCO INVENTADO 0001")
-        pantalla.onNodeWithText("QUIOSCO INVENTADO 0001").performClick()
+        esperar("1 movimiento sin saber de qué es")
+        pantalla.onNodeWithText("1 movimiento sin saber de qué es").performClick()
+        esperar("ALFARERIA INVENTADA 0001")
+        pantalla.onNodeWithText("ALFARERIA INVENTADA 0001").performClick()
 
         esperar("Es otros gastos, dejarlo así")
-        pantalla.onNodeWithText("Es otros gastos, dejarlo así").performClick()
+        pantalla.onNodeWithText("Es otros gastos, dejarlo así").performScrollTo().performClick()
 
         // Sigue en otros gastos, pero ya por una regla: la bandeja queda vacía y la fila de la lista desaparece.
         esperar("Todo clasificado")
         pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("q1") == ("otros_gastos" to "regla") }
-        val regla = runBlocking { app.db.movimientos().reglas() }.single { it.keyword == "quiosco inventado" }
+        val regla = runBlocking { app.db.movimientos().reglas() }.single { it.keyword == "alfareria inventada" }
         assertEquals("otros_gastos", regla.category)
         assertEquals(RepositorioMovimientos.PRIORIDAD_DEJAR, regla.priority)
 
         pantalla.onNodeWithText("Movimientos").performClick()
         esperar("Buscar")
-        esperar("QUIOSCO INVENTADO 0001")
-        assertEquals(0, pantalla.onAllNodesWithText("por revisar", substring = true).fetchSemanticsNodes().size)
+        esperar("ALFARERIA INVENTADA 0001")
+        assertEquals(0, pantalla.onAllNodesWithText("sin saber de qué", substring = true).fetchSemanticsNodes().size)
 
         // Lo que se dejó así se ve, y se puede deshacer, en las palabras clave.
         pantalla.onNodeWithText("Palabras clave").performClick()
         esperar("mercadona")
-        pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("quiosco inventado"))
-        esperar("quiosco inventado")
+        pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("alfareria inventada"))
+        esperar("alfareria inventada")
         assertTrue(pantalla.onAllNodesWithText("Otros gastos").fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -144,8 +145,8 @@ class PantallaPorRevisarTest {
     fun laBandejaEsLaDeLaVistaElegida() {
         tresComercios()
         abrir()
-        esperar("4 movimientos por revisar")
-        pantalla.onNodeWithText("4 movimientos por revisar").performClick()
+        esperar("4 movimientos sin saber de qué son")
+        pantalla.onNodeWithText("4 movimientos sin saber de qué son").performClick()
         esperar("ARTESANIA INVENTADA")
 
         // En la vista de Ana solo está lo de su cuenta.
@@ -157,11 +158,11 @@ class PantallaPorRevisarTest {
         esperar("Todo clasificado")
     }
 
-    /** Dos pagos en una frutería y uno en un quiosco con la cuenta conjunta, y una entrada en la de Ana. */
+    /** Dos pagos en una artesanía y uno en una alfarería con la cuenta conjunta, y una entrada en la de Ana. */
     private fun tresComercios() {
         movimiento("conjunta", "f1", -2_000, "ARTESANIA INVENTADA")
-        movimiento("conjunta", "f2", -900, "COMPRA TARJ. 0002 ARTESANIA INVENTADA")
-        movimiento("conjunta", "q1", -900, "QUIOSCO INVENTADO")
+        movimiento("conjunta", "f2", -900, "ARTESANIA INVENTADA 0002")
+        movimiento("conjunta", "q1", -900, "ALFARERIA INVENTADA")
         movimiento("de-ana", "t1", 12_000, "TRANSFERENCIA DE UN AMIGO INVENTADO")
         movimiento("conjunta", "s1", -4_000, "MERCADONA INVENTADA")
         clasificar()

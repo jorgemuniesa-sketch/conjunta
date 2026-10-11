@@ -120,6 +120,8 @@ class Sincronizador(
                     autenticado = true
                     alAutenticar()
                 },
+                // Con versiones distintas de la base de datos no se pasan cambios, tampoco por Nearby ni por la wifi.
+                esquema = datos.versionEsquema,
             )
             val resultado = try {
                 when (rol) {

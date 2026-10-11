@@ -144,6 +144,8 @@ internal fun PantallaCuenta(
     val flujoCuadre = remember(repo, cuenta.id, calculo) { repo.saldosLeidos(cuenta.id).map(CuadreSaldo::comprobar).flowOn(calculo) }
     val cuadre by flujoCuadre.collectAsStateWithLifecycle(null)
     val nombre = app.preferencias::nombre
+    // En Trade Republic, cuántos movimientos siguen sin concepto y, si toca, la propuesta de leer sus notificaciones.
+    val sinConcepto = es.carteraconjunta.app.notificaciones.recordarSinConcepto(app, cuenta)
 
     Column(modifier.fillMaxSize()) {
         BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
@@ -155,6 +157,7 @@ internal fun PantallaCuenta(
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, alReconectar) }
+            if (sinConcepto != null) item(key = "sin-concepto") { es.carteraconjunta.app.notificaciones.AvisoSinConcepto(app, sinConcepto) }
             // Sus apartados, en el orden elegido; el nombre y los avisos de la conexión van siempre arriba.
             disposicion.visibles.forEach { seccion ->
                 when (seccion) {

@@ -13,6 +13,9 @@ enum class TarjetaInicio(override val id: String) : SeccionPantalla {
     CUENTAS("cuentas"),
     CONJUNTA("conjunta"),
     OBJETIVOS("objetivos"),
+
+    /** «Vuestro colchón»: los meses cubiertos, lo que cuesta vivir un mes y lo que toca apartar para los anuales. */
+    COLCHON("colchon"),
     EVOLUCION("evolucion"),
     REPARTO("reparto"),
     GANANCIA("ganancia"),

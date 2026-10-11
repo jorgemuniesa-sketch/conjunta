@@ -55,7 +55,7 @@ internal val GuardaFiltroLista: Saver<FiltroLista?, Any> = listSaver<FiltroLista
             FiltroLista(
                 desde = LocalDate.parse(t[0]),
                 hasta = LocalDate.parse(t[1]),
-                categoria = Categoria.entries.firstOrNull { it.id == t[2] },
+                categoria = Categoria.deId(t[2]),
                 comercio = t[4].takeIf { t[3].isNotEmpty() },
                 nombre = t[5],
             )

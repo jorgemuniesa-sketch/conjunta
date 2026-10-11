@@ -74,6 +74,7 @@ enum class SeccionAjustes {
     APARIENCIA,
     AVISOS,
     PRIMEROS_PASOS,
+    NOTIFICACIONES,
 }
 
 /** Pestaña Ajustes que lleva ella sola la cuenta de en qué pantalla está. */
@@ -151,6 +152,7 @@ fun PantallaAjustes(
         SeccionAjustes.PRECIOS -> PantallaPrecios(secretos, ajustes, alMenu, modifier)
         SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu, modifier)
         SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, ajustes, alMenu, abrirPaso, modifier)
+        SeccionAjustes.NOTIFICACIONES -> es.carteraconjunta.app.notificaciones.PantallaNotificaciones(app, ajustes, alMenu, modifier)
     }
 }
 
@@ -275,6 +277,11 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                     R.drawable.ic_grafico,
                     atencion = claves == null,
                 ) { alIrA(SeccionAjustes.PRECIOS) },
+                EntradaMenu(
+                    stringResource(R.string.notificaciones_titulo),
+                    es.carteraconjunta.app.notificaciones.estadoEnAjustes(app),
+                    R.drawable.ic_avisos,
+                ) { alIrA(SeccionAjustes.NOTIFICACIONES) },
             ),
         )
 

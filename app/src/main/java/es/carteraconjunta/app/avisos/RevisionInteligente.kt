@@ -107,6 +107,7 @@ internal class RevisionInteligente(
             vistasDeInteres = ajustes.vistasDeInteres(quien),
             activos = activos,
             saldosAvisados = memoria.saldos(YearMonth.from(hoy), deInteres),
+            saldosAvisadosSiguiente = memoria.saldos(YearMonth.from(hoy).plusMonths(1), deInteres),
             recibosOcultos = ocultos(),
         )
         val decision = AvisosInteligentes.decidir(AvisosInteligentes.revisar(datos), primeraVez, historial.isNotEmpty())
@@ -187,8 +188,8 @@ internal class RevisionInteligente(
             descripcion = texto(4).orEmpty(),
             contraparte = texto(5),
             origen = OrigenMovimiento.BANCO,
-            categoria = texto(COL_CATEGORIA)?.let { id -> Categoria.entries.firstOrNull { it.id == id } },
-            origenCategoria = texto(7)?.let { id -> OrigenCategoria.entries.firstOrNull { it.id == id } },
+            categoria = texto(COL_CATEGORIA)?.let { id -> Categoria.deId(id) },
+            origenCategoria = texto(7)?.let { id -> OrigenCategoria.deId(id) },
             parId = texto(8),
             mcc = texto(9),
             codigoBanco = texto(10),

@@ -126,7 +126,7 @@ class ReparacionesTest {
         // La app de la prueba pasa sus propias reparaciones al arrancar, en segundo plano y con estas mismas
         // preferencias: se espera a que acabe para que no marque nada en medio de la prueba.
         val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("categorias_ampliadas_v1", false) && System.currentTimeMillis() < limite) {
+        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
         // Una instalación nueva, sin compras guardadas: no hay nada que rehacer.
@@ -141,7 +141,30 @@ class ReparacionesTest {
                 "'100', '2026-10-09', '0.250000', 'plan', 1, 'otro', 0)",
         )
         assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        Reparaciones.recalculado(contexto)
         // …y las siguientes ya no.
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+    }
+
+    @Test
+    fun siLaAppSeCierraAntesDeRecalcularElSiguienteArranqueLoPideOtraVez() = runTest {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
+        val limite = System.currentTimeMillis() + 10_000
+        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
+            Thread.sleep(20)
+        }
+        prefs.edit().clear().commit()
+        sql.execSQL(
+            "INSERT INTO category_rules (id, keyword, category, priority, actualizado_en, origen, borrado) VALUES " +
+                "('inicial-supermercado-mercadona', 'mercadona', 'supermercado', 1200, 0, 'otro', 0)",
+        )
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // Android cierra la app en medio del recálculo: no se ha llamado a `recalculado`, así que el siguiente arranque
+        // lo vuelve a pedir aunque las reparaciones ya estén marcadas…
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // …hasta que un recálculo termina.
+        Reparaciones.recalculado(contexto)
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
     }
 
@@ -150,7 +173,7 @@ class ReparacionesTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
         val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("categorias_ampliadas_v1", false) && System.currentTimeMillis() < limite) {
+        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
         // Una instalación nueva, sin palabras clave sembradas: no hay nada que recategorizar.
@@ -163,6 +186,7 @@ class ReparacionesTest {
                 "('inicial-supermercado-mercadona', 'mercadona', 'supermercado', 1200, 0, 'otro', 0)",
         )
         assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        Reparaciones.recalculado(contexto)
         // …y las siguientes ya no.
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
     }
