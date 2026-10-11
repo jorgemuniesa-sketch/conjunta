@@ -12,8 +12,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * Presupuesto mensual de gasto de una [vista]. [categoria] null es el presupuesto del gasto total del mes. Vale desde
- * el mes [desde] hasta el siguiente presupuesto de la misma vista y categoría.
+ * Presupuesto mensual de gasto de una [vista]. [categoria] null es el presupuesto del gasto total del mes o, con
+ * [diaADia], el del gasto del día a día (el gasto del mes sin los recibos, ver [DiaADia]). Vale desde el mes [desde]
+ * hasta el siguiente presupuesto de la misma vista y categoría.
  */
 data class Presupuesto(
     val id: String,
@@ -21,7 +22,11 @@ data class Presupuesto(
     val categoria: Categoria?,
     val importe: Dinero,
     val desde: YearMonth,
-)
+    val diaADia: Boolean = false,
+) {
+    /** Lo que se guarda en la columna `category`: el id de la categoría, [Presupuestos.TODOS] o [Presupuestos.DIA_A_DIA]. */
+    val clave: String get() = Presupuestos.clave(categoria, diaADia)
+}
 
 /** Color de la barra: verde por debajo del 75 %, ámbar del 75 % al 100 % y rojo por encima. */
 enum class EstadoPresupuesto { VERDE, AMBAR, ROJO }
@@ -65,33 +70,46 @@ object Presupuestos {
     /** Por debajo de este tanto por ciento la barra es verde. */
     const val UMBRAL_AMBAR = 75
 
+    /**
+     * Id de la categoría que representa el gasto del día a día: el gasto del mes sin los recibos. Una versión anterior
+     * de la app no la conoce y se salta la fila.
+     */
+    const val DIA_A_DIA = "dia_a_dia"
+
+    /** Lo que se guarda en la columna `category` de un presupuesto. */
+    fun clave(categoria: Categoria?, diaADia: Boolean = false): String = categoria?.id ?: if (diaADia) DIA_A_DIA else TODOS
+
     /** Id determinista: el mismo presupuesto creado en los dos móviles es una sola fila. */
-    fun id(vista: Vista, categoria: Categoria?, desde: YearMonth): String =
-        "${vista.name.lowercase()}:${categoria?.id ?: TODOS}:$desde"
+    fun id(vista: Vista, categoria: Categoria?, desde: YearMonth, diaADia: Boolean = false): String =
+        "${vista.name.lowercase()}:${clave(categoria, diaADia)}:$desde"
 
     /** Las categorías a las que se puede poner presupuesto: los gastos (sin ingresos, traspasos ni inversión). */
     val CATEGORIAS_DE_GASTO: List<Categoria> = Categoria.DE_GASTO
 
     /**
      * El presupuesto que vale en [mes] para cada categoría de [vista]: el de `desde` más reciente que no sea posterior
-     * a [mes]. El del total va primero y después en el orden de [Categoria].
+     * a [mes]. El del total va primero, después el del día a día y luego en el orden de [Categoria].
      */
     fun vigentes(presupuestos: List<Presupuesto>, vista: Vista, mes: YearMonth): List<Presupuesto> =
         presupuestos
             .filter { it.vista == vista && it.desde <= mes }
-            .groupBy { it.categoria }
+            .groupBy { it.clave }
             .mapNotNull { (_, tramos) -> tramos.maxByOrNull { it.desde } }
-            .sortedBy { it.categoria?.ordinal ?: -1 }
+            .sortedBy { it.categoria?.ordinal ?: if (it.diaADia) -1 else -2 }
+
+    /** El presupuesto del día a día que vale en [mes] para [vista], si lo hay. */
+    fun delDiaADia(presupuestos: List<Presupuesto>, vista: Vista, mes: YearMonth): Presupuesto? =
+        vigentes(presupuestos, vista, mes).firstOrNull { it.diaADia }
 
     /**
      * Progreso de los presupuestos de [vista] en el mes de [resumen]. Lo gastado y la media de los meses previos de
      * cada presupuesto salen del mismo resumen que pinta el análisis, así que la previsión del gasto total coincide
      * con la de esa pantalla. [hoy] decide cuántos días quedan: un mes pasado está cerrado y en uno futuro quedan
-     * todos sus días.
+     * todos sus días. El del día a día no va aquí: mide otra cifra y lo calcula [DiaADia].
      */
     fun progreso(presupuestos: List<Presupuesto>, resumen: ResumenMes, vista: Vista, hoy: LocalDate): List<ProgresoPresupuesto> {
         val totales = resumen.totales
-        return vigentes(presupuestos, vista, resumen.mes).map { p ->
+        return vigentes(presupuestos, vista, resumen.mes).filter { !it.diaADia }.map { p ->
             val gastado = if (p.categoria == null) totales.gastos else totales.gastosPorCategoria[p.categoria] ?: Dinero.CERO
             calcular(p, gastado, resumen.mes, hoy, resumen.mediaDeGasto(p.categoria))
         }
@@ -141,7 +159,7 @@ object Presupuestos {
         return p.toInt().coerceAtLeast(0)
     }
 
-    /** Suma de lo presupuestado por categorías (sin el del total), para comparar con el presupuesto total. */
+    /** Suma de lo presupuestado por categorías (sin el del total ni el del día a día), para comparar con el total. */
     fun sumaPorCategorias(presupuestos: List<Presupuesto>): Dinero =
         presupuestos.filter { it.categoria != null }.fold(Dinero.CERO) { acc, p -> acc + p.importe }
 }
