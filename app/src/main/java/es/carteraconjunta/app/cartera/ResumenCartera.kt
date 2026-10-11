@@ -115,8 +115,9 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
 }
 
 /**
- * Los ETF de la vista, cada uno en una fila que abre su pantalla: lo que vale la posición, lo que pesa en la cartera y
- * lo que gana o pierde. Debajo, las compras sin ETF (a coste) y los ETF dados de alta que aún no tienen posición.
+ * Los ETF de la vista, cada uno en una fila que abre su pantalla (o, si aún no está dado de alta, su alta): lo que vale
+ * la posición, lo que pesa en la cartera y lo que gana o pierde. Debajo, las compras sin ETF (a coste) y los ETF dados de
+ * alta que aún no tienen posición.
  */
 @Composable
 internal fun TusEtf(
@@ -126,6 +127,8 @@ internal fun TusEtf(
     precios: Map<String, EstadoPrecio>,
     alAbrir: (String) -> Unit,
     alAnadir: () -> Unit,
+    /** Tocar un ETF que dicen los conceptos y aún no está en Cartera abre su alta, con su ISIN. */
+    alDarDeAlta: (String) -> Unit = {},
 ) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         CabeceraSeccion(
@@ -138,7 +141,7 @@ internal fun TusEtf(
         val haySinAsignar = cartera.cifras.sinAsignar != Dinero.CERO
         cartera.filas.forEachIndexed { i, fila ->
             if (i > 0) Separador(separador)
-            FilaDeEtf(fila, alAbrir = fila.fondo?.let { { alAbrir(it.isin) } })
+            FilaDeEtf(fila, alAbrir = fila.fondo?.let { { alAbrir(it.isin) } } ?: { alDarDeAlta(fila.etf.isin) })
         }
         if (haySinAsignar) {
             if (cartera.filas.isNotEmpty()) Separador(separador)
@@ -172,7 +175,7 @@ private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
     val colores = Conjunta.colores
     val etf = fila.etf
     val color = colores.serie(fila.color)
-    val abrir = stringResource(R.string.cartera_etf_abrir, etf.nombre)
+    val abrir = stringResource(if (fila.fondo == null) R.string.cartera_etf_dar_de_alta else R.string.cartera_etf_abrir, etf.nombre)
     Row(
         Modifier
             .fillMaxWidth()

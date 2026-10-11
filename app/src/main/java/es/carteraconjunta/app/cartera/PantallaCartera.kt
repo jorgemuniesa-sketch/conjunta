@@ -43,6 +43,7 @@ import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.DatosDePartida
@@ -483,7 +484,9 @@ private fun SeccionDeLaVista(
     when (seccion) {
         SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, nombreVista)
         SeccionCartera.CUADRE -> if (cartera.conPosiciones) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
-        SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo)
+        SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo) { isin ->
+            acciones.darDeAlta(estado.asignaciones.nuevos.firstOrNull { it.isin == isin } ?: EtfNuevo(isin, null, 0, Dinero.CERO, emptySet(), 0))
+        }
         SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista)
         SeccionCartera.GRAFICO -> if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
         SeccionCartera.COSTE -> CosteDeLaCartera(cartera.coste, estado::nombreFondo)
