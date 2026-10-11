@@ -120,6 +120,19 @@ data class Calendario(
     /** Lo previsto de hoy a [hasta], día a día. */
     val previstos: List<Previsto> get() = futuros.flatMap { it.previstos }
 
+    /**
+     * Cómo va cada cuenta con saldo de hoy a [fin] (como mucho, [hasta]), con las cifras de «Próximos cargos»: el saldo
+     * de hoy, el del último día, lo más bajo y el primer día en negativo. Con [fin] a fin de mes, lo mismo que
+     * [PrevisionDelMes.saldos].
+     */
+    fun saldosHasta(fin: LocalDate): List<SaldoPrevisto> {
+        val dias = futuros.filter { !it.fecha.isAfter(fin) }
+        return cuentas.map { c ->
+            val t = SaldoDiario.tramo(hoy, fin, c.tramo.inicial, dias.map { it.saldos.getValue(c.cuentaId).centimos }, dias.map { it.aproximado })
+            SaldoPrevisto(c.cuentaId, t.inicial, t.final, t.minimo, t.diaMinimo, t.primerDiaEnNegativo)
+        }
+    }
+
     /** Las cuentas que algún día acabarían en negativo, de la que antes cae a la que más tarde. */
     val enNegativo: List<SaldoEnCalendario>
         get() = cuentas.filter { it.tramo.llegaAEstarEnNegativo }
@@ -207,23 +220,8 @@ internal class SaldoDiario(
     /** Cómo va el saldo de [desde] (que es el primer día) a [hasta], ambos incluidos; sin días si [hasta] es anterior. */
     fun tramo(desde: LocalDate, hasta: LocalDate): TramoDeSaldo {
         require(desde == this.desde) { "El tramo empieza el primer día: $desde" }
-        val ultimo = minOf(ChronoUnit.DAYS.between(desde, hasta), (valores.size - 1).toLong()).toInt()
-        var minimo = inicial
-        var diaMinimo = desde
-        var primerNegativo = if (inicial.esNegativo) desde else null
-        var hayAproximado = false
-        for (i in 0..ultimo) {
-            val saldo = Dinero(valores[i])
-            val dia = desde.plusDays(i.toLong())
-            if (saldo < minimo) {
-                minimo = saldo
-                diaMinimo = dia
-            }
-            if (primerNegativo == null && saldo.esNegativo) primerNegativo = dia
-            hayAproximado = hayAproximado || aproximado[i]
-        }
-        val final = if (ultimo >= 0) Dinero(valores[ultimo]) else inicial
-        return TramoDeSaldo(desde, hasta, inicial, final, minimo, diaMinimo, primerNegativo, hayAproximado)
+        val n = (minOf(ChronoUnit.DAYS.between(desde, hasta), (valores.size - 1).toLong()) + 1).coerceAtLeast(0).toInt()
+        return tramo(desde, hasta, inicial, valores.take(n), aproximado.take(n))
     }
 
     companion object {
@@ -246,6 +244,27 @@ internal class SaldoDiario(
                 saldo
             }
             return SaldoDiario(desde, inicial, valores, aproximado)
+        }
+
+        /**
+         * Cómo va un saldo que empieza el día [desde] con [inicial] y acaba cada día con [valores] (el primero, el de
+         * [desde]): lo más bajo y su primer día, el primer día en negativo y con qué acaba. [inicial] también cuenta.
+         */
+        fun tramo(desde: LocalDate, hasta: LocalDate, inicial: Dinero, valores: List<Long>, aproximado: List<Boolean>): TramoDeSaldo {
+            var minimo = inicial
+            var diaMinimo = desde
+            var primerNegativo = if (inicial.esNegativo) desde else null
+            valores.forEachIndexed { i, centimos ->
+                val saldo = Dinero(centimos)
+                val dia = desde.plusDays(i.toLong())
+                if (saldo < minimo) {
+                    minimo = saldo
+                    diaMinimo = dia
+                }
+                if (primerNegativo == null && saldo.esNegativo) primerNegativo = dia
+            }
+            val final = valores.lastOrNull()?.let(::Dinero) ?: inicial
+            return TramoDeSaldo(desde, hasta, inicial, final, minimo, diaMinimo, primerNegativo, aproximado.any { it })
         }
 
         /** La suma de varios, día a día; null si no hay ninguno. */

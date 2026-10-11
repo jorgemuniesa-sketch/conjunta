@@ -690,9 +690,11 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
             listOf(Linea(suma, futuros.map { it.saldo?.centimos ?: 0L }, c.serie(0)))
         }
     }
-    // El cero siempre dentro de la escala: su línea de la rejilla («0 €») dice cuánto falta para quedarse sin nada. Va
-    // sin color, para que el día elegido no le ponga un punto como a una cuenta.
-    val lineas = remember(deSaldo) { deSaldo + Linea("", List(futuros.size) { 0L }, Color.Transparent, conArea = false) }
+    // El cero siempre dentro de la escala: su línea de la rejilla («0 €») dice cuánto falta para quedarse sin nada. Es
+    // una línea sin color y de un solo valor, para que no se dibuje ni el día elegido le ponga un punto como a una cuenta.
+    val lineas = remember(deSaldo) {
+        if (deSaldo.any { l -> l.valores.any { it <= 0L } }) deSaldo else deSaldo + Linea("", listOf(0L), Color.Transparent, conArea = false)
+    }
     val indiceMinimo = fechas.indexOf(total.diaMinimo).coerceAtLeast(0)
     val indice = elegido?.let { fechas.indexOf(it) }?.takeIf { it >= 0 } ?: indiceMinimo
     val dia = futuros.getOrNull(indice)

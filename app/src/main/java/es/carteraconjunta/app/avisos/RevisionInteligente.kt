@@ -107,6 +107,7 @@ internal class RevisionInteligente(
             vistasDeInteres = ajustes.vistasDeInteres(quien),
             activos = activos,
             saldosAvisados = memoria.saldos(YearMonth.from(hoy), deInteres),
+            saldosAvisadosSiguiente = memoria.saldos(YearMonth.from(hoy).plusMonths(1), deInteres),
             recibosOcultos = ocultos(),
         )
         val decision = AvisosInteligentes.decidir(AvisosInteligentes.revisar(datos), primeraVez, historial.isNotEmpty())
