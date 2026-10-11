@@ -42,9 +42,11 @@ class SincronizacionTest {
         maximo: Int = Limites.MAXIMO_MENSAJE,
         canales: Pair<CanalEnMemoria, CanalEnMemoria> = CanalEnMemoria.par(),
         clavesB: (String) -> ClaveEmparejamiento? = { if (it == idA) clave else null },
+        esquemaA: Int = 0,
+        esquemaB: Int = 0,
     ): Pair<Result<ResultadoSincronizacion>, Result<ResultadoSincronizacion>> {
-        val sa = Sincronizacion(a, idA, maximo)
-        val sb = Sincronizacion(b, idB, maximo)
+        val sa = Sincronizacion(a, idA, maximo, esquema = esquemaA)
+        val sb = Sincronizacion(b, idB, maximo, esquema = esquemaB)
         val clavesA: (String) -> ClaveEmparejamiento? = { if (it == idB) clave else null }
         return if (iniciaA) {
             enParalelo(canales, { sa.comoIniciador(it, clavesA) }, { sb.comoRespondedor(it, clavesB) })
@@ -187,6 +189,26 @@ class SincronizacionTest {
         b.secretos["sesion.ibercaja"] = Secreto("sesion-inventada", 100, idB)
         sincronizar()
         assertTrue(b.secretos.getValue("sesion.ibercaja").borrado)
+    }
+
+    @Test
+    fun conVersionesDistintasDeLaBaseDeDatosNoSePasaNada() {
+        // Un móvil con la base de datos 7 y otro con la 8 (categorías nuevas): ninguno recibe nada, empiece quien empiece.
+        for (iniciaA in listOf(true, false)) {
+            a.poner(r("movements", "m1", 100, idA, valor = "viajes"))
+            b.poner(r("movements", "m2", 100, idB, valor = "transporte"))
+            val (ra, rb) = sincronizar(iniciaA = iniciaA, esquemaA = 8, esquemaB = 7)
+            assertTrue(ra.isFailure)
+            assertTrue(rb.isFailure)
+            assertTrue(listOf(ra, rb).any { it.exceptionOrNull() is ErrorSincronizacion.VersionDistinta })
+            assertEquals(setOf("movements" to "m1"), a.registros.keys)
+            assertEquals(setOf("movements" to "m2"), b.registros.keys)
+            assertTrue(a.marcas.isEmpty() && b.marcas.isEmpty())
+        }
+        // Con la misma versión, sí.
+        val (ra, rb) = sincronizar(esquemaA = 8, esquemaB = 8)
+        assertTrue(ra.isSuccess && rb.isSuccess)
+        assertIguales()
     }
 
     @Test
