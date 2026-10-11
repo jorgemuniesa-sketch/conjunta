@@ -104,10 +104,10 @@ object ReglasInteligentes {
     const val DIAS_REPETIDO = 1L
 
     /**
-     * Categorías en las que dos cargos iguales seguidos son lo normal: el cajero, los Bizum (los hace uno mismo) y el
-     * transporte (la ida y la vuelta de un peaje, dos billetes, dos aparcamientos).
+     * Categorías en las que dos cargos iguales seguidos son lo normal: el cajero, los Bizum (los hace uno mismo), el
+     * transporte (dos billetes) y el coche (la ida y la vuelta de un peaje, dos aparcamientos).
      */
-    val SIN_REPETIDOS: Set<Categoria> = setOf(Categoria.EFECTIVO, Categoria.BIZUM, Categoria.TRANSPORTE)
+    val SIN_REPETIDOS: Set<Categoria> = setOf(Categoria.EFECTIVO, Categoria.BIZUM, Categoria.TRANSPORTE, Categoria.COCHE)
 
     /**
      * Cargos repetidos: gastos del mismo importe exacto, del mismo comercio (o, si su texto no da para un comercio, del

@@ -31,7 +31,7 @@ class CsvMovimientosTest {
         assertEquals('﻿', csv.first())
         assertEquals("fecha;cuenta;concepto;contraparte;categoria;tipo;importe;nota;etiquetas", lineas[0])
         assertEquals("02/10/2026;Cuenta c1;\"Compra; con \"\"comillas\"\"\";;Compras;Gasto;-1234,56;;", lineas[1])
-        assertEquals("02/10/2026;Cuenta c1;Intereses;Banco Inventado;Intereses;Ingreso;0,05;;", lineas[2])
+        assertEquals("02/10/2026;Cuenta c1;Intereses;Banco Inventado;Intereses y dividendos;Ingreso;0,05;;", lineas[2])
         assertEquals("02/10/2026;Cuenta c1;Traspaso;;Traspaso;Traspaso;-100,00;;", lineas[3])
         assertEquals("", lineas[4])
     }

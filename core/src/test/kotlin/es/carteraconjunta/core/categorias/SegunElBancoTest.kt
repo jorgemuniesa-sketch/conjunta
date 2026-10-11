@@ -123,7 +123,7 @@ class SegunElBancoTest {
         // Si el tipo de comercio no dice más que la categoría, no se repite.
         assertEquals("Pago con tarjeta", SegunElBanco.concepto(m.con(mcc = "5812").copy(categoria = Categoria.RESTAURANTES)))
         assertEquals("Pago con tarjeta", SegunElBanco.concepto(m.con(mcc = "5411").copy(categoria = Categoria.SUPERMERCADO)))
-        assertEquals("Pago con tarjeta · Gasolineras", SegunElBanco.concepto(m.con(mcc = "5541").copy(categoria = Categoria.TRANSPORTE)))
+        assertEquals("Pago con tarjeta · Gasolineras", SegunElBanco.concepto(m.con(mcc = "5541").copy(categoria = Categoria.COCHE)))
         assertEquals("Compra de valores", SegunElBanco.concepto(m.con(codigo = "SECU")))
         assertEquals("Devolución de un pago con tarjeta · Supermercados", SegunElBanco.concepto(m.copy(importe = es.carteraconjunta.core.Dinero(500)).con(mcc = "5411")))
         // Lo que no se reconoce: la descripción del banco, en frase si viene en mayúsculas; un código suelto, nada.
@@ -147,11 +147,11 @@ class SegunElBancoTest {
         )
         assertEquals(Categoria.SUPERMERCADO, r.getValue("super").categoria)
         assertEquals(Categoria.RESTAURANTES, r.getValue("cena").categoria)
-        assertEquals(Categoria.TRANSPORTE, r.getValue("gasolina").categoria)
-        assertEquals(Categoria.TRANSPORTE, r.getValue("parking").categoria)
+        assertEquals(Categoria.COCHE, r.getValue("gasolina").categoria)
+        assertEquals(Categoria.COCHE, r.getValue("parking").categoria)
         for (id in listOf("super", "cena", "gasolina", "parking")) assertEquals(id, OrigenCategoria.AUTO, r.getValue(id).origenCategoria)
-        // Un hotel va con los viajes, a transporte; un tipo de comercio sin categoría en la app, o nada, sigue sin regla.
-        assertEquals(Categoria.TRANSPORTE, r.getValue("hotel").categoria)
+        // Un hotel va a viajes; un tipo de comercio sin categoría en la app, o nada, sigue sin regla.
+        assertEquals(Categoria.VIAJES, r.getValue("hotel").categoria)
         assertEquals(Categoria.OTROS_GASTOS, r.getValue("banco").categoria)
         assertEquals(Categoria.OTROS_GASTOS, r.getValue("nada").categoria)
     }
@@ -173,10 +173,11 @@ class SegunElBancoTest {
         assertEquals(Categoria.NOMINA, r.getValue("nomina").categoria)
         assertEquals(Categoria.IMPUESTOS, r.getValue("retencion").categoria)
         assertEquals(Categoria.BIZUM, r.getValue("bizum").categoria)
-        // Los intereses que se pagan (de un descubierto o un préstamo) van con las comisiones del banco, a impuestos y
-        // tasas; un pago con tarjeta o una transferencia no dicen de qué es el gasto: sin regla.
-        assertEquals(Categoria.IMPUESTOS, r.getValue("interes-pagado").categoria)
-        assertEquals(Categoria.OTROS_GASTOS, r.getValue("tarjeta").categoria)
+        // Los intereses que se pagan (de un descubierto o un préstamo) van a comisiones del banco; un pago con tarjeta en
+        // un comercio que no se conoce es una compra (paso 5 bis); una transferencia no dice de qué es: sin regla.
+        assertEquals(Categoria.COMISIONES, r.getValue("interes-pagado").categoria)
+        assertEquals(Categoria.COMPRAS, r.getValue("tarjeta").categoria)
+        assertEquals(Motivo.PorPagoConTarjeta, Motivos.de(r.getValue("tarjeta"), r.values.toList(), CUENTAS, emptyList(), ReglasIniciales.reglas))
         assertEquals(Categoria.OTROS_INGRESOS, r.getValue("transferencia").categoria)
         // La descripción de la operación también la leen las palabras clave: «Bizum enviado» lleva la palabra «bizum» e
         // «Interest», la palabra «interest».
@@ -280,7 +281,7 @@ class SegunElBancoTest {
             mov("b-ejecucion", TR_P1, "2026-09-08", -5_000),
             planes = listOf(delPlan),
         )
-        assertEquals(Categoria.TRANSPORTE, r.getValue("a-gasolina").categoria)
+        assertEquals(Categoria.COCHE, r.getValue("a-gasolina").categoria)
         assertEquals(Categoria.INVERSION, r.getValue("b-ejecucion").categoria)
         val todos = r.values.toList()
         assertEquals(delPlan, Categorizador.planDe(r.getValue("b-ejecucion"), todos, CUENTAS, listOf(delPlan)))
@@ -311,8 +312,8 @@ class SegunElBancoTest {
         assertEquals(Categoria.RESTAURANTES, r.getValue("tarjeta").categoria)
         assertEquals(Categoria.EFECTIVO, r.getValue("cajero").categoria)
         assertEquals(Categoria.INVERSION, r.getValue("sin-datos").categoria)
-        // Una comisión del bróker es un gasto (de impuestos y tasas), no dinero que pasa a la cartera.
-        assertEquals(Categoria.IMPUESTOS, r.getValue("comision").categoria)
+        // Una comisión del bróker es un gasto (comisiones del banco), no dinero que pasa a la cartera.
+        assertEquals(Categoria.COMISIONES, r.getValue("comision").categoria)
         val todos = r.values.toList()
         assertEquals(Motivo.PorCuentaDeInversion, Motivos.de(r.getValue("sin-datos"), todos, CUENTAS_DE_INVERSION, emptyList(), ReglasIniciales.reglas))
         assertFalse(Categorizador.esInversionPorCuenta(r.getValue("tarjeta"), CUENTAS_DE_INVERSION))

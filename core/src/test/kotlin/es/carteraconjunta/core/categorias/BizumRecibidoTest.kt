@@ -106,8 +106,8 @@ class BizumRecibidoTest {
             mov("efectivo", IBERCAJA, "2026-10-02", -10_000, "REINTEGRO CAJERO IBERCAJA"),
             mov("ana", IBERCAJA, "2026-10-03", 1_000, "BIZUM DE ANA GIL"),
         ).associateBy { it.id }
-        // Del regalo (compras) sí podría ser, pero del efectivo no: nadie devuelve su parte de una retirada.
-        assertEquals(Categoria.COMPRAS, r.getValue("ana").categoria)
+        // Del regalo (regalos y donaciones) sí podría ser, pero del efectivo no: nadie devuelve su parte de una retirada.
+        assertEquals(Categoria.REGALOS, r.getValue("ana").categoria)
         val solo = categorizar(mov("ana", IBERCAJA, "2026-10-03", 1_000, "BIZUM DE ANA GIL")).single()
         assertEquals(Categoria.BIZUM, solo.categoria)
         assertTrue(Devoluciones.esDevolucion(solo))

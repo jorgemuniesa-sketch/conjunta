@@ -261,13 +261,19 @@ object ProximosCargos {
 
     /** Las categorías de lo que llega domiciliado, por nómina o entre cuentas vuestras. */
     val DE_RECIBO: Set<Categoria> = setOf(
-        Categoria.HOGAR, Categoria.TELEFONO, Categoria.SEGUROS, Categoria.IMPUESTOS, Categoria.SUSCRIPCIONES,
-        Categoria.NOMINA, Categoria.INTERESES, Categoria.TRASPASO, Categoria.INVERSION,
+        Categoria.VIVIENDA, Categoria.SUMINISTROS, Categoria.HOGAR, Categoria.TELEFONO, Categoria.SEGUROS, Categoria.IMPUESTOS,
+        Categoria.COMISIONES, Categoria.SUSCRIPCIONES, Categoria.EDUCACION, Categoria.NOMINA, Categoria.AYUDAS,
+        Categoria.INTERESES, Categoria.TRASPASO, Categoria.INVERSION,
     )
 
-    /** Las categorías de lo que se decide cada vez: la compra, comer fuera, moverse, las tiendas, el cajero y los Bizum. */
+    /**
+     * Las categorías de lo que se decide cada vez: la compra, comer fuera, moverse (también la gasolina y los viajes), las
+     * tiendas, la ropa, el cuidado personal, el ocio, los regalos, el cajero y los Bizum.
+     */
     val DEL_DIA_A_DIA: Set<Categoria> = setOf(
-        Categoria.SUPERMERCADO, Categoria.RESTAURANTES, Categoria.TRANSPORTE, Categoria.COMPRAS, Categoria.EFECTIVO, Categoria.BIZUM,
+        Categoria.SUPERMERCADO, Categoria.RESTAURANTES, Categoria.TRANSPORTE, Categoria.COCHE, Categoria.VIAJES,
+        Categoria.COMPRAS, Categoria.ROPA, Categoria.CUIDADO_PERSONAL, Categoria.OCIO, Categoria.REGALOS, Categoria.EFECTIVO,
+        Categoria.BIZUM,
     )
 
     /** La ejecución de un plan puede apuntarse hasta estos días después de su día (ver *Categorías* en docs/PLAN.md). */

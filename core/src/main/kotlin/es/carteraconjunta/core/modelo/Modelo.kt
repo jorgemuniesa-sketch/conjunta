@@ -162,29 +162,91 @@ enum class OrigenMovimiento(val id: String) { BANCO("banco"), CSV("csv") }
 
 enum class OrigenCategoria(val id: String) { AUTO("auto"), REGLA("regla"), MANUAL("manual"), TRASPASO("traspaso") }
 
-/** Categorías fijas de la app; las palabras clave de cada una se editan en `ReglaCategoria`. */
-enum class Categoria(val id: String, val nombre: String) {
-    NOMINA("nomina", "Nómina"),
-    INTERESES("intereses", "Intereses"),
-    SUPERMERCADO("supermercado", "Supermercado"),
-    RESTAURANTES("restaurantes", "Restaurantes"),
-    TRANSPORTE("transporte", "Transporte"),
-    HOGAR("hogar", "Hogar y suministros"),
-    TELEFONO("telefono", "Teléfono e internet"),
-    SUSCRIPCIONES("suscripciones", "Suscripciones"),
-    COMPRAS("compras", "Compras"),
-    SALUD("salud", "Salud"),
-    SEGUROS("seguros", "Seguros"),
-    IMPUESTOS("impuestos", "Impuestos y tasas"),
-    EFECTIVO("efectivo", "Efectivo"),
-    BIZUM("bizum", "Bizum"),
-    INVERSION("inversion", "Inversión"),
-    TRASPASO("traspaso", "Traspaso"),
-    OTROS_INGRESOS("otros_ingresos", "Otros ingresos"),
-    OTROS_GASTOS("otros_gastos", "Otros gastos");
+/** Si una categoría es de lo que se gasta, de lo que entra o de dinero que cambia de sitio sin dejar de ser vuestro. */
+enum class TipoCategoria { GASTO, INGRESO, APARTE }
+
+/**
+ * Los grupos en los que se enseñan las categorías al elegir una (ver *Categorías* en docs/PLAN.md), en este orden: solo
+ * sirven para encontrarlas antes; no cambian ninguna cuenta.
+ */
+enum class GrupoCategoria(val nombre: String) {
+    COMIDA("Comida"),
+    CASA("Casa"),
+    MOVERSE("Moverse"),
+    COMPRAS("Compras"),
+    TIEMPO_LIBRE("Tiempo libre"),
+    SALUD_Y_FAMILIA("Salud, estudios y mascotas"),
+    DINERO("Bancos, impuestos y efectivo"),
+    INGRESOS("Ingresos"),
+    APARTE("Ni gasto ni ingreso"),
+}
+
+/**
+ * Categorías fijas de la app; las palabras clave de cada una se editan en `ReglaCategoria`. El orden es el de los
+ * selectores y las listas (primero los gastos, por grupos; luego los ingresos; al final la inversión y los traspasos).
+ * La prioridad de las palabras clave de fábrica no sale de aquí, sino de la tabla de `ReglasIniciales`.
+ *
+ * Los ids se guardan en la base de datos y viajan entre los móviles: no cambian nunca. Un id que no se conoce (de una
+ * versión más nueva) se lee con [deId], que no falla.
+ */
+enum class Categoria(val id: String, val nombre: String, val tipo: TipoCategoria, val grupo: GrupoCategoria) {
+    SUPERMERCADO("supermercado", "Supermercado", TipoCategoria.GASTO, GrupoCategoria.COMIDA),
+    RESTAURANTES("restaurantes", "Restaurantes", TipoCategoria.GASTO, GrupoCategoria.COMIDA),
+    VIVIENDA("vivienda", "Vivienda", TipoCategoria.GASTO, GrupoCategoria.CASA),
+    SUMINISTROS("suministros", "Luz, agua y gas", TipoCategoria.GASTO, GrupoCategoria.CASA),
+    HOGAR("hogar", "Hogar", TipoCategoria.GASTO, GrupoCategoria.CASA),
+    TELEFONO("telefono", "Teléfono e internet", TipoCategoria.GASTO, GrupoCategoria.CASA),
+    SEGUROS("seguros", "Seguros", TipoCategoria.GASTO, GrupoCategoria.CASA),
+    TRANSPORTE("transporte", "Transporte", TipoCategoria.GASTO, GrupoCategoria.MOVERSE),
+    COCHE("coche", "Coche", TipoCategoria.GASTO, GrupoCategoria.MOVERSE),
+    VIAJES("viajes", "Viajes", TipoCategoria.GASTO, GrupoCategoria.MOVERSE),
+    COMPRAS("compras", "Compras", TipoCategoria.GASTO, GrupoCategoria.COMPRAS),
+    ROPA("ropa", "Ropa y calzado", TipoCategoria.GASTO, GrupoCategoria.COMPRAS),
+    CUIDADO_PERSONAL("cuidado_personal", "Cuidado personal", TipoCategoria.GASTO, GrupoCategoria.COMPRAS),
+    OCIO("ocio", "Ocio", TipoCategoria.GASTO, GrupoCategoria.TIEMPO_LIBRE),
+    DEPORTE("deporte", "Deporte", TipoCategoria.GASTO, GrupoCategoria.TIEMPO_LIBRE),
+    SUSCRIPCIONES("suscripciones", "Suscripciones", TipoCategoria.GASTO, GrupoCategoria.TIEMPO_LIBRE),
+    REGALOS("regalos", "Regalos y donaciones", TipoCategoria.GASTO, GrupoCategoria.TIEMPO_LIBRE),
+    SALUD("salud", "Salud", TipoCategoria.GASTO, GrupoCategoria.SALUD_Y_FAMILIA),
+    EDUCACION("educacion", "Educación", TipoCategoria.GASTO, GrupoCategoria.SALUD_Y_FAMILIA),
+    MASCOTAS("mascotas", "Mascotas", TipoCategoria.GASTO, GrupoCategoria.SALUD_Y_FAMILIA),
+    IMPUESTOS("impuestos", "Impuestos y tasas", TipoCategoria.GASTO, GrupoCategoria.DINERO),
+    COMISIONES("comisiones", "Comisiones del banco", TipoCategoria.GASTO, GrupoCategoria.DINERO),
+    EFECTIVO("efectivo", "Efectivo", TipoCategoria.GASTO, GrupoCategoria.DINERO),
+    BIZUM("bizum", "Bizum", TipoCategoria.GASTO, GrupoCategoria.DINERO),
+    OTROS_GASTOS("otros_gastos", "Otros gastos", TipoCategoria.GASTO, GrupoCategoria.DINERO),
+    NOMINA("nomina", "Nómina", TipoCategoria.INGRESO, GrupoCategoria.INGRESOS),
+    AYUDAS("ayudas", "Ayudas y prestaciones", TipoCategoria.INGRESO, GrupoCategoria.INGRESOS),
+    INTERESES("intereses", "Intereses y dividendos", TipoCategoria.INGRESO, GrupoCategoria.INGRESOS),
+    VENTAS("ventas", "Ventas", TipoCategoria.INGRESO, GrupoCategoria.INGRESOS),
+    OTROS_INGRESOS("otros_ingresos", "Otros ingresos", TipoCategoria.INGRESO, GrupoCategoria.INGRESOS),
+    INVERSION("inversion", "Inversión", TipoCategoria.APARTE, GrupoCategoria.APARTE),
+    TRASPASO("traspaso", "Traspaso", TipoCategoria.APARTE, GrupoCategoria.APARTE);
+
+    /** De lo que se gasta: una salida suya es un gasto y una entrada suya, una devolución (ver *Totales*). */
+    val esGasto: Boolean get() = tipo == TipoCategoria.GASTO
+
+    /** De lo que entra: sus palabras clave solo valen para lo que entra y no tiene presupuestos. */
+    val esIngreso: Boolean get() = tipo == TipoCategoria.INGRESO
 
     companion object {
-        fun deId(id: String) = entries.first { it.id == id }
+        /** Las categorías de gasto, en su orden. */
+        val DE_GASTO: List<Categoria> = entries.filter { it.esGasto }
+
+        /** Las categorías de ingreso, en su orden. */
+        val DE_INGRESO: List<Categoria> = entries.filter { it.esIngreso }
+
+        /** La categoría de [id], o null si no se conoce (vacío, roto o de una versión más nueva de la app). */
+        fun deId(id: String?): Categoria? = id?.let { buscado -> entries.firstOrNull { it.id == buscado } }
+
+        /**
+         * La categoría de [id] para un importe de [centimos]: si no se conoce, otros ingresos si entra dinero (o es cero)
+         * y otros gastos si sale, que es lo mismo que cuenta *Totales* para un movimiento sin categoría.
+         */
+        fun deId(id: String?, centimos: Long): Categoria = deId(id) ?: porSigno(centimos)
+
+        /** Otros ingresos si entra dinero (o es cero) y otros gastos si sale: lo que queda cuando nada dice qué es. */
+        fun porSigno(centimos: Long): Categoria = if (centimos >= 0) OTROS_INGRESOS else OTROS_GASTOS
     }
 }
 

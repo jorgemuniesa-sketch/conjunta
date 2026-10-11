@@ -55,7 +55,7 @@ class MotivoYReglaNuevaTest {
         val todos = categorizar(
             listOf(
                 mov("g", IBERCAJA, "2026-09-10", -1_200, "ARTESANIA EL TORNO"),
-                mov("i", IBERCAJA, "2026-09-11", 5_000, "DEVOLUCION TIENDA"),
+                mov("i", IBERCAJA, "2026-09-11", 5_000, "ABONO ARTESANIA EL TORNO"),
             ),
         )
         assertEquals(listOf(Categoria.OTROS_GASTOS, Categoria.OTROS_INGRESOS), todos.map { it.categoria })
@@ -124,7 +124,7 @@ class MotivoYReglaNuevaTest {
         val recien = mov("m", IBERCAJA, "2026-09-10", -1_000, "ALGO")
         assertEquals(Motivo.SinClasificar, motivo(recien, listOf(recien)))
         // Lo clasificó una palabra que ya se borró y aún no se ha recalculado: no se inventa cuál.
-        val antiguo = mov("m", IBERCAJA, "2026-09-10", -1_000, "KIOSKO", categoria = Categoria.COMPRAS, origen = OrigenCategoria.REGLA)
+        val antiguo = mov("m", IBERCAJA, "2026-09-10", -1_000, "LA ESQUINITA", categoria = Categoria.COMPRAS, origen = OrigenCategoria.REGLA)
         assertEquals(Motivo.Automatica, motivo(antiguo, listOf(antiguo)))
         // Una inversión automática cuyo plan ya no existe.
         val sinPlan = mov("m", TR_P1, "2026-09-07", -5_000, categoria = Categoria.INVERSION, origen = OrigenCategoria.AUTO)
@@ -199,7 +199,7 @@ class MotivoYReglaNuevaTest {
                 mov("b", IBERCAJA, "2026-09-11", -4_000, "IKEA"),
             ),
         )
-        assertEquals(listOf(Categoria.COMPRAS, Categoria.COMPRAS), todos.map { it.categoria })
+        assertEquals(listOf(Categoria.ROPA, Categoria.HOGAR), todos.map { it.categoria })
         val nueva = regla("ZARA", Categoria.RESTAURANTES)
         val quedan = ReglaNueva.con(reglas, nueva)
         assertEquals(reglas.size, quedan.size)

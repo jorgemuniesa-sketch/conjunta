@@ -423,7 +423,8 @@ class CategorizadorTest {
             mov("s", TR_P1, "2026-09-07", -5_000, "PAGO TARJETA TIENDA"),
             planes = listOf(plan("plan-1", Persona.P1, 5_000)),
         ).single()
-        assertEquals(Categoria.OTROS_GASTOS, r.categoria)
+        // Un pago con tarjeta en una tienda: una compra, no la ejecución del plan.
+        assertEquals(Categoria.COMPRAS, r.categoria)
     }
 
     @Test
@@ -452,7 +453,7 @@ class CategorizadorTest {
     fun cadaReglaInicialAsignaSuCategoria() {
         for (regla in ReglasIniciales.reglas) {
             // Las palabras de ingresos solo valen para lo que entra.
-            val importe = if (regla.categoria in setOf(Categoria.NOMINA, Categoria.INTERESES)) 1_234L else -1_234L
+            val importe = if (regla.categoria.esIngreso) 1_234L else -1_234L
             val r = categorizar(mov("m", IBERCAJA, "2026-09-10", importe, "pago ${regla.palabra} ref 42")).single()
             assertEquals("Palabra «${regla.palabra}»", regla.categoria, r.categoria)
             assertEquals(OrigenCategoria.REGLA, r.origenCategoria)
@@ -483,13 +484,13 @@ class CategorizadorTest {
     @Test
     fun barBpYGasSoloComoPalabraCompleta() {
         assertEquals(Categoria.RESTAURANTES, categoriaDe("BAR PEPE"))
-        // «bar» no cae en «BARBERIA», que es de salud (cuidado personal).
-        assertEquals(Categoria.SALUD, categoriaDe("BARBERIA CENTRO"))
-        assertEquals(Categoria.TRANSPORTE, categoriaDe("E.S. BP OLIVAR"))
-        assertEquals(Categoria.OTROS_GASTOS, categoriaDe("BPXX TIENDA"))
-        assertEquals(Categoria.HOGAR, categoriaDe("RECIBO GAS NATURAL"))
-        assertEquals(Categoria.TRANSPORTE, categoriaDe("GASOLINERA LA RECTA"))
-        assertEquals(Categoria.OTROS_GASTOS, categoriaDe("GASTOS MANTENIMIENTO"))
+        // «bar» no cae en «BARBERIA», que es de cuidado personal.
+        assertEquals(Categoria.CUIDADO_PERSONAL, categoriaDe("BARBERIA CENTRO"))
+        assertEquals(Categoria.COCHE, categoriaDe("E.S. BP OLIVAR"))
+        assertEquals(Categoria.OTROS_GASTOS, categoriaDe("BPXX ARTESANIA"))
+        assertEquals(Categoria.SUMINISTROS, categoriaDe("RECIBO GAS NATURAL"))
+        assertEquals(Categoria.COCHE, categoriaDe("GASOLINERA LA RECTA"))
+        assertEquals(Categoria.OTROS_GASTOS, categoriaDe("GASTOS VARIOS"))
     }
 
     @Test

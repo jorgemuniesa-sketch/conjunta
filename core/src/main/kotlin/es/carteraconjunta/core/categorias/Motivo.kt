@@ -56,6 +56,12 @@ sealed interface Motivo {
      */
     data class PorCodigoDelBanco(val operacion: TipoOperacion) : Motivo
 
+    /**
+     * Paso 5 bis: es un pago con tarjeta en un comercio que ni las palabras clave ni el banco ponen en una categoría, y va
+     * a compras, que es lo general.
+     */
+    data object PorPagoConTarjeta : Motivo
+
     /** Regla 6: ninguna regla lo reconoce y va a otros ingresos u otros gastos según el signo. */
     data object SinRegla : Motivo
 
@@ -103,7 +109,9 @@ object Motivos {
             }
         }
         m.categoria == Categoria.OTROS_GASTOS || m.categoria == Categoria.OTROS_INGRESOS -> Motivo.SinRegla
-        else -> segunElBanco(m) ?: Motivo.Automatica
+        else -> segunElBanco(m)
+            ?: Motivo.PorPagoConTarjeta.takeIf { m.categoria == Categoria.COMPRAS && Categorizador.esPagoConTarjetaSinCategoria(m) }
+            ?: Motivo.Automatica
     }
 
     /**

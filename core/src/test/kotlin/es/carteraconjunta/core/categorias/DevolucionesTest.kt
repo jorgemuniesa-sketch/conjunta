@@ -35,7 +35,7 @@ class DevolucionesTest {
             mov("vuelve", IBERCAJA, "2026-09-12", 4_999, "TARJ. 1234 ZARA GRAN VIA"),
         )
         val vuelve = r.getValue("vuelve")
-        assertEquals(Categoria.COMPRAS, vuelve.categoria)
+        assertEquals(Categoria.ROPA, vuelve.categoria)
         assertEquals(OrigenCategoria.AUTO, vuelve.origenCategoria)
         assertTrue(Devoluciones.esDevolucion(vuelve))
         assertEquals(IBERCAJA.id to "compra", Devoluciones.gastoDe(vuelve))
@@ -54,12 +54,12 @@ class DevolucionesTest {
             mov("otra", IBERCAJA, "2026-09-05", -3_000, "PAGO MERCERIA LA AGUJA"),
             mov("sin-decirlo", IBERCAJA, "2026-09-12", 1_000, "ABONO MERCERIA LA AGUJA"),
         )
-        assertEquals(Categoria.COMPRAS, r.getValue("parcial").categoria)
+        assertEquals(Categoria.ROPA, r.getValue("parcial").categoria)
         assertTrue(Devoluciones.esDevolucion(r.getValue("parcial")))
         assertFalse(Devoluciones.esDevolucion(r.getValue("sin-decirlo")))
         assertEquals(Categoria.OTROS_INGRESOS, r.getValue("sin-decirlo").categoria)
         val t = Totales.delMes(r.values.toList(), CUENTAS, Vista.TOTAL, septiembre)
-        assertEquals(Dinero(5_500), t.gastosPorCategoria[Categoria.COMPRAS])
+        assertEquals(Dinero(5_500), t.gastosPorCategoria[Categoria.ROPA])
         assertEquals(Dinero(1_000), t.ingresos)
     }
 
@@ -163,7 +163,7 @@ class DevolucionesTest {
         assertNull(Devoluciones.gastoDe(r.getValue("amazon")))
         // Un recibo devuelto, según el banco.
         assertTrue(Devoluciones.esDevolucion(r.getValue("recibo")))
-        assertEquals(Categoria.HOGAR, r.getValue("recibo").categoria)
+        assertEquals(Categoria.SUMINISTROS, r.getValue("recibo").categoria)
         // Otros gastos no dice de qué es: sigue siendo un ingreso.
         assertEquals(Categoria.OTROS_INGRESOS, r.getValue("nada").categoria)
         assertFalse(Devoluciones.esDevolucion(r.getValue("nada")))
@@ -179,9 +179,9 @@ class DevolucionesTest {
         )
         val t = Totales.delMes(r.values.toList(), CUENTAS, Vista.TOTAL, septiembre)
         // 30 € de compras menos 80 devueltos: compras se queda en nada y los 50 que sobran entran como ingreso de compras.
-        assertNull(t.gastosPorCategoria[Categoria.COMPRAS])
+        assertNull(t.gastosPorCategoria[Categoria.ROPA])
         assertEquals(Dinero.CERO, t.gastos)
-        assertEquals(Dinero(5_000), t.ingresosPorCategoria[Categoria.COMPRAS])
+        assertEquals(Dinero(5_000), t.ingresosPorCategoria[Categoria.ROPA])
         assertEquals(Dinero(205_000), t.ingresos)
         // El ahorro es lo que de verdad ha cambiado el dinero: 2.000 + 80 - 30.
         assertEquals(Dinero(205_000), t.ahorro)

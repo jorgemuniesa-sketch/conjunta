@@ -70,9 +70,7 @@ object Presupuestos {
         "${vista.name.lowercase()}:${categoria?.id ?: TODOS}:$desde"
 
     /** Las categorías a las que se puede poner presupuesto: los gastos (sin ingresos, traspasos ni inversión). */
-    val CATEGORIAS_DE_GASTO: List<Categoria> = Categoria.entries.filter {
-        it !in setOf(Categoria.NOMINA, Categoria.INTERESES, Categoria.OTROS_INGRESOS, Categoria.TRASPASO, Categoria.INVERSION)
-    }
+    val CATEGORIAS_DE_GASTO: List<Categoria> = Categoria.DE_GASTO
 
     /**
      * El presupuesto que vale en [mes] para cada categoría de [vista]: el de `desde` más reciente que no sea posterior

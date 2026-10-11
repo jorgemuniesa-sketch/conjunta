@@ -30,8 +30,9 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  * 4. Palabra clave de `category_rules` ([porPalabras]), sobre la descripción, la contraparte y lo que dice el banco de
  *    la operación: las de ingresos (nómina, intereses, otros ingresos) solo para lo que entra, y las de otros gastos solo
  *    para lo que sale; entre dos que encajan, la que contiene a la otra. Unos intereses que se pagan (de un descubierto,
- *    un préstamo) son impuestos y tasas, como las comisiones del banco, si ninguna otra palabra dice qué son.
+ *    un préstamo) van a comisiones del banco si ninguna otra palabra dice qué son.
  * 5. Lo que dice el banco: la categoría de su tipo de comercio o de su operación ([SegunElBanco.categoria]).
+ * 5 bis. Un pago con tarjeta en un comercio que nada de lo anterior reconoce: compras ([esPagoConTarjetaSinCategoria]).
  * 6. Sin regla: otros ingresos u otros gastos según el signo.
  *
  * Sin efectos secundarios e idempotente: los movimientos que no son manuales se recalculan desde cero
@@ -53,7 +54,17 @@ object Categorizador {
     const val PRIORIDAD_MINIMA = 0
 
     /** Categorías de ingresos: sus palabras clave solo valen para lo que entra. */
-    private val DE_INGRESOS = setOf(Categoria.NOMINA, Categoria.INTERESES, Categoria.OTROS_INGRESOS)
+    private val DE_INGRESOS: Set<Categoria> = Categoria.DE_INGRESO.toSet()
+
+    /**
+     * Textos con los que el banco dice que una salida es un pago con tarjeta en un comercio (paso 5 bis), sin mayúsculas
+     * ni tildes. Ibercaja pone «COMPRA TARJ.» o «PAGO MOVIL EN» delante del comercio.
+     */
+    val TEXTOS_TARJETA: List<String> = listOf(
+        "compra tarj", "compra con tarjeta", "compra tarjeta", "pago con tarjeta", "pago tarjeta", "pago tarj", "pago movil",
+        "compra movil", "apple pay", "google pay", "samsung pay", "compra internet", "compra online", "compra en comercio",
+        "kartenzahlung", "card payment", "card transaction",
+    )
 
     /**
      * Devuelve los mismos movimientos, en el mismo orden, con `categoria`, `origenCategoria` y `parId`
@@ -162,12 +173,29 @@ object Categorizador {
         val salida = m.importe.centimos < 0
         elegir(m, reglas)?.let { regla ->
             // Unos intereses que se pagan no son un ingreso: van con las comisiones del banco.
-            val categoria = if (salida && regla.categoria == Categoria.INTERESES) Categoria.IMPUESTOS else regla.categoria
+            val categoria = if (salida && regla.categoria == Categoria.INTERESES) Categoria.COMISIONES else regla.categoria
             return categoria to OrigenCategoria.REGLA
         }
         SegunElBanco.categoria(m)?.let { return it to OrigenCategoria.AUTO }
-        val porSigno = if (m.importe.centimos >= 0) Categoria.OTROS_INGRESOS else Categoria.OTROS_GASTOS
-        return porSigno to OrigenCategoria.AUTO
+        if (esPagoConTarjetaSinCategoria(m)) return Categoria.COMPRAS to OrigenCategoria.AUTO
+        return Categoria.porSigno(m.importe.centimos) to OrigenCategoria.AUTO
+    }
+
+    /**
+     * Paso 5 bis: una salida que es un pago con tarjeta en un comercio que ni las palabras clave ni el banco ponen en una
+     * categoría va a compras, que es lo general: se ha comprado algo en una tienda. Lo dice el banco (su operación, o un
+     * tipo de comercio que la tabla no conoce) o el texto ([TEXTOS_TARJETA]). Un tipo de comercio que la tabla conoce y
+     * deja sin categoría (un banco, un cambio de divisa, un envío de dinero) no es una compra, ni una retirada de efectivo.
+     */
+    fun esPagoConTarjetaSinCategoria(m: Movimiento): Boolean {
+        if (m.importe.centimos >= 0) return false
+        val tipo = SegunElBanco.tipoDeComercio(m)
+        if (tipo != null) return false
+        val operacion = SegunElBanco.operacion(SegunElBanco.codigo(m))
+        if (operacion != null && operacion != TipoOperacion.PAGO_TARJETA) return false
+        if (operacion == TipoOperacion.PAGO_TARJETA || (m.mcc != null && m.mcc.isNotBlank())) return true
+        val texto = Texto.normalizar(textoDe(m))
+        return TEXTOS_TARJETA.any { texto.contains(it) }
     }
 
     /**
@@ -276,7 +304,7 @@ object Categorizador {
 
     /** La categoría que le da a [m] la regla [regla] (regla 4): la suya, salvo unos intereses que se pagan. */
     fun categoriaPorPalabra(m: Movimiento, regla: ReglaCategoria): Categoria =
-        if (m.importe.centimos < 0 && regla.categoria == Categoria.INTERESES) Categoria.IMPUESTOS else regla.categoria
+        if (m.importe.centimos < 0 && regla.categoria == Categoria.INTERESES) Categoria.COMISIONES else regla.categoria
 
     private fun elegir(m: Movimiento, reglas: List<ReglaNormalizada>): ReglaNormalizada? =
         elegir(Texto.normalizar(textoDe(m)), entra = m.importe.centimos > 0, reglas)
@@ -303,6 +331,12 @@ object Categorizador {
             ?: primera
     }
 
+    /**
+     * Si dos reglas con la misma palabra son la misma ([ordenar]): las dos de ingresos o las dos de lo demás. Sirve a la
+     * app para saber si una palabra nueva sustituye a otra que ya está.
+     */
+    fun mismoSentido(a: Categoria, b: Categoria): Boolean = (a in DE_INGRESOS) == (b in DE_INGRESOS)
+
     /** Si una palabra de [categoria] vale para dinero que entra ([entra] true), sale (false) o no se sabe (null). */
     private fun enSuSentido(categoria: Categoria, entra: Boolean?): Boolean = when {
         entra == null -> true
@@ -314,14 +348,16 @@ object Categorizador {
     /**
      * Mayor prioridad primero; a igual prioridad, la palabra más larga (más concreta) y luego el id,
      * para que el resultado no dependa del orden en que lleguen las reglas. Si la misma palabra está dos veces (una de
-     * fábrica y otra puesta por vosotros, que llegaron por separado a cada móvil), vale la vuestra.
+     * fábrica y otra puesta por vosotros, que llegaron por separado a cada móvil), vale la vuestra. Una palabra puede
+     * estar a la vez en una categoría de ingresos, para lo que entra, y en otra, para lo que sale («wallapop» es una venta
+     * si entra y una compra si sale): son dos palabras distintas ([mismoSentido]).
      */
     private fun ordenar(reglas: List<ReglaCategoria>): List<ReglaNormalizada> =
         reglas.map { regla ->
             val palabra = Texto.normalizar(regla.palabra)
             ReglaNormalizada(regla, palabra, palabra in PALABRAS_COMPLETAS)
         }.filter { it.palabra.isNotEmpty() }
-            .groupBy { it.palabra }
+            .groupBy { it.palabra to (it.categoria in DE_INGRESOS) }
             .values.map { iguales ->
                 iguales.minWith(
                     compareBy<ReglaNormalizada> { ReglasIniciales.esInicial(it.regla) }
