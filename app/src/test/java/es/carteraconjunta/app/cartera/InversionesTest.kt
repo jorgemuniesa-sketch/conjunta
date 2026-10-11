@@ -224,4 +224,84 @@ class InversionesTest {
         assertEquals(3, deP2.size)
         assertTrue(deP2.all { it.isin == WORLD.isin && it.planId == id })
     }
+
+    @Test
+    fun unaCompraConIsinEnElConceptoVaSolaASuEtfConSusCifras() = runTest {
+        // 3 × 512,40 = 1.537,20 € y el euro de comisión de una compra suelta.
+        base.movimiento("tr-p1", "m5", "2026-09-17", -153_820, descripcion = "Kauf IE00B5BMR087 3 Stk. zu 512,40 EUR")
+        repo.recalcular()
+        val m5 = dao.compra("p1", "m5")!!
+        assertEquals(SP500.isin, m5.isin)
+        assertEquals("plan", m5.assignedBy)
+        assertNull(m5.planId)
+        assertEquals("3.000000", m5.shares)
+        assertEquals("512.40", m5.price)
+        assertEquals("2026-09-17", m5.priceDate)
+    }
+
+    @Test
+    fun loElegidoAManoGanaAlConcepto() = runTest {
+        base.movimiento("tr-p1", "m5", "2026-09-17", -2600, descripcion = "Compra IE00B5BMR087")
+        repo.recalcular()
+        repo.asignarCompra(Persona.P1, "m5", WORLD.isin)
+        repo.recalcular()
+        assertEquals(WORLD.isin, dao.compra("p1", "m5")!!.isin)
+        assertEquals("manual", dao.compra("p1", "m5")!!.assignedBy)
+    }
+
+    @Test
+    fun unPlanDetectadoConIsinEnSuConceptoSeDaDeAltaConEseEtf() = runTest {
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha ->
+            base.movimiento("tr-p2", "s$i", fecha, -2500, descripcion = "Savings plan execution IE00B5BMR087 iShares Core S&P 500")
+        }
+        val cambios = repo.recalcular()
+        assertEquals(1, cambios.planesPropuestos)
+        assertEquals(1, cambios.planesConEtf)
+        val plan = dao.planesConBorrados().single { it.source == "detectado" }
+        assertEquals(SP500.isin, plan.isin)
+        // Sus ejecuciones son del plan, sin comisión, y las siguientes sin concepto también irán al S&P 500.
+        val deP2 = dao.leerCompras().filter { it.person == "p2" }
+        assertTrue(deP2.all { it.isin == SP500.isin && it.planId == plan.id })
+        base.movimiento("tr-p2", "s3", "2026-09-24", -2500)
+        repo.recalcular()
+        assertEquals(SP500.isin, dao.compra("p2", "s3")!!.isin)
+        assertEquals(CambiosInversiones(0, 0, 0, 0), repo.recalcular())
+    }
+
+    @Test
+    fun conUnSoloEtfYNingunOtroPlanElPlanDetectadoVaAEse() = runTest {
+        cartera.guardarParticipaciones(
+            es.carteraconjunta.core.modelo.Participaciones(
+                Persona.P2, WORLD.isin, BigDecimal("4"), BigDecimal("90"), LocalDate.parse("2026-09-01"),
+                es.carteraconjunta.core.modelo.OrigenParticipaciones.MANUAL,
+            ),
+        )
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha -> base.movimiento("tr-p2", "s$i", fecha, -2500) }
+        assertEquals(1, repo.recalcular().planesConEtf)
+        assertEquals(WORLD.isin, dao.planesConBorrados().single { it.source == "detectado" }.isin)
+        assertTrue(dao.leerCompras().filter { it.person == "p2" }.all { it.isin == WORLD.isin })
+    }
+
+    @Test
+    fun conOtroPlanYaConEtfYSinCuadresElPlanDetectadoSigueEsperando() = runTest {
+        // p1 ya tiene el plan de los martes del World: el plan nuevo puede ser de otro ETF que aún no está en Cartera.
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha -> base.movimiento("tr-p1", "s$i", fecha, -2500) }
+        val cambios = repo.recalcular()
+        assertEquals(1, cambios.planesPropuestos)
+        assertEquals(0, cambios.planesConEtf)
+        assertNull(dao.planesConBorrados().single { it.source == "detectado" }.isin)
+    }
+
+    @Test
+    fun unEtfQueSeDaDeAltaDespuesRecogeLasComprasQueLoNombran() = runTest {
+        base.movimiento("tr-p1", "m5", "2026-09-17", -3001, descripcion = "Kauf VWCE")
+        repo.recalcular()
+        assertNull(dao.compra("p1", "m5")!!.isin)
+        val todoElMundo = es.carteraconjunta.core.modelo.Fondo(
+            "IE00BK5BQT80", "VWCE", "FTSE All-World inventado", es.carteraconjunta.core.modelo.Indice.WORLD, BigDecimal("0.22"),
+        )
+        cartera.guardarFondo(todoElMundo)
+        repo.recalcular()
+        assertEquals(todoElMundo.isin, dao.compra("p1", "m5")!!.isin)
+    }
 }

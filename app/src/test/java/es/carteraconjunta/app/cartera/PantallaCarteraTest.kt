@@ -15,6 +15,8 @@ import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.FuentePrecio
+import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
 import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Participaciones
@@ -284,6 +286,12 @@ class PantallaCarteraTest {
     @Test
     fun loPendienteVaLoPrimeroYSeResuelveDesdeAhi() {
         conPosiciones()
+        // Benito tiene dos ETF: la app no puede saber sola cuál compra su plan detectado ni su compra suelta.
+        runBlocking {
+            app.cartera.guardarParticipaciones(
+                Participaciones(Persona.P2, BaseDePrueba.SP500.isin, BigDecimal("1"), BigDecimal("400"), hoy.minusDays(40), OrigenParticipaciones.MANUAL),
+            )
+        }
         conPlanDetectado()
         conCompraSinAsignar()
         abrir()
@@ -298,22 +306,67 @@ class PantallaCarteraTest {
         assertTrue(altura("Cartera · Total") < altura("Vuestros ETF"))
         assertTrue(altura("Vuestros ETF") < altura("Gestión"))
 
-        // La compra sin ETF se asigna desde la tarjeta de lo pendiente.
-        pantalla.onNode(hasText("Asignar ETF") and hasClickAction()).performClick()
-        esperar("ETF de la compra del ${fecha(hoy.minusDays(5))}")
-        pantalla.onNodeWithText("MSCI World inventado · EUNL").performClick()
+        // La compra sin ETF se asigna con un toque desde la tarjeta de lo pendiente: un chip por cada ETF de Benito (el
+        // primero es el del plan, que va encima).
+        pantalla.onNodeWithText("¿De qué ETF es?").assertExists()
+        pantalla.onAllNodes(hasText("MSCI World inventado") and hasClickAction())[1].performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) {
             runBlocking { app.db.cartera().compra("p2", "suelta") }?.isin == BaseDePrueba.WORLD.isin
         }
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Compras sin asignar").fetchSemanticsNodes().isEmpty() }
 
-        // Y al plan detectado se le elige el ETF: deja de estar pendiente y pasa a ser un plan más.
-        pantalla.onNodeWithText("Elegir ETF").performClick()
-        esperar("¿Qué ETF compra este plan?")
-        pantalla.onNodeWithText("S&P 500 inventado · SXR8").performClick()
+        // Y al plan detectado, igual: deja de estar pendiente y pasa a ser un plan más.
+        pantalla.onNodeWithText("¿Qué ETF compra?").assertExists()
+        pantalla.onAllNodes(hasText("S&P 500 inventado") and hasClickAction())[0].performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().isEmpty() }
         assertEquals(BaseDePrueba.SP500.isin, runBlocking { app.db.planes().buscar("plan-detectado") }?.isin)
         esperar("2 activos · 75,00 € a la semana")
+    }
+
+    @Test
+    fun elPlanDetectadoDeQuienSoloTieneUnEtfSeDaDeAltaSolo() {
+        conPosiciones()
+        conPlanDetectado()
+        // Benito solo tiene el World y ningún otro plan: su plan detectado es de ese ETF, sin preguntar.
+        runBlocking { Inversiones.recalcular(app) }
+        abrir()
+        esperar("2 activos · 75,00 € a la semana")
+        assertEquals(0, pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().size)
+        assertEquals(BaseDePrueba.WORLD.isin, runBlocking { app.db.planes().buscar("plan-detectado") }?.isin)
+    }
+
+    @Test
+    fun unEtfQueDiceElConceptoSeDaDeAltaDesdeLoPendiente() {
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
+                "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
+                "actualizado_en, origen, borrado) VALUES ('tr-p1', 'Trade Republic', 'DE', 'Cuenta inventada', NULL, 'EUR', " +
+                "'p1', 'p1', NULL, 10000, NULL, NULL, 'activa', NULL, 'hash-tr-p1', NULL, 1, 'movil-a', 0)",
+        )
+        sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('tr-p1', 'todo', ?, -2500, " +
+                "'Savings plan execution IE00BK5BQT80 FTSE All-World inventado, quantity: 0.2', NULL, " +
+                "'banco', 'inversion', 'auto', NULL, 1, 'movil-a', 0)",
+            arrayOf<Any>(hoy.minusDays(5).toString()),
+        )
+        runBlocking { Inversiones.recalcular(app) }
+        abrir()
+        esperar("ETF por dar de alta")
+        // Con el nombre que dice el concepto, su ISIN, la compra que ya va a él y de quién es.
+        pantalla.onNodeWithText("FTSE All-World inventado").assertExists()
+        pantalla.onNodeWithText("IE00BK5BQT80 · 1 compra · 25,00 € · Ana").assertExists()
+        pantalla.onNodeWithText("Dar de alta").assertExists()
+        // (El diálogo del alta tiene campos de texto y en Robolectric no llega a reposar: se guarda como lo guarda él.)
+        runBlocking {
+            app.cartera.guardarFondo(Fondo("IE00BK5BQT80", "VWCE", "FTSE All-World inventado", Indice.WORLD, BigDecimal("0.22")))
+            Inversiones.recalcular(app)
+        }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("ETF por dar de alta").fetchSemanticsNodes().isEmpty() }
+        assertEquals("IE00BK5BQT80", runBlocking { app.db.cartera().compra("p1", "todo") }?.isin)
+        // Sus participaciones son las del concepto.
+        assertEquals("0.200000", runBlocking { app.db.cartera().compra("p1", "todo") }?.shares)
     }
 
     @Test
