@@ -1,5 +1,8 @@
 package es.carteraconjunta.app.capturas
 
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.MovimientoE
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -211,18 +214,78 @@ class CapturasCarteraTest : CapturasBase() {
         escena {
             pestana("Cartera")
             esperar("Planes detectados")
+            // Al plan de Luis le falta un ETF que no compre ya otro plan suyo: el S&P 500, propuesto. Su compra suelta no
+            // tiene propuesta (tiene dos ETF y ningún cuadre): sus ETF salen como chips.
+            esperar("Lo más probable")
             foto("cartera-con-pendientes", alta = true)
-            pulsar("Elegir ETF")
+            pulsar("Otro ETF")
             esperar("¿Qué ETF compra este plan?")
             foto("cartera-plan-detectado-elegir-etf")
         }
+    }
+
+    /**
+     * Compras que van solas a su ETF por su concepto: dos ejecuciones de un plan de un ETF que aún no está en Cartera, una
+     * compra suelta del S&P 500 con sus participaciones y su precio, y otra elegida a mano.
+     */
+    @Test
+    fun porElConcepto() {
+        configurar()
+        sembrar()
+        runBlocking { conComprasPorConcepto() }
         escena {
             pestana("Cartera")
-            esperar("Compras sin asignar")
-            pulsar("Asignar ETF")
-            esperar("ETF de la compra", subcadena = true)
-            foto("cartera-compra-sin-asignar-elegir-etf")
+            esperar("ETF por dar de alta")
+            foto("cartera-pendiente-etf-nuevo")
+            arriba("Vuestros ETF")
+            foto("cartera-etf-sin-alta")
+            arriba("Gestión")
+            pulsar("Compras deducidas")
+            esperar("Salidas de inversión de Trade Republic", subcadena = true)
+            arriba("Compras deducidas")
+            foto("cartera-compras-motivos")
         }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("S&P 500 Acc")
+            esperar("Posición · Total")
+            arriba("Compras")
+            foto("cartera-un-etf-compras-motivos")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("MSCI World Acc")
+            esperar("Posición · Total")
+            arriba("Compras")
+            foto("cartera-un-etf-compras-plan")
+        }
+    }
+
+    private suspend fun conComprasPorConcepto() {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        fun dia(atras: Long) = hoy.minusDays(atras).toString()
+        val movimientos = listOf(
+            Triple("cap-todo-1", dia(9), -2_500L) to "Savings plan execution IE00BK5BQT80 Vanguard FTSE All-World, quantity: 0.207152",
+            Triple("cap-todo-2", dia(2), -2_500L) to "Savings plan execution IE00BK5BQT80 Vanguard FTSE All-World, quantity: 0.205761",
+            Triple("cap-sp-concepto", dia(6), -59_910L) to "Buy trade IE00B5BMR087 iShares Core S&P 500, 1 × 598.10 EUR",
+            Triple("cap-sp-mano", dia(20), -20_000L) to "",
+        )
+        app.db.bancos().guardarMovimientos(
+            movimientos.map { (m, texto) ->
+                MovimientoE(DatosCapturas.BROKER, m.first, m.second, m.third, texto, null, "banco", "inversion", "auto", null, ahora, "movil-capturas")
+            },
+        )
+        app.db.cartera().guardarCompras(
+            listOf(
+                CompraE("cap-todo-1", "p2", "IE00BK5BQT80", null, dia(9), 2_500, "120.6843", dia(9), "0.207152", "plan", ahora, "movil-capturas"),
+                CompraE("cap-todo-2", "p2", "IE00BK5BQT80", null, dia(2), 2_500, "121.5000", dia(2), "0.205761", "plan", ahora, "movil-capturas"),
+                CompraE("cap-sp-concepto", "p2", "IE00B5BMR087", null, dia(6), 59_910, "598.10", dia(6), "1.000000", "plan", ahora, "movil-capturas"),
+                CompraE("cap-sp-mano", "p2", "IE00B5BMR087", null, dia(20), 20_000, "590.12", dia(20), "0.337219", "manual", ahora, "movil-capturas"),
+            ),
+        )
     }
 
     @Test

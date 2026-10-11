@@ -42,6 +42,11 @@ object Reparaciones {
             cambios = faltanReglasDeFabrica(db) || cambios
             prefs.edit { putBoolean(CATEGORIAS_AMPLIADAS, true) }
         }
+        if (!prefs.getBoolean(COMPRAS_POR_CONCEPTO, false)) {
+            // Igual: las compras guardadas y los planes detectados se vuelven a deducir una vez con las reglas nuevas.
+            cambios = hayCompras(db) || cambios
+            prefs.edit { putBoolean(COMPRAS_POR_CONCEPTO, true) }
+        }
         return cambios
     }
 
@@ -60,6 +65,13 @@ object Reparaciones {
         }
         return hay.isNotEmpty() && ReglasIniciales.reglas.any { it.id !in hay }
     }
+
+    /**
+     * Desde la versión siguiente a la 1.0.123 cada inversión va sola a su ETF por lo que dice su concepto, y los planes
+     * detectados reciben su ETF solos cuando no hay duda (ver *Compras automáticas de ETF* en docs/PLAN.md). Al arrancar se
+     * vuelve a deducir una vez: lo elegido a mano se conserva y el otro móvil llega a lo mismo con los mismos datos.
+     */
+    private const val COMPRAS_POR_CONCEPTO = "compras_por_concepto_v1"
 
     /**
      * Hasta la 1.0.121 las compras de los planes eran del día del apunte del banco, con el cierre de ese día, y una compra

@@ -43,6 +43,7 @@ import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.DatosDePartida
@@ -79,7 +80,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     // precios (miles de filas): se hacen fuera del hilo de la pantalla. null mientras llega lo primero, para no decir
     // «sin precio» ni «no hay ETF» antes de saberlo.
     val flujoEstado = remember(app, calculo, hoy) {
-        estadosDeCartera(app.panel.datos, repo.fondos, repo.planes, hoy).flowOn(calculo)
+        estadosDeCartera(app.panel.datos, repo.fondos, repo.planes, hoy, repo.inversiones).flowOn(calculo)
     }
     val estado by flujoEstado.collectAsStateWithLifecycle(null)
     val importaciones by app.db.cartera().importaciones().collectAsStateWithLifecycle(emptyList())
@@ -105,6 +106,8 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
 
     var editandoFondo by remember { mutableStateOf<Fondo?>(null) }
     var nuevoFondo by remember { mutableStateOf(false) }
+    // El ETF que dicen los conceptos y se va a dar de alta, con su ISIN y su nombre ya escritos.
+    var etfNuevo by remember { mutableStateOf<EtfNuevo?>(null) }
     var borrandoFondo by remember { mutableStateOf<Fondo?>(null) }
     var editandoPlan by remember { mutableStateOf<Plan?>(null) }
     var nuevoPlan by remember { mutableStateOf(false) }
@@ -161,6 +164,19 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             }
         },
         asignarCompra = { compra -> conFondos { etfDeCompra = compra } },
+        darEtfAPlan = { plan, isin ->
+            app.ambito.launch {
+                app.inversiones.aceptarPlan(plan.id, isin)
+                app.alCambiarMovimientos()
+            }
+        },
+        darEtfACompra = { compra, isin ->
+            app.ambito.launch {
+                app.inversiones.asignarCompra(compra.persona, compra.movimientoId, isin)
+                Inversiones.recalcular(app)
+            }
+        },
+        darDeAlta = { etfNuevo = it },
         cuadrar = { persona ->
             // En el total se abre con quien usa el móvil, salvo que solo la otra persona tenga compras sin cuadrar.
             val yo = app.preferencias.yo ?: Persona.P1
@@ -216,6 +232,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             alVolver = { etfAbierto = null },
             modifier = modifier,
             disposicion = disposicionEtf,
+            motivo = listo::motivo,
             personalizar = {
                 PersonalizarAlFinal(
                     app,
@@ -256,7 +273,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     }
 
     etfDePlan?.let { p ->
-        DialogoElegirEtf(stringResource(R.string.cartera_elegir_etf_titulo), fondos, alCerrar = { etfDePlan = null }) { f ->
+        DialogoElegirEtf(stringResource(R.string.cartera_elegir_etf_titulo), listo?.fondosPara(p.persona) ?: fondos, alCerrar = { etfDePlan = null }) { f ->
             etfDePlan = null
             app.ambito.launch {
                 app.inversiones.aceptarPlan(p.id, f.isin)
@@ -266,7 +283,11 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     }
 
     etfDeCompra?.let { c ->
-        DialogoElegirEtf(stringResource(R.string.cartera_asignar_titulo, Fechas.corta(c.fecha)), fondos, alCerrar = { etfDeCompra = null }) { f ->
+        DialogoElegirEtf(
+            stringResource(R.string.cartera_asignar_titulo, Fechas.corta(c.fecha)),
+            listo?.fondosPara(c.persona) ?: fondos,
+            alCerrar = { etfDeCompra = null },
+        ) { f ->
             etfDeCompra = null
             app.ambito.launch {
                 app.inversiones.asignarCompra(c.persona, c.movimientoId, f.isin)
@@ -283,13 +304,30 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         }
     }
 
-    if (nuevoFondo || editandoFondo != null) {
+    if (nuevoFondo || editandoFondo != null || etfNuevo != null) {
+        val propuesto = etfNuevo
+        val esNuevo = editandoFondo == null
         // Borrar un ETF se hace desde su pantalla, con su botón y su pregunta: aquí solo se guardan sus datos.
         DialogoFondo(
             inicial = editandoFondo,
-            alCerrar = { nuevoFondo = false; editandoFondo = null },
-            alGuardar = { f -> alcance.launch { repo.guardarFondo(f) }; nuevoFondo = false; editandoFondo = null },
+            alCerrar = { nuevoFondo = false; editandoFondo = null; etfNuevo = null },
+            alGuardar = { f ->
+                app.ambito.launch {
+                    repo.guardarFondo(f)
+                    // Un ETF nuevo puede ser el de compras y planes que lo esperaban (por su ISIN, su ticker o su nombre
+                    // en el concepto): se vuelven a deducir, y se piden sus cierres si falta alguno.
+                    if (esNuevo) {
+                        Inversiones.recalcular(app)
+                        runCatching { ProgramacionCartera.alAbrir(app) }
+                    }
+                }
+                nuevoFondo = false
+                editandoFondo = null
+                etfNuevo = null
+            },
             alBorrar = null,
+            isinPropuesto = propuesto?.isin,
+            nombrePropuesto = propuesto?.nombre,
         )
     }
 
@@ -380,8 +418,18 @@ private fun ContenidoCartera(
             when (seccion) {
                 // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea.
                 SeccionCartera.PENDIENTE -> {
-                    PlanesDetectados(estado.detectados, nombre, acciones.elegirEtfDePlan, acciones.descartarPlan)
-                    ComprasSinAsignar(estado.comprasSinAsignar, nombre, acciones.asignarCompra)
+                    EtfsPorDarDeAlta(estado.asignaciones.nuevos, nombre, acciones.darDeAlta)
+                    PlanesDetectados(
+                        estado.detectados, nombre, { estado.opciones(it) },
+                        alElegirEtf = acciones.darEtfAPlan,
+                        alElegirOtro = acciones.elegirEtfDePlan,
+                        alDescartar = acciones.descartarPlan,
+                    )
+                    ComprasSinAsignar(
+                        estado.comprasSinAsignar, nombre, { estado.opciones(it) },
+                        alAsignar = acciones.darEtfACompra,
+                        alElegirOtro = acciones.asignarCompra,
+                    )
                 }
                 SeccionCartera.GESTION -> GestionCartera(estado, importaciones, lecturaPrecios, importando, nombre, acciones)
                 else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, acciones)
@@ -436,7 +484,9 @@ private fun SeccionDeLaVista(
     when (seccion) {
         SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, nombreVista)
         SeccionCartera.CUADRE -> if (cartera.conPosiciones) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
-        SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo)
+        SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo) { isin ->
+            acciones.darDeAlta(estado.asignaciones.nuevos.firstOrNull { it.isin == isin } ?: EtfNuevo(isin, null, 0, Dinero.CERO, emptySet(), 0))
+        }
         SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista)
         SeccionCartera.GRAFICO -> if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
         SeccionCartera.COSTE -> CosteDeLaCartera(cartera.coste, estado::nombreFondo)

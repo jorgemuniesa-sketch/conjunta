@@ -7,8 +7,10 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.inversiones.CosteCartera
+import es.carteraconjunta.core.inversiones.EtfDeLosPlanes
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
+import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.Posicion
 import es.carteraconjunta.core.inversiones.Tenencia
@@ -18,6 +20,7 @@ import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Foto
+import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
@@ -27,6 +30,7 @@ import es.carteraconjunta.core.suma
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import java.time.Instant
@@ -135,20 +139,41 @@ internal data class EstadoCartera(
     val cuadres: List<Cuadre> = emptyList(),
     /** Los ETF de cada persona tal como los calcula la app hoy: primero los que tiene, del que más vale al que menos. */
     val paraCuadrar: Map<Persona, List<PosicionACuadrar>> = emptyMap(),
+    /** Por qué cada compra va a su ETF, lo que se propone para lo que no tiene y los ETF que dicen los conceptos y faltan. */
+    val asignaciones: Asignaciones = Asignaciones(),
 ) {
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
 
-    fun nombreFondo(isin: String?): String = fondos.firstOrNull { it.isin == isin }?.nombre ?: isin.orEmpty()
+    /** El nombre de un ETF; si aún no está dado de alta, el que dice el concepto de sus compras o, si no, su ISIN. */
+    fun nombreFondo(isin: String?): String =
+        fondos.firstOrNull { it.isin == isin }?.nombre ?: asignaciones.nuevos.firstOrNull { it.isin == isin }?.nombre ?: isin.orEmpty()
+
+    fun motivo(compra: Compra): MotivoEtf? = asignaciones.motivos[compra.clave]
+
+    /** Los ETF dados de alta para elegir el de algo de [persona]: primero los que ya tiene, luego los demás. */
+    fun fondosPara(persona: Persona): List<Fondo> {
+        val suyos = EtfDeLosPlanes.etfsDe(persona, partidas, cuadres, compras, planes)
+        return fondos.sortedByDescending { it.isin in suyos }
+    }
 
     companion object {
 
-        fun de(datos: DatosPanel, fondos: List<Fondo>, todosLosPlanes: List<Plan>, hoy: LocalDate, ahora: Instant): EstadoCartera {
+        fun de(
+            datos: DatosPanel,
+            fondos: List<Fondo>,
+            todosLosPlanes: List<Plan>,
+            hoy: LocalDate,
+            ahora: Instant,
+            movimientos: List<Movimiento> = emptyList(),
+        ): EstadoCartera {
             val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
             val planes = todosLosPlanes - detectados.toSet()
             // Como en Inicio: con todo lo que se sabe, también las compras deducidas de Trade Republic.
             val valoracion = Panel.valorar(datos, hoy)
-            val nombres = fondos.associate { it.isin to it.nombre }
+            val asignaciones = Asignaciones.de(datos, fondos, todosLosPlanes, movimientos)
+            // Un ETF que aún no está dado de alta se llama como lo llama el concepto de sus compras.
+            val nombres = asignaciones.nuevos.mapNotNull { n -> n.nombre?.let { n.isin to it } }.toMap() + fondos.associate { it.isin to it.nombre }
             val historico = HistoricoPrecios(datos.precios)
             val fotos = datos.fotos.sortedBy { it.fecha }
             val preciosPorIsin = datos.precios.groupBy { it.isin }.mapValues { (_, lista) -> lista.sortedBy { it.fecha } }
@@ -173,6 +198,7 @@ internal data class EstadoCartera(
                 },
                 cuadres = datos.cuadres.sortedWith(compareByDescending<Cuadre> { it.fecha }.thenBy { it.persona }.thenBy { it.isin }),
                 paraCuadrar = Persona.entries.associateWith { paraCuadrar(it, fondos, datos, valoracion, hoy) },
+                asignaciones = asignaciones,
             )
         }
 
@@ -318,15 +344,18 @@ internal data class EstadoCartera(
 /**
  * Los estados de la pestaña Cartera con cada cambio de los datos. Son cuentas sobre todas las compras y todos los
  * precios: quien lo recoge lo pasa a otro hilo con `flowOn`. Si los datos cambian a mitad, se termina con los que había
- * y se sigue con los más recientes.
+ * y se sigue con los más recientes. [inversiones] son las salidas de inversión, por lo que dice su concepto.
  */
 internal fun estadosDeCartera(
     datos: Flow<DatosPanel>,
     fondos: Flow<List<Fondo>>,
     planes: Flow<List<Plan>>,
     hoy: LocalDate,
+    inversiones: Flow<List<Movimiento>> = flowOf(emptyList()),
     ahora: () -> Instant = { Instant.now() },
 ): Flow<EstadoCartera> =
-    combine(datos, fondos, planes) { deDatos, deFondos, dePlanes -> Triple(deDatos, deFondos, dePlanes) }
+    combine(datos, fondos, planes, inversiones) { deDatos, deFondos, dePlanes, deInversiones -> Entrada(deDatos, deFondos, dePlanes, deInversiones) }
         .conflate()
-        .map { (deDatos, deFondos, dePlanes) -> EstadoCartera.de(deDatos, deFondos, dePlanes, hoy, ahora()) }
+        .map { e -> EstadoCartera.de(e.datos, e.fondos, e.planes, hoy, ahora(), e.inversiones) }
+
+private class Entrada(val datos: DatosPanel, val fondos: List<Fondo>, val planes: List<Plan>, val inversiones: List<Movimiento>)
