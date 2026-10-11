@@ -188,7 +188,11 @@ private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
                 Text(etf.valor.formatear(), style = MaterialTheme.typography.titleSmall)
             }
             Text(
-                listOfNotNull(fila.fondo?.ticker, stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso))).joinToString(" · "),
+                listOfNotNull(
+                    // Uno que dicen los conceptos y aún no está en Cartera: su ISIN, y que falta darlo de alta.
+                    fila.fondo?.ticker ?: stringResource(R.string.cartera_etf_sin_alta, etf.isin),
+                    stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso)),
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = SANGRIA),

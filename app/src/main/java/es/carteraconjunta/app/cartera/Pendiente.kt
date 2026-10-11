@@ -89,15 +89,16 @@ internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> Strin
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(n.nombre ?: n.isin, style = MaterialTheme.typography.titleSmall)
+                    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (n.nombre != null) Text(n.isin, style = MaterialTheme.typography.bodySmall, color = gris)
                     val partes = buildList {
-                        if (n.nombre != null) add(n.isin)
+                        if (n.personas.isNotEmpty()) add(n.personas.joinToString(" y ") { nombre(it) })
                         if (n.compras > 0) {
                             add(pluralStringResource(R.plurals.cartera_nuevo_compras, n.compras, n.compras))
                             add(n.importe.formatear())
                         }
-                        if (n.personas.isNotEmpty()) add(n.personas.joinToString(" y ") { nombre(it) })
                     }
-                    Text(partes.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (partes.isNotEmpty()) Text(partes.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = gris)
                     if (n.planes > 0) {
                         Text(
                             pluralStringResource(R.plurals.cartera_nuevo_planes, n.planes, n.planes),

@@ -198,6 +198,7 @@
     <string name="cartera_nuevos">ETF por dar de alta</string>
     <string name="cartera_nuevos_ayuda">Los conceptos de Trade Republic dicen estos ISIN y sus compras ya van a ellos. Dalos de alta con su ticker de Xetra para ver su nombre y su precio.</string>
     <string name="cartera_dar_de_alta">Dar de alta</string>
+    <string name="cartera_etf_sin_alta">%1$s, sin dar de alta</string>
     <plurals name="cartera_nuevo_compras">
         <item quantity="one">%1$d compra</item>
         <item quantity="many">%1$d compras</item>

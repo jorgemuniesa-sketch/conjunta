@@ -355,8 +355,11 @@ class PantallaCarteraTest {
         abrir()
         esperar("ETF por dar de alta")
         // Con el nombre que dice el concepto, su ISIN, la compra que ya va a él y de quién es.
-        pantalla.onNodeWithText("FTSE All-World inventado").assertExists()
-        pantalla.onNodeWithText("IE00BK5BQT80 · 1 compra · 25,00 € · Ana").assertExists()
+        pantalla.onNodeWithText("IE00BK5BQT80").assertExists()
+        pantalla.onNodeWithText("Ana · 1 compra · 25,00 €").assertExists()
+        // En vuestros ETF ya cuenta, con el nombre del concepto y diciendo que falta darlo de alta.
+        assertEquals(2, pantalla.onAllNodesWithText("FTSE All-World inventado").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("IE00BK5BQT80, sin dar de alta", substring = true).assertExists()
         pantalla.onNodeWithText("Dar de alta").assertExists()
         // (El diálogo del alta tiene campos de texto y en Robolectric no llega a reposar: se guarda como lo guarda él.)
         runBlocking {

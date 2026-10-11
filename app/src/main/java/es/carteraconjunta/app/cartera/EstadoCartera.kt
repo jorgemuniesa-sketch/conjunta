@@ -145,7 +145,9 @@ internal data class EstadoCartera(
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
 
-    fun nombreFondo(isin: String?): String = fondos.firstOrNull { it.isin == isin }?.nombre ?: isin.orEmpty()
+    /** El nombre de un ETF; si aún no está dado de alta, el que dice el concepto de sus compras o, si no, su ISIN. */
+    fun nombreFondo(isin: String?): String =
+        fondos.firstOrNull { it.isin == isin }?.nombre ?: asignaciones.nuevos.firstOrNull { it.isin == isin }?.nombre ?: isin.orEmpty()
 
     fun motivo(compra: Compra): MotivoEtf? = asignaciones.motivos[compra.clave]
 
@@ -169,7 +171,9 @@ internal data class EstadoCartera(
             val planes = todosLosPlanes - detectados.toSet()
             // Como en Inicio: con todo lo que se sabe, también las compras deducidas de Trade Republic.
             val valoracion = Panel.valorar(datos, hoy)
-            val nombres = fondos.associate { it.isin to it.nombre }
+            val asignaciones = Asignaciones.de(datos, fondos, todosLosPlanes, movimientos)
+            // Un ETF que aún no está dado de alta se llama como lo llama el concepto de sus compras.
+            val nombres = asignaciones.nuevos.mapNotNull { n -> n.nombre?.let { n.isin to it } }.toMap() + fondos.associate { it.isin to it.nombre }
             val historico = HistoricoPrecios(datos.precios)
             val fotos = datos.fotos.sortedBy { it.fecha }
             val preciosPorIsin = datos.precios.groupBy { it.isin }.mapValues { (_, lista) -> lista.sortedBy { it.fecha } }
@@ -194,7 +198,7 @@ internal data class EstadoCartera(
                 },
                 cuadres = datos.cuadres.sortedWith(compareByDescending<Cuadre> { it.fecha }.thenBy { it.persona }.thenBy { it.isin }),
                 paraCuadrar = Persona.entries.associateWith { paraCuadrar(it, fondos, datos, valoracion, hoy) },
-                asignaciones = Asignaciones.de(datos, fondos, todosLosPlanes, movimientos),
+                asignaciones = asignaciones,
             )
         }
 
