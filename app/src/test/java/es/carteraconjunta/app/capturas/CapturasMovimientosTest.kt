@@ -134,18 +134,18 @@ class CapturasMovimientosTest : CapturasBase() {
         runBlocking {
             val repo = app.movimientos
             val id = app.db.movimientos().movimientos().first { it.description == "COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO" }.id
-            repo.ponerManual(DatosCapturas.CASA, id, Categoria.COMPRAS)
-            repo.aprender(DatosCapturas.CASA, id, Categoria.COMPRAS)
+            repo.ponerManual(DatosCapturas.CASA, id, Categoria.REGALOS)
+            repo.aprender(DatosCapturas.CASA, id, Categoria.REGALOS)
             app.alCambiarMovimientos()
         }
         escena {
             pestana("Movimientos")
             pulsar("Palabras clave", enLista = true)
-            esperar("salario")
+            esperar("mercadona")
             foto("movimientos-palabras-clave-arriba")
             arriba("artesania el torno", enLista = true)
-            arriba("Compras")
-            foto("movimientos-palabras-clave-compras")
+            arriba("Regalos y donaciones")
+            foto("movimientos-palabras-clave-regalos")
         }
     }
 
@@ -265,8 +265,8 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Análisis")
             esperar("Dónde más gastáis")
             foto("movimientos-analisis-con-ano")
-            // Compras no tiene presupuesto: su primera fila que se puede tocar es la del reparto de gastos.
-            pulsar("Compras")
+            // Hogar no tiene presupuesto: su primera fila que se puede tocar es la del reparto de gastos.
+            pulsar("Hogar")
             esperar("Septiembre de 2026 · Total")
             esperar("IKEA", enLista = true)
             foto("movimientos-categoria-del-mes", alta = true)
