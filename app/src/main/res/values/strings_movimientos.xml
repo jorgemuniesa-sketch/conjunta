@@ -229,6 +229,8 @@
     <string name="movimientos_cifra_vuelve_corto">No es un ingreso</string>
     <string name="movimientos_cifra_vuelve_detalle">%1$s: no es un ingreso ni resta de lo invertido.</string>
     <string name="movimientos_cifra_traspasos_detalle">Entran %1$s · salen %2$s</string>
+    <string name="movimientos_cifra_entran">Entran</string>
+    <string name="movimientos_cifra_salen">Salen</string>
     <string name="movimientos_cifra_que_cuentan">Los movimientos que cuentan</string>
     <string name="movimientos_cifra_los_movimientos">Los movimientos</string>
     <string name="movimientos_cifra_por_cuenta">Por cuenta</string>

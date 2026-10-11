@@ -221,10 +221,11 @@ private fun LazyListScope.contenidoDe(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Text(
-                        stringResource(R.string.movimientos_cifra_traspasos_detalle, "+" + d.traspasosEntran.formatear(), conSigno(-d.traspasosSalen)),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
+                    // Lo que entra y lo que sale, sin color: el dinero solo cambia de cuenta.
+                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                        CifraNeutra(stringResource(R.string.movimientos_cifra_entran), "+" + d.traspasosEntran.formatear(), Modifier.weight(1f))
+                        CifraNeutra(stringResource(R.string.movimientos_cifra_salen), conSigno(-d.traspasosSalen), Modifier.weight(1f))
+                    }
                     TextoSuave(stringResource(R.string.movimientos_cifra_ayuda_traspasos))
                 }
             }
@@ -253,6 +254,14 @@ private fun LazyListScope.listaDeDias(
 @Composable
 private fun TituloLista(texto: String) {
     Text(texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Espacio.s).semantics { heading() })
+}
+
+@Composable
+private fun CifraNeutra(etiqueta: String, valor: String, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+    }
 }
 
 /** La cifra, grande y sola, con cuántos movimientos la componen y lo que hay que saber de ella. */
@@ -361,7 +370,7 @@ private fun InvertidoPorCuenta(datos: CifraEnVista) {
         datos.porCuenta.forEach { parte ->
             val cuenta: Cuenta? = datos.cuentasPorId[parte.clave]
             FilaParte(
-                R.drawable.ic_cat_inversion,
+                R.drawable.ic_cuentas,
                 Conjunta.colores.serie(1),
                 cuenta?.let(::nombreCuenta) ?: parte.clave,
                 listOfNotNull(cuenta?.banco, pluralStringResource(R.plurals.movimientos_cantidad, parte.movimientos, parte.movimientos)).joinToString(" · "),

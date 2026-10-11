@@ -8,6 +8,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.db.CompraE
+import es.carteraconjunta.app.datos.db.MovimientoE
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +98,66 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Supermercado")
             esperar("pasan a Supermercado", subcadena = true)
             foto("movimientos-por-revisar-regla", alta = true)
+        }
+    }
+
+    /**
+     * Cada cifra de «Este mes» de Inicio abre sus movimientos: la tarjeta, los gastos (con lo que suma cada categoría),
+     * los ingresos, cómo sale el ahorro (y, desde él, lo que no cuenta) y lo invertido por cuenta y por ETF.
+     */
+    @Test
+    fun lasCifrasDeEsteMes() {
+        datos()
+        // Este mes aún no ha pasado ningún lunes del plan de Luis: se le añade una compra del plan de hoy y otra suelta,
+        // aún sin ETF, para que haya algo invertido que abrir.
+        runBlocking {
+            DatosCapturas.conCompraSinAsignar(app)
+            val hoy = AppConjunta.hoyMadridFecha()
+            val ahora = System.currentTimeMillis()
+            app.db.bancos().guardarMovimientos(
+                listOf(MovimientoE(DatosCapturas.BROKER, "cap-este-mes-plan", hoy.toString(), -5_000, "", null, "banco", "inversion", "auto", null, ahora, "movil-capturas")),
+            )
+            app.db.cartera().guardarCompras(
+                listOf(CompraE("cap-este-mes-plan", "p2", "IE00B4L5Y983", null, hoy.toString(), 5_000, null, null, null, "plan", ahora, "movil-capturas")),
+            )
+        }
+        escena {
+            esperar("Este mes")
+            arriba("Este mes")
+            foto("inicio-este-mes")
+            pulsar("Gastos")
+            esperar("Gastos por categoría")
+            foto("este-mes-gastos", alta = true)
+        }
+        escena {
+            esperar("Este mes")
+            pulsar("Ingresos")
+            esperar("Ingresos por categoría")
+            foto("este-mes-ingresos", alta = true)
+        }
+        escena {
+            esperar("Este mes")
+            pulsar("Ahorro")
+            esperar("Cómo sale")
+            foto("este-mes-ahorro", alta = true)
+            pulsar("Traspasos entre cuentas")
+            esperar("Dinero que pasa de una cuenta a otra", subcadena = true)
+            foto("este-mes-traspasos")
+        }
+        escena {
+            esperar("Este mes")
+            pulsar("Invertido")
+            esperar("Por cuenta")
+            foto("este-mes-invertido", alta = true)
+        }
+        escena {
+            // El mismo resumen en el análisis del mes, con sus cifras que se tocan.
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("Análisis")
+            esperar("Gastos del mes", enLista = false)
+            arriba("Gastos del mes")
+            foto("movimientos-analisis-resumen")
         }
     }
 
