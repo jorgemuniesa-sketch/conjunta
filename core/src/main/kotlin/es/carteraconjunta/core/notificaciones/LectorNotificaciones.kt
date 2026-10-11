@@ -100,6 +100,7 @@ object LectorNotificaciones {
         val completo = partes.joinToString(" · ")
         val normal = Texto.normalizar(completo)
         if (NO_PASO.containsMatchIn(normal)) return Lectura.Ignorada
+        if (fuente == FuenteNotificacion.GOOGLE_WALLET && deOtroBanco(normal)) return Lectura.Ignorada
         val importes = ImportesEnTexto.leer(completo)
         val porReglas = REGLAS.firstOrNull { it.encaja(normal) }?.tipo
         // En Google Wallet, un importe con el comercio de título es un pago aunque no lo diga (o una devolución, con un +).
@@ -126,6 +127,22 @@ object LectorNotificaciones {
             else -> deDinero(fuente, tipo, completo, partes, importes)
         } ?: Lectura.SinEntender(completo)
     }
+
+    /**
+     * Bancos cuyas tarjetas pueden ir en Google Wallet junto a la de Trade Republic. Una notificación de Google Wallet que
+     * nombra una de ellas (y no a Trade Republic) es de otra tarjeta y se ignora. Si no nombra ninguna, no se sabe de qué
+     * tarjeta es: se guarda, y solo se usa si encaja con un movimiento sin texto de Trade Republic.
+     */
+    val OTROS_BANCOS: List<String> = listOf(
+        "ibercaja", "bbva", "santander", "caixabank", "caixa", "ing", "revolut", "n26", "sabadell", "bankinter", "openbank",
+        "unicaja", "kutxabank", "kutxa", "abanca", "cajamar", "evo", "imagin", "wise", "paypal", "myinvestor", "bunq", "vivid",
+        "deutsche bank", "sparkasse", "volksbank", "commerzbank", "dkb", "comdirect", "c24", "lydia", "cajasur", "laboral kutxa",
+        "ruralvia", "caja rural", "bancamarch", "banca march", "pibank", "hello bank", "wizink", "carrefour pass", "cetelem",
+    )
+
+    /** Si el texto (normalizado) nombra la tarjeta de otro banco y no la de Trade Republic. */
+    internal fun deOtroBanco(normal: String): Boolean =
+        !normal.contains("trade republic") && OTROS_BANCOS.any { Texto.contiene(normal, it, completa = true) }
 
     // ---- Pagos, devoluciones, transferencias, retiradas e intereses ----
 

@@ -75,6 +75,17 @@ class LectorNotificacionesTest {
         assertEquals("MERCADONA", n.comercio)
         assertEquals(GOOGLE_WALLET, n.fuente)
         assertEquals("Burger Gran Vía", leida("Burger Gran Vía", "€9.90 with Mastercard ••1234", GOOGLE_WALLET).comercio)
+        assertEquals("Lidl", leida("Lidl", "7,99 € · Trade Republic Card", GOOGLE_WALLET).comercio)
+    }
+
+    @Test
+    fun deGoogleWalletSeIgnoraLaTarjetaDeOtroBanco() {
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(GOOGLE_WALLET, "MERCADONA", "12,50 € con Ibercaja Visa ••1234"))
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(GOOGLE_WALLET, "Zara", "29,95 € · ING Mastercard"))
+        // «ing» solo como palabra entera: «Booking» no es ING.
+        assertTrue(LectorNotificaciones.leer(GOOGLE_WALLET, "Booking.com", "120,00 €") is Lectura.Entendida)
+        // En Trade Republic no se mira: el comercio puede llamarse como un banco.
+        assertTrue(LectorNotificaciones.leer(TRADE_REPUBLIC, null, "Has pagado 3,00 € en Cafetería Santander") is Lectura.Entendida)
     }
 
     // ---- Devoluciones, ingresos, transferencias, cajeros e intereses ----
