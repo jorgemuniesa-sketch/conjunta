@@ -110,18 +110,21 @@ sealed interface AvisoInteligente {
     }
 
     /**
-     * Una cuenta que, con lo que falta por llegar este mes, acabaría algún día en negativo (o ya lo está). Con
-     * [antes], es el segundo aviso del mes: ha empeorado mucho desde el primero, que decía ese saldo más bajo.
+     * Una cuenta que, con lo que falta por llegar este mes (o hasta la próxima nómina, si llega el mes que viene),
+     * acabaría algún día en negativo (o ya lo está). Con [antes], es el segundo aviso del mes: ha empeorado mucho desde
+     * el primero, que decía ese saldo más bajo. [mes] es el del primer día en negativo ([dia]).
      */
     data class SaldoEnNegativo(
         val cuentaId: String,
         val mes: YearMonth,
         /** El primer día que acaba en negativo: hoy si ya lo está. */
         val dia: LocalDate,
-        /** El saldo más bajo al que llegaría este mes. */
+        /** El saldo más bajo al que llegaría hasta fin de mes o hasta la nómina. */
         val minimo: Dinero,
         val saldoHoy: Dinero,
         val antes: Dinero? = null,
+        /** La próxima nómina, si se ha mirado hasta ella porque llega pasado este mes; null si se mira hasta fin de mes. */
+        val nomina: LocalDate? = null,
     ) : AvisoInteligente {
         override val tipo get() = TipoInteligente.SALDO_EN_NEGATIVO
         override val clave get() = claveDe(cuentaId, mes) + if (antes != null) PEOR else ""
@@ -199,6 +202,8 @@ data class DatosRevision(
     val activos: Set<TipoInteligente> = TipoInteligente.deFabrica(),
     /** De cada cuenta, lo que se avisó de su saldo en el mes de [hoy]. */
     val saldosAvisados: Map<String, SaldoAvisado> = emptyMap(),
+    /** De cada cuenta, lo que ya se avisó de su saldo en el mes siguiente al de [hoy] (al mirar hasta la nómina). */
+    val saldosAvisadosSiguiente: Map<String, SaldoAvisado> = emptyMap(),
     /** Los recibos marcados como «No es un recibo» en los dos móviles: no se esperan, como en Inicio. */
     val recibosOcultos: Set<String> = emptySet(),
 )
@@ -248,8 +253,10 @@ object AvisosInteligentes {
         }
         if (TipoInteligente.NOMINA in activos) lista += ReglasInteligentes.nominas(elegibles)
         if (TipoInteligente.SALDO_EN_NEGATIVO in activos) {
-            val prevision = porMes[mesActual] ?: prever(d, d.hoy)
-            lista += ReglasInteligentes.saldos(prevision, d.cuentasDeInteres, d.saldosAvisados)
+            // Hasta fin de mes o, si la próxima nómina llega el mes que viene, hasta el día antes: con el calendario.
+            val (_, calendario) = ProximosCargos.conCalendario(d.movimientos, d.cuentas, Vista.TOTAL, d.hoy, emptyList(), d.recibosOcultos)
+            val avisados = mapOf(mesActual to d.saldosAvisados, mesActual.plusMonths(1) to d.saldosAvisadosSiguiente)
+            lista += ReglasInteligentes.saldosHastaLaNomina(calendario, d.cuentasDeInteres, avisados)
         }
         if (TipoInteligente.PRESUPUESTO in activos && d.presupuestos.isNotEmpty()) {
             for (vista in Vista.entries.filter { it in d.vistasDeInteres }) {

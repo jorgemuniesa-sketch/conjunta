@@ -80,8 +80,11 @@ internal class TextosInteligentes(
                 a.empeora && a.yaEnNegativo ->
                     r.getString(R.string.avisos_int_saldo_peor_ya, c, a.saldoHoy.formatear(), a.minimo.formatear(), a.antes?.formatear().orEmpty())
                 a.empeora -> r.getString(R.string.avisos_int_saldo_peor, c, a.minimo.formatear(), fecha(a.dia), a.antes?.formatear().orEmpty())
+                a.yaEnNegativo && a.minimo < a.saldoHoy && a.nomina != null ->
+                    r.getString(R.string.avisos_int_saldo_ya_y_bajara_nomina, c, a.saldoHoy.formatear(), a.minimo.formatear(), fecha(a.nomina!!))
                 a.yaEnNegativo && a.minimo < a.saldoHoy -> r.getString(R.string.avisos_int_saldo_ya_y_bajara, c, a.saldoHoy.formatear(), a.minimo.formatear())
                 a.yaEnNegativo -> r.getString(R.string.avisos_int_saldo_ya, c, a.saldoHoy.formatear())
+                a.nomina != null -> r.getString(R.string.avisos_int_saldo_nomina, c, a.minimo.formatear(), fecha(a.dia), fecha(a.nomina!!))
                 else -> r.getString(R.string.avisos_int_saldo, c, a.minimo.formatear(), fecha(a.dia))
             }
         }
