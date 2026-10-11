@@ -62,7 +62,10 @@ class CapturasYConceptoTest {
         val limpias = capturas.limpiar(61 * dia)
         assertEquals(listOf("nueva"), limpias.entendidas.map { it.id })
         assertEquals(emptyList<SinEntender>(), limpias.sinEntender)
-        assertEquals(emptyList<Capturada>(), limpias.sinUsadas(setOf("nueva")).entendidas)
+        val usada = limpias.sinUsadas(setOf("nueva"))
+        assertEquals(emptyList<Capturada>(), usada.entendidas)
+        // Si Android la vuelve a dar (sigue en la barra), no se guarda otra vez.
+        assertEquals(emptyList<Capturada>(), usada.anadir(nueva).entendidas)
 
         var muchas = Capturas()
         repeat(Capturas.MAX_ENTENDIDAS + 5) { muchas = muchas.anadir(capturada("n$it", it.toLong(), FuenteNotificacion.TRADE_REPUBLIC, "X", centimos = it + 1L)) }

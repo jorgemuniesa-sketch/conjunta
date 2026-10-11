@@ -23,6 +23,11 @@ data class Capturas(
     val ultima: Long? = null,
     /** De qué app era la última ([FuenteNotificacion.id]). */
     @SerialName("ultima_fuente") val ultimaFuente: String? = null,
+    /**
+     * Los [Capturada.id] de las ya puestas en su movimiento, las últimas [MAX_USADAS]: si Android vuelve a dar la misma
+     * notificación (al reconectar el servicio, sigue en la barra), no se guarda otra vez ni va a otro movimiento.
+     */
+    val usadas: List<String> = emptyList(),
 ) {
     fun aTexto(): String = JSON.encodeToString(serializer(), this)
 
@@ -37,6 +42,7 @@ data class Capturas(
      * una sola, con el comercio de Trade Republic si lo dice y, si no, el de Google Wallet.
      */
     fun anadir(nueva: Capturada): Capturas {
+        if (nueva.id in usadas || entendidas.any { it.id == nueva.id }) return this
         if (entendidas.any { it.clave == nueva.clave && it.mismoImporte(nueva) && it.tipo == nueva.tipo }) return this
         val gemela = entendidas.firstOrNull { it.fuente != nueva.fuente && it.mismoImporte(nueva) && it.tipo == nueva.tipo &&
             abs(it.hora - nueva.hora) <= MINUTOS_MISMO_PAGO * 60_000L }
@@ -44,7 +50,8 @@ data class Capturas(
             val deTr = listOf(gemela, nueva).firstOrNull { it.fuente == FuenteNotificacion.TRADE_REPUBLIC.id } ?: gemela
             val otra = if (deTr === gemela) nueva else gemela
             val unida = deTr.copy(comercio = deTr.comercio ?: otra.comercio, hora = minOf(deTr.hora, otra.hora))
-            return copy(entendidas = entendidas.map { if (it === gemela) unida else it })
+            // La otra ya está dentro de esta: si Android la vuelve a dar, tampoco se guarda.
+            return copy(entendidas = entendidas.map { if (it === gemela) unida else it }, usadas = (usadas + otra.id).distinct().takeLast(MAX_USADAS))
         }
         return copy(entendidas = (entendidas + nueva).sortedBy { it.hora }.takeLast(MAX_ENTENDIDAS))
     }
@@ -63,12 +70,14 @@ data class Capturas(
     }
 
     /** Sin las entendidas con estos [ids] (ya puestas en su movimiento). */
-    fun sinUsadas(ids: Set<String>): Capturas = copy(entendidas = entendidas.filterNot { it.id in ids })
+    fun sinUsadas(ids: Set<String>): Capturas =
+        if (ids.isEmpty()) this else copy(entendidas = entendidas.filterNot { it.id in ids }, usadas = (usadas + ids).distinct().takeLast(MAX_USADAS))
 
     companion object {
         const val DIAS = 60L
         const val MAX_ENTENDIDAS = 300
         const val MAX_SIN_ENTENDER = 30
+        const val MAX_USADAS = 500
         const val MAX_TEXTO = 400
         const val MINUTOS_MISMO_PAGO = 10L
 
