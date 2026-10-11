@@ -47,7 +47,7 @@ class CapturasMovimientosTest : CapturasBase() {
         datos()
         escena {
             pestana("Movimientos")
-            esperar("por revisar", subcadena = true)
+            esperar("sin saber de qué", subcadena = true)
             foto("movimientos-con-por-revisar")
             pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
             esperar("Cambiar la categoría")
@@ -181,7 +181,7 @@ class CapturasMovimientosTest : CapturasBase() {
         datos()
         escena {
             pestana("Movimientos")
-            pulsarLoQueContiene("por revisar")
+            pulsarLoQueContiene("sin saber de qué")
             esperar("Por revisar")
             // Casi todo cae solo en su categoría: queda lo que Luis manda a la cuenta de casa desde la suya.
             esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA")

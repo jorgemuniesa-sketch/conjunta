@@ -155,7 +155,7 @@ class RepositorioMovimientosTest {
     fun recalcularSoloEscribeLoQueCambiaYEsIdempotente() = runTest {
         datosDeSeptiembre()
         // m5 ya tenía la categoría correcta: no se reescribe.
-        movimiento("ibercaja", "m10", "2026-09-20", -4599, "IBERDROLA FACTURA", categoria = "hogar", origenCategoria = "regla")
+        movimiento("ibercaja", "m10", "2026-09-20", -4599, "IBERDROLA FACTURA", categoria = "suministros", origenCategoria = "regla")
 
         // m1, m2, m3, m4, m5, m6 cambian; m7 (manual), m8 (borrado), m9 (cuenta borrada) y m10 (ya bien) no.
         assertEquals(6, repo.recalcular())
@@ -388,7 +388,7 @@ class RepositorioMovimientosTest {
         movimiento("ibercaja", "f1", "2026-09-03", -1_250, "ARTESANIA INVENTADA 0001")
         movimiento("ibercaja", "f2", "2026-08-03", -2_000, "COMPRA TARJ. ARTESANIA INVENTADA")
         movimiento("ibercaja", "f3", "2026-09-04", -700, "ARTESANIA INVENTADA", categoria = "restaurantes", origenCategoria = "manual")
-        movimiento("ibercaja", "q1", "2026-09-05", -900, "QUIOSCO INVENTADO")
+        movimiento("ibercaja", "q1", "2026-09-05", -900, "ALFARERIA INVENTADA")
         repo.recalcular()
 
         val s = repo.simular(Categoria.SUPERMERCADO, "  Artesanía Inventada ")!!
@@ -413,13 +413,13 @@ class RepositorioMovimientosTest {
         movimiento("ibercaja", "z1", "2026-09-03", -3_000, "ZARA INVENTADA")
         repo.recalcular()
 
-        val misma = repo.simular(Categoria.COMPRAS, "ZARA")!!
+        val misma = repo.simular(Categoria.ROPA, "ZARA")!!
         assertTrue(misma.yaEsta)
         assertEquals(emptyList<String>(), misma.cambios.map { it.id })
 
         val otra = repo.simular(Categoria.RESTAURANTES, "zara")!!
         assertFalse(otra.yaEsta)
-        assertEquals(Categoria.COMPRAS, otra.enOtra)
+        assertEquals(Categoria.ROPA, otra.enOtra)
         assertEquals(listOf("z1"), otra.cambios.map { it.id })
     }
 
@@ -428,7 +428,7 @@ class RepositorioMovimientosTest {
         repo.sembrarReglas()
         movimiento("ibercaja", "f1", "2026-09-03", -1_250, "ARTESANIA INVENTADA 0001")
         movimiento("ibercaja", "f2", "2026-08-03", -2_000, "COMPRA TARJ. ARTESANIA INVENTADA")
-        movimiento("ibercaja", "q1", "2026-09-05", -900, "QUIOSCO INVENTADO")
+        movimiento("ibercaja", "q1", "2026-09-05", -900, "ALFARERIA INVENTADA")
         repo.recalcular()
         val simulados = repo.simular(Categoria.SUPERMERCADO, "artesania inventada")!!.cambios.map { it.id }
 
@@ -510,13 +510,15 @@ class RepositorioMovimientosTest {
         movimiento("ibercaja", "a2", "2026-09-20", -1_200, "PAGO MOVIL EN ARTESANIA EL TORNO")
         movimiento("tr-p2", "a3", "2026-09-21", -900, "ARTESANIA EL TORNO")
         repo.recalcular()
-        assertCategoria("a2", "ibercaja", Categoria.OTROS_GASTOS, "auto")
+        // Un pago con tarjeta en un comercio que no se conoce va a compras; sin nada que lo diga, a otros gastos.
+        assertCategoria("a2", "ibercaja", Categoria.COMPRAS, "auto")
+        assertCategoria("a3", "tr-p2", Categoria.OTROS_GASTOS, "auto")
 
-        repo.ponerManual("ibercaja", "a1", Categoria.COMPRAS)
-        val aprendida = repo.aprender("ibercaja", "a1", Categoria.COMPRAS)!!
+        repo.ponerManual("ibercaja", "a1", Categoria.REGALOS)
+        val aprendida = repo.aprender("ibercaja", "a1", Categoria.REGALOS)!!
         assertEquals("Artesania el Torno", aprendida.comercio)
         assertEquals("artesania el torno", aprendida.palabra)
-        assertEquals(Categoria.COMPRAS, aprendida.categoria)
+        assertEquals(Categoria.REGALOS, aprendida.categoria)
         // Los otros dos, de cualquier cuenta.
         assertEquals(2, aprendida.cambian)
         assertNull(aprendida.desplazada)
@@ -525,19 +527,19 @@ class RepositorioMovimientosTest {
         assertEquals("artesania el torno", fila.keyword)
         assertEquals(reloj, fila.actualizadoEn)
         repo.recalcular()
-        assertCategoria("a2", "ibercaja", Categoria.COMPRAS, "regla")
-        assertCategoria("a3", "tr-p2", Categoria.COMPRAS, "regla")
-        assertCategoria("a1", "ibercaja", Categoria.COMPRAS, "manual")
+        assertCategoria("a2", "ibercaja", Categoria.REGALOS, "regla")
+        assertCategoria("a3", "tr-p2", Categoria.REGALOS, "regla")
+        assertCategoria("a1", "ibercaja", Categoria.REGALOS, "manual")
         // La segunda vez no hay nada que aprender.
-        assertNull(repo.aprender("ibercaja", "a1", Categoria.COMPRAS))
+        assertNull(repo.aprender("ibercaja", "a1", Categoria.REGALOS))
 
         // Deshacer quita la regla; lo puesto a mano se queda.
         reloj = 2_000
         repo.deshacer(aprendida)
         assertTrue(dao.buscarRegla(aprendida.id)!!.borrado)
         repo.recalcular()
-        assertCategoria("a2", "ibercaja", Categoria.OTROS_GASTOS, "auto")
-        assertCategoria("a1", "ibercaja", Categoria.COMPRAS, "manual")
+        assertCategoria("a2", "ibercaja", Categoria.COMPRAS, "auto")
+        assertCategoria("a1", "ibercaja", Categoria.REGALOS, "manual")
     }
 
     @Test

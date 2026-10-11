@@ -129,10 +129,10 @@
         <item quantity="other">%1$d nuevos</item>
     </plurals>
     <string name="recibos_tipo_suscripciones">Suscripciones</string>
-    <string name="recibos_tipo_casa">Casa y suministros</string>
+    <string name="recibos_tipo_casa">Casa, luz, agua y gas</string>
     <string name="recibos_tipo_telefono">Teléfono e internet</string>
     <string name="recibos_tipo_seguros">Seguros</string>
-    <string name="recibos_tipo_impuestos">Impuestos y tasas</string>
+    <string name="recibos_tipo_impuestos">Impuestos, tasas y comisiones</string>
     <string name="recibos_tipo_otros">Otros recibos</string>
     <string name="recibos_cada_mes">Cada mes</string>
     <string name="recibos_cada_dos_meses">Cada 2 meses</string>

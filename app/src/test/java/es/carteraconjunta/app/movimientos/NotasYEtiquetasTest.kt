@@ -141,6 +141,8 @@ class NotasYEtiquetasTest {
         pantalla.onNodeWithText("Más filtros").performClick()
         pantalla.onNode(hasText("#viaje-lisboa") and esChip).performScrollTo().performClick()
         esperarQueNoEste("FRUTERIA INVENTADA 0001")
+        // Con todas las categorías los filtros son largos: se cierran para ver lo que queda.
+        pantalla.onNodeWithText("Ocultar filtros").performScrollTo().performClick()
         esperar("3 movimientos")
     }
 

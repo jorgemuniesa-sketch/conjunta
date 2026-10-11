@@ -155,7 +155,7 @@ class PantallaConjuntaTest {
         esperar("1.100,00 €")
         esperar("Traspaso")
         esperar("850,00 €")
-        esperar("Intereses")
+        esperar("Intereses y dividendos")
         esperar("2,00 €")
         // En qué se va: el supermercado, que es todo lo que ha salido.
         esperar("En qué se va")
