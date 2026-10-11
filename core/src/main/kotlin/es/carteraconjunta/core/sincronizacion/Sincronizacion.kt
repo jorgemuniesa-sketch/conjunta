@@ -117,8 +117,11 @@ class Sincronizacion(
             enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
             suMarca = mismoEsquema(recibir(sesion))
         } else {
-            suMarca = mismoEsquema(recibir(sesion))
+            // Primero se contesta con la versión propia y después se comprueba la del otro: así el que empezó también
+            // sabe que es cosa de la versión y lo dice, en vez de quedarse con que se cortó la conexión.
+            val suInicio = recibir<MensajeSesion.Inicio>(sesion)
             enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
+            suMarca = mismoEsquema(suInicio)
         }
 
         val enviados: Int

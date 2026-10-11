@@ -200,7 +200,8 @@ class SincronizacionTest {
             val (ra, rb) = sincronizar(iniciaA = iniciaA, esquemaA = 8, esquemaB = 7)
             assertTrue(ra.isFailure)
             assertTrue(rb.isFailure)
-            assertTrue(listOf(ra, rb).any { it.exceptionOrNull() is ErrorSincronizacion.VersionDistinta })
+            // Los dos saben que es por la versión (y la pantalla lo dice), no solo el que contesta.
+            assertTrue(listOf(ra, rb).all { it.exceptionOrNull() is ErrorSincronizacion.VersionDistinta })
             assertEquals(setOf("movements" to "m1"), a.registros.keys)
             assertEquals(setOf("movements" to "m2"), b.registros.keys)
             assertTrue(a.marcas.isEmpty() && b.marcas.isEmpty())

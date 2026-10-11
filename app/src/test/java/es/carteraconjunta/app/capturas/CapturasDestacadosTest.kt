@@ -158,7 +158,8 @@ class CapturasDestacadosTest : CapturasBase() {
                 MovimientoE(cuenta, id, fecha.toString(), centimos, texto, null, "banco", categoria, "auto", null, ahora, "movil-capturas")
             val septiembre = hoy.minusMonths(1).withDayOfMonth(11)
             app.db.openHelper.writableDatabase.execSQL(
-                "UPDATE movements SET amount_cents = -1199 WHERE description = 'SPOTIFY' AND date = ?",
+                // Desde septiembre: el día 11 o después también ha llegado el de este mes, que tiene que seguir subido.
+                "UPDATE movements SET amount_cents = -1199 WHERE description = 'SPOTIFY' AND date >= ?",
                 arrayOf<Any>(septiembre.toString()),
             )
             val diaHogar = minOf(hoy.dayOfMonth + 12, hoy.lengthOfMonth())
