@@ -200,7 +200,7 @@
     <string name="movimientos_filtrados_vacio">Ya no hay movimientos aquí: puede que hayan cambiado de categoría.</string>
 
     <string name="movimientos_volver">Movimientos</string>
-    <string name="movimientos_palabras_ayuda">Si la descripción de un movimiento contiene una de estas palabras, sin contar mayúsculas ni tildes, se le pone esa categoría. Gana la categoría que va antes en la lista y, dentro de cada una, la palabra más larga. Tocar una palabra la borra.</string>
+    <string name="movimientos_palabras_ayuda">Si el texto de un movimiento contiene una de estas palabras, sin contar mayúsculas ni tildes, se le pone esa categoría. Si encajan varias, gana la más concreta («repsol luz» a «repsol») y, si no, la categoría que va antes. Las vuestras, también las que la app aprende cuando cambiáis una categoría a mano, van primero y resaltadas. Tocar una palabra la borra.</string>
     <string name="movimientos_palabras_dejadas">Comercios que dejasteis así desde «Por revisar». Cualquier otra palabra clave les gana.</string>
     <string name="movimientos_sin_palabras">Sin palabras clave.</string>
     <string name="movimientos_nueva_palabra">Nueva palabra para %1$s</string>
@@ -209,5 +209,11 @@
     <string name="movimientos_palabra_ya_esta">Ya está en esta categoría.</string>
     <string name="movimientos_palabra_en_otra">Ya está en %1$s. Bórrala de allí primero.</string>
     <string name="movimientos_borrar_palabra">¿Borrar «%1$s» de %2$s?</string>
+    <plurals name="movimientos_palabras_mas">
+        <item quantity="one">Ver %d palabra más de fábrica</item>
+        <item quantity="many">Ver %d palabras más de fábrica</item>
+        <item quantity="other">Ver %d palabras más de fábrica</item>
+    </plurals>
+    <string name="movimientos_palabras_menos">Ver menos</string>
     <string name="movimientos_borrar_palabra_texto">Los movimientos que la llevan se volverán a clasificar. Los cambiados a mano no se tocan.</string>
 </resources>

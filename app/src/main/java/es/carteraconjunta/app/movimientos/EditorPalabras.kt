@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,10 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,8 +38,10 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.ReglaCategoria
 import kotlinx.coroutines.launch
@@ -49,13 +54,17 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -> Unit) {
     val repo = app.movimientos
-    val reglas by repo.reglas.collectAsStateWithLifecycle(emptyList())
+    // null mientras llegan de Room: entonces se dice que se está cargando, nunca «Sin palabras clave».
+    val leidas by repo.reglas.collectAsStateWithLifecycle(null)
+    val reglas = leidas.orEmpty()
     val porCategoria = remember(reglas) { reglas.groupBy { it.categoria } }
     val categorias = remember(porCategoria) {
         RepositorioMovimientos.CATEGORIAS_CON_PALABRAS +
             Categoria.entries.filter { it !in RepositorioMovimientos.CATEGORIAS_CON_PALABRAS && it in porCategoria }
     }
     var anadirEn by remember { mutableStateOf<Categoria?>(null) }
+    // Las categorías con todas sus palabras de fábrica a la vista.
+    var abiertas by rememberSaveable { mutableStateOf(setOf<String>()) }
     var borrando by remember { mutableStateOf<ReglaCategoria?>(null) }
 
     LazyColumn(
@@ -69,8 +78,17 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                 TextoSuave(stringResource(R.string.movimientos_palabras_ayuda))
             }
         }
-        items(categorias, key = { it.id }) { categoria ->
-            val palabras = porCategoria[categoria].orEmpty().sortedBy { it.palabra }
+        if (leidas == null) item { Cargando() }
+        if (leidas != null) items(categorias, key = { it.id }) { categoria ->
+            // Primero las vuestras (también las aprendidas de un cambio a mano) y después las de fábrica, que son muchas:
+            // se ven unas pocas y el resto al pedirlo.
+            val (deFabricaSinOrden, vuestras) = porCategoria[categoria].orEmpty().sortedBy { it.palabra }.partition(ReglasIniciales::esInicial)
+            // Las de fábrica, en el orden de la tabla: delante, las más corrientes (mercadona, carrefour, lidl…).
+            val deFabrica = deFabricaSinOrden.sortedBy { ORDEN_DE_FABRICA[it.id] ?: Int.MAX_VALUE }
+            val palabras = vuestras + deFabrica
+            val abierta = categoria.id in abiertas
+            val aLaVista = vuestras + if (abierta) deFabrica else deFabrica.take(DE_FABRICA_A_LA_VISTA)
+            val ocultas = palabras.size - aLaVista.size
             Tarjeta(relleno = Espacio.m, separacion = Espacio.s) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconoCategoria(categoria, tamano = 36.dp)
@@ -89,8 +107,34 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                     TextoSuave(stringResource(R.string.movimientos_palabras_dejadas))
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    palabras.forEach { regla ->
-                        AssistChip(onClick = { borrando = regla }, label = { Text(regla.palabra) }, shape = CircleShape)
+                    aLaVista.forEach { regla ->
+                        val vuestra = regla in vuestras
+                        AssistChip(
+                            onClick = { borrando = regla },
+                            label = { Text(regla.palabra) },
+                            shape = CircleShape,
+                            // Las vuestras, resaltadas: se ven de un vistazo entre las de fábrica.
+                            colors = if (vuestra) {
+                                AssistChipDefaults.assistChipColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                            } else {
+                                AssistChipDefaults.assistChipColors()
+                            },
+                            border = if (vuestra) null else AssistChipDefaults.assistChipBorder(enabled = true),
+                        )
+                    }
+                }
+                if (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA) {
+                    TextButton(onClick = { abiertas = if (abierta) abiertas - categoria.id else abiertas + categoria.id }) {
+                        Text(
+                            if (abierta) {
+                                stringResource(R.string.movimientos_palabras_menos)
+                            } else {
+                                pluralStringResource(R.plurals.movimientos_palabras_mas, ocultas, ocultas)
+                            },
+                        )
                     }
                 }
             }
@@ -123,6 +167,12 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
         )
     }
 }
+
+/** Cuántas palabras de fábrica de cada categoría se ven sin pedirlas. */
+private const val DE_FABRICA_A_LA_VISTA = 12
+
+/** El sitio de cada palabra de fábrica en su tabla, por su id. */
+private val ORDEN_DE_FABRICA: Map<String, Int> = ReglasIniciales.reglas.withIndex().associate { (i, regla) -> regla.id to i }
 
 @Composable
 private fun DialogoPalabra(app: AppConjunta, categoria: Categoria, alCerrar: () -> Unit) {

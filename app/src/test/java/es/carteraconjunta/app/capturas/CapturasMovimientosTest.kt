@@ -10,6 +10,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.MovimientoE
+import es.carteraconjunta.app.movimientos.movimientos
+import es.carteraconjunta.core.modelo.Categoria
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -121,6 +123,28 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Deshacer")
             pulsar("Volver a automática")
             esperar("Automática: ninguna palabra clave la reconoce")
+        }
+    }
+
+    /** Las palabras clave: primero las vuestras (una aprendida de un cambio a mano) y unas pocas de las de fábrica. */
+    @Test
+    fun palabrasClave() {
+        datos(conExtracto = true)
+        runBlocking {
+            val repo = app.movimientos
+            val id = app.db.movimientos().movimientos().first { it.description == "COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO" }.id
+            repo.ponerManual(DatosCapturas.CASA, id, Categoria.COMPRAS)
+            repo.aprender(DatosCapturas.CASA, id, Categoria.COMPRAS)
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Palabras clave", enLista = true)
+            esperar("salario")
+            foto("movimientos-palabras-clave-arriba")
+            arriba("artesania el torno", enLista = true)
+            arriba("Compras")
+            foto("movimientos-palabras-clave-compras")
         }
     }
 
