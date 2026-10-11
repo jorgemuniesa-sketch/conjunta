@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -145,6 +146,10 @@ class CapturasRedisenoTest : CapturasBase() {
             esperar("Componentes")
             foto("dis-componentes", alta = true)
         }
+        escena(contenido = { Iconos() }) {
+            esperar("Iconos")
+            foto("dis-iconos")
+        }
         escena(contenido = { LetraGrande { Muestrario() } }) {
             esperar("Componentes")
             foto("dis-componentes-letra-130", alta = true)
@@ -204,3 +209,26 @@ private fun Muestrario() {
 }
 
 private val Int.dp get() = androidx.compose.ui.unit.Dp(this.toFloat())
+
+/** Todos los iconos de la app, grandes, para revisar que van con el mismo trazo y la misma rejilla. */
+@Composable
+private fun Iconos() {
+    val iconos = R.drawable::class.java.fields.filter { it.name.startsWith("ic_") && !it.name.startsWith("ic_launcher") }.sortedBy { it.name }
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(Espacio.margen),
+        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Text("Iconos", style = MaterialTheme.typography.titleLarge)
+        iconos.chunked(8).forEach { fila ->
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                fila.forEach {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(it.getInt(null)),
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+        }
+    }
+}
