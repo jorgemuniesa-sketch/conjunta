@@ -155,6 +155,8 @@ interface MovimientosDao {
 /** Recategoriza todos los movimientos con core.categorias. Lo llama AppConjunta.alCambiarMovimientos. */
 object Categorizacion {
     suspend fun recalcular(app: AppConjunta) {
+        // Antes, los conceptos que ponen las notificaciones de Trade Republic: así ya cuentan para la categoría.
+        es.carteraconjunta.app.notificaciones.Notificaciones.ponerConceptos(app)
         app.movimientos.recalcular()
     }
 }

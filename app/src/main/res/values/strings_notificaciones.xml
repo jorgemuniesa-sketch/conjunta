@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <!-- Notificaciones de Trade Republic: el comercio de los movimientos que el banco da sin concepto -->
+    <string name="notificaciones_servicio">Conceptos de Trade Republic</string>
+    <string name="notificaciones_titulo">Notificaciones de Trade Republic</string>
+    <string name="notificaciones_descripcion">Trade Republic no le da al banco el concepto de sus movimientos. La app lo saca de la notificación que te llega al pagar y lo pone en el movimiento cuando el banco lo trae.</string>
+
+    <string name="notificaciones_activadas">Activadas</string>
+    <string name="notificaciones_desactivadas">Desactivadas</string>
+    <string name="notificaciones_ultima">Última leída %1$s, de %2$s</string>
+    <string name="notificaciones_ninguna">Aún no ha llegado ninguna de Trade Republic ni de Google Wallet.</string>
+    <string name="notificaciones_apagadas">La app no lee ninguna notificación. Los movimientos de Trade Republic siguen llegando sin concepto.</string>
+    <plurals name="notificaciones_esperan">
+        <item quantity="one">%d notificación espera a que el banco traiga su movimiento</item>
+        <item quantity="many">%d notificaciones esperan a que el banco traiga sus movimientos</item>
+        <item quantity="other">%d notificaciones esperan a que el banco traiga sus movimientos</item>
+    </plurals>
+    <plurals name="notificaciones_puestos">
+        <item quantity="one">Ya ha puesto el concepto a %d movimiento</item>
+        <item quantity="many">Ya ha puesto el concepto a %d movimientos</item>
+        <item quantity="other">Ya ha puesto el concepto a %d movimientos</item>
+    </plurals>
+    <string name="notificaciones_activar">Activar en los ajustes del móvil</string>
+    <string name="notificaciones_cambiar">Abrir el ajuste del móvil</string>
+    <string name="notificaciones_sin_ajuste">Este móvil no abre el ajuste solo. Búscalo en Ajustes del móvil → Notificaciones → Acceso a notificaciones.</string>
+    <string name="notificaciones_sin_cuenta">Aún no tienes una cuenta de Trade Republic conectada a tu nombre: lo leído espera hasta 60 días a que llegue.</string>
+
+    <string name="notificaciones_que_lee">Qué lee y qué no</string>
+    <string name="notificaciones_lee_cuales">Solo las de Trade Republic y, de Google Wallet, las de los pagos que no son de otro banco.</string>
+    <string name="notificaciones_lee_que">De cada una guarda la hora, el importe, el comercio y qué es: un pago, una devolución, un plan de inversión… Nunca el texto entero.</string>
+    <string name="notificaciones_no_otras">No lee las de ninguna otra app: ni mensajes, ni correos, ni las de otros bancos.</string>
+    <string name="notificaciones_no_pin">No abre Trade Republic ni entra en tu cuenta: no necesita tu PIN ni tu contraseña.</string>
+
+    <string name="notificaciones_donde">Dónde se queda</string>
+    <string name="notificaciones_donde_movil">Lo leído se queda en este móvil, cifrado, y se borra al ponerlo en su movimiento o a los 60 días.</string>
+    <string name="notificaciones_donde_otro">Solo el comercio, ya escrito en el movimiento, llega al otro móvil, cifrado como todo lo demás.</string>
+    <string name="notificaciones_donde_internet">Nada sale a internet.</string>
+
+    <string name="notificaciones_restringido">Si el móvil dice «Ajuste restringido»</string>
+    <string name="notificaciones_restringido_texto">Android protege este permiso en las apps que no vienen de Play Store. Abre la información de la app, toca ⋮ arriba a la derecha y «Permitir ajustes restringidos». Después vuelve y actívalo.</string>
+    <string name="notificaciones_restringido_abrir">Abrir la información de la app</string>
+
+    <string name="notificaciones_sin_entender">Notificaciones que la app no ha entendido</string>
+    <string name="notificaciones_sin_entender_texto">Llevan un importe, pero la app no sabe qué son. Si nos pasas su texto, aprenderá a leerlas. Solo están en este móvil.</string>
+    <string name="notificaciones_copiar">Copiar</string>
+    <string name="notificaciones_copiar_descripcion">Copiar el texto de la notificación</string>
+    <string name="notificaciones_copiada">Texto copiado</string>
+    <string name="notificaciones_borrar_lista">Borrar la lista</string>
+
+    <string name="notificaciones_fuente_tr">Trade Republic</string>
+    <string name="notificaciones_fuente_wallet">Google Wallet</string>
+
+    <!-- En el detalle de un movimiento -->
+    <string name="notificaciones_detalle_etiqueta">Concepto</string>
+    <string name="notificaciones_detalle_valor">Según la notificación de %1$s del %2$s</string>
+
+    <!-- En la pantalla de una cuenta de Trade Republic -->
+    <plurals name="notificaciones_cuenta_sin_concepto">
+        <item quantity="one">%d movimiento de los últimos 30 días sin concepto</item>
+        <item quantity="many">%d movimientos de los últimos 30 días sin concepto</item>
+        <item quantity="other">%d movimientos de los últimos 30 días sin concepto</item>
+    </plurals>
+    <string name="notificaciones_cuenta_se_completan">Se completan solos con las notificaciones de Trade Republic de este móvil.</string>
+    <string name="notificaciones_cuenta_otro_movil">Se completan con las notificaciones de Trade Republic del móvil de %1$s.</string>
+    <string name="notificaciones_cuenta_sin_activar">Trade Republic no le da el concepto al banco. Esta app puede sacarlo de sus notificaciones, sin que salgan de tu móvil.</string>
+    <string name="notificaciones_cuenta_activar">Leer las notificaciones</string>
+    <string name="notificaciones_cuenta_ahora_no">Ahora no</string>
+
+    <string name="notificaciones_dialogo_titulo">Leer las notificaciones de Trade Republic</string>
+    <string name="notificaciones_dialogo_texto">La app solo lee las de Trade Republic y las de sus pagos en Google Wallet, y de cada una guarda la hora, el importe y el comercio. Se queda en tu móvil, cifrado: solo el comercio, ya escrito en el movimiento, llega al otro móvil. En el ajuste que se abre, activa Cartera conjunta.</string>
+    <string name="notificaciones_dialogo_abrir">Abrir el ajuste</string>
+    <string name="notificaciones_dialogo_cancelar">Cancelar</string>
+</resources>

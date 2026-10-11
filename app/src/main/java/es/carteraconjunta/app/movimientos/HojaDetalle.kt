@@ -156,6 +156,8 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     // La nota recién escrita se enseña ya, sin esperar a que vuelva de la base de datos: así no se ve un momento la anterior.
     var notaEscrita by remember(cuentaId, id) { mutableStateOf<String?>(null) }
     LaunchedEffect(anotacion?.nota, notaEscrita) { if (notaEscrita != null && anotacion?.nota.orEmpty() == notaEscrita) notaEscrita = null }
+    // Si el concepto lo puso una notificación de Trade Republic, de cuál (viaja: el otro móvil también lo dice).
+    val conceptoPuesto = es.carteraconjunta.app.notificaciones.recordarConceptoPuesto(app, cuentaId, id)
     var pagina by rememberSaveable { mutableStateOf(PaginaDetalle.DETALLE) }
     val contexto = LocalContext.current
     val textoCambiada = stringResource(R.string.movimientos_categoria_cambiada)
@@ -213,6 +215,7 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             else -> ContenidoDetalle(
                 detalle = detalle,
                 motivoEtf = motivoEtf,
+                conceptoPuesto = conceptoPuesto,
                 aprendida = aprendida,
                 alDeshacer = { a ->
                     aprendida = null
@@ -274,6 +277,7 @@ private fun ContenidoDetalle(
     alVolverAAutomatica: () -> Unit,
     alCrearRegla: () -> Unit,
     motivoEtf: MotivoEtf? = null,
+    conceptoPuesto: es.carteraconjunta.core.notificaciones.ConceptoPuesto? = null,
 ) {
     val m = detalle.movimiento
     val esTraspaso = m.categoria == Categoria.TRASPASO
@@ -329,6 +333,11 @@ private fun ContenidoDetalle(
                     valor = nombreCuenta(cuenta),
                     detalle = bancoDe(cuenta),
                 ) { IconoDato(R.drawable.ic_cuentas) }
+            }
+            // De dónde salió el concepto, si lo puso una notificación de Trade Republic y sigue siendo ese.
+            if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
+                Separador()
+                es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
             }
             // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
             if (hayDatosDelBanco(m)) {
