@@ -202,9 +202,13 @@ class LectorBancos(
         return Resultado(leidas, cuentas.size, cambiados, ok, nota, problemas)
     }
 
-    /** Los últimos 10 días o, si hace más que no se lee la cuenta, desde la última lectura (hasta 90 días). */
+    /**
+     * Los últimos 10 días o, si hace más que no se lee la cuenta, desde la última lectura (hasta 90 días). Una cuenta que
+     * nunca se ha leído entera (el historial de la conexión falló, se cortó o no le quedaron peticiones) pide los 90
+     * días: con solo 10 se perdería para siempre lo que hay entre medias.
+     */
     internal fun diasALeer(ultimaLectura: Long?): Int {
-        if (ultimaLectura == null) return DIAS_LECTURA
+        if (ultimaLectura == null) return DIAS_MAXIMOS
         val transcurridos = Duration.ofMillis((ahora() - ultimaLectura).coerceAtLeast(0)).toDays().toInt() + 1
         return transcurridos.coerceIn(DIAS_LECTURA, DIAS_MAXIMOS)
     }

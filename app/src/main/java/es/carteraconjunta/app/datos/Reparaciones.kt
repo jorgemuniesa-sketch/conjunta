@@ -17,10 +17,14 @@ object Reparaciones {
     private const val PREFS = "reparaciones"
     private const val DIA_MS = 24 * 60 * 60_000L
 
-    /** Devuelve si ha cambiado algo (y por tanto hay que recalcular categorías y compras). */
+    /**
+     * Devuelve si ha cambiado algo (y por tanto hay que recalcular categorías y compras). Quien llama, tras recalcular,
+     * avisa con [recalculado]: hasta entonces cada arranque vuelve a pedir el recálculo, porque si Android cierra la app
+     * en medio (el primero tras actualizar es largo) las categorías se quedarían con las reglas de antes.
+     */
     suspend fun aplicar(context: Context, db: BaseDatos, origen: String, ahora: Long): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        var cambios = false
+        var cambios = prefs.getBoolean(RECALCULO_PENDIENTE, false)
         if (!prefs.getBoolean(DUPLICADOS_TRANSACTION_ID, false)) {
             cambios = quitarDuplicadosPorTransactionId(db, origen, ahora) || cambios
             prefs.edit { putBoolean(DUPLICADOS_TRANSACTION_ID, true) }
@@ -54,8 +58,17 @@ object Reparaciones {
             cambios = hayReglas(db) || cambios
             prefs.edit { putBoolean(TODAS_LAS_CATEGORIAS, true) }
         }
+        if (cambios) prefs.edit(commit = true) { putBoolean(RECALCULO_PENDIENTE, true) }
         return cambios
     }
+
+    /** El recálculo que pidió [aplicar] ha terminado: el siguiente arranque ya no lo repite. */
+    fun recalculado(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { remove(RECALCULO_PENDIENTE) }
+    }
+
+    /** Una reparación pidió recalcular y aún no ha terminado ningún recálculo. */
+    private const val RECALCULO_PENDIENTE = "recalculo_pendiente"
 
     /**
      * Desde la versión 3, cuarta tanda, hay 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa…) y las

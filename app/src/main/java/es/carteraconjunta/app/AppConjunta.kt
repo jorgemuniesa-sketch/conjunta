@@ -101,7 +101,10 @@ class AppConjunta : Application() {
         super.onCreate()
         sembrarNombres()
         ambito.launch {
-            if (Reparaciones.aplicar(this@AppConjunta, db, preferencias.origen, ahora())) alCambiarMovimientos()
+            if (Reparaciones.aplicar(this@AppConjunta, db, preferencias.origen, ahora())) {
+                alCambiarMovimientos()
+                Reparaciones.recalculado(this@AppConjunta)
+            }
         }
         ProgramacionBancos.programar(this)
         ProgramacionCartera.programar(this)
