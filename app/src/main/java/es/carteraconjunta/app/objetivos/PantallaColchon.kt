@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -173,12 +174,13 @@ private fun CosteDeUnMes(coste: CosteDeVivir) {
         )
         Text(coste.total.formatear(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Parte(
+            R.drawable.ic_calendario,
             colores.first,
             stringResource(R.string.colchon_recibos),
             pluralStringResource(R.plurals.colchon_recibos_detalle, coste.cuantosRecibos, coste.cuantosRecibos),
             coste.recibos,
         )
-        Parte(colores.second, stringResource(R.string.colchon_variable), stringResource(R.string.colchon_variable_detalle), coste.variable)
+        Parte(R.drawable.ic_cat_supermercado, colores.second, stringResource(R.string.colchon_variable), stringResource(R.string.colchon_variable_detalle), coste.variable)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         LeyendaIngresosGastos(stringResource(R.string.colchon_leyenda_recibos), stringResource(R.string.colchon_leyenda_variable), colores)
         val descripcion = coste.meses.map { m ->
@@ -206,9 +208,9 @@ private fun CosteDeUnMes(coste: CosteDeVivir) {
 
 /** Una parte de lo que cuesta vivir: su marca de color, qué es, una línea pequeña y su importe. */
 @Composable
-private fun Parte(color: Color, nombre: String, detalle: String, importe: Dinero) {
+private fun Parte(@DrawableRes icono: Int, color: Color, nombre: String, detalle: String, importe: Dinero) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(R.drawable.ic_calendario, color, tamano = 36.dp)
+        IconoCirculo(icono, color, tamano = 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(nombre, style = MaterialTheme.typography.bodyLarge)
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
