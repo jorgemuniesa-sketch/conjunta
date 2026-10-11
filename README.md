@@ -24,6 +24,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Emparejar solo por Bluetooth | Hecho (v1.0.115 y v1.0.117): sin estar en la misma wifi, sin pedir otra vez permisos ya concedidos y, si falla, la pantalla dice por qué y con qué código. Falta probarlo con los dos móviles |
 | Versión 3 · Cada pantalla a tu gusto y las cifras del banco al céntimo | Hecha (base de datos versión 7). Falta verla con los datos reales de Ibercaja y Trade Republic |
 | Versión 3 · Segunda tanda | Hecha (base de datos versión 7): sin estimaciones y las mismas cifras en los dos móviles, cuenta conjunta en bruto (nada de quién aporta), vuestro patrimonio, notas y etiquetas, recibos y suscripciones, avisos inteligentes, widgets y emparejar por Bluetooth que se reintenta solo. Emparejar por Bluetooth ya funciona en los móviles de verdad (v1.0.121) |
+| Versión 3 · Tercera tanda | Hecha (base de datos versión 7): cada gasto en su categoría por su concepto (todo el texto del banco, unas 670 palabras clave y lo que se corrige a mano se aprende), Bizum que entra como devolución, cada inversión a su ETF sola por el concepto o el plan, y las cifras de «Este mes» llevan a sus movimientos. Falta verla con los textos reales de Ibercaja y Trade Republic |
 
 ## Instalación y actualizaciones
 
@@ -38,7 +39,15 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 - Si dice que la app no se ha instalado por un conflicto de firma, esa APK no salió de *Releases* (por ejemplo, una compilada en un PC): no la instales encima.
 - Para descargarla hay que tener acceso al repositorio. A quien no lo tenga se le invita en GitHub, en *Settings* → *Collaborators*.
 
-## Siguiente sesión (pendiente a 10 de octubre de 2026)
+## Siguiente sesión (pendiente a 11 de octubre de 2026)
+
+**La tercera tanda de la versión 3, que es lo último** (el detalle, en *Versión 3 · Tercera tanda* de [`docs/PLAN.md`](docs/PLAN.md)):
+
+- **Cada gasto en su categoría:** la app lee todo el texto que manda el banco y lo reparte por el comercio. Si corriges una categoría a mano, los siguientes de ese comercio irán solos ahí (con «Deshacer»).
+- **Bizum que entra:** resta del gasto que devuelve, no cuenta como ingreso.
+- **Cada inversión a su ETF:** por el ISIN o el nombre del concepto, por el plan o, si no se puede saber, con un toque en *Cartera* con el ETF más probable ya propuesto.
+- **«Este mes» se toca:** Ingresos, Gastos, Ahorro e Invertido llevan a lo que los compone.
+- **Pendiente de decidir:** la app no tiene categorías de ocio, viajes, educación ni mascotas; hoy van a la más cercana.
 
 **La segunda tanda de la versión 3, que es lo último** (el detalle, en *Versión 3 · Segunda tanda* de [`docs/PLAN.md`](docs/PLAN.md)):
 

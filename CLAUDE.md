@@ -32,8 +32,8 @@ Varios agentes pueden trabajar a la vez, cada uno en su worktree y su rama, y so
 | --- | --- |
 | `core/.../banco/` | Cliente de Enable Banking: JWT, bancos, autorización, sesiones, cuentas, saldos y movimientos; saldo de cada día de una cuenta y el tiempo dicho en palabras |
 | `core/.../precios/` | Cliente de EODHD, festivos de Xetra y precios |
-| `core/.../categorias/` | Categorías, traspasos, inversión, totales y vistas; el porqué de una categoría y lo que cambia una regla nueva |
-| `core/.../analisis/` | Análisis del mes, por revisar y resumen del año; próximos cargos y destacados de Inicio |
+| `core/.../categorias/` | Categorías, traspasos, inversión, devoluciones (también el Bizum que entra), totales y vistas; el comercio y el concepto de un movimiento; el porqué de una categoría y lo que cambia una regla nueva |
+| `core/.../analisis/` | Análisis del mes, de dónde sale cada cifra, por revisar y resumen del año; próximos cargos, recibos y destacados de Inicio |
 | `core/.../inversiones/` | Compras automáticas, detección de planes, cuadres con Trade Republic (`Tenencia`), valoración, cómo va la bolsa (`Mercado`), coste anual, proyección y CSV de Trade Republic |
 | `core/.../objetivos/` | Objetivos de ahorro: progreso, plazo, ritmo y formulario |
 | `core/.../pareja/` | La cuenta conjunta en bruto: lo que entra, sale y queda, por mes y por categoría (nada de quién aporta) |

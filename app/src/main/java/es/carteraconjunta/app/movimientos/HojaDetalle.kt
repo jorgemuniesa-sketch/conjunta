@@ -449,7 +449,9 @@ private fun DatoCompra(compra: CompraDeEtf, motivo: MotivoEtf?) {
                 compra.isin == null -> stringResource(R.string.movimientos_etf_sin_asignar_ayuda)
                 else -> conPrecio ?: stringResource(R.string.movimientos_etf_sin_precio)
             },
-            motivo?.takeIf { compra.isin != null }?.let { textoMotivoEtf(it) },
+            // Por el plan ya lo dice la categoría, justo encima: aquí solo lo que no se ve en otro sitio.
+            motivo?.takeIf { compra.isin != null && (it is MotivoEtf.PorConcepto || it == MotivoEtf.AMano) }
+                ?.let { textoMotivoEtf(it) },
         ).joinToString("\n"),
     ) { IconoDato(R.drawable.ic_cartera) }
 }
