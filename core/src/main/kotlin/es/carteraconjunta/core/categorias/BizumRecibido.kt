@@ -13,9 +13,11 @@ import java.time.temporal.ChronoUnit
  *    importe a quien se lo mandasteis), ese.
  * 2. Si su concepto tiene una palabra clave de una categoría de gasto («BIZUM DE ANA CENA SABADO» es de restaurantes),
  *    esa categoría.
- * 3. Si no, el gasto más reciente de la misma cuenta de los [DIAS] días anteriores (o del mismo día) del que aún queda
- *    por devolver al menos lo que entra; a igualdad de día, el mayor. Así, si pagasteis la cena con tarjeta y al día
- *    siguiente llegan dos Bizum con la parte de cada amigo, los dos restan de restaurantes, y no más de lo que costó.
+ * 3. Si no, un gasto de la misma cuenta de los [DIAS] días anteriores (o del mismo día) del que aún queda por devolver al
+ *    menos lo que entra: primero uno que sea justo lo que se paga a partes iguales (el importe del Bizum, el doble, el
+ *    triple…, hasta diez partes); si no hay, el más reciente y, a igualdad de día, el mayor. Así, si pagasteis la cena
+ *    de 60 € con tarjeta y al día siguiente llegan dos Bizum de 20 €, los dos restan de restaurantes, y no más de lo que
+ *    costó.
  *    No cuentan los gastos de efectivo ni de impuestos y tasas ([SIN_DEVOLVER]): nadie devuelve una parte de ellos.
  * 4. Si no hay ninguno, resta de Bizum (lo que habéis mandado por Bizum ese mes).
  *
@@ -60,7 +62,8 @@ object BizumRecibido {
                 .filter { g -> !g.fecha.isAfter(b.fecha) && ChronoUnit.DAYS.between(g.fecha, b.fecha) <= DIAS }
                 .filter { g -> -g.importe.centimos - (devuelto[Traspasos.clave(g)] ?: 0L) >= b.importe.centimos }
                 .sortedWith(
-                    compareByDescending<Movimiento> { it.fecha }
+                    compareByDescending<Movimiento> { aPartesIguales(it, b) }
+                        .thenByDescending { it.fecha }
                         .thenBy { it.importe.centimos }
                         .thenBy { it.id },
                 )
@@ -70,6 +73,19 @@ object BizumRecibido {
         }
         return reparto
     }
+
+    /**
+     * Si [gasto] es justo lo que pagaríais entre [PARTES_MAXIMAS] o menos a partes iguales con quien manda [bizum]: su
+     * importe es el del Bizum, el doble, el triple… Es la pista más clara de a qué devuelve.
+     */
+    private fun aPartesIguales(gasto: Movimiento, bizum: Movimiento): Boolean {
+        val total = -gasto.importe.centimos
+        val parte = bizum.importe.centimos
+        return parte > 0 && total % parte == 0L && total / parte in 1..PARTES_MAXIMAS
+    }
+
+    /** Lo más entre cuántos se reparte un gasto. */
+    private const val PARTES_MAXIMAS = 10L
 
     private const val PALABRA = "bizum"
 }

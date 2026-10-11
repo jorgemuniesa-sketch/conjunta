@@ -116,6 +116,19 @@ class BizumRecibidoTest {
     }
 
     @Test
+    fun `primero el gasto que se paga a partes iguales, aunque no sea el mas reciente ni el mayor`() {
+        val r = categorizar(
+            mov("bar", IBERCAJA, "2026-10-09", -4_000, "PAGO MOVIL EN BAR LA ESQUINA"),
+            mov("compra", IBERCAJA, "2026-10-10", -7_167, "COMPRA TARJ. MERCADONA ZARAGOZA"),
+            mov("marta", IBERCAJA, "2026-10-10", 2_000, "BIZUM DE MARTA GIL"),
+        ).associateBy { it.id }
+        // 40 € son 20 € cada uno: es la parte de Marta del bar.
+        assertEquals(IBERCAJA.id to "bar", Devoluciones.gastoDe(r.getValue("marta")))
+        assertEquals(Categoria.RESTAURANTES, r.getValue("marta").categoria)
+        assertEquals(Motivo.PorBizum(r.getValue("bar")), Motivos.de(r.getValue("marta"), r.values.toList(), CUENTAS, emptyList(), ReglasIniciales.reglas))
+    }
+
+    @Test
     fun `solo gastos de la misma cuenta y de la semana anterior`() {
         val r = categorizar(
             mov("tr", TR_P1, "2026-10-02", -9_000).copy(mcc = "5812"),

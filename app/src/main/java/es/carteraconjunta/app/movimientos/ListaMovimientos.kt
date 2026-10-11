@@ -71,7 +71,8 @@ import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
-import es.carteraconjunta.core.categorias.SegunElBanco
+import es.carteraconjunta.core.categorias.Concepto
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.etiquetas.Anotacion
@@ -598,20 +599,24 @@ private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, anotacion: Anotacion?
 
 /**
  * El nombre de [categoria] para [m]. Una inversión dice además hacia dónde va el dinero, porque no es un gasto: pasa del
- * efectivo a la cartera (o vuelve de ella, si entra).
+ * efectivo a la cartera (o vuelve de ella, si entra). Una devolución lo dice: «Restaurantes, devolución».
  */
 @Composable
 internal fun nombreDeCategoria(m: Movimiento, categoria: Categoria): String = when {
+    // Una devolución (también un Bizum que entra) no es un ingreso: lo dice para que el verde no engañe.
+    Devoluciones.esDevolucion(m) -> stringResource(R.string.movimientos_devolucion_de, categoria.nombre)
     categoria != Categoria.INVERSION -> categoria.nombre
     m.importe.centimos > 0 -> stringResource(R.string.movimientos_inversion_entra)
     else -> stringResource(R.string.movimientos_inversion_sale)
 }
 
-/** La descripción; si no hay, la contraparte; si tampoco, «Sin concepto» (Trade Republic no da concepto). */
+/**
+ * Todo lo que da el banco ([Concepto]): la descripción; si no hay, la contraparte (si es una cuenta, con la operación
+ * delante: «Transferencia enviada · ES91 2100 …»); si tampoco, lo que dice el banco de la operación; y solo si no hay
+ * nada, «Sin concepto» (Trade Republic no da concepto).
+ */
 @Composable
-internal fun conceptoDe(m: Movimiento): String =
-    m.descripcion.ifBlank { m.contraparte.orEmpty() }.ifBlank { SegunElBanco.concepto(m).orEmpty() }
-        .ifBlank { stringResource(R.string.movimientos_sin_concepto) }
+internal fun conceptoDe(m: Movimiento): String = Concepto.de(m) ?: stringResource(R.string.movimientos_sin_concepto)
 
 @Composable
 internal fun TextoSuave(texto: String) {

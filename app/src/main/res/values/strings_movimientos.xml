@@ -23,6 +23,7 @@
     <string name="movimientos_traspaso">Traspaso, no cuenta</string>
     <string name="movimientos_inversion_sale">Inversión, pasa a la cartera</string>
     <string name="movimientos_inversion_entra">Inversión, vuelve de la cartera</string>
+    <string name="movimientos_devolucion_de">%1$s, devolución</string>
     <string name="movimientos_a_mano">%1$s · a mano</string>
     <string name="movimientos_elegir_categoria">Categoría</string>
     <string name="movimientos_volver_automatica">Volver a automática</string>
@@ -55,8 +56,8 @@
     <string name="movimientos_motivo_plan">Por el plan de %1$s de los %2$s</string>
     <string name="movimientos_motivo_plan_cualquier_dia">Por el plan semanal de %1$s</string>
     <string name="movimientos_motivo_texto_inversion">Su texto dice que es una inversión</string>
-    <string name="movimientos_motivo_bizum">Bizum recibido: resta del gasto del %1$s</string>
-    <string name="movimientos_motivo_bizum_sin_gasto">Bizum recibido: resta de lo que mandáis por Bizum</string>
+    <string name="movimientos_motivo_bizum">Bizum recibido: no es un ingreso, resta del gasto del %1$s</string>
+    <string name="movimientos_motivo_bizum_sin_gasto">Bizum recibido: no es un ingreso, resta de lo que mandáis por Bizum</string>
     <string name="movimientos_motivo_cuenta_inversion">Sale de una cuenta solo para invertir</string>
     <string name="movimientos_motivo_sin_regla">Automática: ninguna palabra clave la reconoce</string>
     <string name="movimientos_motivo_automatica">Automática</string>

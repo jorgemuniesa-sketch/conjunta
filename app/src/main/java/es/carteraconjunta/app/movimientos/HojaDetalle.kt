@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -23,8 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -178,7 +175,9 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                                 repo.aprender(cuentaId, id, categoria)
                             }
                             app.ambito.launch { app.alCambiarMovimientos() }
-                            if (nueva == null) Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show() else aprendida = nueva
+                            withContext(Dispatchers.Main) {
+                                if (nueva == null) Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show() else aprendida = nueva
+                            }
                         }
                     },
                 )
@@ -209,7 +208,7 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                     ambitoUi.launch {
                         withContext(NonCancellable + Dispatchers.IO) { repo.deshacer(a) }
                         app.ambito.launch { app.alCambiarMovimientos() }
-                        Toast.makeText(contexto, textoQuitada, Toast.LENGTH_SHORT).show()
+                        withContext(Dispatchers.Main) { Toast.makeText(contexto, textoQuitada, Toast.LENGTH_SHORT).show() }
                     }
                 },
                 anotacion = notaEscrita?.let { Anotacion(it, anotacion?.etiquetas.orEmpty()) } ?: anotacion,
@@ -362,22 +361,34 @@ private fun ContenidoDetalle(
  */
 @Composable
 private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
-    Snackbar(
-        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        action = {
-            TextButton(onClick = alDeshacer, colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)) {
-                Text(stringResource(R.string.movimientos_deshacer))
-            }
-        },
+    val colores = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(colores.secondaryContainer)
+            .padding(start = Espacio.l, top = Espacio.m, bottom = Espacio.m, end = Espacio.xs)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre))
+        IconoCategoria(aprendida.categoria, tamano = 36.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colores.onSecondaryContainer,
+            )
             if (aprendida.cambian > 0) {
                 Text(
                     pluralStringResource(R.plurals.movimientos_aprendida_cambian, aprendida.cambian, aprendida.cambian),
                     style = MaterialTheme.typography.bodySmall,
+                    color = colores.onSecondaryContainer.copy(alpha = 0.8f),
                 )
             }
+        }
+        TextButton(onClick = alDeshacer, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.movimientos_deshacer))
         }
     }
 }
