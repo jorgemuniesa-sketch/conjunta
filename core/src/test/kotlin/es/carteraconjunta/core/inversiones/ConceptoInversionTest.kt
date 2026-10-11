@@ -157,6 +157,18 @@ class ConceptoInversionTest {
     }
 
     @Test
+    fun unaLetraQueCreceAlPonerlaEnMayusculasNoDescuadraElIsin() {
+        // «ß» en mayúsculas es «SS»: el ISIN se buscaba en el texto en mayúsculas y se borraba en el original, uno más
+        // corto, y la lectura fallaba con un índice fuera de rango (en el detalle de un movimiento, la app se cerraba).
+        val l = leer("Kauf Großhandel $WORLD iShares Core MSCI World, 2 Stk. zu 100,00 EUR")
+        assertEquals(listOf(WORLD), l.isins)
+        assertEquals(BigDecimal("2"), l.participaciones)
+        assertEquals("iShares Core MSCI World", l.nombre)
+        assertEquals(listOf(WORLD), leer("Straße $WORLD").isins)
+        assertEquals(listOf(WORLD), leer("ﬁﬂ ŉ $WORLD", "ǰ").isins)
+    }
+
+    @Test
     fun numerosConPuntoOComa() {
         assertEquals(BigDecimal("0.270833"), ConceptoInversion.numero("0,270833"))
         assertEquals(BigDecimal("0.270833"), ConceptoInversion.numero("0.270833"))

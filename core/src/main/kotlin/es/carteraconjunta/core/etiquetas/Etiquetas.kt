@@ -19,8 +19,11 @@ object Etiquetas {
     /** Lo que separa las etiquetas en la columna `tags`. */
     private const val SEPARADOR = "\n"
 
-    /** Cualquier espacio, también los de Unicode (el que no parte, el de línea…). */
-    private val ESPACIOS = Regex("(?U)\\s+")
+    /**
+     * Cualquier espacio, también los de Unicode (el que no parte, el de línea…). Sin la marca `(?U)`: Android no la
+     * entiende (sus expresiones regulares son las de ICU) y la app se cerraba al tocar cualquier etiqueta o nota.
+     */
+    private val ESPACIOS = Regex("[\\s\\p{Z}\\u0085]+")
 
     /** Caracteres de control que no son espacios: no se ven y no deben guardarse. */
     private val CONTROL = Regex("\\p{Cc}")
