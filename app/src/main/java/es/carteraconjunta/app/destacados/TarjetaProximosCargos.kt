@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,6 +36,8 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.esOscuro
@@ -159,7 +160,7 @@ private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>) {
     val saldo = prevision.saldoFinDeMes
     val hayOtros = prevision.otros.isNotEmpty() && prevision.netoOtros.centimos != 0L
     if (prevision.ingresos.isEmpty() && !hayOtros && saldo == null) return
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    Separador()
     if (prevision.ingresos.isNotEmpty()) {
         val unico = prevision.ingresos.singleOrNull()
         FilaCifra(
@@ -236,19 +237,23 @@ private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?) {
 /** El día del mes y el de la semana en un recuadro: en ámbar si ya ha pasado. */
 @Composable
 private fun Dia(cargo: Previsto) {
-    val color = if (cargo.atrasado) Conjunta.colores.estimado else MaterialTheme.colorScheme.primary
+    val color = if (cargo.atrasado) Conjunta.colores.estimado else MaterialTheme.colorScheme.onSurface
     val leido = stringResource(R.string.proximos_dia, FormatoDestacados.diaDeLaSemana(cargo.fecha), cargo.fecha.dayOfMonth)
     Column(
         Modifier
             .size(44.dp)
             .clip(MaterialTheme.shapes.small)
-            .background(color.copy(alpha = if (esOscuro()) 0.22f else 0.12f))
+            .background(if (cargo.atrasado) color.copy(alpha = if (esOscuro()) 0.22f else 0.12f) else colorBaldosa())
             .clearAndSetSemantics { contentDescription = leido },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(cargo.fecha.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, color = color)
-        Text(FormatoDestacados.diaCorto(cargo.fecha), style = MaterialTheme.typography.labelSmall, color = color)
+        Text(
+            FormatoDestacados.diaCorto(cargo.fecha),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (cargo.atrasado) color else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

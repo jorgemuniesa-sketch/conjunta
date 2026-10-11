@@ -60,10 +60,11 @@ internal val EsquemaClaro = lightColorScheme(
     scrim = Color(0xFF07100C),
     surfaceBright = Color(0xFFFFFFFF),
     surfaceDim = Color(0xFFD9DED9),
+    // En claro, lo que flota (tarjetas, hojas inferiores, diálogos) es blanco; surfaceContainer es el de las baldosas.
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF4F6F3),
-    surfaceContainer = Color(0xFFECEFEB),
-    surfaceContainerHigh = Color(0xFFE5E9E5),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFF4F6F3),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
     surfaceContainerHighest = Color(0xFFDEE3DF),
 )
 
@@ -100,7 +101,7 @@ internal val EsquemaOscuro = darkColorScheme(
     surfaceBright = Color(0xFF2B3530),
     surfaceDim = LienzoOscuro,
     surfaceContainerLowest = Color(0xFF070C0A),
-    surfaceContainerLow = Color(0xFF111815),
+    surfaceContainerLow = Color(0xFF151C19),
     surfaceContainer = Color(0xFF151C19),
     surfaceContainerHigh = Color(0xFF1C2521),
     surfaceContainerHighest = Color(0xFF242E29),

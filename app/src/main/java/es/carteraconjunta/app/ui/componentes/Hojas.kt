@@ -1,0 +1,140 @@
+package es.carteraconjunta.app.ui.componentes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+
+/*
+ * Lo que se abre encima de una pantalla (ver *Hojas, diálogos y avisos* en docs/DISENO.md): la hoja inferior para lo
+ * que tiene contenido (el detalle de un movimiento, elegir algo de una lista), el diálogo solo para confirmar algo que no
+ * tiene vuelta atrás, y el aviso para decir lo que acaba de pasar, con «Deshacer» si se puede.
+ */
+
+/**
+ * La hoja inferior de la app: sube desde abajo sobre un velo, con la superficie de las tarjetas, las esquinas de arriba
+ * de 28 dp y un asa pequeña. Se abre ya entera (sin el medio camino de Material) y deja sitio a la barra de navegación.
+ * Con [titulo], lo pinta arriba con la letra de los títulos.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HojaInferior(alCerrar: () -> Unit, titulo: String? = null, contenido: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = alCerrar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = colorTarjeta(),
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f),
+        dragHandle = { Asa() },
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Espacio.relleno).padding(bottom = Espacio.xl).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            if (titulo != null) {
+                Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            }
+            contenido()
+        }
+    }
+}
+
+/** El asa de una hoja inferior: una pastilla corta y discreta. Decorativa: la hoja se cierra con atrás o tocando fuera. */
+@Composable
+fun Asa(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(top = 10.dp, bottom = Espacio.s), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
+    }
+}
+
+/**
+ * Un diálogo para confirmar algo: título con la letra de los títulos, una frase que dice qué va a pasar y dos botones
+ * con el verbo de lo que hacen («Borrar», no «Aceptar»). Con [destructivo] el de confirmar va en rojo.
+ */
+@Composable
+fun DialogoConfirmar(
+    titulo: String,
+    texto: String,
+    confirmar: String,
+    alConfirmar: () -> Unit,
+    cancelar: String,
+    alCancelar: () -> Unit,
+    destructivo: Boolean = false,
+) {
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
+        text = { Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        confirmButton = {
+            Button(
+                onClick = alConfirmar,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = if (destructivo) {
+                    ButtonDefaults.buttonColors(containerColor = Conjunta.colores.negativo, contentColor = MaterialTheme.colorScheme.surface)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            ) { Text(confirmar) }
+        },
+        dismissButton = { TextButton(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) } },
+    )
+}
+
+/**
+ * Un aviso de lo que acaba de pasar, abajo y encima de todo: una pastilla en la tinta invertida del tema, con una
+ * acción opcional («Deshacer»). Se anuncia a los lectores de pantalla sin interrumpir.
+ */
+@Composable
+fun AvisoBreve(texto: String, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null) {
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = Espacio.s),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = 6.dp,
+    ) {
+        Row(
+            Modifier.heightIn(min = 52.dp).padding(start = Espacio.l, end = Espacio.xs).semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = Espacio.m))
+            if (accion != null) {
+                TextButton(onClick = accion.second, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) {
+                    Text(accion.first)
+                }
+            }
+        }
+    }
+}

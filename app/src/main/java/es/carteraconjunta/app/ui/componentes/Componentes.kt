@@ -149,7 +149,7 @@ fun colorTarjeta(): Color =
 @Composable
 @ReadOnlyComposable
 fun colorBaldosa(): Color =
-    if (esOscuro()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow
+    if (esOscuro()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
 
 /**
  * Panel de tinta: la cifra principal de una pantalla interior sobre el verde pino de la marca, con una luz suave arriba
@@ -358,7 +358,7 @@ fun Segmentado(
         modifier
             .fillMaxWidth()
             .clip(CircleShape)
-            .background(if (oscuro) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(if (oscuro) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant)
             .padding(4.dp),
     ) {
         val ancho = maxWidth / opciones.size.coerceAtLeast(1)

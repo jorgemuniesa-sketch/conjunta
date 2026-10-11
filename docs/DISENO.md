@@ -1,0 +1,495 @@
+# Diseño de Cartera conjunta
+
+La guía visual de la app. Manda sobre cualquier costumbre anterior de las pantallas: lo que no esté aquí se resuelve
+con lo más parecido que sí esté, y si de verdad falta algo, se añade aquí y en `ui/` antes de pintarlo a mano en una
+pantalla. Las cifras, las reglas y los textos los dice `docs/PLAN.md`; esta guía solo dice cómo se ven.
+
+El código del sistema está en `app/src/main/java/es/carteraconjunta/app/ui/`:
+
+| Archivo | Qué hay |
+| --- | --- |
+| `Colores.kt` | Paleta (`EsquemaClaro`, `EsquemaOscuro`) y colores con significado (`Conjunta.colores`) |
+| `Tema.kt` | `TemaConjunta`, letras (`LetraTexto`, `LetraCifras`), escala, formas, `Espacio` y `Movimiento` |
+| `componentes/Componentes.kt` | `Tarjeta`, `TarjetaDestacada`, `CabeceraSeccion`, `BotonVolver`, `IconoCirculo`, `ChipVariacion`, `FilaDato`, `Separador`, `Segmentado`, `SelectorVista`, `ChipOpcion`, `BarraComposicion`, `BarraProgreso`, `colorTarjeta`, `colorBaldosa`, `pulsable` |
+| `componentes/Cifras.kt` | `TextoImporte`, `textoConCentimos`, `Portada` |
+| `componentes/Hojas.kt` | `HojaInferior`, `DialogoConfirmar`, `AvisoBreve`, `Asa` |
+| `componentes/Transiciones.kt` | `ConInterior`, `transicionInterior` |
+| `componentes/Calculo.kt` | `Cargando`, `Esqueleto`, `Hueso`, `HuesoDeFila`, `animacionesReducidas` |
+| `componentes/EstadoVacio.kt` | `EstadoVacio` |
+| `componentes/Categorias.kt` | `IconoCategoria`, `VisualCategoria`, `colorCategoria` |
+| `componentes/Menu.kt` | `PantallaInterior`, `TituloPantalla`, `GrupoMenu`, `FilaMenu` |
+| `componentes/Logo.kt` | `LogoConjunta`, `ArosConjunta` |
+| `componentes/Importes.kt` | `enPantalla()`, `importeEnPantalla()`, `LocalImportesOcultos` |
+| `graficos/` | `GraficoLineas`, `GraficoBarras` (`BarrasMensuales`, `BarrasDivergentes`), `GraficoDonut`, `TarjetaEvolucion`, `SelectorPeriodo` |
+
+Las capturas del sistema están en `CapturasRedisenoTest` (fotos `dis-*`): Inicio en las cuatro vistas, con los
+importes tapados y con la letra al 130 %, el bloqueo, el primer arranque, una hoja con los componentes y todos los
+iconos.
+
+## La dirección: «Pino y salvia»
+
+Una app de dinero para dos personas que viven juntas. No es un banco ni una app de bolsa: es la libreta de casa,
+bien hecha. Tiene que transmitir calma (el dinero ya da bastantes nervios), calidez (es vuestro, no de una empresa) y
+claridad (las cifras se leen sin esfuerzo).
+
+- **Un solo color de marca, el verde pino del icono**, sobre un lienzo de salvia muy clara (de noche, un verde casi
+  negro). El resto es tinta: un verde muy oscuro para el texto y un gris verdoso para lo secundario. El color se
+  reserva para lo que significa algo: ganar, perder, pedir atención.
+- **Dos letras con papeles claros.** Fraunces, una serifa suave y cálida, es la voz: solo las cifras grandes y los
+  títulos de pantalla. Instrument Sans, una sans clara con cifras de ancho fijo, es todo lo demás.
+- **Lo importante, grande y al aire.** La cifra protagonista de una pantalla no va en una tarjeta: va sobre el lienzo,
+  grande, con los céntimos pequeños. Debajo, lo que la explica. Lo demás va en tarjetas blancas que respiran.
+- **El símbolo son dos aros que se cruzan**: lo de cada uno y lo de los dos. Sale en el icono, en el arranque, en el
+  bloqueo y en los estados vacíos; no se usa como adorno en ningún otro sitio.
+- **Un único momento que se mueve solo**: los aros que se juntan al abrir la app. Todo lo demás se mueve porque la
+  persona hace algo (toca, arrastra, cambia de vista), y se mueve poco y deprisa.
+
+## Principios
+
+1. **La cifra manda.** Cada pantalla tiene una cifra protagonista y solo una. Va en `displayLarge` (Inicio) o
+   `displaySmall` (pantalla interior), sola en su línea. Nada a su lado compite con ella.
+2. **Color con significado o nada.** El verde pino marca lo que se elige y lo que se toca; verde de ganancia, rojo de
+   pérdida y ámbar de atención dicen eso y nada más, y siempre van con un signo, una flecha o una palabra. Lo neutro
+   (traspasos, inversión, saldos) va en tinta.
+3. **Respirar antes que cortar.** Mejor una tarjeta más alta que una cifra cortada o un texto en dos líneas
+   apretadas. Las cifras grandes se encogen solas para caber (`TextoImporte`); los textos se dejan partir.
+4. **Una forma por jerarquía.** Lienzo, tarjeta (24 dp), baldosa dentro de la tarjeta (16 dp), pastilla (redonda).
+   No se inventan radios ni sombras.
+5. **Lo mismo se ve igual.** Un importe, una fecha, una variación, una categoría y un botón de volver se pintan
+   siempre con el mismo componente. Si dos pantallas lo pintan distinto, una de las dos está mal.
+6. **Sin plantilla.** Nada de `TopAppBar`, `NavigationBar`, `SegmentedButton`, `FilterChip` sueltos ni
+   `HorizontalDivider` a pelo: el sistema tiene los suyos.
+7. **Accesible de serie.** 48 dp para tocar, contraste AA en los dos temas, letra grande sin cortes, encabezados
+   marcados y nada que dependa solo del color.
+
+## Paleta
+
+Todos los colores salen del tema: `MaterialTheme.colorScheme.*` o `Conjunta.colores.*`. **Nunca un `Color(0x…)` en una
+pantalla.** La única excepción es `Color.White` dentro del panel de tinta (`TarjetaDestacada`) y del bloqueo.
+
+### Superficies y tinta
+
+| Token | Claro | Oscuro | Para qué |
+| --- | --- | --- | --- |
+| `background` / `surface` | `#F1F3F0` | `#0B110F` | El lienzo: fondo de todas las pantallas |
+| `colorTarjeta()` | `#FFFFFF` (`surfaceContainerLowest`) | `#151C19` (`surfaceContainer`) | Tarjetas, hojas, diálogos, barra de pestañas |
+| `colorBaldosa()` | `#F4F6F3` (`surfaceContainer`) | `#1C2521` (`surfaceContainerHigh`) | Bloques dentro de una tarjeta |
+| `Conjunta.colores.trazo` | `#DDE3DE` | `#232C28` | Borde de 1 dp de las tarjetas y líneas entre filas |
+| `onSurface` | `#14201A` | `#E6ECE8` | Tinta: texto y cifras |
+| `onSurfaceVariant` | `#55625B` | `#A3AFA8` | Tinta secundaria: etiquetas, detalles, ejes |
+| `outlineVariant` | `#D6DDD8` | `#29332E` | Bordes de campos y chips sin elegir |
+| `surfaceVariant` | `#E3E8E4` | `#26302B` | Carril del `Segmentado`, pistas neutras |
+
+### Marca y significado
+
+| Token | Claro | Oscuro | Para qué |
+| --- | --- | --- | --- |
+| `primary` | `#1E5A47` | `#8FD4BA` | Verde pino: lo elegido, los enlaces y botones de texto, la línea principal de un gráfico |
+| `primaryContainer` | `#D3EBDF` | `#1C4A3B` | Indicador de la pestaña elegida, fondos suaves de lo elegido |
+| `Conjunta.colores.positivo` / `positivoSuave` | `#16774A` / `#DDF1E5` | `#6CD49C` / `#15301F` | Ingresos y ganancias (con `+` o flecha arriba) |
+| `Conjunta.colores.negativo` / `negativoSuave` | `#B3363B` / `#FBE4E2` | `#FF8F87` / `#3A1A1A` | Gastos y pérdidas (con `-` o flecha abajo) |
+| `Conjunta.colores.atencion` / `atencionSuave` | `#8F5A06` / `#FBEBD0` | `#EDB45E` / `#35270F` | Lo que pide atención: permisos que caducan, pendientes, presupuesto al límite. (`estimado` es el mismo color con su nombre antiguo) |
+| `Conjunta.colores.neutro` | `#55625B` | `#A3AFA8` | Lo que cambia de sitio: traspasos e inversión |
+| `Conjunta.colores.cuentas` / `cartera` | `#9FB8AC` / `#1E5A47` | `#4F675C` / `#8FD4BA` | Las dos partes de un patrimonio en una `BarraComposicion` |
+| `Conjunta.colores.destacadoInicio` / `destacadoFin` | `#235F4C` → `#143A2F` | `#1D4A3C` → `#0F2A22` | El panel de tinta, el bloqueo y el logo |
+| `Conjunta.colores.serie(i)` | 8 colores | 8 colores | Series de reparto (donut, leyendas). El 0 es siempre el pino |
+
+Las categorías tienen su color en `VisualCategoria.color` (por familias: comida en naranjas, casa en marrones,
+moverse en azules…), legible en los dos temas.
+
+### Contraste (WCAG 2.1, sobre lienzo / sobre tarjeta)
+
+| | Claro | Oscuro |
+| --- | --- | --- |
+| Tinta | 15,0 / 16,8 | 15,9 / 14,5 |
+| Tinta secundaria | 5,7 / 6,4 | 8,4 / 7,6 |
+| Pino (`primary`) | 7,2 / 8,1 | 11,2 / 10,1 |
+| Positivo | 5,0 / 5,6 | 10,5 / 9,5 |
+| Negativo | 5,4 / 6,0 | 8,7 / 7,9 |
+| Atención | 5,2 / 5,8 | 10,3 / 9,3 |
+| Blanco sobre el panel de tinta | 8,1 a 11,7 | — |
+
+Todo pasa AA para texto normal (4,5:1). `outline` y `trazo` son decorativos: nunca llevan texto.
+
+## Tipografía
+
+Las dos familias son OFL y van como archivos en `res/font` (instancias estáticas recortadas al latín), con su licencia
+en `assets/licencias/`. No son dependencias.
+
+- **Fraunces** (`LetraCifras`, serifas suavizadas al 50 %, sin «wonk»): `display*`, `headline*` y `titleLarge`. Las
+  cifras grandes y los títulos de pantalla. Nunca en filas, botones, chips ni párrafos.
+- **Instrument Sans** (`LetraTexto`, 400/500/600/700, con `tnum`): todo lo demás. Su punto medio (`·`) se ensanchó al
+  generar las instancias para que «Patrimonio · Total» respire.
+
+| Estilo | Letra | Tamaño / interlínea | Peso | Para qué |
+| --- | --- | --- | --- | --- |
+| `displayLarge` | Fraunces | 52 / 58 | 500 | La cifra protagonista de Inicio (`Portada`) |
+| `displayMedium` | Fraunces | 44 / 50 | 500 | Una cifra protagonista en una pantalla con poco más |
+| `displaySmall` | Fraunces | 36 / 42 | 500 | La cifra principal de una pantalla interior o del panel de tinta |
+| `headlineLarge` | Fraunces | 32 / 38 | 500 | Títulos de bienvenida y del bloqueo |
+| `headlineMedium` | Fraunces | 28 / 34 | 500 | La cifra de una tarjeta (evolución, colchón) |
+| `headlineSmall` | Fraunces | 24 / 30 | 500 | Cifras de baldosa, centro del donut, títulos de diálogo |
+| `titleLarge` | Fraunces | 24 / 30 | 600 | Título de una pestaña o de una pantalla interior |
+| `titleMedium` | Instrument | 16 / 22 | 600 | Título de una tarjeta; cifras de una fila importante |
+| `titleSmall` | Instrument | 14 / 20 | 600 | Nombre en una fila; cifra de una fila |
+| `bodyLarge` | Instrument | 16 / 24 | 400 | Texto de bienvenida o explicación larga |
+| `bodyMedium` | Instrument | 14 / 20 | 400 | Texto normal |
+| `bodySmall` | Instrument | 12,5 / 18 | 400 | Detalle debajo de un nombre, notas |
+| `labelLarge` | Instrument | 14 / 20 | 600 | Botones, chips, opciones del `Segmentado` |
+| `labelMedium` | Instrument | 12,5 / 16 | 500 | Etiquetas encima de una cifra, pestañas |
+| `labelSmall` | Instrument | 11,5 / 16 | 500 | Ejes de gráficos, fechas pequeñas |
+
+Reglas:
+
+- Todo en `sp`: crece con la letra del móvil. No se fija la altura de nada que lleve texto (`heightIn(min = …)`).
+- Frases en minúscula salvo la primera letra. Nada de MAYÚSCULAS para etiquetas, ni de cursivas o negritas para
+  destacar una palabra dentro de una frase.
+- Un título de tarjeta no lleva punto; una frase de detalle, sí si es una frase entera.
+- Máximo dos estilos de cifra en una tarjeta (la grande y la de las filas).
+
+## Números
+
+- **Se formatean siempre igual**: `Dinero.formatear()` (`1.234,56 €`), `Formato.porcentaje` (`12,5 %`),
+  `Formato.compacto` para ejes (`1,2 mil €`). En Inicio, a través de `enPantalla()` o `importeEnPantalla()`, que los
+  tapan con `••••` si la persona lo pide.
+- **Cifras de ancho fijo** en filas y columnas (Instrument Sans lleva `tnum` en todos sus estilos): los importes de una
+  lista se alinean solos a la derecha.
+- **Céntimos pequeños en las cifras grandes**: `TextoImporte(texto, estilo = …)` pinta `,04 €` al 60 % sobre la misma
+  línea base. Solo en `display*` y `headline*`; en las filas, el importe entero al mismo tamaño. El texto para lectores
+  y pruebas no cambia.
+- **El signo siempre explícito** cuando hay dirección: `+1.052,89 €` para lo que entra, `-1.710,90 €` para lo que sale
+  (el guion de `formatear()`; no se cambia por `−` porque las pruebas buscan el texto). Con color y, si cabe, flecha.
+- **Una cifra grande nunca se corta**: `TextoImporte` encoge la letra hasta que cabe en una línea (millones, letra al
+  200 %).
+- **Variaciones con `ChipVariacion`**: flecha, signo, importe y tanto por ciento en una pastilla de su color suave.
+- **Aproximado** con `≈` delante y leído «unos …» (ver `TarjetaProximosCargos.Importe`).
+
+## Espaciado y rejilla
+
+Rejilla de 4 dp. Solo los valores de `Espacio`:
+
+| Token | dp | Para qué |
+| --- | --- | --- |
+| `Espacio.xs` | 4 | Entre una etiqueta y su cifra |
+| `Espacio.s` | 8 | Entre elementos de un grupo (chips, baldosas) |
+| `Espacio.m` | 12 | Entre filas de una tarjeta; entre icono y texto |
+| `Espacio.l` | 16 | Entre bloques dentro de una tarjeta |
+| `Espacio.margen` | 16 | Margen de los lados de cada pantalla |
+| `Espacio.entreTarjetas` | 16 | Entre una tarjeta y la siguiente |
+| `Espacio.relleno` | 20 | Relleno de una tarjeta |
+| `Espacio.xl` | 24 | Relleno del panel de tinta; aire antes de una sección nueva |
+| `Espacio.xxl` | 32 | Final de una pantalla (para que lo último no quede pegado a la barra) |
+
+Anatomía de una pestaña:
+
+```
+┌──────────────────────────────────────┐
+│ [aros] Título (Fraunces 24)    (👁)  │  Cabecera, 64 dp, sobre el lienzo
+├──────────────────────────────────────┤
+│ ( Ana | Luis | Conjunta | Total )    │  Segmentado, 48 dp
+│ Actualizado hace 35 min              │  labelMedium, tinta secundaria
+│                                      │
+│ Patrimonio · Total ›                 │  Portada: al aire, sin tarjeta
+│ 39.320,04 €                          │  displayLarge, céntimos al 60 %
+│ (↑ +5.042 € · +21,4 %) sobre …       │
+│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬     │  BarraComposicion
+│ ● Cuentas 10.663 €   ● Cartera 28.656 €│
+│ ┌──────────────────────────────────┐ │
+│ │ Título de tarjeta            ›   │ │  Tarjeta: 24 dp de radio, 20 de relleno
+│ │ ┌────────────┐ ┌────────────┐    │ │  Baldosas: 16 dp de radio
+│ │ └────────────┘ └────────────┘    │ │
+│ └──────────────────────────────────┘ │
+├──────────────────────────────────────┤
+│  ⌂ Inicio  ⇅ Movimientos  ◔ Cartera ⚙│  BarraPestanas, 68 dp + barra del móvil
+└──────────────────────────────────────┘
+```
+
+Anatomía de una pantalla interior: `BotonVolver` arriba (alineado con el borde del contenido), título en
+`titleLarge` (o `TituloPantalla`), una frase si hace falta, la cifra principal y debajo las tarjetas. Todo con
+`Espacio.margen` a los lados y `Espacio.entreTarjetas` entre bloques. `PantallaInterior` ya lo hace.
+
+## Formas y radios
+
+| Forma | Radio | Para qué |
+| --- | --- | --- |
+| `shapes.extraLarge` | 32 | Panel de tinta |
+| Hojas y diálogos | 28 (arriba en las hojas) | `HojaInferior`, `DialogoConfirmar` |
+| `shapes.large` | 24 | `Tarjeta` |
+| `shapes.medium` | 16 | Baldosas dentro de una tarjeta, fichas, filas resaltadas |
+| `shapes.small` | 12 | Recuadros pequeños (la fecha de un cargo), campos |
+| `shapes.extraSmall` | 10 | Campos de texto, menús |
+| `IconoCirculo` | 32 % del lado | La baldosa de un icono («squircle»): nunca un círculo |
+| `CircleShape` | redondo | Pastillas: chips, `Segmentado`, botones, barras de progreso, puntos de leyenda |
+
+Lo de dentro de una tarjeta lleva un radio menor que ella (24 − relleno ≈ 16), para que las curvas vayan paralelas.
+
+## Elevación y superficies
+
+No hay sombras en la app (salvo el `AvisoBreve`, que flota sobre todo). La profundidad se dice con superficies:
+
+1. **Lienzo** (`background`): el fondo. Encima, al aire, la `Portada`, los selectores y los títulos.
+2. **Tarjeta** (`colorTarjeta()` + borde de 1 dp en `trazo`): lo que agrupa. En claro, blanca sobre salvia; en
+   oscuro, pizarra verdosa sobre casi negro.
+3. **Baldosa** (`colorBaldosa()`, sin borde): un bloque dentro de una tarjeta.
+4. **Panel de tinta** (`TarjetaDestacada`): el verde de la marca con una luz arriba. Solo para la cifra principal de
+   una pantalla interior que necesite destacar sobre otras tarjetas (cuenta, ETF, patrimonio, colchón). En Inicio la
+   cifra principal va al aire, en `Portada`.
+5. **Lo que flota** (hojas, diálogos, aviso): la superficie de las tarjetas sobre un velo `scrim` al 42 %.
+
+## Iconografía
+
+77 iconos propios en `res/drawable/ic_*.xml`, generados con el mismo sistema:
+
+- Rejilla de 24 × 24 con 2 dp de margen (zona viva de 20 × 20).
+- Trazo de 1,75 dp, extremos y uniones redondos, sin relleno. Solo los puntos pequeños (ojos, puntos del
+  calendario) van rellenos.
+- Formas simples, de frente, sin perspectiva. Rectángulos con radio 2–3; círculos enteros.
+- Un icono por idea. Las 32 categorías tienen el suyo (carro, tenedor y cuchillo, edificio, rayo, sofá, móvil,
+  escudo, tren, coche, avión de papel, bolsa, camiseta, destellos, entrada, pesa, reproducir, regalo, cruz, libro,
+  huella, papel con %, recibo, billete, mensaje con €, maletín, corazón, monedas, paquete, brote, flechas cruzadas,
+  bandeja, tres puntos) y «Resto» lleva cuatro cuadros.
+- Tamaños: 22 dp en la barra de pestañas, 18 en una `CabeceraSeccion`, 16 en etiquetas y chevrons, y el 52 % del lado
+  dentro de `IconoCirculo`.
+- Color: el de su significado o la tinta secundaria. Un icono que significa algo lleva `contentDescription`; uno que
+  acompaña a un texto, `null`.
+
+Para añadir uno: dibujarlo con las mismas reglas (el generador está descrito en el commit de los iconos; un
+`<vector>` de 24 con `strokeWidth="1.75"`, `strokeLineCap="round"` y `strokeLineJoin="round"`) y comprobarlo en la foto
+`dis-iconos` junto a los demás.
+
+El icono de la app (`mipmap-anydpi/ic_launcher.xml`) es adaptativo: fondo en degradado pino
+(`ic_launcher_fondo`), dos aros blancos que se cruzan (`ic_launcher_frente`, el de la derecha en verde muy claro y
+detrás) y una versión de un color para los iconos temáticos de Android 13 o posterior (`ic_launcher_mono`). Android
+12 o posterior arranca con su pantalla de arranque en `@color/arranque_fondo` y los aros (`values-v31/themes.xml` y
+`values-night-v31/themes.xml`); el bloqueo usa el mismo verde, así que no hay salto.
+
+## Gráficos
+
+Los de `ui/graficos/`, siempre. Reglas comunes:
+
+- **Rejilla de líneas finísimas** en `trazo`, sin discontinuas; ejes en `labelSmall`, tinta secundaria, a la derecha.
+  Tres marcas como mucho.
+- **Líneas suaves** (`curva()`: cada tramo pasa por el punto medio entre dos días, sin pasarse de lo que hubo), de
+  2,25 dp, con un degradado debajo del 22 % al 0 % de su color. La serie de referencia (lo invertido) va discontinua y
+  sin área.
+- **Barras** con las puntas redondas; la elegida entera y las demás al 30 %.
+- **Donut** de 11 % de grosor con huecos de 2,4° entre porciones; la elegida, más gruesa. En el centro, la cifra en
+  `headlineSmall` (Fraunces).
+- **Animación de entrada**: se dibujan en `Movimiento.GRAFICO` (900 ms) con la curva de llegada; las barras crecen de
+  izquierda a derecha, un poco escalonadas. Solo la primera vez y al cambiar los datos, nunca en bucle.
+- **Tocar y arrastrar** elige el día más cercano, con una guía vertical y un punto; cada día nuevo da un toque háptico
+  muy leve.
+- **Colores**: la serie principal en `primary`; las de reparto en `Conjunta.colores.serie(i)`; ingresos y gastos en
+  `positivo` y `negativo`. Cada serie tiene su nombre en la leyenda.
+- **Para lectores de pantalla**, cada gráfico lleva una descripción con lo que enseña (inicio, fin, máximo y mínimo).
+- **Con los importes ocultos** se queda la forma y desaparecen las cifras de los ejes.
+
+## Movimiento
+
+Duraciones y curvas en `Movimiento`:
+
+| Token | Valor | Para qué |
+| --- | --- | --- |
+| `Movimiento.CORTO` | 120 ms | Un color que cambia, un chip que se marca, lo que se va |
+| `Movimiento.MEDIO` | 220 ms | Un fundido entre contenidos, la pastilla del `Segmentado`, cambiar de vista |
+| `Movimiento.LARGO` | 340 ms | Entrar y salir de una pantalla interior |
+| `Movimiento.GRAFICO` | 900 ms | Un gráfico o una barra que se dibujan al aparecer |
+| `Movimiento.Llegada` | `cubic(0.2, 0, 0, 1)` | Lo que llega: rápido al principio, se posa despacio |
+| `Movimiento.Salida` | `cubic(0.3, 0, 1, 1)` | Lo que se va: arranca despacio y se acelera |
+| `Movimiento.Estandar` | `cubic(0.2, 0, 0, 1)` | Lo que cambia de sitio sin salir |
+
+Qué se anima:
+
+- **Entre pestañas**: la que se va desaparece en 90 ms; la que llega aparece con un leve acercamiento (98,5 % → 100 %)
+  en 220 ms. Nada se desliza: son hermanas.
+- **Pantalla interior**: entra desde la derecha (un octavo de pantalla) mientras aparece; la de debajo se aparta a la
+  izquierda y se apaga. Al volver, al revés. Con `ConInterior(interior, principal = { … }, pantalla = { … })`; el
+  estado que tiene que sobrevivir (posición de la lista, lo calculado) se recuerda fuera.
+- **Cambiar de vista**: fundido de 220 ms del contenido; la pastilla del selector se desliza.
+- **La barra de pestañas**: el indicador se desliza con un muelle suave.
+- **Pulsar una tarjeta o una baldosa**: se hunde al 98,5 % (97 % una baldosa) mientras el dedo está encima
+  (`Modifier.pulsable`).
+- **La cifra de la portada** cambia con un fundido cuando cambia (otra vista, otro día).
+- **El bloqueo**: los dos aros llegan cada uno desde su lado hasta cruzarse; el nombre y el botón aparecen después.
+  Es el único movimiento que no responde a un gesto.
+
+Qué no se anima: las listas al desplazarse, los textos que se actualizan solos (la frescura), los números (no hay
+contadores que suben), los esqueletos más allá de su brillo, nada en bucle salvo el brillo del esqueleto y el
+indicador de actualizar.
+
+Con las animaciones del móvil quitadas (`animacionesReducidas()`), el bloqueo sale ya montado, el esqueleto no brilla y
+las tarjetas no se hunden.
+
+## Estados vacíos y de carga
+
+- **Mientras carga, esqueleto; nunca un spinner ni ceros.** `Cargando()` para una pantalla, `Cargando(compacto =
+  true)` para un trozo de tarjeta, y para algo con forma propia, un `Esqueleto { Hueso(…) }` con la misma forma que lo
+  que va a llegar (ver `EsqueletoInicio`). El brillo cruza todos los huesos a la vez.
+- **Vacío solo cuando se sabe que no hay.** `EstadoVacio(titulo, texto, accion = "Conectar banco" to { … })`: los aros
+  (o el icono de lo que falta) en su baldosa, un título que dice qué pasa, un texto que dice qué hacer y, si se puede
+  hacer desde ahí, el botón. `compacto = true` dentro de una tarjeta.
+- **Errores**: en la tarjeta o fila afectada, en `atencion` o `negativo` según lo grave, con lo que pasa y cómo se
+  arregla. Sin pedir perdón y sin signos de exclamación.
+
+## Hápticos
+
+Pocos y suaves, con `LocalHapticFeedback`:
+
+| Cuándo | Tipo |
+| --- | --- |
+| Cambiar de pestaña o de opción en un `Segmentado` | `SegmentTick` |
+| Cada día nuevo al arrastrar sobre un gráfico | `SegmentFrequentTick` |
+| Ocultar o mostrar los importes | `ToggleOn` / `ToggleOff` |
+| Soltar para actualizar | `GestureThresholdActivate` |
+| Confirmar algo que borra | `Confirm` (en `DialogoConfirmar`, a cargo de quien lo usa) |
+
+Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
+
+## Accesibilidad
+
+- **48 dp** de alto para todo lo que se toca (`heightIn(min = 48.dp)`); filas de lista de 64 dp.
+- **Letra grande**: se comprueba al 130 % (`dis-inicio-letra-130`). Nada de alturas fijas con texto; las cifras
+  grandes se encogen solas, los nombres de las pestañas también; el resto se parte en dos líneas.
+- **TalkBack**: encabezados con `semantics { heading() }` (ya lo hacen `CabeceraSeccion`, `TituloPantalla` y la
+  cabecera de cada pestaña); filas con `mergeDescendants`; `contentDescription` en iconos que significan algo y en
+  gráficos; las pestañas son `Role.Tab`, las opciones de un `Segmentado` son `Role.RadioButton` con su estado.
+- **Nada solo por color**: signo, flecha, marca de verificación o palabra.
+- **Contraste AA** en los dos temas (tabla de arriba).
+- **Animaciones reducidas** respetadas (ver *Movimiento*).
+
+## Hojas, diálogos y avisos
+
+- **Hoja inferior** (`HojaInferior(alCerrar, titulo) { … }`) para todo lo que tiene contenido: el detalle de un
+  movimiento, elegir de una lista, un formulario corto. Se abre entera, con asa, en la superficie de las tarjetas.
+- **Diálogo** (`DialogoConfirmar(titulo, texto, confirmar, alConfirmar, cancelar, alCancelar, destructivo)`) solo para
+  confirmar algo sin vuelta atrás. El botón dice el verbo («Borrar»), nunca «Aceptar».
+- **Aviso** (`AvisoBreve(texto, accion = "Deshacer" to { … })`) para decir lo que acaba de pasar, abajo, encima de la
+  barra de pestañas; se va solo a los 4 s.
+
+## Componentes
+
+### Tarjeta
+
+```kotlin
+Tarjeta(alTocar = { abrir() }) {
+    CabeceraSeccion("Cuentas", icono = R.drawable.ic_cuentas, accion = { TextButton(onClick = gestionar) { Text("Gestionar") } })
+    FilaDato("Saldo hoy", saldo.formatear())
+}
+```
+
+`relleno = 0.dp` cuando las filas llegan al borde (listas que se tocan): entonces cada fila lleva
+`padding(horizontal = Espacio.relleno)` y los `Separador` empiezan donde el texto.
+
+### Portada (la cifra protagonista)
+
+```kotlin
+Portada(
+    etiqueta = stringResource(R.string.diseno_patrimonio_de, nombreVista),
+    cifra = cifras.patrimonio.enPantalla(),
+    alTocar = { abrirPatrimonio() },
+    accion = stringResource(R.string.inicio_ver_patrimonio),
+) {
+    ChipVariacion(cifras.ganancia, cifras.rentabilidad)
+    BarraComposicion(listOf(0.27f to Conjunta.colores.cuentas, 0.73f to Conjunta.colores.cartera))
+}
+```
+
+En pantallas interiores, `estilo = MaterialTheme.typography.displaySmall`.
+
+### Panel de tinta
+
+```kotlin
+TarjetaDestacada {
+    Text(stringResource(R.string.cuenta_saldo), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.8f))
+    TextoImporte(saldo.formatear(), estilo = MaterialTheme.typography.displaySmall)
+    ChipVariacion(cambio, porcentaje, sobreDestacado = true)
+}
+```
+
+### Cifras
+
+```kotlin
+TextoImporte(total.formatear(), estilo = MaterialTheme.typography.headlineSmall, color = Conjunta.colores.negativo)
+FilaDato("Lo más bajo", minimo.formatear(), destacada = true)
+ChipVariacion(ganancia, rentabilidad)
+```
+
+### Baldosas
+
+```kotlin
+Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Column(
+        Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.medium).background(colorBaldosa())
+            .padding(horizontal = Espacio.m, vertical = 14.dp),
+    ) { … }
+}
+```
+
+Las que se tocan: `Modifier.pulsable(interaccion, 0.97f).clickable(interaccion, ripple(), role = Role.Button, …)`
+(ver `Baldosa` en `movimientos/GraficosMovimientos.kt`).
+
+### Elegir
+
+```kotlin
+SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, app.preferencias::elegirVista)
+Segmentado(listOf("Por ETF", "Por índice"), modo.ordinal, { modo = ModoReparto.entries[it] })
+SelectorPeriodo(periodo) { periodo = it }        // 1M / 3M / 1A / Todo
+ChipOpcion("Este año", elegida = periodo == ANO, alElegir = { periodo = ANO })   // para listas largas de filtros
+```
+
+`Segmentado` para 2–4 opciones hermanas que caben en una línea; `ChipOpcion` para filtros que se desplazan o se
+combinan.
+
+### Iconos y categorías
+
+```kotlin
+IconoCirculo(R.drawable.ic_info, Conjunta.colores.atencion, tamano = 40.dp)
+IconoCategoria(movimiento.categoria, tamano = 40.dp)
+```
+
+### Progreso
+
+```kotlin
+BarraProgreso(gastado / limite, colorPresupuesto(estado))
+```
+
+### Volver y pantallas interiores
+
+```kotlin
+PantallaInterior(volverA = stringResource(R.string.inicio), alVolver = alVolver, titulo = "Recibos") { … }
+// o, a mano:
+BackHandler(onBack = alVolver)
+BotonVolver(stringResource(R.string.inicio), alVolver)
+```
+
+Para que la pantalla entre y salga con la transición del sistema, quien la abre usa `ConInterior`.
+
+### Vacío y carga
+
+```kotlin
+if (lista == null) Cargando() else if (lista.isEmpty()) EstadoVacio(titulo, texto, accion = etiqueta to accion)
+```
+
+## Cómo pasar una pantalla al sistema nuevo
+
+1. Quitar los colores a pelo y los `MaterialTheme.colorScheme.*Container` usados como fondo de bloques: tarjetas con
+   `Tarjeta`, bloques con `colorBaldosa()`, separadores con `Separador()`.
+2. Cambiar `SegmentedButton`, `FilterChip`, `TopAppBar`, `HorizontalDivider` y `LinearProgressIndicator` por
+   `Segmentado`, `ChipOpcion`, cabecera propia, `Separador` y `BarraProgreso`.
+3. La cifra principal, con `Portada` (o `TarjetaDestacada` + `TextoImporte` en `displaySmall`). Las cifras de
+   baldosa, con `TextoImporte` en `headlineSmall`.
+4. Rellenos: tarjetas con el de serie (`Espacio.relleno`); márgenes de pantalla `Espacio.margen`; entre tarjetas
+   `Espacio.entreTarjetas`.
+5. Iconos de cabecera en tinta secundaria (lo hace `CabeceraSeccion`); `IconoCirculo` en vez de círculos propios.
+6. Hojas y diálogos con `HojaInferior` y `DialogoConfirmar`; avisos con `AvisoBreve`.
+7. Pantallas interiores con `ConInterior` desde quien las abre.
+8. Mirar las fotos en claro, en oscuro y con la letra al 130 % (`LetraGrande` en `CapturasRedisenoTest`).
+
+## Lo que no se hace
+
+- Sombras, degradados de adorno, brillos, cristal esmerilado.
+- Más de una cifra protagonista por pantalla.
+- Texto sobre fondos de color salvo el panel de tinta y el bloqueo.
+- Emojis, signos de exclamación, mayúsculas sostenidas.
+- Iconos de Material ni de ninguna biblioteca: solo los de `res/drawable`, con estas reglas.
+- Animaciones que no responden a nada (salvo el arranque).
