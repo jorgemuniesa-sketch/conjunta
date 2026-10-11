@@ -14,6 +14,14 @@ import es.carteraconjunta.core.notificaciones.FuenteNotificacion
  */
 class EscuchaNotificaciones : NotificationListenerService() {
 
+    /**
+     * Al conectarse (tras activarlo, o cuando Android vuelve a enlazar el servicio) repasa las que siguen en la barra: así
+     * no se pierde un pago avisado mientras el servicio no estaba. Las ya guardadas no se repiten.
+     */
+    override fun onListenerConnected() {
+        runCatching { activeNotifications }.getOrNull()?.forEach(::onNotificationPosted)
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val notificacion = sbn ?: return
         // Lo primero, la app: de las demás no se lee nada.

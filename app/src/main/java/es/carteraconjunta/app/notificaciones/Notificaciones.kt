@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.content.edit
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -133,7 +134,7 @@ class PreferenciasNotificaciones(context: Context) {
     val propuestaCerrada: StateFlow<Boolean> = propuesta.asStateFlow()
 
     fun cerrarPropuesta() {
-        prefs.edit().putBoolean(CLAVE_PROPUESTA, true).apply()
+        prefs.edit { putBoolean(CLAVE_PROPUESTA, true) }
         propuesta.value = true
     }
 
