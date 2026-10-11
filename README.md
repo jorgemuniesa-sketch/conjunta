@@ -26,6 +26,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Versión 3 · Segunda tanda | Hecha (base de datos versión 7): sin estimaciones y las mismas cifras en los dos móviles, cuenta conjunta en bruto (nada de quién aporta), vuestro patrimonio, notas y etiquetas, recibos y suscripciones, avisos inteligentes, widgets y emparejar por Bluetooth que se reintenta solo. Emparejar por Bluetooth ya funciona en los móviles de verdad (v1.0.121) |
 | Versión 3 · Tercera tanda | Hecha (base de datos versión 7): cada gasto en su categoría por su concepto (todo el texto del banco, unas 670 palabras clave y lo que se corrige a mano se aprende), Bizum que entra como devolución, cada inversión a su ETF sola por el concepto o el plan, y las cifras de «Este mes» llevan a sus movimientos. Falta verla con los textos reales de Ibercaja y Trade Republic |
 | Versión 3 · Cuarta tanda | Hecha (base de datos versión 8, mismas tablas): 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa, cuidado personal, deporte, educación, mascotas, regalos, comisiones, ayudas y ventas), unas 1.590 palabras clave y todo se clasifica solo; revisión completa de la app con tres fallos arreglados |
+| Versión 3 · Quinta tanda | Hecha (base de datos versión 8): el comercio de Trade Republic por sus notificaciones en el móvil, calendario a 60 días, vuestro colchón, gasto del día a día y presupuestos de Hogar a luz, agua y gas. Falta ver los textos reales de las notificaciones de Trade Republic |
 
 ## Instalación y actualizaciones
 
@@ -43,8 +44,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 ## Siguiente sesión (pendiente a 11 de octubre de 2026, noche)
 
 - **Instalar la versión nueva en los dos móviles:** la base de datos pasa a la versión 8 (mismas tablas; categorías nuevas) y, hasta que los dos la tengan, no se pasan cambios por ninguna vía.
-- **Trade Republic no da texto por PSD2** (ni concepto, ni comercio, ni MCC): no es un fallo de la app. El texto solo llega con su CSV de transacciones (Perfil → Extractos → Exportar transacciones). Pendiente de decidir con el dueño cómo hacerlo cómodo (ver la investigación de mejoras).
-- **Pendiente de decidir:** los presupuestos de «hogar» de antes valen ahora solo para Hogar (muebles, limpieza…), no para luz, agua y gas.
+- **Trade Republic no da texto por PSD2** (ni concepto, ni comercio, ni MCC): no es un fallo de la app. Ahora el comercio sale de las notificaciones de Trade Republic en el móvil de cada uno. Activarlo en cada móvil: *Ajustes* → *Notificaciones de Trade Republic* → activar «Cartera conjunta» (si Android dice «Ajuste restringido»: información de la app → ⋮ → «Permitir ajustes restringidos»). A los pocos días, pasar los textos de «Notificaciones que la app no ha entendido».
 
 **La tercera tanda de la versión 3, que es lo último** (el detalle, en *Versión 3 · Tercera tanda* de [`docs/PLAN.md`](docs/PLAN.md)):
 
