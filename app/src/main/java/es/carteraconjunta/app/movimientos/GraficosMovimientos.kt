@@ -256,8 +256,9 @@ internal fun GastosPorCategoria(t: TotalesMes, alAbrir: (Categoria) -> Unit) {
 
 /**
  * Donut de [porCategoria] (lo que suma cada categoría, que entre todas es [total]) con su leyenda, que se toca para
- * abrir los movimientos de una categoría ([alAbrir]). Con más de [maximo] categorías, las menores se juntan en «Otros»,
- * que solo se resalta. Sin nada que repartir no pinta nada.
+ * abrir los movimientos de una categoría ([alAbrir]). Con más de [maximo] categorías, las menores se juntan en «Resto»,
+ * con su propio icono y un color neutro para que no se confunda con «Otros gastos», y que solo se resalta. Sin nada que
+ * repartir no pinta nada.
  */
 @Composable
 internal fun RepartoPorCategoria(
@@ -268,14 +269,15 @@ internal fun RepartoPorCategoria(
     alAbrir: (Categoria) -> Unit,
     maximo: Int = 7,
 ) {
-    val otros = stringResource(R.string.diseno_otros)
+    val otros = stringResource(R.string.movimientos_resto)
     val porciones = remember(porCategoria, maximo) {
         Reparto.porciones(porCategoria.map { (cat, importe) -> Parte(cat.id, cat.nombre, importe) }, otros, maximo = maximo)
     }
     if (porciones.isEmpty()) return
     var seleccion by remember(porCategoria) { mutableStateOf<Int?>(null) }
     val oscuro = esOscuro()
-    val categorias = porciones.map { p -> Categoria.entries.firstOrNull { it.id == p.clave } }
+    val categorias = porciones.map { p -> Categoria.deId(p.clave) }
+    val colorResto = MaterialTheme.colorScheme.outline
     Tarjeta {
         CabeceraSeccion(
             titulo,
@@ -284,7 +286,7 @@ internal fun RepartoPorCategoria(
         )
         GraficoDonut(
             porciones = porciones,
-            colores = categorias.map { VisualCategoria.color(it, oscuro) },
+            colores = categorias.map { c -> c?.let { VisualCategoria.color(it, oscuro) } ?: colorResto },
             tituloCentro = tituloCentro,
             valorCentro = Formato.compacto(total),
             descripcion = stringResource(
@@ -296,7 +298,7 @@ internal fun RepartoPorCategoria(
                 val categoria = elegida?.let { categorias.getOrNull(it) }
                 if (categoria != null) alAbrir(categoria) else seleccion = elegida
             },
-            iconos = categorias.map { VisualCategoria.icono(it) },
+            iconos = categorias.map { c -> c?.let(VisualCategoria::icono) ?: R.drawable.ic_cat_resto },
         )
     }
 }

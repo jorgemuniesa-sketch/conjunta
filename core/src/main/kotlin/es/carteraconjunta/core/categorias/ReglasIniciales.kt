@@ -384,6 +384,8 @@ object ReglasIniciales {
         val prioridad: Int,
         val actualizadoEn: Long,
         val borrado: Boolean,
+        /** El móvil que la escribió; la nueva que sale de otra lleva el de esa, para que los dos móviles hagan la misma. */
+        val origen: String = "",
     )
 
     /**
@@ -415,7 +417,7 @@ object ReglasIniciales {
                     val palabra = Texto.normalizar(fila.palabra)
                     val propia = "propia-${categoria.id}-$palabra"
                     if (propia !in vivas && propia !in cambios && palabra.isNotEmpty()) {
-                        cambios[propia] = Fila(propia, palabra, categoria.id, prioridadDe(categoria), fila.actualizadoEn, borrado = false)
+                        cambios[propia] = Fila(propia, palabra, categoria.id, prioridadDe(categoria), fila.actualizadoEn, borrado = false, fila.origen)
                     }
                 }
                 continue

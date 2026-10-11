@@ -195,9 +195,28 @@ class RepositorioMovimientos(
      */
     suspend fun sembrarReglas(): Int {
         val origen = origen()
-        return dao.sembrar(
+        val sembradas = dao.sembrar(
             ReglasIniciales.reglas.map { ReglaE(it.id, it.palabra, it.categoria.id, it.prioridad, SIEMBRA, origen) },
         )
+        return sembradas + ajustarReglas()
+    }
+
+    /**
+     * Ajusta las reglas guardadas a la tabla de fábrica de ahora ([ReglasIniciales.ajustar]): retira las de fábrica que
+     * cambiaron de categoría, deja como vuestras las que habíais vuelto a poner y pone a cada palabra la prioridad del
+     * bloque de su categoría. No cambia `actualizado_en` ni `origen`: los dos móviles hacen lo mismo con los mismos datos, y
+     * lo que cambiéis vosotros después sigue ganando en la unión. Sirve igual tras restaurar una copia antigua o recibir
+     * reglas del otro móvil. Devuelve cuántas filas cambió.
+     */
+    suspend fun ajustarReglas(): Int = db.withTransaction {
+        val filas = dao.todasLasReglas()
+        val cambios = ReglasIniciales.ajustar(
+            filas.map { ReglasIniciales.Fila(it.id, it.keyword, it.category, it.priority, it.actualizadoEn, it.borrado, it.origen) },
+        )
+        if (cambios.isNotEmpty()) {
+            dao.guardarReglas(cambios.map { ReglaE(it.id, it.palabra, it.categoria, it.prioridad, it.actualizadoEn, it.origen, it.borrado) })
+        }
+        cambios.size
     }
 
     /**
@@ -208,10 +227,10 @@ class RepositorioMovimientos(
     suspend fun anadirPalabra(categoria: Categoria, texto: String): ResultadoPalabra {
         val palabra = palabraDe(texto)
         if (palabra.isEmpty()) return ResultadoPalabra.Vacia
-        val existente = dao.reglas().firstOrNull { Texto.normalizar(it.keyword) == palabra }
+        val existente = dao.reglas().firstOrNull { it.mismaPalabra(palabra, categoria) }
         if (existente != null) {
             return if (existente.category == categoria.id) ResultadoPalabra.YaEsta
-            else ResultadoPalabra.EnOtra(Categoria.entries.firstOrNull { it.id == existente.category } ?: Categoria.OTROS_GASTOS)
+            else ResultadoPalabra.EnOtra(Categoria.deId(existente.category) ?: Categoria.OTROS_GASTOS)
         }
         dao.guardarRegla(ReglaE(idDe(categoria, palabra), palabra, categoria.id, prioridadDe(categoria), ahora(), origen()))
         return ResultadoPalabra.Anadida
@@ -239,7 +258,7 @@ class RepositorioMovimientos(
     suspend fun ponerPalabra(categoria: Categoria, texto: String): ResultadoPalabra = db.withTransaction {
         val palabra = palabraDe(texto)
         if (palabra.isEmpty()) return@withTransaction ResultadoPalabra.Vacia
-        val existente = dao.reglas().firstOrNull { Texto.normalizar(it.keyword) == palabra }
+        val existente = dao.reglas().firstOrNull { it.mismaPalabra(palabra, categoria) }
         if (existente != null) {
             if (existente.category == categoria.id) return@withTransaction ResultadoPalabra.YaEsta
             borrarRegla(existente.id)
@@ -257,7 +276,7 @@ class RepositorioMovimientos(
         val palabra = palabraDe(texto)
         if (palabra.isEmpty()) return null
         val filas = dao.reglas()
-        val existente = filas.firstOrNull { Texto.normalizar(it.keyword) == palabra }
+        val existente = filas.firstOrNull { it.mismaPalabra(palabra, categoria) }
         if (existente?.category == categoria.id) return Simulacion(palabra, categoria, emptyList(), yaEsta = true, enOtra = null)
         val cuentas = dao.cuentas().mapNotNull(::aCuenta)
         val nueva = ReglaCategoria(idDe(categoria, palabra), palabra, categoria, prioridadDe(categoria))
@@ -269,7 +288,7 @@ class RepositorioMovimientos(
             categoria = categoria,
             cambios = cambios.sortedWith(compareByDescending<Movimiento> { it.fecha }.thenBy { it.cuentaId }.thenBy { it.id }),
             yaEsta = false,
-            enOtra = existente?.let { fila -> Categoria.entries.firstOrNull { it.id == fila.category } },
+            enOtra = existente?.let { Categoria.deId(it.category) },
         )
     }
 
@@ -309,7 +328,7 @@ class RepositorioMovimientos(
         val sinMano = m.copy(categoria = null, origenCategoria = null)
         val actual = Categorizador.porPalabras(sinMano, reglas)
         if (actual != null && Categorizador.categoriaPorPalabra(sinMano, actual) == categoria) return@withTransaction null
-        val existente = filas.firstOrNull { Texto.normalizar(it.keyword) == palabra }
+        val existente = filas.firstOrNull { it.mismaPalabra(palabra, categoria) }
         if (existente?.category == categoria.id) return@withTransaction null
         val cuentas = dao.cuentas().mapNotNull(::aCuenta)
         val nueva = ReglaCategoria(idDe(categoria, palabra), palabra, categoria, prioridadDe(categoria))
@@ -398,8 +417,8 @@ class RepositorioMovimientos(
         descripcion = e.description,
         contraparte = e.counterparty,
         origen = OrigenMovimiento.entries.firstOrNull { it.id == e.source } ?: OrigenMovimiento.BANCO,
-        categoria = Categoria.entries.firstOrNull { it.id == e.category },
-        origenCategoria = OrigenCategoria.entries.firstOrNull { it.id == e.categorySource },
+        categoria = Categoria.deId(e.category),
+        origenCategoria = OrigenCategoria.deId(e.categorySource),
         parId = e.pairId,
         mcc = e.mcc,
         codigoBanco = e.bankCode,
@@ -413,7 +432,7 @@ class RepositorioMovimientos(
     }.getOrNull()
 
     private fun aRegla(e: ReglaE): ReglaCategoria? {
-        val categoria = Categoria.entries.firstOrNull { it.id == e.category } ?: return null
+        val categoria = Categoria.deId(e.category) ?: return null
         return ReglaCategoria(e.id, e.keyword, categoria, e.priority)
     }
 
@@ -433,8 +452,8 @@ class RepositorioMovimientos(
         /** Prioridad de las palabras que dejan un comercio en otros gastos u otros ingresos: cualquier otra les gana. */
         const val PRIORIDAD_DEJAR = 0
 
-        /** Categorías que se asignan por palabra clave, en el orden de la tabla del plan. */
-        val CATEGORIAS_CON_PALABRAS: List<Categoria> = ReglasIniciales.reglas.map { it.categoria }.distinct()
+        /** Categorías con palabras clave de fábrica, en el orden de los selectores ([Categoria]). */
+        val CATEGORIAS_CON_PALABRAS: List<Categoria> = Categoria.entries.filter { it in ReglasIniciales.CATEGORIAS }
 
         /**
          * Categorías que se pueden elegir al crear una regla desde un comercio: todas menos otros ingresos y otros
@@ -449,9 +468,14 @@ class RepositorioMovimientos(
          * iniciales: dentro del bloque gana la palabra más larga. Inversión y traspaso, que no tienen palabras
          * iniciales, van en el último bloque; otros gastos y otros ingresos, por debajo de todas.
          */
-        fun prioridadDe(categoria: Categoria): Int = when (categoria) {
-            Categoria.OTROS_GASTOS, Categoria.OTROS_INGRESOS -> PRIORIDAD_DEJAR
-            else -> ReglasIniciales.reglas.firstOrNull { it.categoria == categoria }?.prioridad ?: ReglasIniciales.PASO
-        }
+        fun prioridadDe(categoria: Categoria): Int = ReglasIniciales.prioridadDe(categoria)
+
+        /**
+         * Si esta regla tiene la misma palabra que [palabra] (ya normalizada) en el mismo sentido que [categoria]: una
+         * palabra puede estar a la vez en una categoría de ingresos y en otra de gastos ([Categorizador.mismoSentido]).
+         */
+        private fun ReglaE.mismaPalabra(palabra: String, categoria: Categoria): Boolean =
+            Texto.normalizar(keyword) == palabra &&
+                Categorizador.mismoSentido(Categoria.deId(category) ?: Categoria.OTROS_GASTOS, categoria)
     }
 }

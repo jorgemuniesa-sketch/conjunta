@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -79,12 +78,15 @@ internal fun recordarBandeja(app: AppConjunta, vista: Vista): Bandeja? {
     return leida
 }
 
-/** La fila discreta de la lista del mes que lleva a la bandeja. Quien la pinta la quita cuando no hay nada por revisar. */
+/**
+ * La fila discreta de la lista del mes que lleva a la bandeja, en gris: no es un aviso, todo ya cuenta donde toca y lo
+ * único que se puede hacer es decir de qué es lo que la app no sabe. Quien la pinta la quita cuando no hay nada.
+ */
 @Composable
 internal fun FilaPorRevisar(cantidad: Int, alAbrir: () -> Unit) {
     Tarjeta(alTocar = alAbrir, relleno = Espacio.m) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(R.drawable.ic_etiqueta, Conjunta.colores.estimado, tamano = 32.dp)
+            IconoCirculo(R.drawable.ic_etiqueta, MaterialTheme.colorScheme.outline, tamano = 32.dp)
             Text(
                 pluralStringResource(R.plurals.movimientos_por_revisar, cantidad, cantidad),
                 Modifier.weight(1f),

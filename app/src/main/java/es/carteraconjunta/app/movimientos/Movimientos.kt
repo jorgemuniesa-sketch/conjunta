@@ -135,6 +135,13 @@ interface MovimientosDao {
     @Upsert
     suspend fun guardarRegla(regla: ReglaE)
 
+    /** Todas las reglas, también las borradas. */
+    @Query("SELECT * FROM category_rules")
+    suspend fun todasLasReglas(): List<ReglaE>
+
+    @Upsert
+    suspend fun guardarReglas(reglas: List<ReglaE>)
+
     /** Inserta las reglas cuyo id no está (ni vivo ni borrado). Devuelve cuántas insertó. */
     @Transaction
     suspend fun sembrar(reglas: List<ReglaE>): Int {

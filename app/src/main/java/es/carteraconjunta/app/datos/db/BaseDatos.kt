@@ -106,7 +106,7 @@ private val VERSION_7 = listOf(
 )
 
 @Database(
-    version = 7,
+    version = 8,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -187,9 +187,22 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = VERSION_7.forEach { connection.execSQL(it) }
         }
 
+        /**
+         * Versión 8: las categorías de la versión 3, cuarta tanda (ocio, viajes, coche, vivienda, luz, agua y gas, ropa,
+         * cuidado personal, deporte, educación, mascotas, regalos, comisiones, ayudas y ventas). Las tablas no cambian: los
+         * ids de categoría siguen en las mismas columnas de texto. Sube la versión para que un móvil con la app anterior,
+         * que no conoce las categorías nuevas, no reciba cambios del otro (con versiones distintas de la base de datos no
+         * se pasan cambios) ni una copia de esta versión. Al arrancar, `Reparaciones` vuelve a categorizar todo una vez
+         * con las palabras de fábrica nuevas, sin tocar lo puesto a mano.
+         */
+        val MIGRACION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) = Unit
+            override fun migrate(connection: SQLiteConnection) = Unit
+        }
+
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
         val MIGRACIONES = arrayOf<Migration>(
-            MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7,
+            MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
         )
 
         fun crear(context: Context): BaseDatos =

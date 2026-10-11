@@ -19,9 +19,12 @@ import es.carteraconjunta.app.datos.db.CuadreE
 import es.carteraconjunta.app.datos.db.FotoE
 import es.carteraconjunta.app.datos.db.NotaMovimientoE
 import es.carteraconjunta.app.datos.db.ObjetivoE
+import es.carteraconjunta.app.movimientos.RepositorioMovimientos
 import es.carteraconjunta.app.objetivos.RepositorioObjetivos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.categorias.ReglasIniciales
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.objetivos.IconoObjetivo
@@ -104,7 +107,7 @@ class MigracionesTest {
         try {
             val dao = db.cartera()
             // Pasa por todas las migraciones que hay desde la 2.
-            assertEquals(7, db.openHelper.writableDatabase.version)
+            assertEquals(8, db.openHelper.writableDatabase.version)
             val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
             assertEquals("plan-inventado", deP1.planId)
             assertEquals("0.500000", deP1.shares)
@@ -182,7 +185,7 @@ class MigracionesTest {
             .build()
         try {
             val dao = db.bancos()
-            assertEquals(7, db.openHelper.writableDatabase.version)
+            assertEquals(8, db.openHelper.writableDatabase.version)
             assertEquals(2, dao.leerCuentas().size)
             val antes = dao.cuenta("cta-1")!!
             assertEquals("Casa", antes.alias)
@@ -291,7 +294,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(7, db.openHelper.writableDatabase.version)
+            assertEquals(8, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("Casa", db.bancos().cuenta("cta-1")!!.alias)
             assertEquals(260_000L, db.presupuestos().buscar("total:todos:2026-09")!!.amountCents)
@@ -411,7 +414,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(7, db.openHelper.writableDatabase.version)
+            assertEquals(8, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("10", db.cartera().participaciones().single().shares)
             assertEquals(1, db.cartera().leerCompras().size)
@@ -522,7 +525,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(7, db.openHelper.writableDatabase.version)
+            assertEquals(8, db.openHelper.writableDatabase.version)
             // El movimiento de antes sigue ahí, sin datos nuevos del banco.
             val movimiento = db.movimientos().buscarMovimiento("cta-1", "m1")!!
             assertEquals("supermercado", movimiento.category)
@@ -549,6 +552,123 @@ class MigracionesTest {
             val nota = NotaMovimientoE("cta-1", "m1", "Compra de la semana", "casa\nsemana", 400, "movil-b")
             db.notas().guardar(nota)
             assertEquals(listOf(nota), db.notas().leer())
+        } finally {
+            db.close()
+        }
+    }
+
+    // ---- Versión 8: todas las categorías ----
+
+    private fun movimiento7(id: String, centimos: Long, texto: String, categoria: String, origen: String) =
+        "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+            "category_source, pair_id, actualizado_en, origen, borrado, bank_code, mcc) VALUES ('cta-1', '$id', '2026-10-02', " +
+            "$centimos, '$texto', NULL, 'banco', '$categoria', '$origen', NULL, 10, 'movil-a', 0, NULL, NULL)"
+
+    private fun regla7(id: String, palabra: String, categoria: String, prioridad: Int, actualizadoEn: Long = 0, borrado: Int = 0) =
+        "INSERT INTO category_rules (id, keyword, category, priority, actualizado_en, origen, borrado) VALUES " +
+            "('$id', '$palabra', '$categoria', $prioridad, $actualizadoEn, 'movil-a', $borrado)"
+
+    /**
+     * Una base de la versión 7 como la deja la tercera tanda: movimientos categorizados con las categorías de antes
+     * (hoteles en transporte, la luz en hogar, el gimnasio en salud, la ropa en compras…), uno puesto a mano, palabras de
+     * fábrica con las prioridades de antes, palabras vuestras y presupuestos.
+     */
+    private fun crearVersion7() {
+        migraciones.createDatabase(7).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(movimiento7("hotel", -12_000, "COMPRA TARJ. HOTEL NH CALDERON", "transporte", "regla"))
+            execSQL(movimiento7("luz", -6_120, "RECIBO IBERDROLA CLIENTES", "hogar", "regla"))
+            execSQL(movimiento7("gimnasio", -3_490, "GIMNASIO DELICIAS CUOTA", "salud", "regla"))
+            execSQL(movimiento7("zara", -4_999, "COMPRA TARJ. ZARA GRAN VIA", "compras", "regla"))
+            execSQL(movimiento7("alquiler", -89_000, "RECIBO ALQUILER VIVIENDA", "hogar", "regla"))
+            execSQL(movimiento7("a-mano", -2_500, "COMPRA TARJ. CINES PALAFOX", "salud", "manual"))
+            execSQL(movimiento7("pepe", -4_000, "TRANSF. ELECTRICIDAD PEPE", "hogar", "regla"))
+            execSQL(regla7("inicial-transporte-hotel", "hotel", "transporte", 1_000))
+            execSQL(regla7("inicial-hogar-iberdrola", "iberdrola", "hogar", 900))
+            execSQL(regla7("inicial-salud-gimnasio", "gimnasio", "salud", 500))
+            execSQL(regla7("inicial-compras-zara", "zara", "compras", 600))
+            execSQL(regla7("inicial-hogar-alquiler", "alquiler", "hogar", 900))
+            execSQL(regla7("inicial-supermercado-mercadona", "mercadona", "supermercado", 1_200))
+            // Vuestras: una de hogar (de cuando era hogar y suministros) y una de dejar como está.
+            execSQL(regla7("propia-hogar-electricidad pepe", "electricidad pepe", "hogar", 900, actualizadoEn = 70))
+            execSQL(regla7("propia-otros_gastos-artesania", "artesania", "otros_gastos", 0, actualizadoEn = 71))
+            execSQL(
+                "INSERT INTO budgets (id, scope, category, amount_cents, desde, actualizado_en, origen, borrado) VALUES " +
+                    "('total:hogar:2026-01', 'total', 'hogar', 120000, '2026-01', 80, 'movil-a', 0)",
+            )
+            execSQL(
+                "INSERT INTO budgets (id, scope, category, amount_cents, desde, actualizado_en, origen, borrado) VALUES " +
+                    "('total:transporte:2026-01', 'total', 'transporte', 15000, '2026-01', 80, 'movil-a', 0)",
+            )
+            close()
+        }
+    }
+
+    @Test
+    fun deLaVersion7ALa8ElEsquemaEsElExportadoYNoCambiaNada() {
+        crearVersion7()
+        val conexion = migraciones.runMigrationsAndValidate(8, listOf(BaseDatos.MIGRACION_7_8))
+        // La migración no toca ninguna fila: las categorías de antes siguen hasta el recálculo.
+        conexion.prepare("SELECT id, category, category_source FROM movements ORDER BY id").use {
+            val filas = buildList { while (it.step()) add(Triple(it.getText(0), it.getText(1), it.getText(2))) }
+            assertEquals(7, filas.size)
+            assertEquals(Triple("hotel", "transporte", "regla"), filas.first { f -> f.first == "hotel" })
+        }
+        for ((tabla, cuantas) in listOf("category_rules" to 8L, "budgets" to 2L, "accounts" to 1L)) {
+            conexion.prepare("SELECT COUNT(*) FROM $tabla").use {
+                assertTrue(it.step())
+                assertEquals(tabla, cuantas, it.getLong(0))
+            }
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun unaBaseDeLaVersion7QuedaBienTrasActualizar() = runTest {
+        crearVersion7()
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(8, db.openHelper.writableDatabase.version)
+            // Lo que hace la app al arrancar tras actualizar: sembrar, ajustar y recategorizar.
+            val repo = RepositorioMovimientos(db, { "movil-b" }, { 500L })
+            assertTrue(repo.recalcular() > 0)
+            val categorias = db.movimientos().movimientos().associate { it.id to it.category }
+            assertEquals("viajes", categorias["hotel"])
+            assertEquals("suministros", categorias["luz"])
+            assertEquals("deporte", categorias["gimnasio"])
+            assertEquals("ropa", categorias["zara"])
+            assertEquals("vivienda", categorias["alquiler"])
+            // Lo puesto a mano no se toca; la palabra vuestra sigue llevando a hogar.
+            assertEquals("salud", categorias["a-mano"])
+            assertEquals("hogar", categorias["pepe"])
+
+            val reglas = db.movimientos().todasLasReglas().associateBy { it.id }
+            // Las de fábrica que cambiaron de categoría se retiran, sin cambiar su sello; las nuevas se siembran.
+            for (id in listOf("inicial-transporte-hotel", "inicial-hogar-iberdrola", "inicial-salud-gimnasio", "inicial-compras-zara", "inicial-hogar-alquiler")) {
+                assertTrue(id, reglas.getValue(id).borrado)
+                assertEquals(id, 0L, reglas.getValue(id).actualizadoEn)
+            }
+            for (id in listOf("inicial-viajes-hotel", "inicial-suministros-iberdrola", "inicial-deporte-gimnasio", "inicial-ropa-zara", "inicial-vivienda-alquiler")) {
+                assertFalse(id, reglas.getValue(id).borrado)
+            }
+            // La que sigue en su categoría coge la prioridad de su bloque.
+            assertEquals(ReglasIniciales.prioridadDe(Categoria.SUPERMERCADO), reglas.getValue("inicial-supermercado-mercadona").priority)
+            // Las vuestras siguen en su categoría, con la prioridad de su bloque y su sello; la de dejar, igual que estaba.
+            val vuestra = reglas.getValue("propia-hogar-electricidad pepe")
+            assertEquals("hogar", vuestra.category)
+            assertEquals(ReglasIniciales.prioridadDe(Categoria.HOGAR), vuestra.priority)
+            assertEquals(70L, vuestra.actualizadoEn)
+            assertEquals(0, reglas.getValue("propia-otros_gastos-artesania").priority)
+
+            // Los presupuestos siguen igual: el de hogar vale ahora para Hogar (muebles, limpieza…), sin moverse a otra.
+            val presupuestos = db.presupuestos().leer().associate { it.id to it.category }
+            assertEquals(mapOf("total:hogar:2026-01" to "hogar", "total:transporte:2026-01" to "transporte"), presupuestos)
+
+            // Hacerlo otra vez no cambia nada más.
+            assertEquals(0, repo.recalcular())
         } finally {
             db.close()
         }

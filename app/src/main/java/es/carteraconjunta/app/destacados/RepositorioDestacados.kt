@@ -140,7 +140,7 @@ class RepositorioDestacados(
                             descripcion = c.getString(4) ?: "",
                             contraparte = if (c.isNull(5)) null else c.getString(5),
                             origen = OrigenMovimiento.BANCO,
-                            categoria = if (c.isNull(6)) null else Categoria.entries.firstOrNull { it.id == c.getString(6) },
+                            categoria = if (c.isNull(6)) null else Categoria.deId(c.getString(6)),
                             origenCategoria = null,
                             parId = if (c.isNull(7)) null else c.getString(7),
                             mcc = if (c.isNull(8)) null else c.getString(8),

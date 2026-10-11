@@ -86,7 +86,7 @@ private fun iconoOperacion(operacion: TipoOperacion?): Int = when (operacion) {
     TipoOperacion.NOMINA -> R.drawable.ic_cat_nomina
     TipoOperacion.INTERESES, TipoOperacion.DIVIDENDOS -> R.drawable.ic_cat_intereses
     TipoOperacion.VALORES -> R.drawable.ic_cat_inversion
-    TipoOperacion.COMISION -> R.drawable.ic_cat_otros_gastos
+    TipoOperacion.COMISION -> R.drawable.ic_cat_comisiones
     TipoOperacion.IMPUESTOS -> R.drawable.ic_cat_impuestos
     null -> R.drawable.ic_cuentas
 }

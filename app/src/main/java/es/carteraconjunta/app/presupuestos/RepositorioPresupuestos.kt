@@ -120,7 +120,7 @@ class RepositorioPresupuestos(
             val categoria = if (e.category == Presupuestos.TODOS) {
                 null
             } else {
-                Categoria.entries.firstOrNull { it.id == e.category } ?: return null
+                Categoria.deId(e.category) ?: return null
             }
             val desde = runCatching { YearMonth.parse(e.desde) }.getOrNull() ?: return null
             return Presupuesto(e.id, vista, categoria, Dinero(e.amountCents), desde)

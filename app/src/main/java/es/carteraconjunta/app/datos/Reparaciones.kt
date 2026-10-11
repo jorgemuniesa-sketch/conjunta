@@ -47,8 +47,27 @@ object Reparaciones {
             cambios = hayCompras(db) || cambios
             prefs.edit { putBoolean(COMPRAS_POR_CONCEPTO, true) }
         }
+        if (!prefs.getBoolean(TODAS_LAS_CATEGORIAS, false)) {
+            // Tampoco hay nada que borrar: el recálculo siembra las palabras de fábrica de las categorías nuevas, retira las
+            // que cambiaron de categoría, pone a cada palabra la prioridad de su categoría y vuelve a categorizar todo, sin
+            // tocar lo puesto a mano. Solo si el móvil ya tenía palabras sembradas: en una instalación nueva no hay nada.
+            cambios = hayReglas(db) || cambios
+            prefs.edit { putBoolean(TODAS_LAS_CATEGORIAS, true) }
+        }
         return cambios
     }
+
+    /**
+     * Desde la versión 3, cuarta tanda, hay 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa…) y las
+     * palabras de fábrica se reparten entre ellas (ver *Categorías* en docs/PLAN.md). Al actualizar se recategoriza todo
+     * una vez. Lo puesto a mano, las palabras vuestras (en su categoría de siempre: «hogar» sigue siendo hogar) y los
+     * presupuestos no cambian.
+     */
+    private const val TODAS_LAS_CATEGORIAS = "todas_las_categorias_v1"
+
+    /** Si el móvil ya sembró palabras clave (de una versión anterior). */
+    private fun hayReglas(db: BaseDatos): Boolean =
+        db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM category_rules").use { c -> c.moveToFirst() && c.getInt(0) > 0 }
 
     /**
      * Desde la versión 3, tercera tanda, las categorías leen todo el texto del banco, hay muchas más palabras clave, un

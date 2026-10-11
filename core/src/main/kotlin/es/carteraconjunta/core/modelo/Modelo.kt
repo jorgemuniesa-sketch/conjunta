@@ -160,7 +160,14 @@ data class Cuenta(
 
 enum class OrigenMovimiento(val id: String) { BANCO("banco"), CSV("csv") }
 
-enum class OrigenCategoria(val id: String) { AUTO("auto"), REGLA("regla"), MANUAL("manual"), TRASPASO("traspaso") }
+enum class OrigenCategoria(val id: String) {
+    AUTO("auto"), REGLA("regla"), MANUAL("manual"), TRASPASO("traspaso");
+
+    companion object {
+        /** El origen de [id], o null si no se conoce. */
+        fun deId(id: String?): OrigenCategoria? = id?.let { buscado -> entries.firstOrNull { it.id == buscado } }
+    }
+}
 
 /** Si una categoría es de lo que se gasta, de lo que entra o de dinero que cambia de sitio sin dejar de ser vuestro. */
 enum class TipoCategoria { GASTO, INGRESO, APARTE }

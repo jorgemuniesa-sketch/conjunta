@@ -75,7 +75,7 @@ internal fun dibujo(icono: IconoObjetivo): Int = when (icono) {
     IconoObjetivo.CASA -> R.drawable.ic_inicio
     IconoObjetivo.COLCHON -> R.drawable.ic_objetivo_colchon
     IconoObjetivo.VIAJE -> R.drawable.ic_objetivo_viaje
-    IconoObjetivo.COCHE -> R.drawable.ic_cat_transporte
+    IconoObjetivo.COCHE -> R.drawable.ic_cat_coche
     IconoObjetivo.ESTUDIOS -> R.drawable.ic_objetivo_estudios
 }
 

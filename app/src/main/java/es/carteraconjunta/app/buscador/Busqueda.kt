@@ -89,7 +89,7 @@ internal fun filtroDeTextos(textos: List<String>): Filtro? {
     return Filtro(
         texto = textos[0],
         cuentas = textos[1].partes().toSet(),
-        categorias = textos[2].partes().mapNotNullTo(LinkedHashSet()) { id -> Categoria.entries.firstOrNull { it.id == id } },
+        categorias = textos[2].partes().mapNotNullTo(LinkedHashSet()) { id -> Categoria.deId(id) },
         etiquetas = textos.getOrNull(10)?.partes()?.toSet().orEmpty(),
         tipos = textos[3].partes().mapNotNullTo(LinkedHashSet()) { nombre -> TipoMovimiento.entries.firstOrNull { it.name == nombre } },
         periodo = Periodo.entries.firstOrNull { it.name == textos[4] } ?: Periodo.ESTE_MES,

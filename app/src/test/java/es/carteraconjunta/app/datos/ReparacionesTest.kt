@@ -126,7 +126,7 @@ class ReparacionesTest {
         // La app de la prueba pasa sus propias reparaciones al arrancar, en segundo plano y con estas mismas
         // preferencias: se espera a que acabe para que no marque nada en medio de la prueba.
         val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("categorias_ampliadas_v1", false) && System.currentTimeMillis() < limite) {
+        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
         // Una instalación nueva, sin compras guardadas: no hay nada que rehacer.
@@ -150,7 +150,7 @@ class ReparacionesTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
         val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("categorias_ampliadas_v1", false) && System.currentTimeMillis() < limite) {
+        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
         // Una instalación nueva, sin palabras clave sembradas: no hay nada que recategorizar.

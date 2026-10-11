@@ -75,6 +75,7 @@ import es.carteraconjunta.core.etiquetas.Etiquetas
 import es.carteraconjunta.core.etiquetas.IdMovimiento
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.GrupoCategoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Plan
@@ -172,6 +173,7 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                 BackHandler { pagina = PaginaDetalle.DETALLE }
                 ElegirCategoria(
                     actual = detalle.movimiento.categoria,
+                    entra = detalle.movimiento.importe.centimos > 0,
                     alVolver = { pagina = PaginaDetalle.DETALLE },
                     alElegir = { categoria ->
                         pagina = PaginaDetalle.DETALLE
@@ -470,6 +472,7 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     Motivo.SinClasificar -> stringResource(R.string.movimientos_motivo_sin_clasificar)
     Motivo.SinRegla -> stringResource(R.string.movimientos_motivo_sin_regla)
     Motivo.Automatica -> stringResource(R.string.movimientos_motivo_automatica)
+    Motivo.PorPagoConTarjeta -> stringResource(R.string.movimientos_motivo_tarjeta)
     Motivo.PorTextoDeInversion -> stringResource(R.string.movimientos_motivo_texto_inversion)
     is Motivo.PorBizum -> motivo.gasto?.let { stringResource(R.string.movimientos_motivo_bizum, Fechas.corta(it.fecha)) }
         ?: stringResource(R.string.movimientos_motivo_bizum_sin_gasto)
@@ -516,9 +519,12 @@ private fun bancoDe(cuenta: Cuenta): String? =
     listOfNotNull(cuenta.banco.takeIf { it.isNotBlank() }, cuenta.ibanUltimos4?.takeIf { it.isNotBlank() }?.let { "···$it" })
         .joinToString(" ").takeIf { it.isNotEmpty() }
 
-/** Elegir la categoría a mano, dentro de la misma hoja: todas a la vista, en dos columnas, con la actual marcada. */
+/**
+ * Elegir la categoría a mano, dentro de la misma hoja: todas, por grupos y en dos columnas, con la actual marcada. Si el
+ * dinero entra ([entra]), los ingresos van primero.
+ */
 @Composable
-private fun ElegirCategoria(actual: Categoria?, alVolver: () -> Unit, alElegir: (Categoria) -> Unit) {
+private fun ElegirCategoria(actual: Categoria?, entra: Boolean, alVolver: () -> Unit, alElegir: (Categoria) -> Unit) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
         verticalArrangement = Arrangement.spacedBy(Espacio.s),
@@ -533,18 +539,38 @@ private fun ElegirCategoria(actual: Categoria?, alVolver: () -> Unit, alElegir: 
                 modifier = Modifier.semantics { heading() },
             )
         }
-        RejillaCategorias(Categoria.entries, actual, alElegir)
+        RejillaCategorias(Categoria.entries, actual, alElegir, primeroLosIngresos = entra)
     }
 }
 
-/** Las categorías en dos columnas, cada una con su icono; la elegida, resaltada y con su marca. */
+/**
+ * Las categorías por grupos ([GrupoCategoria]: comida, casa, moverse…), cada grupo con su título y en dos columnas, cada
+ * una con su icono; la elegida, resaltada y con su marca. Con [primeroLosIngresos], el grupo de los ingresos va el
+ * primero (para una entrada de dinero).
+ */
 @Composable
-internal fun RejillaCategorias(categorias: List<Categoria>, elegida: Categoria?, alElegir: (Categoria) -> Unit, modifier: Modifier = Modifier) {
+internal fun RejillaCategorias(
+    categorias: List<Categoria>,
+    elegida: Categoria?,
+    alElegir: (Categoria) -> Unit,
+    modifier: Modifier = Modifier,
+    primeroLosIngresos: Boolean = false,
+) {
+    val grupos = categorias.groupBy { it.grupo }.entries
+        .sortedBy { (grupo, _) -> if (primeroLosIngresos && grupo == GrupoCategoria.INGRESOS) -1 else grupo.ordinal }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        categorias.chunked(2).forEach { fila ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                fila.forEach { c -> CeldaCategoria(c, c == elegida, Modifier.weight(1f)) { alElegir(c) } }
-                if (fila.size == 1) Row(Modifier.weight(1f)) {}
+        grupos.forEach { (grupo, deGrupo) ->
+            Text(
+                grupo.nombre,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Espacio.s, top = Espacio.s).semantics { heading() },
+            )
+            deGrupo.chunked(2).forEach { fila ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                    fila.forEach { c -> CeldaCategoria(c, c == elegida, Modifier.weight(1f)) { alElegir(c) } }
+                    if (fila.size == 1) Row(Modifier.weight(1f)) {}
+                }
             }
         }
     }
