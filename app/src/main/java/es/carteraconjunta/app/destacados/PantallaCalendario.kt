@@ -206,15 +206,22 @@ private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, t
     val contenido: @Composable (Color, Color) -> Unit = { principal, secundario ->
         Text(frase, style = MaterialTheme.typography.titleMedium, color = principal)
         if (nominaFuera != null) Text(nominaFuera, style = MaterialTheme.typography.bodySmall, color = secundario)
-        Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.xl)) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = Espacio.s),
+            horizontalArrangement = Arrangement.spacedBy(Espacio.xl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
             CifraResumen(etiquetaFinal, aproximado(final.formatear(), resumen.aproximado), null, principal, secundario)
-            CifraResumen(
-                stringResource(R.string.calendario_lo_mas_bajo),
-                aproximado(resumen.minimo.formatear(), resumen.aproximado),
-                fechaCorta(resumen.diaMinimo, hoy).takeIf { resumen.diaMinimo != hoy } ?: stringResource(R.string.calendario_hoy),
-                principal,
-                secundario,
-            )
+            // Si lo más bajo es con lo que se llega, ya está dicho.
+            if (resumen.minimo != final) {
+                CifraResumen(
+                    stringResource(R.string.calendario_lo_mas_bajo),
+                    aproximado(resumen.minimo.formatear(), resumen.aproximado),
+                    fechaCorta(resumen.diaMinimo, hoy).takeIf { resumen.diaMinimo != hoy } ?: stringResource(R.string.calendario_hoy),
+                    principal,
+                    secundario,
+                )
+            }
         }
     }
     if (resumen.enNegativo) {
@@ -675,18 +682,17 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
     val varias = calendario.cuentas.size > 1
     val c = Conjunta.colores
     val nombres = calendario.cuentas.map { nombreDeCuenta(cuentas[it.cuentaId]) }
-    val cero = stringResource(R.string.calendario_grafico_cero)
     val suma = stringResource(R.string.calendario_grafico_suma)
-    val colorCero = c.negativo.copy(alpha = 0.55f)
-    val lineas = remember(futuros, porCuenta && varias, nombres, c) {
-        val delCero = Linea(cero, List(futuros.size) { 0L }, colorCero, conArea = false, discontinua = true)
-        val deSaldo = if (porCuenta && varias) {
+    val deSaldo = remember(futuros, porCuenta && varias, nombres, c) {
+        if (porCuenta && varias) {
             calendario.cuentas.mapIndexed { i, s -> Linea(nombres[i], futuros.map { it.saldos[s.cuentaId]?.centimos ?: 0L }, c.serie(i), conArea = false) }
         } else {
             listOf(Linea(suma, futuros.map { it.saldo?.centimos ?: 0L }, c.serie(0)))
         }
-        deSaldo + delCero
     }
+    // El cero siempre dentro de la escala: su línea de la rejilla («0 €») dice cuánto falta para quedarse sin nada. Va
+    // sin color, para que el día elegido no le ponga un punto como a una cuenta.
+    val lineas = remember(deSaldo) { deSaldo + Linea("", List(futuros.size) { 0L }, Color.Transparent, conArea = false) }
     val indiceMinimo = fechas.indexOf(total.diaMinimo).coerceAtLeast(0)
     val indice = elegido?.let { fechas.indexOf(it) }?.takeIf { it >= 0 } ?: indiceMinimo
     val dia = futuros.getOrNull(indice)
@@ -731,22 +737,18 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
             Spacer(Modifier.weight(1f))
             Text(fechaCorta(fechas.last(), hoy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            lineas.forEach { l -> Leyenda(l.nombre, l.color, l.discontinua) }
+        if (deSaldo.size > 1) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                deSaldo.forEach { l -> Leyenda(l.nombre, l.color) }
+            }
         }
     }
 }
 
 @Composable
-private fun Leyenda(texto: String, color: Color, discontinua: Boolean) {
+private fun Leyenda(texto: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (discontinua) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                repeat(3) { Box(Modifier.size(width = 4.dp, height = 2.dp).background(color)) }
-            }
-        } else {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        }
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
         Text(texto, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -187,7 +187,6 @@
     <string name="calendario_titulo">Calendario</string>
     <string name="calendario_ayuda">Lo que se espera que entre y salga de las cuentas en los próximos 60 días y el saldo que dejaría cada día.</string>
     <string name="calendario_ver">Ver los próximos 60 días</string>
-    <string name="calendario_volver">Calendario</string>
     <string name="calendario_sujeto_conjunta">La conjunta</string>
     <string name="calendario_sujeto_total">El total de las cuentas</string>
     <string name="calendario_hoy">hoy</string>
@@ -234,10 +233,7 @@
     <string name="calendario_mes_anterior">Mes anterior</string>
     <string name="calendario_mes_siguiente">Mes siguiente</string>
     <string name="calendario_semana">L,M,X,J,V,S,D</string>
-    <string name="calendario_leyenda_entra">Entra</string>
-    <string name="calendario_leyenda_sale">Sale</string>
     <string name="calendario_leyenda_negativo">En negativo</string>
-    <string name="calendario_leyenda_nomina">Nómina</string>
     <string name="calendario_casilla">%1$s. %2$s</string>
     <string name="calendario_casilla_neto">Cambia %1$s</string>
     <string name="calendario_casilla_saldo">saldo previsto, %1$s</string>
@@ -256,7 +252,6 @@
     <string name="calendario_grafico_minimo">Lo más bajo, %1$s: %2$s</string>
     <string name="calendario_grafico_dia">%1$s: %2$s</string>
     <string name="calendario_grafico_descripcion">Saldo previsto de los próximos 60 días: hoy %1$s; lo más bajo, %2$s %3$s; al final, %4$s.</string>
-    <string name="calendario_grafico_cero">Cero</string>
     <string name="calendario_nota">Solo cuenta lo que se repite: recibos, nóminas e ingresos, traspasos entre vuestras cuentas y planes de inversión. La compra y el gasto del día a día no se prevén, así que el saldo de verdad será algo más bajo. Los importes con ≈ varían de una vez a otra.</string>
     <string name="calendario_vacio_titulo">Aún no hay nada previsto</string>
     <string name="calendario_vacio_texto">Con tres meses de movimientos, la app reconoce los recibos, la nómina y los traspasos que se repiten, y los pone aquí con el saldo que dejarían cada día.</string>
