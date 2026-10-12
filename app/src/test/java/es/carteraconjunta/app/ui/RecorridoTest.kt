@@ -113,7 +113,7 @@ class RecorridoTest {
 
         pestana("Movimientos")
         // El día 1 de cada mes Luis manda su parte a la cuenta de casa: ese movimiento está siempre en el mes en curso.
-        val concepto = "TRANSFERENCIA DE LUIS GASTOS DE CASA"
+        val concepto = "Transferencia de Luis Gastos de Casa"
         pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
             runCatching { pantalla.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(concepto)) }.isSuccess
         }
