@@ -32,10 +32,17 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.material3.LocalContentColor
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
@@ -80,15 +87,41 @@ fun TextoImporte(
 ) {
     val anotado = remember(texto, proporcion) { textoConCentimos(texto, proporcion) }
     val tinta = if (color.isSpecified) color else LocalContentColor.current
-    // Si no cabe (millones, letra muy grande), la cifra se encoge hasta caber en una línea: nunca se corta.
-    BasicText(
-        anotado,
-        modifier,
-        style = estilo.copy(color = tinta),
-        maxLines = 1,
-        softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = estilo.fontSize * 0.5f, maxFontSize = estilo.fontSize, stepSize = 1.sp),
+    val estiloFinal = estilo.copy(color = tinta)
+    val medidor = rememberTextMeasurer()
+    // Lo medido en la última pasada, para pintarlo: se mide al colocar, que es cuando se sabe el ancho que hay.
+    val medida = remember { arrayOfNulls<TextLayoutResult>(1) }
+    // Si no cabe (millones, letra muy grande), la cifra se encoge hasta caber en una línea: nunca se corta. Se mide a
+    // mano en vez de con el autoSize de BasicText, que dentro de una fila con IntrinsicSize.Min se quedaba en el mínimo.
+    Box(
+        modifier
+            .semantics { text = anotado }
+            .layout { medible, restricciones ->
+                val r = ajustarCifra(medidor, anotado, estiloFinal, restricciones.maxWidth)
+                medida[0] = r
+                val ancho = r.size.width.coerceIn(restricciones.minWidth, restricciones.maxWidth)
+                val alto = r.size.height.coerceIn(restricciones.minHeight, restricciones.maxHeight)
+                // Lo de dentro (el dibujo) ocupa exactamente lo medido.
+                val colocable = medible.measure(Constraints.fixed(ancho, alto))
+                layout(ancho, alto) { colocable.place(0, 0) }
+            }
+            .drawBehind { medida[0]?.let { drawText(it) } },
     )
+}
+
+/** La cifra medida al tamaño de [estilo] o, si no cabe en [ancho], al mayor que quepa hasta la mitad. */
+private fun ajustarCifra(medidor: TextMeasurer, texto: AnnotatedString, estilo: TextStyle, ancho: Int): TextLayoutResult {
+    var factor = 1f
+    while (true) {
+        val r = medidor.measure(
+            texto,
+            if (factor == 1f) estilo else estilo.copy(fontSize = estilo.fontSize * factor, lineHeight = estilo.lineHeight * factor),
+            maxLines = 1,
+            softWrap = false,
+        )
+        if (ancho == Constraints.Infinity || r.size.width <= ancho || factor <= 0.5f) return r
+        factor = (factor * ancho / r.size.width.toFloat()).coerceAtMost(factor - 0.02f).coerceAtLeast(0.5f)
+    }
 }
 
 /**

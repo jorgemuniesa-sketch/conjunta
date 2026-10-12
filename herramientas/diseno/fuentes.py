@@ -1,4 +1,9 @@
-"""Instancias estáticas y recortadas (latín) de Instrument Sans y Fraunces para res/font."""
+"""Instancias estáticas y recortadas (latín) de Instrument Sans y Fraunces para res/font.
+
+Uso: python3 herramientas/diseno/fuentes.py <carpeta ofl de google/fonts> app/src/main/res/font
+La carpeta ofl sale de un clon parcial de google/fonts en GitHub (con sparse-checkout de ofl/instrumentsans y
+ofl/fraunces). Necesita fontTools. Las licencias OFL van en app/src/main/assets/licencias/.
+"""
 import sys
 from pathlib import Path
 from fontTools.ttLib import TTFont

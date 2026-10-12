@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -257,7 +258,8 @@ private fun BarraPestanas(actual: Pestana, alElegir: (Pestana) -> Unit) {
             val x by animateDpAsState(ancho * actual.ordinal, spring(dampingRatio = 0.82f, stiffness = 520f), label = "indicador")
             Box(
                 Modifier
-                    .offset(x = x + (ancho - ANCHO_INDICADOR) / 2, y = 10.dp)
+                    // Se lee al colocar, no al componer: el muelle mueve la pastilla sin volver a pintar la barra.
+                    .offset { IntOffset((x + (ancho - ANCHO_INDICADOR) / 2).roundToPx(), 10.dp.roundToPx()) }
                     .size(ANCHO_INDICADOR, 32.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),

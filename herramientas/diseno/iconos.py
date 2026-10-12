@@ -1,6 +1,8 @@
 """Genera los iconos de la app: trazo de 1,75 en una rejilla de 24, extremos y uniones redondos, 2 dp de margen.
 
-iconos.py carpeta_drawable [carpeta_muestra]
+Uso, desde la raíz del repo: python3 herramientas/diseno/iconos.py app/src/main/res/drawable
+Para añadir un icono se añade su entrada a I y se vuelve a ejecutar; se revisa en la foto dis-iconos de
+CapturasRedisenoTest junto a los demás (ver docs/DISENO.md, Iconografía).
 """
 import sys
 from pathlib import Path
@@ -139,18 +141,3 @@ destino = Path(sys.argv[1])
 for nombre, (trazos, rellenos, comentario) in I.items():
     (destino / f"ic_{nombre}.xml").write_text(xml(nombre, trazos, rellenos, comentario), encoding="utf-8")
 print(len(I), "iconos")
-
-if len(sys.argv) > 2:
-    # Una hoja de muestra con todos, para revisarlos a ojo.
-    from PIL import Image, ImageDraw
-    import re
-    E = 6
-    cols = 10
-    filas = -(-len(I) // cols)
-    hoja = Image.new("RGB", (cols * 40 * E, filas * 40 * E), "white")
-    d = ImageDraw.Draw(hoja)
-    try:
-        from svgpathtools import parse_path  # noqa: F401
-    except ImportError:
-        pass
-    print("muestra pendiente de un rasterizador de SVG")

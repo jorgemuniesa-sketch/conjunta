@@ -393,7 +393,8 @@ fun Segmentado(
                         .weight(1f)
                         .heightIn(min = 40.dp)
                         .clip(CircleShape)
-                        .selectable(selected = esta, role = Role.RadioButton) {
+                        // Sin ripple: lo que responde al dedo es la pastilla, que se desliza.
+                        .selectable(selected = esta, interactionSource = null, indication = null, role = Role.RadioButton) {
                             if (!esta) {
                                 haptico.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 alElegir(i)

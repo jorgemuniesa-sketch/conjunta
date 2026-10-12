@@ -253,9 +253,9 @@ No hay sombras en la app (salvo el `AvisoBreve`, que flota sobre todo). La profu
 - Color: el de su significado o la tinta secundaria. Un icono que significa algo lleva `contentDescription`; uno que
   acompaña a un texto, `null`.
 
-Para añadir uno: dibujarlo con las mismas reglas (el generador está descrito en el commit de los iconos; un
-`<vector>` de 24 con `strokeWidth="1.75"`, `strokeLineCap="round"` y `strokeLineJoin="round"`) y comprobarlo en la foto
-`dis-iconos` junto a los demás.
+Los genera `herramientas/diseno/iconos.py`: para añadir uno se escribe su entrada (sus trazos con las mismas
+reglas), se ejecuta y se comprueba en la foto `dis-iconos` junto a los demás. Las fuentes, igual, con
+`herramientas/diseno/fuentes.py`.
 
 El icono de la app (`mipmap-anydpi/ic_launcher.xml`) es adaptativo: fondo en degradado pino
 (`ic_launcher_fondo`), dos aros blancos que se cruzan (`ic_launcher_frente`, el de la derecha en verde muy claro y
@@ -364,7 +364,7 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
 - **Diálogo** (`DialogoConfirmar(titulo, texto, confirmar, alConfirmar, cancelar, alCancelar, destructivo)`) solo para
   confirmar algo sin vuelta atrás. El botón dice el verbo («Borrar»), nunca «Aceptar».
 - **Aviso** (`AvisoBreve(texto, accion = "Deshacer" to { … })`) para decir lo que acaba de pasar, abajo, encima de la
-  barra de pestañas; se va solo a los 4 s.
+  barra de pestañas; quien lo pinta lo quita a los 4 s (o al tocar la acción).
 
 ## Componentes
 
