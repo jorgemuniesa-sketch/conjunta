@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -54,12 +51,19 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
+import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.Gravedad
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.PastillaEnCurso
+import es.carteraconjunta.app.ui.componentes.Portada
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
@@ -234,8 +238,12 @@ internal fun ContenidoCuentas(
     val directa = cuentaInicial != null && alVolver != null
 
     when {
-        todas == null -> Column(modifier.fillMaxSize().padding(horizontal = Espacio.l)) {
+        todas == null -> Column(
+            modifier.fillMaxSize().padding(horizontal = Espacio.margen).padding(top = Espacio.s),
+            verticalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
             if (volverA != null && alVolver != null) BotonVolver(volverA, alVolver)
+            TituloPantalla(stringResource(R.string.cuentas))
             Cargando()
         }
 
@@ -367,45 +375,57 @@ private fun ListaCuentas(
     val ahora = ahoraVivo()
     val grupos = remember(cuentas) { agruparPorTitular(cuentas) }
     Column(modifier.fillMaxSize()) {
-        if (volverA != null && alVolver != null) BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
+        if (volverA != null && alVolver != null) {
+            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.s))
+        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             state = estado,
-            contentPadding = PaddingValues(start = Espacio.l, end = Espacio.l, bottom = Espacio.xl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.l),
+            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.xs, bottom = Espacio.xxl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
         ) {
-            item {
-                Text(stringResource(R.string.cuentas), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            }
-            if (aMedias != null) item { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
-            item {
+            item(key = "titulo") { TituloPantalla(stringResource(R.string.cuentas)) }
+            if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
+            item(key = "resumen") {
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                     if (cuentas.isNotEmpty()) ResumenCuentas(cuentas)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                        Button(onClick = alActualizar, enabled = cuentas.isNotEmpty() && puedeLeer) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        Button(
+                            onClick = alActualizar,
+                            enabled = cuentas.isNotEmpty() && puedeLeer,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = Espacio.m),
+                        ) {
                             Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.bancos_actualizar), Modifier.padding(start = Espacio.s))
+                            Text(stringResource(R.string.bancos_actualizar), Modifier.padding(start = Espacio.s), maxLines = 1)
                         }
-                        OutlinedButton(onClick = alConectar, enabled = enCurso != EnCurso.ABRIENDO_BANCO) {
+                        OutlinedButton(
+                            onClick = alConectar,
+                            enabled = enCurso != EnCurso.ABRIENDO_BANCO,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = Espacio.m),
+                        ) {
                             Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.bancos_conectar), Modifier.padding(start = Espacio.s))
+                            Text(stringResource(R.string.bancos_conectar), Modifier.padding(start = Espacio.s), maxLines = 1)
                         }
                     }
                     LineaEnCurso(enCurso)
                     if (conClave == null) {
-                        Text(stringResource(R.string.bancos_claves_ilegibles), color = MaterialTheme.colorScheme.error)
+                        BandaAviso(stringResource(R.string.bancos_claves_ilegibles))
                     } else if (conClave.isEmpty()) {
-                        Text(stringResource(R.string.bancos_sin_claves), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        BandaAviso(stringResource(R.string.bancos_sin_claves), gravedad = Gravedad.INFORMACION)
                     }
                 }
             }
             if (cuentas.isEmpty()) {
-                item {
-                    EstadoVacio(
-                        stringResource(R.string.bancos_vacio_titulo),
-                        stringResource(R.string.bancos_sin_cuentas),
-                        icono = R.drawable.ic_cuentas,
-                    )
+                item(key = "vacio") {
+                    Tarjeta {
+                        EstadoVacio(
+                            stringResource(R.string.bancos_vacio_titulo),
+                            stringResource(R.string.bancos_sin_cuentas),
+                            compacto = true,
+                        )
+                    }
                 }
             }
             items(grupos, key = { it.titular?.id ?: "otras" }) { grupo ->
@@ -413,21 +433,27 @@ private fun ListaCuentas(
                     CabeceraGrupo(grupo.titular?.let { nombreTitular(it, nombre) } ?: stringResource(R.string.bancos_sin_titular), grupo.subtotal)
                     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
                         grupo.cuentas.forEachIndexed { i, c ->
-                            if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            if (i > 0) Separador(Modifier.padding(start = SANGRIA_FILA, end = Espacio.relleno))
                             FilaCuenta(c, FormatoCuentas.aviso(c, ahora)) { alAbrir(c) }
                         }
                     }
                 }
             }
-            if (ultima != null) item { UltimaLectura(ultima, ahora) }
+            if (ultima != null) item(key = "ultima") { UltimaLectura(ultima, ahora) }
             // Solo hace falta si el navegador no vuelve solo a la app al terminar en el banco: va al final y en pequeño.
             // Con una conexión a medias ya se ofrece arriba.
-            if (aMedias == null) item { PegarVueltaDiscreto(alPegarVuelta) }
+            if (aMedias == null) item(key = "pegar") { PegarVueltaDiscreto(alPegarVuelta) }
         }
     }
 }
 
-/** Lo que se está haciendo, con su rueda; nada si no se está haciendo nada. */
+/** Donde empieza el texto de una fila de cuenta (relleno, icono de 40 dp y su separación): ahí empieza la raya. */
+private val SANGRIA_FILA = Espacio.relleno + 40.dp + Espacio.m
+
+/**
+ * Lo que se está haciendo con los bancos, en una pastilla discreta con un punto que late; quieto si se espera a tener
+ * red. Nada si no se está haciendo nada.
+ */
 @Composable
 internal fun LineaEnCurso(enCurso: EnCurso?, modifier: Modifier = Modifier) {
     val texto = when (enCurso) {
@@ -438,25 +464,23 @@ internal fun LineaEnCurso(enCurso: EnCurso?, modifier: Modifier = Modifier) {
         EnCurso.CUENTA_ESPERANDO_RED -> stringResource(R.string.bancos_esperando_red_cuenta)
         null -> return
     }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        if (enCurso != EnCurso.ESPERANDO_RED && enCurso != EnCurso.CUENTA_ESPERANDO_RED) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-        }
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    PastillaEnCurso(texto, modifier, activo = enCurso != EnCurso.ESPERANDO_RED && enCurso != EnCurso.CUENTA_ESPERANDO_RED)
 }
 
-/** Saldo de todas las cuentas y cuántas son, en la tarjeta verde. */
+/** Saldo de todas las cuentas, al aire y grande, y cuántas son. */
 @Composable
 private fun ResumenCuentas(cuentas: List<CuentaE>) {
     val total = Dinero(cuentas.sumOf { it.balanceCents ?: 0L })
-    TarjetaDestacada(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(stringResource(R.string.bancos_saldo_total), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f))
-        Text(total.enPantalla(), style = MaterialTheme.typography.displaySmall, color = Color.White)
+    Portada(
+        etiqueta = stringResource(R.string.bancos_saldo_total),
+        cifra = total.enPantalla(),
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        estilo = MaterialTheme.typography.displaySmall,
+    ) {
         Text(
             pluralStringResource(R.plurals.bancos_numero_cuentas, cuentas.size, cuentas.size),
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -465,7 +489,7 @@ private fun ResumenCuentas(cuentas: List<CuentaE>) {
 @Composable
 private fun CabeceraGrupo(titular: String, subtotal: Dinero) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Espacio.xs).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().padding(start = Espacio.xs, end = Espacio.xs, top = Espacio.xs).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -485,8 +509,8 @@ private fun FilaCuenta(c: CuentaE, aviso: AvisoCuenta?, alAbrir: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.bancos_abrir_cuenta), onClick = alAbrir)
-            .heightIn(min = 68.dp)
-            .padding(start = Espacio.l, end = Espacio.s, top = Espacio.m, bottom = Espacio.m),
+            .heightIn(min = 72.dp)
+            .padding(start = Espacio.relleno, end = Espacio.m, top = Espacio.m, bottom = Espacio.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
@@ -494,63 +518,75 @@ private fun FilaCuenta(c: CuentaE, aviso: AvisoCuenta?, alAbrir: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(bancoYCifras(c), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (aviso != null) LineaAviso(aviso)
+            if (aviso != null) LineaAviso(aviso, Modifier.padding(top = 2.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 c.balanceCents?.let { Dinero(it).enPantalla() } ?: stringResource(R.string.bancos_inicio_sin_saldo),
                 style = MaterialTheme.typography.titleSmall,
+                color = if ((c.balanceCents ?: 0L) < 0L) Conjunta.colores.negativo else MaterialTheme.colorScheme.onSurface,
             )
             Icon(
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Espacio.xs).size(20.dp),
+                modifier = Modifier.padding(start = Espacio.xs).size(16.dp),
             )
         }
     }
 }
 
-/** Cuándo fue la última pasada de lectura y cómo fue; en rojo si falló algo. */
+/** Cuándo fue la última pasada de lectura y cómo fue; si falló algo, en ámbar y con su icono. */
 @Composable
 private fun UltimaLectura(e: EjecucionE, ahora: Long) {
     val cuando = stringResource(R.string.bancos_ultima_pasada, FormatoCuentas.hace(e.startedAt, ahora))
-    Text(
-        listOfNotNull(cuando, e.note?.takeIf { it.isNotBlank() }).joinToString(" · "),
-        style = MaterialTheme.typography.bodySmall,
-        color = if (e.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-        modifier = Modifier.padding(horizontal = Espacio.xs),
-    )
+    val texto = listOfNotNull(cuando, e.note?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    val color = if (e.ok) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion
+    Row(Modifier.padding(horizontal = Espacio.xs), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Icon(
+            painterResource(if (e.ok) R.drawable.ic_refrescar else R.drawable.ic_error_circulo),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.padding(top = 1.dp).size(16.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.bodySmall, color = color)
+    }
 }
 
 /** Hay una conexión empezada que no ha vuelto del navegador: se ofrece pegar la dirección, o dejarlo. */
 @Composable
 internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: () -> Unit) {
-    Tarjeta(separacion = Espacio.s) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Icon(painterResource(R.drawable.ic_enlace), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.bancos_a_medias_titulo, banco), style = MaterialTheme.typography.titleSmall)
+    Tarjeta(separacion = Espacio.m) {
+        Row(
+            Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            IconoCirculo(R.drawable.ic_enlace, Conjunta.colores.atencion, tamano = 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.bancos_a_medias_titulo, banco), style = MaterialTheme.typography.titleSmall, color = Conjunta.colores.atencion)
+                Text(stringResource(R.string.bancos_a_medias_texto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Text(stringResource(R.string.bancos_a_medias_texto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            OutlinedButton(onClick = alPegar) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
-            TextButton(onClick = alDescartar) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            OutlinedButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
+            TextButton(onClick = alDescartar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
         }
     }
 }
 
 @Composable
 private fun PegarVueltaDiscreto(alPegar: () -> Unit) {
-    Column {
+    Column(Modifier.padding(top = Espacio.s)) {
         Text(
             stringResource(R.string.bancos_pegar_vuelta_cuando),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = Espacio.xs),
         )
-        TextButton(onClick = alPegar, contentPadding = PaddingValues(horizontal = Espacio.xs)) {
+        TextButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = Espacio.xs)) {
             Icon(painterResource(R.drawable.ic_enlace), contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.bancos_pegar_vuelta), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.bancos_pegar_vuelta), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

@@ -54,6 +54,9 @@ data class Linea(
  * Gráfico de evolución: líneas con área degradada, rejilla con importes cortos a la derecha y una guía vertical en el
  * día elegido ([seleccion]). Tocar o arrastrar elige el día más cercano. Aparece dibujándose de izquierda a derecha.
  * Con los importes ocultos ([LocalImportesOcultos]) la rejilla va sin cifras: se ve la forma, no cuánto.
+ *
+ * [referencias] son importes que se marcan con una línea de lado a lado, más firme que la rejilla y sin punto (el cero
+ * de un saldo previsto, por ejemplo): siempre entran en la escala, aunque ninguna línea llegue a ellos.
  */
 @Composable
 fun GraficoLineas(
@@ -64,13 +67,15 @@ fun GraficoLineas(
     descripcion: String,
     modifier: Modifier = Modifier,
     altura: Dp = 200.dp,
+    referencias: List<Long> = emptyList(),
 ) {
     val posiciones = remember(fechas) { Escalas.posiciones(fechas) }
-    val escala = remember(lineas) { Escalas.de(lineas.flatMap { it.valores }, objetivo = 3) }
+    val escala = remember(lineas, referencias) { Escalas.de(lineas.flatMap { it.valores } + referencias, objetivo = 3) }
     val medidor = rememberTextMeasurer()
     val estiloEje = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val rejilla = Conjunta.colores.trazo
     val guia = MaterialTheme.colorScheme.onSurfaceVariant
+    val referencia = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
     val fondo = MaterialTheme.colorScheme.surface
     val progreso = remember(fechas, lineas) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
@@ -123,6 +128,12 @@ fun GraficoLineas(
             drawLine(rejilla, Offset(0f, yy), Offset(anchoPlano, yy), strokeWidth = 1.dp.toPx())
             val medida = medidas.getOrNull(i) ?: return@forEachIndexed
             drawText(medida, topLeft = Offset(size.width - medida.size.width, yy - medida.size.height / 2f))
+        }
+
+        // Las referencias, encima de la rejilla y debajo de las líneas: se leen sin tapar nada.
+        referencias.forEach { valor ->
+            val yy = y(valor)
+            drawLine(referencia, Offset(0f, yy), Offset(anchoPlano, yy), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
         }
 
         clipRect(right = anchoPlano * progreso.value + 2.dp.toPx()) {

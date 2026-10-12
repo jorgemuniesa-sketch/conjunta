@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +38,8 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LogoConjunta
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -129,28 +132,30 @@ class VueltaBancoActivity : ComponentActivity() {
 @Composable
 private fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
     Column(
-        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.margen, vertical = Espacio.xl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LogoConjunta(64.dp)
-        Text(stringResource(R.string.bancos_vuelta_titulo), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Tarjeta {
+        LogoConjunta(56.dp, Modifier.padding(top = Espacio.xl))
+        Text(
+            stringResource(R.string.bancos_vuelta_titulo),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Tarjeta(separacion = Espacio.l) {
             when (estado) {
-                null -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.outline) { Text(stringResource(R.string.bancos_vuelta_no_pendiente)) }
-                EstadoConexion.Inactiva -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.outline) {
-                    Text(stringResource(R.string.bancos_vuelta_nada))
+                null -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant) { Linea(stringResource(R.string.bancos_vuelta_no_pendiente)) }
+                EstadoConexion.Inactiva -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant) {
+                    Linea(stringResource(R.string.bancos_vuelta_nada))
                 }
-                EstadoConexion.EnCurso -> Column(
-                    Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Espacio.m),
-                ) {
-                    CircularProgressIndicator()
-                    Text(stringResource(R.string.bancos_vuelta_en_curso), textAlign = TextAlign.Center)
+                // Mientras se guardan las cuentas, el esqueleto de las que van a llegar: no una rueda.
+                EstadoConexion.EnCurso -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                    Esqueleto(separacion = Espacio.l) { repeat(3) { HuesoDeFila() } }
+                    Linea(stringResource(R.string.bancos_vuelta_en_curso))
                 }
-                is EstadoConexion.Fallo -> Aviso(R.drawable.ic_error_circulo, MaterialTheme.colorScheme.error) {
-                    Text(stringResource(R.string.bancos_vuelta_fallo, estado.mensaje))
+                is EstadoConexion.Fallo -> Aviso(R.drawable.ic_error_circulo, Conjunta.colores.atencion) {
+                    Linea(stringResource(R.string.bancos_vuelta_fallo, estado.mensaje))
                 }
                 is EstadoConexion.Hecha -> TextoResultado(estado.resultado)
             }
@@ -163,31 +168,46 @@ private fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
     }
 }
 
+/** Un resultado: su icono en su baldosa de color, centrado, y lo que dice debajo. */
 @Composable
 private fun Aviso(icono: Int, color: androidx.compose.ui.graphics.Color, contenido: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(icono, color, tamano = 52.dp)
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        IconoCirculo(icono, color, Modifier.padding(bottom = Espacio.xs), tamano = 56.dp)
         contenido()
     }
+}
+
+@Composable
+private fun Linea(texto: String, destacada: Boolean = false, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        texto,
+        style = if (destacada) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+        color = if (destacada) MaterialTheme.colorScheme.onSurface else color,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
 private fun TextoResultado(r: ConexionBancos.Resultado) {
     when (r) {
         is ConexionBancos.Resultado.Conectado -> Aviso(R.drawable.ic_check_circulo, Conjunta.colores.positivo) {
-            Text(pluralStringResource(R.plurals.bancos_vuelta_conectadas, r.cuentas, r.banco, r.cuentas), style = MaterialTheme.typography.titleMedium)
-            Text(pluralStringResource(R.plurals.bancos_vuelta_movimientos, r.movimientos, r.movimientos))
-            if (r.sinAcceso > 0) Text(pluralStringResource(R.plurals.bancos_vuelta_sin_acceso, r.sinAcceso, r.sinAcceso))
-            r.avisos.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
+            Linea(pluralStringResource(R.plurals.bancos_vuelta_conectadas, r.cuentas, r.banco, r.cuentas), destacada = true)
+            Linea(pluralStringResource(R.plurals.bancos_vuelta_movimientos, r.movimientos, r.movimientos))
+            if (r.sinAcceso > 0) Linea(pluralStringResource(R.plurals.bancos_vuelta_sin_acceso, r.sinAcceso, r.sinAcceso), color = Conjunta.colores.atencion)
+            r.avisos.forEach { Linea(it, color = Conjunta.colores.atencion) }
         }
-        is ConexionBancos.Resultado.Cancelado -> Aviso(R.drawable.ic_error_circulo, MaterialTheme.colorScheme.error) {
-            Text(stringResource(R.string.bancos_vuelta_cancelada, r.descripcion.orEmpty()))
+        is ConexionBancos.Resultado.Cancelado -> Aviso(R.drawable.ic_error_circulo, Conjunta.colores.atencion) {
+            Linea(stringResource(R.string.bancos_vuelta_cancelada, r.descripcion.orEmpty()))
         }
-        ConexionBancos.Resultado.StateNoValido -> Aviso(R.drawable.ic_error_circulo, MaterialTheme.colorScheme.error) {
-            Text(stringResource(R.string.bancos_vuelta_state))
+        ConexionBancos.Resultado.StateNoValido -> Aviso(R.drawable.ic_error_circulo, Conjunta.colores.atencion) {
+            Linea(stringResource(R.string.bancos_vuelta_state))
         }
-        ConexionBancos.Resultado.SinPendiente -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.outline) {
-            Text(stringResource(R.string.bancos_vuelta_sin_pendiente))
+        ConexionBancos.Resultado.SinPendiente -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant) {
+            Linea(stringResource(R.string.bancos_vuelta_sin_pendiente))
         }
     }
 }

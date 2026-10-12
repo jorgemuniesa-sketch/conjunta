@@ -1,11 +1,14 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -13,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,19 +25,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BotonVolver
-import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaDato
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -77,38 +84,38 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
 
     BackHandler(onBack = alVolver)
     Column(
-        modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.s),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        modifier
+            .fillMaxSize()
+            .verticalScroll(desplazamiento)
+            .padding(horizontal = Espacio.margen)
+            .padding(top = Espacio.s, bottom = Espacio.xxl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             BotonVolver(stringResource(R.string.inicio), alVolver)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                TituloPantalla(
                     stringResource(R.string.inicio_tarjeta_objetivos),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    Modifier.weight(1f),
+                    descripcion = stringResource(R.string.objetivos_ayuda),
                 )
                 if (listo != null && listo.progresos.isNotEmpty()) {
-                    FilledTonalButton(onClick = { editando = NUEVO }) {
+                    FilledTonalButton(onClick = { editando = NUEVO }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.objetivos_anadir), Modifier.padding(start = Espacio.s))
                     }
                 }
             }
-            Text(
-                stringResource(R.string.objetivos_ayuda),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         when {
             // Mientras llega el primer cálculo no se dice que no hay objetivos: todavía no se sabe.
-            listo == null -> Cargando()
+            listo == null -> Esqueleto {
+                repeat(2) { Hueso(Modifier.fillMaxWidth().height(232.dp), MaterialTheme.shapes.large) }
+            }
             listo.progresos.isEmpty() -> Tarjeta {
                 EstadoVacio(
                     stringResource(R.string.objetivos_vacio_titulo),
                     stringResource(R.string.objetivos_vacio_texto),
-                    icono = R.drawable.ic_objetivo_meta,
                     accion = stringResource(R.string.objetivos_crear) to { editando = NUEVO },
                 )
             }
@@ -131,14 +138,15 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
 }
 
 /**
- * Un objetivo en la lista: de quién es y qué cuenta, lo que hay (grande y solo) de lo que se quiere, la barra, lo que
- * falta, la fecha con lo que hay que apartar al mes y, si se puede decir, a dónde lleva el ritmo. Tocarla lo edita.
+ * Un objetivo en la lista: su dibujo, el nombre y de quién es y qué cuenta; lo que hay (grande, con los céntimos
+ * pequeños) de lo que se quiere y el tanto por ciento; la barra; y en baldosa lo que falta, la fecha con lo que hay que
+ * apartar al mes y, si se puede decir, a dónde lleva el ritmo. Tocarla lo edita.
  */
 @Composable
 private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, nombres: Map<Vista, String>, alEditar: () -> Unit) {
     val objetivo = progreso.objetivo
     val color = colorDelProgreso(progreso)
-    Tarjeta(alTocar = alEditar, separacion = Espacio.m) {
+    Tarjeta(alTocar = alEditar, separacion = Espacio.l) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCirculo(dibujo(objetivo.icono), color, tamano = 44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -158,18 +166,14 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
         }
 
         if (progreso.sinCuenta) {
-            Text(
-                stringResource(R.string.objetivos_sin_cuenta),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
+            BandaAviso(stringResource(R.string.objetivos_sin_cuenta))
             return@Tarjeta
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text(progreso.hay.enPantalla(), style = MaterialTheme.typography.headlineSmall)
+                Column(Modifier.weight(1f).padding(end = Espacio.s), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextoImporte(progreso.hay.enPantalla(), estilo = MaterialTheme.typography.headlineMedium)
                     Text(
                         stringResource(R.string.objetivos_de_importe, objetivo.importe.enPantalla()),
                         style = MaterialTheme.typography.bodyMedium,
@@ -177,15 +181,22 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
                     )
                 }
                 if (progreso.cumplido) {
-                    MarcaConseguido()
+                    MarcaConseguido(Modifier.padding(bottom = 2.dp))
                 } else {
-                    Text(stringResource(R.string.objetivos_porcentaje, progreso.porcentaje), style = MaterialTheme.typography.titleLarge, color = color)
+                    Text(
+                        stringResource(R.string.objetivos_porcentaje, progreso.porcentaje),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = color,
+                    )
                 }
             }
             BarraObjetivo(progreso, alto = 10.dp)
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
+            verticalArrangement = Arrangement.spacedBy(Espacio.s),
+        ) {
             if (progreso.cumplido) {
                 val deSobra = progreso.hay - objetivo.importe
                 if (deSobra.centimos > 0) {
@@ -207,7 +218,7 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
                             pluralStringResource(R.plurals.objetivos_quedan_meses, plazo.meses, plazo.meses),
                         )
                     },
-                    color = if (plazo.vencido && !progreso.cumplido) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    color = if (plazo.vencido && !progreso.cumplido) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurface,
                 )
                 plazo.alMes?.let { alMes ->
                     FilaDato(
@@ -217,26 +228,22 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
                     )
                 }
             }
+            textoRitmo(progreso)?.let { NotaDeRitmo(it) }
         }
-
-        textoRitmo(progreso)?.let { NotaDeRitmo(it) }
     }
 }
 
-/** La frase del ritmo, aparte del resto: es una cuenta con lo pasado y no una cifra del objetivo. */
+/** La frase del ritmo, aparte de las cifras: es una cuenta con lo pasado y no una cifra del objetivo. */
 @Composable
 private fun NotaDeRitmo(texto: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(Espacio.m), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Separador()
+        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Icon(
                 painterResource(R.drawable.ic_grafico),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.padding(top = 1.dp).size(16.dp),
             )
             Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

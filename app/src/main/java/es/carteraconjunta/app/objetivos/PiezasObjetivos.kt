@@ -39,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Movimiento
+import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -116,13 +118,13 @@ internal fun colorDelProgreso(progreso: ProgresoObjetivo): Color =
 @Composable
 internal fun BarraObjetivo(progreso: ProgresoObjetivo, modifier: Modifier = Modifier, alto: Dp = 8.dp) {
     val color = colorDelProgreso(progreso)
-    val fraccion by animateFloatAsState(progreso.fraccion, tween(durationMillis = 500), label = "progreso")
+    val fraccion by animateFloatAsState(progreso.fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "progreso")
     Box(
         modifier
             .fillMaxWidth()
             .height(alto)
             .clip(CircleShape)
-            .background(color.copy(alpha = 0.18f))
+            .background(color.copy(alpha = if (esOscuro()) 0.22f else 0.14f))
             .drawBehind {
                 if (fraccion > 0f) {
                     val ancho = (size.width * fraccion).coerceAtLeast(size.height)
