@@ -286,6 +286,8 @@ Los de `ui/graficos/`, siempre. Reglas comunes:
 
 ## Movimiento
 
+Emparejar: los dos aros (uno por móvil) se acercan con cada paso de Nearby y se cruzan al terminar, con una marca de hecho en el cruce (`ArosEmparejar`); solo se mueven cuando avanza el emparejamiento. Bloqueo, primer arranque y app: fundido de `MEDIO` al pasar de uno a otro (`MainActivity`). Un aviso que deshace algo sobre muchos movimientos sigue 10 s a la vista (tiempo suficiente para TalkBack, WCAG 2.2.1).
+
 Duraciones y curvas en `Movimiento`:
 
 | Token | Valor | Para qué |
@@ -332,6 +334,8 @@ las tarjetas no se hunden.
   arregla. Sin pedir perdón y sin signos de exclamación.
 
 ## Hápticos
+
+Además de la tabla: encender o apagar un interruptor da `ToggleOn` / `ToggleOff`, y confirmar que el código de emparejamiento coincide da `Confirm`.
 
 Pocos y suaves, con `LocalHapticFeedback`:
 
@@ -469,6 +473,55 @@ Para que la pantalla entre y salga con la transición del sistema, quien la abre
 ```kotlin
 if (lista == null) Cargando() else if (lista.isEmpty()) EstadoVacio(titulo, texto, accion = etiqueta to accion)
 ```
+
+
+### Encender y apagar
+
+```kotlin
+FilaInterruptor("Ocultar los importes de Inicio", encendido = ocultos, alCambiar = { … }, ayuda = "Para abrir la app delante de otros.", icono = R.drawable.ic_importes_ocultos)
+Interruptor(encendido, alCambiar = { … }, Modifier.semantics { contentDescription = nombre })
+```
+
+El interruptor de la marca (`componentes/Interruptores.kt`): encendido, pista pino y marca de hecho dentro; apagado, pista de baldosa con borde. Una fila de ajustes es entera el interruptor (`Role.Switch`, 48 dp). Da los toques `ToggleOn` / `ToggleOff`.
+
+### Formularios cortos
+
+```kotlin
+DialogoFormulario(titulo, confirmar = "Guardar", alConfirmar = { … }, cancelar = "Cancelar", alCancelar = { … }, activo = valido) { Text(ayuda); OutlinedTextField(…) }
+```
+
+Para escribir algo corto que se guarda de una vez (una clave, una dirección). Mismo aspecto que `DialogoConfirmar`. El teclado no es fiable dentro de una `ModalBottomSheet` con varios campos; con uno solo, `HojaInferior` con el campo enfocado.
+
+### Avisos que se quedan
+
+```kotlin
+BandaAviso(texto, titulo = "El saldo no cuadra con los movimientos")                 // ámbar
+BandaAviso(texto, gravedad = Gravedad.INFORMACION, accion = "Reintentar" to { … })
+PastillaEnCurso("Leyendo los bancos…", activo = true)
+```
+
+`componentes/Avisos.kt`: un aviso que se queda en pantalla, siempre con icono y texto (nunca solo color), en ámbar, rojo o información. `PastillaEnCurso` dice que algo está pasando, con un punto que late.
+
+### Líneas de referencia en un gráfico
+
+```kotlin
+GraficoLineas(fechas, lineas, seleccion, alSeleccionar, descripcion, referencias = listOf(0L))   // el cero marcado
+```
+
+Líneas de lado a lado, más firmes que la rejilla, sin punto y siempre dentro de la escala.
+
+### Filas de movimientos
+
+```kotlin
+CabeceraDia(fecha, total = conSigno(neto))
+FilaMovimiento(m, cuenta, anotacion, Modifier.tramoDeTarjeta(primera = i == 0, ultima = i == ultimo)) { abrir(m) }
+```
+
+En `movimientos/PiezasLista.kt`: un movimiento se ve igual en todas las listas (64 dp, icono de 40, importe a la derecha con cifras de ancho fijo, traspaso e inversión sin color). `tramoDeTarjeta` deja que una lista perezosa pinte fila a fila su trozo de tarjeta. En Cartera, `MarcaEtf` (el ticker sobre una baldosa del color de su serie) y `GananciaDeFila` están en `cartera/PiezasCartera.kt`.
+
+### Widgets
+
+Los widgets no son Compose: copian a mano los tokens en `colors_escritorio.xml` (claro y noche) y usan la letra del sistema, porque `RemoteViews` no carga fuentes propias. El logo es el mismo que el icono de la app.
 
 ## Cómo pasar una pantalla al sistema nuevo
 

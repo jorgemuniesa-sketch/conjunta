@@ -375,6 +375,24 @@ Pedida por el dueño el 11 de octubre, tras la investigación de mejoras (eligi�
 - **Vuestro colchón** y **Gasto del día a día** (ver sus apartados).
 - **Presupuestos de Hogar** pasan a luz, agua y gas (ver *Presupuestos*).
 
+### Versión 3 · Estabilidad: el detalle que se cerraba y el registro de cierres
+
+- **Expresiones regulares que entienda Android.** En el móvil, `java.util.regex` es ICU, no el motor de la JVM de las pruebas: una marca como `(?U)` pasa todas las pruebas y cierra la app. `Etiquetas` la usaba y por eso abrir el detalle de cualquier movimiento cerraba la app (v1.0.127). Regla: sin marcas fuera de `i d m s u w x` ni clases `\p{java…}`; para los espacios de Unicode, `[\s\p{Z}\u0085]`. `PatronesEnAndroidTest` revisa todas las de core.
+- **Mayúsculas sin descuadrar.** Para buscar algo en mayúsculas y usar sus posiciones en el texto original, se pasa letra a letra (`uppercaseChar`), nunca con `uppercase()`: «ß» se convierte en «SS» y las posiciones dejan de casar.
+- **El detalle de un movimiento no se cierra por una línea de explicación.** El porqué del ETF de una compra se calcula aparte; si falla, no se dice.
+- **Último cierre inesperado.** Un manejador de errores sin recoger, encadenado con el del sistema, guarda solo el último informe en `noBackupFilesDir/cierres/`: versión de la app y de Android, hora de Madrid, hilo y traza con solo clases y métodos, sin textos ni importes de los movimientos. Al volver a abrir la app sale una vez un aviso discreto para copiar el informe, y en Ajustes, al final, la fila «Último cierre inesperado» con «Copiar» y «Borrar». Nada sale del móvil. La versión publicada no cambia los nombres de clases y métodos (`-dontobfuscate`).
+- **Recorrido de humo.** `EstabilidadTest` recorre todas las pantallas con la app vacía, con los datos de las capturas y con un juego al límite. Ninguna puede cerrar la app.
+- **El nombre de una cuenta no es un código.** Si el banco manda como nombre un código del tipo de cuenta («checking_account», como Trade Republic), se enseña el nombre del banco (`NombreCuenta`).
+
+### Versión 3 · Rediseño «Pino y salvia»
+
+Pedido por el dueño: «el mejor diseño gráfico de la app que se haya visto». La guía es `docs/DISENO.md` y manda sobre el aspecto de cualquier pantalla; las cifras y las reglas no cambian. La base de datos sigue en la versión 8.
+
+- **Sistema:** un solo color de marca (el verde pino del icono) sobre un lienzo de salvia muy clara, o un verde casi negro en oscuro; tarjetas con borde fino y sin sombras; el color solo dice algo (ganar, perder, pedir atención), siempre con signo, flecha o palabra; contraste AA en los dos temas. Fraunces para las cifras grandes y los títulos de pantalla; Instrument Sans, con cifras de ancho fijo, para todo lo demás (archivos OFL en la APK, con su licencia). Las cifras grandes llevan los céntimos más pequeños y se encogen para caber. 77 iconos propios con el mismo trazo; icono de la app adaptativo con monocromo; pantalla de arranque del sistema en verde pino.
+- **Estructura:** cabecera y barra de pestañas propias, fundido al cambiar de pestaña, pantallas interiores que entran desde la derecha, bloqueo a pantalla completa con los dos aros que se juntan, fundido entre bloqueo, primer arranque y app.
+- **Pantallas:** Inicio con el patrimonio al aire; Movimientos con filas comunes de 64 dp, cabeceras de día («Hoy · …») y el detalle en una hoja; Cartera con la cifra en portada, la marca de cada ETF y lo pendiente que se resuelve con un toque; las pantallas interiores de Inicio con una sola cifra protagonista y los avisos en ámbar con icono (`BandaAviso`); el calendario con baldosas por día y el cero marcado; Ajustes con interruptores de la marca, emparejar con los aros que se acercan con cada paso y el código en baldosas; los widgets con los tokens de la paleta.
+- **Accesibilidad:** 48 dp para todo lo que se toca, letra grande comprobada al 130 %, papeles y estados anunciados, las animaciones respetan «quitar animaciones». Mientras algo carga se ve el esqueleto de lo que va a llegar.
+
 ## Prompts para pegar en Claude Code
 
 Cada sesión empieza en el repo `conjunta`, desde el móvil o desde cualquier PC. Lo que va en mayúsculas lo cambias tú.
