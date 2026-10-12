@@ -33,7 +33,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Base64
-import java.util.concurrent.Executors
+import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -185,7 +185,6 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
     private suspend fun descubrir(nsd: NsdManager, wifi: RedWifi, buscados: Set<String>, esperaMs: Long): NsdServiceInfo? {
         if (esperaMs <= 0) return null
         val encontrado = CompletableDeferred<NsdServiceInfo>()
-        val hilo = Executors.newSingleThreadExecutor()
         val busqueda = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) {
                 if (sinSufijo(info.serviceName) in buscados) encontrado.complete(info)
@@ -198,7 +197,7 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
             override fun onStopDiscoveryFailed(tipo: String, error: Int) = Unit
         }
         if (Build.VERSION.SDK_INT >= 33) {
-            nsd.discoverServices(TIPO_SERVICIO, NsdManager.PROTOCOL_DNS_SD, wifi.red, hilo, busqueda)
+            nsd.discoverServices(TIPO_SERVICIO, NsdManager.PROTOCOL_DNS_SD, wifi.red, AL_MOMENTO, busqueda)
         } else {
             nsd.discoverServices(TIPO_SERVICIO, NsdManager.PROTOCOL_DNS_SD, busqueda)
         }
@@ -210,7 +209,6 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
             } catch (e: IllegalArgumentException) {
                 // La búsqueda no llegó a empezar.
             }
-            hilo.shutdown()
         }
     }
 
@@ -285,6 +283,14 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         private const val RESOLVER_MS = 10_000L
         private const val INTENTOS_CONEXION = 3
         private const val ESPERA_ENTRE_INTENTOS_MS = 2_000L
+
+        /**
+         * Dónde corren los avisos de la búsqueda: en el mismo hilo del sistema que los trae, porque solo completan un
+         * `CompletableDeferred`. Nunca se apaga: Android sigue mandando avisos (el de «búsqueda parada», uno que ya venía
+         * de camino) después de `stopServiceDiscovery`, y con un ejecutor ya apagado los rechazaba en su propio hilo y
+         * cerraba la app (`RejectedExecutionException` en `NsdManager$ServiceHandler`, 12/10/2026).
+         */
+        private val AL_MOMENTO = Executor { it.run() }
 
         /** Un solo intento a la vez en todo el proceso. */
         private val EN_MARCHA = AtomicBoolean(false)
