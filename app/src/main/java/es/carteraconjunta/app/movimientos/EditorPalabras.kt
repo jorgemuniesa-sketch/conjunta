@@ -1,6 +1,14 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.HojaInferior
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -19,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
@@ -191,38 +198,37 @@ private fun DialogoPalabra(app: AppConjunta, categoria: Categoria, alCerrar: () 
     val textoVacia = stringResource(R.string.movimientos_palabra_vacia)
     val textoYaEsta = stringResource(R.string.movimientos_palabra_ya_esta)
 
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
-        title = { Text(stringResource(R.string.movimientos_nueva_palabra, categoria.nombre), style = MaterialTheme.typography.headlineSmall) },
-        text = {
-            OutlinedTextField(
-                value = texto,
-                onValueChange = { texto = it.take(RepositorioMovimientos.LARGO_MAXIMO); error = null },
-                label = { Text(stringResource(R.string.movimientos_palabra)) },
-                singleLine = true,
-                isError = error != null,
-                supportingText = error?.let { { Text(it) } },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                alcance.launch {
-                    when (val r = app.movimientos.anadirPalabra(categoria, texto)) {
-                        ResultadoPalabra.Anadida -> {
-                            alCerrar()
-                            app.ambito.launch { app.alCambiarMovimientos() }
-                        }
-                        ResultadoPalabra.Vacia -> error = textoVacia
-                        ResultadoPalabra.YaEsta -> error = textoYaEsta
-                        is ResultadoPalabra.EnOtra ->
-                            error = app.getString(R.string.movimientos_palabra_en_otra, r.categoria.nombre)
-                    }
+    val foco = remember { FocusRequester() }
+    LaunchedEffect(Unit) { foco.requestFocus() }
+    fun guardar() {
+        alcance.launch {
+            when (val r = app.movimientos.anadirPalabra(categoria, texto)) {
+                ResultadoPalabra.Anadida -> {
+                    alCerrar()
+                    app.ambito.launch { app.alCambiarMovimientos() }
                 }
-            }) { Text(stringResource(R.string.guardar)) }
-        },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+                ResultadoPalabra.Vacia -> error = textoVacia
+                ResultadoPalabra.YaEsta -> error = textoYaEsta
+                is ResultadoPalabra.EnOtra ->
+                    error = app.getString(R.string.movimientos_palabra_en_otra, r.categoria.nombre)
+            }
+        }
+    }
+    HojaInferior(alCerrar = alCerrar, titulo = stringResource(R.string.movimientos_nueva_palabra, categoria.nombre)) {
+        OutlinedTextField(
+            value = texto,
+            onValueChange = { texto = it.take(RepositorioMovimientos.LARGO_MAXIMO); error = null },
+            label = { Text(stringResource(R.string.movimientos_palabra)) },
+            singleLine = true,
+            isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { guardar() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(foco),
+        )
+        Button(onClick = { guardar() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.guardar))
+        }
+        TextButton(onClick = alCerrar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+    }
 }

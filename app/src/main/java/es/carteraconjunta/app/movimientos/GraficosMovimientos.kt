@@ -142,11 +142,18 @@ internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
     val c = Conjunta.colores
     Tarjeta(alTocar = alAbrir, relleno = Espacio.l, separacion = Espacio.xs) {
         Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-            Cifra(stringResource(R.string.movimientos_ingresos), "+" + t.ingresos.formatear(), c.positivo, Modifier.weight(1f))
+            // Con el signo y el color solo si hay algo: un mes en blanco dice «0,00 €» en tinta, no «-0,00 €» en rojo.
+            val tinta = MaterialTheme.colorScheme.onSurface
+            Cifra(stringResource(R.string.movimientos_ingresos), conSigno(t.ingresos), colorImporte(t.ingresos) ?: tinta, Modifier.weight(1f))
             LineaVertical()
-            Cifra(stringResource(R.string.movimientos_gastos), "-" + t.gastos.formatear(), c.negativo, Modifier.weight(1f))
+            Cifra(stringResource(R.string.movimientos_gastos), conSigno(-t.gastos), colorImporte(-t.gastos) ?: tinta, Modifier.weight(1f))
             LineaVertical()
-            Cifra(stringResource(R.string.movimientos_ahorro), conSigno(t.ahorro), colorAhorro(t.ahorro), Modifier.weight(1f))
+            Cifra(
+                stringResource(R.string.movimientos_ahorro),
+                conSigno(t.ahorro),
+                if (t.ahorro.centimos == 0L) tinta else colorAhorro(t.ahorro),
+                Modifier.weight(1f),
+            )
             Icon(
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,

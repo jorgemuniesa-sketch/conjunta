@@ -29,6 +29,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.componentes.colorCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
@@ -129,7 +130,7 @@ fun PantallaAnalisis(
             .padding(top = Espacio.l, bottom = Espacio.xl),
         verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
     ) {
-        TituloPantalla(stringResource(R.string.analisis_titulo_pantalla, FormatoAnalisis.mes(mes)))
+        TituloPantalla(stringResource(R.string.analisis_titulo_pantalla, Formato.mesLargo(mes)))
         antes?.invoke()
         visibles.forEach { seccion ->
             when {

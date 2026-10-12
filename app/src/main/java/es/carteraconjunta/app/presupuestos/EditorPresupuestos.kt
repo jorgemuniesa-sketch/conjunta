@@ -19,7 +19,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import es.carteraconjunta.app.ui.componentes.HojaInferior
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -189,49 +195,48 @@ private fun AvisoHogar(alEntendido: () -> Unit) {
     }
 }
 
+/**
+ * La hoja para poner o cambiar el límite de un presupuesto: el campo arriba, con el teclado abierto y el euro detrás,
+ * «Guardar» y, si ya tenía límite, «Quitar». Cerrarla (atrás o tocando fuera) no cambia nada.
+ */
 @Composable
 private fun DialogoPresupuesto(edicion: Edicion, alGuardar: (Dinero) -> Unit, alQuitar: () -> Unit, alCerrar: () -> Unit) {
     var texto by rememberSaveable { mutableStateOf(edicion.actual?.let(RepositorioPresupuestos::textoImporte) ?: "") }
     val importe = RepositorioPresupuestos.leerImporte(texto)
     val error = texto.isNotBlank() && importe == null
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                stringResource(R.string.presupuestos_dialogo_titulo, nombrePresupuesto(edicion.categoria, edicion.diaADia)),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        },
-        text = {
-            OutlinedTextField(
-                value = texto,
-                onValueChange = { texto = it.take(13) },
-                label = { Text(stringResource(R.string.presupuestos_importe)) },
-                singleLine = true,
-                isError = error,
-                supportingText = if (error) {
-                    { Text(stringResource(R.string.presupuestos_importe_no_valido)) }
-                } else {
-                    null
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                suffix = { Text("€") },
-            )
-        },
-        confirmButton = {
-            Button(onClick = { importe?.let(alGuardar) }, enabled = importe != null, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.presupuestos_guardar))
+    val foco = remember { FocusRequester() }
+    LaunchedEffect(Unit) { foco.requestFocus() }
+    HojaInferior(alCerrar = alCerrar, titulo = stringResource(R.string.presupuestos_dialogo_titulo, nombrePresupuesto(edicion.categoria, edicion.diaADia))) {
+        OutlinedTextField(
+            value = texto,
+            onValueChange = { texto = it.take(13) },
+            label = { Text(stringResource(R.string.presupuestos_importe)) },
+            singleLine = true,
+            isError = error,
+            supportingText = if (error) {
+                { Text(stringResource(R.string.presupuestos_importe_no_valido)) }
+            } else {
+                null
+            },
+            suffix = { Text("€") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { importe?.let(alGuardar) }),
+            modifier = Modifier.fillMaxWidth().focusRequester(foco),
+        )
+        Button(onClick = { importe?.let(alGuardar) }, enabled = importe != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.presupuestos_guardar))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            if (edicion.actual != null) {
+                TextButton(
+                    onClick = alQuitar,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
+                ) { Text(stringResource(R.string.presupuestos_quitar)) }
             }
-        },
-        dismissButton = {
-            Row {
-                if (edicion.actual != null) {
-                    TextButton(onClick = alQuitar) { Text(stringResource(R.string.presupuestos_quitar)) }
-                }
-                TextButton(onClick = alCerrar) { Text(stringResource(R.string.presupuestos_cancelar)) }
+            TextButton(onClick = alCerrar, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.presupuestos_cancelar))
             }
-        },
-    )
+        }
+    }
 }

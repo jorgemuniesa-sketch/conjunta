@@ -239,7 +239,8 @@ private fun CifraDiaADia(gasto: GastoDelDiaADia, cantidad: Int) = Column {
     CifraProtagonista(
         pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad),
         gasto.gastado.formatear(),
-        Conjunta.colores.negativo,
+        // Sin signo, en tinta: el rojo va siempre con su «-».
+        MaterialTheme.colorScheme.onSurface,
     ) {
         Text(stringResource(R.string.dia_a_dia_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

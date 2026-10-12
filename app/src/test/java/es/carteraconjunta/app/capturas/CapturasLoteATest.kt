@@ -8,6 +8,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.movimientos.EsqueletoLista
 import es.carteraconjunta.app.movimientos.notas
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.core.etiquetas.IdMovimiento
@@ -183,6 +191,51 @@ class CapturasLoteATest : CapturasBase() {
             pulsarLoQueContiene("Gasto del día a día")
             esperar("Por categoría")
             foto("a-dia-a-dia", alta = true)
+        }
+    }
+
+    @Test
+    fun hojasYVacios() {
+        datos()
+        escena {
+            pestana("Movimientos")
+            pulsar("Análisis")
+            esperar("Dónde más gastáis")
+            pulsar("Editar")
+            esperar("Supermercado")
+            pulsar("Supermercado")
+            esperar("Límite de Supermercado")
+            foto("a-presupuesto-hoja")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Palabras clave", enLista = true)
+            esperar("mercadona")
+            pulsar("Añadir")
+            esperar("Nueva palabra para Supermercado")
+            foto("a-palabra-hoja")
+        }
+        escena {
+            // Los datos inventados empiezan hace 13 meses: dos años atrás no hay nada, el mes en blanco.
+            pestana("Movimientos")
+            esperar("Buscar")
+            repeat(25) { pulsar("Mes anterior") }
+            esperar("Un mes en blanco")
+            foto("a-mes-en-blanco")
+        }
+    }
+
+    @Test
+    fun sinNadaYCargando() {
+        configurar()
+        escena {
+            pestana("Movimientos")
+            esperar("Aún no hay movimientos")
+            foto("a-sin-movimientos")
+        }
+        escena(contenido = { Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { EsqueletoLista(Modifier.padding(16.dp)) } }) {
+            esperar("Cargando…")
+            foto("a-esqueleto-lista")
         }
     }
 

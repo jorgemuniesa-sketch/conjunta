@@ -583,7 +583,6 @@ private fun ListaMovimientos(
             EstadoVacio(
                 stringResource(R.string.movimientos_vacio_titulo),
                 stringResource(R.string.movimientos_vacio_texto),
-                icono = R.drawable.ic_movimientos,
                 accion = stringResource(R.string.movimientos_palabras_clave) to { alAbrir(Subpantalla.PALABRAS) },
             )
         }
@@ -669,7 +668,7 @@ private fun LazyListScope.listaDelMes(delMes: MesEnVista, alAbrir: (Subpantalla)
  * resumen y dos días con sus filas, con la misma forma que lo que va a salir.
  */
 @Composable
-private fun EsqueletoLista(modifier: Modifier = Modifier) {
+internal fun EsqueletoLista(modifier: Modifier = Modifier) {
     Esqueleto(modifier, separacion = Espacio.l) {
         Hueso(Modifier.fillMaxWidth().height(48.dp), CircleShape)
         Hueso(Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.5f).height(28.dp))
@@ -717,11 +716,11 @@ private fun Acceso(@DrawableRes icono: Int, texto: String, modifier: Modifier = 
             .background(colorTarjeta())
             .border(1.dp, Conjunta.colores.trazo, CircleShape)
             .clickable(interaccion, ripple(), role = Role.Button, onClick = alPulsar)
-            .padding(horizontal = Espacio.m, vertical = Espacio.s),
+            .padding(horizontal = Espacio.s, vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(Espacio.xs, Alignment.CenterHorizontally),
     ) {
-        Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
         Text(texto, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
