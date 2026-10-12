@@ -113,6 +113,35 @@ fun DialogoConfirmar(
 }
 
 /**
+ * Un diálogo con un formulario corto (pegar una clave, escribir una dirección): el mismo aspecto que [DialogoConfirmar],
+ * con el [contenido] (una frase y sus campos) en medio y dos botones con el verbo de lo que hacen. El de confirmar se
+ * apaga mientras no [activo]. Para escribir algo que se guarda de una vez; lo que se elige de una lista va en una
+ * [HojaInferior].
+ */
+@Composable
+fun DialogoFormulario(
+    titulo: String,
+    confirmar: String,
+    alConfirmar: () -> Unit,
+    cancelar: String,
+    alCancelar: () -> Unit,
+    activo: Boolean = true,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(Espacio.m), content = contenido) },
+        confirmButton = {
+            Button(onClick = alConfirmar, enabled = activo, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirmar) }
+        },
+        dismissButton = { TextButton(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) } },
+    )
+}
+
+/**
  * Un aviso de lo que acaba de pasar, abajo y encima de todo: una pastilla en la tinta invertida del tema, con una
  * acción opcional («Deshacer»). Se anuncia a los lectores de pantalla sin interrumpir.
  */

@@ -3,7 +3,10 @@ package es.carteraconjunta.app.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -14,12 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -45,6 +46,9 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.GrupoMenu
+import es.carteraconjunta.app.ui.componentes.HojaInferior
+import es.carteraconjunta.app.ui.componentes.Interruptor
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Persona
@@ -119,10 +123,10 @@ fun <S : SeccionPantalla> EditorDePantalla(app: AppConjunta, pantalla: PantallaP
 }
 
 /**
- * Elegir qué secciones salen en una pantalla y en qué orden: un interruptor para mostrar u ocultar cada una (las que no
- * se pueden ocultar llevan un candado y lo dicen) y dos flechas para subirla o bajarla. Cada cambio se aplica y se guarda al momento.
- * La lista se desplaza dentro del diálogo si no cabe; los botones de abajo se quedan siempre a la vista. «Volver a lo
- * de fábrica» deja la pantalla como viene la app.
+ * Elegir qué secciones salen en una pantalla y en qué orden, en una hoja inferior: un interruptor para mostrar u ocultar
+ * cada una (las que no se pueden ocultar llevan un candado y lo dicen) y dos flechas para subirla o bajarla. Cada cambio
+ * se aplica y se guarda al momento. La lista se desplaza dentro de la hoja si no cabe; los botones de abajo se quedan
+ * siempre a la vista. «Volver a lo de fábrica» deja la pantalla como viene la app.
  */
 @Composable
 fun <S : SeccionPantalla> DialogoPersonalizar(
@@ -132,44 +136,44 @@ fun <S : SeccionPantalla> DialogoPersonalizar(
     alCambiar: (Disposicion<S>) -> Unit,
     alCerrar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(titulo) },
-        text = {
-            val lista = rememberScrollState()
-            Column {
-                Text(
-                    ayuda,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = Espacio.s),
-                )
-                // Una línea arriba y otra abajo mientras quede lista por ver en ese lado: sin ellas, en un móvil bajo
-                // la lista parece acabarse donde se corta.
-                LineaDeCorte(visible = lista.canScrollBackward)
-                Column(Modifier.weight(1f, fill = false).verticalScroll(lista)) {
-                    disposicion.orden.forEach { seccion -> FilaSeccion(seccion, disposicion, alCambiar) }
-                }
-                LineaDeCorte(visible = lista.canScrollForward)
+    HojaInferior(alCerrar = alCerrar, titulo = titulo) {
+        val lista = rememberScrollState()
+        Text(ayuda, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f, fill = false)) {
+            // Una línea arriba y otra abajo mientras quede lista por ver en ese lado: sin ellas, en un móvil bajo la
+            // lista parece acabarse donde se corta.
+            LineaDeCorte(visible = lista.canScrollBackward)
+            Column(Modifier.weight(1f, fill = false).verticalScroll(lista)) {
+                disposicion.orden.forEach { seccion -> FilaSeccion(seccion, disposicion, alCambiar) }
             }
-        },
-        confirmButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.inicio_personalizar_hecho)) } },
-        dismissButton = {
-            TextButton(onClick = { alCambiar(disposicion.deFabrica()) }, enabled = !disposicion.esDeFabrica) {
-                Text(stringResource(R.string.personalizar_volver_fabrica))
+            LineaDeCorte(visible = lista.canScrollForward)
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = { alCambiar(disposicion.deFabrica()) },
+                enabled = !disposicion.esDeFabrica,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.personalizar_volver_fabrica)) }
+            Button(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.inicio_personalizar_hecho))
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
 private fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposicion<S>, alCambiar: (Disposicion<S>) -> Unit) {
     val nombre = nombreSeccion(seccion)
-    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    val visible = disposicion.estaVisible(seccion)
+    Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         if (seccion.ocultable) {
-            Switch(
-                checked = disposicion.estaVisible(seccion),
-                onCheckedChange = { alCambiar(disposicion.mostrar(seccion, it)) },
+            Interruptor(
+                encendido = visible,
+                alCambiar = { alCambiar(disposicion.mostrar(seccion, it)) },
                 modifier = Modifier.semantics { contentDescription = nombre },
             )
         } else {
@@ -183,11 +187,11 @@ private fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposici
                 )
             }
         }
-        Column(Modifier.weight(1f).padding(horizontal = Espacio.m)) {
+        Column(Modifier.weight(1f).padding(horizontal = Espacio.m), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 nombre,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (disposicion.estaVisible(seccion)) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (visible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!seccion.ocultable) {
                 Text(
@@ -197,20 +201,30 @@ private fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposici
                 )
             }
         }
-        IconButton(onClick = { alCambiar(disposicion.subir(seccion)) }, enabled = disposicion.puedeSubir(seccion)) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_izquierda),
-                contentDescription = stringResource(R.string.inicio_subir, nombre),
-                modifier = Modifier.rotate(90f),
-            )
+        BotonMover(R.drawable.ic_flecha_subida, stringResource(R.string.inicio_subir, nombre), disposicion.puedeSubir(seccion)) {
+            alCambiar(disposicion.subir(seccion))
         }
-        IconButton(onClick = { alCambiar(disposicion.bajar(seccion)) }, enabled = disposicion.puedeBajar(seccion)) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = stringResource(R.string.inicio_bajar, nombre),
-                modifier = Modifier.rotate(90f),
-            )
+        BotonMover(R.drawable.ic_flecha_bajada, stringResource(R.string.inicio_bajar, nombre), disposicion.puedeBajar(seccion)) {
+            alCambiar(disposicion.bajar(seccion))
         }
+    }
+}
+
+/** Subir o bajar una sección: una flecha en una baldosa redonda de 40 dp (48 con su margen para el dedo). */
+@Composable
+private fun BotonMover(@DrawableRes icono: Int, descripcion: String, activo: Boolean, alPulsar: () -> Unit) {
+    IconButton(
+        onClick = alPulsar,
+        enabled = activo,
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = colorBaldosa(),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier.padding(start = Espacio.xs),
+    ) {
+        Icon(painterResource(icono), contentDescription = descripcion, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -220,7 +234,7 @@ private val ANCHO_INTERRUPTOR = 52.dp
 /** La línea que marca que una lista sigue por ese lado. Ocupa su sitio aunque no se vea, para que nada salte. */
 @Composable
 private fun LineaDeCorte(visible: Boolean) {
-    HorizontalDivider(color = if (visible) MaterialTheme.colorScheme.outlineVariant else Color.Transparent)
+    Box(Modifier.fillMaxWidth().height(1.dp).background(if (visible) Conjunta.colores.trazo else Color.Transparent))
 }
 
 /**

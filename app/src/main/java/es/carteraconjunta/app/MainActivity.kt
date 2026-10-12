@@ -15,6 +15,11 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +32,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.ui.EsquemaClaro
 import es.carteraconjunta.app.ui.EsquemaOscuro
+import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.PantallaBloqueo
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
 import es.carteraconjunta.app.ui.PantallaPrincipal
@@ -74,26 +80,45 @@ class MainActivity : FragmentActivity() {
             }
             TemaConjunta(modo = modo) {
                 var configurada by rememberSaveable { mutableStateOf(app.preferencias.configurada) }
-                when {
-                    bloqueada -> PantallaBloqueo(
-                        sinBloqueoEnElMovil = sinBloqueoEnElMovil,
-                        alDesbloquear = ::pedirDesbloqueo,
-                        alAbrirSeguridad = { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) },
-                    )
-                    !configurada -> PantallaPrimerArranque { yo, n1, n2 ->
-                        app.preferencias.guardarPrimerArranque(yo, n1, n2)
-                        app.sembrarNombres()
-                        configurada = true
-                    }
-                    else -> {
-                        PantallaPrincipal(app)
-                        // Si la app se cerró por un error la última vez, un aviso para copiar el informe.
-                        es.carteraconjunta.app.cierres.AvisoUltimoCierre()
+                val etapa = when {
+                    bloqueada -> Etapa.BLOQUEO
+                    !configurada -> Etapa.PRIMER_ARRANQUE
+                    else -> Etapa.APP
+                }
+                // De una etapa a otra (desbloquear, terminar el primer arranque, volver a bloquear), un fundido: la que
+                // llega aparece despacio mientras la que se va se apaga deprisa (ver *Movimiento* en docs/DISENO.md).
+                AnimatedContent(
+                    targetState = etapa,
+                    transitionSpec = {
+                        fadeIn(tween(Movimiento.MEDIO, delayMillis = 60, easing = Movimiento.Llegada)) togetherWith
+                            fadeOut(tween(Movimiento.CORTO, easing = Movimiento.Salida))
+                    },
+                    label = "etapa",
+                ) { actual ->
+                    when (actual) {
+                        Etapa.BLOQUEO -> PantallaBloqueo(
+                            sinBloqueoEnElMovil = sinBloqueoEnElMovil,
+                            alDesbloquear = ::pedirDesbloqueo,
+                            alAbrirSeguridad = { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) },
+                        )
+                        Etapa.PRIMER_ARRANQUE -> PantallaPrimerArranque { yo, n1, n2 ->
+                            app.preferencias.guardarPrimerArranque(yo, n1, n2)
+                            app.sembrarNombres()
+                            configurada = true
+                        }
+                        Etapa.APP -> {
+                            PantallaPrincipal(app)
+                            // Si la app se cerró por un error la última vez, un aviso para copiar el informe.
+                            es.carteraconjunta.app.cierres.AvisoUltimoCierre()
+                        }
                     }
                 }
             }
         }
     }
+
+    /** Lo que se ve en la ventana: el bloqueo, el primer arranque o la app. */
+    private enum class Etapa { BLOQUEO, PRIMER_ARRANQUE, APP }
 
     override fun onStart() {
         super.onStart()

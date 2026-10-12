@@ -9,6 +9,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import es.carteraconjunta.app.ui.Movimiento
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,7 +34,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,7 +60,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -140,7 +149,8 @@ internal fun cuandoDicho(ms: Long, ahora: Long): String = TiempoDicho.hace(Insta
  * Ajustes > Sincronizar. Las tres formas de que los dos móviles se pasen los cambios, cada una en su tarjeta con su
  * estado y su acción: por internet (el buzón cifrado, automática), estando juntos (Bluetooth, «Sincronizar ahora») y
  * en casa (la misma wifi, automática). El emparejamiento va aparte, abajo; mientras el móvil no está emparejado va
- * arriba del todo, porque sin él no funciona ninguna. El título lo pone la pantalla interior de Ajustes.
+ * arriba del todo, con los dos aros que se juntan, porque sin él no funciona ninguna. El título lo pone la pantalla
+ * interior de Ajustes.
  */
 @Composable
 internal fun PantallaSincronizacion(app: AppConjunta) {
@@ -157,6 +167,7 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val porVia = remember(ultima, emparejamientos) { EstadoSincronizacion(app).let { e -> Via.entries.associateWith(e::bienPor) } }
     val ahora by horaDeAhora()
     val otro = nombreDelOtro(app)
+    val este = app.preferencias.yo?.let(app.preferencias::nombre) ?: stringResource(R.string.sinc_este_movil)
 
     var explicandoPara by remember { mutableStateOf<Modo?>(null) }
     var pidiendoPara by remember { mutableStateOf<Modo?>(null) }
@@ -198,8 +209,12 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val tarjetaEmparejar: @Composable () -> Unit = {
         TarjetaEmparejamiento(
             emparejado = emparejado,
+            este = este,
             otro = otro,
-            enCurso = enCursoPara != null,
+            estado = estadoNearby.takeIf { enCursoPara == Modo.EMPAREJAR } ?: EstadoNearby.Inactivo,
+            // Mientras se empareja cuenta cómo estaba al empezar: el emparejamiento nuevo se guarda antes de acabar.
+            volviendo = if (enCursoPara == Modo.EMPAREJAR) emparejadoAlEmpezar == true else emparejado,
+            ocupado = enCursoPara != null,
             desemparejando = desemparejando,
             noSePudoDesemparejar = noSePudoDesemparejar,
             sinPermiso = sinPermiso && pidiendoPara == null,
@@ -233,7 +248,11 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
         if (enCursoPara == Modo.SINCRONIZAR) {
             progreso(Modo.SINCRONIZAR)
         } else {
-            Button(onClick = { pulsar(Modo.SINCRONIZAR) }, enabled = emparejado && enCursoPara == null) {
+            Button(
+                onClick = { pulsar(Modo.SINCRONIZAR) },
+                enabled = emparejado && enCursoPara == null,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
                 Icon(painterResource(R.drawable.ic_sinc_bluetooth), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.sinc_ahora), Modifier.padding(start = Espacio.s))
             }
@@ -251,63 +270,53 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     if (editandoDireccion) DialogoDireccionBuzon(app, inicial = direccion.orEmpty(), alCerrar = { editandoDireccion = false })
 
     if (confirmandoQuitar) {
-        AlertDialog(
-            onDismissRequest = { confirmandoQuitar = false },
-            title = { Text(stringResource(R.string.sinc_quitar_titulo)) },
-            text = { Text(stringResource(R.string.sinc_quitar_texto)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmandoQuitar = false
-                        // En el ámbito de la app: la última pasada por el buzón que se quita termina aunque se salga.
-                        app.ambito.launch { app.buzon.cambiar(null) }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.sinc_internet_quitar)) }
+        DialogoConfirmar(
+            titulo = stringResource(R.string.sinc_quitar_titulo),
+            texto = stringResource(R.string.sinc_quitar_texto),
+            confirmar = stringResource(R.string.sinc_internet_quitar),
+            alConfirmar = {
+                confirmandoQuitar = false
+                // En el ámbito de la app: la última pasada por el buzón que se quita termina aunque se salga.
+                app.ambito.launch { app.buzon.cambiar(null) }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmandoQuitar = false }) { Text(stringResource(R.string.sinc_cancelar)) }
-            },
+            cancelar = stringResource(R.string.sinc_cancelar),
+            alCancelar = { confirmandoQuitar = false },
+            destructivo = true,
         )
     }
 
     if (confirmandoDesemparejar) {
-        AlertDialog(
-            onDismissRequest = { confirmandoDesemparejar = false },
-            title = { Text(stringResource(R.string.sinc_desemparejar_titulo)) },
-            text = { Text(stringResource(R.string.sinc_desemparejar_texto)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmandoDesemparejar = false
-                    desemparejando = true
-                    ambitoPantalla.launch {
-                        // El trabajo va en el ámbito de la app: termina aunque se salga de Ajustes a medias.
-                        noSePudoDesemparejar = !app.ambito.async { desemparejar(app) }.await()
-                        desemparejando = false
-                    }
-                }) { Text(stringResource(R.string.sinc_desemparejar_confirmar)) }
+        DialogoConfirmar(
+            titulo = stringResource(R.string.sinc_desemparejar_titulo),
+            texto = stringResource(R.string.sinc_desemparejar_texto),
+            confirmar = stringResource(R.string.sinc_desemparejar_confirmar),
+            alConfirmar = {
+                confirmandoDesemparejar = false
+                desemparejando = true
+                ambitoPantalla.launch {
+                    // El trabajo va en el ámbito de la app: termina aunque se salga de Ajustes a medias.
+                    noSePudoDesemparejar = !app.ambito.async { desemparejar(app) }.await()
+                    desemparejando = false
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmandoDesemparejar = false }) { Text(stringResource(R.string.sinc_cancelar)) }
-            },
+            cancelar = stringResource(R.string.sinc_cancelar),
+            alCancelar = { confirmandoDesemparejar = false },
+            destructivo = true,
         )
     }
 
     explicandoPara?.let { modo ->
-        AlertDialog(
-            onDismissRequest = { explicandoPara = null },
-            title = { Text(stringResource(R.string.sinc_permiso_titulo)) },
-            text = { Text(stringResource(R.string.sinc_permiso_texto)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    explicandoPara = null
-                    pidiendoPara = modo
-                    pedirPermisos.launch(permisosAPedir(context).toTypedArray())
-                }) { Text(stringResource(R.string.sinc_permiso_continuar)) }
+        DialogoConfirmar(
+            titulo = stringResource(R.string.sinc_permiso_titulo),
+            texto = stringResource(R.string.sinc_permiso_texto),
+            confirmar = stringResource(R.string.sinc_permiso_continuar),
+            alConfirmar = {
+                explicandoPara = null
+                pidiendoPara = modo
+                pedirPermisos.launch(permisosAPedir(context).toTypedArray())
             },
-            dismissButton = {
-                TextButton(onClick = { explicandoPara = null }) { Text(stringResource(R.string.sinc_cancelar)) }
-            },
+            cancelar = stringResource(R.string.sinc_cancelar),
+            alCancelar = { explicandoPara = null },
         )
     }
 }
@@ -319,11 +328,25 @@ private fun nombreDelOtro(app: AppConjunta): String {
     return otra?.let(app.preferencias::nombre) ?: stringResource(R.string.sinc_tu_pareja)
 }
 
-/** Una de las formas de sincronizar: su tarjeta, con icono, título y la línea que dice cómo es. */
+/**
+ * Una de las formas de sincronizar: su tarjeta, con su icono en su baldosa, el título y la línea que dice cómo es, y
+ * debajo lo suyo.
+ */
 @Composable
 private fun TarjetaForma(@DrawableRes icono: Int, @StringRes titulo: Int, @StringRes subtitulo: Int, contenido: @Composable ColumnScope.() -> Unit) {
-    Tarjeta {
-        CabeceraSeccion(stringResource(titulo), icono = icono, subtitulo = stringResource(subtitulo))
+    Tarjeta(separacion = Espacio.l) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(icono, MaterialTheme.colorScheme.primary, tamano = 44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(titulo),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(stringResource(subtitulo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         contenido()
     }
 }
@@ -346,12 +369,19 @@ private fun TarjetaInternet(
             !leida -> Cargando(compacto = true)
             direccion == null -> {
                 Texto(stringResource(R.string.sinc_internet_que_es))
-                Button(onClick = alAnadir) { Text(stringResource(R.string.sinc_internet_anadir)) }
+                Button(onClick = alAnadir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sinc_internet_anadir))
+                }
                 ComoSeActiva()
             }
             else -> {
-                EstadoInternet(estado, emparejado, ahora)
-                if (emparejado && estado.fallo == null && !estado.enCurso) LineaDelOtro(estado, otro)
+                Column(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
+                    verticalArrangement = Arrangement.spacedBy(Espacio.m),
+                ) {
+                    EstadoInternet(estado, emparejado, ahora)
+                    if (emparejado && estado.fallo == null && !estado.enCurso) LineaDelOtro(estado, otro)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     Icon(
                         painterResource(R.drawable.ic_enlace),
@@ -367,16 +397,22 @@ private fun TarjetaInternet(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                    verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val alto = Modifier.heightIn(min = 48.dp)
                     if (emparejado) {
-                        FilledTonalButton(onClick = { comprobarBuzon(app) }, enabled = !estado.enCurso) {
+                        FilledTonalButton(onClick = { comprobarBuzon(app) }, enabled = !estado.enCurso, modifier = alto.fillMaxWidth()) {
                             Text(stringResource(R.string.sinc_internet_comprobar))
                         }
                     }
-                    OutlinedButton(onClick = alAnadir) { Text(stringResource(R.string.sinc_internet_cambiar)) }
+                    OutlinedButton(onClick = alAnadir, modifier = alto) { Text(stringResource(R.string.sinc_internet_cambiar)) }
                     TextButton(
                         onClick = alQuitar,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = alto,
+                        colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
                     ) { Text(stringResource(R.string.sinc_internet_quitar)) }
                 }
             }
@@ -387,32 +423,31 @@ private fun TarjetaInternet(
 /** Cómo va el buzón: al día, comprobando, sin usar o con un fallo y por qué, con la hora de la última pasada. */
 @Composable
 private fun EstadoInternet(estado: EstadoPasadaBuzon, emparejado: Boolean, ahora: Long) {
-    val positivo = Conjunta.colores.positivo
     when {
         !emparejado -> FilaEstado(
             R.drawable.ic_info,
-            MaterialTheme.colorScheme.outline,
+            MaterialTheme.colorScheme.onSurfaceVariant,
             stringResource(R.string.sinc_internet_sin_emparejar),
             stringResource(R.string.sinc_internet_sin_emparejar_detalle),
         )
         estado.enCurso -> FilaEstado(null, MaterialTheme.colorScheme.primary, stringResource(R.string.sinc_internet_comprobando), null)
         estado.fallo != null -> FilaEstado(
             R.drawable.ic_error_circulo,
-            MaterialTheme.colorScheme.error,
+            Conjunta.colores.negativo,
             stringResource(R.string.sinc_internet_con_fallo),
             stringResource(textoFalloBuzon(estado.fallo)) +
                 (estado.ultimoIntento.takeIf { it > 0 }?.let { " " + stringResource(R.string.sinc_internet_intento, cuandoDicho(it, ahora)) } ?: ""),
-            colorTitulo = MaterialTheme.colorScheme.error,
+            colorTitulo = Conjunta.colores.negativo,
         )
         estado.ultimaBien > 0 -> FilaEstado(
             R.drawable.ic_check_circulo,
-            positivo,
+            Conjunta.colores.positivo,
             stringResource(R.string.sinc_internet_al_dia),
             stringResource(R.string.sinc_internet_ultima, cuandoDicho(estado.ultimaBien, ahora)),
         )
         else -> FilaEstado(
             R.drawable.ic_sincronizar,
-            MaterialTheme.colorScheme.outline,
+            MaterialTheme.colorScheme.onSurfaceVariant,
             stringResource(R.string.sinc_internet_sin_usar),
             stringResource(R.string.sinc_internet_sin_usar_detalle),
         )
@@ -431,14 +466,21 @@ private fun LineaDelOtro(estado: EstadoPasadaBuzon, otro: String) {
         false -> stringResource(R.string.sinc_internet_otro_no_esta, otro)
         null -> return
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Icon(
-            painterResource(R.drawable.ic_pareja),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                painterResource(R.drawable.ic_pareja),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Text(
+            texto,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).padding(top = Espacio.s),
         )
-        Text(texto, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -456,7 +498,7 @@ internal fun textoFalloBuzon(fallo: String): Int = when (fallo) {
 @Composable
 private fun ComoSeActiva() {
     var abierto by rememberSaveable { mutableStateOf(false) }
-    val giro by animateFloatAsState(if (abierto) 90f else 0f, label = "giro")
+    val giro by animateFloatAsState(if (abierto) 90f else 0f, tween(Movimiento.MEDIO, easing = Movimiento.Estandar), label = "giro")
     val estado = stringResource(if (abierto) R.string.sinc_abierto else R.string.sinc_cerrado)
     Column {
         Row(
@@ -481,7 +523,11 @@ private fun ComoSeActiva() {
                 modifier = Modifier.size(20.dp).rotate(giro),
             )
         }
-        AnimatedVisibility(abierto) {
+        AnimatedVisibility(
+            abierto,
+            enter = expandVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeIn(tween(Movimiento.MEDIO)),
+            exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Salida)) + fadeOut(tween(Movimiento.CORTO)),
+        ) {
             Column(Modifier.padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 listOf(
                     R.string.sinc_paso_1, R.string.sinc_paso_2, R.string.sinc_paso_3,
@@ -493,7 +539,7 @@ private fun ComoSeActiva() {
     }
 }
 
-/** Un paso numerado: el número en su círculo y el texto al lado. */
+/** Un paso numerado: el número en su pastilla y el texto al lado. */
 @Composable
 private fun Paso(numero: Int, texto: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
@@ -503,19 +549,25 @@ private fun Paso(numero: Int, texto: String) {
         ) {
             Text(numero.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
     }
 }
 
 /**
- * El emparejamiento: sin emparejar, lo primero que hay que hacer; emparejado, con quién, volver a emparejar y
- * desemparejar. [progreso] pinta lo que pasa mientras se empareja.
+ * El emparejamiento. Sin emparejar (o mientras se empareja), los dos aros, uno por móvil, que se van juntando con cada
+ * paso de Nearby ([cercania]) hasta cruzarse, lo que hay que hacer y el botón ancho de emparejar. Emparejado, en
+ * pequeño: los aros ya cruzados, con quién, volver a emparejar y desemparejar. [progreso] pinta lo que pasa mientras se
+ * empareja; [estado] es el de Nearby si lo que está en marcha es emparejar, y [volviendo], si el móvil ya estaba
+ * emparejado antes (entonces se dice «Volver a emparejar»). Al terminar, el título son los dos nombres: ya son uno.
  */
 @Composable
-private fun TarjetaEmparejamiento(
+internal fun TarjetaEmparejamiento(
     emparejado: Boolean,
+    este: String,
     otro: String,
-    enCurso: Boolean,
+    estado: EstadoNearby,
+    volviendo: Boolean,
+    ocupado: Boolean,
     desemparejando: Boolean,
     noSePudoDesemparejar: Boolean,
     sinPermiso: Boolean,
@@ -523,35 +575,91 @@ private fun TarjetaEmparejamiento(
     alDesemparejar: () -> Unit,
     progreso: @Composable () -> Unit,
 ) {
-    Tarjeta {
-        if (emparejado) {
-            CabeceraSeccion(stringResource(R.string.sinc_emparejamiento), icono = R.drawable.ic_enlace)
-            FilaEstado(R.drawable.ic_check_circulo, Conjunta.colores.positivo, stringResource(R.string.sinc_emparejado_con, otro), null)
+    val emparejando = estado != EstadoNearby.Inactivo
+    Tarjeta(separacion = Espacio.l) {
+        if (emparejado && !emparejando) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                ArosEmparejados(tamano = 44.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.sinc_emparejamiento),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painterResource(R.drawable.ic_check_circulo),
+                            contentDescription = null,
+                            tint = Conjunta.colores.positivo,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            stringResource(R.string.sinc_emparejado_con, otro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Conjunta.colores.positivo,
+                        )
+                    }
+                }
+            }
             Texto(stringResource(R.string.sinc_emparejamiento_texto))
         } else {
-            CabeceraSeccion(stringResource(R.string.sinc_emparejar_titulo), icono = R.drawable.ic_enlace)
-            Texto(stringResource(R.string.sinc_emparejar_texto))
-        }
-        progreso()
-        if (!enCurso) {
-            if (emparejado) {
-                OutlinedButton(onClick = alEmparejar) { Text(stringResource(R.string.sinc_volver_a_emparejar)) }
-                TextButton(
-                    onClick = alDesemparejar,
-                    enabled = !desemparejando,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(if (desemparejando) R.string.sinc_desemparejando else R.string.sinc_desemparejar)) }
-            } else {
-                Button(onClick = alEmparejar) { Text(stringResource(R.string.sinc_emparejar)) }
+            // Este móvil a la izquierda y el del otro a la derecha; con cada paso, más cerca.
+            ArosEmparejar(cercania(estado, emparejado = false), este, otro, Modifier.padding(top = Espacio.xs))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Text(
+                    when {
+                        estado is EstadoNearby.Hecho -> stringResource(R.string.sinc_los_dos, este, otro)
+                        volviendo -> stringResource(R.string.sinc_volver_a_emparejar)
+                        else -> stringResource(R.string.sinc_emparejar_titulo)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().semantics { heading() },
+                )
+                if (!emparejando) {
+                    Text(
+                        stringResource(R.string.sinc_emparejar_texto),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
-        if (sinPermiso && !enCurso) AvisoSinPermiso()
+        progreso()
+        if (!ocupado) {
+            if (emparejado) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                    verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(onClick = alEmparejar, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.sinc_volver_a_emparejar))
+                    }
+                    TextButton(
+                        onClick = alDesemparejar,
+                        enabled = !desemparejando,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
+                    ) { Text(stringResource(if (desemparejando) R.string.sinc_desemparejando else R.string.sinc_desemparejar)) }
+                }
+            } else {
+                Button(onClick = alEmparejar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sinc_emparejar))
+                }
+            }
+        }
+        if (sinPermiso && !ocupado) AvisoSinPermiso()
         if (noSePudoDesemparejar) AvisoError(stringResource(R.string.sinc_desemparejar_no_se_pudo))
     }
 }
 
 /**
- * Una línea de estado: su icono en un círculo del color que toca (o un indicador de progreso si [icono] es null), y al
+ * Una línea de estado: su icono en su baldosa del color que toca (o un indicador de progreso si [icono] es null), y al
  * lado lo que pasa y, debajo, el detalle.
  */
 @Composable
@@ -562,10 +670,14 @@ private fun FilaEstado(
     detalle: String?,
     colorTitulo: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    Row(
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
         if (icono == null) {
             Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(22.dp), color = color, strokeWidth = 2.5.dp)
+                CircularProgressIndicator(Modifier.size(22.dp), color = color, strokeWidth = 2.5.dp, trackColor = color.copy(alpha = 0.16f))
             }
         } else {
             IconoCirculo(icono, color, tamano = 36.dp)
@@ -579,14 +691,22 @@ private fun FilaEstado(
     }
 }
 
-/** Cuándo fue la última vez por esta forma, o [nunca] si aún no ha habido ninguna. */
+/** Cuándo fue la última vez por esta forma, o [nunca] si aún no ha habido ninguna, con el icono de sincronizar delante. */
 @Composable
 private fun UltimaVez(cuando: Long, ahora: Long, @StringRes nunca: Int) {
-    Text(
-        if (cuando > 0) stringResource(R.string.sinc_ultima_vez, cuandoDicho(cuando, ahora)) else stringResource(nunca),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            painterResource(if (cuando > 0) R.drawable.ic_check_circulo else R.drawable.ic_sincronizar),
+            contentDescription = null,
+            tint = if (cuando > 0) Conjunta.colores.positivo else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            if (cuando > 0) stringResource(R.string.sinc_ultima_vez, cuandoDicho(cuando, ahora)) else stringResource(nunca),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -596,7 +716,15 @@ private fun Texto(texto: String) {
 
 @Composable
 private fun AvisoError(texto: String) {
-    Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Icon(
+            painterResource(R.drawable.ic_error_circulo),
+            contentDescription = null,
+            tint = Conjunta.colores.negativo,
+            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = Conjunta.colores.negativo)
+    }
 }
 
 /**

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,10 +102,7 @@ fun GrupoMenu(titulo: String, entradas: List<EntradaMenu>, modifier: Modifier = 
             entradas.forEachIndexed { i, entrada ->
                 if (i > 0) {
                     // La línea empieza donde el texto, debajo del icono no hay nada que separar.
-                    HorizontalDivider(
-                        Modifier.padding(start = SANGRIA_TEXTO, end = Espacio.l),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    )
+                    Separador(Modifier.padding(start = SANGRIA_TEXTO, end = Espacio.l))
                 }
                 FilaMenu(entrada)
             }
@@ -128,17 +124,28 @@ fun FilaMenu(entrada: EntradaMenu, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        IconoCirculo(entrada.icono, MaterialTheme.colorScheme.primary, tamano = TAMANO_ICONO)
+        IconoCirculo(entrada.icono, if (entrada.atencion) Conjunta.colores.atencion else MaterialTheme.colorScheme.primary, tamano = TAMANO_ICONO)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(entrada.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entrada.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (entrada.estado != null) {
-                Text(
-                    entrada.estado,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (entrada.atencion) Conjunta.colores.estimado else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Lo que pide atención lleva además su icono delante: no se dice solo con el color.
+                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                    if (entrada.atencion) {
+                        Icon(
+                            painterResource(R.drawable.ic_info),
+                            contentDescription = null,
+                            tint = Conjunta.colores.atencion,
+                            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                        )
+                    }
+                    Text(
+                        entrada.estado,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (entrada.atencion) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         if (alAbrir != null) {

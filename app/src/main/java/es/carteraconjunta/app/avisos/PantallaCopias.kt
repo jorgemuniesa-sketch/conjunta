@@ -3,13 +3,37 @@ package es.carteraconjunta.app.avisos
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.Hace
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.horaDeAhora
+import es.carteraconjunta.app.ui.componentes.textoHace
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -154,56 +178,104 @@ internal fun PantallaCopias(app: AppConjunta) {
         }
     }
 
-    Tarjeta(separacion = Espacio.s) {
-        Button(onClick = { mensaje = null; exportar.launch(CopiasApp.nombreArchivo()) }, enabled = !ocupado) {
-            Text(stringResource(R.string.copias_exportar))
+    val ahora by horaDeAhora()
+    // Se vuelve a leer al acabar cada trabajo: tras exportar, la línea de la última exportación cambia sola.
+    val ultima = remember(ocupado) { app.preferencias.ultimaExportacion }
+
+    if (ocupado || mensaje != null) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(colorTarjeta())
+                .border(1.dp, Conjunta.colores.trazo, MaterialTheme.shapes.medium)
+                .padding(Espacio.l)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                if (ocupado) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                } else {
+                    Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                }
+            }
+            Text(
+                if (ocupado) stringResource(R.string.copias_trabajando) else mensaje.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
         }
-        Nota(stringResource(R.string.copias_sin_cifrar))
+    }
+
+    BloqueCopia(
+        icono = R.drawable.ic_archivo,
+        nota = stringResource(R.string.copias_sin_cifrar),
+        detalle = if (ultima > 0) stringResource(R.string.ajustes_copias_ultima, textoHace(Hace.entre(ultima, ahora))) else null,
+    ) {
+        Button(
+            onClick = { mensaje = null; exportar.launch(CopiasApp.nombreArchivo()) },
+            enabled = !ocupado,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.copias_exportar)) }
+    }
+
+    BloqueCopia(icono = R.drawable.ic_refrescar, nota = stringResource(R.string.copias_sin_claves)) {
         OutlinedButton(
             onClick = { mensaje = null; abrir.launch(TIPOS_ABRIR) },
             enabled = !ocupado,
-            modifier = Modifier.padding(top = Espacio.s),
-        ) {
-            Text(stringResource(R.string.copias_restaurar))
-        }
-        Nota(stringResource(R.string.copias_sin_claves))
-        if (ocupado) Text(stringResource(R.string.copias_trabajando), style = MaterialTheme.typography.bodySmall)
-        mensaje?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.copias_restaurar)) }
     }
 
     pendiente?.let { exp ->
         val fecha = Fechas.corta(Instant.ofEpochMilli(exp.exportadaEn).atZone(AppConjunta.MADRID).toLocalDate())
-        AlertDialog(
-            onDismissRequest = { pendiente = null },
-            title = { Text(stringResource(R.string.copias_confirmar_titulo)) },
-            text = { Text(stringResource(R.string.copias_confirmar_texto, fecha, exp.vivas("movements"), exp.vivas("accounts"))) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendiente = null
-                    enSegundoPlano {
-                        try {
-                            CopiasApp.restaurar(app, exp)
-                            Resultado(textoRestaurada)
-                        } catch (e: ExportacionNoValida) {
-                            Resultado(e.message)
-                        } catch (e: SincronizacionOcupada) {
-                            Resultado(textoOcupada)
-                        } catch (e: Exception) {
-                            // Algo inesperado al guardar o al recalcular: se dice y la pantalla no se queda trabajando.
-                            Resultado(textoNoRestaurada)
-                        }
+        DialogoConfirmar(
+            titulo = stringResource(R.string.copias_confirmar_titulo),
+            texto = stringResource(R.string.copias_confirmar_texto, fecha, exp.vivas("movements"), exp.vivas("accounts")),
+            confirmar = stringResource(R.string.copias_sustituir),
+            alConfirmar = {
+                pendiente = null
+                enSegundoPlano {
+                    try {
+                        CopiasApp.restaurar(app, exp)
+                        Resultado(textoRestaurada)
+                    } catch (e: ExportacionNoValida) {
+                        Resultado(e.message)
+                    } catch (e: SincronizacionOcupada) {
+                        Resultado(textoOcupada)
+                    } catch (e: Exception) {
+                        // Algo inesperado al guardar o al recalcular: se dice y la pantalla no se queda trabajando.
+                        Resultado(textoNoRestaurada)
                     }
-                }) { Text(stringResource(R.string.copias_sustituir)) }
+                }
             },
-            dismissButton = { TextButton(onClick = { pendiente = null }) { Text(stringResource(R.string.cancelar)) } },
+            cancelar = stringResource(R.string.cancelar),
+            alCancelar = { pendiente = null },
+            destructivo = true,
         )
     }
 }
 
-/** El aviso que va debajo de cada botón: una frase, en pequeño. */
+/**
+ * Una de las dos cosas que se hacen aquí: su icono en su baldosa, la frase que hay que saber antes (en tinta, no en
+ * letra pequeña: es importante), un [detalle] opcional y su botón ancho.
+ */
 @Composable
-private fun Nota(texto: String) {
-    Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun BloqueCopia(@DrawableRes icono: Int, nota: String, detalle: String? = null, boton: @Composable () -> Unit) {
+    Tarjeta(separacion = Espacio.l) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(icono, MaterialTheme.colorScheme.primary, tamano = 44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Text(nota, style = MaterialTheme.typography.bodyMedium)
+                if (detalle != null) {
+                    Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        boton()
+    }
 }
 
 /** Tipos que se ofrecen al restaurar: el ZIP de la exportación o su `datos.json` suelto. */

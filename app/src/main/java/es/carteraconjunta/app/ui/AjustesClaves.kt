@@ -6,15 +6,19 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -28,13 +32,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.DialogoFormulario
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -55,6 +67,9 @@ private const val TAMANO_MAXIMO_PEM = 64 * 1024
 /** Datos de una importación a medias: falta el ID de la aplicación o confirmar. Nunca se guarda en el estado guardable. */
 private class Importacion(val persona: Persona, val clave: ClavePrivada, val appId: String)
 
+/** Un archivo que no se pudo importar: de quién era la clave y por qué. Se dice en la tarjeta de esa persona. */
+private class FalloArchivo(val persona: Persona, val texto: String)
+
 /** Las claves de Enable Banking de cada uno: importar el `.pem` desde un archivo o pegado, y borrarla. */
 @Composable
 internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
@@ -62,7 +77,7 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
     val preferencias = app.preferencias
 
     var version by remember { mutableIntStateOf(0) }
-    var mensaje by remember { mutableStateOf<String?>(null) }
+    var fallo by remember { mutableStateOf<FalloArchivo?>(null) }
     var importacion by remember { mutableStateOf<Importacion?>(null) }
     var pegandoPara by remember { mutableStateOf<Persona?>(null) }
     var archivoPara by remember { mutableStateOf<Persona?>(null) }
@@ -79,7 +94,7 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
             val clave = ClavePrivada.dePem(texto)
             importacion = Importacion(persona, clave, ClavePrivada.appIdDeNombreArchivo(nombreArchivo(context, uri)).orEmpty())
         } catch (e: ClaveNoValida) {
-            mensaje = e.message
+            fallo = FalloArchivo(persona, e.message ?: textoNoValida)
         }
     }
 
@@ -97,8 +112,16 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
                 TarjetaClave(
                     titulo = stringResource(R.string.ajustes_clave_de, preferencias.nombre(persona)),
                     estado = claves.bancos.getValue(persona),
-                    alImportar = { archivoPara = persona; elegirArchivo.launch(arrayOf("*/*")) },
-                    alPegar = { pegandoPara = persona },
+                    fallo = fallo?.takeIf { it.persona == persona }?.texto,
+                    alImportar = {
+                        fallo = null
+                        archivoPara = persona
+                        elegirArchivo.launch(arrayOf("*/*"))
+                    },
+                    alPegar = {
+                        fallo = null
+                        pegandoPara = persona
+                    },
                     alBorrar = { borrando = persona },
                 )
             }
@@ -145,14 +168,6 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
             },
         )
     }
-
-    mensaje?.let {
-        AlertDialog(
-            onDismissRequest = { mensaje = null },
-            text = { Text(it) },
-            confirmButton = { TextButton(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
-        )
-    }
 }
 
 /** La clave de EODHD, de la que salen los precios de cierre de los ETF: guardarla y borrarla. */
@@ -172,7 +187,7 @@ internal fun PantallaPrecios(secretos: Secretos, volverA: String, alVolver: () -
         if (claves == null) {
             AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); version++ })
         } else {
-            Tarjeta {
+            Tarjeta(separacion = Espacio.l) {
                 CampoEodhd(
                     claves.eodhd,
                     alGuardar = { token ->
@@ -203,38 +218,95 @@ internal fun PantallaPrecios(secretos: Secretos, volverA: String, alVolver: () -
 }
 
 /**
- * La clave de una persona: si está y desde cuándo, y sus acciones. Sin clave, importarla es lo que toca y va destacado;
- * con ella, cambiarla es raro, así que los botones bajan de peso y borrar va en rojo.
+ * La cabecera de una clave: un candado abierto o una marca de hecho en su baldosa, de quién es y si está guardada. Sin
+ * clave pide atención (en ámbar, y lo dice el texto); guardada, en verde.
  */
 @Composable
-private fun TarjetaClave(titulo: String, estado: EstadoClave, alImportar: () -> Unit, alPegar: () -> Unit, alBorrar: () -> Unit) {
-    Tarjeta {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(
-                if (estado.presente) R.drawable.ic_check_circulo else R.drawable.ic_llave,
-                if (estado.presente) Conjunta.colores.positivo else MaterialTheme.colorScheme.outline,
+private fun CabeceraClave(titulo: String, estado: EstadoClave) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        IconoCirculo(
+            if (estado.presente) R.drawable.ic_check_circulo else R.drawable.ic_llave,
+            if (estado.presente) Conjunta.colores.positivo else Conjunta.colores.atencion,
+            tamano = 44.dp,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(
+                textoEstado(estado),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (estado.presente) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion,
             )
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleMedium)
-                Text(textoEstado(estado), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), itemVerticalAlignment = Alignment.CenterVertically) {
+    }
+}
+
+/**
+ * La clave de una persona: si está y desde cuándo, y sus acciones. Sin clave, importarla es lo que toca y va destacado;
+ * con ella, cambiarla es raro, así que los botones bajan de peso y borrar va en rojo. Si el último archivo no se pudo
+ * leer, lo dice aquí mismo ([fallo]).
+ */
+@Composable
+private fun TarjetaClave(
+    titulo: String,
+    estado: EstadoClave,
+    fallo: String?,
+    alImportar: () -> Unit,
+    alPegar: () -> Unit,
+    alBorrar: () -> Unit,
+) {
+    Tarjeta(separacion = Espacio.l) {
+        CabeceraClave(titulo, estado)
+        if (fallo != null) LineaFallo(fallo)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            val alto = Modifier.heightIn(min = 48.dp)
             if (estado.presente) {
-                OutlinedButton(onClick = alImportar) { Text(stringResource(R.string.ajustes_importar)) }
+                OutlinedButton(onClick = alImportar, modifier = alto) { Text(stringResource(R.string.ajustes_importar)) }
             } else {
-                Button(onClick = alImportar) { Text(stringResource(R.string.ajustes_importar)) }
+                Button(onClick = alImportar, modifier = alto) {
+                    Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.ajustes_importar), Modifier.padding(start = Espacio.s))
+                }
             }
-            OutlinedButton(onClick = alPegar) { Text(stringResource(R.string.ajustes_pegar)) }
+            OutlinedButton(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar)) }
             if (estado.presente) BotonBorrar(alBorrar)
         }
+    }
+}
+
+/** Lo que salió mal, en la tarjeta afectada: en rojo, con su icono, y anunciado sin interrumpir. */
+@Composable
+private fun LineaFallo(texto: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(Conjunta.colores.negativoSuave)
+            .padding(horizontal = Espacio.m, vertical = Espacio.m)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_error_circulo),
+            contentDescription = null,
+            tint = Conjunta.colores.negativo,
+            modifier = Modifier.padding(top = 1.dp).size(18.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
     }
 }
 
 /** Borrar una clave: de texto y en rojo, para que no se confunda con las acciones de cada día. */
 @Composable
 private fun BotonBorrar(alBorrar: () -> Unit) {
-    TextButton(onClick = alBorrar, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+    TextButton(
+        onClick = alBorrar,
+        modifier = Modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
+    ) {
         Text(stringResource(R.string.borrar))
     }
 }
@@ -254,20 +326,12 @@ private fun textoEstado(estado: EstadoClave): String = when {
 private fun CampoEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBorrar: () -> Unit) {
     var token by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(
-            if (estado.presente) R.drawable.ic_check_circulo else R.drawable.ic_llave,
-            if (estado.presente) Conjunta.colores.positivo else MaterialTheme.colorScheme.outline,
-        )
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.ajustes_clave_eodhd), style = MaterialTheme.typography.titleMedium)
-            Text(textoEstado(estado), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    CabeceraClave(stringResource(R.string.ajustes_clave_eodhd), estado)
     OutlinedTextField(
         value = token,
         onValueChange = { token = it; error = null },
         label = { Text(stringResource(R.string.ajustes_token_eodhd)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_llave), contentDescription = null, modifier = Modifier.size(20.dp)) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
@@ -276,7 +340,11 @@ private fun CampoEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBo
         modifier = Modifier.fillMaxWidth(),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { error = alGuardar(token); if (error == null) token = "" }, enabled = token.isNotBlank()) {
+        Button(
+            onClick = { error = alGuardar(token); if (error == null) token = "" },
+            enabled = token.isNotBlank(),
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
             Text(stringResource(R.string.guardar))
         }
         if (estado.presente) BotonBorrar(alBorrar)
@@ -285,16 +353,14 @@ private fun CampoEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBo
 
 @Composable
 private fun DialogoBorrarClave(alCancelar: () -> Unit, alBorrar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text(stringResource(R.string.ajustes_borrar_titulo)) },
-        text = { Text(stringResource(R.string.ajustes_borrar_texto)) },
-        confirmButton = {
-            TextButton(onClick = alBorrar, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text(stringResource(R.string.borrar))
-            }
-        },
-        dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.cancelar)) } },
+    DialogoConfirmar(
+        titulo = stringResource(R.string.ajustes_borrar_titulo),
+        texto = stringResource(R.string.ajustes_borrar_texto),
+        confirmar = stringResource(R.string.borrar),
+        alConfirmar = alBorrar,
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCancelar,
+        destructivo = true,
     )
 }
 
@@ -302,50 +368,56 @@ private fun DialogoBorrarClave(alCancelar: () -> Unit, alBorrar: () -> Unit) {
 private fun DialogoPegar(alCancelar: () -> Unit, alAceptar: (String) -> String?) {
     var texto by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text(stringResource(R.string.ajustes_pegar_titulo)) },
-        text = {
-            OutlinedTextField(
-                value = texto,
-                onValueChange = { texto = it.take(TAMANO_MAXIMO_PEM); error = null },
-                label = { Text(stringResource(R.string.ajustes_pegar_campo)) },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                isError = error != null,
-                supportingText = error?.let { { Text(it) } },
-                minLines = 3,
-                maxLines = 6,
-            )
-        },
-        confirmButton = { TextButton(onClick = { error = alAceptar(texto) }) { Text(stringResource(R.string.siguiente)) } },
-        dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    DialogoFormulario(
+        titulo = stringResource(R.string.ajustes_pegar_titulo),
+        confirmar = stringResource(R.string.siguiente),
+        alConfirmar = { error = alAceptar(texto) },
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCancelar,
+        activo = texto.isNotBlank(),
+    ) {
+        OutlinedTextField(
+            value = texto,
+            onValueChange = { texto = it.take(TAMANO_MAXIMO_PEM); error = null },
+            label = { Text(stringResource(R.string.ajustes_pegar_campo)) },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+            isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            minLines = 3,
+            maxLines = 6,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
 private fun DialogoAppId(nombre: String, appIdInicial: String, alCancelar: () -> Unit, alAceptar: (String) -> Unit) {
     var appId by remember { mutableStateOf(appIdInicial) }
     val valido = ClavePrivada.esAppIdValido(appId)
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        title = { Text(stringResource(R.string.ajustes_app_id_titulo, nombre)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.ajustes_app_id_ayuda))
-                OutlinedTextField(
-                    value = appId,
-                    onValueChange = { appId = it.trim().take(36) },
-                    label = { Text(stringResource(R.string.ajustes_app_id)) },
-                    singleLine = true,
-                    isError = appId.isNotEmpty() && !valido,
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { alAceptar(appId) }, enabled = valido) { Text(stringResource(R.string.guardar)) } },
-        dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    DialogoFormulario(
+        titulo = stringResource(R.string.ajustes_app_id_titulo, nombre),
+        confirmar = stringResource(R.string.guardar),
+        alConfirmar = { alAceptar(appId) },
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCancelar,
+        activo = valido,
+    ) {
+        Text(
+            stringResource(R.string.ajustes_app_id_ayuda),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = appId,
+            onValueChange = { appId = it.trim().take(36) },
+            label = { Text(stringResource(R.string.ajustes_app_id)) },
+            singleLine = true,
+            isError = appId.isNotEmpty() && !valido,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 private fun leerTexto(context: Context, uri: Uri): String? =

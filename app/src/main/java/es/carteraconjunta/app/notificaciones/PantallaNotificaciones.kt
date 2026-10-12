@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -46,7 +48,9 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Hace
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
 import es.carteraconjunta.app.ui.componentes.textoHace
 import es.carteraconjunta.core.Persona
@@ -114,11 +118,12 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
         titulo = stringResource(R.string.notificaciones_titulo),
         descripcion = stringResource(R.string.notificaciones_descripcion),
     ) {
-        Tarjeta {
+        Tarjeta(separacion = Espacio.l) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 IconoCirculo(
                     if (activadas) R.drawable.ic_check_circulo else R.drawable.ic_avisos,
-                    if (activadas) Conjunta.colores.positivo else MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (activadas) Conjunta.colores.positivo else Conjunta.colores.atencion,
+                    tamano = 48.dp,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
@@ -141,26 +146,31 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
             val esperan = capturas.entendidas.size
             val hechos = puestos ?: 0
             if (esperan > 0 || hechos > 0) {
-                Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    if (hechos > 0) Cifra(pluralStringResource(R.plurals.notificaciones_puestos, hechos, hechos))
-                    if (esperan > 0) Cifra(pluralStringResource(R.plurals.notificaciones_esperan, esperan, esperan))
+                // Lo que ya ha hecho y lo que tiene pendiente, juntos en una baldosa.
+                Column(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
+                    verticalArrangement = Arrangement.spacedBy(Espacio.s),
+                ) {
+                    if (hechos > 0) {
+                        Punto(R.drawable.ic_check, Conjunta.colores.positivo, pluralStringResource(R.plurals.notificaciones_puestos, hechos, hechos))
+                    }
+                    if (esperan > 0) {
+                        Punto(R.drawable.ic_calendario, MaterialTheme.colorScheme.onSurfaceVariant, pluralStringResource(R.plurals.notificaciones_esperan, esperan, esperan))
+                    }
                 }
             }
             if (activadas && tieneCuenta == false) {
-                Text(
-                    stringResource(R.string.notificaciones_sin_cuenta),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Conjunta.colores.estimado,
-                )
+                Punto(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.notificaciones_sin_cuenta), pequena = true)
             }
             val abrir = { sinAjuste = !Notificaciones.abrirAjusteDelSistema(context) }
+            val alto = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             if (activadas) {
-                OutlinedButton(onClick = abrir, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.notificaciones_cambiar)) }
+                OutlinedButton(onClick = abrir, modifier = alto) { Text(stringResource(R.string.notificaciones_cambiar)) }
             } else {
-                Button(onClick = abrir, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.notificaciones_activar)) }
+                Button(onClick = abrir, modifier = alto) { Text(stringResource(R.string.notificaciones_activar)) }
             }
             if (sinAjuste) {
-                Text(stringResource(R.string.notificaciones_sin_ajuste), style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.estimado)
+                Punto(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.notificaciones_sin_ajuste), pequena = true)
             }
         }
 
@@ -187,9 +197,9 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(
+                OutlinedButton(
                     onClick = { Notificaciones.abrirInformacionDeLaApp(context) },
-                    modifier = Modifier.padding(start = 0.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.notificaciones_restringido_abrir)) }
             }
         }
@@ -200,17 +210,16 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
     }
 }
 
+/** Una línea de una lista con su icono pequeño delante. Con [pequena], en letra de detalle. */
 @Composable
-private fun Cifra(texto: String) {
-    Text(texto, style = MaterialTheme.typography.bodyMedium)
-}
-
-/** Una línea de una lista con su icono pequeño delante. */
-@Composable
-private fun Punto(@DrawableRes icono: Int, color: Color, texto: String) {
+private fun Punto(@DrawableRes icono: Int, color: Color, texto: String, pequena: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m), verticalAlignment = Alignment.Top) {
         Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.padding(top = 2.dp).size(18.dp))
-        Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            texto,
+            style = if (pequena) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -234,9 +243,9 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             lista.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = Espacio.l), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                if (i > 0) Separador(Modifier.padding(horizontal = Espacio.relleno))
                 Row(
-                    Modifier.fillMaxWidth().padding(start = Espacio.l, end = Espacio.xs, top = Espacio.m, bottom = Espacio.m),
+                    Modifier.fillMaxWidth().padding(start = Espacio.relleno, end = Espacio.xs, top = Espacio.m, bottom = Espacio.m),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -258,7 +267,11 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
                 }
             }
         }
-        TextButton(onClick = alBorrar) {
+        TextButton(
+            onClick = alBorrar,
+            modifier = Modifier.heightIn(min = 48.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
+        ) {
             Icon(painterResource(R.drawable.ic_papelera), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.notificaciones_borrar_lista), Modifier.padding(start = Espacio.s))
         }
