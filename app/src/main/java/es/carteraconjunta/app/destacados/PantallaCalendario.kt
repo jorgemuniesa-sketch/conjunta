@@ -1,6 +1,9 @@
 package es.carteraconjunta.app.destacados
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,8 +12,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,11 +25,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -37,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -55,15 +61,24 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento as Animacion
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BotonVolver
-import es.carteraconjunta.app.ui.componentes.Cargando
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FilaDato
+import es.carteraconjunta.app.ui.componentes.Gravedad
+import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
-import es.carteraconjunta.app.ui.componentes.esOscuro
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -101,27 +116,45 @@ internal fun ContenidoCalendario(app: AppConjunta, volverA: String, alVolver: ()
     val datos = inicio?.get(vista)
     BackHandler(onBack = alVolver)
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Espacio.margen)
+            .padding(top = Espacio.s, bottom = Espacio.xxl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             BotonVolver(volverA, alVolver)
-            Text(stringResource(R.string.calendario_titulo), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.calendario_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TituloPantalla(stringResource(R.string.calendario_titulo), descripcion = stringResource(R.string.calendario_ayuda))
         }
         SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) })
         val calendario = datos?.calendario
         when {
             // Mientras llega el primer cálculo no se dice que no hay nada: aún no se sabe.
-            datos == null -> Cargando()
+            datos == null -> EsqueletoCalendario()
             calendario == null || !calendario.conSeries -> Tarjeta {
                 EstadoVacio(
                     stringResource(R.string.calendario_vacio_titulo),
                     stringResource(R.string.calendario_vacio_texto),
-                    icono = R.drawable.ic_calendario,
                 )
             }
             else -> CalendarioDeVista(calendario, datos.cuentas, inicio?.get(Vista.TOTAL)?.cuentas ?: datos.cuentas, sujeto(app, vista))
+        }
+    }
+}
+
+/** El esqueleto mientras se calcula: el panel de la frase, el mes con sus semanas y la tarjeta del día. */
+@Composable
+private fun EsqueletoCalendario() {
+    Esqueleto {
+        Hueso(Modifier.fillMaxWidth().height(184.dp), MaterialTheme.shapes.extraLarge)
+        Tarjeta(separacion = Espacio.s) {
+            Hueso(Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.4f).height(20.dp))
+            repeat(5) {
+                Row(horizontalArrangement = Arrangement.spacedBy(ESPACIO_CASILLAS)) {
+                    repeat(7) { Hueso(Modifier.weight(1f).height(52.dp), MaterialTheme.shapes.small) }
+                }
+            }
         }
     }
 }
@@ -159,18 +192,18 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
     if (resumen != null) {
         TarjetaResumen(resumen, calendario, todas, sujeto)
     } else {
-        Text(stringResource(R.string.calendario_sin_saldo), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        BandaAviso(stringResource(R.string.calendario_sin_saldo), gravedad = Gravedad.INFORMACION)
     }
     if (conVariasCuentas) calendario.enNegativo.forEach { AvisoCuentaEnNegativo(it.tramo, cuentas[it.cuentaId], hoy) }
 
-    Tarjeta(separacion = Espacio.s) {
+    Tarjeta(separacion = Espacio.m, relleno = Espacio.l) {
         CabeceraMes(
             mes,
             anterior = meses.indexOf(mes).takeIf { it > 0 }?.let { i -> { mesTexto = meses[i - 1].toString() } },
             siguiente = meses.indexOf(mes).takeIf { it in 0 until meses.lastIndex }?.let { i -> { mesTexto = meses[i + 1].toString() } },
         )
         Cuadricula(mes, calendario, elegido, alElegir = elegir)
-        if (calendario.futuros.any { (it.saldo ?: Dinero.CERO).esNegativo }) LeyendaNegativo()
+        LeyendaMes(conNegativo = calendario.futuros.any { (it.saldo ?: Dinero.CERO).esNegativo })
     }
     DetalleDelDia(calendario.dia(elegido), elegido, calendario, cuentas, conVariasCuentas)
     if (calendario.total != null) {
@@ -191,8 +224,9 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
 // ---- La frase de arriba ----
 
 /**
- * La respuesta a «¿llega hasta la nómina?»: la frase, con lo que queda al llegar la nómina (o a los 60 días) y lo más
- * bajo. En verde si no baja de cero; en el rojo suave de los avisos si se quedaría en negativo.
+ * La respuesta a «¿llega hasta la nómina?»: con lo que queda al llegar la nómina (o a los 60 días), grande; la frase; y
+ * lo más bajo. Si no baja de cero, en el panel de tinta; si se quedaría en negativo, en una tarjeta con el aviso en rojo
+ * y la cifra con su signo: se ve sin leer, y se entiende leyendo.
  */
 @Composable
 private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, todas: Map<String, Cuenta>, sujeto: String) {
@@ -203,46 +237,51 @@ private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, t
     val nominaFuera = calendario.nomina?.takeIf { !calendario.nominaEnLaVista }?.let { n ->
         stringResource(R.string.calendario_nomina_fuera, nombreDeCuenta(todas[n.cuentaId]))
     }
-    val contenido: @Composable (Color, Color) -> Unit = { principal, secundario ->
-        Text(frase, style = MaterialTheme.typography.titleMedium, color = principal)
+    // Si lo más bajo es con lo que se llega, ya está dicho.
+    val minimo = if (resumen.minimo != final) {
+        Triple(
+            stringResource(R.string.calendario_lo_mas_bajo),
+            aproximado(resumen.minimo.formatear(), resumen.aproximado),
+            fechaCorta(resumen.diaMinimo, hoy).takeIf { resumen.diaMinimo != hoy } ?: stringResource(R.string.calendario_hoy),
+        )
+    } else {
+        null
+    }
+    val contenido: @Composable (Color, Color, Color, Color) -> Unit = { principal, secundario, cifra, raya ->
+        Text(etiquetaFinal, style = MaterialTheme.typography.labelLarge, color = secundario)
+        TextoImporte(aproximado(final.formatear(), resumen.aproximado), estilo = MaterialTheme.typography.displaySmall, color = cifra)
+        Text(frase, style = MaterialTheme.typography.bodyMedium, color = principal, modifier = Modifier.padding(top = Espacio.xs))
         if (nominaFuera != null) Text(nominaFuera, style = MaterialTheme.typography.bodySmall, color = secundario)
-        FlowRow(
-            Modifier.fillMaxWidth().padding(top = Espacio.s),
-            horizontalArrangement = Arrangement.spacedBy(Espacio.xl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            CifraResumen(etiquetaFinal, aproximado(final.formatear(), resumen.aproximado), null, principal, secundario)
-            // Si lo más bajo es con lo que se llega, ya está dicho.
-            if (resumen.minimo != final) {
-                CifraResumen(
-                    stringResource(R.string.calendario_lo_mas_bajo),
-                    aproximado(resumen.minimo.formatear(), resumen.aproximado),
-                    fechaCorta(resumen.diaMinimo, hoy).takeIf { resumen.diaMinimo != hoy } ?: stringResource(R.string.calendario_hoy),
-                    principal,
-                    secundario,
-                )
+        if (minimo != null) {
+            Box(Modifier.padding(top = Espacio.s).fillMaxWidth().height(1.dp).background(raya))
+            Row(
+                Modifier.fillMaxWidth().padding(top = Espacio.xs).semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(minimo.first, style = MaterialTheme.typography.labelMedium, color = secundario)
+                    Text(minimo.third, style = MaterialTheme.typography.bodySmall, color = secundario)
+                }
+                Text(minimo.second, style = MaterialTheme.typography.titleMedium, color = cifra)
             }
         }
     }
     if (resumen.enNegativo) {
         val c = Conjunta.colores
-        Surface(color = c.negativoSuave, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(Espacio.xl), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Icon(painterResource(R.drawable.ic_error_circulo), contentDescription = stringResource(R.string.destacados_gravedad_alerta), tint = c.negativo, modifier = Modifier.size(24.dp))
-                contenido(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant)
+        Tarjeta(separacion = Espacio.xs, relleno = Espacio.xl) {
+            Row(
+                Modifier.padding(bottom = Espacio.s),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+            ) {
+                IconoCirculo(R.drawable.ic_error_circulo, c.negativo, tamano = 32.dp, descripcion = stringResource(R.string.destacados_gravedad_alerta))
+                Text(stringResource(R.string.calendario_aviso_negativo), style = MaterialTheme.typography.titleSmall, color = c.negativo)
             }
+            contenido(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant, c.negativo, Conjunta.colores.trazo)
         }
     } else {
-        TarjetaDestacada { contenido(Color.White, Color.White.copy(alpha = 0.8f)) }
-    }
-}
-
-@Composable
-private fun CifraResumen(etiqueta: String, valor: String, detalle: String?, principal: Color, secundario: Color) {
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = secundario)
-        Text(valor, style = MaterialTheme.typography.titleLarge, color = principal, maxLines = 1)
-        if (detalle != null) Text(detalle, style = MaterialTheme.typography.labelMedium, color = secundario)
+        val blanco = Color.White
+        TarjetaDestacada { contenido(blanco.copy(alpha = 0.92f), blanco.copy(alpha = 0.75f), blanco, blanco.copy(alpha = 0.14f)) }
     }
 }
 
@@ -331,7 +370,6 @@ private fun diasAntes(dias: Int): String {
 /** Una cuenta de la vista que se quedaría en negativo, con varias cuentas en la vista: como el aviso de «Próximos cargos». */
 @Composable
 private fun AvisoCuentaEnNegativo(tramo: es.carteraconjunta.core.analisis.TramoDeSaldo, cuenta: Cuenta?, hoy: LocalDate) {
-    val c = Conjunta.colores
     val nombre = nombreDeCuenta(cuenta)
     val texto = if (tramo.inicial.esNegativo) {
         stringResource(R.string.calendario_cuenta_ya_negativo, nombre, tramo.inicial.formatear())
@@ -344,64 +382,77 @@ private fun AvisoCuentaEnNegativo(tramo: es.carteraconjunta.core.analisis.TramoD
             elDia(tramo.diaMinimo, hoy),
         )
     }
-    Surface(color = c.negativoSuave, contentColor = c.negativo, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(Espacio.m).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            Icon(painterResource(R.drawable.ic_error_circulo), contentDescription = stringResource(R.string.destacados_gravedad_alerta), modifier = Modifier.size(22.dp))
-            Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
+    BandaAviso(texto, gravedad = Gravedad.NEGATIVO)
 }
 
 // ---- El mes ----
 
+/** El mes a la vista, en la letra de los títulos, con las flechas para ir al anterior y al siguiente (si los hay). */
 @Composable
 private fun CabeceraMes(mes: YearMonth, anterior: (() -> Unit)?, siguiente: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { anterior?.invoke() }, enabled = anterior != null) {
-            Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.calendario_mes_anterior))
-        }
+        FlechaMes(R.drawable.ic_chevron_izquierda, stringResource(R.string.calendario_mes_anterior), anterior)
         Text(
             Formato.mesLargo(mes).replaceFirstChar { it.uppercaseChar() },
             Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        IconButton(onClick = { siguiente?.invoke() }, enabled = siguiente != null) {
-            Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = stringResource(R.string.calendario_mes_siguiente))
-        }
+        FlechaMes(R.drawable.ic_chevron_derecha, stringResource(R.string.calendario_mes_siguiente), siguiente)
     }
 }
 
-/** Las semanas de [mes], de lunes a domingo, con cada día en su casilla. */
+/** Una flecha del mes: un círculo del color de las baldosas, 48 dp para el dedo; sin mes al que ir, apagada. */
+@Composable
+private fun FlechaMes(@DrawableRes icono: Int, descripcion: String, alPulsar: (() -> Unit)?) {
+    val haptico = LocalHapticFeedback.current
+    IconButton(
+        onClick = {
+            haptico.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            alPulsar?.invoke()
+        },
+        enabled = alPulsar != null,
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = colorBaldosa(),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        ),
+    ) {
+        Icon(painterResource(icono), contentDescription = descripcion, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Lo que separa una casilla de otra, en las dos direcciones. */
+private val ESPACIO_CASILLAS = 4.dp
+
+/** Las semanas de [mes], de lunes a domingo, con cada día en su baldosa. */
 @Composable
 private fun Cuadricula(mes: YearMonth, calendario: Calendario, elegido: LocalDate, alElegir: (LocalDate) -> Unit) {
     val letras = stringResource(R.string.calendario_semana).split(',')
     val hueco = mes.atDay(1).dayOfWeek.value - 1
     val casillas: List<LocalDate?> = List(hueco) { null } + (1..mes.lengthOfMonth()).map { mes.atDay(it) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
-            letras.forEach { l ->
+    Column(verticalArrangement = Arrangement.spacedBy(ESPACIO_CASILLAS)) {
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(ESPACIO_CASILLAS)) {
+            letras.forEachIndexed { i, l ->
                 Text(
                     l,
-                    Modifier.weight(1f).padding(vertical = Espacio.xs),
+                    Modifier.weight(1f).padding(bottom = Espacio.xs),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // El fin de semana, un poco más apagado: ayuda a leer la semana de un vistazo.
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (i >= 5) 0.7f else 1f),
                     textAlign = TextAlign.Center,
                 )
             }
         }
         casillas.chunked(7).forEach { semana ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(ESPACIO_CASILLAS)) {
                 (0 until 7).forEach { i ->
                     val fecha = semana.getOrNull(i)
                     if (fecha == null) {
                         Spacer(Modifier.weight(1f))
                     } else {
-                        Casilla(fecha, calendario.dia(fecha), calendario.hoy, fecha == elegido, Modifier.weight(1f)) { alElegir(fecha) }
+                        Casilla(fecha, calendario.dia(fecha), calendario.hoy, fecha == elegido, Modifier.weight(1f).fillMaxHeight()) { alElegir(fecha) }
                     }
                 }
             }
@@ -410,8 +461,10 @@ private fun Cuadricula(mes: YearMonth, calendario: Calendario, elegido: LocalDat
 }
 
 /**
- * Un día: su número (hoy, en un círculo verde), y debajo lo que cambia el saldo de la vista. Con el saldo previsto
- * en negativo, en rojo suave. Fuera de los 60 días, apagado y sin tocar.
+ * Un día en su baldosa: el número y, debajo, lo que cambia el saldo de la vista. Hoy lleva un aro del verde de la marca;
+ * el día elegido, la baldosa entera en ese verde. Los días que vienen van sobre el color de las baldosas; los pasados,
+ * al aire y más apagados; con el saldo previsto en negativo, en rojo suave y con el número en rojo. Fuera de los 60
+ * días, apagado y sin tocar.
  */
 @Composable
 private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
@@ -420,47 +473,62 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
     val esHoy = fecha == hoy
     val pasado = fecha.isBefore(hoy)
     val negativo = dia?.saldo?.esNegativo == true
-    val fondo = when {
-        negativo -> c.negativoSuave
-        else -> Color.Transparent
-    }
+    val fuera = dia == null
+    val forma = MaterialTheme.shapes.small
+    val fondo by animateColorAsState(
+        when {
+            elegida -> esquema.primary
+            negativo -> c.negativoSuave
+            fuera || pasado -> Color.Transparent
+            else -> colorBaldosa()
+        },
+        tween(Animacion.CORTO),
+        label = "casilla",
+    )
     val descripcion = descripcionCasilla(fecha, dia, hoy)
+    val haptico = LocalHapticFeedback.current
     Column(
         modifier
-            .heightIn(min = 54.dp)
-            .clip(MaterialTheme.shapes.small)
+            .heightIn(min = 56.dp)
+            .clip(forma)
             .background(fondo)
-            .then(if (elegida) Modifier.border(BorderStroke(2.dp, esquema.primary), MaterialTheme.shapes.small) else Modifier)
-            .then(if (dia != null) Modifier.clickable(role = Role.Button, onClick = alTocar) else Modifier)
+            .then(if (esHoy && !elegida) Modifier.border(BorderStroke(1.5.dp, esquema.primary), forma) else Modifier)
+            .then(
+                if (dia != null) {
+                    Modifier.clickable(role = Role.Button) {
+                        if (!elegida) haptico.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        alTocar()
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .clearAndSetSemantics {
                 contentDescription = descripcion
                 selected = elegida
             }
-            .padding(vertical = 6.dp),
+            .padding(vertical = Espacio.s, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
         val colorNumero = when {
-            esHoy -> esquema.onPrimary
-            dia == null -> esquema.onSurfaceVariant.copy(alpha = 0.4f)
+            elegida -> esquema.onPrimary
+            fuera -> esquema.onSurfaceVariant.copy(alpha = 0.4f)
             negativo -> c.negativo
+            esHoy -> esquema.primary
             pasado -> esquema.onSurfaceVariant
             else -> esquema.onSurface
         }
-        Box(
-            Modifier.size(26.dp).clip(CircleShape).background(if (esHoy) esquema.primary else Color.Transparent),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                fecha.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (esHoy || elegida) FontWeight.Bold else FontWeight.Normal,
-                color = colorNumero,
-            )
-        }
+        Text(
+            fecha.dayOfMonth.toString(),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = if (esHoy || elegida) FontWeight.Bold else FontWeight.Medium,
+            color = colorNumero,
+        )
         if (dia != null && !dia.vacio) {
             val neto = dia.neto
             val color = when {
+                elegida -> esquema.onPrimary.copy(alpha = 0.9f)
                 pasado -> esquema.onSurfaceVariant.copy(alpha = 0.75f)
                 neto.centimos > 0 && dia.entra.centimos > 0 -> c.positivo
                 neto.centimos < 0 && dia.sale.centimos > 0 -> esquema.onSurface
@@ -468,7 +536,7 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
             }
             if (neto.centimos == 0L) {
                 // Un traspaso entre cuentas de la vista: se mueve dinero, pero el saldo de la vista no cambia.
-                Box(Modifier.padding(top = 4.dp).size(5.dp).clip(CircleShape).background(esquema.onSurfaceVariant))
+                Box(Modifier.padding(top = 4.dp).size(5.dp).clip(CircleShape).background(color))
             } else {
                 Text(
                     (if (dia.aproximado && !pasado) "≈" else "") + CifraDeDia.corta(neto),
@@ -476,6 +544,7 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
                     color = color,
                     maxLines = 1,
                     softWrap = false,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -497,11 +566,34 @@ private fun descripcionCasilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: Lo
     return stringResource(R.string.calendario_casilla, fechaLarga(fecha), partes.joinToString(", "))
 }
 
+/** Qué es cada marca de la cuadrícula: hoy, el día elegido y, si lo hay, el saldo en negativo. Decorativa para TalkBack: cada casilla ya lo dice. */
 @Composable
-private fun LeyendaNegativo() {
-    Row(Modifier.padding(top = Espacio.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Conjunta.colores.negativoSuave))
-        Text(stringResource(R.string.calendario_leyenda_negativo), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun LeyendaMes(conNegativo: Boolean) {
+    val esquema = MaterialTheme.colorScheme
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = Espacio.xs).clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(Espacio.l),
+        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+    ) {
+        MarcaLeyenda(stringResource(R.string.calendario_casilla_hoy)) {
+            Box(Modifier.size(12.dp).border(1.5.dp, esquema.primary, MaterialTheme.shapes.extraSmall))
+        }
+        MarcaLeyenda(stringResource(R.string.calendario_leyenda_elegido)) {
+            Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(esquema.primary))
+        }
+        if (conNegativo) {
+            MarcaLeyenda(stringResource(R.string.calendario_leyenda_negativo)) {
+                Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Conjunta.colores.negativoSuave))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MarcaLeyenda(texto: String, marca: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        marca()
+        Text(texto, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -512,47 +604,41 @@ private fun LeyendaNegativo() {
 private fun DetalleDelDia(dia: DiaDelCalendario?, fecha: LocalDate, calendario: Calendario, cuentas: Map<String, Cuenta>, conVariasCuentas: Boolean) {
     val hoy = calendario.hoy
     Tarjeta(separacion = Espacio.m) {
-        Text(
-            fechaLarga(fecha).replaceFirstChar { it.uppercaseChar() },
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        CabeceraSeccion(fechaLarga(fecha).replaceFirstChar { it.uppercaseChar() }, icono = R.drawable.ic_calendario)
         if (dia == null) {
             Texto(stringResource(R.string.calendario_dia_fuera))
             return@Tarjeta
         }
         val saldo = dia.saldo
         if (saldo != null) {
-            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.calendario_dia_saldo),
-                    Modifier.weight(1f).padding(end = Espacio.m),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Column(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
+                verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+            ) {
                 val aproximado = calendario.futuros.takeWhile { !it.fecha.isAfter(fecha) }.any { it.aproximado }
-                Text(
+                FilaDato(
+                    stringResource(R.string.calendario_dia_saldo),
                     aproximado(saldo.formatear(), aproximado),
-                    style = MaterialTheme.typography.titleMedium,
                     color = if (saldo.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.onSurface,
+                    destacada = true,
                 )
-            }
-            if (conVariasCuentas) {
-                dia.saldos.forEach { (id, importe) ->
-                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-                        Text(
-                            nombreDeCuenta(cuentas[id]),
-                            Modifier.weight(1f).padding(end = Espacio.m),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            importe.formatear(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (importe.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                if (conVariasCuentas) {
+                    dia.saldos.forEach { (id, importe) ->
+                        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                            Text(
+                                nombreDeCuenta(cuentas[id]),
+                                Modifier.weight(1f).padding(end = Espacio.m),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                importe.formatear(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (importe.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -573,10 +659,12 @@ private fun DetalleDelDia(dia: DiaDelCalendario?, fecha: LocalDate, calendario: 
 
 @Composable
 private fun Seccion(texto: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Text(texto, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    Text(
+        texto,
+        Modifier.padding(top = Espacio.xs).semantics { heading() },
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -646,18 +734,18 @@ private fun FilaDelDia(
     leido: String,
 ) {
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        IconoCategoria(categoria, tamano = 36.dp)
+        IconoCategoria(categoria, tamano = 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (notas.isNotEmpty()) {
                 Text(
                     notas,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (notasEnAmbar) Conjunta.colores.estimado else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (notasEnAmbar) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -690,22 +778,20 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
             listOf(Linea(suma, futuros.map { it.saldo?.centimos ?: 0L }, c.serie(0)))
         }
     }
-    // El cero siempre dentro de la escala: su línea de la rejilla («0 €») dice cuánto falta para quedarse sin nada. Es
-    // una línea sin color y de un solo valor, para que no se dibuje ni el día elegido le ponga un punto como a una cuenta.
-    val lineas = remember(deSaldo) {
-        if (deSaldo.any { l -> l.valores.any { it <= 0L } }) deSaldo else deSaldo + Linea("", listOf(0L), Color.Transparent, conArea = false)
-    }
+    // El cero, siempre marcado con su línea de referencia: dice de un vistazo cuánto falta para quedarse sin nada.
+    val lineas = deSaldo
     val indiceMinimo = fechas.indexOf(total.diaMinimo).coerceAtLeast(0)
     val indice = elegido?.let { fechas.indexOf(it) }?.takeIf { it >= 0 } ?: indiceMinimo
     val dia = futuros.getOrNull(indice)
     val hoy = calendario.hoy
     Tarjeta(separacion = Espacio.m) {
-        Text(stringResource(R.string.calendario_grafico_titulo), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        CabeceraSeccion(stringResource(R.string.calendario_grafico_titulo), icono = R.drawable.ic_grafico)
         if (varias) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                ChipOpcion(suma, elegida = !porCuenta, alElegir = { porCuenta = false })
-                ChipOpcion(stringResource(R.string.calendario_grafico_por_cuenta), elegida = porCuenta, alElegir = { porCuenta = true })
-            }
+            Segmentado(
+                opciones = listOf(suma, stringResource(R.string.calendario_grafico_por_cuenta)),
+                elegida = if (porCuenta) 1 else 0,
+                alElegir = { porCuenta = it == 1 },
+            )
         }
         val saldoDelDia = dia?.saldo
         if (dia != null && saldoDelDia != null) {
@@ -716,7 +802,7 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
                 } else {
                     stringResource(R.string.calendario_grafico_dia, cuando.replaceFirstChar { it.uppercaseChar() }, saldoDelDia.formatear())
                 },
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = if (saldoDelDia.esNegativo) c.negativo else MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -733,6 +819,7 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
                 total.final.formatear(),
             ),
             altura = 180.dp,
+            referencias = listOf(0L),
         )
         Row(Modifier.fillMaxWidth()) {
             Text(fechaCorta(fechas.first(), hoy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
