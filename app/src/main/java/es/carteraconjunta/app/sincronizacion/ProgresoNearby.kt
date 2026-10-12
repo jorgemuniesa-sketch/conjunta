@@ -221,7 +221,12 @@ private fun FilaPanel(@DrawableRes icono: Int?, color: Color, titulo: String?, d
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             if (titulo != null) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
             }
             if (detalle != null) {
                 Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

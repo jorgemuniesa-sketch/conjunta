@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El logo de la app (LogoConjunta): dos círculos que se cruzan sobre el degradado verde. Decorativo. -->
+<!-- El logo de la app (LogoConjunta, como el icono): los dos aros que se cruzan sobre su baldosa en degradado pino, de
+     arriba a la izquierda a abajo a la derecha. El de la derecha, algo apagado y por detrás. Decorativo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:pathData="M6.72,0H17.28A6.72,6.72 0,0 1,24 6.72V17.28A6.72,6.72 0,0 1,17.28 24H6.72A6.72,6.72 0,0 1,0 17.28V6.72A6.72,6.72 0,0 1,6.72 0Z">
+    <path android:pathData="M7.2,0H16.8A7.2,7.2 0,0 1,24 7.2V16.8A7.2,7.2 0,0 1,16.8 24H7.2A7.2,7.2 0,0 1,0 16.8V7.2A7.2,7.2 0,0 1,7.2 0Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endColor="@color/escritorio_destacado_inicio"
+                android:endColor="@color/escritorio_destacado_fin"
                 android:endX="24"
                 android:endY="24"
-                android:startColor="@color/escritorio_destacado_fin"
+                android:startColor="@color/escritorio_destacado_inicio"
                 android:startX="0"
                 android:startY="0"
                 android:type="linear" />
@@ -20,12 +21,12 @@
     </path>
     <path
         android:fillColor="#00000000"
-        android:pathData="M9.6,12m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.8" />
+        android:pathData="M14.4,12m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0"
+        android:strokeColor="#C7FFFFFF"
+        android:strokeWidth="1.78" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M14.4,12m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0"
-        android:strokeColor="#D9FFFFFF"
-        android:strokeWidth="1.8" />
+        android:pathData="M9.6,12m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.78" />
 </vector>

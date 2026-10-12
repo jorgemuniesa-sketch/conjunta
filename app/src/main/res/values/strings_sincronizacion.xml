@@ -14,6 +14,8 @@
     <string name="sinc_emparejado_con">Emparejado con el móvil de %1$s.</string>
     <string name="sinc_emparejamiento_texto">Si cambiáis de móvil, volved a emparejar estando juntos: la clave nueva sustituye a la anterior.</string>
     <string name="sinc_emparejar">Emparejar</string>
+    <!-- El título al terminar de emparejar: los dos nombres, como los dos aros ya cruzados. -->
+    <string name="sinc_los_dos">%1$s y %2$s</string>
     <string name="sinc_volver_a_emparejar">Volver a emparejar</string>
 
     <!-- Por internet -->

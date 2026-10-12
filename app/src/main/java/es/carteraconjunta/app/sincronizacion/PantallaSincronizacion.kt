@@ -212,6 +212,8 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             este = este,
             otro = otro,
             estado = estadoNearby.takeIf { enCursoPara == Modo.EMPAREJAR } ?: EstadoNearby.Inactivo,
+            // Mientras se empareja cuenta cómo estaba al empezar: el emparejamiento nuevo se guarda antes de acabar.
+            volviendo = if (enCursoPara == Modo.EMPAREJAR) emparejadoAlEmpezar == true else emparejado,
             ocupado = enCursoPara != null,
             desemparejando = desemparejando,
             noSePudoDesemparejar = noSePudoDesemparejar,
@@ -336,7 +338,12 @@ private fun TarjetaForma(@DrawableRes icono: Int, @StringRes titulo: Int, @Strin
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCirculo(icono, MaterialTheme.colorScheme.primary, tamano = 44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(titulo), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text(
+                    stringResource(titulo),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Text(stringResource(subtitulo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -397,7 +404,7 @@ private fun TarjetaInternet(
                 ) {
                     val alto = Modifier.heightIn(min = 48.dp)
                     if (emparejado) {
-                        FilledTonalButton(onClick = { comprobarBuzon(app) }, enabled = !estado.enCurso, modifier = alto) {
+                        FilledTonalButton(onClick = { comprobarBuzon(app) }, enabled = !estado.enCurso, modifier = alto.fillMaxWidth()) {
                             Text(stringResource(R.string.sinc_internet_comprobar))
                         }
                     }
@@ -468,7 +475,12 @@ private fun LineaDelOtro(estado: EstadoPasadaBuzon, otro: String) {
                 modifier = Modifier.size(20.dp),
             )
         }
-        Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = Espacio.s))
+        Text(
+            texto,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).padding(top = Espacio.s),
+        )
     }
 }
 
@@ -537,7 +549,7 @@ private fun Paso(numero: Int, texto: String) {
         ) {
             Text(numero.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
     }
 }
 
@@ -545,7 +557,8 @@ private fun Paso(numero: Int, texto: String) {
  * El emparejamiento. Sin emparejar (o mientras se empareja), los dos aros, uno por móvil, que se van juntando con cada
  * paso de Nearby ([cercania]) hasta cruzarse, lo que hay que hacer y el botón ancho de emparejar. Emparejado, en
  * pequeño: los aros ya cruzados, con quién, volver a emparejar y desemparejar. [progreso] pinta lo que pasa mientras se
- * empareja; [estado] es el de Nearby si lo que está en marcha es emparejar.
+ * empareja; [estado] es el de Nearby si lo que está en marcha es emparejar, y [volviendo], si el móvil ya estaba
+ * emparejado antes (entonces se dice «Volver a emparejar»). Al terminar, el título son los dos nombres: ya son uno.
  */
 @Composable
 internal fun TarjetaEmparejamiento(
@@ -553,6 +566,7 @@ internal fun TarjetaEmparejamiento(
     este: String,
     otro: String,
     estado: EstadoNearby,
+    volviendo: Boolean,
     ocupado: Boolean,
     desemparejando: Boolean,
     noSePudoDesemparejar: Boolean,
@@ -570,6 +584,7 @@ internal fun TarjetaEmparejamiento(
                     Text(
                         stringResource(R.string.sinc_emparejamiento),
                         style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.semantics { heading() },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs), verticalAlignment = Alignment.CenterVertically) {
@@ -593,8 +608,13 @@ internal fun TarjetaEmparejamiento(
             ArosEmparejar(cercania(estado, emparejado = false), este, otro, Modifier.padding(top = Espacio.xs))
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 Text(
-                    stringResource(if (emparejado) R.string.sinc_volver_a_emparejar else R.string.sinc_emparejar_titulo),
+                    when {
+                        estado is EstadoNearby.Hecho -> stringResource(R.string.sinc_los_dos, este, otro)
+                        volviendo -> stringResource(R.string.sinc_volver_a_emparejar)
+                        else -> stringResource(R.string.sinc_emparejar_titulo)
+                    },
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().semantics { heading() },
                 )

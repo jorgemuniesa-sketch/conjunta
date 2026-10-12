@@ -133,7 +133,7 @@ internal fun PantallaAvisos(app: AppConjunta) {
                 Linea(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.avisos_bateria))
                 TextButton(
                     onClick = { abrirAjustesBateria(context) },
-                    modifier = Modifier.heightIn(min = 48.dp).padding(start = 18.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).padding(start = 12.dp),
                 ) { Text(stringResource(R.string.avisos_bateria_abrir)) }
             }
         }
