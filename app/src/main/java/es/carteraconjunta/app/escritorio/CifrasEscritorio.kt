@@ -219,6 +219,15 @@ internal object Escritorio {
         return signo + redondeado.abs().toPlainString().replace('.', ',') + " %"
     }
 
+    /**
+     * Para pintar en un widget: el guion de delante de una cifra (`-97,12 €`, `· -1,20 %`) pasa a ser el signo menos de
+     * verdad (U+2212), del ancho y a la altura del `+`. En la app lo hace la letra (Inter); en un widget, con la letra
+     * del sistema, hay que ponerlo. Una fecha (`2026-10-09`) o un guion entre palabras se quedan como están.
+     */
+    fun conMenos(texto: String): String = GUION_DE_CIFRA.replace(texto, "\u2212")
+
+    private val GUION_DE_CIFRA = Regex("""(?<![\p{L}\p{N}])-(?=\d)""")
+
     /** `Octubre`. */
     fun nombreMes(mes: YearMonth): String = Formato.mesLargo(mes).substringBefore(" de ").replaceFirstChar { it.uppercaseChar() }
 

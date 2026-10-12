@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.accionDeCabecera
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -75,7 +75,7 @@ internal fun ObjetivosEnInicio(app: AppConjunta, vista: Vista, modifier: Modifie
             stringResource(R.string.inicio_tarjeta_objetivos),
             // Sin icono, como las demás tarjetas de Inicio. «Ver todos» dice que la tarjeta enseña solo una parte; su texto
             // acaba donde acaban las cifras de debajo.
-            accion = { TextButton(onClick = alAbrir, modifier = Modifier.offset(x = Espacio.m)) { Text(stringResource(R.string.objetivos_ver)) } },
+            accion = { TextButton(onClick = alAbrir, modifier = Modifier.accionDeCabecera()) { Text(stringResource(R.string.objetivos_ver)) } },
         )
         visibles.forEachIndexed { i, progreso ->
             if (i > 0) Separador()

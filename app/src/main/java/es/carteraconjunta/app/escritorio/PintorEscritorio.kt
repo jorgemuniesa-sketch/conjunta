@@ -131,7 +131,7 @@ internal object PintorEscritorio {
         // A lo ancho, también lo que ha entrado y lo que queda.
         v.visible(R.id.escritorio_columna_derecha, ancho)
         v.setTextViewText(R.id.escritorio_ingresado, importe(c.ingresado))
-        v.setTextViewText(R.id.escritorio_ahorro, if (ocultos) IMPORTE_TAPADO else Escritorio.conSigno(c.ahorro))
+        v.setTextViewText(R.id.escritorio_ahorro, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(c.ahorro)))
         v.colorDeTexto(context, R.id.escritorio_ahorro, colorDeSigno(c.ahorro.centimos))
 
         val detalle = listOfNotNull(comparacion, pie.takeIf { frente != null && !ocultos }).joinToString(". ")
@@ -202,7 +202,7 @@ internal object PintorEscritorio {
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_cuentas))
         v.setTextViewText(R.id.escritorio_subtitulo, aspecto.nombreVista)
         // La suma: a lo ancho, a la derecha de la cabecera; estrecho, debajo y en grande.
-        v.setTextViewText(R.id.escritorio_cifra, importe(c.total))
+        v.setTextViewText(R.id.escritorio_cifra, Escritorio.conMenos(importe(c.total)))
 
         val pieLeido = c.leidoDesde?.let { textoLeido(context, it, aspecto.ahora) }
         val conPie = alto >= ALTO_PIE_CUENTAS
@@ -225,7 +225,7 @@ internal object PintorEscritorio {
             v.visible(fila.raiz, ver)
             if (!ver) return@forEachIndexed
             v.setTextViewText(fila.nombre, cuenta.nombre)
-            v.setTextViewText(fila.saldo, importe(cuenta.saldo))
+            v.setTextViewText(fila.saldo, Escritorio.conMenos(importe(cuenta.saldo)))
             v.colorDeTexto(context, fila.saldo, if (cuenta.saldo == null) R.color.escritorio_texto_suave else R.color.escritorio_texto)
             // El diseño estrecho no lleva ni icono ni banco: el nombre va encima del saldo.
             if (ancho) {
@@ -288,7 +288,7 @@ internal object PintorEscritorio {
         val sesion = c.sesion?.let { textoSesion(context, it, ocultos, ancho, aspecto.ahora.toLocalDate()) }
         v.visible(R.id.escritorio_sesion, sesion != null)
         if (sesion != null) {
-            v.setTextViewText(R.id.escritorio_sesion_texto, sesion)
+            v.setTextViewText(R.id.escritorio_sesion_texto, Escritorio.conMenos(sesion))
             val signo = c.sesion.rentabilidad.signum().takeIf { it != 0 } ?: java.lang.Long.signum(c.sesion.ganancia.centimos)
             v.visible(R.id.escritorio_sesion_flecha, signo != 0)
             v.setImageViewResource(R.id.escritorio_sesion_flecha, if (signo > 0) R.drawable.escritorio_flecha_subida else R.drawable.escritorio_flecha_bajada)
@@ -314,7 +314,7 @@ internal object PintorEscritorio {
         v.visible(R.id.escritorio_linea_pie, conPieLinea)
         if (conPieLinea) {
             queda -= ALTO_PIE_LINEA
-            v.setTextViewText(R.id.escritorio_linea_pie, context.getString(R.string.escritorio_ultimo_mes, Escritorio.porcentajeConSigno(c.rentabilidadMes)))
+            v.setTextViewText(R.id.escritorio_linea_pie, Escritorio.conMenos(context.getString(R.string.escritorio_ultimo_mes, Escritorio.porcentajeConSigno(c.rentabilidadMes))))
         }
         val etfs = if (conLinea) floor((queda - MARGEN_ETFS) / ALTO_FILA_ETF).toInt().coerceIn(0, ETFS.size) else 0
         val mostrados = minOf(etfs, c.etfs.size)
@@ -325,7 +325,7 @@ internal object PintorEscritorio {
             v.visible(fila.raiz, ver)
             if (!ver) return@forEachIndexed
             v.setTextViewText(fila.nombre, etf.nombre)
-            v.setTextViewText(fila.saldo, textoEtf(context, etf, ocultos, ancho))
+            v.setTextViewText(fila.saldo, Escritorio.conMenos(textoEtf(context, etf, ocultos, ancho)))
         }
 
         val voz = context.getString(

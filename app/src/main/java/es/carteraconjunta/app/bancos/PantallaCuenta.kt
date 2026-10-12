@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -721,8 +720,8 @@ private fun TarjetaAjustes(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // El texto del botón acaba donde acaba el contenido de la tarjeta.
-                TextButton(onClick = alEditarAlias, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.m)) {
+                // El texto del botón acaba donde acaba el contenido de la tarjeta, sin separar el nombre de su etiqueta.
+                TextButton(onClick = alEditarAlias, modifier = Modifier.accionDeCabecera()) {
                     Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.bancos_cambiar_alias), Modifier.padding(start = Espacio.s))
                 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.accionDeCabecera
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
@@ -311,7 +311,8 @@ private fun FilaRecibo(recibo: Recibo, cuenta: Cuenta?, hoy: LocalDate, alTocar:
     } else {
         stringResource(R.string.recibos_proximo, cadaCuanto(recibo.cadaMeses), fechaCorta(recibo.siguiente, hoy))
     }
-    val linea = listOfNotNull(cuando, cuenta?.let { nombreDeCuenta(it) }).joinToString(" · ")
+    // El nombre de la cuenta no se parte: si no cabe, baja entero a la segunda línea.
+    val linea = listOfNotNull(cuando, cuenta?.let { nombreDeCuenta(it).replace(' ', '\u00A0') }).joinToString(" · ")
     Row(
         Modifier
             .fillMaxWidth()
@@ -388,7 +389,7 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
             Modifier.padding(top = Espacio.s),
             subtitulo = stringResource(R.string.recibos_ocultos_ayuda),
             accion = {
-                TextButton(onClick = { abierto = !abierto }, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.m)) {
+                TextButton(onClick = { abierto = !abierto }, modifier = Modifier.accionDeCabecera()) {
                     Text(stringResource(if (abierto) R.string.recibos_ver_menos else R.string.recibos_ver))
                 }
             },
