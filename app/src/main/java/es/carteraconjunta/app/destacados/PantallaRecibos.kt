@@ -351,7 +351,7 @@ private fun MarcaRecibo(recibo: Recibo) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            if (icono != null) Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(12.dp))
+            Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(12.dp))
             Text(texto, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
         }
     }
