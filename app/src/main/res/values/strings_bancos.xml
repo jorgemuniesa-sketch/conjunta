@@ -19,9 +19,9 @@
     <string name="bancos_permiso_caducado">Permiso caducado o revocado: vuelve a conectarla.</string>
     <string name="bancos_estado_error">Fue por la clave o la aplicación de Enable Banking: revísalas en Ajustes. Si están bien, vuelve a conectar la cuenta.</string>
     <plurals name="bancos_permiso_hasta">
-        <item quantity="one">Permiso hasta el %1$s (queda %2$d día)</item>
-        <item quantity="many">Permiso hasta el %1$s (quedan %2$d días)</item>
-        <item quantity="other">Permiso hasta el %1$s (quedan %2$d días)</item>
+        <item quantity="one">Permiso hasta el %1$s · queda %2$d día</item>
+        <item quantity="many">Permiso hasta el %1$s · quedan %2$d días</item>
+        <item quantity="other">Permiso hasta el %1$s · quedan %2$d días</item>
     </plurals>
     <string name="bancos_permiso_sin_fecha">Permiso sin fecha de caducidad conocida</string>
     <string name="bancos_nunca_leida">Aún sin leer</string>
@@ -156,4 +156,7 @@
     <string name="bancos_vuelta_state">Esta vuelta no corresponde a ninguna conexión empezada en este móvil y se ha ignorado.</string>
     <string name="bancos_vuelta_sin_pendiente">No hay ninguna conexión empezada en este móvil. Vuelve a tocar «Conectar banco».</string>
     <string name="bancos_vuelta_volver">Volver a la app</string>
+    <string name="bancos_conectar_falta_todo">Elige quién conecta y el banco para seguir.</string>
+    <string name="bancos_conectar_falta_quien">Elige quién conecta para seguir.</string>
+    <string name="bancos_conectar_falta_banco">Elige el banco para seguir.</string>
 </resources>

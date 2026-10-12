@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.accionDeCabecera
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -48,7 +50,7 @@ internal fun ObjetivosEnInicio(app: AppConjunta, vista: Vista, modifier: Modifie
     if (listo == null) {
         // Aún no se sabe si hay objetivos: ni se invita a crear el primero ni se pinta nada a cero.
         Tarjeta(modifier, separacion = Espacio.s) {
-            CabeceraSeccion(stringResource(R.string.inicio_tarjeta_objetivos), icono = R.drawable.ic_objetivo_meta)
+            CabeceraSeccion(stringResource(R.string.inicio_tarjeta_objetivos))
             Cargando()
         }
         return
@@ -71,8 +73,9 @@ internal fun ObjetivosEnInicio(app: AppConjunta, vista: Vista, modifier: Modifie
     Tarjeta(modifier, alTocar = alAbrir, separacion = Espacio.m) {
         CabeceraSeccion(
             stringResource(R.string.inicio_tarjeta_objetivos),
-            icono = R.drawable.ic_objetivo_meta,
-            accion = { TextButton(onClick = alAbrir) { Text(stringResource(R.string.objetivos_ver)) } },
+            // Sin icono, como las demás tarjetas de Inicio. «Ver todos» dice que la tarjeta enseña solo una parte; su texto
+            // acaba donde acaban las cifras de debajo.
+            accion = { TextButton(onClick = alAbrir, modifier = Modifier.accionDeCabecera()) { Text(stringResource(R.string.objetivos_ver)) } },
         )
         visibles.forEachIndexed { i, progreso ->
             if (i > 0) Separador()
@@ -150,9 +153,14 @@ private fun FilaObjetivo(progreso: ProgresoObjetivo) {
  */
 @Composable
 private fun Invitacion(hayEnOtrasVistas: Boolean, modifier: Modifier, alAbrir: () -> Unit, alCrear: () -> Unit) {
-    Tarjeta(modifier, alTocar = alAbrir, relleno = Espacio.m) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(R.drawable.ic_objetivo_meta, MaterialTheme.colorScheme.primary, tamano = 36.dp)
+    // Como una fila de lista: el icono a 20 dp del borde, igual que el texto de las demás tarjetas.
+    Tarjeta(modifier, alTocar = alAbrir, relleno = 0.dp) {
+        Row(
+            Modifier.padding(start = Espacio.relleno, end = Espacio.s, top = Espacio.l, bottom = Espacio.l),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            IconoCirculo(R.drawable.ic_objetivo_meta, MaterialTheme.colorScheme.primary, tamano = 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.inicio_tarjeta_objetivos),

@@ -217,7 +217,6 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
         stringResource(R.string.calendario_nota),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Espacio.xs),
     )
 }
 
@@ -387,7 +386,7 @@ private fun AvisoCuentaEnNegativo(tramo: es.carteraconjunta.core.analisis.TramoD
 
 // ---- El mes ----
 
-/** El mes a la vista, en la letra de los títulos, con las flechas para ir al anterior y al siguiente (si los hay). */
+/** El mes a la vista, como título de su tarjeta, con las flechas para ir al anterior y al siguiente (si los hay). */
 @Composable
 private fun CabeceraMes(mes: YearMonth, anterior: (() -> Unit)?, siguiente: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -395,7 +394,8 @@ private fun CabeceraMes(mes: YearMonth, anterior: (() -> Unit)?, siguiente: (() 
         Text(
             Formato.mesLargo(mes).replaceFirstChar { it.uppercaseChar() },
             Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            // Título de la tarjeta, no de la pantalla: no compite con la cifra de arriba.
+            style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
         FlechaMes(R.drawable.ic_chevron_derecha, stringResource(R.string.calendario_mes_siguiente), siguiente)

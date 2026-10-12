@@ -31,6 +31,7 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.CifraDelMes
@@ -70,12 +71,14 @@ private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>, al
             .heightIn(min = 48.dp)
             .padding(vertical = Espacio.xs)
             .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
+        // El icono y el chevron van con la primera línea del hecho, no flotando en medio de un texto de tres líneas.
         IconoCirculo(
             iconoDe(destacado),
             colorDe(destacado.gravedad),
+            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.titleSmall, 40.dp),
             tamano = 40.dp,
             // El color no es la única pista: el icono dice también de qué clase de noticia se trata.
             descripcion = stringResource(nombreDe(destacado.gravedad)),
@@ -91,7 +94,8 @@ private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>, al
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+                // A la altura del centro del icono.
+                modifier = Modifier.padding(top = (40.dp - 18.dp) / 2).size(18.dp),
             )
         }
     }

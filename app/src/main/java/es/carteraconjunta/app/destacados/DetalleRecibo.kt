@@ -397,7 +397,6 @@ private fun Accion(oculto: Boolean, alQuitar: () -> Unit, alVolverAContar: () ->
                 stringResource(R.string.recibos_no_es_ayuda),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Espacio.xs),
             )
         }
     }

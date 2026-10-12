@@ -187,11 +187,8 @@ internal fun PantallaCuenta(
                     SeccionCuenta.MES -> item(key = "mes") { TarjetaMes(detalle) }
                     SeccionCuenta.MOVIMIENTOS -> {
                         item(key = "movimientos") {
-                            CabeceraSeccion(
-                                stringResource(R.string.bancos_cuenta_movimientos),
-                                Modifier.padding(top = Espacio.s, start = Espacio.xs),
-                                icono = R.drawable.ic_movimientos,
-                            )
+                            // Un título de bloque sobre el lienzo: en el margen, como el nombre de la cuenta, sin icono.
+                            CabeceraSeccion(stringResource(R.string.bancos_cuenta_movimientos), Modifier.padding(top = Espacio.s))
                         }
                         val movimientos = ultimos
                         when {
@@ -263,7 +260,7 @@ private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(c.atencionSuave)
-            .padding(Espacio.l),
+            .padding(Espacio.relleno),
         verticalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         Row(
@@ -474,7 +471,7 @@ private fun EsqueletoGrafico() {
 @Composable
 private fun EsqueletoMovimientos() {
     Esqueleto(separacion = Espacio.s) {
-        Hueso(Modifier.padding(start = Espacio.xs).fillMaxWidth(0.3f).height(14.dp))
+        Hueso(Modifier.fillMaxWidth(0.3f).height(14.dp))
         Tarjeta(separacion = Espacio.l) { repeat(3) { HuesoDeFila() } }
     }
 }
@@ -638,7 +635,7 @@ private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, ho
             Formato.dia(fecha) + (if (fecha.year == hoy.year) "" else " de ${fecha.year}"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
+            modifier = Modifier.semantics { heading() },
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             movimientos.forEachIndexed { i, m ->
@@ -650,7 +647,7 @@ private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, ho
 }
 
 /** Donde empieza el texto de un movimiento (relleno, icono de 40 dp y su separación): ahí empieza la raya. */
-private val SANGRIA_MOVIMIENTO = Espacio.l + 40.dp + Espacio.m
+private val SANGRIA_MOVIMIENTO = Espacio.relleno + 40.dp + Espacio.m
 
 @Composable
 private fun FilaMovimiento(m: Movimiento) {
@@ -665,7 +662,7 @@ private fun FilaMovimiento(m: Movimiento) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.m)
+            .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
@@ -712,21 +709,29 @@ private fun TarjetaAjustes(
     val alias = cuenta.alias?.takeIf { it.isNotBlank() }
     Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(stringResource(R.string.bancos_cuenta_ajustes), icono = R.drawable.ic_ajustes)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.bancos_cuenta_nombre), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(alias ?: FormatoCuentas.nombreDelBanco(cuenta), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // El nombre y, a su lado, el botón para cambiarlo; la explicación debajo, a todo lo ancho, sin apretarse con él.
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.bancos_cuenta_nombre), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    // Con alias se dice también cómo la llama el banco; sin él, que el nombre es el del banco.
-                    if (alias != null) stringResource(R.string.bancos_cuenta_nombre_banco, FormatoCuentas.nombreDelBanco(cuenta)) else stringResource(R.string.bancos_cuenta_sin_alias),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    alias ?: FormatoCuentas.nombreDelBanco(cuenta),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                // El texto del botón acaba donde acaba el contenido de la tarjeta, sin separar el nombre de su etiqueta.
+                TextButton(onClick = alEditarAlias, modifier = Modifier.accionDeCabecera()) {
+                    Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.bancos_cambiar_alias), Modifier.padding(start = Espacio.s))
+                }
             }
-            TextButton(onClick = alEditarAlias, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.bancos_cambiar_alias), Modifier.padding(start = Espacio.s))
-            }
+            Text(
+                // Con alias se dice también cómo la llama el banco; sin él, que el nombre es el del banco.
+                if (alias != null) stringResource(R.string.bancos_cuenta_nombre_banco, FormatoCuentas.nombreDelBanco(cuenta)) else stringResource(R.string.bancos_cuenta_sin_alias),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Separador()
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {

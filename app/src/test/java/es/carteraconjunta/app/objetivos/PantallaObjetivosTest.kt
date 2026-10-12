@@ -186,7 +186,9 @@ class PantallaObjetivosTest {
         esperar("Total · Solo las cuentas")
         // 8.000 € de 10.000 €: faltan 2.000 € en 6 meses, 333,34 € al mes.
         esperar("80 %")
-        esperar("${Fechas.corta(fecha)} · quedan 6 meses")
+        // La fecha y, debajo, cuánto queda.
+        esperar(Fechas.corta(fecha))
+        esperar("Quedan 6 meses")
         esperar("Para llegar a tiempo")
         esperar("333,34 € al mes")
 
