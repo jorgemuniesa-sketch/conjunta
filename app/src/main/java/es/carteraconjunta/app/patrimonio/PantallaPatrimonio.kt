@@ -32,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -326,14 +328,22 @@ private fun FilaParte(serie: Serie, patrimonio: PatrimonioDeVista, total: Dinero
             }
             if (patrimonio.conHistoria) {
                 val cambio = hoy - serie.valor(patrimonio.desde)
+                // Solo la cifra lleva el color (y su signo); el «desde el …» va en la tinta secundaria, como todo detalle.
+                val importe = conSigno(cambio)
+                val frase = stringResource(R.string.patrimonio_cambio, importe, Formato.fecha(patrimonio.desde.fecha))
+                val color = when {
+                    cambio.centimos > 0 -> Conjunta.colores.positivo
+                    cambio.centimos < 0 -> Conjunta.colores.negativo
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                val inicio = frase.indexOf(importe).coerceAtLeast(0)
                 Text(
-                    stringResource(R.string.patrimonio_cambio, conSigno(cambio), Formato.fecha(patrimonio.desde.fecha)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = when {
-                        cambio.centimos > 0 -> Conjunta.colores.positivo
-                        cambio.centimos < 0 -> Conjunta.colores.negativo
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    buildAnnotatedString {
+                        append(frase)
+                        addStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium), inicio, inicio + importe.length)
                     },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

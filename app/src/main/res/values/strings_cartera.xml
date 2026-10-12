@@ -184,6 +184,7 @@
     <string name="cartera_sin_compras">Aún no hay compras deducidas de Trade Republic.</string>
     <string name="cartera_sin_asignar">Sin asignar</string>
     <string name="cartera_compra_con_precio">%1$s part. a %2$s (cierre del %3$s)</string>
+    <string name="cartera_compra_con_precio_del_dia">%1$s part. a %2$s, al cierre del día</string>
     <string name="cartera_compra_sin_precio">A coste: aún no hay precio</string>
     <string name="cartera_compra_precio_concepto">%1$s part. a %2$s, según el concepto</string>
     <string name="cartera_pendientes_compras">Compras sin asignar</string>

@@ -128,6 +128,9 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
                 partes == null || precio == null || fechaPrecio == null -> stringResource(R.string.cartera_compra_sin_precio)
                 porQue is MotivoEtf.PorConcepto && porQue.conSusCifras ->
                     stringResource(R.string.cartera_compra_precio_concepto, Decimales.formatear(partes), precioEnEuros(precio))
+                // Con el cierre del mismo día de la compra (lo normal), la fecha ya la dice su baldosa: no se repite.
+                fechaPrecio == c.fecha ->
+                    stringResource(R.string.cartera_compra_con_precio_del_dia, Decimales.formatear(partes), precioEnEuros(precio))
                 else -> stringResource(
                     R.string.cartera_compra_con_precio,
                     Decimales.formatear(partes), precioEnEuros(precio), Fechas.corta(fechaPrecio),
