@@ -3,7 +3,6 @@ package es.carteraconjunta.app.presupuestos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
@@ -12,7 +11,6 @@ import es.carteraconjunta.app.movimientos.SANGRIA_FILA
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,18 +24,17 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import es.carteraconjunta.app.ui.componentes.HojaInferior
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -55,9 +52,7 @@ import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Categoria
-import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.Presupuesto
 import es.carteraconjunta.core.presupuestos.Presupuestos
 import kotlinx.coroutines.launch
