@@ -2,20 +2,29 @@ package es.carteraconjunta.app.cartera
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,12 +36,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.Segmentado
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -178,7 +196,10 @@ fun DialogoPartida(
             ElegirPersona(persona, nombre) { persona = it }
             ElegirFondo(fondos, isin, errores["isin"]) { isin = it }
         } else {
-            Text("${nombre(inicial.persona)} · ${fondos.firstOrNull { it.isin == inicial.isin }?.nombre ?: inicial.isin}")
+            Text(
+                "${nombre(inicial.persona)} · ${fondos.firstOrNull { it.isin == inicial.isin }?.nombre ?: inicial.isin}",
+                style = MaterialTheme.typography.titleSmall,
+            )
         }
         Campo(stringResource(R.string.cartera_participaciones), partes, errores["participaciones"], numerico = true) { partes = it.take(16) }
         Campo(stringResource(R.string.cartera_precio_medio), precio, errores["precio"], numerico = true) { precio = it.take(12) }
@@ -215,15 +236,20 @@ fun DialogoDatosDePartida(
     }
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.cartera_partida_importar_titulo)) },
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.cartera_partida_importar_titulo), style = MaterialTheme.typography.headlineSmall) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.cartera_partida_importar_ayuda), style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { selector.launch(TIPOS_CSV) }) { Text(stringResource(R.string.cartera_partida_importar_archivo)) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                AyudaDePartida(stringResource(R.string.cartera_partida_importar_ayuda))
+                OutlinedButton(onClick = { selector.launch(TIPOS_CSV) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.cartera_partida_importar_archivo), Modifier.padding(start = Espacio.s))
+                }
                 if (ilegible) {
                     Text(
                         stringResource(R.string.cartera_partida_importar_ilegible),
-                        color = MaterialTheme.colorScheme.error,
+                        color = Conjunta.colores.negativo,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -241,47 +267,94 @@ fun DialogoDatosDePartida(
                 )
                 when (lectura) {
                     null -> Unit
-                    is DatosDePartida.Lectura.Valida -> Text(
+                    is DatosDePartida.Lectura.Valida -> ResultadoDePartida(
                         stringResource(R.string.cartera_partida_importar_listo, lectura.datos.fondos.size, lectura.datos.participaciones.size),
-                        color = MaterialTheme.colorScheme.primary,
+                        bien = true,
                     )
-                    is DatosDePartida.Lectura.Errores -> lectura.porLinea.take(MAXIMO_ERRORES_PARTIDA).forEach { (linea, motivo) ->
-                        Text(
-                            if (linea > 0) stringResource(R.string.cartera_partida_importar_linea, linea, motivo) else motivo,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                    is DatosDePartida.Lectura.Errores -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                        lectura.porLinea.take(MAXIMO_ERRORES_PARTIDA).forEach { (linea, motivo) ->
+                            ResultadoDePartida(
+                                if (linea > 0) stringResource(R.string.cartera_partida_importar_linea, linea, motivo) else motivo,
+                                bien = false,
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 enabled = lectura is DatosDePartida.Lectura.Valida,
                 onClick = { (lectura as? DatosDePartida.Lectura.Valida)?.let { alImportar(it.datos) } },
+                modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.cartera_partida_importar_boton)) }
         },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
+        dismissButton = { TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) } },
     )
+}
+
+/**
+ * La ayuda de los datos de partida: el párrafo que explica, el formato de las líneas en una baldosa con letra de
+ * etiqueta (es lo que hay que copiar) y la nota del final. Si el texto no tiene esas tres partes, va entero.
+ */
+@Composable
+private fun AyudaDePartida(texto: String) {
+    val partes = texto.split("\n\n")
+    if (partes.size != 3) {
+        Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    Text(partes[0], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        partes[1],
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(colorBaldosa()).padding(Espacio.m),
+    )
+    Text(partes[2], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Lo que dice la lectura del texto pegado: listo para importar (con la marca de visto) o qué línea no vale. */
+@Composable
+private fun ResultadoDePartida(texto: String, bien: Boolean) {
+    val color = if (bien) Conjunta.colores.positivo else Conjunta.colores.negativo
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Icon(
+            painterResource(if (bien) R.drawable.ic_check_circulo else R.drawable.ic_error_circulo),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.padding(top = 1.dp).size(16.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.bodySmall, color = color)
+    }
 }
 
 /** Antes de borrar un ETF se pregunta: se hace desde su pantalla, con un botón a la vista. */
 @Composable
 fun DialogoBorrarFondo(fondo: Fondo, alCerrar: () -> Unit, alBorrar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.cartera_borrar_fondo_titulo, fondo.nombre)) },
-        text = { Text(stringResource(R.string.cartera_borrar_fondo_texto)) },
-        confirmButton = { TextButton(onClick = alBorrar) { Text(stringResource(R.string.borrar)) } },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
+    val haptico = LocalHapticFeedback.current
+    DialogoConfirmar(
+        titulo = stringResource(R.string.cartera_borrar_fondo_titulo, fondo.nombre),
+        texto = stringResource(R.string.cartera_borrar_fondo_texto),
+        confirmar = stringResource(R.string.borrar),
+        alConfirmar = {
+            haptico.performHapticFeedback(HapticFeedbackType.Confirm)
+            alBorrar()
+        },
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCerrar,
+        destructivo = true,
     )
 }
 
 private const val MAXIMO_TEXTO_PARTIDA = 20_000
 private const val MAXIMO_ERRORES_PARTIDA = 6
 
+/**
+ * El marco de los formularios de Cartera: el título con la letra de los títulos, los campos (se desplazan si no caben) y
+ * abajo «Guardar» como botón principal, «Cancelar» y, si se puede, «Borrar» en el rojo de lo que no tiene vuelta atrás.
+ */
 @Composable
-private fun Formulario(
+internal fun Formulario(
     titulo: String,
     alCerrar: () -> Unit,
     alBorrar: (() -> Unit)?,
@@ -290,15 +363,25 @@ private fun Formulario(
 ) {
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text(titulo) },
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { campos() }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.s)) { campos() }
         },
-        confirmButton = { TextButton(onClick = alGuardar) { Text(stringResource(R.string.guardar)) } },
+        confirmButton = {
+            Button(onClick = alGuardar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.guardar)) }
+        },
         dismissButton = {
             Row {
-                if (alBorrar != null) TextButton(onClick = alBorrar) { Text(stringResource(R.string.borrar)) }
-                TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) }
+                if (alBorrar != null) {
+                    TextButton(
+                        onClick = alBorrar,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
+                    ) { Text(stringResource(R.string.borrar)) }
+                }
+                TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
             }
         },
     )
@@ -341,7 +424,7 @@ private fun Selector(etiqueta: String, actual: String, opciones: List<String>, e
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+        ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }, containerColor = colorTarjeta()) {
             opciones.forEachIndexed { i, texto ->
                 DropdownMenuItem(text = { Text(texto) }, onClick = { alElegir(i); abierto = false })
             }
@@ -349,13 +432,15 @@ private fun Selector(etiqueta: String, actual: String, opciones: List<String>, e
     }
 }
 
+/** De quién es: las dos personas en un [Segmentado], como en el resto de la app. */
 @Composable
 private fun ElegirPersona(actual: Persona, nombre: (Persona) -> String, alElegir: (Persona) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Persona.entries.forEach { p ->
-            ChipOpcion(nombre(p), actual == p, { alElegir(p) })
-        }
-    }
+    Segmentado(
+        opciones = Persona.entries.map(nombre),
+        elegida = Persona.entries.indexOf(actual),
+        alElegir = { alElegir(Persona.entries[it]) },
+        modifier = Modifier.padding(bottom = Espacio.xs),
+    )
 }
 
 @Composable

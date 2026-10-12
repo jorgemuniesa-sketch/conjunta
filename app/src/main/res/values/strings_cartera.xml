@@ -3,6 +3,7 @@
     <!-- Pestaña Cartera: resumen de la vista, sus ETF y lo que cuesta al año -->
     <string name="cartera_resumen_de">Cartera · %1$s</string>
     <string name="cartera_resumen_cierres">Con los cierres del %1$s</string>
+    <string name="cartera_entendido">Entendido</string>
     <string name="cartera_resumen_atrasados">Algún ETF lleva más de una semana sin precio y va con su último cierre.</string>
     <string name="cartera_vacia_titulo">Aún no hay ETF</string>
     <string name="cartera_vacia_texto">Añade los ETF que tenéis o pensáis comprar. Después, las participaciones de partida de cada uno; lo que compren los planes de Trade Republic se calcula solo.</string>

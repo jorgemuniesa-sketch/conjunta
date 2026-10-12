@@ -3,16 +3,16 @@ package es.carteraconjunta.app.cartera
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -23,12 +23,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.HojaInferior
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -38,6 +51,7 @@ import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Precio
 import es.carteraconjunta.core.precios.PrecioManual
 import java.time.LocalDate
+import java.time.YearMonth
 
 /*
  * Piezas de la pestaña Cartera que vienen de las fases 4 y 9: lo pendiente (planes detectados y compras sin asignar),
@@ -45,10 +59,11 @@ import java.time.LocalDate
  */
 
 /**
- * Compras deducidas, de la más reciente a la más antigua, con el día en que Trade Republic compró. Las participaciones
- * salen del concepto si lo dice o, si no, del cierre de Xetra de ese día; debajo, por qué va a su ETF ([motivo]). Las sin
- * asignar se pueden asignar a un ETF a mano. Con [nombreFondo] cada fila dice de qué ETF es; en la pantalla de un ETF no
- * hace falta. Enseña [visibles] y, si hay más, un botón para verlas todas.
+ * Compras deducidas, de la más reciente a la más antigua y agrupadas por mes, con el día en que Trade Republic compró en
+ * una baldosa como la de un calendario. Las participaciones salen del concepto si lo dice o, si no, del cierre de Xetra
+ * de ese día; debajo, por qué va a su ETF ([motivo]). Las sin asignar se pueden asignar a un ETF a mano. Con
+ * [nombreFondo] cada fila dice de qué ETF es; en la pantalla de un ETF no hace falta. Enseña [visibles] y, si hay más,
+ * un botón para verlas todas.
  */
 @Composable
 internal fun ListaCompras(
@@ -61,22 +76,47 @@ internal fun ListaCompras(
 ) {
     var todas by rememberSaveable { mutableStateOf(false) }
     val lista = if (todas) compras else compras.take(visibles)
+    var mes: YearMonth? = null
     lista.forEachIndexed { i, c ->
-        if (i > 0) Separador()
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        val suyo = YearMonth.from(c.fecha)
+        if (suyo != mes) {
+            mes = suyo
+            Text(
+                Formato.mesLargo(suyo).replaceFirstChar { it.uppercaseChar() },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = if (i > 0) Espacio.s else 0.dp).semantics { heading() },
+            )
+        } else {
+            Separador(Modifier.padding(start = 44.dp + Espacio.m))
+        }
+        FilaCompra(c, nombre, nombreFondo, alAsignar, motivo(c))
+    }
+    if (compras.size > visibles) {
+        TextButton(onClick = { todas = !todas }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(if (todas) stringResource(R.string.cartera_ver_menos) else stringResource(R.string.cartera_ver_todas, compras.size))
+        }
+    }
+}
+
+/** Una compra: el día en su baldosa, de quién (y de qué ETF), el importe, las participaciones y por qué va a su ETF. */
+@Composable
+private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((String) -> String)?, alAsignar: (Compra) -> Unit, porQue: MotivoEtf?) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        DiaDeCompra(c.fecha)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val etf = when {
                 nombreFondo == null -> null
                 else -> c.isin?.let(nombreFondo) ?: stringResource(R.string.cartera_sin_asignar)
             }
-            Row {
+            Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    listOfNotNull(Fechas.corta(c.fecha), nombre(c.persona), etf).joinToString(" · "),
-                    Modifier.weight(1f),
+                    listOfNotNull(nombre(c.persona), etf).joinToString(" · "),
+                    Modifier.weight(1f).padding(end = Espacio.s),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
             }
-            val porQue = motivo(c)
             val partes = c.participaciones
             val precio = c.precio
             val fechaPrecio = c.fechaPrecio
@@ -93,13 +133,28 @@ internal fun ListaCompras(
             porQue?.let { textoMotivoEtf(it) }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
-            if (c.isin == null) TextButton(onClick = { alAsignar(c) }) { Text(stringResource(R.string.cartera_asignar)) }
+            if (c.isin == null) {
+                TextButton(onClick = { alAsignar(c) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_asignar)) }
+            }
         }
     }
-    if (compras.size > visibles) {
-        TextButton(onClick = { todas = !todas }) {
-            Text(if (todas) stringResource(R.string.cartera_ver_menos) else stringResource(R.string.cartera_ver_todas, compras.size))
-        }
+}
+
+/** El día de una compra en su baldosa, como en un calendario: el número grande y el mes debajo. Se lee la fecha entera. */
+@Composable
+internal fun DiaDeCompra(fecha: LocalDate) {
+    val entera = Fechas.corta(fecha)
+    Column(
+        Modifier
+            .size(44.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(colorBaldosa())
+            .clearAndSetSemantics { contentDescription = entera },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(fecha.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(Formato.mesCorto(YearMonth.from(fecha)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -108,22 +163,36 @@ internal const val COMPRAS_VISIBLES = 10
 /** Elegir un ETF de la lista (para un plan detectado o una compra sin asignar), con los de la persona delante. */
 @Composable
 internal fun DialogoElegirEtf(titulo: String, fondos: List<Fondo>, alCerrar: () -> Unit, alElegir: (Fondo) -> Unit) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(titulo) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                fondos.forEach { f ->
-                    Text(
-                        "${f.nombre} · ${f.ticker}",
-                        Modifier.fillMaxWidth().clickable { alElegir(f) }.padding(vertical = 12.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+    HojaInferior(alCerrar = alCerrar, titulo = titulo) {
+        Column {
+            fondos.forEachIndexed { i, f ->
+                if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
+                FilaDeHoja(alPulsar = { alElegir(f) }) {
+                    MarcaEtf(f.ticker, MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(f.nombre, style = MaterialTheme.typography.titleSmall)
+                        Text(f.ticker, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
+        }
+        TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+    }
+}
+
+/** Una fila que se toca dentro de una hoja: 56 dp, con lo que lleve dentro en fila. */
+@Composable
+private fun FilaDeHoja(alPulsar: () -> Unit, contenido: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = alPulsar)
+            .heightIn(min = 56.dp)
+            .padding(vertical = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        content = contenido,
     )
 }
 
@@ -134,61 +203,52 @@ internal fun DialogoPrecioManual(fondo: Fondo, hoy: LocalDate, alCerrar: () -> U
     var precio by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val fechaMala = stringResource(R.string.cartera_fecha_no_valida)
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.cartera_precio_titulo, fondo.nombre)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = fecha, onValueChange = { fecha = it.take(10) }, singleLine = true,
-                    label = { Text(stringResource(R.string.cartera_fecha)) }, modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = precio, onValueChange = { precio = it.take(16) }, singleLine = true,
-                    label = { Text(stringResource(R.string.cartera_precio)) }, isError = error != null,
-                    supportingText = error?.let { { Text(it) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    Formulario(
+        titulo = stringResource(R.string.cartera_precio_titulo, fondo.nombre),
+        alCerrar = alCerrar,
+        alBorrar = null,
+        alGuardar = {
+            val dia = Fechas.parsearCorta(fecha)
+            if (dia == null) {
+                error = fechaMala
+            } else {
+                when (val r = PrecioManual.crear(fondo.isin, dia, precio, hoy)) {
+                    is PrecioManual.Resultado.Valido -> alGuardar(r.precio)
+                    is PrecioManual.Resultado.Invalido -> error = r.motivo
+                }
             }
         },
-        confirmButton = {
-            TextButton(onClick = {
-                val dia = Fechas.parsearCorta(fecha)
-                if (dia == null) {
-                    error = fechaMala
-                } else {
-                    when (val r = PrecioManual.crear(fondo.isin, dia, precio, hoy)) {
-                        is PrecioManual.Resultado.Valido -> alGuardar(r.precio)
-                        is PrecioManual.Resultado.Invalido -> error = r.motivo
-                    }
-                }
-            }) { Text(stringResource(R.string.guardar)) }
-        },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    ) {
+        OutlinedTextField(
+            value = fecha, onValueChange = { fecha = it.take(10) }, singleLine = true,
+            label = { Text(stringResource(R.string.cartera_fecha)) }, modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = precio, onValueChange = { precio = it.take(16) }, singleLine = true,
+            label = { Text(stringResource(R.string.cartera_precio)) }, isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
-/** Elegir de quién es el CSV antes de abrir el selector de archivos. */
+/** Elegir de quién es el CSV antes de abrir el selector de archivos: una fila por persona. */
 @Composable
 internal fun DialogoPersonaCsv(nombre: (Persona) -> String, alCerrar: () -> Unit, alElegir: (Persona) -> Unit) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.cartera_csv_de_quien)) },
-        text = {
-            Column {
-                Persona.entries.forEach { p ->
-                    Text(
-                        nombre(p),
-                        Modifier.fillMaxWidth().clickable { alElegir(p) }.padding(vertical = 12.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+    HojaInferior(alCerrar = alCerrar, titulo = stringResource(R.string.cartera_csv_de_quien)) {
+        Column {
+            Persona.entries.forEachIndexed { i, p ->
+                if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
+                FilaDeHoja(alPulsar = { alElegir(p) }) {
+                    IconoCirculo(R.drawable.ic_persona, MaterialTheme.colorScheme.primary)
+                    Text(nombre(p), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Flecha()
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+        }
+        TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+    }
 }
 
 /** Lee el archivo elegido sin pasar de [ImportadorCsv.TAMANO_MAXIMO]. null si no se puede leer o es mayor. */
