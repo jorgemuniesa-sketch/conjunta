@@ -114,7 +114,7 @@ internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((Cifr
                 stringResource(if (t.ahorro >= t.invertido) R.string.movimientos_invertido_no_resta else R.string.movimientos_invertido_mas_que_ahorro),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Espacio.xs, vertical = Espacio.xs),
+                modifier = Modifier.padding(vertical = Espacio.xs),
             )
         }
     }
@@ -141,7 +141,8 @@ private fun detalleAhorro(t: TotalesMes): String? {
 internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
     val c = Conjunta.colores
     Tarjeta(alTocar = alAbrir, relleno = Espacio.l, separacion = Espacio.xs) {
-        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        // Arriba las tres etiquetas a la misma altura, aunque una cifra se encoja para caber.
+        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
             // Con el signo y el color solo si hay algo: un mes en blanco dice «0,00 €» en tinta, no «-0,00 €» en rojo.
             val tinta = MaterialTheme.colorScheme.onSurface
             Cifra(stringResource(R.string.movimientos_ingresos), conSigno(t.ingresos), colorImporte(t.ingresos) ?: tinta, Modifier.weight(1f))
@@ -158,7 +159,7 @@ internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Espacio.xs).size(16.dp),
+                modifier = Modifier.align(Alignment.CenterVertically).padding(start = Espacio.xs).size(16.dp),
             )
         }
     }

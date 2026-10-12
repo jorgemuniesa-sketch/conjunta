@@ -1,5 +1,9 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.ui.semantics.semantics
+
+import androidx.compose.ui.semantics.heading
+
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import es.carteraconjunta.app.ui.componentes.HojaInferior
@@ -109,8 +113,8 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                     IconoCategoria(categoria, tamano = 40.dp)
                     Text(
                         categoria.nombre,
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f).padding(start = Espacio.m),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).padding(start = Espacio.m).semantics { heading() },
                     )
                     AccionCabecera(stringResource(R.string.anadir), R.drawable.ic_anadir) { anadirEn = categoria }
                 }

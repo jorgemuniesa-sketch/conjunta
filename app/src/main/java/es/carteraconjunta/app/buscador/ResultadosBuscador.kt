@@ -75,7 +75,7 @@ internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero, modifier: Modifier =
             stringResource(R.string.buscador_resultados_por_importe),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.padding(horizontal = Espacio.xs).semantics { heading() },
+            modifier = modifier.semantics { heading() },
         )
     }
 }

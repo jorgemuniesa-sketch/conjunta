@@ -50,7 +50,7 @@ import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
-import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.analisis.GrupoPorRevisar
 import es.carteraconjunta.core.analisis.PorRevisar
 import es.carteraconjunta.core.modelo.Vista
@@ -190,7 +190,7 @@ private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alT
                     R.plurals.movimientos_por_revisar_grupo,
                     grupo.cantidad,
                     grupo.cantidad,
-                    Fechas.corta(grupo.movimientos.first().fecha),
+                    Formato.fechaCorta(grupo.movimientos.first().fecha),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

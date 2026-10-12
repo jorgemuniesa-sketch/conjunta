@@ -193,8 +193,8 @@
     <string name="movimientos_por_revisar_ayuda">Lo de los últimos 90 días que la app no sabe de qué es, como una transferencia a alguien o un recibo de una empresa que no conoce. Ya cuenta en otros gastos u otros ingresos; si eliges su categoría, la app se acordará.</string>
     <plurals name="movimientos_por_revisar_grupo">
         <item quantity="one">%1$d movimiento · %2$s</item>
-        <item quantity="many">%1$d movimientos · último, %2$s</item>
-        <item quantity="other">%1$d movimientos · último, %2$s</item>
+        <item quantity="many">%1$d movimientos · el último, %2$s</item>
+        <item quantity="other">%1$d movimientos · el último, %2$s</item>
     </plurals>
     <string name="movimientos_por_revisar_vacio_titulo">Todo clasificado</string>
     <string name="movimientos_por_revisar_vacio_texto">En los últimos 90 días no hay ningún movimiento de esta vista que la app no haya sabido clasificar.</string>

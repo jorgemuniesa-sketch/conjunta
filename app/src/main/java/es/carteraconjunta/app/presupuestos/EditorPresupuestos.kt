@@ -98,7 +98,6 @@ fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier) {
                 stringResource(R.string.presupuestos_suma_categorias, sumaCategorias.formatear()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Espacio.xs),
             )
         }
         // Primero los dos de todo el gasto; después, cada categoría.

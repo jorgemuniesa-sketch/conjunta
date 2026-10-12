@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
-import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -69,7 +69,7 @@ class PantallaPorRevisarTest {
         esperar("Artesania Inventada")
         // Cada comercio, una sola vez, con cuántos movimientos son y lo que suman.
         assertEquals(1, pantalla.onAllNodesWithText("Artesania Inventada").fetchSemanticsNodes().size)
-        esperar("2 movimientos · último, ${Fechas.corta(hoy)}")
+        esperar("2 movimientos · el último, ${Formato.fechaCorta(hoy)}")
         esperar("-29,00 €")
         esperar("-9,00 €")
         esperar("+120,00 €")

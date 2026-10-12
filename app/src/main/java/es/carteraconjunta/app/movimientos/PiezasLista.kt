@@ -65,7 +65,7 @@ import java.time.LocalDate
 val SANGRIA_FILA: Dp = Espacio.relleno + 40.dp + Espacio.m
 
 /**
- * La fila de un movimiento: el icono de su categoría, su nombre (en una línea), la categoría y la cuenta debajo y, si
+ * La fila de un movimiento: el icono de su categoría, su nombre (en dos líneas como mucho), la categoría y la cuenta debajo y, si
  * tiene nota o etiquetas, una línea pequeña con ellas. A la derecha el importe con su signo, en cifras de ancho fijo
  * para que la columna se lea: verde lo que entra, rojo lo que sale, y en tinta secundaria lo que solo cambia de sitio
  * (un traspaso o una inversión no son gasto ni ingreso). Mide al menos 64 dp y se toca entera.
@@ -94,7 +94,8 @@ fun FilaMovimiento(
     ) {
         IconoCategoria(m.categoria, tamano = 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(conceptoDe(m), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Hasta dos líneas: con la letra grande, mejor un nombre partido que uno cortado.
+            Text(conceptoDe(m), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 detalle,
                 style = MaterialTheme.typography.bodySmall,
@@ -138,7 +139,7 @@ private fun textoCategoria(m: Movimiento): String {
 @Composable
 fun CabeceraDia(fecha: LocalDate, modifier: Modifier = Modifier, total: String? = null) {
     Row(
-        modifier.fillMaxWidth().padding(start = Espacio.xs, end = Espacio.xs, top = Espacio.s).semantics(mergeDescendants = true) { heading() },
+        modifier.fillMaxWidth().padding(top = Espacio.s).semantics(mergeDescendants = true) { heading() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

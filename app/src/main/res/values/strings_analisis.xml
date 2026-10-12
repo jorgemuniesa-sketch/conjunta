@@ -24,8 +24,9 @@
 
     <string name="analisis_categorias_titulo">Cada categoría frente a su media</string>
     <string name="analisis_peso">%1$s del gasto</string>
-    <string name="analisis_vs_media_corto">%1$s frente a la media</string>
-    <string name="analisis_vs_anterior_corto">%1$s frente al mes anterior</string>
+    <!-- La variación de una categoría frente a su media: el título de la tarjeta ya lo dice. -->
+    <string name="analisis_vs_media_corto">%1$s</string>
+    <string name="analisis_vs_anterior_corto">%1$s sobre el mes anterior</string>
     <string name="analisis_sin_gastos">Sin gastos este mes.</string>
 
     <string name="analisis_comercios_titulo">Dónde más gastáis</string>
