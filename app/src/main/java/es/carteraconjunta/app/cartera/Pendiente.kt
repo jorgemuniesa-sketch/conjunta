@@ -182,22 +182,26 @@ internal fun ComprasSinAsignar(
         CabeceraPendiente(R.drawable.ic_cat_inversion, stringResource(R.string.cartera_pendientes_compras), stringResource(R.string.cartera_pendientes_compras_ayuda))
         compras.forEach { c ->
             Separador()
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${nombre(c.persona)} · ${Fechas.corta(c.fecha)}",
-                        Modifier.weight(1f).padding(end = Espacio.s),
-                        style = MaterialTheme.typography.titleSmall,
+            // El día de la compra en su baldosa, como en la lista de compras; lo que se elige va con el texto.
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                DiaDeCompra(c.fecha)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 44.dp)) {
+                        Text(
+                            nombre(c.persona),
+                            Modifier.weight(1f).padding(end = Espacio.s),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
+                    }
+                    ElegirEtfConUnToque(
+                        opciones(c),
+                        nombre(c.persona),
+                        pregunta = stringResource(R.string.cartera_que_etf_compra),
+                        alElegir = { alAsignar(c, it) },
+                        alElegirOtro = { alElegirOtro(c) },
                     )
-                    Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
                 }
-                ElegirEtfConUnToque(
-                    opciones(c),
-                    nombre(c.persona),
-                    pregunta = stringResource(R.string.cartera_que_etf_compra),
-                    alElegir = { alAsignar(c, it) },
-                    alElegirOtro = { alElegirOtro(c) },
-                )
             }
         }
     }

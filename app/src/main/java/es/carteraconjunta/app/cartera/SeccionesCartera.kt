@@ -142,7 +142,7 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
 
 /** El día de una compra en su baldosa, como en un calendario: el número grande y el mes debajo. Se lee la fecha entera. */
 @Composable
-private fun DiaDeCompra(fecha: LocalDate) {
+internal fun DiaDeCompra(fecha: LocalDate) {
     val entera = Fechas.corta(fecha)
     Column(
         Modifier

@@ -39,7 +39,8 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
-import es.carteraconjunta.app.ui.componentes.ConInterior
+import es.carteraconjunta.app.ui.componentes.transicionInterior
+import androidx.compose.animation.AnimatedContent
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
@@ -217,11 +218,15 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             // Aún no hay nada calculado: el esqueleto de la pestaña en vez de ceros y «aún no hay ETF».
             EsqueletoCartera(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.m))
         } else {
-            ConInterior(
-                interior,
-                Modifier.fillMaxSize(),
-                principal = {
-                    guardado.SaveableStateProvider(CLAVE_PESTANA) {
+            // Como `ConInterior`, pero con dos niveles: del ETF se entra al cuadre y al volver se sale hacia la izquierda.
+            AnimatedContent(
+                targetState = interior,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { transicionInterior(haciaDentro = nivel(targetState) > nivel(initialState)) },
+                label = "interior",
+            ) { abierto ->
+                when (abierto) {
+                    null -> guardado.SaveableStateProvider(CLAVE_PESTANA) {
                         ContenidoCartera(
                             estado = listo,
                             vista = vista,
@@ -239,9 +244,6 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                             modifier = Modifier,
                         )
                     }
-                },
-            ) { abierto ->
-                when (abierto) {
                     is InteriorCartera.Cuadre -> PantallaCuadre(
                         estado = listo,
                         personaInicial = abierto.persona,
@@ -420,6 +422,13 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
 private sealed interface InteriorCartera {
     data class Etf(val isin: String) : InteriorCartera
     data class Cuadre(val persona: Persona) : InteriorCartera
+}
+
+/** Lo hondo que está una pantalla: la pestaña, un ETF o el cuadre (que se abre desde la pestaña o desde un ETF). */
+private fun nivel(interior: InteriorCartera?): Int = when (interior) {
+    null -> 0
+    is InteriorCartera.Etf -> 1
+    is InteriorCartera.Cuadre -> 2
 }
 
 /** Lo que se queda a la vista un aviso breve. */
