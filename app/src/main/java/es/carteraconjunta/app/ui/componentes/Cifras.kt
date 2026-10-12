@@ -76,6 +76,9 @@ fun textoConCentimos(texto: String, proporcion: Float = 0.6f): AnnotatedString {
 /**
  * Una cifra grande con los céntimos pequeños ([textoConCentimos]). Para las cifras protagonistas (`display*`,
  * `headline*`); en filas y listas los importes van enteros, al mismo tamaño, para que las columnas se lean.
+ *
+ * Sin [proporcion], la de su tamaño ([proporcionCentimos]): cuanto más grande la cifra, más pequeños, en proporción, los
+ * céntimos, para que la parte entera mande sin que los céntimos de una baldosa se queden en nada.
  */
 @Composable
 fun TextoImporte(
@@ -83,9 +86,10 @@ fun TextoImporte(
     modifier: Modifier = Modifier,
     estilo: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
-    proporcion: Float = 0.6f,
+    proporcion: Float = Float.NaN,
 ) {
-    val anotado = remember(texto, proporcion) { textoConCentimos(texto, proporcion) }
+    val parte = if (proporcion.isNaN()) proporcionCentimos(estilo) else proporcion
+    val anotado = remember(texto, parte) { textoConCentimos(texto, parte) }
     val tinta = if (color.isSpecified) color else LocalContentColor.current
     val estiloFinal = estilo.copy(color = tinta)
     val medidor = rememberTextMeasurer()
@@ -108,6 +112,13 @@ fun TextoImporte(
             .drawBehind { medida[0]?.let { drawText(it) } },
     )
 }
+
+/**
+ * El tamaño de los céntimos respecto a la parte entera: 0,55 en las cifras de portada (40 sp o más), 0,6 en las de
+ * tarjeta y baldosa. Así unos céntimos de una cifra de 22 sp no bajan de 13 sp.
+ */
+fun proporcionCentimos(estilo: TextStyle): Float =
+    if (estilo.fontSize.isSp && estilo.fontSize.value >= 40f) 0.55f else 0.6f
 
 /** La cifra medida al tamaño de [estilo] o, si no cabe en [ancho], al mayor que quepa hasta la mitad. */
 private fun ajustarCifra(medidor: TextMeasurer, texto: AnnotatedString, estilo: TextStyle, ancho: Int): TextLayoutResult {

@@ -141,6 +141,18 @@ class CapturasRedisenoTest : CapturasBase() {
     }
 
     @Test
+    fun letra() {
+        escena(contenido = { EscalaDeLetra() }) {
+            esperar("La letra")
+            foto("dis-letra", alta = true)
+        }
+        escena(contenido = { LetraGrande { EscalaDeLetra() } }) {
+            esperar("La letra")
+            foto("dis-letra-130", alta = true)
+        }
+    }
+
+    @Test
     fun componentes() {
         escena(contenido = { Muestrario() }) {
             esperar("Componentes")
@@ -205,6 +217,23 @@ private fun Muestrario() {
             }
         }
         Tarjeta { EstadoVacio("Aún no hay nada", "Conecta un banco para ver aquí vuestras cuentas.", accion = "Conectar banco" to {}) }
+        es.carteraconjunta.app.ui.componentes.GrupoMenu(
+            "Un menú",
+            listOf(
+                es.carteraconjunta.app.ui.componentes.EntradaMenu("Bancos", "3 cuentas conectadas", R.drawable.ic_cuentas, alAbrir = {}),
+                es.carteraconjunta.app.ui.componentes.EntradaMenu("Sincronizar", "El permiso caduca en 5 días", R.drawable.ic_info, atencion = true, alAbrir = {}),
+            ),
+        )
+        Tarjeta {
+            es.carteraconjunta.app.ui.componentes.FilaInterruptor("Ocultar los importes de Inicio", true, {}, ayuda = "Para abrir la app delante de otros.", icono = R.drawable.ic_importes_ocultos)
+            es.carteraconjunta.app.ui.componentes.BandaAviso("Vuelve a dar permiso en Ibercaja antes del 20 oct.", titulo = "El permiso caduca pronto", accion = "Renovar" to {})
+            es.carteraconjunta.app.ui.componentes.PastillaEnCurso("Leyendo los bancos…")
+        }
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            androidx.compose.material3.Button(onClick = {}) { Text("Guardar") }
+            androidx.compose.material3.OutlinedButton(onClick = {}) { Text("Cancelar") }
+            androidx.compose.material3.TextButton(onClick = {}) { Text("Ver todo") }
+        }
     }
 }
 
@@ -230,5 +259,38 @@ private fun Iconos() {
                 }
             }
         }
+    }
+}
+
+/** La escala de letra del tema, cada estilo con su nombre y un ejemplo de la app (ver *Tipografía* en docs/DISENO.md). */
+@Composable
+private fun EscalaDeLetra() {
+    val t = MaterialTheme.typography
+    val secundaria = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(Espacio.margen),
+        verticalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        Text("La letra", style = t.titleLarge)
+        @Composable
+        fun muestra(nombre: String, contenido: @Composable () -> Unit) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(nombre, style = t.labelSmall, color = secundaria)
+                contenido()
+            }
+        }
+        muestra("displayLarge · Inter Display 48") { TextoImporte("39.320,04 €", estilo = t.displayLarge) }
+        muestra("displaySmall · 34") { TextoImporte("-28.656,41 €", estilo = t.displaySmall) }
+        muestra("headlineMedium · 26") { TextoImporte("1.710,90 €", estilo = t.headlineMedium) }
+        muestra("headlineSmall · 22") { TextoImporte("+1.052,89 €", estilo = t.headlineSmall, color = es.carteraconjunta.app.ui.Conjunta.colores.positivo) }
+        muestra("titleLarge · 22") { Text("Vuestro patrimonio", style = t.titleLarge) }
+        muestra("titleMedium · Inter 16") { Text("Cómo va la bolsa", style = t.titleMedium) }
+        muestra("titleSmall · 14 medio") { Text("Naturgy Gas Recibo  ·  -66,09 €", style = t.titleSmall) }
+        muestra("bodyLarge · 16") { Text("Todo se guarda en este móvil y solo se comparte, cifrado, con el móvil de tu pareja.", style = t.bodyLarge) }
+        muestra("bodyMedium · 14") { Text("Lo invertido no es un gasto ni baja el ahorro. Wi-Fi, 2026-10-12, (-3,2 %).", style = t.bodyMedium) }
+        muestra("bodySmall · 12,5") { Text("Previsión a fin de mes: 3.360,12 € de 2.600,00 €", style = t.bodySmall, color = secundaria) }
+        muestra("labelLarge · 14 medio") { Text("Ver movimientos", style = t.labelLarge, color = MaterialTheme.colorScheme.primary) }
+        muestra("labelMedium · 12,5") { Text("Actualizado hace 35 min", style = t.labelMedium, color = secundaria) }
+        muestra("labelSmall · 11,5") { Text("12 jul 2026 · 40 mil €", style = t.labelSmall, color = secundaria) }
     }
 }

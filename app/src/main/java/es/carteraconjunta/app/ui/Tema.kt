@@ -77,11 +77,11 @@ val LetraTexto = FontFamily(
 )
 
 /**
- * Inter Display (OFL, `res/font/inter_display_*`): el corte de Inter para tamaños grandes, más ceñido y con más
- * contraste. Solo para las cifras grandes (`display*`, `headline*`) y los títulos de pantalla (`titleLarge`).
+ * Inter Display (OFL, `res/font/inter_display_semibold`): el corte de Inter para tamaños grandes, más ceñido y con más
+ * contraste. Solo para las cifras grandes (`display*`, `headline*`) y los títulos de pantalla (`titleLarge`), siempre en
+ * seminegrita: un solo peso para todo lo grande, para que la jerarquía la diga el tamaño.
  */
 val LetraCifras = FontFamily(
-    Font(R.font.inter_display_medium, FontWeight.Medium),
     Font(R.font.inter_display_semibold, FontWeight.SemiBold),
 )
 
@@ -115,24 +115,26 @@ private fun cifras(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado
  * La escala de la app. Los tamaños van en `sp`: crecen con la letra del móvil. Ver la tabla en docs/DISENO.md.
  */
 internal val Tipografia = Typography(
-    // La cifra protagonista de una pantalla: el patrimonio de Inicio.
-    displayLarge = cifras(48.sp, 54.sp, FontWeight.SemiBold, (-1.4).sp),
-    displayMedium = cifras(40.sp, 46.sp, FontWeight.SemiBold, (-1.1).sp),
+    // La cifra protagonista de una pantalla: el patrimonio de Inicio. El espaciado, algo menos de −0,02 em: Inter
+    // Display ya viene ceñida y con cifras de ancho fijo más cierre las pega.
+    displayLarge = cifras(48.sp, 56.sp, FontWeight.SemiBold, (-1.0).sp),
+    displayMedium = cifras(40.sp, 48.sp, FontWeight.SemiBold, (-0.8).sp),
     // La cifra principal de un panel o de una pantalla interior.
-    displaySmall = cifras(34.sp, 40.sp, FontWeight.SemiBold, (-0.9).sp),
-    headlineLarge = cifras(30.sp, 36.sp, FontWeight.SemiBold, (-0.7).sp),
-    headlineMedium = cifras(26.sp, 32.sp, FontWeight.SemiBold, (-0.6).sp),
-    headlineSmall = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.45).sp),
+    displaySmall = cifras(34.sp, 40.sp, FontWeight.SemiBold, (-0.6).sp),
+    headlineLarge = cifras(30.sp, 36.sp, FontWeight.SemiBold, (-0.5).sp),
+    headlineMedium = cifras(26.sp, 32.sp, FontWeight.SemiBold, (-0.4).sp),
+    headlineSmall = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.3).sp),
     // El título de una pestaña o de una pantalla interior.
-    titleLarge = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.45).sp),
-    // El título de una tarjeta y las cifras de una fila importante.
-    titleMedium = texto(16.sp, 22.sp, FontWeight.SemiBold, (-0.2).sp),
-    titleSmall = texto(14.sp, 20.sp, FontWeight.SemiBold, (-0.1).sp),
-    bodyLarge = texto(16.sp, 24.sp, FontWeight.Normal, (-0.2).sp),
+    titleLarge = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.3).sp),
+    // El título de una tarjeta: el único texto en seminegrita de una tarjeta, junto a su cifra.
+    titleMedium = texto(16.sp, 22.sp, FontWeight.SemiBold, (-0.15).sp),
+    // El nombre de una fila y su cifra: en medio peso, para que una lista no sea un bloque de negritas.
+    titleSmall = texto(14.sp, 20.sp, FontWeight.Medium, (-0.1).sp),
+    bodyLarge = texto(16.sp, 24.sp, FontWeight.Normal, (-0.15).sp),
     bodyMedium = texto(14.sp, 20.sp, FontWeight.Normal, (-0.1).sp),
-    bodySmall = texto(12.5.sp, 18.sp, FontWeight.Normal),
+    bodySmall = texto(12.5.sp, 18.sp, FontWeight.Normal, 0.sp),
     labelLarge = texto(14.sp, 20.sp, FontWeight.Medium, (-0.1).sp),
-    labelMedium = texto(12.5.sp, 16.sp, FontWeight.Medium),
+    labelMedium = texto(12.5.sp, 16.sp, FontWeight.Medium, 0.sp),
     labelSmall = texto(11.5.sp, 16.sp, FontWeight.Medium, 0.1.sp),
 )
 

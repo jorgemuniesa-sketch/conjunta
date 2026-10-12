@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -76,7 +77,13 @@ fun BandaAviso(
             Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.padding(top = 1.dp).size(18.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (titulo != null) {
-                    Text(titulo, style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.semantics { heading() })
+                    Text(
+                        titulo,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = color,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 }
                 Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
             }

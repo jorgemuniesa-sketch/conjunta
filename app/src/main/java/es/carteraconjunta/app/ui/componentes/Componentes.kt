@@ -193,7 +193,9 @@ fun CabeceraSeccion(
     subtitulo: String? = null,
     accion: (@Composable () -> Unit)? = null,
 ) {
-    Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Con una acción al lado, la fila mide lo que un botón de texto, para que título y botón vayan centrados; sin ella, lo
+    // que mida el título, para que no sobre aire encima de él.
+    Row(modifier.fillMaxWidth().heightIn(min = if (accion != null) 32.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icono != null) {
             Icon(
                 painterResource(icono),

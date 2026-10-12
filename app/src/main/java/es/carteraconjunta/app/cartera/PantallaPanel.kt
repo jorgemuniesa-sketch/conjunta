@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -468,7 +469,6 @@ private fun LineaDeEstado(app: AppConjunta, actualizacion: EstadoActualizacion, 
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         // El resultado de actualizar se anuncia; la frescura, que cambia sola cada minuto, no.
         modifier = Modifier
-            .padding(horizontal = Espacio.xs)
             .then(if (actualizacion is EstadoActualizacion.Terminada) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
     )
 }
@@ -606,7 +606,14 @@ private fun MiniCifra(etiqueta: String, valor: String, punto: Color?, modifier: 
             if (punto != null) Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
             Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        // En medio peso: acompañan a la cifra grande, no compiten con ella.
+        Text(
+            valor,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
     }
 }
 

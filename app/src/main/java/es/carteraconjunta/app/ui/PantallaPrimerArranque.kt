@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -127,18 +128,36 @@ fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2:
                     }
                 }
             }
+            val faltanNombres = nombreP1.isBlank() || nombreP2.isBlank()
             Button(
                 onClick = { alTerminar(Persona.deId(yo!!), nombreP1, nombreP2) },
-                enabled = yo != null && nombreP1.isNotBlank() && nombreP2.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text(stringResource(R.string.inicio_empezar), style = MaterialTheme.typography.labelLarge) }
-            Text(
-                stringResource(R.string.inicio_despues),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                enabled = yo != null && !faltanNombres,
+                modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 56.dp),
+            ) { Text(stringResource(R.string.inicio_empezar), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium) }
+            // Con el botón apagado se dice qué falta, en vez de dejar adivinarlo.
+            val falta = when {
+                faltanNombres -> stringResource(R.string.diseno_arranque_falta_nombres)
+                yo == null -> stringResource(R.string.diseno_arranque_falta_movil)
+                else -> null
+            }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                if (falta != null) {
+                    Text(
+                        falta,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(
+                    stringResource(R.string.inicio_despues),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
