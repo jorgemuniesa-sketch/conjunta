@@ -154,7 +154,6 @@
     <string name="recibos_volver_a_contar">Volver a contar</string>
     <string name="recibos_quitado">%1$s ya no cuenta como recibo.</string>
     <string name="recibos_deshacer">Deshacer</string>
-    <string name="recibos_cerrar_aviso">Cerrar el aviso</string>
     <string name="recibos_vacio_titulo">Aún no hay recibos</string>
     <string name="recibos_vacio_texto">Cuando un cargo se repita cada mes, cada pocos meses o cada año, saldrá aquí con lo que cuesta y cuándo llega el siguiente.</string>
     <string name="recibos_nota">La app los reconoce por el comercio, la cuenta y las fechas de los cargos: lo de cada mes, con tres cargos; lo de cada año, con dos a un año de distancia. Los importes con ≈ varían de una vez a otra.</string>
@@ -186,6 +185,7 @@
     <!-- Calendario de cobros y pagos -->
     <string name="calendario_titulo">Calendario</string>
     <string name="calendario_ayuda">Lo que se espera que entre y salga de las cuentas en los próximos 60 días y el saldo que dejaría cada día.</string>
+    <string name="recibos_calendario_detalle">Lo que va a entrar y salir, día a día, y el saldo que dejaría</string>
     <string name="calendario_ver">Ver los próximos 60 días</string>
     <string name="calendario_sujeto_conjunta">La conjunta</string>
     <string name="calendario_sujeto_total">El total de las cuentas</string>
@@ -233,6 +233,8 @@
     <string name="calendario_mes_anterior">Mes anterior</string>
     <string name="calendario_mes_siguiente">Mes siguiente</string>
     <string name="calendario_semana">L,M,X,J,V,S,D</string>
+    <string name="calendario_leyenda_elegido">Día elegido</string>
+    <string name="calendario_aviso_negativo">Se quedaría en negativo</string>
     <string name="calendario_leyenda_negativo">En negativo</string>
     <string name="calendario_casilla">%1$s. %2$s</string>
     <string name="calendario_casilla_neto">Cambia %1$s</string>

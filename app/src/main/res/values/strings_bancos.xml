@@ -94,6 +94,8 @@
     <string name="bancos_cuenta_ha_salido">Ha salido</string>
     <string name="bancos_cuenta_diferencia">Diferencia</string>
     <string name="bancos_cuenta_movimientos">Últimos movimientos</string>
+    <string name="bancos_cuenta_evolucion">Cómo ha ido el saldo</string>
+    <string name="bancos_cuenta_sin_movimientos_titulo">Sin movimientos</string>
     <string name="bancos_cuenta_sin_movimientos">Aún no hay movimientos guardados de esta cuenta.</string>
     <string name="bancos_cuenta_ver_mas">Ver más</string>
     <string name="bancos_cuenta_sin_concepto">Sin concepto</string>

@@ -24,12 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.esOscuro
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Dinero
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -58,16 +58,16 @@ internal fun BarraProporcion(parte: Long, total: Long, color: Color, modifier: M
 }
 
 /**
- * Una baldosa de cifra, como las de «Este mes» en Inicio: el icono y la etiqueta arriba, en el gris del detalle, y la
- * cifra debajo en [color], sobre un fondo suave del mismo color. Se lee entera de una vez.
+ * Una baldosa de cifra, como las de «Este mes» en Inicio: la flecha en [color] y la etiqueta arriba, en el gris del
+ * detalle, y la cifra debajo, grande y en [color], sobre el fondo de las baldosas. Se lee entera de una vez.
  */
 @Composable
 internal fun Baldosa(etiqueta: String, valor: String, color: Color, @DrawableRes icono: Int, modifier: Modifier = Modifier) {
     Column(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
-            .padding(Espacio.m)
+            .background(colorBaldosa())
+            .padding(horizontal = Espacio.m, vertical = 14.dp)
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
@@ -75,7 +75,7 @@ internal fun Baldosa(etiqueta: String, valor: String, color: Color, @DrawableRes
             Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall, color = color)
     }
 }
 

@@ -10,17 +10,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,8 +39,14 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BarraComposicion
 import es.carteraconjunta.app.ui.componentes.BotonVolver
-import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.Segmentado
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
@@ -90,7 +91,6 @@ private class Serie(
  * primer día del año del que se sabe todo; el modo (por tipo o por cuenta); la evolución semana a semana con una línea
  * por parte; y en qué está hoy, parte a parte.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = alVolver)
@@ -101,33 +101,25 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
     var modo by rememberSaveable { mutableStateOf(Modo.POR_TIPO) }
 
     Column(modifier.fillMaxSize()) {
-        BotonVolver(stringResource(R.string.inicio), alVolver, Modifier.padding(horizontal = Espacio.l))
+        BotonVolver(stringResource(R.string.inicio), alVolver, Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.s))
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.l),
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Espacio.margen)
+                .padding(top = Espacio.xs, bottom = Espacio.xxl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Text(
-                    stringResource(R.string.patrimonio_titulo),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.patrimonio_subtitulo),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            TituloPantalla(stringResource(R.string.patrimonio_titulo), descripcion = stringResource(R.string.patrimonio_subtitulo))
             SelectorVista(vista, nombres, app.preferencias::elegirVista)
             val deVista = estado?.get(vista)
             when {
-                // Mientras llega el primer cálculo no se pintan ceros.
-                deVista == null -> Cargando()
+                // Mientras llega el primer cálculo no se pintan ceros: el esqueleto de lo que va a salir.
+                deVista == null -> EsqueletoPatrimonio()
                 deVista.partes.isEmpty() -> Tarjeta {
                     EstadoVacio(
                         stringResource(R.string.patrimonio_vacio_titulo),
                         stringResource(R.string.patrimonio_vacio_texto),
-                        icono = R.drawable.ic_grafico,
                     )
                 }
                 else -> {
@@ -135,17 +127,11 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
                     // Sin cartera (la vista conjunta) por tipo solo habría efectivo: se mira por cuenta.
                     val conCartera = deVista.partes.any { it.tipo == TipoParte.CARTERA }
                     if (conCartera) {
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            Modo.entries.forEachIndexed { i, m ->
-                                SegmentedButton(
-                                    selected = modo == m,
-                                    onClick = { modo = m },
-                                    shape = SegmentedButtonDefaults.itemShape(i, Modo.entries.size),
-                                ) {
-                                    Text(stringResource(if (m == Modo.POR_TIPO) R.string.patrimonio_por_tipo else R.string.patrimonio_por_cuenta))
-                                }
-                            }
-                        }
+                        Segmentado(
+                            opciones = listOf(stringResource(R.string.patrimonio_por_tipo), stringResource(R.string.patrimonio_por_cuenta)),
+                            elegida = modo.ordinal,
+                            alElegir = { modo = Modo.entries[it] },
+                        )
                     }
                     val real = if (conCartera) modo else Modo.POR_CUENTA
                     val series = series(deVista, real, nombre)
@@ -160,6 +146,16 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
                 }
             }
         }
+    }
+}
+
+/** El esqueleto de la pantalla mientras se calcula: el panel, el selector y la tarjeta del gráfico. */
+@Composable
+private fun EsqueletoPatrimonio() {
+    Esqueleto {
+        Hueso(Modifier.fillMaxWidth().height(176.dp), MaterialTheme.shapes.extraLarge)
+        Hueso(Modifier.fillMaxWidth().height(48.dp), CircleShape)
+        Hueso(Modifier.fillMaxWidth().height(320.dp), MaterialTheme.shapes.large)
     }
 }
 
@@ -200,22 +196,18 @@ private fun series(patrimonio: PatrimonioDeVista, modo: Modo, nombre: (Persona) 
     }
 }
 
-/** Lo de hoy en la tarjeta destacada, como en Inicio, y lo que ha cambiado desde el primer día que se sabe. */
+/**
+ * Lo de hoy en el panel de tinta: el patrimonio, grande; lo que ha cambiado desde el primer día que se sabe; y, si hay
+ * cartera, sus dos partes con una barra que dice de un vistazo cuánto es cada una.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Hoy(patrimonio: PatrimonioDeVista, nombreVista: String) {
     val hoy = patrimonio.hoy
     val blanco = Color.White
     TarjetaDestacada {
-        Text(stringResource(R.string.patrimonio_de, nombreVista), style = MaterialTheme.typography.labelLarge, color = blanco.copy(alpha = 0.85f))
-        Text(hoy.total.enPantalla(), style = MaterialTheme.typography.displaySmall, color = blanco)
-        // Sin cartera (la vista conjunta) todo es efectivo: las dos cifras serían la misma que la de arriba.
-        if (patrimonio.partes.any { it.tipo == TipoParte.CARTERA }) {
-            Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                MiniCifra(stringResource(R.string.patrimonio_efectivo), hoy.efectivo.enPantalla(), Modifier.weight(1f))
-                MiniCifra(stringResource(R.string.patrimonio_cartera), hoy.cartera.enPantalla(), Modifier.weight(1f))
-            }
-        }
+        Text(stringResource(R.string.patrimonio_de, nombreVista), style = MaterialTheme.typography.labelLarge, color = blanco.copy(alpha = 0.8f))
+        TextoImporte(hoy.total.enPantalla(), estilo = MaterialTheme.typography.displaySmall, color = blanco)
         if (patrimonio.conHistoria) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Espacio.s),
@@ -227,19 +219,40 @@ private fun Hoy(patrimonio: PatrimonioDeVista, nombreVista: String) {
                 Text(
                     stringResource(R.string.patrimonio_desde, Formato.fecha(patrimonio.desde.fecha)),
                     style = MaterialTheme.typography.bodySmall,
-                    color = blanco.copy(alpha = 0.85f),
+                    color = blanco.copy(alpha = 0.8f),
                 )
             }
         } else {
-            Text(stringResource(R.string.patrimonio_sin_historia), style = MaterialTheme.typography.bodySmall, color = blanco.copy(alpha = 0.85f))
+            Text(stringResource(R.string.patrimonio_sin_historia), style = MaterialTheme.typography.bodySmall, color = blanco.copy(alpha = 0.8f))
+        }
+        // Sin cartera (la vista conjunta) todo es efectivo: las dos cifras serían la misma que la de arriba.
+        if (patrimonio.partes.any { it.tipo == TipoParte.CARTERA }) {
+            Column(Modifier.padding(top = Espacio.m), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                val total = hoy.total.centimos.coerceAtLeast(1)
+                // Decorativa: lo que dice va escrito debajo. Blanco entero la cartera y translúcido el efectivo.
+                BarraComposicion(
+                    listOf(
+                        hoy.efectivo.centimos.coerceAtLeast(0).toFloat() / total to blanco.copy(alpha = 0.45f),
+                        hoy.cartera.centimos.coerceAtLeast(0).toFloat() / total to blanco,
+                    ),
+                    alto = 6.dp,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                    MiniCifra(stringResource(R.string.patrimonio_efectivo), hoy.efectivo.enPantalla(), blanco.copy(alpha = 0.45f), Modifier.weight(1f))
+                    MiniCifra(stringResource(R.string.patrimonio_cartera), hoy.cartera.enPantalla(), blanco, Modifier.weight(1f))
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun MiniCifra(etiqueta: String, valor: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
+private fun MiniCifra(etiqueta: String, valor: String, punto: Color, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
+        }
         Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -267,18 +280,29 @@ private fun Evolucion(patrimonio: PatrimonioDeVista, series: List<Serie>, nombre
     )
 }
 
-/** En qué está hoy el patrimonio, parte a parte: su importe, lo que es del total y lo que ha cambiado. */
+/**
+ * En qué está hoy el patrimonio, parte a parte: una barra con todas las partes, del color de su línea en el gráfico, y
+ * debajo cada una con su importe, lo que es del total y lo que ha cambiado.
+ */
 @Composable
 private fun EnQueEsta(patrimonio: PatrimonioDeVista, series: List<Serie>, modo: Modo) {
     val total = patrimonio.hoy.total
-    Tarjeta {
+    Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(
             stringResource(if (modo == Modo.POR_TIPO) R.string.patrimonio_hoy_por_tipo else R.string.patrimonio_hoy_por_cuenta),
             icono = if (modo == Modo.POR_TIPO) R.drawable.ic_cartera else R.drawable.ic_cuentas,
         )
-        series.forEachIndexed { i, serie ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            FilaParte(serie, patrimonio, total)
+        if (series.size > 1 && total.centimos > 0) {
+            BarraComposicion(
+                series.map { it.valor(patrimonio.hoy).centimos.coerceAtLeast(0).toFloat() / total.centimos to it.color },
+                alto = 10.dp,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            series.forEachIndexed { i, serie ->
+                if (i > 0) Separador()
+                FilaParte(serie, patrimonio, total)
+            }
         }
     }
 }
@@ -293,7 +317,7 @@ private fun FilaParte(serie: Serie, patrimonio: PatrimonioDeVista, total: Dinero
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(serie.color).clearAndSetSemantics {})
+        Box(Modifier.padding(top = 5.dp).size(10.dp).clip(CircleShape).background(serie.color).clearAndSetSemantics {})
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(serie.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val detalle = if (serie.sinSaldo) stringResource(R.string.patrimonio_sin_saldo) else serie.detalle

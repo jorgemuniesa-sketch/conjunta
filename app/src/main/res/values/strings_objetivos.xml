@@ -166,6 +166,7 @@
     <string name="colchon_anuales_al_ano">Al año</string>
     <string name="colchon_anuales_apartar">Apartar al mes</string>
     <string name="colchon_anuales_proximo">El próximo</string>
+    <string name="colchon_anuales_vacio_titulo">Sin gastos anuales todavía</string>
     <string name="colchon_anuales_vacio">Aún no hay recibos de cada año ni de cada varios meses. Salen solos cuando un cargo se repite: el mismo comercio, en la misma cuenta, cada año o cada pocos meses.</string>
     <string name="colchon_al_ano">%1$s al año</string>
     <string name="colchon_nota">Es una cuenta con lo que ha pasado, no una previsión ni un consejo. La app no aparta ni mueve dinero.</string>
