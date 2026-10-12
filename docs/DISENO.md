@@ -10,7 +10,7 @@ El código del sistema está en `app/src/main/java/es/carteraconjunta/app/ui/`:
 | --- | --- |
 | `Colores.kt` | Paleta (`EsquemaClaro`, `EsquemaOscuro`) y colores con significado (`Conjunta.colores`) |
 | `Tema.kt` | `TemaConjunta`, letras (`LetraTexto`, `LetraCifras`), escala, formas, `Espacio` y `Movimiento` |
-| `componentes/Componentes.kt` | `Tarjeta`, `TarjetaDestacada`, `CabeceraSeccion`, `BotonVolver`, `IconoCirculo`, `ChipVariacion`, `FilaDato`, `Separador`, `Segmentado`, `SelectorVista`, `ChipOpcion`, `BarraComposicion`, `BarraProgreso`, `colorTarjeta`, `colorBaldosa`, `pulsable` |
+| `componentes/Componentes.kt` | `Tarjeta`, `TarjetaDestacada`, `CabeceraSeccion`, `BotonVolver`, `IconoCirculo`, `ChipVariacion`, `FilaDato`, `Separador`, `Segmentado`, `SelectorVista`, `ChipOpcion`, `BarraComposicion`, `BarraProgreso`, `colorTarjeta`, `colorBaldosa`, `pulsable`, `alineadoConPrimeraLinea` |
 | `componentes/Cifras.kt` | `TextoImporte`, `textoConCentimos`, `Portada` |
 | `componentes/Hojas.kt` | `HojaInferior`, `DialogoConfirmar`, `AvisoBreve`, `Asa` |
 | `componentes/Transiciones.kt` | `ConInterior`, `transicionInterior` |
@@ -278,6 +278,9 @@ No hay sombras en la app (salvo el `AvisoBreve`, que flota sobre todo). La profu
   bandeja, tres puntos) y «Resto» lleva cuatro cuadros.
 - Tamaños: 22 dp en la barra de pestañas, 18 en una `CabeceraSeccion`, 16 en etiquetas y chevrons, y el 52 % del lado
   dentro de `IconoCirculo`.
+- Un icono delante de un texto que se puede partir en dos líneas va arriba y centrado en la primera línea, no en medio
+  del bloque: fila con `Alignment.Top` y `Modifier.alineadoConPrimeraLinea(estiloDelTexto, ladoDelIcono)`, que sigue a
+  la letra grande.
 - Color: el de su significado o la tinta secundaria. Un icono que significa algo lleva `contentDescription`; uno que
   acompaña a un texto, `null`.
 

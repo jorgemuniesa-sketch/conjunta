@@ -667,8 +667,13 @@ private fun PendienteEnCartera(planesSinEtf: Int, comprasSinEtf: Int, alAbrir: (
         pluralStringResource(R.plurals.inicio_pendiente_planes, planesSinEtf, planesSinEtf).takeIf { planesSinEtf > 0 },
         pluralStringResource(R.plurals.inicio_pendiente_compras, comprasSinEtf, comprasSinEtf).takeIf { comprasSinEtf > 0 },
     ).joinToString(" · ")
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    // Como una fila de lista: el icono a 20 dp del borde, igual que los títulos de las demás tarjetas.
+    Tarjeta(alTocar = alAbrir, relleno = 0.dp) {
+        Row(
+            Modifier.padding(horizontal = Espacio.relleno, vertical = Espacio.l),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
             IconoCirculo(R.drawable.ic_info, Conjunta.colores.atencion, tamano = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.inicio_pendiente_titulo), style = MaterialTheme.typography.titleSmall)

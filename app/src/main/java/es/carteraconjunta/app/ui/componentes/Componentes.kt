@@ -68,6 +68,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,6 +112,17 @@ fun Modifier.pulsable(interaccion: MutableInteractionSource, cuanto: Float = 0.9
         scaleX = escala
         scaleY = escala
     }
+}
+
+/**
+ * Para un icono de [lado] que va delante de un texto de [estilo] que puede ocupar varias líneas: lo baja lo justo para
+ * que quede centrado en la primera línea, también con la letra grande (la interlínea crece con ella). Se usa con
+ * `Alignment.Top` en la fila.
+ */
+@Composable
+fun Modifier.alineadoConPrimeraLinea(estilo: TextStyle, lado: Dp): Modifier {
+    val linea = with(LocalDensity.current) { estilo.lineHeight.toDp() }
+    return padding(top = ((linea - lado) / 2).coerceAtLeast(0.dp))
 }
 
 /**
@@ -206,7 +219,13 @@ fun CabeceraSeccion(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 // Con subtítulo, el icono va con el título (su primera línea), no flotando entre las dos.
                 modifier = Modifier
-                    .then(if (subtitulo != null) Modifier.align(Alignment.Top).padding(top = 2.dp) else Modifier)
+                    .then(
+                        if (subtitulo != null) {
+                            Modifier.align(Alignment.Top).alineadoConPrimeraLinea(MaterialTheme.typography.titleMedium, 18.dp)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(end = 10.dp)
                     .size(18.dp),
             )
@@ -508,7 +527,8 @@ fun BarraProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier, 
             .fillMaxWidth()
             .height(alto)
             .clip(CircleShape)
-            .background(color.copy(alpha = if (esOscuro()) 0.22f else 0.14f))
+            // La pista, apenas teñida: en oscuro, más tenue, para que una barra a cero no parezca llena.
+            .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.13f))
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(objetivo, 0f..1f) },
     ) {
         Box(Modifier.fillMaxWidth(avance.value).fillMaxHeight().clip(CircleShape).background(color))

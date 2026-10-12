@@ -74,7 +74,14 @@ fun BandaAviso(
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
         Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+            Icon(
+                painterResource(icono),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier
+                    .alineadoConPrimeraLinea(if (titulo != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall, 18.dp)
+                    .size(18.dp),
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (titulo != null) {
                     Text(

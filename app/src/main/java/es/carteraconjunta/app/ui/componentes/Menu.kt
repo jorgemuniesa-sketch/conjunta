@@ -137,7 +137,7 @@ fun FilaMenu(entrada: EntradaMenu, modifier: Modifier = Modifier) {
                             painterResource(R.drawable.ic_info),
                             contentDescription = null,
                             tint = Conjunta.colores.atencion,
-                            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 16.dp).size(16.dp),
                         )
                     }
                     Text(
