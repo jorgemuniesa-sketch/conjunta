@@ -35,9 +35,8 @@
     <string name="ajustes_grupo_vosotros">Vosotros</string>
     <string name="ajustes_grupo_datos">Datos</string>
     <string name="ajustes_grupo_conexiones">Conexiones</string>
-    <string name="ajustes_grupo_app">La app</string>
+    <string name="ajustes_grupo_app">Este móvil</string>
     <string name="ajustes_nombres">Nombres</string>
-    <string name="ajustes_nombres_estado">%1$s y %2$s · este móvil es de %3$s</string>
     <string name="ajustes_cuentas_ninguna">Sin bancos conectados</string>
     <plurals name="ajustes_cuentas_conectadas">
         <item quantity="one">%1$d cuenta conectada</item>

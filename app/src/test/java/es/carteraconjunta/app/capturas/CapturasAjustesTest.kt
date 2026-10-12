@@ -22,6 +22,7 @@ import es.carteraconjunta.app.sincronizacion.MotivoFallo
 import es.carteraconjunta.app.sincronizacion.ProgresoNearby
 import es.carteraconjunta.app.sincronizacion.TarjetaEmparejamiento
 import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import org.junit.Test
@@ -60,13 +61,51 @@ class CapturasAjustesTest : CapturasBase() {
             esperar("Estando juntos")
             foto("ajustes-sincronizar-letra-130", alta = true)
             pulsar("Ajustes")
-            pulsar("Apariencia", enLista = false)
+            arriba("Apariencia")
+            pulsar("Apariencia")
             esperar("Como el móvil")
             foto("ajustes-apariencia-letra-130", alta = true)
             pulsar("Ajustes")
             pulsar("Avisos")
             esperar("Avisos inteligentes")
             foto("ajustes-avisos-letra-130", alta = true)
+        }
+    }
+
+    /**
+     * Cada pantalla de Ajustes con letra normal: el menú (emparejado, con la clave de Ana y sin la de EODHD), nombres,
+     * claves, precios, copias y apariencia. La clave es inventada y no se enseña: solo si está.
+     */
+    @Test
+    fun cadaPantalla() {
+        configurar()
+        emparejar()
+        app.secretos.guardarClaveBanco(Persona.P1, "0f1e2d3c-4b5a-4978-8796-a5b4c3d2e1f0", claveInventada())
+        sembrar()
+        escena {
+            pestana("Ajustes")
+            esperar("Vosotros")
+            foto("ajustes-menu", alta = true)
+            pulsar("Ana y Luis")
+            esperar("Persona 1")
+            foto("ajustes-nombres")
+            pulsar("Ajustes")
+            pulsar("Claves de los bancos")
+            esperar("Clave de Luis")
+            foto("ajustes-claves", alta = true)
+            pulsar("Ajustes")
+            pulsar("Precios de los ETF")
+            esperar("API token de EODHD")
+            foto("ajustes-precios")
+            pulsar("Ajustes")
+            pulsar("Copias de los datos")
+            esperar("Exportar datos")
+            foto("ajustes-copias")
+            pulsar("Ajustes")
+            arriba("Apariencia")
+            pulsar("Apariencia")
+            esperar("Como el móvil")
+            foto("ajustes-apariencia")
         }
     }
 

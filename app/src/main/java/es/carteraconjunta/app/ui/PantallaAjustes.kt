@@ -54,6 +54,13 @@ import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.sincronizacion.PantallaSincronizacion
 import es.carteraconjunta.app.sincronizacion.emparejado
 import es.carteraconjunta.app.sincronizacion.sincronizador
+import es.carteraconjunta.app.sincronizacion.SincronizacionBreve
+import es.carteraconjunta.app.sincronizacion.cuandoDicho
+import es.carteraconjunta.app.sincronizacion.recordarSincronizacionBreve
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import es.carteraconjunta.app.ui.componentes.ConInterior
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.GrupoMenu
@@ -165,7 +172,12 @@ fun PantallaAjustes(
     }
 }
 
-/** El menú: cuatro grupos de filas, cada fila con una línea que dice cómo está eso ahora. */
+/**
+ * El menú. Arriba, la tarjeta de los dos (sus nombres y de quién es este móvil) y, mientras quede alguno, los primeros
+ * pasos: lo que falta se ve antes que nada. Debajo, cuatro grupos de lo más usado a lo que se toca una vez: vuestro
+ * dinero (cuentas y presupuestos), los datos (sincronizar y copias), las conexiones (claves y notificaciones) y este
+ * móvil (avisos y apariencia). Cada fila dice cómo está eso ahora; lo que pide atención va en ámbar y con su icono.
+ */
 @Composable
 private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAjustes?) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
@@ -182,6 +194,7 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
     val emparejamientos by app.sincronizador.emparejamientos.collectAsStateWithLifecycle()
     val emparejado = remember(emparejamientos, vueltas) { app.emparejado() }
     val ultimaSincronizacion by app.sincronizador.ultima.collectAsStateWithLifecycle()
+    val breve = recordarSincronizacionBreve(app)
     val conAvisos = remember(vueltas) { Notificador(app).puedeAvisar() }
     val ultimaExportacion = remember(vueltas) { preferencias.ultimaExportacion }
     val tema by preferencias.tema.collectAsStateWithLifecycle()
@@ -201,19 +214,32 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
     ) {
         if (claves == null) AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); vueltas++ })
 
+        GrupoConTitulo(stringResource(R.string.ajustes_grupo_vosotros)) {
+            TarjetaPareja(nombre(Persona.P1), nombre(Persona.P2), yo?.let(nombre)) { alIrA(SeccionAjustes.NOMBRES) }
+        }
+
+        // Mientras quede algún paso, se llega a ellos aquí arriba aunque se cerrase su tarjeta de Inicio.
+        pasos?.takeIf { !it.completos }?.let { p ->
+            val siguiente = Paso.entries.firstOrNull { !p.hecho(it) }
+            GrupoMenu(
+                stringResource(R.string.ajustes_grupo_empezar),
+                listOf(
+                    EntradaMenu(
+                        stringResource(R.string.pasos_titulo),
+                        if (siguiente == null) {
+                            stringResource(R.string.pasos_progreso, p.hechos.size, p.total)
+                        } else {
+                            stringResource(R.string.ajustes_pasos_siguiente, p.hechos.size, p.total, stringResource(tituloPaso(siguiente)))
+                        },
+                        R.drawable.ic_pasos,
+                    ) { alIrA(SeccionAjustes.PRIMEROS_PASOS) },
+                ),
+            )
+        }
+
         GrupoMenu(
-            stringResource(R.string.ajustes_grupo_vosotros),
+            stringResource(R.string.ajustes_grupo_dinero),
             listOf(
-                EntradaMenu(
-                    stringResource(R.string.ajustes_nombres),
-                    stringResource(
-                        R.string.ajustes_nombres_estado,
-                        nombre(Persona.P1),
-                        nombre(Persona.P2),
-                        yo?.let(nombre).orEmpty(),
-                    ),
-                    R.drawable.ic_persona,
-                ) { alIrA(SeccionAjustes.NOMBRES) },
                 estadoCuentas(cuentas, ahora).let { (estado, atencion) ->
                     EntradaMenu(stringResource(R.string.cuentas), estado, R.drawable.ic_cuentas, atencion) { alIrA(SeccionAjustes.CUENTAS) }
                 },
@@ -237,15 +263,19 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
             stringResource(R.string.ajustes_grupo_datos),
             listOf(
                 run {
-                    val otra = yo?.let { quien -> Persona.entries.firstOrNull { it != quien } }
+                    val otra = yo?.otra
                     val falloLaUltima = emparejado && ultimaSincronizacion?.ok == false
+                    val atrasada = emparejado && breve is SincronizacionBreve.Atrasada
                     val estado = when {
                         !emparejado -> stringResource(R.string.ajustes_sinc_sin_emparejar)
                         otra == null -> stringResource(R.string.ajustes_sinc_emparejado_otro)
                         falloLaUltima -> stringResource(R.string.ajustes_sinc_emparejado_fallo, nombre(otra))
+                        breve == SincronizacionBreve.Sincronizando -> stringResource(R.string.sinc_breve_sincronizando)
+                        breve is SincronizacionBreve.AlDia -> stringResource(R.string.ajustes_sinc_ultima, nombre(otra), cuandoDicho(breve.cuando, ahora))
+                        breve is SincronizacionBreve.Atrasada -> stringResource(R.string.ajustes_sinc_atrasada, nombre(otra), cuandoDicho(breve.desde, ahora))
                         else -> stringResource(R.string.ajustes_sinc_emparejado, nombre(otra))
                     }
-                    EntradaMenu(stringResource(R.string.ajustes_sincronizar), estado, R.drawable.ic_sincronizar, falloLaUltima) {
+                    EntradaMenu(stringResource(R.string.ajustes_sincronizar), estado, R.drawable.ic_sincronizar, falloLaUltima || atrasada) {
                         alIrA(SeccionAjustes.SINCRONIZAR)
                     }
                 },
@@ -284,19 +314,25 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                         else -> stringResource(R.string.ajustes_precios_sin_clave)
                     },
                     R.drawable.ic_grafico,
-                    atencion = claves == null,
+                    // Sin la clave no llegan los precios de cierre: la cartera se queda sin valorar.
+                    atencion = claves?.eodhd?.presente != true,
                 ) { alIrA(SeccionAjustes.PRECIOS) },
                 EntradaMenu(
                     stringResource(R.string.notificaciones_titulo),
                     es.carteraconjunta.app.notificaciones.estadoEnAjustes(app),
-                    R.drawable.ic_avisos,
+                    R.drawable.ic_bancos_tarjeta,
                 ) { alIrA(SeccionAjustes.NOTIFICACIONES) },
             ),
         )
 
         GrupoMenu(
             stringResource(R.string.ajustes_grupo_app),
-            listOfNotNull(
+            listOf(
+                EntradaMenu(
+                    stringResource(R.string.ajustes_avisos),
+                    stringResource(if (conAvisos) R.string.ajustes_avisos_activados else R.string.ajustes_avisos_desactivados),
+                    R.drawable.ic_avisos,
+                ) { alIrA(SeccionAjustes.AVISOS) },
                 run {
                     val suTema = stringResource(nombreDeTema(tema))
                     EntradaMenu(
@@ -304,19 +340,6 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                         if (importesOcultos) stringResource(R.string.ajustes_apariencia_ocultos, suTema) else suTema,
                         R.drawable.ic_apariencia,
                     ) { alIrA(SeccionAjustes.APARIENCIA) }
-                },
-                EntradaMenu(
-                    stringResource(R.string.ajustes_avisos),
-                    stringResource(if (conAvisos) R.string.ajustes_avisos_activados else R.string.ajustes_avisos_desactivados),
-                    R.drawable.ic_avisos,
-                ) { alIrA(SeccionAjustes.AVISOS) },
-                // Mientras quede algún paso, aquí se llega a ellos aunque se cerrase su tarjeta de Inicio.
-                pasos?.takeIf { !it.completos }?.let {
-                    EntradaMenu(
-                        stringResource(R.string.pasos_titulo),
-                        stringResource(R.string.pasos_progreso, it.hechos.size, it.total),
-                        R.drawable.ic_pasos,
-                    ) { alIrA(SeccionAjustes.PRIMEROS_PASOS) }
                 },
             ),
         )
@@ -347,6 +370,71 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
             )
         }
     }
+}
+
+/**
+ * La tarjeta de arriba del menú: las iniciales de los dos, una junto a otra y del color que distingue a cada uno en los
+ * gráficos, sus nombres y de quién es este móvil. Lleva a cambiar los nombres.
+ */
+@Composable
+private fun TarjetaPareja(uno: String, otro: String, esteMovil: String?, alTocar: () -> Unit) {
+    // El relleno de las filas de menú de debajo: iniciales y flecha caen en la misma vertical que sus iconos y flechas.
+    Tarjeta(alTocar = alTocar, relleno = Espacio.l) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(-SOLAPE_INICIALES)) {
+                Inicial(uno, Conjunta.colores.serie(0), TAMANO_INICIAL)
+                Inicial(otro, Conjunta.colores.serie(1), TAMANO_INICIAL, conBorde = true)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.ajustes_pareja_nombres, uno, otro),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (esteMovil != null) {
+                    Text(
+                        stringResource(R.string.ajustes_este_movil, esteMovil),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** Un grupo del menú que no es una lista de filas: su nombre encima, como en [GrupoMenu], y debajo lo suyo. */
+@Composable
+private fun GrupoConTitulo(titulo: String, contenido: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Text(
+            titulo,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
+        )
+        contenido()
+    }
+}
+
+private val TAMANO_INICIAL = 44.dp
+private val SOLAPE_INICIALES = 10.dp
+
+/** El nombre corto de cada primer paso, para decir en el menú cuál toca ahora. */
+@StringRes
+private fun tituloPaso(paso: Paso): Int = when (paso) {
+    Paso.CLAVE -> R.string.pasos_clave
+    Paso.BANCO -> R.string.pasos_banco
+    Paso.CARTERA -> R.string.pasos_cartera
+    Paso.EMPAREJAR -> R.string.pasos_emparejar
+    Paso.AVISOS -> R.string.pasos_avisos
 }
 
 /** Lo que ocupa el sitio del estado de una fila mientras se lee, para que la fila no cambie de alto al llegar. */

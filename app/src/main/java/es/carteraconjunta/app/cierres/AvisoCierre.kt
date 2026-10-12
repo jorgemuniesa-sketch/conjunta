@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -105,7 +106,7 @@ fun FilaUltimoCierre(modifier: Modifier = Modifier) {
     val copiado = stringResource(R.string.cierres_copiado)
     Tarjeta(modifier, separacion = Espacio.s) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(R.drawable.ic_error_circulo, MaterialTheme.colorScheme.error)
+            IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.negativo)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     stringResource(R.string.cierres_titulo),

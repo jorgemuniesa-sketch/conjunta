@@ -69,18 +69,16 @@ sealed interface SincronizacionBreve {
 }
 
 /**
- * Una línea con el estado de la sincronización con el otro móvil, para ponerla fuera de Ajustes (en Inicio, debajo de
- * la frescura de los datos, por ejemplo): «Sincronizado por internet hace 5 minutos», «Sincronizado en casa ayer a las
- * 20:10» o, si pasa de un día, «Sin sincronizar desde el 3 de octubre», en ámbar. Sin emparejar no pinta nada. Con
- * [alTocar] (por ejemplo, abrir Ajustes > Sincronizar) se puede tocar.
+ * Cómo va la sincronización con el otro móvil ([SincronizacionBreve]), al día con lo que va pasando; null mientras se
+ * lee (el almacén cifrado y las preferencias, fuera del hilo de la pantalla). La usan la línea breve de Inicio, la fila
+ * de Ajustes y la cabecera de Ajustes > Sincronizar.
  */
 @Composable
-fun EstadoSincronizacionBreve(app: AppConjunta, modifier: Modifier = Modifier, alTocar: (() -> Unit)? = null) {
+fun recordarSincronizacionBreve(app: AppConjunta): SincronizacionBreve? {
     val ultima by app.sincronizador.ultima.collectAsStateWithLifecycle()
     val buzon by app.sincronizador.buzon.collectAsStateWithLifecycle()
     val emparejamientos by app.sincronizador.emparejamientos.collectAsStateWithLifecycle()
     val ahora by horaDeAhora()
-    // Lee el almacén cifrado y las preferencias: fuera del hilo de la pantalla.
     val datos by produceState<Pair<Boolean, Map<Via, Long>>?>(null, ultima, emparejamientos, buzon.ultimaBien) {
         value = withContext(Dispatchers.IO) {
             val estado = EstadoSincronizacion(app)
@@ -91,8 +89,20 @@ fun EstadoSincronizacionBreve(app: AppConjunta, modifier: Modifier = Modifier, a
             )
         }
     }
-    val (emparejado, bienPor) = datos ?: return
-    val breve = SincronizacionBreve.de(emparejado, buzon.enCurso, bienPor, ahora)
+    val (emparejado, bienPor) = datos ?: return null
+    return SincronizacionBreve.de(emparejado, buzon.enCurso, bienPor, ahora)
+}
+
+/**
+ * Una línea con el estado de la sincronización con el otro móvil, para ponerla fuera de Ajustes (en Inicio, debajo de
+ * la frescura de los datos, por ejemplo): «Sincronizado por internet hace 5 minutos», «Sincronizado en casa ayer a las
+ * 20:10» o, si pasa de un día, «Sin sincronizar desde el 3 de octubre», en ámbar. Sin emparejar no pinta nada. Con
+ * [alTocar] (por ejemplo, abrir Ajustes > Sincronizar) se puede tocar.
+ */
+@Composable
+fun EstadoSincronizacionBreve(app: AppConjunta, modifier: Modifier = Modifier, alTocar: (() -> Unit)? = null) {
+    val ahora by horaDeAhora()
+    val breve = recordarSincronizacionBreve(app) ?: return
     val texto = when (breve) {
         SincronizacionBreve.Nada -> return
         SincronizacionBreve.Sincronizando -> stringResource(R.string.sinc_breve_sincronizando)

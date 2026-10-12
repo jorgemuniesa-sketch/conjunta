@@ -1,6 +1,14 @@
 package es.carteraconjunta.app.sincronizacion
 
 import android.Manifest
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -37,7 +45,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -227,8 +234,13 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
         )
     }
 
-    Text(stringResource(R.string.sinc_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (emparejarArriba) tarjetaEmparejar()
+    if (emparejarArriba) {
+        Text(stringResource(R.string.sinc_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        tarjetaEmparejar()
+    } else {
+        // Emparejados: lo primero, cómo vais; las tres formas, debajo.
+        CabeceraEmparejados(otro, recordarSincronizacionBreve(app), ahora)
+    }
 
     TarjetaInternet(
         app = app,
@@ -255,6 +267,16 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             ) {
                 Icon(painterResource(R.drawable.ic_sinc_bluetooth), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.sinc_ahora), Modifier.padding(start = Espacio.s))
+            }
+            // Un botón apagado dice por qué.
+            if (!emparejado) {
+                Text(
+                    stringResource(R.string.sinc_ahora_sin_emparejar),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         if (sinPermiso && enCursoPara == null && !emparejarArriba) AvisoSinPermiso()
@@ -369,8 +391,15 @@ private fun TarjetaInternet(
             !leida -> Cargando(compacto = true)
             direccion == null -> {
                 Texto(stringResource(R.string.sinc_internet_que_es))
-                Button(onClick = alAnadir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.sinc_internet_anadir))
+                // Sin emparejar, lo primero es emparejar: este botón no compite con el de arriba.
+                if (emparejado) {
+                    Button(onClick = alAnadir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.sinc_internet_anadir))
+                    }
+                } else {
+                    OutlinedButton(onClick = alAnadir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.sinc_internet_anadir))
+                    }
                 }
                 ComoSeActiva()
             }
@@ -397,21 +426,25 @@ private fun TarjetaInternet(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val alto = Modifier.heightIn(min = 48.dp)
+                // Una sola acción con borde (la de cada día); cambiar y quitar, de texto y abajo, con quitar en rojo.
+                if (emparejado) {
+                    OutlinedButton(onClick = { comprobarBuzon(app) }, enabled = !estado.enCurso, modifier = alto.fillMaxWidth()) {
+                        Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.sinc_internet_comprobar), Modifier.padding(start = Espacio.s))
+                    }
+                }
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                    Modifier.fillMaxWidth().padding(top = if (emparejado) 0.dp else Espacio.xs),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val alto = Modifier.heightIn(min = 48.dp)
-                    if (emparejado) {
-                        FilledTonalButton(onClick = { comprobarBuzon(app) }, enabled = !estado.enCurso, modifier = alto.fillMaxWidth()) {
-                            Text(stringResource(R.string.sinc_internet_comprobar))
-                        }
-                    }
-                    OutlinedButton(onClick = alAnadir, modifier = alto) { Text(stringResource(R.string.sinc_internet_cambiar)) }
+                    // Los textos de los botones, a ras del texto de la tarjeta (el botón de texto trae 12 dp de relleno).
+                    TextButton(onClick = alAnadir, modifier = alto.offset(x = -Espacio.m)) { Text(stringResource(R.string.sinc_internet_cambiar)) }
                     TextButton(
                         onClick = alQuitar,
-                        modifier = alto,
+                        modifier = alto.offset(x = Espacio.m),
                         colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
                     ) { Text(stringResource(R.string.sinc_internet_quitar)) }
                 }
@@ -544,12 +577,172 @@ private fun ComoSeActiva() {
 private fun Paso(numero: Int, texto: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
         Box(
-            Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            Modifier
+                .alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 24.dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Text(numero.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
         Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * Los tres pasos de emparejar, numerados en una baldosa (juntad los móviles, tocad Emparejar, comprobad el código), y
+ * debajo por qué hace falta. Se ve antes de empezar.
+ */
+@Composable
+private fun PasosEmparejar() {
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.l),
+        verticalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        listOf(R.string.sinc_emparejar_paso_1, R.string.sinc_emparejar_paso_2, R.string.sinc_emparejar_paso_3)
+            .forEachIndexed { i, paso -> Paso(i + 1, stringResource(paso)) }
+    }
+    Text(
+        stringResource(R.string.sinc_emparejar_nota),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** En qué etapa del emparejamiento va [estado]: 0 buscar, 1 el código, 3 hecho; null si no hay etapa (inactivo o fallo). */
+internal fun etapa(estado: EstadoNearby): Int? = when (estado) {
+    is EstadoNearby.Buscando, EstadoNearby.Conectando -> 0
+    is EstadoNearby.Codigo, EstadoNearby.EsperandoAlOtro, EstadoNearby.Sincronizando -> 1
+    is EstadoNearby.Hecho -> ETAPAS.size
+    else -> null
+}
+
+private val ETAPAS = listOf(R.string.sinc_etapa_buscar, R.string.sinc_etapa_codigo, R.string.sinc_etapa_listo)
+
+/**
+ * Las tres etapas del emparejamiento (buscar, código, listo) en una línea: las hechas con su marca, la de ahora en el
+ * verde de la marca y las que faltan en hueco, unidas por una línea que se va llenando. Se lee «Paso 2 de 3: Código».
+ */
+@Composable
+private fun EtapasEmparejar(actual: Int) {
+    val marca = MaterialTheme.colorScheme.primary
+    val trazo = Conjunta.colores.trazo
+    val descripcion = stringResource(
+        R.string.sinc_etapas_descripcion,
+        (actual + 1).coerceAtMost(ETAPAS.size),
+        stringResource(ETAPAS[actual.coerceAtMost(ETAPAS.lastIndex)]),
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = descripcion }
+            .drawBehind {
+                // La línea va de centro a centro de los círculos de los extremos; hasta el de ahora, en el verde.
+                val y = CIRCULO_ETAPA.toPx() / 2
+                val paso = size.width / ETAPAS.size
+                val desde = paso / 2
+                val hasta = size.width - paso / 2
+                val grosor = 2.dp.toPx()
+                drawLine(trazo, Offset(desde, y), Offset(hasta, y), grosor)
+                val lleno = desde + paso * actual.coerceAtMost(ETAPAS.lastIndex)
+                if (lleno > desde) drawLine(marca, Offset(desde, y), Offset(lleno, y), grosor)
+            },
+    ) {
+        ETAPAS.forEachIndexed { i, texto ->
+            val hecha = i < actual
+            val ahora = i == actual
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Box(
+                    Modifier
+                        .size(CIRCULO_ETAPA)
+                        .clip(CircleShape)
+                        .background(if (hecha || ahora) marca else colorTarjeta())
+                        .border(2.dp, if (hecha || ahora) marca else trazo, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (hecha) {
+                        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
+                    } else {
+                        Text(
+                            (i + 1).toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (ahora) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Text(
+                    stringResource(texto),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (ahora) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+private val CIRCULO_ETAPA = 24.dp
+
+/**
+ * Lo primero de Ajustes > Sincronizar con los móviles emparejados, sobre el lienzo: los aros cruzados y cómo vais con
+ * [otro]: al día (con la marca de hecho y por dónde fue la última vez), sin sincronizar desde hace más de un día (en
+ * ámbar, con qué hacer), sin haberos pasado nada aún o sincronizando ahora ([breve]; mientras se lee, nada).
+ */
+@Composable
+private fun CabeceraEmparejados(otro: String, breve: SincronizacionBreve?, ahora: Long) {
+    val (titulo, detalle, color) = when (breve) {
+        null, SincronizacionBreve.Nada -> return
+        SincronizacionBreve.Sincronizando -> Triple(stringResource(R.string.sinc_cabecera_sincronizando, otro), null, null)
+        SincronizacionBreve.Nunca -> Triple(stringResource(R.string.sinc_cabecera_nunca, otro), stringResource(R.string.sinc_cabecera_nunca_detalle), null)
+        is SincronizacionBreve.Atrasada -> Triple(
+            stringResource(R.string.sinc_cabecera_atrasada, otro),
+            stringResource(R.string.sinc_cabecera_atrasada_detalle, cuandoDicho(breve.desde, ahora)),
+            Conjunta.colores.atencion,
+        )
+        is SincronizacionBreve.AlDia -> Triple(
+            stringResource(R.string.sinc_cabecera_al_dia, otro),
+            stringResource(
+                when (breve.via) {
+                    Via.BUZON -> R.string.sinc_breve_internet
+                    Via.NEARBY -> R.string.sinc_breve_juntos
+                    Via.WIFI -> R.string.sinc_breve_casa
+                },
+                cuandoDicho(breve.cuando, ahora),
+            ) + ".",
+            Conjunta.colores.positivo,
+        )
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = Espacio.s).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.l),
+    ) {
+        ArosEmparejados(tamano = 56.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                // El estado lo dicen la palabra y el icono, no solo el color.
+                if (color != null) {
+                    Icon(
+                        painterResource(if (breve is SincronizacionBreve.AlDia) R.drawable.ic_check_circulo else R.drawable.ic_info),
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.headlineSmall, 20.dp).size(20.dp),
+                    )
+                }
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = if (breve is SincronizacionBreve.Atrasada) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            if (detalle != null) {
+                Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -605,11 +798,13 @@ internal fun TarjetaEmparejamiento(
             Texto(stringResource(R.string.sinc_emparejamiento_texto))
         } else {
             // Este móvil a la izquierda y el del otro a la derecha; con cada paso, más cerca.
-            ArosEmparejar(cercania(estado, emparejado = false), este, otro, Modifier.padding(top = Espacio.xs))
+            // Debajo de cada aro va un nombre: «tu pareja», si aún no se sabe, también con mayúscula.
+            ArosEmparejar(cercania(estado, emparejado = false), este, otro.replaceFirstChar { it.uppercase() }, Modifier.padding(top = Espacio.xs))
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 Text(
                     when {
                         estado is EstadoNearby.Hecho -> stringResource(R.string.sinc_los_dos, este, otro)
+                        emparejando && estado !is EstadoNearby.Fallo -> stringResource(R.string.sinc_emparejando)
                         volviendo -> stringResource(R.string.sinc_volver_a_emparejar)
                         else -> stringResource(R.string.sinc_emparejar_titulo)
                     },
@@ -618,16 +813,9 @@ internal fun TarjetaEmparejamiento(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().semantics { heading() },
                 )
-                if (!emparejando) {
-                    Text(
-                        stringResource(R.string.sinc_emparejar_texto),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
             }
+            // Antes de empezar, los tres pasos; mientras se empareja, en cuál va.
+            if (!emparejando) PasosEmparejar() else etapa(estado)?.let { EtapasEmparejar(it) }
         }
         progreso()
         if (!ocupado) {

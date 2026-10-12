@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -173,6 +174,9 @@ private fun CodigoAComparar(codigo: String, alResponder: (Boolean) -> Unit) {
     }
 }
 
+/** Donde empieza el texto de un panel: la columna del icono y su separación. */
+private val SANGRIA_PANEL = 24.dp + Espacio.m
+
 /** Todo lo que se toca en estos paneles mide al menos 48 dp. */
 private val ALTO = Modifier.heightIn(min = 48.dp)
 
@@ -196,9 +200,9 @@ private fun Panel(fondo: Color, contenido: @Composable ColumnScope.() -> Unit) {
 
 /** Los botones de un panel, abajo a la derecha, sin que el último quede pegado al borde. */
 @Composable
-private fun BotonesPanel(contenido: @Composable () -> Unit) {
+private fun BotonesPanel(sangria: Boolean = true, contenido: @Composable () -> Unit) {
     FlowRow(
-        Modifier.fillMaxWidth().padding(start = 24.dp + Espacio.m),
+        Modifier.fillMaxWidth().padding(start = if (sangria) SANGRIA_PANEL else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
         itemVerticalAlignment = Alignment.CenterVertically,
@@ -210,7 +214,7 @@ private fun BotonesPanel(contenido: @Composable () -> Unit) {
  * título y el detalle, alineados entre líneas.
  */
 @Composable
-private fun FilaPanel(@DrawableRes icono: Int?, color: Color, titulo: String?, detalle: String?) {
+private fun FilaPanel(@DrawableRes icono: Int?, color: Color, titulo: String?, detalle: String?, tituloEnColor: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             if (icono == null) {
@@ -224,7 +228,9 @@ private fun FilaPanel(@DrawableRes icono: Int?, color: Color, titulo: String?, d
                 Text(
                     titulo,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    // Lo que ha salido bien o mal lleva el título en su color y en seminegrita, como un aviso.
+                    fontWeight = if (tituloEnColor) FontWeight.SemiBold else null,
+                    color = if (tituloEnColor) color else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
             }
@@ -254,7 +260,7 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
         if (it.resultCode == Activity.RESULT_OK) alReintentar()
     }
     Panel(Conjunta.colores.negativoSuave) {
-        FilaPanel(R.drawable.ic_error_circulo, Conjunta.colores.negativo, stringResource(tituloFallo(estado.motivo)), textoFallo(estado, modo))
+        FilaPanel(R.drawable.ic_error_circulo, Conjunta.colores.negativo, stringResource(tituloFallo(estado.motivo)), textoFallo(estado, modo), tituloEnColor = true)
         if (estado.ubicacionApagada && estado.motivo in setOf(MotivoFallo.NO_ENCONTRADO, MotivoFallo.NO_CONECTA)) {
             FilaPanel(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, null, stringResource(R.string.sinc_fallo_ubicacion_apagada))
         }
@@ -264,13 +270,14 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
                 stringResource(R.string.sinc_fallo_codigo, estado.codigo),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp + Espacio.m),
+                modifier = Modifier.padding(start = SANGRIA_PANEL),
             )
         }
-        BotonesPanel {
-            TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) }
-            arreglo(estado)?.let { arreglo ->
-                OutlinedButton(
+        // Lo que lo arregla, ancho y primero; debajo, «Vale» y volver a probar (destacado si no hay nada que arreglar).
+        val arreglo = arreglo(estado)
+        Column(Modifier.fillMaxWidth().padding(start = SANGRIA_PANEL), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            arreglo?.let { arreglo ->
+                Button(
                     onClick = {
                         if (arreglo == Arreglo.ACTIVAR_BLUETOOTH) {
                             try {
@@ -283,11 +290,18 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
                             abrir(context, arreglo)
                         }
                     },
-                    modifier = ALTO,
+                    modifier = Modifier.fillMaxWidth().then(ALTO),
                 ) { Text(stringResource(arreglo.texto)) }
             }
-            if (estado.motivo != MotivoFallo.VERSION) {
-                Button(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
+            BotonesPanel(sangria = false) {
+                TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) }
+                if (estado.motivo != MotivoFallo.VERSION) {
+                    if (arreglo != null) {
+                        OutlinedButton(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
+                    } else {
+                        Button(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
+                    }
+                }
             }
         }
     }
@@ -303,10 +317,12 @@ internal fun AvisoSinPermiso() {
             Conjunta.colores.negativo,
             stringResource(R.string.sinc_fallo_permiso_titulo),
             stringResource(R.string.sinc_permiso_denegado),
+            tituloEnColor = true,
         )
-        BotonesPanel {
-            OutlinedButton(onClick = { abrir(context, Arreglo.PERMISOS) }, modifier = ALTO) { Text(stringResource(Arreglo.PERMISOS.texto)) }
-        }
+        Button(
+            onClick = { abrir(context, Arreglo.PERMISOS) },
+            modifier = Modifier.fillMaxWidth().padding(start = SANGRIA_PANEL, bottom = Espacio.s).then(ALTO),
+        ) { Text(stringResource(Arreglo.PERMISOS.texto)) }
     }
 }
 
