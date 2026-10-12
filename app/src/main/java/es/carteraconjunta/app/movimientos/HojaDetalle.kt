@@ -6,6 +6,8 @@ import es.carteraconjunta.app.cartera.textoMotivoEtf
 import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import es.carteraconjunta.core.categorias.Concepto
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
@@ -322,8 +324,13 @@ private fun ContenidoDetalle(
                 estilo = MaterialTheme.typography.displaySmall,
                 color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurface else colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface,
             )
-            // El concepto entero, sin cortar: es lo que no cabe en la lista.
-            Text(conceptoDe(m), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            // El nombre entero, sin cortar: es lo que no cabe en la lista. El texto del banco tal cual va más abajo.
+            Text(
+                conceptoDe(m),
+                Modifier.padding(horizontal = Espacio.l),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
             Text(
                 fechaLarga(m.fecha),
                 style = MaterialTheme.typography.bodyMedium,
@@ -335,48 +342,18 @@ private fun ContenidoDetalle(
         // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
         aprendida?.let { AvisoAprendida(it, alDeshacer = { alDeshacer(it) }) }
 
+        // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla, y debajo los botones.
         BloqueHoja {
-            Dato(
-                etiqueta = stringResource(R.string.movimientos_elegir_categoria),
+            DatoCategoria(
                 valor = when {
                     esTraspaso -> stringResource(R.string.movimientos_traspaso)
                     else -> m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria)
                 },
-                detalle = textoMotivo(detalle),
+                motivo = textoMotivo(detalle),
+                alCambiar = alCambiar,
             ) { IconoCategoria(m.categoria) }
-            detalle.compra?.let { compra ->
-                SeparadorHoja()
-                DatoCompra(compra, motivoEtf)
-            }
-            detalle.cuenta?.let { cuenta ->
-                SeparadorHoja()
-                Dato(
-                    etiqueta = stringResource(R.string.movimientos_detalle_cuenta),
-                    valor = nombreCuenta(cuenta),
-                    detalle = bancoDe(cuenta),
-                ) { IconoDato(R.drawable.ic_cuentas) }
-            }
-            // De dónde salió el concepto, si lo puso una notificación de Trade Republic y sigue siendo ese.
-            if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
-                SeparadorHoja()
-                es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
-            }
-            // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
-            if (hayDatosDelBanco(m)) {
-                SeparadorHoja()
-                DatosDelBanco(m)
-            }
-            // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
-            m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
-                SeparadorHoja()
-                Dato(stringResource(R.string.movimientos_detalle_contraparte), contraparte, null) { IconoDato(R.drawable.ic_persona) }
-            }
         }
-
-        // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
-        TarjetaAnotacion(anotacion, anotaciones, alEditarNota, alAnadirEtiqueta, alPonerEtiqueta, alQuitarEtiqueta)
-
-        Column(Modifier.padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Button(onClick = alCambiar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.movimientos_detalle_cambiar), Modifier.padding(start = Espacio.s))
@@ -399,6 +376,78 @@ private fun ContenidoDetalle(
                 }
             }
         }
+
+        BloqueHoja {
+            var primero = true
+            // Antes de cada fila menos la primera, su línea.
+            val separar: @Composable () -> Unit = { if (primero) primero = false else SeparadorHoja() }
+            detalle.compra?.let { compra ->
+                separar()
+                DatoCompra(compra, motivoEtf)
+            }
+            detalle.cuenta?.let { cuenta ->
+                separar()
+                Dato(
+                    etiqueta = stringResource(R.string.movimientos_detalle_cuenta),
+                    valor = nombreCuenta(cuenta),
+                    detalle = bancoDe(cuenta),
+                ) { IconoDato(R.drawable.ic_cuentas) }
+            }
+            // De dónde salió el concepto, si lo puso una notificación de Trade Republic y sigue siendo ese.
+            if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
+                separar()
+                es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
+            }
+            // El texto del banco tal cual, si arriba se ve arreglado («COMPRA TARJ. 5402XXXX ZARA» es «Zara»).
+            Concepto.de(m)?.takeIf { it != conceptoDe(m) }?.let { original ->
+                separar()
+                Dato(stringResource(R.string.movimientos_detalle_texto_banco), original, null, valorLargo = true) { IconoDato(R.drawable.ic_archivo) }
+            }
+            // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
+            if (hayDatosDelBanco(m)) {
+                separar()
+                DatosDelBanco(m)
+            }
+            // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
+            m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
+                separar()
+                Dato(stringResource(R.string.movimientos_detalle_contraparte), contraparte, null) { IconoDato(R.drawable.ic_persona) }
+            }
+        }
+
+        // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
+        TarjetaAnotacion(anotacion, anotaciones, alEditarNota, alAnadirEtiqueta, alPonerEtiqueta, alQuitarEtiqueta)
+    }
+}
+
+/**
+ * La categoría del movimiento en su bloque: el icono, «Categoría», su nombre y por qué la tiene, y a la derecha una
+ * flecha. La fila entera se toca para cambiarla (lo que más se hace en esta hoja), como el botón de debajo.
+ */
+@Composable
+private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, icono: @Composable () -> Unit) {
+    val cambiar = stringResource(R.string.movimientos_detalle_cambiar)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = cambiar, role = Role.Button, onClick = alCambiar)
+            .padding(start = Espacio.l, end = Espacio.m, top = Espacio.m, bottom = Espacio.m)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        Box(Modifier.padding(top = 2.dp)) { icono() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.movimientos_elegir_categoria), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(valor, style = MaterialTheme.typography.titleMedium)
+            Text(motivo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(
+            painterResource(R.drawable.ic_chevron_derecha),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterVertically).size(18.dp),
+        )
     }
 }
 
@@ -485,7 +534,14 @@ private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
 
 /** Un dato del detalle: su icono, qué es, lo que vale y, debajo, una explicación. */
 @Composable
-private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Composable () -> Unit)? = null, icono: @Composable () -> Unit) {
+private fun Dato(
+    etiqueta: String,
+    valor: String,
+    detalle: String?,
+    extra: (@Composable () -> Unit)? = null,
+    valorLargo: Boolean = false,
+    icono: @Composable () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -494,7 +550,8 @@ private fun Dato(etiqueta: String, valor: String, detalle: String?, extra: (@Com
         icono()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(valor, style = MaterialTheme.typography.titleSmall)
+            // Un texto largo (el del banco) en la letra de las frases, que se lee mejor partido en líneas.
+            Text(valor, style = if (valorLargo) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall)
             if (detalle != null) {
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

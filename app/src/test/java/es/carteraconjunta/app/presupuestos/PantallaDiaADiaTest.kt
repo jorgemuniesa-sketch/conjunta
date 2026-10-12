@@ -82,8 +82,8 @@ class PantallaDiaADiaTest {
         }
         esperar("2 movimientos")
         esperar("Presupuesto")
-        esperar("FRUTERIA ALAMO")
-        esperar("CAFE BREZO")
+        esperar("Fruteria Alamo")
+        esperar("Cafe Brezo")
         pantalla.onNodeWithText("Supermercado").performScrollTo().performClick()
         assertEquals(listOf(Categoria.SUPERMERCADO), categorias)
         pantalla.onNodeWithText("Análisis").performClick()

@@ -33,7 +33,7 @@ import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.componentes.colorCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Comercio
 import es.carteraconjunta.core.analisis.GastoRecurrente
@@ -74,11 +74,11 @@ private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(r.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(NombreVisible.de(r.nombre), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Secundario(
                     listOfNotNull(
                         r.categoria?.nombre,
-                        stringResource(R.string.analisis_proximo_cobro, Fechas.corta(r.proximoCobro)),
+                        stringResource(R.string.analisis_proximo_cobro, Formato.fechaCorta(r.proximoCobro)),
                     ).joinToString(" · "),
                 )
             }

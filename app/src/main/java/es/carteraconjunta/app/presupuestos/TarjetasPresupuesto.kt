@@ -25,7 +25,9 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import androidx.compose.foundation.layout.padding
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.EstadoPresupuesto
@@ -47,7 +49,7 @@ fun colorPresupuesto(estado: EstadoPresupuesto): Color = when (estado) {
 
 /**
  * Tarjetas con el progreso de los presupuestos de [vista] en [mes]: primero el gasto del día a día ([TarjetaDiaADia]),
- * que sale siempre, y después una por categoría con límite (el gasto total primero), con barra de color, lo que queda,
+ * que sale siempre, y después, en una tarjeta, cada categoría con límite (el gasto total primero), con barra de color, lo que queda,
  * el ritmo diario permitido y un aviso si a este ritmo se pasará. [alVerDiaADia] abre los gastos del día a día
  * ([PantallaDiaADia]); sin él, esa tarjeta no se toca.
  */
@@ -75,7 +77,15 @@ fun TarjetasPresupuesto(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        lista.forEach { TarjetaPresupuesto(it) }
+        // Los límites, juntos en una tarjeta y separados por una línea fina: se leen como una lista, no como un montón.
+        if (lista.isNotEmpty()) {
+            Tarjeta(separacion = Espacio.l) {
+                lista.forEachIndexed { i, p ->
+                    if (i > 0) Separador()
+                    ContenidoPresupuesto(p)
+                }
+            }
+        }
     }
 }
 
@@ -107,8 +117,9 @@ fun ContenidoPresupuesto(progreso: ProgresoPresupuesto, modifier: Modifier = Mod
             )
             Text(
                 stringResource(R.string.presupuestos_porcentaje, progreso.porcentaje),
+                Modifier.padding(start = Espacio.s),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = color,
             )
         }

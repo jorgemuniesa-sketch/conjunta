@@ -73,7 +73,7 @@ class NavegacionMovimientosTest {
         )
         abrir()
         // En la lista dice adónde va el dinero, y no cuenta en los gastos ni baja el ahorro del mes.
-        esperar("Cuenta inventada · Inversión, pasa a la cartera")
+        esperar("Inversión, pasa a la cartera · Cuenta inventada")
         esperar("-30,00 €")
         assertEquals(0, pantalla.onAllNodesWithText("-42,50 €").fetchSemanticsNodes().size)
         // Los 12,50 € del súper salen tres veces: en su fila, en los gastos y en el ahorro.
@@ -101,7 +101,7 @@ class NavegacionMovimientosTest {
     @Test
     fun laListaSaleNadaMasEntrarYLosGraficosEstanEnElAnalisis() {
         abrir()
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         // En la lista ya no están los presupuestos ni los gráficos: están en Análisis.
         assertEquals(0, pantalla.onAllNodesWithText("Presupuestos").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Gastos por categoría").fetchSemanticsNodes().size)
@@ -113,26 +113,26 @@ class NavegacionMovimientosTest {
     @Test
     fun alVolverDelAnalisisLaListaYaTieneSusMovimientos() {
         abrir()
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Análisis de ", subcadena = true)
         pantalla.onNodeWithText("Movimientos").performClick()
         // Lo del mes se recuerda por encima de las pantallas interiores: al volver no hay que esperar a que se lea y se
         // calcule otra vez, así que la lista no pasa por «Cargando…» ni pierde su sitio.
-        assertEquals(1, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
     }
 
     @Test
     fun enUnaVistaSinMovimientosSeDiceQueNoHayYEnOtraSalen() {
         abrir()
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         // La cuenta inventada es conjunta: en la vista de Ana no hay movimientos este mes.
         pantalla.onNodeWithText("Ana").performClick()
         esperar("No hay movimientos este mes en esta vista.")
-        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Conjunta").performClick()
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         assertEquals(0, pantalla.onAllNodesWithText("No hay movimientos este mes en esta vista.").fetchSemanticsNodes().size)
     }
 
@@ -150,16 +150,16 @@ class NavegacionMovimientosTest {
         }
         val recreacion = StateRestorationTester(pantalla)
         recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("COMPRA INVENTADA 1")
-        pantalla.onNodeWithText("COMPRA INVENTADA 60").performScrollTo()
-        pantalla.onNodeWithText("COMPRA INVENTADA 60").assertIsDisplayed()
+        esperar("Inventada 1")
+        pantalla.onNodeWithText("Inventada 60").performScrollTo()
+        pantalla.onNodeWithText("Inventada 60").assertIsDisplayed()
         pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
 
         // Como al girar el móvil o al volver de otra pestaña: los movimientos se vuelven a leer, y la lista no se pinta
         // hasta tenerlos, así que su posición guardada sigue valiendo.
         recreacion.emulateSavedInstanceStateRestore()
-        esperar("COMPRA INVENTADA 60")
-        pantalla.onNodeWithText("COMPRA INVENTADA 60").assertIsDisplayed()
+        esperar("Inventada 60")
+        pantalla.onNodeWithText("Inventada 60").assertIsDisplayed()
         pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
     }
 
@@ -189,8 +189,8 @@ class NavegacionMovimientosTest {
     @Test
     fun tocarUnMovimientoDeLaListaAbreSuDetalle() {
         abrir()
-        esperar("SUPER INVENTADO")
-        pantalla.onNodeWithText("SUPER INVENTADO").performClick()
+        esperar("Super Inventado")
+        pantalla.onNodeWithText("Super Inventado").performClick()
         esperar("Cambiar la categoría")
         esperar("Crear una regla con este comercio")
         esperar("Cuenta inventada")
@@ -210,11 +210,11 @@ class NavegacionMovimientosTest {
         supermercado.onFirst().performScrollTo().performClick()
 
         esperar("1 movimiento")
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         // El total de la categoría y el importe del movimiento.
         assertEquals(2, pantalla.onAllNodesWithText("-12,50 €", substring = true).fetchSemanticsNodes().size)
         // Desde ahí, el detalle de cada uno.
-        pantalla.onNodeWithText("SUPER INVENTADO").performClick()
+        pantalla.onNodeWithText("Super Inventado").performClick()
         esperar("Cambiar la categoría")
         cerrarLaHoja()
 
@@ -236,10 +236,10 @@ class NavegacionMovimientosTest {
         pantalla.onNodeWithText("Análisis").performClick()
 
         esperar("Dónde más gastáis")
-        pantalla.onNode(hasText("SUPER INVENTADO") and hasClickAction()).performScrollTo().performClick()
+        pantalla.onNode(hasText("Super Inventado") and hasClickAction()).performScrollTo().performClick()
         esperar("1 movimiento")
         // El comercio arriba y su movimiento debajo.
-        assertEquals(2, pantalla.onAllNodesWithText("SUPER INVENTADO", substring = true).fetchSemanticsNodes().size)
+        assertEquals(2, pantalla.onAllNodesWithText("Super Inventado", substring = true).fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Análisis de ", subcadena = true)
     }
@@ -258,7 +258,7 @@ class NavegacionMovimientosTest {
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performScrollTo().performClick()
         // Los movimientos de la categoría en todo el año, y de ahí se vuelve al resumen.
         esperar("Año $ano · Total")
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         pantalla.onNodeWithText("Resumen de $ano").performClick()
         esperar("Categorías del año")
 
@@ -273,7 +273,7 @@ class NavegacionMovimientosTest {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Dónde más gastáis")
-        val comercio = hasText("SUPER INVENTADO") and hasClickAction()
+        val comercio = hasText("Super Inventado") and hasClickAction()
         fun altura() = pantalla.onAllNodes(comercio).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
         pantalla.onNode(comercio).performScrollTo()
         // El análisis se pinta por partes: se mide cuando lo de arriba ya no se mueve.

@@ -51,7 +51,7 @@ class CapturasEtiquetasTest : CapturasBase() {
             foto("etiquetas-movimientos-accesos")
             esperar("#cumple Marta", subcadena = true, enLista = true)
             foto("etiquetas-lista-del-mes")
-            pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
+            pulsar("Restaurante Casa Pascual", enLista = true)
             esperar("Cena del cumpleaños", subcadena = true)
             arriba("Nota")
             foto("etiquetas-detalle")
@@ -64,7 +64,7 @@ class CapturasEtiquetasTest : CapturasBase() {
         }
         escena {
             pestana("Movimientos")
-            pulsar("LIDL SUPERMERCADOS", enLista = true)
+            pulsar("Lidl Supermercados", enLista = true)
             esperar("Añade una nota")
             arriba("Nota")
             foto("etiquetas-detalle-sin-nada")

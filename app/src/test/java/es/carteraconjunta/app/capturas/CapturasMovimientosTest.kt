@@ -49,7 +49,7 @@ class CapturasMovimientosTest : CapturasBase() {
             pestana("Movimientos")
             esperar("sin saber de qué", subcadena = true)
             foto("movimientos-con-por-revisar")
-            pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
+            pulsar("Restaurante Casa Pascual", enLista = true)
             esperar("Cambiar la categoría")
             foto("movimientos-detalle")
             pulsar("Cambiar la categoría")
@@ -58,7 +58,7 @@ class CapturasMovimientosTest : CapturasBase() {
         }
         escena {
             pestana("Movimientos")
-            pulsar("TRASPASO A CUENTA DE CASA", enLista = true)
+            pulsar("Traspaso a Cuenta de Casa", enLista = true)
             esperar("Es un traspaso con", subcadena = true)
             foto("movimientos-detalle-traspaso")
         }
@@ -68,7 +68,7 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Buscar")
             pulsar("Mes anterior")
             // Hasta que llegan los movimientos de septiembre se siguen viendo los de octubre.
-            esperar("NOMINA TALLERES DEL EBRO SL", enLista = true)
+            esperar("Nomina Talleres del Ebro", enLista = true)
             pulsar("Sin concepto", enLista = true)
             esperar("ETF comprado")
             foto("movimientos-detalle-compra")
@@ -80,7 +80,7 @@ class CapturasMovimientosTest : CapturasBase() {
         datos(conExtracto = true)
         escena {
             pestana("Movimientos")
-            pulsar("COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO", enLista = true)
+            pulsar("Artesania el Torno", enLista = true)
             pulsar("Crear una regla con este comercio")
             esperar("Regla nueva")
             foto("movimientos-regla")
@@ -99,9 +99,9 @@ class CapturasMovimientosTest : CapturasBase() {
         datos(conExtracto = true)
         escena {
             pestana("Movimientos")
-            esperar("PAGO MOVIL EN BAR LA ESQUINA", enLista = true)
+            esperar("Bar la Esquina", enLista = true)
             foto("movimientos-extracto", alta = true)
-            pulsar("BIZUM DE MARTA GIL", enLista = true)
+            pulsar("Bizum de Marta Gil", enLista = true)
             esperar("Bizum recibido: no es un ingreso", subcadena = true)
             foto("movimientos-detalle-bizum")
         }
@@ -114,7 +114,7 @@ class CapturasMovimientosTest : CapturasBase() {
         escena {
             // Poner a mano la categoría de un comercio que la app no conocía: lo aprende para los siguientes.
             pestana("Movimientos")
-            pulsar("COMPRA TARJ. 5402XXXX ARTESANIA EL TORNO", enLista = true)
+            pulsar("Artesania el Torno", enLista = true)
             pulsar("Cambiar la categoría")
             esperar("Bizum")
             pulsar("Regalos y donaciones")
@@ -184,9 +184,9 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsarLoQueContiene("sin saber de qué")
             esperar("Por revisar")
             // Casi todo cae solo en su categoría: queda lo que Luis manda a la cuenta de casa desde la suya.
-            esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
+            esperar("Transferencia de Luis Gastos de Casa")
             foto("movimientos-por-revisar", alta = true)
-            pulsar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
+            pulsar("Transferencia de Luis Gastos de Casa")
             esperar("Es otros ingresos, dejarlo así")
             pulsar("Traspaso")
             esperar("pasan a Traspaso", subcadena = true)
@@ -281,7 +281,7 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Suscripciones y recibos")
             arriba("Dónde más gastáis")
             foto("movimientos-analisis-comercios")
-            pulsar("RECIBO ALQUILER VIVIENDA")
+            pulsar("Alquiler Vivienda")
             esperar("Septiembre de 2026 · Total")
             esperar("1 movimiento")
             foto("movimientos-comercio-del-mes")

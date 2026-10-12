@@ -72,11 +72,11 @@ class VistaCompartidaTest {
         pantalla.runOnIdle { enMovimientos = true }
         esperar("No hay movimientos este mes en esta vista.")
         chip("Ana").assertIsSelected()
-        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
 
         // Y al revés: la que se elige en Movimientos es la de Inicio.
         chip("Total").performClick()
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         assertEquals(Vista.TOTAL, app.preferencias.vista.value)
         pantalla.runOnIdle { enMovimientos = false }
         esperar("Banco Inventado")

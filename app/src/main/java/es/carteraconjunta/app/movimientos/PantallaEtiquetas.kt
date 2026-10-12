@@ -118,7 +118,7 @@ internal fun PantallaEtiquetas(
     Box(modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, bottom = Espacio.xxl * 3),
+            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xxl * 3),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
             item(key = "arriba") {
@@ -213,7 +213,7 @@ private fun FilaEtiqueta(resumen: ResumenEtiqueta, alTocar: () -> Unit) {
             )
             Text(
                 if (desde != null && hasta != null) {
-                    pluralStringResource(R.plurals.movimientos_etiqueta_resumen, resumen.cantidad, resumen.cantidad, periodoDe(desde, hasta))
+                    pluralStringResource(R.plurals.movimientos_etiqueta_resumen, resumen.cantidad, resumen.cantidad, periodoDe(desde, hasta, AppConjunta.hoyMadridFecha().year))
                 } else {
                     stringResource(R.string.movimientos_etiqueta_sin_movimientos)
                 },
@@ -289,7 +289,7 @@ internal fun PantallaEtiqueta(
         val titulo = resumen?.etiqueta ?: nombre
 
         Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = Espacio.s)) {
             BotonVolver(stringResource(R.string.movimientos_etiquetas), alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),

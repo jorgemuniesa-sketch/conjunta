@@ -1,5 +1,8 @@
 package es.carteraconjunta.app.analisis
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.style.TextAlign
+import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.annotation.StringRes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.FlowRow
@@ -158,11 +161,20 @@ fun RankingCategorias(categorias: List<GastoCategoria>, modifier: Modifier = Mod
                         TextoImporte(c.gasto.formatear(), Modifier.padding(start = Espacio.s), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
                     }
                     BarraProgreso(FormatoAnalisis.fraccion(c.gasto, maximo ?: c.gasto), colorCategoria(c.categoria), alto = 6.dp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Secundario(stringResource(R.string.analisis_peso, FormatoAnalisis.porcentaje(c.peso)), Modifier.weight(1f))
-                        val (variacion, texto) = c.vsMedia?.let { it to R.string.analisis_vs_media_corto }
-                            ?: (c.vsMesAnterior to R.string.analisis_vs_anterior_corto)
-                        TextoVariacion(variacion, masEsMejor = false, texto)
+                    // El peso entero en una línea a la izquierda; la variación, a la derecha, se parte ella si no cabe.
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        Text(
+                            stringResource(R.string.analisis_peso, FormatoAnalisis.porcentaje(c.peso)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                            val (variacion, texto) = c.vsMedia?.let { it to R.string.analisis_vs_media_corto }
+                                ?: (c.vsMesAnterior to R.string.analisis_vs_anterior_corto)
+                            TextoVariacion(variacion, masEsMejor = false, texto)
+                        }
                     }
                 }
                 if (alVer != null) Flecha()
@@ -193,7 +205,7 @@ fun TopComercios(comercios: List<Comercio>, modifier: Modifier = Modifier, alVer
                 IconoCategoria(c.categoria, tamano = 40.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        c.nombre.ifBlank { stringResource(R.string.analisis_sin_concepto) },
+                        c.nombre.ifBlank { stringResource(R.string.analisis_sin_concepto) }.let(NombreVisible::de),
                         style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     val detalle = listOfNotNull(c.categoria?.nombre, pluralStringResource(R.plurals.movimientos_cantidad, c.veces, c.veces))
@@ -315,7 +327,7 @@ internal fun TextoVariacion(variacion: Variacion, masEsMejor: Boolean, @StringRe
     val color = ColoresAnalisis.deTono(FormatoAnalisis.tono(variacion.diferencia, masEsMejor))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         IconoFlecha(variacion, color, 12.dp)
-        Text(stringResource(texto, cifraVariacion(variacion)), style = MaterialTheme.typography.labelMedium, color = color)
+        Text(stringResource(texto, cifraVariacion(variacion)), style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.End)
     }
 }
 

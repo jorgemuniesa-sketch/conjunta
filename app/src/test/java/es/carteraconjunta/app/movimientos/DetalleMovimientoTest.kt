@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -73,7 +74,7 @@ class DetalleMovimientoTest {
     @Test
     fun tocarUnMovimientoAbreSuDetalleConPorQueTieneSuCategoria() {
         abrir()
-        pantalla.onNodeWithText("COMPRA TARJ. 0001 MERCADONA INVENTADA EN UNA CALLE DE NOMBRE MUY LARGO").performClick()
+        pantalla.onNodeWithText("Mercadona Inventada en una Calle de Nombre Muy Largo").performClick()
         esperar("Por la palabra «mercadona»")
         // El concepto entero (en la lista se corta), la fecha, la cuenta y las acciones.
         esperar(fechaLarga(hoy))
@@ -87,7 +88,7 @@ class DetalleMovimientoTest {
     @Test
     fun elDetalleDeUnTraspasoDiceConQueCuentaYElDeUnaCompraElEtfYLasParticipaciones() {
         abrir()
-        pantalla.onNodeWithText("ENVIO A LA OTRA CUENTA").performClick()
+        pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
         esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
         cerrarLaHoja()
 
@@ -102,7 +103,7 @@ class DetalleMovimientoTest {
     @Test
     fun laCategoriaSeCambiaAManoYSeVuelveALaAutomatica() {
         abrir()
-        pantalla.onNodeWithText("ARTESANIA INVENTADA 0001").performClick()
+        pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
         esperar("Automática: ninguna palabra clave la reconoce")
 
         pantalla.onNodeWithText("Cambiar la categoría").performClick()
@@ -129,7 +130,7 @@ class DetalleMovimientoTest {
     @Test
     fun desdeElDetalleSeCreaUnaReglaViendoAntesCuantosMovimientosCambia() {
         abrir()
-        pantalla.onNodeWithText("ARTESANIA INVENTADA 0001").performClick()
+        pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
         esperar("Crear una regla con este comercio")
         pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
 
@@ -163,7 +164,7 @@ class DetalleMovimientoTest {
     @Test
     fun deLaReglaSeVuelveALaListaSinGuardarNada() {
         abrir()
-        pantalla.onNodeWithText("ARTESANIA INVENTADA 0001").performClick()
+        pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
         esperar("Crear una regla con este comercio")
         pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
         esperar("Regla nueva")
@@ -171,7 +172,7 @@ class DetalleMovimientoTest {
 
         pantalla.onNodeWithText("Movimientos").performClick()
         esperar("Buscar")
-        esperar("ARTESANIA INVENTADA 0001")
+        esperar("Artesania Inventada")
         assertEquals(antes, runBlocking { app.db.movimientos().reglas() }.size)
     }
 

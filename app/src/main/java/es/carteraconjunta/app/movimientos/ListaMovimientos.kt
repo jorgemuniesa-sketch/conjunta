@@ -89,7 +89,6 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
-import es.carteraconjunta.core.categorias.Concepto
 import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.categorias.TotalesMes
@@ -508,7 +507,7 @@ private fun AnalisisDelMes(
     val porMes by porMesFlujo.collectAsStateWithLifecycle(null)
     val totales = delMes?.totales
 
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
         Column(Modifier.padding(horizontal = Espacio.l)) {
             BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
             SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
@@ -528,12 +527,7 @@ private fun AnalisisDelMes(
                     SeccionAnalisis.PRESUPUESTOS -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                         CabeceraSeccion(
                             stringResource(R.string.presupuestos_titulo),
-                            accion = {
-                                TextButton(onClick = alEditarPresupuestos) {
-                                    Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Text(stringResource(R.string.movimientos_editar_presupuestos), Modifier.padding(start = Espacio.s))
-                                }
-                            },
+                            accion = { AccionCabecera(stringResource(R.string.movimientos_editar_presupuestos), R.drawable.ic_editar, alPulsar = alEditarPresupuestos) },
                         )
                         TarjetasPresupuesto(app, vista, mes, alVerDiaADia = alVerDiaADia)
                     }
@@ -630,12 +624,7 @@ private fun LazyListScope.listaDelMes(delMes: MesEnVista, alAbrir: (Subpantalla)
         CabeceraSeccion(
             stringResource(R.string.diseno_movimientos_del_mes, delMes.cantidad),
             Modifier.padding(top = Espacio.s),
-            accion = {
-                TextButton(onClick = { alAbrir(Subpantalla.PALABRAS) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.movimientos_palabras_clave), Modifier.padding(start = Espacio.s))
-                }
-            },
+            accion = { AccionCabecera(stringResource(R.string.movimientos_palabras_clave), R.drawable.ic_etiqueta) { alAbrir(Subpantalla.PALABRAS) } },
         )
     }
     if (delMes.cantidad == 0) {
@@ -779,12 +768,13 @@ internal fun nombreDeCategoria(m: Movimiento, categoria: Categoria): String = wh
 }
 
 /**
- * Todo lo que da el banco ([Concepto]): la descripción; si no hay, la contraparte (si es una cuenta, con la operación
- * delante: «Transferencia enviada · ES91 2100 …»); si tampoco, lo que dice el banco de la operación; y solo si no hay
- * nada, «Sin concepto» (Trade Republic no da concepto).
+ * El nombre de un movimiento en las listas y en su detalle: lo que da el banco
+ * ([es.carteraconjunta.core.categorias.Concepto]: la descripción; si no hay, la contraparte; si tampoco, lo que dice el
+ * banco de la operación) como se lee ([NombreVisible]: «COMPRA TARJ. 5402XXXX ZARA» es «Zara»), y solo si no hay nada, «Sin concepto» (Trade Republic no da concepto). El texto del banco tal cual
+ * se ve en el detalle.
  */
 @Composable
-internal fun conceptoDe(m: Movimiento): String = Concepto.de(m) ?: stringResource(R.string.movimientos_sin_concepto)
+internal fun conceptoDe(m: Movimiento): String = NombreVisible.de(m) ?: stringResource(R.string.movimientos_sin_concepto)
 
 @Composable
 internal fun TextoSuave(texto: String) {

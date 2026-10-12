@@ -57,9 +57,12 @@ internal fun calcularEtiqueta(
 
 /**
  * De qué día a qué día van los movimientos de una etiqueta, corto: `3 jul 2026`, `3 jul – 10 jul 2026` o, si son de
- * años distintos, `28 dic 2025 – 4 ene 2026`.
+ * años distintos, `28 dic 2025 – 4 ene 2026`. Con [anoEnCurso], lo de ese año va sin el año (`3 jul – 10 jul`): en una
+ * fila de lista no hace falta y así no se parte en dos líneas.
  */
-internal fun periodoDe(desde: LocalDate, hasta: LocalDate): String = when {
+internal fun periodoDe(desde: LocalDate, hasta: LocalDate, anoEnCurso: Int? = null): String = when {
+    desde.year == anoEnCurso && hasta.year == anoEnCurso ->
+        if (desde == hasta) Formato.fechaCorta(desde) else Formato.fechaCorta(desde) + " – " + Formato.fechaCorta(hasta)
     desde == hasta -> Formato.fecha(desde)
     desde.year == hasta.year -> Formato.fechaCorta(desde) + " – " + Formato.fecha(hasta)
     else -> Formato.fecha(desde) + " – " + Formato.fecha(hasta)

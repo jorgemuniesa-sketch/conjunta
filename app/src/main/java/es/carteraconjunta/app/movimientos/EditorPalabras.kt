@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import androidx.compose.ui.text.input.ImeAction
@@ -103,7 +104,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
             val abierta = categoria.id in abiertas
             val aLaVista = vuestras + if (abierta) deFabrica else deFabrica.take(DE_FABRICA_A_LA_VISTA)
             val ocultas = palabras.size - aLaVista.size
-            Tarjeta(relleno = Espacio.l, separacion = Espacio.m) {
+            Tarjeta(separacion = Espacio.m) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconoCategoria(categoria, tamano = 40.dp)
                     Text(
@@ -111,10 +112,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f).padding(start = Espacio.m),
                     )
-                    TextButton(onClick = { anadirEn = categoria }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.anadir), Modifier.padding(start = Espacio.xs))
-                    }
+                    AccionCabecera(stringResource(R.string.anadir), R.drawable.ic_anadir) { anadirEn = categoria }
                 }
                 if (palabras.isEmpty()) TextoSuave(stringResource(R.string.movimientos_sin_palabras))
                 if (categoria == Categoria.OTROS_GASTOS || categoria == Categoria.OTROS_INGRESOS) {
@@ -141,7 +139,11 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                     }
                 }
                 if (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA) {
-                    TextButton(onClick = { abiertas = if (abierta) abiertas - categoria.id else abiertas + categoria.id }) {
+                    // El texto empieza donde las palabras: el relleno del botón queda por fuera.
+                    TextButton(
+                        onClick = { abiertas = if (abierta) abiertas - categoria.id else abiertas + categoria.id },
+                        modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp),
+                    ) {
                         Text(
                             if (abierta) {
                                 stringResource(R.string.movimientos_palabras_menos)

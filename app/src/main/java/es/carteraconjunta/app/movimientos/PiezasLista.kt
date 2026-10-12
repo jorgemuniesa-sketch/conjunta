@@ -1,6 +1,13 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -58,7 +65,7 @@ import java.time.LocalDate
 val SANGRIA_FILA: Dp = Espacio.relleno + 40.dp + Espacio.m
 
 /**
- * La fila de un movimiento: el icono de su categoría, el concepto (en una línea), la cuenta y la categoría debajo y, si
+ * La fila de un movimiento: el icono de su categoría, su nombre (en una línea), la categoría y la cuenta debajo y, si
  * tiene nota o etiquetas, una línea pequeña con ellas. A la derecha el importe con su signo, en cifras de ancho fijo
  * para que la columna se lea: verde lo que entra, rojo lo que sale, y en tinta secundaria lo que solo cambia de sitio
  * (un traspaso o una inversión no son gasto ni ingreso). Mide al menos 64 dp y se toca entera.
@@ -74,7 +81,8 @@ fun FilaMovimiento(
     delante: String? = null,
     alTocar: () -> Unit,
 ) {
-    val detalle = listOfNotNull(delante, cuenta?.let(::nombreCuenta), textoCategoria(m)).joinToString(" · ")
+    // La categoría delante de la cuenta: es lo que se mira (y lo que se corrige) al repasar una lista.
+    val detalle = listOfNotNull(delante, textoCategoria(m), cuenta?.let(::nombreCuenta)).joinToString(" · ")
     Row(
         modifier
             .fillMaxWidth()
@@ -247,6 +255,27 @@ internal fun TituloBloque(texto: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleMedium,
         modifier = modifier.padding(top = Espacio.s).semantics { heading() },
     )
+}
+
+/**
+ * La acción de la derecha de una cabecera («Palabras clave», «Editar», «Ver movimientos»): un botón de texto en el verde
+ * de la marca, con su icono si lo tiene, cuyo texto termina justo en el borde del contenido (el relleno del botón queda
+ * por fuera, donde se ve la onda al tocarlo). Mide 48 dp de alto.
+ */
+@Composable
+fun AccionCabecera(texto: String, @DrawableRes icono: Int? = null, activa: Boolean = true, alPulsar: () -> Unit) {
+    TextButton(
+        onClick = alPulsar,
+        enabled = activa,
+        // El relleno de un botón de texto es de 12 dp a cada lado: se lleva a la derecha para que el texto se alinee.
+        modifier = Modifier.offset(x = Espacio.m).heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = Espacio.m),
+    ) {
+        if (icono != null) {
+            Icon(painterResource(icono), contentDescription = null, modifier = Modifier.padding(end = Espacio.s).size(18.dp))
+        }
+        Text(texto, maxLines = 1)
+    }
 }
 
 /** Un hueco al final de una lista, para que lo último no quede pegado a la barra de pestañas. */

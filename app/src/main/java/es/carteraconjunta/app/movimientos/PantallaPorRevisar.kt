@@ -132,7 +132,7 @@ internal fun PantallaPorRevisar(
     }
     BackHandler(onBack = alVolver)
     estados.SaveableStateProvider("bandeja") {
-        Column(modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
             Column(Modifier.padding(horizontal = Espacio.margen)) {
                 BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
                 SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
@@ -184,7 +184,7 @@ private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alT
     ) {
         IconoCategoria(grupo.categoria, tamano = 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(grupo.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(NombreVisible.de(grupo.nombre), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 pluralStringResource(
                     R.plurals.movimientos_por_revisar_grupo,
