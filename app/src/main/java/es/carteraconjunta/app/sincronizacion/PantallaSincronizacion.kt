@@ -391,15 +391,9 @@ private fun TarjetaInternet(
             !leida -> Cargando(compacto = true)
             direccion == null -> {
                 Texto(stringResource(R.string.sinc_internet_que_es))
-                // Sin emparejar, lo primero es emparejar: este botón no compite con el de arriba.
-                if (emparejado) {
-                    Button(onClick = alAnadir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.sinc_internet_anadir))
-                    }
-                } else {
-                    OutlinedButton(onClick = alAnadir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.sinc_internet_anadir))
-                    }
+                // Con borde, no relleno: el botón destacado de la pantalla es el de emparejar o el de sincronizar ahora.
+                OutlinedButton(onClick = alAnadir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sinc_internet_anadir))
                 }
                 ComoSeActiva()
             }
@@ -717,7 +711,7 @@ private fun CabeceraEmparejados(otro: String, breve: SincronizacionBreve?, ahora
     }
     Row(
         Modifier.fillMaxWidth().padding(vertical = Espacio.s).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
         ArosEmparejados(tamano = 56.dp)
@@ -780,12 +774,12 @@ internal fun TarjetaEmparejamiento(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                         Icon(
                             painterResource(R.drawable.ic_check_circulo),
                             contentDescription = null,
                             tint = Conjunta.colores.positivo,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 16.dp).size(16.dp),
                         )
                         Text(
                             stringResource(R.string.sinc_emparejado_con, otro),

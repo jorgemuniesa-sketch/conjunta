@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -379,7 +380,9 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
 @Composable
 private fun TarjetaPareja(uno: String, otro: String, esteMovil: String?, alTocar: () -> Unit) {
     // El relleno de las filas de menú de debajo: iniciales y flecha caen en la misma vertical que sus iconos y flechas.
-    Tarjeta(alTocar = alTocar, relleno = Espacio.l) {
+    // Para los lectores de pantalla, delante de los nombres, a qué lleva: «Nombres, Ana y Luis…».
+    val queEs = stringResource(R.string.ajustes_nombres)
+    Tarjeta(Modifier.semantics { contentDescription = queEs }, alTocar = alTocar, relleno = Espacio.l) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
             Row(horizontalArrangement = Arrangement.spacedBy(-SOLAPE_INICIALES)) {
                 Inicial(uno, Conjunta.colores.serie(0), TAMANO_INICIAL)

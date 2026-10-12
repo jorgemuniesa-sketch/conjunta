@@ -66,6 +66,8 @@ class CapturasAjustesTest : CapturasBase() {
             esperar("Como el móvil")
             foto("ajustes-apariencia-letra-130", alta = true)
             pulsar("Ajustes")
+            // Las filas de abajo del todo quedarían detrás de la barra de pestañas: se suben antes de tocarlas.
+            arriba("Avisos")
             pulsar("Avisos")
             esperar("Avisos inteligentes")
             foto("ajustes-avisos-letra-130", alta = true)
