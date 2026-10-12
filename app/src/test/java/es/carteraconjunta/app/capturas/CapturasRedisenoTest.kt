@@ -169,6 +169,12 @@ class CapturasRedisenoTest : CapturasBase() {
     }
 }
 
+/** Lo que pone la app debajo de cada pantalla (el Scaffold): el texto en tinta del tema. */
+@Composable
+private fun EnTinta(contenido: @Composable () -> Unit) {
+    CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) { contenido() }
+}
+
 /** La letra del móvil al 130 %, como la pone quien la tiene grande en Accesibilidad. */
 @Composable
 private fun LetraGrande(contenido: @Composable () -> Unit) {
@@ -178,7 +184,7 @@ private fun LetraGrande(contenido: @Composable () -> Unit) {
 
 /** Una hoja con los componentes del sistema, con datos inventados. */
 @Composable
-private fun Muestrario() {
+private fun Muestrario() = EnTinta {
     Column(
         Modifier
             .fillMaxSize()
@@ -264,7 +270,7 @@ private fun Iconos() {
 
 /** La escala de letra del tema, cada estilo con su nombre y un ejemplo de la app (ver *Tipografía* en docs/DISENO.md). */
 @Composable
-private fun EscalaDeLetra() {
+private fun EscalaDeLetra() = EnTinta {
     val t = MaterialTheme.typography
     val secundaria = MaterialTheme.colorScheme.onSurfaceVariant
     Column(

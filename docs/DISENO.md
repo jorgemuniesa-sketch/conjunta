@@ -23,8 +23,8 @@ El código del sistema está en `app/src/main/java/es/carteraconjunta/app/ui/`:
 | `graficos/` | `GraficoLineas`, `GraficoBarras` (`BarrasMensuales`, `BarrasDivergentes`), `GraficoDonut`, `TarjetaEvolucion`, `SelectorPeriodo` |
 
 Las capturas del sistema están en `CapturasRedisenoTest` (fotos `dis-*`): Inicio en las cuatro vistas, con los
-importes tapados y con la letra al 130 %, el bloqueo, el primer arranque, una hoja con los componentes y todos los
-iconos.
+importes tapados y con la letra al 130 %, el bloqueo, el primer arranque, la escala de letra (`dis-letra`, también al
+130 %), una hoja con los componentes y todos los iconos.
 
 ## La dirección: «Pino y salvia»
 
@@ -116,35 +116,50 @@ Todo pasa AA para texto normal (4,5:1). `outline` y `trazo` son decorativos: nun
 
 Inter es OFL y va como archivos en `res/font` (instancias estáticas recortadas al latín, generadas con
 `herramientas/diseno/fuentes.py` desde google/fonts), con su licencia en `assets/licencias/OFL-inter.txt`. No es una
-dependencia.
+dependencia. Hay cinco archivos y ni uno más: Inter de texto en 400, 500, 600 y 700 (`inter_*`) e Inter Display en 600
+(`inter_display_semibold`).
 
-- **Inter Display** (`LetraCifras`, tamaño óptico 32, 500/600): `display*`, `headline*` y `titleLarge`. Las cifras
-  grandes y los títulos de pantalla, en seminegrita y con el espaciado algo cerrado. Nunca en filas, botones, chips ni
-  párrafos.
+- **Inter Display** (`LetraCifras`, tamaño óptico 32, solo 600): `display*`, `headline*` y `titleLarge`. Las cifras
+  grandes y los títulos de pantalla, todos en seminegrita: lo grande tiene un solo peso y la jerarquía la dice el
+  tamaño. Nunca en filas, botones, chips ni párrafos.
 - **Inter** (`LetraTexto`, tamaño óptico 14, 400/500/600/700): todo lo demás.
-- **Todas con `tnum`**: cifras de ancho fijo también en las grandes, para que no bailen cuando cambian.
+- **Todas con `tnum`**, y `tnum` solo cambia las cifras. En Inter, `tnum` cambia también el guion, la coma, el punto,
+  los paréntesis, el `+` y el espacio por glifos del ancho de una cifra (salía «- 120,00 €» y «Wi-Fi» con un hueco);
+  `fuentes.py` lo recorta a las cifras al generar los archivos.
+- **El signo menos lo pone la letra**: un guion delante de una cifra (y no detrás de una letra o una cifra) se dibuja
+  como «−», del mismo ancho y a la misma altura que el «+». El texto sigue siendo el de `formatear()` (`-120,00 €`):
+  lo leen igual los lectores de pantalla y las pruebas. Una fecha (2026-10-12) o un «COVID-19» se quedan con su guion.
 
-| Estilo | Letra | Tamaño / interlínea | Peso | Para qué |
-| --- | --- | --- | --- | --- |
-| `displayLarge` | Inter Display | 48 / 54 | 600 | La cifra protagonista de Inicio (`Portada`) |
-| `displayMedium` | Inter Display | 40 / 46 | 600 | Una cifra protagonista en una pantalla con poco más |
-| `displaySmall` | Inter Display | 34 / 40 | 600 | La cifra principal de una pantalla interior o del panel de tinta |
-| `headlineLarge` | Inter Display | 30 / 36 | 600 | Títulos de bienvenida y del bloqueo |
-| `headlineMedium` | Inter Display | 26 / 32 | 600 | La cifra de una tarjeta (evolución, colchón) |
-| `headlineSmall` | Inter Display | 22 / 28 | 600 | Cifras de baldosa, centro del donut, títulos de diálogo |
-| `titleLarge` | Inter Display | 22 / 28 | 600 | Título de una pestaña o de una pantalla interior |
-| `titleMedium` | Inter | 16 / 22 | 600 | Título de una tarjeta; cifras de una fila importante |
-| `titleSmall` | Inter | 14 / 20 | 600 | Nombre en una fila; cifra de una fila |
-| `bodyLarge` | Inter | 16 / 24 | 400 | Texto de bienvenida o explicación larga |
-| `bodyMedium` | Inter | 14 / 20 | 400 | Texto normal |
-| `bodySmall` | Inter | 12,5 / 18 | 400 | Detalle debajo de un nombre, notas |
-| `labelLarge` | Inter | 14 / 20 | 500 | Botones, chips, opciones del `Segmentado` |
-| `labelMedium` | Inter | 12,5 / 16 | 500 | Etiquetas encima de una cifra, pestañas |
-| `labelSmall` | Inter | 11,5 / 16 | 500 | Ejes de gráficos, fechas pequeñas |
+| Estilo | Letra | Tamaño / interlínea | Peso | Espaciado | Para qué |
+| --- | --- | --- | --- | --- | --- |
+| `displayLarge` | Inter Display | 48 / 56 | 600 | −1,0 | La cifra protagonista de Inicio (`Portada`) |
+| `displayMedium` | Inter Display | 40 / 48 | 600 | −0,8 | Una cifra protagonista en una pantalla con poco más |
+| `displaySmall` | Inter Display | 34 / 40 | 600 | −0,6 | La cifra principal de una pantalla interior o del panel de tinta |
+| `headlineLarge` | Inter Display | 30 / 36 | 600 | −0,5 | Títulos de bienvenida y del bloqueo |
+| `headlineMedium` | Inter Display | 26 / 32 | 600 | −0,4 | La cifra de una tarjeta (evolución, colchón) |
+| `headlineSmall` | Inter Display | 22 / 28 | 600 | −0,3 | Cifras de baldosa, centro del donut, títulos de diálogo |
+| `titleLarge` | Inter Display | 22 / 28 | 600 | −0,3 | Título de una pestaña o de una pantalla interior |
+| `titleMedium` | Inter | 16 / 22 | 600 | −0,15 | Título de una tarjeta; la cifra de una fila destacada |
+| `titleSmall` | Inter | 14 / 20 | **500** | −0,1 | Nombre en una fila; cifra de una fila |
+| `bodyLarge` | Inter | 16 / 24 | 400 | −0,15 | Texto de bienvenida o explicación larga; con 500, botones grandes y filas de menú |
+| `bodyMedium` | Inter | 14 / 20 | 400 | −0,1 | Texto normal |
+| `bodySmall` | Inter | 12,5 / 18 | 400 | 0 | Detalle debajo de un nombre, notas |
+| `labelLarge` | Inter | 14 / 20 | 500 | −0,1 | Botones, chips, opciones del `Segmentado` |
+| `labelMedium` | Inter | 12,5 / 16 | 500 | 0 | Etiquetas encima de una cifra, pestañas |
+| `labelSmall` | Inter | 11,5 / 16 | 500 | +0,1 | Ejes de gráficos, fechas pequeñas |
+
+El espaciado (en sp) sigue la métrica que recomienda Inter para su tamaño (más cerrado cuanto más grande) y algo
+menos en Inter Display, que ya viene ceñida.
 
 Reglas:
 
 - Todo en `sp`: crece con la letra del móvil. No se fija la altura de nada que lleve texto (`heightIn(min = …)`).
+- **Pesos, pocos y con sentido.** Seminegrita (600) solo para el título de una tarjeta, la cifra protagonista y lo que
+  la pantalla destaca (una fila total, el título de un aviso). Medio (500) para nombres de filas, botones, chips y
+  etiquetas. Normal (400) para frases. Inter en seminegrita pesa: si en una tarjeta hay más de dos cosas en 600, sobra
+  alguna. Negrita (700) solo para un dato muy corto que tiene que saltar dentro de una fila (el día de hoy en un
+  calendario, un tanto por ciento al límite).
+- Los botones grandes (56 dp: desbloquear, empezar) llevan `bodyLarge` en 500; los normales, `labelLarge`.
 - Frases en minúscula salvo la primera letra. Nada de MAYÚSCULAS para etiquetas, ni de cursivas o negritas para
   destacar una palabra dentro de una frase.
 - Un título de tarjeta no lleva punto; una frase de detalle, sí si es una frase entera.
@@ -157,11 +172,14 @@ Reglas:
   tapan con `••••` si la persona lo pide.
 - **Cifras de ancho fijo** en filas y columnas (todos los estilos llevan `tnum`): los importes de una
   lista se alinean solos a la derecha.
-- **Céntimos pequeños en las cifras grandes**: `TextoImporte(texto, estilo = …)` pinta `,04 €` al 60 % sobre la misma
-  línea base. Solo en `display*` y `headline*`; en las filas, el importe entero al mismo tamaño. El texto para lectores
-  y pruebas no cambia.
-- **El signo siempre explícito** cuando hay dirección: `+1.052,89 €` para lo que entra, `-1.710,90 €` para lo que sale
-  (el guion de `formatear()`; no se cambia por `−` porque las pruebas buscan el texto). Con color y, si cabe, flecha.
+- **Céntimos pequeños en las cifras grandes**: `TextoImporte(texto, estilo = …)` pinta `,04 €` sobre la misma línea
+  base, al 55 % en las cifras de portada (40 sp o más) y al 60 % en las de tarjeta y baldosa (`proporcionCentimos`):
+  así la parte entera manda arriba y los céntimos de una baldosa no se quedan en nada. Solo en `display*` y
+  `headline*`; en las filas, el importe entero al mismo tamaño (`proporcion = 1f` si se usa `TextoImporte`). El texto
+  para lectores y pruebas no cambia.
+- **El signo siempre explícito** cuando hay dirección: `+1.052,89 €` para lo que entra, `-1.710,90 €` para lo que sale.
+  En el código es el guion de `formatear()` (las pruebas buscan ese texto); en pantalla la letra lo dibuja como «−»
+  (ver *Tipografía*). Con color y, si cabe, flecha.
 - **Una cifra grande nunca se corta**: `TextoImporte` encoge la letra hasta que cabe en una línea (millones, letra al
   200 %).
 - **Variaciones con `ChipVariacion`**: flecha, signo, importe y tanto por ciento en una pastilla de su color suave.
@@ -206,6 +224,13 @@ Anatomía de una pestaña:
 │  ⌂ Inicio  ⇅ Movimientos  ◔ Cartera ⚙│  BarraPestanas, 68 dp + barra del móvil
 └──────────────────────────────────────┘
 ```
+
+En Inicio, la línea de frescura («Actualizado hace 35 min»), la `Portada` y los títulos de las tarjetas empiezan en la
+misma vertical que el texto de las tarjetas o en el margen, nunca a 4 dp de él: un desajuste de unos pocos dp se ve más
+que uno grande. La portada va 24 dp por debajo de la frescura, sin relleno propio arriba; el saludo de una app recién
+instalada, alineado con el margen. Las cifras de debajo de la portada (cuentas y cartera) van en `titleMedium` 500:
+acompañan a la cifra grande, no compiten con ella. Los primeros pasos usan el mismo relleno de 20 dp que el resto de
+tarjetas y la `BarraProgreso` del sistema.
 
 Anatomía de una pantalla interior: `BotonVolver` arriba (alineado con el borde del contenido), título en
 `titleLarge` (o `TituloPantalla`), una frase si hace falta, la cifra principal y debajo las tarjetas. Todo con
@@ -385,7 +410,15 @@ Tarjeta(alTocar = { abrir() }) {
 ```
 
 `relleno = 0.dp` cuando las filas llegan al borde (listas que se tocan): entonces cada fila lleva
-`padding(horizontal = Espacio.relleno)` y los `Separador` empiezan donde el texto.
+`padding(horizontal = Espacio.relleno)` y los `Separador` empiezan donde el texto. Así el título y el texto de todas
+las tarjetas de una pantalla caen en la misma vertical (a 20 dp del borde de la tarjeta): una tarjeta con otro relleno
+se nota en cuanto hay dos seguidas.
+
+La tarjeta pone su contenido en tinta (`LocalContentColor` = `onSurface`), como una `Surface`: un `Text` sin color
+dentro de una tarjeta se lee igual sobre el lienzo, en una hoja o en un diálogo.
+
+`CabeceraSeccion` mide lo que su título si no tiene acción, y 32 dp si la tiene (para centrar título y botón). Su
+título es lo único en seminegrita de la cabecera; el subtítulo, en `bodySmall` y tinta secundaria.
 
 ### Portada (la cifra protagonista)
 
@@ -420,6 +453,9 @@ TextoImporte(total.formatear(), estilo = MaterialTheme.typography.headlineSmall,
 FilaDato("Lo más bajo", minimo.formatear(), destacada = true)
 ChipVariacion(ganancia, rentabilidad)
 ```
+
+`FilaDato` normal: etiqueta en `bodyMedium` y tinta secundaria, valor en `bodyMedium` 500. `destacada` (un total, la
+fila que importa): etiqueta en `titleSmall` y en tinta, valor en `titleMedium` 600. Una sola destacada por bloque.
 
 ### Baldosas
 
@@ -477,6 +513,9 @@ Para que la pantalla entre y salga con la transición del sistema, quien la abre
 if (lista == null) Cargando() else if (lista.isEmpty()) EstadoVacio(titulo, texto, accion = etiqueta to accion)
 ```
 
+La ilustración por defecto de `EstadoVacio` son los dos aros del logo (el de la derecha detrás y más claro) sobre su
+baldosa; con `icono`, el icono de lo que falta.
+
 
 ### Encender y apagar
 
@@ -493,7 +532,9 @@ El interruptor de la marca (`componentes/Interruptores.kt`): encendido, pista pi
 DialogoFormulario(titulo, confirmar = "Guardar", alConfirmar = { … }, cancelar = "Cancelar", alCancelar = { … }, activo = valido) { Text(ayuda); OutlinedTextField(…) }
 ```
 
-Para escribir algo corto que se guarda de una vez (una clave, una dirección). Mismo aspecto que `DialogoConfirmar`. El teclado no es fiable dentro de una `ModalBottomSheet` con varios campos; con uno solo, `HojaInferior` con el campo enfocado.
+Para escribir algo corto que se guarda de una vez (una clave, una dirección). Un botón que se apaga mientras falta algo
+dice debajo qué falta («Escribe los dos nombres para seguir»), como en el primer arranque: nunca un botón gris sin
+explicación. Mismo aspecto que `DialogoConfirmar`. El teclado no es fiable dentro de una `ModalBottomSheet` con varios campos; con uno solo, `HojaInferior` con el campo enfocado.
 
 ### Avisos que se quedan
 
@@ -503,7 +544,7 @@ BandaAviso(texto, gravedad = Gravedad.INFORMACION, accion = "Reintentar" to { �
 PastillaEnCurso("Leyendo los bancos…", activo = true)
 ```
 
-`componentes/Avisos.kt`: un aviso que se queda en pantalla, siempre con icono y texto (nunca solo color), en ámbar, rojo o información. `PastillaEnCurso` dice que algo está pasando, con un punto que late.
+`componentes/Avisos.kt`: un aviso que se queda en pantalla, siempre con icono y texto (nunca solo color), en ámbar, rojo o información. Su título va en `titleSmall` 600 y en el color del aviso. `PastillaEnCurso` dice que algo está pasando, con un punto que late.
 
 ### Líneas de referencia en un gráfico
 
@@ -521,6 +562,15 @@ FilaMovimiento(m, cuenta, anotacion, Modifier.tramoDeTarjeta(primera = i == 0, u
 ```
 
 En `movimientos/PiezasLista.kt`: un movimiento se ve igual en todas las listas (64 dp, icono de 40, importe a la derecha con cifras de ancho fijo, traspaso e inversión sin color). `tramoDeTarjeta` deja que una lista perezosa pinte fila a fila su trozo de tarjeta. En Cartera, `MarcaEtf` (el ticker sobre una baldosa del color de su serie) y `GananciaDeFila` están en `cartera/PiezasCartera.kt`.
+
+### Menús
+
+```kotlin
+GrupoMenu("Datos", listOf(EntradaMenu("Sincronizar", "Emparejado con el móvil de Luis", R.drawable.ic_sincronizar) { abrir() }))
+```
+
+Cada fila: icono en su baldosa de 40, nombre en `bodyLarge` 500 (un menú entero en seminegrita pesa demasiado), su
+estado debajo en tinta secundaria (en ámbar y con icono si pide atención) y el chevron. 68 dp de alto como mínimo.
 
 ### Widgets
 

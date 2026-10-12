@@ -488,7 +488,7 @@ private fun textoResultado(resultado: ResultadoActualizar): String = stringResou
 /** El saludo de una app recién instalada, encima de los primeros pasos: a quién y qué va a salir aquí. */
 @Composable
 private fun Bienvenida(nombre: String?) {
-    Column(Modifier.padding(horizontal = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         Text(
             if (nombre.isNullOrBlank()) stringResource(R.string.inicio_hola_sin_nombre) else stringResource(R.string.inicio_hola, nombre),
             style = MaterialTheme.typography.headlineSmall,
@@ -555,7 +555,7 @@ private fun Resumen(
         cifra = cifras.patrimonio.enPantalla(),
         alTocar = alAbrir,
         accion = stringResource(R.string.inicio_ver_patrimonio),
-        modifier = Modifier.padding(top = Espacio.s, bottom = Espacio.xs),
+        modifier = Modifier.padding(bottom = Espacio.xs),
     ) {
         // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba.
         if (cifras.conCartera && (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO)) {

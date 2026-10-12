@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,6 +40,7 @@ import es.carteraconjunta.app.sincronizacion.emparejado
 import es.carteraconjunta.app.sincronizacion.sincronizador
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -102,7 +100,8 @@ fun TarjetaPrimerosPasos(
 ) {
     Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
         Column(
-            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.l, bottom = Espacio.s),
+            // El mismo relleno que el resto de tarjetas de Inicio: los títulos van todos en la misma vertical.
+            Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.s),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
             Column(Modifier.semantics(mergeDescendants = true) {}) {
@@ -117,14 +116,7 @@ fun TarjetaPrimerosPasos(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            LinearProgressIndicator(
-                progress = { pasos.hechos.size.toFloat() / pasos.total },
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                drawStopIndicator = {},
-                gapSize = 0.dp,
-            )
+            BarraProgreso(pasos.hechos.size.toFloat() / pasos.total, MaterialTheme.colorScheme.primary, alto = 6.dp)
         }
         Paso.entries.filter { !compacta || !pasos.hecho(it) }.forEach { paso ->
             FilaPaso(paso, pasos.hecho(paso), conDetalle = !compacta) { alAbrir(paso) }
@@ -147,7 +139,7 @@ private fun FilaPaso(paso: Paso, hecho: Boolean, conDetalle: Boolean, alAbrir: (
             .fillMaxWidth()
             .then(if (hecho) Modifier else Modifier.clickable(role = Role.Button, onClick = alAbrir))
             .heightIn(min = if (hecho || !conDetalle) 52.dp else 64.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.s)
+            .padding(horizontal = Espacio.relleno, vertical = Espacio.s)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),

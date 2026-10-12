@@ -133,7 +133,10 @@ fun Tarjeta(
         .background(colorTarjeta())
         .border(BorderStroke(1.dp, Conjunta.colores.trazo), forma)
     val tocable = if (alTocar == null) base else base.clickable(interaccion, ripple(), role = Role.Button, onClick = alTocar)
-    Column(tocable.padding(relleno), verticalArrangement = Arrangement.spacedBy(separacion), content = contenido)
+    // Lo de dentro va en tinta aunque la tarjeta esté sobre otra superficie (una hoja, un diálogo): como una Surface.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(tocable.padding(relleno), verticalArrangement = Arrangement.spacedBy(separacion), content = contenido)
+    }
 }
 
 /** El color de una [Tarjeta]: blanco en claro, pizarra verdosa en oscuro. Para lo que tiene que parecer una tarjeta. */
@@ -313,13 +316,28 @@ fun textoVariacion(importe: Dinero, porcentaje: BigDecimal?): String {
     return if (porcentaje == null) cifra else cifra + " · " + (if (porcentaje.signum() > 0) "+" else "") + Formato.porcentaje(porcentaje)
 }
 
-/** Fila etiqueta–valor: la etiqueta en tinta secundaria a la izquierda, el valor a la derecha con cifras de ancho fijo. */
+/**
+ * Fila etiqueta–valor: la etiqueta en tinta secundaria a la izquierda, el valor a la derecha con cifras de ancho fijo.
+ * La [destacada] (un total, lo más importante de la lista) lleva la etiqueta en tinta y el valor más grande; las dos van
+ * centradas en la fila, así que una etiqueta de dos líneas no descoloca la cifra.
+ */
 @Composable
 fun FilaDato(etiqueta: String, valor: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, destacada: Boolean = false) {
-    val estilo = if (destacada) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
+    val tipo = MaterialTheme.typography
     Row(modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(etiqueta, Modifier.weight(1f).padding(end = Espacio.m), style = estilo, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = estilo, color = color, fontWeight = if (destacada) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.End)
+        Text(
+            etiqueta,
+            Modifier.weight(1f).padding(end = Espacio.m),
+            style = if (destacada) tipo.titleSmall else tipo.bodyMedium,
+            color = if (destacada) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            valor,
+            style = if (destacada) tipo.titleMedium else tipo.bodyMedium,
+            color = color,
+            fontWeight = if (destacada) FontWeight.SemiBold else FontWeight.Medium,
+            textAlign = TextAlign.End,
+        )
     }
 }
 

@@ -18,14 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 
 /**
@@ -66,29 +63,22 @@ fun EstadoVacio(
 }
 
 /**
- * Sin [icono], los dos aros que se cruzan (lo de cada uno y lo de los dos) con una línea que sube, sobre un disco muy
- * suave; con él, el icono en su baldosa. Decorativa.
+ * Sin [icono], los dos aros que se cruzan (lo de cada uno y lo de los dos), como en el icono de la app, sobre una baldosa
+ * muy suave; con él, el icono en su baldosa. Decorativa.
  */
 @Composable
 private fun Ilustracion(tamano: Dp, @DrawableRes icono: Int?) {
     val primario = MaterialTheme.colorScheme.primary
     val fondo = primario.copy(alpha = if (esOscuro()) 0.14f else 0.08f)
-    val acento = Conjunta.colores.serie(2)
     Box(Modifier.size(tamano), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(tamano)) {
             drawRoundRect(fondo, cornerRadius = CornerRadius(size.width * 0.32f))
             if (icono == null) {
-                val radio = size.width * 0.17f
-                val grosor = size.width * 0.045f
-                drawCircle(primario, radius = radio, center = Offset(size.width * 0.42f, size.height * 0.5f), style = Stroke(grosor))
-                drawCircle(primario.copy(alpha = 0.55f), radius = radio, center = Offset(size.width * 0.58f, size.height * 0.5f), style = Stroke(grosor))
-                val linea = Path().apply {
-                    moveTo(size.width * 0.24f, size.height * 0.78f)
-                    lineTo(size.width * 0.42f, size.height * 0.72f)
-                    lineTo(size.width * 0.56f, size.height * 0.75f)
-                    lineTo(size.width * 0.76f, size.height * 0.66f)
-                }
-                drawPath(linea, acento, style = Stroke(width = size.width * 0.03f, cap = StrokeCap.Round))
+                // Las mismas proporciones que el logo: el de la derecha, detrás y más claro.
+                val radio = size.width * 0.19f
+                val grosor = size.width * 0.055f
+                drawCircle(primario.copy(alpha = 0.45f), radius = radio, center = Offset(size.width * 0.59f, size.height * 0.5f), style = Stroke(grosor))
+                drawCircle(primario, radius = radio, center = Offset(size.width * 0.41f, size.height * 0.5f), style = Stroke(grosor))
             }
         }
         if (icono != null) {
