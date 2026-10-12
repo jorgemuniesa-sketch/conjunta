@@ -2,7 +2,6 @@ package es.carteraconjunta.app.ui.graficos
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -40,6 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import kotlin.math.atan2
@@ -63,8 +65,8 @@ fun GraficoDonut(
     iconos: List<Int>? = null,
 ) {
     val progreso = remember(porciones) { Animatable(0f) }
-    LaunchedEffect(progreso) { progreso.animateTo(1f, tween(800, easing = FastOutSlowInEasing)) }
-    val fondo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
+    val fondo = colorBaldosa()
     val alElegir by rememberUpdatedState(alSeleccionar)
     val seleccionActual by rememberUpdatedState(seleccion)
     val elegida = seleccion?.let { porciones.getOrNull(it) }
@@ -88,16 +90,16 @@ fun GraficoDonut(
                         }
                     },
             ) {
-                val grosor = size.width * 0.13f
+                val grosor = size.width * 0.11f
                 val radio = size.width / 2f - grosor * 0.75f
                 val esquina = Offset(center.x - radio, center.y - radio)
                 val caja = Size(radio * 2, radio * 2)
                 drawCircle(fondo, radius = radio, style = Stroke(grosor))
-                val hueco = if (porciones.size > 1) 1.6f else 0f
+                val hueco = if (porciones.size > 1) 2.4f else 0f
                 var inicio = -90f
                 porciones.forEachIndexed { i, p ->
                     val barrido = p.fraccion * 360f * progreso.value
-                    val ancho = if (i == seleccion) grosor * 1.45f else grosor
+                    val ancho = if (i == seleccion) grosor * 1.4f else grosor
                     val alfa = if (seleccion == null || i == seleccion) 1f else 0.35f
                     if (barrido > hueco) {
                         drawArc(
@@ -122,11 +124,9 @@ fun GraficoDonut(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                TextoImporte(
                     elegida?.let { Formato.porcentaje(it.porcentaje) } ?: valorCentro,
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    estilo = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
                 )
             }
         }
@@ -143,7 +143,7 @@ fun GraficoDonut(
 /** Fila de leyenda: marca de color (o icono), nombre, porcentaje e importe. Toca para resaltar en el donut. */
 @Composable
 private fun FilaLeyenda(p: Porcion, color: Color, @DrawableRes icono: Int?, elegida: Boolean, alTocar: () -> Unit) {
-    val fondo = if (elegida) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else Color.Transparent
+    val fondo = if (elegida) colorBaldosa() else Color.Transparent
     Row(
         Modifier
             .fillMaxWidth()
@@ -155,7 +155,7 @@ private fun FilaLeyenda(p: Porcion, color: Color, @DrawableRes icono: Int?, eleg
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        if (icono != null) IconoCirculo(icono, color, tamano = 32.dp) else Box(Modifier.size(12.dp).clip(CircleShape).background(color))
+        if (icono != null) IconoCirculo(icono, color, tamano = 32.dp) else Box(Modifier.size(10.dp).clip(CircleShape).background(color))
         Text(p.etiqueta, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Column(horizontalAlignment = Alignment.End) {
             Text(p.importe.enPantalla(), style = MaterialTheme.typography.labelLarge)

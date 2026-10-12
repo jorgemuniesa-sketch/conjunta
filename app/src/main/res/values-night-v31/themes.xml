@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lo mismo que values-v31 con el tema oscuro: la ventana arranca oscura y la pantalla de arranque, en verde pino. -->
+    <style name="Tema.Conjunta" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_ventana</item>
+        <item name="android:windowSplashScreenBackground">@color/arranque_fondo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_frente</item>
+    </style>
+</resources>

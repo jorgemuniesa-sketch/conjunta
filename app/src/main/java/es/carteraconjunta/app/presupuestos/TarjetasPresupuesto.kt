@@ -5,11 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -22,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.modelo.Categoria
@@ -31,11 +33,16 @@ import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import kotlinx.coroutines.flow.flowOn
 import java.time.YearMonth
 
-/** Verde por debajo del 75 %, ámbar del 75 % al 100 % y rojo por encima. */
+/**
+ * Verde por debajo del 75 %, ámbar del 75 % al 100 % y rojo por encima: los colores con significado del tema, que se
+ * leen bien en claro y en oscuro.
+ */
+@Composable
+@ReadOnlyComposable
 fun colorPresupuesto(estado: EstadoPresupuesto): Color = when (estado) {
-    EstadoPresupuesto.VERDE -> Color(0xFF2E7D32)
-    EstadoPresupuesto.AMBAR -> Color(0xFFF9A825)
-    EstadoPresupuesto.ROJO -> Color(0xFFC62828)
+    EstadoPresupuesto.VERDE -> Conjunta.colores.positivo
+    EstadoPresupuesto.AMBAR -> Conjunta.colores.atencion
+    EstadoPresupuesto.ROJO -> Conjunta.colores.negativo
 }
 
 /**
@@ -74,22 +81,24 @@ fun TarjetasPresupuesto(
 
 /** La barra de un presupuesto: [porcentaje] gastado, en su color y sin pasar de llena. */
 @Composable
-internal fun BarraPresupuesto(porcentaje: Int, color: Color) {
-    LinearProgressIndicator(
-        progress = { (porcentaje / 100f).coerceIn(0f, 1f) },
-        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-        color = color,
-        trackColor = color.copy(alpha = 0.2f),
-        drawStopIndicator = {},
-        gapSize = 0.dp,
-    )
+fun BarraPresupuesto(porcentaje: Int, color: Color) {
+    BarraProgreso((porcentaje / 100f).coerceIn(0f, 1f), color)
 }
 
 /** Una tarjeta de presupuesto. Pública para que otras pantallas la puedan pintar con un progreso ya calculado. */
 @Composable
 fun TarjetaPresupuesto(progreso: ProgresoPresupuesto, modifier: Modifier = Modifier) {
+    Tarjeta(modifier, separacion = Espacio.s) { ContenidoPresupuesto(progreso) }
+}
+
+/**
+ * Lo de dentro de [TarjetaPresupuesto], para ir dentro de otra tarjeta (la de «Este mes» de Inicio): el nombre y el tanto
+ * por ciento, la barra, lo gastado, lo que queda y, si va a pasarse, el aviso.
+ */
+@Composable
+fun ContenidoPresupuesto(progreso: ProgresoPresupuesto, modifier: Modifier = Modifier) {
     val color = colorPresupuesto(progreso.estado)
-    Tarjeta(modifier, separacion = 6.dp) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 nombreCategoria(progreso.categoria),

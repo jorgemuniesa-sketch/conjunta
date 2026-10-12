@@ -45,8 +45,9 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
@@ -305,17 +306,16 @@ private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
     } else {
         stringResource(R.string.mercado_voz_celda, etiqueta, fecha, vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
     }
-    val tinte = if (signo == 0) MaterialTheme.colorScheme.onSurfaceVariant else colorDeSigno(signo)
     Column(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(tinte.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
-            .padding(Espacio.m)
+            .background(colorBaldosa())
+            .padding(horizontal = Espacio.m, vertical = 14.dp)
             .semantics(mergeDescendants = true) { contentDescription = voz },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(Panel.porcentaje(datos.rentabilidad), style = MaterialTheme.typography.titleMedium, color = colorDeSigno(signo), maxLines = 1)
+        TextoImporte(Panel.porcentaje(datos.rentabilidad), estilo = MaterialTheme.typography.headlineSmall, color = colorDeSigno(signo))
         Text(
             importeEnPantalla(Panel.conSigno(datos.ganancia)),
             style = MaterialTheme.typography.bodySmall,

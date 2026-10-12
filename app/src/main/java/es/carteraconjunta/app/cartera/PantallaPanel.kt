@@ -5,7 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -19,15 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,7 +37,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,41 +52,43 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.PantallaCuentasInterior
+import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
+import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
+import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.destacados.TarjetaDestacados
 import es.carteraconjunta.app.destacados.TarjetaProximosCargos
 import es.carteraconjunta.app.destacados.recordarDestacadosDeInicio
+import es.carteraconjunta.app.movimientos.TarjetaEsteMes
+import es.carteraconjunta.app.movimientos.recordarPresupuestosDelMes
+import es.carteraconjunta.app.movimientos.recordarTotalesDelMes
 import es.carteraconjunta.app.objetivos.PantallaObjetivos
 import es.carteraconjunta.app.objetivos.TarjetaObjetivos
 import es.carteraconjunta.app.objetivos.objetivosDeInicioListos
 import es.carteraconjunta.app.pareja.PantallaConjunta
 import es.carteraconjunta.app.pareja.TarjetaConjunta
 import es.carteraconjunta.app.pareja.recordarConjuntaDeInicio
-import es.carteraconjunta.app.bancos.PantallaCuentasInterior
-import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
-import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
-import es.carteraconjunta.app.datos.db.CuentaE
-import es.carteraconjunta.app.movimientos.TarjetaEsteMes
-import es.carteraconjunta.app.movimientos.recordarPresupuestosDelMes
-import es.carteraconjunta.app.movimientos.recordarTotalesDelMes
-import es.carteraconjunta.app.ui.Conjunta
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.SeccionAjustes
 import es.carteraconjunta.app.ui.BotonPersonalizar
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.EditorDePantalla
-import es.carteraconjunta.app.ui.recordarDisposicion
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento
+import es.carteraconjunta.app.ui.SeccionAjustes
+import es.carteraconjunta.app.ui.componentes.BarraComposicion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
+import es.carteraconjunta.app.ui.componentes.ConInterior
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.Hace
 import es.carteraconjunta.app.ui.componentes.Hueso
-import es.carteraconjunta.app.ui.componentes.HuesoDeFila
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.Portada
+import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.core.modelo.OrigenPlan
-import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
@@ -101,12 +104,14 @@ import es.carteraconjunta.app.ui.inicio.TarjetaPrimerosPasos
 import es.carteraconjunta.app.ui.inicio.actualizadorInicio
 import es.carteraconjunta.app.ui.inicio.lecturaDeBancosEnMarcha
 import es.carteraconjunta.app.ui.inicio.recordarPrimerosPasos
+import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.inicio.TarjetaInicio
-import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
+import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -198,41 +203,6 @@ internal fun PanelInicio(
     LaunchedEffect(Unit) { ProgramacionCartera.alAbrir(app) }
     LaunchedEffect(interior, vacio) { alTenerImportes?.invoke(interior == null && !vacio) }
 
-    // Las pantallas interiores de Inicio se pintan en su lugar: al volver, Inicio sigue donde estaba. Quien entra en una
-    // va a ver sus cifras: ocultar los importes es cosa de las tarjetas de Inicio.
-    if (interior != null) {
-        CompositionLocalProvider(LocalImportesOcultos provides false) {
-            when (interior) {
-                InteriorInicio.CUENTAS -> {
-                    PantallaCuentasInterior(
-                        app,
-                        stringResource(R.string.inicio),
-                        alVolver = { interior = null },
-                        modifier = modifier,
-                        cuentaInicial = cuentaInterior,
-                    )
-                }
-                InteriorInicio.CONJUNTA -> {
-                    PantallaConjunta(app, alVolver = { interior = null }, modifier = modifier)
-                }
-                InteriorInicio.OBJETIVOS -> {
-                    PantallaObjetivos(app, alVolver = { interior = null }, modifier = modifier)
-                }
-                InteriorInicio.PATRIMONIO -> {
-                    es.carteraconjunta.app.patrimonio.PantallaPatrimonio(app, alVolver = { interior = null }, modifier = modifier)
-                }
-                InteriorInicio.RECIBOS -> {
-                    es.carteraconjunta.app.destacados.PantallaRecibos(app, alVolver = { interior = null }, modifier = modifier)
-                }
-                InteriorInicio.COLCHON -> {
-                    es.carteraconjunta.app.objetivos.PantallaColchon(app, alVolver = { interior = null }, modifier = modifier)
-                }
-                null -> Unit
-            }
-        }
-        return
-    }
-
     // Cada paso lleva justo al sitio donde se hace: otra pestaña, la pantalla de cuentas o una de Ajustes.
     val abrirPaso: (Paso) -> Unit = { paso ->
         when (paso) {
@@ -256,7 +226,8 @@ internal fun PanelInicio(
     val listo = estado.takeIf { totalesDelMes != null }
     // También se espera al presupuesto del mes y a las tarjetas de otros módulos que calculan lo suyo aparte, si la
     // persona las tiene a la vista: llegarían un instante después y empujarían a las demás. No son lo principal: si algo
-    // de esto tarda o falla, Inicio sale sin ello al cabo de un momento y aparece cuando llegue.
+    // de esto tarda o falla, Inicio sale sin ello al cabo de un momento y aparece cuando llegue. Se leen aquí, fuera de
+    // la transición a las pantallas interiores, para que al volver de una ya estén y no se vea otra vez el esqueleto.
     val visibles = disposicion.visibles
     val faltaPresupuesto = TarjetaInicio.ESTE_MES in visibles && presupuestosDelMes == null
     val faltaDestacados = (TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles) &&
@@ -270,145 +241,190 @@ internal fun PanelInicio(
         esperaAgotada = true
     }
     val faltanTarjetas = !esperaAgotada && (faltaPresupuesto || faltaDestacados || faltaConjunta || faltanObjetivos)
+    val pasosALaVista = susPasos?.takeIf { !it.completos && !pasosCerrados }
+    val tirar = rememberPullToRefreshState()
+    val actualizando = actualizacion is EstadoActualizacion.EnCurso
+    val haptico = LocalHapticFeedback.current
 
-    if (listo == null || susPasos == null || susCuentas == null || faltanTarjetas) {
-        // Aún no hay nada calculado: se pinta el esqueleto de Inicio en vez de ceros y «aún no hay ETF», que no es
-        // verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el contenido,
-        // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
-        Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { EsqueletoInicio() }
-    } else {
-        val pasosALaVista = susPasos.takeIf { !it.completos && !pasosCerrados }
-        val tirar = rememberPullToRefreshState()
-        val actualizando = actualizacion is EstadoActualizacion.EnCurso
-        PullToRefreshBox(
-            isRefreshing = actualizando,
-            // En el ámbito de la app: termina aunque se cambie de pestaña a medias, y al volver dice cómo fue.
-            onRefresh = { app.ambito.launch { actualizador.actualizar() } },
-            modifier = modifier.fillMaxSize(),
-            state = tirar,
-            indicator = {
-                PullToRefreshDefaults.Indicator(
-                    state = tirar,
+    // Las pantallas interiores de Inicio se pintan en su lugar y entran desde la derecha: al volver, Inicio sigue donde
+    // estaba. Quien entra en una va a ver sus cifras: ocultar los importes es cosa de las tarjetas de Inicio.
+    ConInterior(
+        interior,
+        modifier,
+        principal = {
+            if (listo == null || susPasos == null || susCuentas == null || faltanTarjetas) {
+                // Aún no hay nada calculado: se pinta el esqueleto de Inicio en vez de ceros y «aún no hay ETF», que no
+                // es verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el
+                // contenido, y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
+                Column(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.s)) { EsqueletoInicio() }
+            } else {
+                PullToRefreshBox(
                     isRefreshing = actualizando,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            },
-        ) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),
-                verticalArrangement = Arrangement.spacedBy(Espacio.l),
-            ) {
-                if (vacio) {
-                    if (pasosALaVista != null) Bienvenida(app.preferencias.yo?.let(app.preferencias::nombre))
-                    LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                        SelectorVista(vista, nombres, alElegirVista)
-                        LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
-                    }
-                }
+                    // En el ámbito de la app: termina aunque se cambie de pestaña a medias, y al volver dice cómo fue.
+                    onRefresh = {
+                        haptico.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        app.ambito.launch { actualizador.actualizar() }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    state = tirar,
+                    indicator = { IndicadorActualizar(tirar, actualizando, Modifier.align(Alignment.TopCenter)) },
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(desplazamiento)
+                            .padding(horizontal = Espacio.margen)
+                            .padding(top = Espacio.xs, bottom = Espacio.xxl),
+                        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+                    ) {
+                        if (vacio) {
+                            if (pasosALaVista != null) Bienvenida(app.preferencias.yo?.let(app.preferencias::nombre))
+                            LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                                SelectorVista(vista, nombres, alElegirVista)
+                                LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
+                            }
+                        }
 
-                if (pasosALaVista != null) {
-                    // Con la app vacía los pasos son lo único que hay y van enteros; con tarjetas debajo, solo lo que
-                    // falta y en una línea, para que no le quiten el sitio al patrimonio.
-                    TarjetaPrimerosPasos(
-                        pasosALaVista,
-                        abrirPaso,
-                        alCerrar = { app.preferencias.cerrarPrimerosPasos(true) },
-                        compacta = !vacio,
-                    )
-                }
+                        if (pasosALaVista != null) {
+                            // Con la app vacía los pasos son lo único que hay y van enteros; con tarjetas debajo, solo lo
+                            // que falta y en una línea, para que no le quiten el sitio al patrimonio.
+                            TarjetaPrimerosPasos(
+                                pasosALaVista,
+                                abrirPaso,
+                                alCerrar = { app.preferencias.cerrarPrimerosPasos(true) },
+                                compacta = !vacio,
+                            )
+                        }
 
-                if (vacio) {
-                    // Con los pasos cerrados queda dicho por qué no hay nada, y cómo volver a ellos.
-                    if (pasosALaVista == null) {
-                        EstadoVacio(
-                            stringResource(R.string.inicio_vacio_titulo),
-                            stringResource(R.string.inicio_vacio_texto),
-                            accion = (stringResource(R.string.inicio_vacio_accion) to { app.preferencias.cerrarPrimerosPasos(false) })
-                                .takeIf { !susPasos.completos },
-                        )
-                    }
-                } else {
-                    if (alAbrirCartera != null && (planesSinEtf > 0 || comprasSinEtf > 0)) {
-                        PendienteEnCartera(planesSinEtf, comprasSinEtf, alAbrirCartera)
-                    }
+                        if (vacio) {
+                            // Con los pasos cerrados queda dicho por qué no hay nada, y cómo volver a ellos.
+                            if (pasosALaVista == null) {
+                                EstadoVacio(
+                                    stringResource(R.string.inicio_vacio_titulo),
+                                    stringResource(R.string.inicio_vacio_texto),
+                                    accion = (stringResource(R.string.inicio_vacio_accion) to { app.preferencias.cerrarPrimerosPasos(false) })
+                                        .takeIf { !susPasos.completos },
+                                )
+                            }
+                        } else {
+                            if (alAbrirCartera != null && (planesSinEtf > 0 || comprasSinEtf > 0)) {
+                                PendienteEnCartera(planesSinEtf, comprasSinEtf, alAbrirCartera)
+                            }
 
-                    AnimatedContent(
-                        targetState = vista,
-                        transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
-                        label = "vista",
-                    ) { v ->
-                        // Todo lo de la vista ya está calculado: aquí solo se elige, y el fundido no enseña nada a medias.
-                        val cifras = listo.cifras.getValue(v)
-                        // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista conjunta no
-                        // tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de ellas que se vea.
-                        val sinDatosDeCartera = !cifras.conCartera || (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO)
-                        val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
-                        Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                            visibles.forEach { tarjeta ->
-                                when (tarjeta) {
-                                    TarjetaInicio.PATRIMONIO -> Resumen(
-                                        cifras,
-                                        nombres.getValue(v),
-                                        listo.rentabilidad[v],
-                                        calculandoTir = v !in listo.rentabilidad,
-                                        alAbrir = { interior = InteriorInicio.PATRIMONIO },
-                                    )
-                                    TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), alAbrir = alAbrirCartera)
-                                    TarjetaInicio.ESTE_MES -> TarjetaEsteMes(
-                                        mes,
-                                        totalesDelMes?.get(v),
-                                        presupuestosDelMes?.get(v),
-                                        alAbrir = alAbrirMovimientos,
-                                    )
-                                    TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
-                                        cuentas,
-                                        v,
-                                        alAbrirCuenta = {
-                                            cuentaInterior = it
-                                            interior = InteriorInicio.CUENTAS
-                                        },
-                                        alGestionar = {
-                                            cuentaInterior = null
-                                            interior = InteriorInicio.CUENTAS
-                                        },
-                                    )
-                                    TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
-                                    TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
-                                    TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
-                                    TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
-                                    TarjetaInicio.COLCHON -> es.carteraconjunta.app.objetivos.TarjetaColchon(app, v, alAbrir = { interior = InteriorInicio.COLCHON })
-                                    TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
-                                    TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
-                                        if (sinDatosDeCartera) {
-                                            if (tarjeta == primeraDeCartera) SinCartera(cifras.conCartera)
-                                        } else if (tarjeta == TarjetaInicio.REPARTO) {
-                                            RepartoCartera(cifras, fondos)
-                                        } else if (tarjeta == TarjetaInicio.GANANCIA) {
-                                            GananciaPorEtf(cifras)
-                                        } else {
-                                            DetalleEtf(cifras)
+                            AnimatedContent(
+                                targetState = vista,
+                                transitionSpec = {
+                                    fadeIn(tween(Movimiento.MEDIO, delayMillis = 40, easing = Movimiento.Llegada)) togetherWith
+                                        fadeOut(tween(Movimiento.CORTO, easing = Movimiento.Salida))
+                                },
+                                label = "vista",
+                            ) { v ->
+                                // Todo lo de la vista ya está calculado: aquí solo se elige, y el fundido no enseña nada a medias.
+                                val cifras = listo.cifras.getValue(v)
+                                // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista
+                                // conjunta no tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de
+                                // ellas que se vea.
+                                val sinDatosDeCartera = !cifras.conCartera || (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO)
+                                val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
+                                Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas)) {
+                                    visibles.forEach { tarjeta ->
+                                        when (tarjeta) {
+                                            TarjetaInicio.PATRIMONIO -> Resumen(
+                                                cifras,
+                                                nombres.getValue(v),
+                                                listo.rentabilidad[v],
+                                                calculandoTir = v !in listo.rentabilidad,
+                                                alAbrir = { interior = InteriorInicio.PATRIMONIO },
+                                            )
+                                            TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), alAbrir = alAbrirCartera)
+                                            TarjetaInicio.ESTE_MES -> TarjetaEsteMes(
+                                                mes,
+                                                totalesDelMes?.get(v),
+                                                presupuestosDelMes?.get(v),
+                                                alAbrir = alAbrirMovimientos,
+                                            )
+                                            TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
+                                                cuentas,
+                                                v,
+                                                alAbrirCuenta = {
+                                                    cuentaInterior = it
+                                                    interior = InteriorInicio.CUENTAS
+                                                },
+                                                alGestionar = {
+                                                    cuentaInterior = null
+                                                    interior = InteriorInicio.CUENTAS
+                                                },
+                                            )
+                                            TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
+                                            TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
+                                            TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
+                                            TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
+                                            TarjetaInicio.COLCHON -> es.carteraconjunta.app.objetivos.TarjetaColchon(app, v, alAbrir = { interior = InteriorInicio.COLCHON })
+                                            TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
+                                            TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
+                                                if (sinDatosDeCartera) {
+                                                    if (tarjeta == primeraDeCartera) SinCartera(cifras.conCartera)
+                                                } else if (tarjeta == TarjetaInicio.REPARTO) {
+                                                    RepartoCartera(cifras, fondos)
+                                                } else if (tarjeta == TarjetaInicio.GANANCIA) {
+                                                    GananciaPorEtf(cifras)
+                                                } else {
+                                                    DetalleEtf(cifras)
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
+
+                            BotonPersonalizar(
+                                stringResource(R.string.inicio_personalizar),
+                                { personalizando = true },
+                                Modifier.align(Alignment.CenterHorizontally),
+                            )
                         }
                     }
-
-                    BotonPersonalizar(
-                        stringResource(R.string.inicio_personalizar),
-                        { personalizando = true },
-                        Modifier.align(Alignment.CenterHorizontally),
-                    )
                 }
             }
-        }
-    }
+        },
+        pantalla = { abierta ->
+            CompositionLocalProvider(LocalImportesOcultos provides false) {
+                when (abierta) {
+                    InteriorInicio.CUENTAS -> PantallaCuentasInterior(
+                        app,
+                        stringResource(R.string.inicio),
+                        alVolver = { interior = null },
+                        cuentaInicial = cuentaInterior,
+                    )
+                    InteriorInicio.CONJUNTA -> PantallaConjunta(app, alVolver = { interior = null })
+                    InteriorInicio.OBJETIVOS -> PantallaObjetivos(app, alVolver = { interior = null })
+                    InteriorInicio.PATRIMONIO -> es.carteraconjunta.app.patrimonio.PantallaPatrimonio(app, alVolver = { interior = null })
+                    InteriorInicio.RECIBOS -> es.carteraconjunta.app.destacados.PantallaRecibos(app, alVolver = { interior = null })
+                    InteriorInicio.COLCHON -> es.carteraconjunta.app.objetivos.PantallaColchon(app, alVolver = { interior = null })
+                }
+            }
+        },
+    )
 
     if (personalizando) EditorDePantalla(app, PantallaPersonalizable.INICIO, alCerrar = { personalizando = false })
+}
+
+/**
+ * El indicador de tirar para actualizar: un círculo de la superficie de las tarjetas con el anillo en el verde de la
+ * marca, que baja con el dedo y gira mientras se actualiza.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun IndicadorActualizar(estado: PullToRefreshState, actualizando: Boolean, modifier: Modifier) {
+    PullToRefreshDefaults.Indicator(
+        state = estado,
+        isRefreshing = actualizando,
+        modifier = modifier,
+        containerColor = colorTarjeta(),
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 /** Las pantallas que se abren dentro de la pestaña Inicio, en lugar de ella. */
@@ -487,24 +503,21 @@ private fun Bienvenida(nombre: String?) {
 }
 
 /**
- * Lo que se ve mientras llegan las primeras cifras: el sitio del selector de vista, de la tarjeta del patrimonio, del
- * mes y de las cuentas, sin una sola cifra.
+ * Lo que se ve mientras llegan las primeras cifras: el sitio del selector de vista, de la portada del patrimonio, del
+ * mes y de las cuentas, sin una sola cifra. Tiene la misma forma que Inicio, para que al llegar no salte nada.
  */
 @Composable
 internal fun EsqueletoInicio() {
     Esqueleto {
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            repeat(Vista.entries.size) { Hueso(Modifier.size(width = 76.dp, height = 32.dp), CircleShape) }
+        Hueso(Modifier.fillMaxWidth().height(48.dp), CircleShape)
+        Column(Modifier.padding(vertical = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Hueso(Modifier.fillMaxWidth(0.32f).height(14.dp))
+            Hueso(Modifier.fillMaxWidth(0.72f).height(52.dp), MaterialTheme.shapes.medium)
+            Hueso(Modifier.fillMaxWidth(0.5f).height(26.dp), CircleShape)
+            Hueso(Modifier.fillMaxWidth().height(8.dp), CircleShape)
         }
-        Hueso(Modifier.fillMaxWidth().height(228.dp), MaterialTheme.shapes.extraLarge)
-        Hueso(Modifier.fillMaxWidth(0.35f).height(18.dp))
-        repeat(2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                repeat(2) { Hueso(Modifier.weight(1f).height(68.dp), MaterialTheme.shapes.medium) }
-            }
-        }
-        Hueso(Modifier.fillMaxWidth(0.3f).height(18.dp))
-        repeat(3) { HuesoDeFila() }
+        Hueso(Modifier.fillMaxWidth().height(208.dp), MaterialTheme.shapes.large)
+        Hueso(Modifier.fillMaxWidth().height(168.dp), MaterialTheme.shapes.large)
     }
 }
 
@@ -521,10 +534,11 @@ private fun SinCartera(conCartera: Boolean) {
 }
 
 /**
- * Tarjeta verde con el patrimonio, lo que hay en cuentas y en cartera, la ganancia sobre lo aportado y, si hay base,
- * la rentabilidad que cuenta cuándo entró cada euro: al año con un año de datos o más, y acumulada si hay menos.
- * Con [calculandoTir] la rentabilidad aún no ha llegado: se guarda su sitio para que la tarjeta no salte al llegar.
- * Con los importes ocultos se quedan los porcentajes, que no dicen cuánto hay.
+ * La portada de Inicio: el patrimonio de la vista, grande y al aire sobre el lienzo, sin tarjeta. Debajo, la ganancia
+ * sobre lo aportado y, si hay base, la rentabilidad que cuenta cuándo entró cada euro: al año con un año de datos o más,
+ * y acumulada si hay menos. Al final, de qué está hecho: una barra con lo que hay en cuentas y en cartera, y las dos
+ * cifras. Con [calculandoTir] la rentabilidad aún no ha llegado: se guarda su sitio para que nada salte al llegar.
+ * Con los importes ocultos se quedan los porcentajes y la forma de la barra, que no dicen cuánto hay.
  */
 @Composable
 private fun Resumen(
@@ -534,29 +548,15 @@ private fun Resumen(
     calculandoTir: Boolean,
     alAbrir: () -> Unit,
 ) {
+    val c = Conjunta.colores
     // Al tocarla se abre vuestro patrimonio: su evolución y en qué está, por tipo o por cuenta.
-    TarjetaDestacada(
-        Modifier.clickable(onClickLabel = stringResource(R.string.inicio_ver_patrimonio), role = Role.Button, onClick = alAbrir),
+    Portada(
+        etiqueta = stringResource(R.string.diseno_patrimonio_de, nombreVista),
+        cifra = cifras.patrimonio.enPantalla(),
+        alTocar = alAbrir,
+        accion = stringResource(R.string.inicio_ver_patrimonio),
+        modifier = Modifier.padding(top = Espacio.s, bottom = Espacio.xs),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.diseno_patrimonio_de, nombreVista),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Text(cifras.patrimonio.enPantalla(), style = MaterialTheme.typography.displaySmall, color = Color.White)
-        Row(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
-            MiniCifra(stringResource(R.string.panel_cuentas), cifras.efectivo.enPantalla(), Modifier.weight(1f))
-            if (cifras.conCartera) MiniCifra(stringResource(R.string.panel_cartera), cifras.valor.enPantalla(), Modifier.weight(1f))
-        }
         // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba.
         if (cifras.conCartera && (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO)) {
             FlowRow(
@@ -564,41 +564,49 @@ private fun Resumen(
                 verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                ChipVariacion(cifras.ganancia, cifras.rentabilidad, sobreDestacado = true)
+                ChipVariacion(cifras.ganancia, cifras.rentabilidad)
                 Text(
                     stringResource(R.string.diseno_sobre_invertido, importeEnPantalla(cifras.invertido.formatear())),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (tir != null) {
-                val anual = tir.anual
-                Text(
-                    if (anual != null) {
-                        stringResource(R.string.inicio_tir_anual, Panel.porcentaje(anual))
-                    } else {
-                        stringResource(R.string.inicio_tir_periodo, Fechas.corta(tir.desde), Panel.porcentaje(tir.periodo))
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
-                )
-            } else if (calculandoTir && cifras.valor.centimos > 0) {
+            val textoTir = when {
+                tir != null -> tir.anual?.let { stringResource(R.string.inicio_tir_anual, Panel.porcentaje(it)) }
+                    ?: stringResource(R.string.inicio_tir_periodo, Fechas.corta(tir.desde), Panel.porcentaje(tir.periodo))
                 // Sin valor en la cartera no hay rentabilidad que esperar: ahí no se guarda el sitio.
-                Text(
-                    stringResource(R.string.inicio_tir_anual, "…"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
-                )
+                calculandoTir && cifras.valor.centimos > 0 -> stringResource(R.string.inicio_tir_anual, "…")
+                else -> null
+            }
+            if (textoTir != null) {
+                Text(textoTir, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        // De qué está hecho: la barra no lleva cifras, así que con los importes ocultos se queda.
+        val efectivo = cifras.efectivo.centimos.coerceAtLeast(0)
+        val cartera = if (cifras.conCartera) cifras.valor.centimos.coerceAtLeast(0) else 0
+        val total = (efectivo + cartera).toFloat()
+        Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            if (cifras.conCartera && total > 0f) {
+                BarraComposicion(listOf(efectivo / total to c.cuentas, cartera / total to c.cartera))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                MiniCifra(stringResource(R.string.panel_cuentas), cifras.efectivo.enPantalla(), c.cuentas.takeIf { cifras.conCartera }, Modifier.weight(1f))
+                if (cifras.conCartera) MiniCifra(stringResource(R.string.panel_cartera), cifras.valor.enPantalla(), c.cartera, Modifier.weight(1f))
             }
         }
     }
 }
 
+/** Una parte de la portada: su punto de color (el de la barra), su nombre y su cifra. */
 @Composable
-private fun MiniCifra(etiqueta: String, valor: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White)
+private fun MiniCifra(etiqueta: String, valor: String, punto: Color?, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (punto != null) Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(valor, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
     }
 }
 
@@ -608,7 +616,6 @@ private enum class ModoEvolucion { PATRIMONIO, CARTERA }
  * Evolución con las fotos diarias. En el total, patrimonio o cartera (con lo invertido); en cada persona, su cartera.
  * Los puntos llegan ya ordenados y montados en [estado]: aquí solo se eligen y se les pone nombre y color.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, hoy: LocalDate) {
     if (vista == Vista.CONJUNTA) return
@@ -630,6 +637,7 @@ private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, h
         }
     }
     val puntos = if (modoReal == ModoEvolucion.PATRIMONIO) estado.evolucionPatrimonio else estado.evolucionCartera.getValue(vista)
+    val nombresModo = listOf(stringResource(R.string.panel_patrimonio), stringResource(R.string.panel_cartera))
     TarjetaEvolucion(
         titulo = stringResource(if (modoReal == ModoEvolucion.PATRIMONIO) R.string.diseno_evolucion_patrimonio else R.string.panel_evolucion),
         subtitulo = nombreVista,
@@ -637,34 +645,25 @@ private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, h
         puntos = puntos,
         hoy = hoy,
         extra = if (vista != Vista.TOTAL) null else {
-            {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    ModoEvolucion.entries.forEachIndexed { i, m ->
-                        SegmentedButton(
-                            selected = modo == m,
-                            onClick = { modo = m },
-                            shape = SegmentedButtonDefaults.itemShape(i, ModoEvolucion.entries.size),
-                        ) {
-                            Text(stringResource(if (m == ModoEvolucion.PATRIMONIO) R.string.panel_patrimonio else R.string.panel_cartera))
-                        }
-                    }
-                }
-            }
+            { Segmentado(nombresModo, modo.ordinal, { modo = ModoEvolucion.entries[it] }) }
         },
     )
 }
 
-/** Aviso de lo que espera una decisión en Cartera. Al tocarlo se va a esa pestaña. */
+/**
+ * Aviso de lo que espera una decisión en Cartera, en el ámbar de lo que pide atención (lo dice también el texto). Al
+ * tocarlo se va a esa pestaña.
+ */
 @Composable
 private fun PendienteEnCartera(planesSinEtf: Int, comprasSinEtf: Int, alAbrir: () -> Unit) {
     val detalle = listOfNotNull(
         pluralStringResource(R.plurals.inicio_pendiente_planes, planesSinEtf, planesSinEtf).takeIf { planesSinEtf > 0 },
         pluralStringResource(R.plurals.inicio_pendiente_compras, comprasSinEtf, comprasSinEtf).takeIf { comprasSinEtf > 0 },
     ).joinToString(" · ")
-    Tarjeta(alTocar = alAbrir) {
+    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(R.drawable.ic_info, Conjunta.colores.estimado, tamano = 36.dp)
-            Column(Modifier.weight(1f)) {
+            IconoCirculo(R.drawable.ic_info, Conjunta.colores.atencion, tamano = 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.inicio_pendiente_titulo), style = MaterialTheme.typography.titleSmall)
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -672,7 +671,7 @@ private fun PendienteEnCartera(planesSinEtf: Int, comprasSinEtf: Int, alAbrir: (
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
