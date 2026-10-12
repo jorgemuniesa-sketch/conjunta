@@ -510,6 +510,10 @@ BotonVolver(stringResource(R.string.inicio), alVolver)
 
 Para que la pantalla entre y salga con la transición del sistema, quien la abre usa `ConInterior`.
 
+Con una pantalla interior abierta, la cabecera de la pestaña se aparta (se pliega hacia arriba): la interior ya dice a
+dónde se vuelve y cuál es su título, y el nombre de la pestaña encima sobraría. `ConInterior` lo avisa solo; una
+pestaña que lleve sus interiores a su manera llama a `AvisarInterior(abierto)` fuera de cualquier lista.
+
 ### Vacío y carga
 
 ```kotlin

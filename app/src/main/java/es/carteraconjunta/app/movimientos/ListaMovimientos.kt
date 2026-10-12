@@ -15,6 +15,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import es.carteraconjunta.app.ui.Movimiento as Animacion
+import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
@@ -169,6 +170,8 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
     var borrada by remember { mutableStateOf<Lote?>(null) }
     val estadoLista = rememberLazyListState()
     val estados = rememberSaveableStateHolder()
+    // Fuera de la lista: la cabecera de la pestaña se aparta mientras se ve otra cosa que la lista del mes.
+    AvisarInterior(subpantalla != Subpantalla.LISTA)
     // Lo pedido desde Inicio (una cifra de «Este mes» o un destacado) se abre al entrar en la pestaña, del mes pedido
     // y en la vista de toda la app. Lo que se abrió así no se queda: si se vuelve a Inicio y luego se entra en la
     // pestaña por abajo, se ve la lista, como siempre.
