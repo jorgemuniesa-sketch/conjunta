@@ -6,13 +6,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +38,9 @@ import es.carteraconjunta.app.datos.db.ImportacionE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.recordarDisposicion
-import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.AvisoBreve
+import es.carteraconjunta.app.ui.componentes.ConInterior
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
@@ -56,6 +60,7 @@ import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.pantallas.SeccionCartera
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -199,66 +204,98 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     LaunchedEffect(listo, etfAbierto) {
         if (listo != null && etfAbierto != null && ficha == null) etfAbierto = null
     }
-    when {
-        // Aún no hay nada calculado: se dice que está cargando en vez de pintar ceros y «aún no hay ETF».
-        listo == null -> Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { Cargando() }
-        cuadrando != null -> PantallaCuadre(
-            estado = listo,
-            personaInicial = cuadrando ?: Persona.P1,
-            nombre = nombre,
-            alGuardar = { cuadres ->
-                val persona = cuadres.firstOrNull()?.persona
-                cuadrando = null
-                app.ambito.launch {
-                    repo.guardarCuadres(cuadres)
-                    app.alCambiarMovimientos()
-                }
-                if (persona != null) aviso = app.getString(R.string.cartera_cuadre_hecho, nombre(persona))
-            },
-            alBorrar = { cuadre ->
-                app.ambito.launch {
-                    repo.borrarCuadre(cuadre)
-                    app.alCambiarMovimientos()
-                }
-            },
-            alVolver = { cuadrando = null },
-            modifier = modifier,
-        )
-        ficha != null -> PantallaEtf(
-            ficha,
-            hoy,
-            nombre,
-            acciones,
-            alVolver = { etfAbierto = null },
-            modifier = modifier,
-            disposicion = disposicionEtf,
-            motivo = listo::motivo,
-            personalizar = {
-                PersonalizarAlFinal(
-                    app,
-                    PantallaPersonalizable.ETF,
-                    Modifier.align(Alignment.CenterHorizontally),
-                    texto = stringResource(R.string.personalizar_esta_pantalla),
-                )
-            },
-        )
-        else -> guardado.SaveableStateProvider(CLAVE_PESTANA) {
-            ContenidoCartera(
-                estado = listo,
-                vista = vista,
-                alElegirVista = { app.preferencias.elegirVista(it) },
-                importaciones = importaciones,
-                lecturaPrecios = lecturaPrecios,
-                importando = importando,
-                nombre = nombre,
-                acciones = acciones,
-                desplazamiento = desplazamiento,
-                disposicion = disposicion,
-                personalizar = {
-                    PersonalizarAlFinal(app, PantallaPersonalizable.CARTERA, Modifier.align(Alignment.CenterHorizontally))
+    // La pantalla interior abierta, si hay alguna: el cuadre manda sobre el ETF, porque se abre desde él.
+    val interior: InteriorCartera? = when {
+        listo == null -> null
+        cuadrando != null -> InteriorCartera.Cuadre(cuadrando ?: Persona.P1)
+        ficha != null -> InteriorCartera.Etf(ficha.fondo.isin)
+        else -> null
+    }
+    val colores = Conjunta.colores
+    Box(modifier) {
+        if (listo == null) {
+            // Aún no hay nada calculado: el esqueleto de la pestaña en vez de ceros y «aún no hay ETF».
+            EsqueletoCartera(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.m))
+        } else {
+            ConInterior(
+                interior,
+                Modifier.fillMaxSize(),
+                principal = {
+                    guardado.SaveableStateProvider(CLAVE_PESTANA) {
+                        ContenidoCartera(
+                            estado = listo,
+                            vista = vista,
+                            alElegirVista = { app.preferencias.elegirVista(it) },
+                            importaciones = importaciones,
+                            lecturaPrecios = lecturaPrecios,
+                            importando = importando,
+                            nombre = nombre,
+                            acciones = acciones,
+                            desplazamiento = desplazamiento,
+                            disposicion = disposicion,
+                            personalizar = {
+                                PersonalizarAlFinal(app, PantallaPersonalizable.CARTERA, Modifier.align(Alignment.CenterHorizontally))
+                            },
+                            modifier = Modifier,
+                        )
+                    }
                 },
-                modifier = modifier,
-            )
+            ) { abierto ->
+                when (abierto) {
+                    is InteriorCartera.Cuadre -> PantallaCuadre(
+                        estado = listo,
+                        personaInicial = abierto.persona,
+                        nombre = nombre,
+                        alGuardar = { cuadres ->
+                            val persona = cuadres.firstOrNull()?.persona
+                            cuadrando = null
+                            app.ambito.launch {
+                                repo.guardarCuadres(cuadres)
+                                app.alCambiarMovimientos()
+                            }
+                            if (persona != null) aviso = app.getString(R.string.cartera_cuadre_hecho, nombre(persona))
+                        },
+                        alBorrar = { cuadre ->
+                            app.ambito.launch {
+                                repo.borrarCuadre(cuadre)
+                                app.alCambiarMovimientos()
+                            }
+                        },
+                        alVolver = { cuadrando = null },
+                    )
+                    // Mientras se va (borrado aquí o en el otro móvil), la ficha puede no estar ya: no se pinta nada.
+                    is InteriorCartera.Etf -> listo.fichas[abierto.isin]?.let { f ->
+                        PantallaEtf(
+                            f,
+                            hoy,
+                            nombre,
+                            acciones,
+                            alVolver = { etfAbierto = null },
+                            disposicion = disposicionEtf,
+                            motivo = listo::motivo,
+                            color = listo.vistas[Vista.TOTAL]?.filas?.firstOrNull { it.etf.isin == abierto.isin }?.let { colores.serie(it.color) }
+                                ?: MaterialTheme.colorScheme.primary,
+                            personalizar = {
+                                PersonalizarAlFinal(
+                                    app,
+                                    PantallaPersonalizable.ETF,
+                                    Modifier.align(Alignment.CenterHorizontally),
+                                    texto = stringResource(R.string.personalizar_esta_pantalla),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        // Lo que acaba de pasar, en una línea, abajo y un momento; lo largo (el resumen de un CSV), en un diálogo.
+        val textoAviso = aviso
+        if (textoAviso != null && !textoAviso.contains('\n')) {
+            LaunchedEffect(textoAviso) {
+                delay(AVISO_MS)
+                aviso = null
+            }
+            AvisoBreve(textoAviso, Modifier.align(Alignment.BottomCenter))
         }
     }
 
@@ -376,8 +413,17 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         }
     }
 
-    aviso?.let { Aviso(it) { aviso = null } }
+    aviso?.takeIf { it.contains('\n') }?.let { DialogoResultado(it) { aviso = null } }
 }
+
+/** Las pantallas interiores de la pestaña Cartera, que entran y salen con [ConInterior]. */
+private sealed interface InteriorCartera {
+    data class Etf(val isin: String) : InteriorCartera
+    data class Cuadre(val persona: Persona) : InteriorCartera
+}
+
+/** Lo que se queda a la vista un aviso breve. */
+private const val AVISO_MS = 4_000L
 
 /**
  * Lo que se desplaza en la pestaña, de arriba abajo: el selector de vista y las secciones de [disposicion] en su orden.
@@ -406,8 +452,12 @@ private fun ContenidoCartera(
     // todas, donde está la primera de ellas): así no queda un hueco ni se pierde lo que hay que hacer.
     val sitioDelAviso = disposicion.visibles.firstOrNull { it in DE_LA_VISTA } ?: disposicion.orden.first { it in DE_LA_VISTA }
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(desplazamiento).padding(horizontal = Espacio.l, vertical = Espacio.m),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(desplazamiento)
+            .padding(horizontal = Espacio.margen)
+            .padding(top = Espacio.m, bottom = Espacio.xxl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
     ) {
         // Sin ningún ETF no hay cartera que mirar por vistas: sobra el selector.
         if (estado.fondos.isNotEmpty()) SelectorVista(vista, nombres, alElegirVista)
@@ -453,12 +503,16 @@ private fun AvisoDeLaVista(estado: EstadoCartera, vista: Vista, cartera: Cartera
                 stringResource(R.string.cartera_vacia_texto),
                 accion = stringResource(R.string.cartera_etf_anadir) to acciones.anadirFondo,
             )
-            TextButton(onClick = acciones.importarPartida, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            TextButton(
+                onClick = acciones.importarPartida,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.m).heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(R.string.cartera_partida_importar))
             }
         }
-        vista == Vista.CONJUNTA -> Tarjeta {
-            EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera), compacto = true)
+        // La conjunta es la cuenta compartida: no tiene ETF, y se dice con los dos aros, que es lo que la representa.
+        vista == Vista.CONJUNTA -> Tarjeta(separacion = 0.dp) {
+            EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera))
         }
         !cartera.conPosiciones -> Tarjeta {
             EstadoVacio(
@@ -489,7 +543,10 @@ private fun SeccionDeLaVista(
         }
         SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista)
         SeccionCartera.GRAFICO -> if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
-        SeccionCartera.COSTE -> CosteDeLaCartera(cartera.coste, estado::nombreFondo)
+        SeccionCartera.COSTE -> {
+            val colores = Conjunta.colores
+            CosteDeLaCartera(cartera.coste, estado::nombreFondo, cartera.filas.associate { it.etf.isin to (it.fondo?.ticker to colores.serie(it.color)) })
+        }
         SeccionCartera.PROYECCION -> TarjetaProyeccion(cartera.cifras.valor, cartera.aportacionSemanal, estado.hoy)
         SeccionCartera.PENDIENTE, SeccionCartera.GESTION -> Unit
     }
@@ -554,12 +611,3 @@ private suspend fun guardarPartida(app: AppConjunta, datos: DatosDePartida.Leido
 }
 
 private const val MAXIMO_ERRORES = 6
-
-@Composable
-private fun Aviso(texto: String, alCerrar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        text = { Text(texto) },
-        confirmButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.aceptar)) } },
-    )
-}

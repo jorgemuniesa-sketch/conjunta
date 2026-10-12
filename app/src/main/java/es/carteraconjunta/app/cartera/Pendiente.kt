@@ -1,19 +1,23 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -24,7 +28,9 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.FormularioPlan
@@ -37,6 +43,9 @@ import es.carteraconjunta.core.modelo.Plan
  * Lo pendiente de la pestaña Cartera, arriba del todo y en todas las vistas: los ETF que dicen los conceptos y aún no
  * están dados de alta, los planes detectados a los que la app no ha podido dar su ETF sola y las compras sin ETF. Todo
  * se resuelve con un toque: el ETF más probable ya va propuesto y, si no lo hay, los ETF de la persona salen a mano.
+ *
+ * No es un error, es una pregunta: cada tarjeta lleva el icono de lo que pregunta (un ETF, un plan, una compra) en el
+ * ámbar de lo que pide atención, y la respuesta en el verde de la marca, a un toque.
  */
 
 /** Cómo elegir el ETF de algo pendiente: la propuesta, si la hay, y los ETF para elegir con un toque. */
@@ -62,12 +71,12 @@ internal fun EstadoCartera.opciones(compra: Compra): OpcionesEtf = OpcionesEtf(
     fondos = fondosPara(compra.persona),
 )
 
-/** Cabecera de una tarjeta de lo pendiente: el icono de aviso, el título y qué hay que hacer. */
+/** Cabecera de una tarjeta de lo pendiente: el icono de lo que se pregunta, el título y qué hay que hacer. */
 @Composable
-private fun CabeceraPendiente(titulo: String, ayuda: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(R.drawable.ic_info, Conjunta.colores.estimado, tamano = 36.dp)
-        Column(Modifier.weight(1f)) {
+private fun CabeceraPendiente(@DrawableRes icono: Int, titulo: String, ayuda: String) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        IconoCirculo(icono, Conjunta.colores.atencion, tamano = 40.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -82,11 +91,11 @@ private fun CabeceraPendiente(titulo: String, ayuda: String) {
 @Composable
 internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> String, alDarDeAlta: (EtfNuevo) -> Unit) {
     if (nuevos.isEmpty()) return
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraPendiente(stringResource(R.string.cartera_nuevos), stringResource(R.string.cartera_nuevos_ayuda))
+    Tarjeta(separacion = Espacio.m) {
+        CabeceraPendiente(R.drawable.ic_anadir, stringResource(R.string.cartera_nuevos), stringResource(R.string.cartera_nuevos_ayuda))
         nuevos.forEach { n ->
             Separador()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(n.nombre ?: n.isin, style = MaterialTheme.typography.titleSmall)
                     val gris = MaterialTheme.colorScheme.onSurfaceVariant
@@ -100,14 +109,10 @@ internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> Strin
                     }
                     if (partes.isNotEmpty()) Text(partes.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = gris)
                     if (n.planes > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.cartera_nuevo_planes, n.planes, n.planes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(pluralStringResource(R.plurals.cartera_nuevo_planes, n.planes, n.planes), style = MaterialTheme.typography.bodySmall, color = gris)
                     }
                 }
-                FilledTonalButton(onClick = { alDarDeAlta(n) }) { Text(stringResource(R.string.cartera_dar_de_alta)) }
+                Button(onClick = { alDarDeAlta(n) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_dar_de_alta)) }
             }
         }
     }
@@ -127,24 +132,26 @@ internal fun PlanesDetectados(
     alDescartar: (Plan) -> Unit,
 ) {
     if (planes.isEmpty()) return
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraPendiente(stringResource(R.string.cartera_detectados), stringResource(R.string.cartera_detectados_ayuda))
+    Tarjeta(separacion = Espacio.m) {
+        CabeceraPendiente(R.drawable.ic_calendario, stringResource(R.string.cartera_detectados), stringResource(R.string.cartera_detectados_ayuda))
         planes.forEach { p ->
             Separador()
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
-                // Una propuesta lleva «hasta» cuando ya hay un plan de ese importe que empieza después: acaba la víspera.
-                val fin = p.fin
-                val fechas = if (fin == null) {
-                    Fechas.corta(p.inicio)
-                } else {
-                    stringResource(R.string.cartera_detectado_hasta, Fechas.corta(p.inicio), Fechas.corta(fin))
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
+                    // Una propuesta lleva «hasta» cuando ya hay un plan de ese importe que empieza después: acaba la víspera.
+                    val fin = p.fin
+                    val fechas = if (fin == null) {
+                        Fechas.corta(p.inicio)
+                    } else {
+                        stringResource(R.string.cartera_detectado_hasta, Fechas.corta(p.inicio), Fechas.corta(fin))
+                    }
+                    Text(
+                        "${FormularioPlan.nombreDia(p.diaSemana)} · $fechas",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    "${FormularioPlan.nombreDia(p.diaSemana)} · $fechas",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 ElegirEtfConUnToque(
                     opciones(p),
                     nombre(p.persona),
@@ -171,15 +178,15 @@ internal fun ComprasSinAsignar(
     alElegirOtro: (Compra) -> Unit,
 ) {
     if (compras.isEmpty()) return
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraPendiente(stringResource(R.string.cartera_pendientes_compras), stringResource(R.string.cartera_pendientes_compras_ayuda))
+    Tarjeta(separacion = Espacio.m) {
+        CabeceraPendiente(R.drawable.ic_cat_inversion, stringResource(R.string.cartera_pendientes_compras), stringResource(R.string.cartera_pendientes_compras_ayuda))
         compras.forEach { c ->
             Separador()
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "${nombre(c.persona)} · ${Fechas.corta(c.fecha)}",
-                        Modifier.weight(1f),
+                        Modifier.weight(1f).padding(end = Espacio.s),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
@@ -197,9 +204,10 @@ internal fun ComprasSinAsignar(
 }
 
 /**
- * Elegir un ETF con un toque. Con una propuesta, la propuesta y por qué, con «Es este» y «Otro ETF»; sin ella, la
- * pregunta y un chip por cada ETF (los de la persona delante; si hay muchos, «Otro…» abre la lista entera). Si el concepto
- * dice un ETF que aún no está en Cartera, solo se dice: hasta darlo de alta no hay nada que elegir.
+ * Elegir un ETF con un toque. Con una propuesta, la propuesta y por qué en una baldosa con su marca, y debajo «Es este»
+ * (el botón principal), «Otro ETF» y, si se puede, «Descartar»; sin ella, la pregunta y un chip por cada ETF (los de la
+ * persona delante; si hay muchos, «Otro…» abre la lista entera). Si el concepto dice un ETF que aún no está en Cartera,
+ * solo se dice: hasta darlo de alta no hay nada que elegir.
  */
 @Composable
 private fun ElegirEtfConUnToque(
@@ -211,7 +219,13 @@ private fun ElegirEtfConUnToque(
     alDescartar: (() -> Unit)? = null,
 ) {
     val descartar: @Composable () -> Unit = {
-        if (alDescartar != null) TextButton(onClick = alDescartar) { Text(stringResource(R.string.cartera_descartar)) }
+        if (alDescartar != null) {
+            TextButton(
+                onClick = alDescartar,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+            ) { Text(stringResource(R.string.cartera_descartar)) }
+        }
     }
     val propuesta = opciones.propuesta
     when {
@@ -224,30 +238,45 @@ private fun ElegirEtfConUnToque(
             descartar()
         }
         propuesta != null -> {
-            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = Espacio.m, vertical = Espacio.s), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(colorBaldosa())
+                    .padding(Espacio.m),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+            ) {
+                MarcaEtf(propuesta.first.ticker, MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         stringResource(R.string.cartera_lo_mas_probable),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = MaterialTheme.colorScheme.primary,
                     )
-                    Text(propuesta.first.nombre, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(propuesta.first.nombre, style = MaterialTheme.typography.titleSmall)
                     Text(
                         porQuePropuesta(propuesta.second, persona),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), itemVerticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { alElegir(propuesta.first.isin) }) { Text(stringResource(R.string.cartera_es_este)) }
-                TextButton(onClick = alElegirOtro) { Text(stringResource(R.string.cartera_otro_etf)) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Espacio.xs),
+                verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = { alElegir(propuesta.first.isin) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_es_este))
+                }
+                TextButton(onClick = alElegirOtro, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_otro_etf)) }
                 descartar()
             }
         }
         else -> {
-            Text(pregunta, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Espacio.xs))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Text(pregunta, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 val aMano = opciones.fondos.take(MAXIMO_CHIPS)
                 aMano.forEach { f -> ChipOpcion(nombreCorto(f), elegida = false, alElegir = { alElegir(f.isin) }) }
                 if (opciones.fondos.size > aMano.size) ChipOpcion(stringResource(R.string.cartera_otro_etf_chip), elegida = false, alElegir = alElegirOtro)

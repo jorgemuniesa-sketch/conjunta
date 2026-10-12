@@ -1,8 +1,21 @@
 package es.carteraconjunta.app.capturas
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.cartera.EsqueletoCartera
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.MovimientoE
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.PantallaPrincipal
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -297,4 +310,46 @@ class CapturasCarteraTest : CapturasBase() {
             foto("cartera-vacia", alta = true)
         }
     }
+
+    /** La pestaña, un ETF y el cuadre con la letra del móvil al 130 %: nada se corta y las cifras grandes se encogen. */
+    @Test
+    fun conLetraGrande() {
+        configurar()
+        sembrar()
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            foto("cartera-letra-130", alta = true)
+            pulsar("MSCI World Acc")
+            esperar("Posición · Total")
+            foto("cartera-un-etf-letra-130", alta = true)
+        }
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            pestana("Cartera")
+            esperar("Con las compras de los planes")
+            pulsar("Cuadrar")
+            esperar("Cuadrar con Trade Republic")
+            foto("cartera-cuadrar-letra-130", alta = true)
+        }
+    }
+
+    /** El esqueleto de la pestaña mientras llega el primer cálculo, sobre el lienzo como en la app. */
+    @Test
+    fun esqueleto() {
+        configurar()
+        escena(contenido = {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                EsqueletoCartera(Modifier.padding(horizontal = Espacio.margen, vertical = Espacio.m))
+            }
+        }) {
+            foto("cartera-esqueleto")
+        }
+    }
+}
+
+/** La letra del móvil al 130 %, como la pone quien la tiene grande en Accesibilidad. */
+@Composable
+private fun LetraGrande(contenido: @Composable () -> Unit) {
+    val densidad = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidad.density, fontScale = 1.3f)) { contenido() }
 }

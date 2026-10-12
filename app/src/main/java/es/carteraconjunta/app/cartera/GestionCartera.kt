@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +39,14 @@ import es.carteraconjunta.app.datos.db.ImportacionE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Movimiento
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
@@ -97,7 +104,7 @@ internal fun GestionCartera(
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         CabeceraSeccion(
             stringResource(R.string.cartera_gestion),
-            modifier = Modifier.padding(horizontal = Espacio.xs),
+            modifier = Modifier.padding(start = Espacio.xs, end = Espacio.xs, top = Espacio.s),
             subtitulo = stringResource(R.string.cartera_gestion_ayuda),
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
@@ -249,7 +256,7 @@ private fun Seccion(
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     var abierta by rememberSaveable { mutableStateOf(false) }
-    val giro by animateFloatAsState(if (abierta) -90f else 90f, label = "seccion")
+    val giro by animateFloatAsState(if (abierta) -90f else 90f, tween(Movimiento.MEDIO, easing = Movimiento.Estandar), label = "seccion")
     val estado = stringResource(if (abierta) R.string.cartera_seccion_abierta else R.string.cartera_seccion_plegada)
     Row(
         Modifier
@@ -260,7 +267,7 @@ private fun Seccion(
             ) { abierta = !abierta }
             .semantics { stateDescription = estado }
             .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.m),
+            .padding(horizontal = Espacio.relleno, vertical = Espacio.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
@@ -270,7 +277,7 @@ private fun Seccion(
             Text(
                 resumen,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (aviso) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (aviso) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         // Plegada dice «Ver»; abierta basta la flecha hacia arriba, y el resumen tiene más sitio.
@@ -280,13 +287,17 @@ private fun Seccion(
         Icon(
             painterResource(R.drawable.ic_chevron_derecha),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp).rotate(giro),
         )
     }
-    AnimatedVisibility(abierta) {
+    AnimatedVisibility(
+        abierta,
+        enter = expandVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeIn(tween(Movimiento.MEDIO, delayMillis = 40)),
+        exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
+    ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = Espacio.l, end = Espacio.l, bottom = Espacio.m),
+            Modifier.fillMaxWidth().padding(start = Espacio.relleno, end = Espacio.relleno, bottom = Espacio.l),
             verticalArrangement = Arrangement.spacedBy(Espacio.s),
             content = contenido,
         )
@@ -296,18 +307,14 @@ private fun Seccion(
 /** Botón de importar un archivo: el icono del archivo y el texto. */
 @Composable
 private fun BotonArchivo(texto: String, alPulsar: () -> Unit, activo: Boolean = true) {
-    TextButton(onClick = alPulsar, enabled = activo) {
+    TextButton(onClick = alPulsar, enabled = activo, modifier = Modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.xs))
     }
 }
 
 @Composable
-private fun SeparadorDeSeccion() = Separador(Modifier.padding(horizontal = Espacio.l))
-
-@Composable
-internal fun Separador(modifier: Modifier = Modifier) =
-    HorizontalDivider(modifier, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+private fun SeparadorDeSeccion() = Separador(Modifier.padding(start = Espacio.relleno + 36.dp + Espacio.m, end = Espacio.relleno))
 
 @Composable
 private fun Ayuda(texto: String) {
@@ -339,7 +346,7 @@ internal fun FilaGestion(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall)
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.atencion) }
         }
         if (accion != null) {
             Text(accion, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
