@@ -124,7 +124,7 @@ private fun FilaCuentaInicio(c: CuentaE, ahora: Long, alAbrir: (() -> Unit)?) {
     ) {
         IconoCuenta(c, tamano = 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (aviso != null) {
                 LineaAviso(aviso)
             } else {

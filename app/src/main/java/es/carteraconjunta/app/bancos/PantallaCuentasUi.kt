@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,6 +46,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -400,7 +404,8 @@ private fun ListaCuentas(
                     // Sin cuentas, lo que hay que hacer es conectar un banco: ese botón va relleno y el de actualizar, de
                     // contorno (y apagado). Con cuentas, al revés: lo de cada día es actualizar.
                     val sinCuentas = cuentas.isEmpty()
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    // Con la letra grande un texto puede bajar a dos líneas: los dos botones miden lo mismo.
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                         BotonDeLista(
                             stringResource(R.string.bancos_actualizar),
                             R.drawable.ic_refrescar,
@@ -461,9 +466,9 @@ private fun ListaCuentas(
 private fun BotonDeLista(texto: String, @DrawableRes icono: Int, principal: Boolean, activo: Boolean, alPulsar: () -> Unit, modifier: Modifier) {
     val contenido: @Composable RowScope.() -> Unit = {
         Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(texto, Modifier.padding(start = Espacio.s), maxLines = 1)
+        Text(texto, Modifier.padding(start = Espacio.s), textAlign = TextAlign.Center)
     }
-    val medida = modifier.heightIn(min = 48.dp)
+    val medida = modifier.fillMaxHeight().heightIn(min = 48.dp)
     val relleno = PaddingValues(horizontal = Espacio.m)
     if (principal) {
         Button(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
@@ -542,7 +547,8 @@ private fun FilaCuenta(c: CuentaE, aviso: AvisoCuenta?, alAbrir: () -> Unit) {
     ) {
         IconoCuenta(c, tamano = 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // El nombre, entero: con la letra grande baja a una segunda línea antes que cortarse.
+            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(bancoYCifras(c), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (aviso != null) LineaAviso(aviso, Modifier.padding(top = 2.dp))
         }
