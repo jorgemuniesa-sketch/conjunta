@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.bancos
 
+import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsEnabled
@@ -271,7 +272,7 @@ class PantallaCuentasTest {
         esperar("-50,00 €")
         esperar(if (ayerEsEsteMes) "+950,00 €" else "-50,00 €")
 
-        esperar("PANADERIA INVENTADA", enLista = true)
+        esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
         esperar("Conexión con el banco", enLista = true)
         esperar("Permiso hasta el ", subcadena = true, enLista = true)
         esperar("hace 35 minutos", enLista = true)
@@ -313,13 +314,13 @@ class PantallaCuentasTest {
         esperar("Últimos movimientos", enLista = true)
 
         // Una veintena al entrar: los tres recientes y los diecisiete cafés más cercanos.
-        esperar("CAFE INVENTADO 17", enLista = true)
-        assertEquals(0, cuantos("CAFE INVENTADO 18"))
+        esperar(NombreVisible.de("CAFE INVENTADO 17"), enLista = true)
+        assertEquals(0, cuantos(NombreVisible.de("CAFE INVENTADO 18")))
         esperar("Ver más", enLista = true)
         pantalla.onNode(hasText("Ver más") and hasClickAction()).performClick()
 
-        esperar("CAFE INVENTADO 24", enLista = true)
-        esperar("INGRESO ANTIGUO", enLista = true)
+        esperar(NombreVisible.de("CAFE INVENTADO 24"), enLista = true)
+        esperar(NombreVisible.de("INGRESO ANTIGUO"), enLista = true)
         // Ya están los veintiocho: no queda nada que cargar.
         esperar("Alias y titular", enLista = true)
         assertEquals(0, cuantos("Ver más"))
@@ -499,7 +500,7 @@ class PantallaCuentasTest {
 
         pantalla.onNode(hasText("Cuenta de casa") and hasClickAction()).performClick()
         esperar("Último saldo · ${Formato.fecha(hoy)}")
-        esperar("PANADERIA INVENTADA", enLista = true)
+        esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
         assertEquals(0, cuantos("3.482,15 €"))
         assertEquals(0, cuantos("-50,00 €"))
         // El gráfico enseñaría los importes en su eje: con los importes ocultos no se pinta.

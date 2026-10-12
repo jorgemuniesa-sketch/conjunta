@@ -255,6 +255,8 @@ class NavegacionMovimientosTest {
         esperar("Ahorro en lo que va de $ano")
         esperar("Mes a mes")
         esperar("Categorías del año")
+        // Las categorías del año llegan después de su título.
+        pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performScrollTo().performClick()
         // Los movimientos de la categoría en todo el año, y de ahí se vuelve al resumen.
         esperar("Año $ano · Total")
