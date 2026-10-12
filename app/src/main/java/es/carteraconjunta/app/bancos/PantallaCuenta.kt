@@ -93,6 +93,7 @@ import es.carteraconjunta.core.banco.CuadreCuenta
 import es.carteraconjunta.core.banco.CuadreSaldo
 import es.carteraconjunta.core.banco.SaldoReconstruido
 import es.carteraconjunta.core.banco.SerieSaldo
+import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.core.categorias.Concepto
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
@@ -653,7 +654,7 @@ private val SANGRIA_MOVIMIENTO = Espacio.relleno + 40.dp + Espacio.m
 private fun FilaMovimiento(m: Movimiento) {
     val esTraspaso = m.categoria == Categoria.TRASPASO
     // Sin concepto (Trade Republic), lo que diga el banco del tipo de operación y de comercio: «Pago con tarjeta · Restaurantes».
-    val concepto = Concepto.de(m) ?: stringResource(R.string.bancos_cuenta_sin_concepto)
+    val concepto = NombreVisible.de(m) ?: stringResource(R.string.bancos_cuenta_sin_concepto)
     val categoria = when {
         esTraspaso -> stringResource(R.string.bancos_cuenta_traspaso)
         else -> m.categoria?.nombre ?: stringResource(R.string.bancos_cuenta_sin_categoria)
