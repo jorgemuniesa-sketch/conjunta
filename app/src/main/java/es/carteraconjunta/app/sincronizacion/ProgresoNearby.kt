@@ -9,50 +9,63 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 
 /**
  * Lo que se ve mientras se empareja o se sincroniza estando juntos: buscando, conectando, el código, el resultado. Si
  * algo falla, dice qué pasa con palabras, el código de Nearby cuando lo hay, el botón del ajuste que lo arregla y
  * «Volver a probar» ([alReintentar]). Mientras dura, la pantalla no se apaga: con ella apagada, muchos móviles dejan de
  * buscar por Bluetooth.
+ *
+ * Cada momento va en su panel dentro de la tarjeta: lo que está pasando, en una baldosa neutra con su indicador; lo que
+ * ha salido bien, en verde suave; lo que ha fallado, en rojo suave. Los paneles se anuncian a los lectores de pantalla
+ * sin interrumpir.
  */
 @Composable
 internal fun ProgresoNearby(
@@ -67,32 +80,13 @@ internal fun ProgresoNearby(
     if (enMarcha) PantallaEncendida()
     when (estado) {
         EstadoNearby.Inactivo -> Unit
-        is EstadoNearby.Codigo -> {
-            Text(stringResource(R.string.sinc_codigo_titulo), style = MaterialTheme.typography.bodyMedium)
-            // El código grande y espaciado, en su recuadro, para compararlo de un vistazo con el del otro móvil.
-            Text(
-                estado.codigo.toList().joinToString(" "),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(vertical = Espacio.l)
-                    .semantics { contentDescription = estado.codigo },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Button(onClick = { alResponder(true) }) { Text(stringResource(R.string.sinc_coincide)) }
-                OutlinedButton(onClick = { alResponder(false) }) { Text(stringResource(R.string.sinc_no_coincide)) }
-            }
-        }
+        is EstadoNearby.Codigo -> CodigoAComparar(estado.codigo, alResponder)
         is EstadoNearby.Hecho -> Panel(Conjunta.colores.positivoSuave) {
             FilaPanel(R.drawable.ic_check_circulo, Conjunta.colores.positivo, textoHecho(estado), null)
-            TextButton(onClick = alAceptar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.sinc_vale)) }
+            BotonesPanel { TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) } }
         }
         is EstadoNearby.Fallo -> AvisoFallo(estado, modo, alAceptar, alReintentar)
-        is EstadoNearby.Buscando -> Panel(MaterialTheme.colorScheme.surfaceVariant) {
+        is EstadoNearby.Buscando -> Panel(colorBaldosa()) {
             FilaPanel(
                 null,
                 MaterialTheme.colorScheme.primary,
@@ -101,23 +95,91 @@ internal fun ProgresoNearby(
                     " " + stringResource(R.string.sinc_buscando_rato),
             )
             if (estado.ubicacionApagada) {
-                FilaPanel(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, null, stringResource(R.string.sinc_buscando_sin_ubicacion))
+                FilaPanel(R.drawable.ic_info, Conjunta.colores.atencion, null, stringResource(R.string.sinc_buscando_sin_ubicacion))
             }
-            TextButton(onClick = alCancelar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.sinc_cancelar)) }
+            BotonesPanel { TextButton(onClick = alCancelar, modifier = ALTO) { Text(stringResource(R.string.sinc_cancelar)) } }
         }
-        else -> Panel(MaterialTheme.colorScheme.surfaceVariant) {
+        else -> Panel(colorBaldosa()) {
             val (titulo, detalle) = when (estado) {
                 EstadoNearby.EsperandoAlOtro -> R.string.sinc_esperando_otro to null
                 EstadoNearby.Sincronizando -> R.string.sinc_sincronizando to null
                 else -> R.string.sinc_conectando to R.string.sinc_conectando_detalle
             }
             FilaPanel(null, MaterialTheme.colorScheme.primary, stringResource(titulo), detalle?.let { stringResource(it) })
-            TextButton(onClick = alCancelar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.sinc_cancelar)) }
+            BotonesPanel { TextButton(onClick = alCancelar, modifier = ALTO) { Text(stringResource(R.string.sinc_cancelar)) } }
         }
     }
 }
 
-/** Un recuadro de color suave dentro de la tarjeta: lo que pasa ahora, aparte de lo que explica la tarjeta. */
+/**
+ * El código de seis cifras que tiene que salir igual en los dos móviles: cada cifra en su baldosa, grande y en la letra
+ * de las cifras, en dos grupos de tres para leerlo de un vistazo. Los lectores de pantalla lo leen entero. Debajo, las
+ * dos respuestas; «Coincide» da un toque de confirmación.
+ */
+@Composable
+private fun CodigoAComparar(codigo: String, alResponder: (Boolean) -> Unit) {
+    val haptico = LocalHapticFeedback.current
+    Column(
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+    ) {
+        Text(
+            stringResource(R.string.sinc_codigo_titulo),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = codigo },
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            codigo.forEachIndexed { i, cifra ->
+                // Un hueco mayor en medio: dos grupos de tres se comparan mejor que seis cifras seguidas.
+                if (i > 0 && i == codigo.length / 2 && codigo.length >= 6) Spacer(Modifier.width(Espacio.s))
+                Box(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .size(width = 44.dp, height = 58.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .clearAndSetSemantics { },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        cifra.toString(),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            OutlinedButton(onClick = { alResponder(false) }, modifier = Modifier.weight(1f).then(ALTO)) {
+                Text(stringResource(R.string.sinc_no_coincide))
+            }
+            Button(
+                onClick = {
+                    haptico.performHapticFeedback(HapticFeedbackType.Confirm)
+                    alResponder(true)
+                },
+                modifier = Modifier.weight(1f).then(ALTO),
+            ) {
+                Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.sinc_coincide), Modifier.padding(start = Espacio.s))
+            }
+        }
+    }
+}
+
+/** Todo lo que se toca en estos paneles mide al menos 48 dp. */
+private val ALTO = Modifier.heightIn(min = 48.dp)
+
+/**
+ * Un recuadro dentro de la tarjeta: lo que pasa ahora, aparte de lo que explica la tarjeta. Con el radio de las
+ * baldosas y su mismo relleno; se anuncia a los lectores de pantalla en cuanto cambia.
+ */
 @Composable
 private fun Panel(fondo: Color, contenido: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -125,10 +187,22 @@ private fun Panel(fondo: Color, contenido: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(fondo)
-            .padding(start = Espacio.m, end = Espacio.s, top = Espacio.m, bottom = Espacio.xs),
-        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+            .padding(start = Espacio.l, end = Espacio.l, top = Espacio.l, bottom = Espacio.s)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(Espacio.m),
         content = contenido,
     )
+}
+
+/** Los botones de un panel, abajo a la derecha, sin que el último quede pegado al borde. */
+@Composable
+private fun BotonesPanel(contenido: @Composable () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 24.dp + Espacio.m),
+        horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) { contenido() }
 }
 
 /**
@@ -137,15 +211,15 @@ private fun Panel(fondo: Color, contenido: @Composable ColumnScope.() -> Unit) {
  */
 @Composable
 private fun FilaPanel(@DrawableRes icono: Int?, color: Color, titulo: String?, detalle: String?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m), modifier = Modifier.padding(end = Espacio.s)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             if (icono == null) {
-                CircularProgressIndicator(Modifier.size(20.dp), color = color, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(20.dp), color = color, strokeWidth = 2.dp, trackColor = color.copy(alpha = 0.16f))
             } else {
                 Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             if (titulo != null) {
                 Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
             }
@@ -175,7 +249,7 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
         if (it.resultCode == Activity.RESULT_OK) alReintentar()
     }
     Panel(Conjunta.colores.negativoSuave) {
-        FilaPanel(R.drawable.ic_error_circulo, MaterialTheme.colorScheme.error, stringResource(tituloFallo(estado.motivo)), textoFallo(estado, modo))
+        FilaPanel(R.drawable.ic_error_circulo, Conjunta.colores.negativo, stringResource(tituloFallo(estado.motivo)), textoFallo(estado, modo))
         if (estado.ubicacionApagada && estado.motivo in setOf(MotivoFallo.NO_ENCONTRADO, MotivoFallo.NO_CONECTA)) {
             FilaPanel(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, null, stringResource(R.string.sinc_fallo_ubicacion_apagada))
         }
@@ -183,33 +257,33 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
             // El código exacto de Nearby: con él se sabe qué ha fallado si hay que preguntar.
             Text(
                 stringResource(R.string.sinc_fallo_codigo, estado.codigo),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 24.dp + Espacio.m),
             )
         }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-        ) {
-            if (estado.motivo != MotivoFallo.VERSION) {
-                Button(onClick = alReintentar) { Text(stringResource(R.string.sinc_volver_a_probar)) }
-            }
+        BotonesPanel {
+            TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) }
             arreglo(estado)?.let { arreglo ->
-                OutlinedButton(onClick = {
-                    if (arreglo == Arreglo.ACTIVAR_BLUETOOTH) {
-                        try {
-                            activarBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                        } catch (e: RuntimeException) {
-                            // Sin el aviso de Android (o sin permiso para pedirlo), a los ajustes del Bluetooth.
-                            abrir(context, Arreglo.ABRIR_BLUETOOTH)
+                OutlinedButton(
+                    onClick = {
+                        if (arreglo == Arreglo.ACTIVAR_BLUETOOTH) {
+                            try {
+                                activarBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                            } catch (e: RuntimeException) {
+                                // Sin el aviso de Android (o sin permiso para pedirlo), a los ajustes del Bluetooth.
+                                abrir(context, Arreglo.ABRIR_BLUETOOTH)
+                            }
+                        } else {
+                            abrir(context, arreglo)
                         }
-                    } else {
-                        abrir(context, arreglo)
-                    }
-                }) { Text(stringResource(arreglo.texto)) }
+                    },
+                    modifier = ALTO,
+                ) { Text(stringResource(arreglo.texto)) }
             }
-            TextButton(onClick = alAceptar) { Text(stringResource(R.string.sinc_vale)) }
+            if (estado.motivo != MotivoFallo.VERSION) {
+                Button(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
+            }
         }
     }
 }
@@ -221,14 +295,13 @@ internal fun AvisoSinPermiso() {
     Panel(Conjunta.colores.negativoSuave) {
         FilaPanel(
             R.drawable.ic_error_circulo,
-            MaterialTheme.colorScheme.error,
+            Conjunta.colores.negativo,
             stringResource(R.string.sinc_fallo_permiso_titulo),
             stringResource(R.string.sinc_permiso_denegado),
         )
-        OutlinedButton(
-            onClick = { abrir(context, Arreglo.PERMISOS) },
-            modifier = Modifier.padding(bottom = Espacio.s),
-        ) { Text(stringResource(Arreglo.PERMISOS.texto)) }
+        BotonesPanel {
+            OutlinedButton(onClick = { abrir(context, Arreglo.PERMISOS) }, modifier = ALTO) { Text(stringResource(Arreglo.PERMISOS.texto)) }
+        }
     }
 }
 

@@ -10,20 +10,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -49,7 +52,10 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.FilaInterruptor
+import es.carteraconjunta.app.ui.componentes.TAMANO_ICONO_FILA
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.avisos.TipoInteligente
 
 /**
@@ -79,18 +85,23 @@ internal fun PantallaAvisos(app: AppConjunta) {
         if (!concedido) mensaje = textoDenegado
     }
 
-    Tarjeta(separacion = Espacio.m) {
-        // La campana dice cómo están: en verde si la app puede avisar.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    Tarjeta(separacion = Espacio.l) {
+        // La campana dice cómo están: en verde si la app puede avisar; si no, en ámbar, porque es lo que falta.
+        Row(
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
             IconoCirculo(
-                R.drawable.ic_avisos,
-                if (activados) Conjunta.colores.positivo else MaterialTheme.colorScheme.outline,
-                tamano = 40.dp,
+                if (activados) R.drawable.ic_check_circulo else R.drawable.ic_avisos,
+                if (activados) Conjunta.colores.positivo else Conjunta.colores.atencion,
+                tamano = 48.dp,
             )
             val estado = if (activados) R.string.avisos_activados else R.string.avisos_desactivados
-            Text(stringResource(estado), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(estado), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         }
-        mensaje?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+        mensaje?.let { Linea(R.drawable.ic_error_circulo, Conjunta.colores.negativo, it) }
+        val alto = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         if (!activados) {
             Button(onClick = {
                 mensaje = null
@@ -100,23 +111,30 @@ internal fun PantallaAvisos(app: AppConjunta) {
                     // Permiso concedido (o Android 12) pero avisos apagados en los ajustes del móvil.
                     abrirAjustesAvisos(context)
                 }
-            }) { Text(stringResource(R.string.avisos_activar)) }
+            }, modifier = alto) { Text(stringResource(R.string.avisos_activar)) }
         } else {
             OutlinedButton(onClick = {
                 mensaje = if (notificador.prueba()) null else textoDenegado
-            }) { Text(stringResource(R.string.avisos_probar)) }
+            }, modifier = alto) {
+                Icon(painterResource(R.drawable.ic_avisos), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.avisos_probar), Modifier.padding(start = Espacio.s))
+            }
         }
         if (mensaje != null) {
-            TextButton(onClick = { abrirAjustesAvisos(context) }) { Text(stringResource(R.string.avisos_abrir_ajustes)) }
+            TextButton(onClick = { abrirAjustesAvisos(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.avisos_abrir_ajustes))
+            }
         }
         if (!sinOptimizar) {
-            Text(
-                stringResource(R.string.avisos_bateria),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TextButton(onClick = { abrirAjustesBateria(context) }, modifier = Modifier.offset(x = -Espacio.m)) {
-                Text(stringResource(R.string.avisos_bateria_abrir))
+            // Lo de la batería es un consejo, no un fallo: en una baldosa aparte, con su botón.
+            Column(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(start = Espacio.m, end = Espacio.m, top = Espacio.m),
+            ) {
+                Linea(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.avisos_bateria))
+                TextButton(
+                    onClick = { abrirAjustesBateria(context) },
+                    modifier = Modifier.heightIn(min = 48.dp).padding(start = 18.dp),
+                ) { Text(stringResource(R.string.avisos_bateria_abrir)) }
             }
         }
     }
@@ -129,13 +147,14 @@ internal fun PantallaAvisos(app: AppConjunta) {
             titulo = stringResource(R.string.avisos_detalle_bloqueado),
             ayuda = stringResource(R.string.avisos_detalle_bloqueado_ayuda),
             encendido = conDetalle,
-        ) { encendido ->
+            alCambiar = { encendido ->
             conDetalle = encendido
             app.preferencias.avisosConDetalle = encendido
             // El canal del modo elegido se crea ya; al apagar, se va el otro con los avisos que tuviera a la vista.
             notificador.crearCanal()
             version++
-        }
+        },
+        )
     }
 }
 
@@ -163,7 +182,7 @@ private fun SeccionInteligentes(app: AppConjunta) {
 
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Column(
-            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.l, bottom = Espacio.xs),
+            Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.xs),
             verticalArrangement = Arrangement.spacedBy(Espacio.xs),
         ) {
             CabeceraSeccion(stringResource(R.string.avisos_int_seccion), icono = R.drawable.ic_avisos)
@@ -177,17 +196,18 @@ private fun SeccionInteligentes(app: AppConjunta) {
             if (i > 0) Separador(sangria = true)
             FilaInterruptor(
                 titulo = stringResource(fila.nombre),
-                ayuda = stringResource(fila.ayuda),
                 encendido = encendidos[fila.tipo] == true,
-                modifier = Modifier.padding(horizontal = Espacio.l, vertical = Espacio.m),
+                alCambiar = {
+                    encendidos[fila.tipo] = it
+                    ajustes.activar(fila.tipo, it)
+                },
+                modifier = Modifier.padding(horizontal = Espacio.relleno, vertical = Espacio.m),
+                ayuda = stringResource(fila.ayuda),
                 icono = fila.icono,
-            ) {
-                encendidos[fila.tipo] = it
-                ajustes.activar(fila.tipo, it)
-            }
+            )
         }
         Separador(sangria = false)
-        Column(Modifier.padding(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Column(Modifier.padding(Espacio.relleno), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Text(
                 stringResource(R.string.avisos_int_cuentas),
                 style = MaterialTheme.typography.titleSmall,
@@ -225,46 +245,19 @@ private fun SeccionInteligentes(app: AppConjunta) {
 /** La línea entre filas; con [sangria] empieza donde el texto, porque debajo del icono no hay nada que separar. */
 @Composable
 private fun Separador(sangria: Boolean) {
-    HorizontalDivider(
-        Modifier.padding(start = if (sangria) Espacio.l + TAMANO_ICONO + Espacio.m else 0.dp, end = if (sangria) Espacio.l else 0.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+    es.carteraconjunta.app.ui.componentes.Separador(
+        Modifier.padding(start = if (sangria) Espacio.relleno + TAMANO_ICONO_FILA + Espacio.m else 0.dp, end = if (sangria) Espacio.relleno else 0.dp),
     )
 }
 
-/**
- * Una fila que es entera un interruptor: se acierta mejor y el lector de pantalla la lee de una vez (nombre, línea de
- * ayuda y si está encendida). Con [icono], en su círculo: verde si está encendido.
- */
+/** Una línea con su icono pequeño delante, en el color de lo que dice. */
 @Composable
-private fun FilaInterruptor(
-    titulo: String,
-    ayuda: String,
-    encendido: Boolean,
-    modifier: Modifier = Modifier,
-    @DrawableRes icono: Int? = null,
-    alCambiar: (Boolean) -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(value = encendido, role = Role.Switch, onValueChange = alCambiar)
-            .then(modifier)
-            .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        if (icono != null) {
-            IconoCirculo(icono, if (encendido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, tamano = TAMANO_ICONO)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.bodyLarge)
-            Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = encendido, onCheckedChange = null)
+private fun Linea(@DrawableRes icono: Int, color: Color, texto: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+        Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
     }
 }
-
-private val TAMANO_ICONO = 36.dp
 
 private fun sinOptimizacionBateria(context: Context): Boolean {
     val energia = context.getSystemService(PowerManager::class.java) ?: return true

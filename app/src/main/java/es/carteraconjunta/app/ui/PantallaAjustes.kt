@@ -12,6 +12,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.LogoConjunta
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +54,7 @@ import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.sincronizacion.PantallaSincronizacion
 import es.carteraconjunta.app.sincronizacion.emparejado
 import es.carteraconjunta.app.sincronizacion.sincronizador
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.ConInterior
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.GrupoMenu
 import es.carteraconjunta.app.ui.componentes.Hace
@@ -125,34 +134,34 @@ fun PantallaAjustes(
             Paso.AVISOS -> alIrA(SeccionAjustes.AVISOS)
         }
     }
-    when (seccion) {
-        null -> MenuAjustes(app, secretos, alIrA, modifier)
-        SeccionAjustes.NOMBRES -> PantallaNombres(app, ajustes, alMenu, modifier)
-        SeccionAjustes.CUENTAS -> PantallaCuentasInterior(app, ajustes, alVolver = alMenu, modifier = modifier)
-        SeccionAjustes.PRESUPUESTOS -> PantallaPresupuestos(app, ajustes, alVolver = alMenu, modifier = modifier)
-        // Lo de dentro de estas tres es de sus módulos; el título, y la frase que dice qué son, van aquí como en las demás.
-        SeccionAjustes.SINCRONIZAR -> PantallaInterior(ajustes, alMenu, modifier, titulo = stringResource(R.string.ajustes_sincronizar)) {
-            PantallaSincronizacion(app)
+    // Cada sección entra desde la derecha y vuelve al menú como las demás pantallas interiores de la app.
+    ConInterior(seccion, modifier, principal = { MenuAjustes(app, secretos, alIrA, Modifier) }) { abierta ->
+        when (abierta) {
+            SeccionAjustes.NOMBRES -> PantallaNombres(app, ajustes, alMenu)
+            SeccionAjustes.CUENTAS -> PantallaCuentasInterior(app, ajustes, alVolver = alMenu)
+            SeccionAjustes.PRESUPUESTOS -> PantallaPresupuestos(app, ajustes, alVolver = alMenu)
+            // Lo de dentro de estas tres es de sus módulos; el título, y la frase que dice qué son, van aquí como en las demás.
+            SeccionAjustes.SINCRONIZAR -> PantallaInterior(ajustes, alMenu, titulo = stringResource(R.string.ajustes_sincronizar)) {
+                PantallaSincronizacion(app)
+            }
+            SeccionAjustes.COPIAS -> PantallaInterior(
+                ajustes,
+                alMenu,
+                titulo = stringResource(R.string.ajustes_copias),
+                descripcion = stringResource(R.string.copias_explicacion),
+            ) { PantallaCopias(app) }
+            SeccionAjustes.AVISOS -> PantallaInterior(
+                ajustes,
+                alMenu,
+                titulo = stringResource(R.string.ajustes_avisos),
+                descripcion = stringResource(R.string.avisos_explicacion),
+            ) { PantallaAvisos(app) }
+            SeccionAjustes.CLAVES -> PantallaClaves(app, secretos, ajustes, alMenu)
+            SeccionAjustes.PRECIOS -> PantallaPrecios(secretos, ajustes, alMenu)
+            SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu)
+            SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, ajustes, alMenu, abrirPaso)
+            SeccionAjustes.NOTIFICACIONES -> es.carteraconjunta.app.notificaciones.PantallaNotificaciones(app, ajustes, alMenu)
         }
-        SeccionAjustes.COPIAS -> PantallaInterior(
-            ajustes,
-            alMenu,
-            modifier,
-            titulo = stringResource(R.string.ajustes_copias),
-            descripcion = stringResource(R.string.copias_explicacion),
-        ) { PantallaCopias(app) }
-        SeccionAjustes.AVISOS -> PantallaInterior(
-            ajustes,
-            alMenu,
-            modifier,
-            titulo = stringResource(R.string.ajustes_avisos),
-            descripcion = stringResource(R.string.avisos_explicacion),
-        ) { PantallaAvisos(app) }
-        SeccionAjustes.CLAVES -> PantallaClaves(app, secretos, ajustes, alMenu, modifier)
-        SeccionAjustes.PRECIOS -> PantallaPrecios(secretos, ajustes, alMenu, modifier)
-        SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu, modifier)
-        SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, ajustes, alMenu, abrirPaso, modifier)
-        SeccionAjustes.NOTIFICACIONES -> es.carteraconjunta.app.notificaciones.PantallaNotificaciones(app, ajustes, alMenu, modifier)
     }
 }
 
@@ -186,8 +195,8 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.l)
-            .padding(top = Espacio.m, bottom = Espacio.xl),
+            .padding(horizontal = Espacio.margen)
+            .padding(top = Espacio.s, bottom = Espacio.xxl),
         verticalArrangement = Arrangement.spacedBy(Espacio.xl),
     ) {
         if (claves == null) AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); vueltas++ })
@@ -315,13 +324,19 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
         // Solo si la app se cerró por un error: el informe, para copiarlo o borrarlo.
         es.carteraconjunta.app.cierres.FilaUltimoCierre()
 
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        // El pie: el icono de la app, lo que la app promete y su versión, para cuando haya que decir cuál se tiene.
+        Column(
+            Modifier.fillMaxWidth().padding(top = Espacio.s).semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Espacio.s),
+        ) {
+            LogoConjunta(32.dp)
             Text(
                 stringResource(R.string.ajustes_pie),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Espacio.xl),
             )
             Text(
                 stringResource(R.string.ajustes_version, BuildInfo.versionName(context)),
@@ -381,17 +396,32 @@ internal class ClavesGuardadas(val bancos: Map<Persona, EstadoClave>, val eodhd:
 @Composable
 internal fun AvisoClavesIlegibles(alBorrar: () -> Unit) {
     Tarjeta {
-        CabeceraSeccion(stringResource(R.string.ajustes_ilegibles_titulo), icono = R.drawable.ic_error_circulo)
-        Text(stringResource(R.string.ajustes_ilegibles_texto), style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = alBorrar) { Text(stringResource(R.string.ajustes_ilegibles_borrar)) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.negativo)
+            Text(
+                stringResource(R.string.ajustes_ilegibles_titulo),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+        }
+        Text(
+            stringResource(R.string.ajustes_ilegibles_texto),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = alBorrar,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Conjunta.colores.negativo, contentColor = MaterialTheme.colorScheme.surface),
+        ) { Text(stringResource(R.string.ajustes_ilegibles_borrar)) }
     }
 }
 
 /** Los primeros pasos, a los que se llega desde Ajustes mientras quede alguno. */
 @Composable
-private fun PantallaPrimerosPasos(app: AppConjunta, volverA: String, alVolver: () -> Unit, alAbrir: (Paso) -> Unit, modifier: Modifier) {
+private fun PantallaPrimerosPasos(app: AppConjunta, volverA: String, alVolver: () -> Unit, alAbrir: (Paso) -> Unit) {
     val pasos by recordarPrimerosPasos(app)
-    PantallaInterior(volverA, alVolver, modifier) {
+    PantallaInterior(volverA, alVolver) {
         pasos?.let { TarjetaPrimerosPasos(it, alAbrir) }
     }
 }

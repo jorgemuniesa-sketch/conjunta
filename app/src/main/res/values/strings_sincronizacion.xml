@@ -3,6 +3,8 @@
     <!-- Ajustes > Sincronizar: arriba, las tres formas; el emparejamiento, aparte. -->
     <string name="sinc_intro">Vuestros dos móviles se pasan los cambios de tres formas, todas cifradas: por internet, estando juntos y en casa.</string>
     <string name="sinc_tu_pareja">tu pareja</string>
+    <!-- Debajo del aro de este móvil al emparejar, si aún no sabe de quién es. -->
+    <string name="sinc_este_movil">Este móvil</string>
     <string name="sinc_ultima_vez">Última vez %1$s.</string>
 
     <!-- Emparejamiento -->
