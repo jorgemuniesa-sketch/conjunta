@@ -105,7 +105,7 @@ class PantallaCuadreTest {
     /** Abre la pantalla de cuadrar desde el aviso de la pestaña. */
     private fun abrirCuadre() {
         abrir()
-        esperar("Con las compras de los planes")
+        esperar("Participaciones por cuadrar")
         pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadrar con Trade Republic")
     }
@@ -134,8 +134,8 @@ class PantallaCuadreTest {
         pantalla.waitUntil(timeoutMillis = 10_000) { cuadres().isNotEmpty() }
         assertEquals(listOf(Cuadre(Persona.P1, world, hoy, BigDecimal("10.48"))), cuadres())
         // De vuelta en la pestaña, ya son las de Trade Republic.
-        esperar("Las de Trade Republic")
-        assertEquals(0, pantalla.onAllNodesWithText("Con las compras de los planes").fetchSemanticsNodes().size)
+        esperar("Participaciones exactas")
+        assertEquals(0, pantalla.onAllNodesWithText("Participaciones por cuadrar").fetchSemanticsNodes().size)
         // En el total están las de Ana, cuadradas hoy, y las de Benito, que siguen siendo las de partida.
         pantalla.onNodeWithText("Son las de partida o las del último cuadre, sin compras después.").assertExists()
         // 12,48 participaciones a 110 €.
@@ -206,7 +206,7 @@ class PantallaCuadreTest {
         runBlocking { app.cartera.guardarCuadres(listOf(Cuadre(Persona.P1, world, ayer, BigDecimal("10.47"), BigDecimal("81.20")))) }
         abrir()
         // Cuadrada ayer y sin compras después: son las de Trade Republic, y se puede volver a cuadrar.
-        esperar("Las de Trade Republic")
+        esperar("Participaciones exactas")
         pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadres anteriores")
         pantalla.onNodeWithText("La app calcula 10,47 · cuadrado el ${Fechas.corta(ayer)}").assertExists()

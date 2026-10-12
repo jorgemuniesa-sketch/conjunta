@@ -32,6 +32,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -141,7 +144,6 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
                         stringResource(R.string.patrimonio_como),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Espacio.xs),
                     )
                 }
             }
@@ -253,7 +255,7 @@ private fun MiniCifra(etiqueta: String, valor: String, punto: Color, modifier: M
             Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
             Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
         }
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -326,14 +328,22 @@ private fun FilaParte(serie: Serie, patrimonio: PatrimonioDeVista, total: Dinero
             }
             if (patrimonio.conHistoria) {
                 val cambio = hoy - serie.valor(patrimonio.desde)
+                // Solo la cifra lleva el color (y su signo); el «desde el …» va en la tinta secundaria, como todo detalle.
+                val importe = conSigno(cambio)
+                val frase = stringResource(R.string.patrimonio_cambio, importe, Formato.fecha(patrimonio.desde.fecha))
+                val color = when {
+                    cambio.centimos > 0 -> Conjunta.colores.positivo
+                    cambio.centimos < 0 -> Conjunta.colores.negativo
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                val inicio = frase.indexOf(importe).coerceAtLeast(0)
                 Text(
-                    stringResource(R.string.patrimonio_cambio, conSigno(cambio), Formato.fecha(patrimonio.desde.fecha)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = when {
-                        cambio.centimos > 0 -> Conjunta.colores.positivo
-                        cambio.centimos < 0 -> Conjunta.colores.negativo
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    buildAnnotatedString {
+                        append(frase)
+                        addStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium), inicio, inicio + importe.length)
                     },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
