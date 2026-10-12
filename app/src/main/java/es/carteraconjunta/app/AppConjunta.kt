@@ -99,6 +99,8 @@ class AppConjunta : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Lo primero: si algo cierra la app, queda el informe del último cierre (solo en este móvil).
+        es.carteraconjunta.app.cierres.RegistroCierres.instalar(this)
         sembrarNombres()
         ambito.launch {
             if (Reparaciones.aplicar(this@AppConjunta, db, preferencias.origen, ahora())) {

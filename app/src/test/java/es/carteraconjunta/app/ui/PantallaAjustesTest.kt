@@ -151,6 +151,8 @@ class PantallaAjustesTest {
             "Avisos" to listOf("Activar avisos", "Mostrar el detalle con el móvil bloqueado"),
             "Primeros pasos" to listOf("Importa tu clave de Enable Banking", "Activa los avisos"),
         ).forEach { (fila, dentro) ->
+            // Algunas filas llegan cuando terminan de cargar (los primeros pasos): se espera a que estén.
+            pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText(fila) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
             pantalla.onNode(hasText(fila) and hasClickAction()).performScrollTo().performClick()
             dentro.forEach { esperar(it) }
             pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()

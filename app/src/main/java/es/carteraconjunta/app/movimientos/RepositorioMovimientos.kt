@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.movimientos
 
+import es.carteraconjunta.core.banco.NombreCuenta
 import androidx.room.withTransaction
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.CuentaE
@@ -405,7 +406,7 @@ class RepositorioMovimientos(
             id = e.id,
             banco = e.bank,
             pais = e.country,
-            nombre = e.name,
+            nombre = NombreCuenta.legible(e.name, e.bank),
             ibanUltimos4 = e.ibanLast4,
             moneda = e.currency,
             titular = titular,

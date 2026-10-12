@@ -84,7 +84,9 @@ object ConceptoInversion {
     fun leer(descripcion: String, contraparte: String?): Leido {
         val original = listOfNotNull(descripcion, contraparte).filter { it.isNotBlank() }.joinToString(" ")
         if (original.isBlank()) return NADA
-        val coincidencias = ISIN.findAll(original.uppercase()).filter { Isin.esValido(it.value) }.toList()
+        // Letra a letra, para que las posiciones sirvan en el original: «ß».uppercase() es «SS» y descuadraba el resto.
+        val mayusculas = String(CharArray(original.length) { original[it].uppercaseChar() })
+        val coincidencias = ISIN.findAll(mayusculas).filter { Isin.esValido(it.value) }.toList()
         val isins = coincidencias.map { it.value }.distinct()
         // Sin los ISIN, para que sus cifras no se lean como participaciones o precios.
         val sinIsin = coincidencias.fold(original) { texto, c -> texto.replaceRange(c.range, " ".repeat(c.value.length)) }

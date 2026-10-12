@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.bancos
 
+import es.carteraconjunta.core.banco.NombreCuenta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -81,7 +82,10 @@ internal object FormatoCuentas {
     }
 
     /** El alias que le pusisteis o, si no tiene, el nombre que le da el banco. */
-    fun nombre(cuenta: CuentaE): String = cuenta.alias?.takeIf { it.isNotBlank() } ?: cuenta.name
+    fun nombre(cuenta: CuentaE): String = cuenta.alias?.takeIf { it.isNotBlank() } ?: nombreDelBanco(cuenta)
+
+    /** El nombre que le da el banco, sin códigos del tipo de cuenta («checking_account»): ver [NombreCuenta]. */
+    fun nombreDelBanco(cuenta: CuentaE): String = NombreCuenta.legible(cuenta.name, cuenta.bank)
 
     /** Trade Republic es un bróker: lleva otro icono. */
     fun esBroker(cuenta: CuentaE): Boolean = cuenta.bank.contains("Trade Republic", ignoreCase = true)

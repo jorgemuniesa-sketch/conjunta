@@ -587,10 +587,10 @@ private fun TarjetaAjustes(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.bancos_cuenta_nombre), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(alias ?: cuenta.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(alias ?: FormatoCuentas.nombreDelBanco(cuenta), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     // Con alias se dice también cómo la llama el banco; sin él, que el nombre es el del banco.
-                    if (alias != null) stringResource(R.string.bancos_cuenta_nombre_banco, cuenta.name) else stringResource(R.string.bancos_cuenta_sin_alias),
+                    if (alias != null) stringResource(R.string.bancos_cuenta_nombre_banco, FormatoCuentas.nombreDelBanco(cuenta)) else stringResource(R.string.bancos_cuenta_sin_alias),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

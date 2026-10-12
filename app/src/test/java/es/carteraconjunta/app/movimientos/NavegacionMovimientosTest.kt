@@ -205,6 +205,7 @@ class NavegacionMovimientosTest {
         esperar("Cada categoría frente a su media")
         // La categoría sale en el reparto de gastos y en la lista frente a la media: las dos llevan a lo mismo.
         val supermercado = pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())
+        pantalla.waitUntil(10_000) { supermercado.fetchSemanticsNodes().size >= 2 }
         assertEquals(2, supermercado.fetchSemanticsNodes().size)
         supermercado.onFirst().performScrollTo().performClick()
 
@@ -228,6 +229,8 @@ class NavegacionMovimientosTest {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Cada categoría frente a su media")
+        // Las dos entradas llegan por separado: se espera a la segunda (sin esto la prueba fallaba a veces).
+        pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().size >= 2 }
         pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())[1].performScrollTo().performClick()
         esperar("1 movimiento")
         pantalla.onNodeWithText("Análisis").performClick()
