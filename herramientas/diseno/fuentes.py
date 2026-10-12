@@ -1,8 +1,12 @@
-"""Instancias estáticas y recortadas (latín) de Instrument Sans y Fraunces para res/font.
+"""Instancias estáticas y recortadas (latín) de Inter para res/font.
 
 Uso: python3 herramientas/diseno/fuentes.py <carpeta ofl de google/fonts> app/src/main/res/font
-La carpeta ofl sale de un clon parcial de google/fonts en GitHub (con sparse-checkout de ofl/instrumentsans y
-ofl/fraunces). Necesita fontTools. Las licencias OFL van en app/src/main/assets/licencias/.
+La carpeta ofl sale de un clon parcial de google/fonts en GitHub (con sparse-checkout de ofl/inter). Necesita
+fontTools. La licencia OFL va en app/src/main/assets/licencias/OFL-inter.txt.
+
+Inter tiene un eje de tamaño óptico (opsz 14–32): con 14 sale «Inter Text», pensada para leer a tamaño de interfaz;
+con 32, «Inter Display», más apretada y con más contraste, para las cifras grandes y los títulos. Una sola familia,
+dos cortes: la app se lee igual de arriba abajo.
 """
 import sys
 from pathlib import Path
@@ -19,6 +23,7 @@ UNICODES = (
     [0x20AC, 0x2212, 0x2248, 0x2190, 0x2191, 0x2192, 0x2193, 0x2026, 0x2022, 0x00B7, 0x2039, 0x203A, 0x2032, 0x2033,
      0x25B2, 0x25BC, 0x2116, 0x00BA, 0x00AA, 0x2009, 0x202F, 0x00A0]
 )
+
 
 def hacer(src, nombre, ejes, familia, estilo):
     f = TTFont(src)
@@ -44,26 +49,12 @@ def hacer(src, nombre, ejes, familia, estilo):
             rec.string = (familia + "-" + estilo).replace(" ", "")
     if "STAT" in f:
         del f["STAT"]
-    # El punto medio de Instrument Sans es para la ela geminada (l·l): casi no tiene aire. En la app separa cosas
-    # («Patrimonio · Total»), así que se le da el ancho de un punto y se centra.
-    cmap = f.getBestCmap()
-    nombre_punto = cmap.get(0xB7)
-    if nombre_punto and "glyf" in f and familia.startswith("Instrument"):
-        ancho, lsb = f["hmtx"][nombre_punto]
-        nuevo = f["hmtx"][cmap[ord(".")]][0] + 40
-        desplazar = (nuevo - ancho) // 2
-        glifo = f["glyf"][nombre_punto]
-        if glifo.numberOfContours > 0:
-            glifo.coordinates.translate((desplazar, 0))
-            glifo.recalcBounds(f["glyf"])
-        f["hmtx"][nombre_punto] = (nuevo, lsb + desplazar)
     f.save(dest / f"{nombre}.ttf")
     print(nombre, (dest / f"{nombre}.ttf").stat().st_size)
 
-isans = ofl / "instrumentsans/InstrumentSans[wdth,wght].ttf"
-for peso, estilo in [(400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold")]:
-    hacer(isans, f"instrument_sans_{estilo.lower()}", {"wght": peso, "wdth": 100}, "Instrument Sans Conjunta", estilo)
 
-fr = ofl / "fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf"
-hacer(fr, "fraunces_cifras", {"opsz": 72, "wght": 500, "SOFT": 50, "WONK": 0}, "Fraunces Conjunta", "Medium")
-hacer(fr, "fraunces_titulos", {"opsz": 36, "wght": 600, "SOFT": 50, "WONK": 0}, "Fraunces Conjunta", "SemiBold")
+inter = ofl / "inter/Inter[opsz,wght].ttf"
+for peso, estilo in [(400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold")]:
+    hacer(inter, f"inter_{estilo.lower()}", {"wght": peso, "opsz": 14}, "Inter Conjunta", estilo)
+for peso, estilo in [(500, "Medium"), (600, "SemiBold")]:
+    hacer(inter, f"inter_display_{estilo.lower()}", {"wght": peso, "opsz": 32}, "Inter Display Conjunta", estilo)

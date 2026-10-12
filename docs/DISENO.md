@@ -35,8 +35,9 @@ claridad (las cifras se leen sin esfuerzo).
 - **Un solo color de marca, el verde pino del icono**, sobre un lienzo de salvia muy clara (de noche, un verde casi
   negro). El resto es tinta: un verde muy oscuro para el texto y un gris verdoso para lo secundario. El color se
   reserva para lo que significa algo: ganar, perder, pedir atención.
-- **Dos letras con papeles claros.** Fraunces, una serifa suave y cálida, es la voz: solo las cifras grandes y los
-  títulos de pantalla. Instrument Sans, una sans clara con cifras de ancho fijo, es todo lo demás.
+- **Una sola letra, dos cortes.** Inter, la sans de las apps financieras serias: Inter Display (su tamaño óptico
+  grande, más ceñido) para las cifras grandes y los títulos de pantalla; Inter de texto, con cifras de ancho fijo, para
+  todo lo demás. Nada de serifas ni de letras con personalidad: la personalidad la ponen el color y las cifras.
 - **Lo importante, grande y al aire.** La cifra protagonista de una pantalla no va en una tarjeta: va sobre el lienzo,
   grande, con los céntimos pequeños. Debajo, lo que la explica. Lo demás va en tarjetas blancas que respiran.
 - **El símbolo son dos aros que se cruzan**: lo de cada uno y lo de los dos. Sale en el icono, en el arranque, en el
@@ -113,31 +114,33 @@ Todo pasa AA para texto normal (4,5:1). `outline` y `trazo` son decorativos: nun
 
 ## Tipografía
 
-Las dos familias son OFL y van como archivos en `res/font` (instancias estáticas recortadas al latín), con su licencia
-en `assets/licencias/`. No son dependencias.
+Inter es OFL y va como archivos en `res/font` (instancias estáticas recortadas al latín, generadas con
+`herramientas/diseno/fuentes.py` desde google/fonts), con su licencia en `assets/licencias/OFL-inter.txt`. No es una
+dependencia.
 
-- **Fraunces** (`LetraCifras`, serifas suavizadas al 50 %, sin «wonk»): `display*`, `headline*` y `titleLarge`. Las
-  cifras grandes y los títulos de pantalla. Nunca en filas, botones, chips ni párrafos.
-- **Instrument Sans** (`LetraTexto`, 400/500/600/700, con `tnum`): todo lo demás. Su punto medio (`·`) se ensanchó al
-  generar las instancias para que «Patrimonio · Total» respire.
+- **Inter Display** (`LetraCifras`, tamaño óptico 32, 500/600): `display*`, `headline*` y `titleLarge`. Las cifras
+  grandes y los títulos de pantalla, en seminegrita y con el espaciado algo cerrado. Nunca en filas, botones, chips ni
+  párrafos.
+- **Inter** (`LetraTexto`, tamaño óptico 14, 400/500/600/700): todo lo demás.
+- **Todas con `tnum`**: cifras de ancho fijo también en las grandes, para que no bailen cuando cambian.
 
 | Estilo | Letra | Tamaño / interlínea | Peso | Para qué |
 | --- | --- | --- | --- | --- |
-| `displayLarge` | Fraunces | 52 / 58 | 500 | La cifra protagonista de Inicio (`Portada`) |
-| `displayMedium` | Fraunces | 44 / 50 | 500 | Una cifra protagonista en una pantalla con poco más |
-| `displaySmall` | Fraunces | 36 / 42 | 500 | La cifra principal de una pantalla interior o del panel de tinta |
-| `headlineLarge` | Fraunces | 32 / 38 | 500 | Títulos de bienvenida y del bloqueo |
-| `headlineMedium` | Fraunces | 28 / 34 | 500 | La cifra de una tarjeta (evolución, colchón) |
-| `headlineSmall` | Fraunces | 24 / 30 | 500 | Cifras de baldosa, centro del donut, títulos de diálogo |
-| `titleLarge` | Fraunces | 24 / 30 | 600 | Título de una pestaña o de una pantalla interior |
-| `titleMedium` | Instrument | 16 / 22 | 600 | Título de una tarjeta; cifras de una fila importante |
-| `titleSmall` | Instrument | 14 / 20 | 600 | Nombre en una fila; cifra de una fila |
-| `bodyLarge` | Instrument | 16 / 24 | 400 | Texto de bienvenida o explicación larga |
-| `bodyMedium` | Instrument | 14 / 20 | 400 | Texto normal |
-| `bodySmall` | Instrument | 12,5 / 18 | 400 | Detalle debajo de un nombre, notas |
-| `labelLarge` | Instrument | 14 / 20 | 600 | Botones, chips, opciones del `Segmentado` |
-| `labelMedium` | Instrument | 12,5 / 16 | 500 | Etiquetas encima de una cifra, pestañas |
-| `labelSmall` | Instrument | 11,5 / 16 | 500 | Ejes de gráficos, fechas pequeñas |
+| `displayLarge` | Inter Display | 48 / 54 | 600 | La cifra protagonista de Inicio (`Portada`) |
+| `displayMedium` | Inter Display | 40 / 46 | 600 | Una cifra protagonista en una pantalla con poco más |
+| `displaySmall` | Inter Display | 34 / 40 | 600 | La cifra principal de una pantalla interior o del panel de tinta |
+| `headlineLarge` | Inter Display | 30 / 36 | 600 | Títulos de bienvenida y del bloqueo |
+| `headlineMedium` | Inter Display | 26 / 32 | 600 | La cifra de una tarjeta (evolución, colchón) |
+| `headlineSmall` | Inter Display | 22 / 28 | 600 | Cifras de baldosa, centro del donut, títulos de diálogo |
+| `titleLarge` | Inter Display | 22 / 28 | 600 | Título de una pestaña o de una pantalla interior |
+| `titleMedium` | Inter | 16 / 22 | 600 | Título de una tarjeta; cifras de una fila importante |
+| `titleSmall` | Inter | 14 / 20 | 600 | Nombre en una fila; cifra de una fila |
+| `bodyLarge` | Inter | 16 / 24 | 400 | Texto de bienvenida o explicación larga |
+| `bodyMedium` | Inter | 14 / 20 | 400 | Texto normal |
+| `bodySmall` | Inter | 12,5 / 18 | 400 | Detalle debajo de un nombre, notas |
+| `labelLarge` | Inter | 14 / 20 | 500 | Botones, chips, opciones del `Segmentado` |
+| `labelMedium` | Inter | 12,5 / 16 | 500 | Etiquetas encima de una cifra, pestañas |
+| `labelSmall` | Inter | 11,5 / 16 | 500 | Ejes de gráficos, fechas pequeñas |
 
 Reglas:
 
@@ -152,7 +155,7 @@ Reglas:
 - **Se formatean siempre igual**: `Dinero.formatear()` (`1.234,56 €`), `Formato.porcentaje` (`12,5 %`),
   `Formato.compacto` para ejes (`1,2 mil €`). En Inicio, a través de `enPantalla()` o `importeEnPantalla()`, que los
   tapan con `••••` si la persona lo pide.
-- **Cifras de ancho fijo** en filas y columnas (Instrument Sans lleva `tnum` en todos sus estilos): los importes de una
+- **Cifras de ancho fijo** en filas y columnas (todos los estilos llevan `tnum`): los importes de una
   lista se alinean solos a la derecha.
 - **Céntimos pequeños en las cifras grandes**: `TextoImporte(texto, estilo = …)` pinta `,04 €` al 60 % sobre la misma
   línea base. Solo en `display*` y `headline*`; en las filas, el importe entero al mismo tamaño. El texto para lectores
@@ -184,7 +187,7 @@ Anatomía de una pestaña:
 
 ```
 ┌──────────────────────────────────────┐
-│ [aros] Título (Fraunces 24)    (👁)  │  Cabecera, 64 dp, sobre el lienzo
+│ [aros] Título (Inter Display 22) (👁) │  Cabecera, 64 dp, sobre el lienzo
 ├──────────────────────────────────────┤
 │ ( Ana | Luis | Conjunta | Total )    │  Segmentado, 48 dp
 │ Actualizado hace 35 min              │  labelMedium, tinta secundaria
@@ -274,7 +277,7 @@ Los de `ui/graficos/`, siempre. Reglas comunes:
   sin área.
 - **Barras** con las puntas redondas; la elegida entera y las demás al 30 %.
 - **Donut** de 11 % de grosor con huecos de 2,4° entre porciones; la elegida, más gruesa. En el centro, la cifra en
-  `headlineSmall` (Fraunces).
+  `headlineSmall` (Inter Display).
 - **Animación de entrada**: se dibujan en `Movimiento.GRAFICO` (900 ms) con la curva de llegada; las barras crecen de
   izquierda a derecha, un poco escalonadas. Solo la primera vez y al cambiar los datos, nunca en bucle.
 - **Tocar y arrastrar** elige el día más cercano, con una guía vertical y un punto; cada día nuevo da un toque háptico

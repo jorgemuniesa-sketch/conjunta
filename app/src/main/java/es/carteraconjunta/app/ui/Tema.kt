@@ -28,8 +28,8 @@ import es.carteraconjunta.app.datos.ModoTema
 
 /**
  * Tema de la app (ver docs/DISENO.md): la paleta «Pino y salvia» en claro y oscuro ([EsquemaClaro], [EsquemaOscuro]),
- * dos familias de letra (Fraunces para las cifras grandes y los títulos, Instrument Sans para todo lo demás, con cifras
- * de ancho fijo) y formas redondeadas por jerarquía. [materialYou] usa los colores del sistema en Android 12+, pero
+ * una sola familia de letra en dos cortes (Inter Display para las cifras grandes y los títulos, Inter para todo lo
+ * demás, siempre con cifras de ancho fijo) y formas redondeadas por jerarquía. [materialYou] usa los colores del sistema en Android 12+, pero
  * los colores con significado (`Conjunta.colores`) son siempre los de la app.
  *
  * [modo] dice si va en claro, en oscuro o como el móvil. Sin decirlo es el que la persona eligió en Ajustes >
@@ -66,23 +66,23 @@ private fun modoElegido(): ModoTema {
 }
 
 /**
- * Instrument Sans (OFL, `res/font/instrument_sans_*`): la letra de la interfaz. Clara, algo estrecha y con cifras de
- * ancho fijo (`tnum`), para que las columnas de importes no bailen.
+ * Inter (OFL, `res/font/inter_*`) en su tamaño óptico de texto: la letra de la interfaz. Neutra, muy legible a tamaño
+ * pequeño y con cifras de ancho fijo (`tnum`), para que las columnas de importes no bailen.
  */
 val LetraTexto = FontFamily(
-    Font(R.font.instrument_sans_regular, FontWeight.Normal),
-    Font(R.font.instrument_sans_medium, FontWeight.Medium),
-    Font(R.font.instrument_sans_semibold, FontWeight.SemiBold),
-    Font(R.font.instrument_sans_bold, FontWeight.Bold),
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
 )
 
 /**
- * Fraunces (OFL, `res/font/fraunces_*`) con las serifas suavizadas: la voz de la app. Solo para las cifras grandes
- * (`display*`, `headline*`) y los títulos de pantalla (`titleLarge`). Nunca en filas, botones ni textos largos.
+ * Inter Display (OFL, `res/font/inter_display_*`): el corte de Inter para tamaños grandes, más ceñido y con más
+ * contraste. Solo para las cifras grandes (`display*`, `headline*`) y los títulos de pantalla (`titleLarge`).
  */
 val LetraCifras = FontFamily(
-    Font(R.font.fraunces_cifras, FontWeight.Medium),
-    Font(R.font.fraunces_titulos, FontWeight.SemiBold),
+    Font(R.font.inter_display_medium, FontWeight.Medium),
+    Font(R.font.inter_display_semibold, FontWeight.SemiBold),
 )
 
 /** Sin el relleno de fuente de Android: así el texto se alinea con la rejilla de 4 dp y no con la caja de la fuente. */
@@ -106,6 +106,7 @@ private fun cifras(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado
     fontSize = tamano,
     lineHeight = alto,
     letterSpacing = espaciado,
+    fontFeatureSettings = "tnum",
     platformStyle = SinRelleno,
     lineHeightStyle = Recortada,
 )
@@ -115,24 +116,24 @@ private fun cifras(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado
  */
 internal val Tipografia = Typography(
     // La cifra protagonista de una pantalla: el patrimonio de Inicio.
-    displayLarge = cifras(52.sp, 58.sp, FontWeight.Medium, (-1.2).sp),
-    displayMedium = cifras(44.sp, 50.sp, FontWeight.Medium, (-0.9).sp),
+    displayLarge = cifras(48.sp, 54.sp, FontWeight.SemiBold, (-1.4).sp),
+    displayMedium = cifras(40.sp, 46.sp, FontWeight.SemiBold, (-1.1).sp),
     // La cifra principal de un panel o de una pantalla interior.
-    displaySmall = cifras(36.sp, 42.sp, FontWeight.Medium, (-0.6).sp),
-    headlineLarge = cifras(32.sp, 38.sp, FontWeight.Medium, (-0.5).sp),
-    headlineMedium = cifras(28.sp, 34.sp, FontWeight.Medium, (-0.4).sp),
-    headlineSmall = cifras(24.sp, 30.sp, FontWeight.Medium, (-0.3).sp),
+    displaySmall = cifras(34.sp, 40.sp, FontWeight.SemiBold, (-0.9).sp),
+    headlineLarge = cifras(30.sp, 36.sp, FontWeight.SemiBold, (-0.7).sp),
+    headlineMedium = cifras(26.sp, 32.sp, FontWeight.SemiBold, (-0.6).sp),
+    headlineSmall = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.45).sp),
     // El título de una pestaña o de una pantalla interior.
-    titleLarge = cifras(24.sp, 30.sp, FontWeight.SemiBold, (-0.2).sp),
+    titleLarge = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.45).sp),
     // El título de una tarjeta y las cifras de una fila importante.
-    titleMedium = texto(16.sp, 22.sp, FontWeight.SemiBold, (-0.1).sp),
-    titleSmall = texto(14.sp, 20.sp, FontWeight.SemiBold),
-    bodyLarge = texto(16.sp, 24.sp, FontWeight.Normal),
-    bodyMedium = texto(14.sp, 20.sp, FontWeight.Normal, 0.1.sp),
-    bodySmall = texto(12.5.sp, 18.sp, FontWeight.Normal, 0.1.sp),
-    labelLarge = texto(14.sp, 20.sp, FontWeight.SemiBold, 0.1.sp),
-    labelMedium = texto(12.5.sp, 16.sp, FontWeight.Medium, 0.2.sp),
-    labelSmall = texto(11.5.sp, 16.sp, FontWeight.Medium, 0.3.sp),
+    titleMedium = texto(16.sp, 22.sp, FontWeight.SemiBold, (-0.2).sp),
+    titleSmall = texto(14.sp, 20.sp, FontWeight.SemiBold, (-0.1).sp),
+    bodyLarge = texto(16.sp, 24.sp, FontWeight.Normal, (-0.2).sp),
+    bodyMedium = texto(14.sp, 20.sp, FontWeight.Normal, (-0.1).sp),
+    bodySmall = texto(12.5.sp, 18.sp, FontWeight.Normal),
+    labelLarge = texto(14.sp, 20.sp, FontWeight.Medium, (-0.1).sp),
+    labelMedium = texto(12.5.sp, 16.sp, FontWeight.Medium),
+    labelSmall = texto(11.5.sp, 16.sp, FontWeight.Medium, 0.1.sp),
 )
 
 /**
