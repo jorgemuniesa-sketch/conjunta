@@ -3,7 +3,7 @@ package es.carteraconjunta.app.analisis
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.core.Dinero
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -61,21 +61,16 @@ object FormatoAnalisis {
         if (maximo.centimos <= 0L) 0f else (valor.centimos.toFloat() / maximo.centimos.toFloat()).coerceIn(0f, 1f)
 }
 
-/** Colores para mejor (verde) y peor (rojo), legibles en tema claro y oscuro. */
+/**
+ * Colores para mejor (verde) y peor (rojo): los de ganancia y pérdida del tema ([Conjunta.colores]), legibles en claro y
+ * en oscuro. Siempre van con un signo o una flecha.
+ */
 object ColoresAnalisis {
-    private val VERDE_CLARO = Color(0xFF2E7D32)
-    private val ROJO_CLARO = Color(0xFFC62828)
-    private val VERDE_OSCURO = Color(0xFF81C995)
-    private val ROJO_OSCURO = Color(0xFFF28B82)
+    @Composable
+    fun mejor(): Color = Conjunta.colores.positivo
 
     @Composable
-    fun oscuro(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
-    @Composable
-    fun mejor(): Color = if (oscuro()) VERDE_OSCURO else VERDE_CLARO
-
-    @Composable
-    fun peor(): Color = if (oscuro()) ROJO_OSCURO else ROJO_CLARO
+    fun peor(): Color = Conjunta.colores.negativo
 
     /** Color de [FormatoAnalisis.tono]: verde si mejora, rojo si empeora, neutro si no cambia. */
     @Composable
@@ -83,5 +78,13 @@ object ColoresAnalisis {
         tono > 0 -> mejor()
         tono < 0 -> peor()
         else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    /** El color suave de fondo de [deTono], para las pastillas. */
+    @Composable
+    fun suaveDeTono(tono: Int): Color = when {
+        tono > 0 -> Conjunta.colores.positivoSuave
+        tono < 0 -> Conjunta.colores.negativoSuave
+        else -> MaterialTheme.colorScheme.surfaceVariant
     }
 }

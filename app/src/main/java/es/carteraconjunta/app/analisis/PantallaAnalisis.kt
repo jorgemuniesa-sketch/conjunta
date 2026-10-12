@@ -27,6 +27,9 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.colorCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
@@ -50,7 +53,7 @@ fun ListaSuscripciones(app: AppConjunta, vista: Vista, modifier: Modifier = Modi
 
 @Composable
 fun ListaSuscripciones(recurrentes: List<GastoRecurrente>, modifier: Modifier = Modifier) {
-    TarjetaAnalisis(stringResource(R.string.analisis_suscripciones_titulo), modifier) {
+    TarjetaAnalisis(stringResource(R.string.analisis_suscripciones_titulo), modifier, icono = R.drawable.ic_cat_suscripciones) {
         if (recurrentes.isEmpty()) {
             Secundario(stringResource(R.string.analisis_sin_suscripciones))
         } else {
@@ -67,10 +70,10 @@ fun ListaSuscripciones(recurrentes: List<GastoRecurrente>, modifier: Modifier = 
 
 @Composable
 private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(r.nombre, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(r.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Secundario(
                     listOfNotNull(
                         r.categoria?.nombre,
@@ -79,11 +82,11 @@ private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(r.importe.formatear(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                TextoImporte(r.importe.formatear(), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
                 Secundario(stringResource(R.string.analisis_al_ano, r.costeAnual.formatear()))
             }
         }
-        Barra(FormatoAnalisis.fraccion(r.importe, alMes), MaterialTheme.colorScheme.tertiary)
+        Barra(FormatoAnalisis.fraccion(r.importe, alMes), colorCategoria(r.categoria))
     }
 }
 
@@ -119,14 +122,14 @@ fun PantallaAnalisis(
     val delAnalisis = visibles.filter { it in DEL_ANALISIS }
     val analisis = if (delAnalisis.isEmpty()) null else recordarAnalisis(app, vista, mes).value
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Espacio.margen)
+            .padding(top = Espacio.l, bottom = Espacio.xl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
     ) {
-        Text(
-            stringResource(R.string.analisis_titulo_pantalla, FormatoAnalisis.mes(mes)),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+        TituloPantalla(stringResource(R.string.analisis_titulo_pantalla, FormatoAnalisis.mes(mes)))
         antes?.invoke()
         visibles.forEach { seccion ->
             when {
@@ -162,7 +165,7 @@ private val DEL_ANALISIS = setOf(
 /** La fila que lleva del análisis de un mes al resumen de su año. */
 @Composable
 private fun EntradaAlAno(ano: Int, alVer: () -> Unit) {
-    Tarjeta(alTocar = alVer, relleno = Espacio.m) {
+    Tarjeta(alTocar = alVer, relleno = Espacio.l) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCirculo(R.drawable.ic_calendario, MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

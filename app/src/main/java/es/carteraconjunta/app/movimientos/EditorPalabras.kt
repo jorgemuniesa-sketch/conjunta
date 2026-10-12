@@ -1,5 +1,12 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -69,16 +76,16 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
         verticalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "arriba") {
+            Column(Modifier.padding(bottom = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
-                TextoSuave(stringResource(R.string.movimientos_palabras_ayuda))
+                TituloPantalla(stringResource(R.string.movimientos_palabras_clave), descripcion = stringResource(R.string.movimientos_palabras_ayuda))
             }
         }
-        if (leidas == null) item { Cargando() }
+        if (leidas == null) item(key = "cargando") { Cargando() }
         if (leidas != null) items(categorias, key = { it.id }) { categoria ->
             // Primero las vuestras (también las aprendidas de un cambio a mano) y después las de fábrica, que son muchas:
             // se ven unas pocas y el resto al pedirlo.
@@ -89,15 +96,15 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
             val abierta = categoria.id in abiertas
             val aLaVista = vuestras + if (abierta) deFabrica else deFabrica.take(DE_FABRICA_A_LA_VISTA)
             val ocultas = palabras.size - aLaVista.size
-            Tarjeta(relleno = Espacio.m, separacion = Espacio.s) {
+            Tarjeta(relleno = Espacio.l, separacion = Espacio.m) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconoCategoria(categoria, tamano = 36.dp)
+                    IconoCategoria(categoria, tamano = 40.dp)
                     Text(
                         categoria.nombre,
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f).padding(start = Espacio.m),
                     )
-                    TextButton(onClick = { anadirEn = categoria }) {
+                    TextButton(onClick = { anadirEn = categoria }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.anadir), Modifier.padding(start = Espacio.xs))
                     }
@@ -106,7 +113,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                 if (categoria == Categoria.OTROS_GASTOS || categoria == Categoria.OTROS_INGRESOS) {
                     TextoSuave(stringResource(R.string.movimientos_palabras_dejadas))
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                     aLaVista.forEach { regla ->
                         val vuestra = regla in vuestras
                         AssistChip(
@@ -116,13 +123,13 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                             // Las vuestras, resaltadas: se ven de un vistazo entre las de fábrica.
                             colors = if (vuestra) {
                                 AssistChipDefaults.assistChipColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
                             } else {
-                                AssistChipDefaults.assistChipColors()
+                                AssistChipDefaults.assistChipColors(containerColor = colorTarjeta())
                             },
-                            border = if (vuestra) null else AssistChipDefaults.assistChipBorder(enabled = true),
+                            border = if (vuestra) null else AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outlineVariant),
                         )
                     }
                 }
@@ -150,20 +157,22 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
     }
 
     borrando?.let { regla ->
-        AlertDialog(
-            onDismissRequest = { borrando = null },
-            title = { Text(stringResource(R.string.movimientos_borrar_palabra, regla.palabra, regla.categoria.nombre)) },
-            text = { Text(stringResource(R.string.movimientos_borrar_palabra_texto)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    borrando = null
-                    app.ambito.launch {
-                        repo.borrarRegla(regla.id)
-                        app.alCambiarMovimientos()
-                    }
-                }) { Text(stringResource(R.string.borrar)) }
+        val haptico = LocalHapticFeedback.current
+        DialogoConfirmar(
+            titulo = stringResource(R.string.movimientos_borrar_palabra, regla.palabra, regla.categoria.nombre),
+            texto = stringResource(R.string.movimientos_borrar_palabra_texto),
+            confirmar = stringResource(R.string.borrar),
+            alConfirmar = {
+                haptico.performHapticFeedback(HapticFeedbackType.Confirm)
+                borrando = null
+                app.ambito.launch {
+                    repo.borrarRegla(regla.id)
+                    app.alCambiarMovimientos()
+                }
             },
-            dismissButton = { TextButton(onClick = { borrando = null }) { Text(stringResource(R.string.cancelar)) } },
+            cancelar = stringResource(R.string.cancelar),
+            alCancelar = { borrando = null },
+            destructivo = true,
         )
     }
 }
@@ -184,7 +193,9 @@ private fun DialogoPalabra(app: AppConjunta, categoria: Categoria, alCerrar: () 
 
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.movimientos_nueva_palabra, categoria.nombre)) },
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.movimientos_nueva_palabra, categoria.nombre), style = MaterialTheme.typography.headlineSmall) },
         text = {
             OutlinedTextField(
                 value = texto,

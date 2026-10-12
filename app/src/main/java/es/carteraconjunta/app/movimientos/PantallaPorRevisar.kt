@@ -1,6 +1,13 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.semantics.Role
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -84,9 +91,9 @@ internal fun recordarBandeja(app: AppConjunta, vista: Vista): Bandeja? {
  */
 @Composable
 internal fun FilaPorRevisar(cantidad: Int, alAbrir: () -> Unit) {
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.m) {
+    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(R.drawable.ic_etiqueta, MaterialTheme.colorScheme.outline, tamano = 32.dp)
+            IconoCirculo(R.drawable.ic_etiqueta, MaterialTheme.colorScheme.onSurfaceVariant, tamano = 36.dp)
             Text(
                 pluralStringResource(R.plurals.movimientos_por_revisar, cantidad, cantidad),
                 Modifier.weight(1f),
@@ -96,7 +103,7 @@ internal fun FilaPorRevisar(cantidad: Int, alAbrir: () -> Unit) {
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -126,7 +133,7 @@ internal fun PantallaPorRevisar(
     BackHandler(onBack = alVolver)
     estados.SaveableStateProvider("bandeja") {
         Column(modifier.fillMaxSize()) {
-            Column(Modifier.padding(horizontal = Espacio.l)) {
+            Column(Modifier.padding(horizontal = Espacio.margen)) {
                 BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
                 SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
             }
@@ -134,26 +141,22 @@ internal fun PantallaPorRevisar(
             val deLaVista = bandeja?.takeIf { it.vista == vista }
             LazyColumn(
                 Modifier.weight(1f),
-                contentPadding = PaddingValues(Espacio.l),
-                verticalArrangement = Arrangement.spacedBy(Espacio.m),
+                contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.l, bottom = Espacio.xl),
             ) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                        Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                        TextoSuave(stringResource(R.string.movimientos_por_revisar_ayuda))
-                    }
+                item(key = "titulo") {
+                    TituloPantalla(titulo, Modifier.padding(bottom = Espacio.l), descripcion = stringResource(R.string.movimientos_por_revisar_ayuda))
                 }
                 when {
-                    deLaVista == null -> item { Cargando() }
-                    deLaVista.grupos.isEmpty() -> item {
+                    deLaVista == null -> item(key = "cargando") { Cargando() }
+                    deLaVista.grupos.isEmpty() -> item(key = "vacio") {
                         EstadoVacio(
                             stringResource(R.string.movimientos_por_revisar_vacio_titulo),
                             stringResource(R.string.movimientos_por_revisar_vacio_texto),
                             icono = R.drawable.ic_check_circulo,
                         )
                     }
-                    else -> items(deLaVista.grupos, key = { it.categoria.id + "\u0000" + it.clave }) { grupo ->
-                        TarjetaGrupo(grupo) {
+                    else -> itemsIndexed(deLaVista.grupos, key = { _, g -> g.categoria.id + "\u0000" + g.clave }) { i, grupo ->
+                        FilaGrupo(grupo, Modifier.tramoDeTarjeta(primera = i == 0, ultima = i == deLaVista.grupos.lastIndex)) {
                             regla = BorradorRegla(comercio = grupo.nombre, palabra = grupo.palabra, categoria = null, dejarEn = grupo.categoria)
                         }
                     }
@@ -163,41 +166,42 @@ internal fun PantallaPorRevisar(
     }
 }
 
+/**
+ * Un comercio por revisar, como una fila de la lista: su icono, el nombre (en dos líneas si hace falta), cuántos
+ * movimientos y de cuándo el último, y a la derecha lo que suma. Lleva a crear su regla.
+ */
 @Composable
-private fun TarjetaGrupo(grupo: GrupoPorRevisar, alTocar: () -> Unit) {
+private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alTocar: () -> Unit) {
     val importe = if (grupo.esGasto) -grupo.total else grupo.total
-    Tarjeta(alTocar = alTocar, relleno = Espacio.m) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCategoria(grupo.categoria)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                // El importe va en la línea del nombre: así lo de debajo tiene todo el ancho y no se parte.
-                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                    Text(
-                        grupo.nombre,
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(conSigno(importe), style = MaterialTheme.typography.titleSmall, color = colorImporte(importe) ?: Color.Unspecified)
-                }
-                Text(
-                    pluralStringResource(
-                        R.plurals.movimientos_por_revisar_grupo,
-                        grupo.cantidad,
-                        grupo.cantidad,
-                        Fechas.corta(grupo.movimientos.first().fecha),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = alTocar)
+            .heightIn(min = 64.dp)
+            .padding(start = Espacio.relleno, end = Espacio.l, top = Espacio.m, bottom = Espacio.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        IconoCategoria(grupo.categoria, tamano = 40.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(grupo.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                pluralStringResource(
+                    R.plurals.movimientos_por_revisar_grupo,
+                    grupo.cantidad,
+                    grupo.cantidad,
+                    Fechas.corta(grupo.movimientos.first().fecha),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        TextoImporte(conSigno(importe), estilo = MaterialTheme.typography.titleSmall, color = colorImporte(importe) ?: MaterialTheme.colorScheme.onSurface, proporcion = 1f)
+        Icon(
+            painterResource(R.drawable.ic_chevron_derecha),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }

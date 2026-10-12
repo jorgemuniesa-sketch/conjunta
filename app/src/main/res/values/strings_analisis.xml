@@ -2,7 +2,6 @@
 <resources>
     <!-- Análisis del gasto mensual: resumen, ritmo, categorías, comercios, año y suscripciones -->
     <string name="analisis_titulo_pantalla">Análisis de %1$s</string>
-    <string name="analisis_cargando">Calculando…</string>
     <string name="analisis_sin_dato">—</string>
 
     <string name="analisis_resumen_gastos">Gastos del mes</string>
@@ -31,7 +30,6 @@
 
     <string name="analisis_comercios_titulo">Dónde más gastáis</string>
     <string name="analisis_sin_concepto">Sin concepto</string>
-    <string name="analisis_movimientos_veces">Movimientos: %1$d</string>
 
     <string name="analisis_evolucion_titulo">Evolución del año</string>
     <string name="analisis_evolucion_desc">Últimos doce meses: %1$s de ingresos y %2$s de gastos</string>

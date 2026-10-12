@@ -11,6 +11,7 @@
     <string name="presupuestos_aviso_ritmo">Previsión a fin de mes: %1$s</string>
     <string name="presupuestos_editor_ayuda">Pon un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
     <string name="presupuestos_sin_limite">Sin límite</string>
+    <string name="presupuestos_editar_limite">Cambiar el límite</string>
     <string name="presupuestos_al_mes">%1$s al mes</string>
     <string name="presupuestos_suma_categorias">Las categorías suman %1$s al mes</string>
     <string name="presupuestos_dialogo_titulo">Límite de %1$s</string>

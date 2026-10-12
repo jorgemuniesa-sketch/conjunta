@@ -31,6 +31,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.ConDetalle
+import es.carteraconjunta.app.movimientos.CabeceraDeLista
+import es.carteraconjunta.app.movimientos.CifraProtagonista
+import es.carteraconjunta.app.movimientos.TituloBloque
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.movimientos.DiaDeMovimientos
 import es.carteraconjunta.app.movimientos.RepartoPorCategoria
 import es.carteraconjunta.app.movimientos.nombreMes
@@ -115,7 +120,7 @@ fun TarjetaDiaADia(gasto: GastoDelDiaADia, modifier: Modifier = Modifier, alAbri
                 color = if (gasto.pasado) color else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            Text(gasto.gastado.formatear(), style = MaterialTheme.typography.titleLarge)
+            TextoImporte(gasto.gastado.formatear(), estilo = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         }
         FrenteALoHabitual(gasto)
     }
@@ -179,23 +184,15 @@ fun PantallaDiaADia(
         val datos = leido?.takeIf { it.first.gasto.vista == vista && it.first.gasto.mes == mes }
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
         Column(modifier.fillMaxSize()) {
-            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
+            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),
-                contentPadding = PaddingValues(start = Espacio.l, end = Espacio.l, bottom = Espacio.l),
+                contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
                 item(key = "cabecera") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                        IconoCirculo(R.drawable.ic_cat_supermercado, Conjunta.colores.negativo, tamano = 48.dp)
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                            Text(
-                                stringResource(R.string.dia_a_dia_periodo, nombreMes(mes), nombreVista),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    CabeceraDeLista(titulo, stringResource(R.string.dia_a_dia_periodo, nombreMes(mes), nombreVista)) {
+                        IconoCirculo(R.drawable.ic_calendario, MaterialTheme.colorScheme.primary, tamano = 48.dp)
                     }
                 }
                 if (datos == null) {
@@ -221,16 +218,10 @@ fun PantallaDiaADia(
                         Text(stringResource(R.string.dia_a_dia_vacio), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
-                    item(key = "titulo-lista") {
-                        Text(
-                            stringResource(R.string.dia_a_dia_los_movimientos),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = Espacio.s).semantics { heading() },
-                        )
-                    }
+                    item(key = "titulo-lista") { TituloBloque(stringResource(R.string.dia_a_dia_los_movimientos)) }
                     val cuentas = d.cuentas.associateBy { it.id }
                     val porDia = movimientos.groupBy { it.fecha }.toSortedMap(compareByDescending { it }).toList()
-                    items(porDia, key = { it.first.toString() }) { (fecha, delDia) ->
+                    items(porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, delDia) ->
                         DiaDeMovimientos(fecha, delDia, cuentas, anotaciones ?: Anotaciones.NINGUNA, alTocar)
                     }
                 }
@@ -239,17 +230,20 @@ fun PantallaDiaADia(
     }
 }
 
-/** La cifra, grande y sola, con contra qué se mide, lo habitual, lo que queda al día y los recibos que no cuentan. */
+/**
+ * La cifra, grande y sola sobre el lienzo, y debajo, en una tarjeta, contra qué se mide, lo habitual, lo que queda al
+ * día y los recibos que no cuentan.
+ */
 @Composable
-private fun CifraDiaADia(gasto: GastoDelDiaADia, cantidad: Int) {
-    Tarjeta(separacion = Espacio.s) {
-        Text(
-            pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(gasto.gastado.formatear(), style = MaterialTheme.typography.headlineMedium, color = Conjunta.colores.negativo)
-        Text(stringResource(R.string.dia_a_dia_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun CifraDiaADia(gasto: GastoDelDiaADia, cantidad: Int) = Column {
+    CifraProtagonista(
+        pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad),
+        gasto.gastado.formatear(),
+        Conjunta.colores.negativo,
+    ) {
+        Text(stringResource(R.string.dia_a_dia_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Tarjeta(Modifier.padding(top = Espacio.l), separacion = Espacio.s) {
         gasto.limite?.let { limite ->
             FilaDato(
                 stringResource(if (gasto.conPresupuesto) R.string.dia_a_dia_limite else R.string.dia_a_dia_habitual_mes),
@@ -264,6 +258,7 @@ private fun CifraDiaADia(gasto: GastoDelDiaADia, cantidad: Int) {
             FilaDato(stringResource(R.string.dia_a_dia_recibos_del_mes), gasto.recibos.formatear())
         }
         if (gasto.mesesPrevios > 0) {
+            Separador(Modifier.padding(vertical = Espacio.xs))
             Text(
                 pluralStringResource(R.plurals.dia_a_dia_meses, gasto.mesesPrevios, gasto.mesesPrevios),
                 style = MaterialTheme.typography.bodySmall,

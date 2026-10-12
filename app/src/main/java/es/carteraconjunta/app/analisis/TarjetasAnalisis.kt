@@ -1,6 +1,19 @@
 package es.carteraconjunta.app.analisis
 
 import androidx.annotation.StringRes
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import es.carteraconjunta.app.ui.componentes.BarraProgreso
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.HuesoDeFila
+import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorCategoria
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,23 +73,25 @@ fun ResumenMensual(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Mod
 fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, alVerCifra: ((CifraDelMes) -> Unit)? = null) {
     val r = analisis.resumen
     val t = r.totales
-    TarjetaAnalisis(FormatoAnalisis.mes(r.mes), modifier) {
+    TarjetaAnalisis(FormatoAnalisis.mes(r.mes), modifier, icono = R.drawable.ic_calendario) {
         Row(
             Modifier.tocable(alVerCifra?.let { { it(CifraDelMes.GASTOS) } }, accionDe(CifraDelMes.GASTOS), MaterialTheme.shapes.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 Text(
                     stringResource(R.string.analisis_resumen_gastos),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(t.gastos.formatear(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                TextoImporte(t.gastos.formatear(), estilo = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
             }
             if (alVerCifra != null) Flecha()
         }
-        ChipVariacion(r.gastosVsAnterior, masEsMejor = false, R.string.analisis_vs_mes_anterior)
-        r.gastosVsMedia?.let { ChipVariacion(it, masEsMejor = false, R.string.analisis_vs_media) }
-        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            ChipVariacion(r.gastosVsAnterior, masEsMejor = false, R.string.analisis_vs_mes_anterior)
+            r.gastosVsMedia?.let { ChipVariacion(it, masEsMejor = false, R.string.analisis_vs_media) }
+        }
+        Separador(Modifier.padding(vertical = Espacio.xs))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             CifraTocable(
                 stringResource(R.string.analisis_ingresos), FormatoAnalisis.eurosRedondos(t.ingresos), ColoresAnalisis.mejor(),
@@ -131,26 +146,30 @@ fun RankingCategorias(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: 
 fun RankingCategorias(categorias: List<GastoCategoria>, modifier: Modifier = Modifier, alVer: ((Categoria) -> Unit)? = null) {
     val conGasto = categorias.filter { it.gasto.centimos > 0 }
     val verMovimientos = stringResource(R.string.analisis_ver_movimientos)
-    TarjetaAnalisis(stringResource(R.string.analisis_categorias_titulo), modifier) {
+    TarjetaAnalisis(stringResource(R.string.analisis_categorias_titulo), modifier, icono = R.drawable.ic_grafico) {
         if (conGasto.isEmpty()) Secundario(stringResource(R.string.analisis_sin_gastos))
         val maximo = conGasto.maxOfOrNull { it.gasto }
         conGasto.forEach { c ->
-            Column(
-                Modifier.tocable(alVer?.let { { it(c.categoria) } }, verMovimientos, MaterialTheme.shapes.small),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            Row(
+                Modifier.fillMaxWidth().tocable(alVer?.let { { it(c.categoria) } }, verMovimientos, MaterialTheme.shapes.small),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Espacio.m),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.categoria.nombre, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text(c.gasto.formatear(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                    if (alVer != null) Flecha()
+                IconoCategoria(c.categoria, tamano = 40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.categoria.nombre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        TextoImporte(c.gasto.formatear(), Modifier.padding(start = Espacio.s), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
+                    }
+                    BarraProgreso(FormatoAnalisis.fraccion(c.gasto, maximo ?: c.gasto), colorCategoria(c.categoria), alto = 6.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Secundario(stringResource(R.string.analisis_peso, FormatoAnalisis.porcentaje(c.peso)), Modifier.weight(1f))
+                        val (variacion, texto) = c.vsMedia?.let { it to R.string.analisis_vs_media_corto }
+                            ?: (c.vsMesAnterior to R.string.analisis_vs_anterior_corto)
+                        TextoVariacion(variacion, masEsMejor = false, texto)
+                    }
                 }
-                Barra(FormatoAnalisis.fraccion(c.gasto, maximo ?: c.gasto), MaterialTheme.colorScheme.primary)
-                Row {
-                    Secundario(stringResource(R.string.analisis_peso, FormatoAnalisis.porcentaje(c.peso)), Modifier.weight(1f))
-                    val (variacion, texto) = c.vsMedia?.let { it to R.string.analisis_vs_media_corto }
-                        ?: (c.vsMesAnterior to R.string.analisis_vs_anterior_corto)
-                    TextoVariacion(variacion, masEsMejor = false, texto)
-                }
+                if (alVer != null) Flecha()
             }
         }
     }
@@ -167,33 +186,25 @@ fun TopComercios(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Modif
 @Composable
 fun TopComercios(comercios: List<Comercio>, modifier: Modifier = Modifier, alVer: ((Comercio) -> Unit)? = null) {
     val verMovimientos = stringResource(R.string.analisis_ver_movimientos)
-    TarjetaAnalisis(stringResource(R.string.analisis_comercios_titulo), modifier) {
+    TarjetaAnalisis(stringResource(R.string.analisis_comercios_titulo), modifier, icono = R.drawable.ic_cat_compras) {
         if (comercios.isEmpty()) Secundario(stringResource(R.string.analisis_sin_gastos))
-        comercios.forEachIndexed { i, c ->
+        comercios.forEach { c ->
             Row(
-                Modifier.tocable(alVer?.let { { it(c) } }, verMovimientos, MaterialTheme.shapes.small),
+                Modifier.fillMaxWidth().tocable(alVer?.let { { it(c) } }, verMovimientos, MaterialTheme.shapes.small).heightIn(min = 56.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(Espacio.m),
             ) {
-                Box(
-                    Modifier.size(32.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        (i + 1).toString(), style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-                Column(Modifier.weight(1f)) {
+                IconoCategoria(c.categoria, tamano = 40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         c.nombre.ifBlank { stringResource(R.string.analisis_sin_concepto) },
-                        style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    val detalle = listOfNotNull(c.categoria?.nombre, stringResource(R.string.analisis_movimientos_veces, c.veces))
+                    val detalle = listOfNotNull(c.categoria?.nombre, pluralStringResource(R.plurals.movimientos_cantidad, c.veces, c.veces))
                     Secundario(detalle.joinToString(" · "))
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(c.total.formatear(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextoImporte(c.total.formatear(), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
                     Secundario(FormatoAnalisis.porcentaje(c.peso))
                 }
                 if (alVer != null) Flecha()
@@ -209,7 +220,7 @@ fun TopComercios(comercios: List<Comercio>, modifier: Modifier = Modifier, alVer
  * qué pasa al tocarla.
  */
 internal fun Modifier.tocable(alTocar: (() -> Unit)?, accion: String, forma: Shape): Modifier =
-    if (alTocar == null) this else clip(forma).clickable(onClickLabel = accion, onClick = alTocar).padding(vertical = 4.dp)
+    if (alTocar == null) this else clip(forma).clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar).padding(vertical = 4.dp)
 
 /** Una cifra del resumen que, con [alVer], se toca para ver de dónde sale: lleva un chevron pequeño junto al título. */
 @Composable
@@ -228,7 +239,7 @@ private fun CifraTocable(titulo: String, valor: String, color: Color, cifra: Cif
                 )
             }
         }
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = color)
+        TextoImporte(valor, estilo = MaterialTheme.typography.titleMedium, color = color, proporcion = 1f)
     }
 }
 
@@ -243,62 +254,82 @@ internal fun Flecha() {
     )
 }
 
-/** Tarjeta con título de todas las piezas del análisis. */
+/** Tarjeta con título (y su icono, si lo tiene) de todas las piezas del análisis. */
 @Composable
-fun TarjetaAnalisis(titulo: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Tarjeta(modifier, separacion = Espacio.s) {
-        Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+fun TarjetaAnalisis(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes icono: Int? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Tarjeta(modifier, separacion = Espacio.m) {
+        CabeceraSeccion(titulo, icono = icono)
         content()
     }
 }
 
+/**
+ * Lo que se ve mientras se calcula el análisis: el esqueleto de una tarjeta (un título, una cifra y unas filas), nunca
+ * ceros ni un «no hay».
+ */
 @Composable
 fun CargandoAnalisis(modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        Text(stringResource(R.string.analisis_cargando), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium)
+    Tarjeta(modifier) {
+        Esqueleto(separacion = Espacio.m) {
+            Hueso(Modifier.fillMaxWidth(0.4f).height(16.dp))
+            Hueso(Modifier.fillMaxWidth(0.6f).height(32.dp))
+            repeat(3) { HuesoDeFila() }
+        }
     }
 }
 
-/** Variación en una pastilla de color: verde si mejora, rojo si empeora. [texto] lleva un `%1$s`. */
+/**
+ * Variación en una pastilla de su color suave, con flecha y signo (no solo color): verde si mejora, rojo si empeora.
+ * [texto] lleva un `%1$s`.
+ */
 @Composable
 internal fun ChipVariacion(variacion: Variacion, masEsMejor: Boolean, @StringRes texto: Int) {
-    val color = ColoresAnalisis.deTono(FormatoAnalisis.tono(variacion.diferencia, masEsMejor))
-    Text(
-        stringResource(texto, flecha(variacion) + " " + cifraVariacion(variacion)),
-        Modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.labelLarge, color = color,
+    val tono = FormatoAnalisis.tono(variacion.diferencia, masEsMejor)
+    val color = ColoresAnalisis.deTono(tono)
+    Row(
+        Modifier.clip(CircleShape).background(ColoresAnalisis.suaveDeTono(tono)).padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        IconoFlecha(variacion, color)
+        Text(stringResource(texto, cifraVariacion(variacion)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = color)
+    }
+}
+
+/** La flecha de una variación: arriba si sube, abajo si baja; sin flecha si no cambia. */
+@Composable
+private fun IconoFlecha(variacion: Variacion, color: Color, tamano: androidx.compose.ui.unit.Dp = 14.dp) {
+    val signo = java.lang.Long.signum(variacion.diferencia.centimos)
+    if (signo == 0) return
+    Icon(
+        painterResource(if (signo > 0) R.drawable.ic_flecha_subida else R.drawable.ic_flecha_bajada),
+        contentDescription = null,
+        tint = color,
+        modifier = Modifier.size(tamano),
     )
 }
 
 @Composable
 internal fun TextoVariacion(variacion: Variacion, masEsMejor: Boolean, @StringRes texto: Int) {
     val color = ColoresAnalisis.deTono(FormatoAnalisis.tono(variacion.diferencia, masEsMejor))
-    Text(
-        stringResource(texto, flecha(variacion) + " " + cifraVariacion(variacion)),
-        style = MaterialTheme.typography.labelMedium, color = color,
-    )
-}
-
-@Composable
-internal fun Barra(fraccion: Float, color: Color) {
-    Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))) {
-        Box(Modifier.fillMaxWidth(fraccion).height(8.dp).background(color, RoundedCornerShape(4.dp)))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        IconoFlecha(variacion, color, 12.dp)
+        Text(stringResource(texto, cifraVariacion(variacion)), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
+
+/** Una barra de una lista del análisis: la [BarraProgreso] de la app, más fina. */
+@Composable
+internal fun Barra(fraccion: Float, color: Color) = BarraProgreso(fraccion, color, alto = 6.dp)
 
 @Composable
 internal fun Secundario(texto: String, modifier: Modifier = Modifier) {
     Text(texto, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-private fun flecha(v: Variacion): String = when {
-    v.diferencia.centimos > 0 -> "▲"
-    v.diferencia.centimos < 0 -> "▼"
-    else -> "="
 }
 
 /** El porcentaje si hay referencia; si no (mes anterior a cero), la diferencia en euros. */
