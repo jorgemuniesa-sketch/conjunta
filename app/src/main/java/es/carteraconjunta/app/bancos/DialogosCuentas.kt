@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -34,7 +33,7 @@ import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.HojaInferior
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.DialogoFormulario
 import es.carteraconjunta.core.Persona
 
 /*
@@ -84,20 +83,39 @@ internal fun DialogoConectar(
             }
             BandaAviso(stringResource(R.string.bancos_conectar_ayuda), gravedad = Gravedad.INFORMACION, icono = R.drawable.ic_candado)
         }
-        Row(
-            Modifier.fillMaxWidth().padding(top = Espacio.s),
-            horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
-            val p = persona
-            val b = banco
-            Button(
-                onClick = { if (p != null && b != null) alConectar(p, b) },
-                enabled = p != null && b != null,
-                modifier = Modifier.heightIn(min = 48.dp),
+        val p = persona
+        val b = banco
+        Column(Modifier.fillMaxWidth().padding(top = Espacio.s), horizontalAlignment = Alignment.End) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.bancos_conectar_ir))
+                TextButton(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+                Button(
+                    onClick = { if (p != null && b != null) alConectar(p, b) },
+                    enabled = p != null && b != null,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.bancos_conectar_ir))
+                }
+            }
+            // Un botón apagado dice qué le falta: nunca gris sin explicación.
+            val falta = when {
+                conClave.isEmpty() -> null
+                p == null && b == null -> R.string.bancos_conectar_falta_todo
+                p == null -> R.string.bancos_conectar_falta_quien
+                b == null -> R.string.bancos_conectar_falta_banco
+                else -> null
+            }
+            if (falta != null) {
+                Text(
+                    stringResource(falta),
+                    Modifier.padding(top = Espacio.xs),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
             }
         }
     }
@@ -113,29 +131,26 @@ private fun TituloDeBloque(texto: String) {
 internal fun DialogoPegarVuelta(alCancelar: () -> Unit, alAceptar: (String) -> Unit) {
     var texto by remember { mutableStateOf("") }
     val valida = texto.trim().let { it.contains("state=") && (it.contains("code=") || it.contains("error=")) }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
-        title = { Text(stringResource(R.string.bancos_pegar_vuelta), style = MaterialTheme.typography.headlineSmall) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.bancos_pegar_vuelta_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(
-                    value = texto,
-                    onValueChange = { texto = it.take(MAX_URL_VUELTA) },
-                    label = { Text(stringResource(R.string.bancos_pegar_vuelta_campo)) },
-                    isError = texto.isNotBlank() && !valida,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    minLines = 2,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { alAceptar(texto) }, enabled = valida) { Text(stringResource(R.string.siguiente)) } },
-        dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    DialogoFormulario(
+        titulo = stringResource(R.string.bancos_pegar_vuelta),
+        confirmar = stringResource(R.string.siguiente),
+        alConfirmar = { alAceptar(texto) },
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCancelar,
+        activo = valida,
+    ) {
+        Text(stringResource(R.string.bancos_pegar_vuelta_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = texto,
+            onValueChange = { texto = it.take(MAX_URL_VUELTA) },
+            label = { Text(stringResource(R.string.bancos_pegar_vuelta_campo)) },
+            isError = texto.isNotBlank() && !valida,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+            minLines = 2,
+            maxLines = 5,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 private const val MAX_URL_VUELTA = 4096
@@ -143,21 +158,19 @@ private const val MAX_URL_VUELTA = 4096
 @Composable
 internal fun DialogoAlias(inicial: String, alCancelar: () -> Unit, alGuardar: (String) -> Unit) {
     var alias by remember { mutableStateOf(inicial) }
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
-        title = { Text(stringResource(R.string.bancos_cambiar_alias), style = MaterialTheme.typography.headlineSmall) },
-        text = {
-            OutlinedTextField(
-                value = alias,
-                onValueChange = { alias = it.take(RepositorioBancos.MAX_ALIAS) },
-                label = { Text(stringResource(R.string.bancos_alias)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = { TextButton(onClick = { alGuardar(alias) }) { Text(stringResource(R.string.guardar)) } },
-        dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    DialogoFormulario(
+        titulo = stringResource(R.string.bancos_cambiar_alias),
+        confirmar = stringResource(R.string.guardar),
+        alConfirmar = { alGuardar(alias) },
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCancelar,
+    ) {
+        OutlinedTextField(
+            value = alias,
+            onValueChange = { alias = it.take(RepositorioBancos.MAX_ALIAS) },
+            label = { Text(stringResource(R.string.bancos_alias)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }

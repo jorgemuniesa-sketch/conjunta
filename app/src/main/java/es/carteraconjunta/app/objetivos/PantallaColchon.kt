@@ -130,7 +130,6 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
             stringResource(R.string.colchon_nota),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Espacio.xs),
         )
     }
 }
@@ -166,8 +165,8 @@ private fun Cabecera(colchon: Colchon) {
             color = blanco,
             modifier = Modifier.semantics { heading() },
         )
-        Text(stringResource(R.string.colchon_cubiertos), style = MaterialTheme.typography.bodyMedium, color = blanco.copy(alpha = 0.8f))
-        Column(Modifier.padding(top = Espacio.m), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        // «Meses cubiertos» ya lo dice la etiqueta, y con qué, la frase de arriba de la pantalla: aquí no se repite.
+        Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             BarraMeta(fraccionDeMeta(meses, colchon.meta), colchon.meta)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 if (colchon.metaCumplida) {

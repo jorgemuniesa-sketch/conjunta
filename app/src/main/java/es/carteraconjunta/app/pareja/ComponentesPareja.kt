@@ -30,6 +30,7 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.core.Dinero
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -45,7 +46,8 @@ import java.math.RoundingMode
  */
 @Composable
 internal fun BarraProporcion(parte: Long, total: Long, color: Color, modifier: Modifier = Modifier, alto: Dp = 6.dp) {
-    val pista = MaterialTheme.colorScheme.surfaceVariant
+    // La pista, del mismo color muy diluido, como la de BarraProgreso: la barra se lee como una parte de su total.
+    val pista = color.copy(alpha = if (esOscuro()) 0.16f else 0.13f)
     Canvas(modifier.fillMaxWidth().height(alto).clearAndSetSemantics {}) {
         val radio = CornerRadius(size.height / 2f)
         drawRoundRect(pista, cornerRadius = radio)

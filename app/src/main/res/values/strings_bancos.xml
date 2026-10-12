@@ -156,4 +156,7 @@
     <string name="bancos_vuelta_state">Esta vuelta no corresponde a ninguna conexión empezada en este móvil y se ha ignorado.</string>
     <string name="bancos_vuelta_sin_pendiente">No hay ninguna conexión empezada en este móvil. Vuelve a tocar «Conectar banco».</string>
     <string name="bancos_vuelta_volver">Volver a la app</string>
+    <string name="bancos_conectar_falta_todo">Elige quién conecta y el banco para seguir.</string>
+    <string name="bancos_conectar_falta_quien">Elige quién conecta para seguir.</string>
+    <string name="bancos_conectar_falta_banco">Elige el banco para seguir.</string>
 </resources>

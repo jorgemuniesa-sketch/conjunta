@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -191,7 +192,6 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
                         stringResource(R.string.recibos_nota),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Espacio.xs),
                     )
                 }
             }
@@ -217,8 +217,13 @@ private const val CALENDARIO_DESDE_RECIBOS = "recibos"
 /** La entrada al calendario de los próximos 60 días, debajo del total. */
 @Composable
 private fun EnlaceCalendario(alAbrir: () -> Unit) {
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    // Como una fila de lista: el icono a 20 dp del borde, en la vertical del texto de las demás tarjetas.
+    Tarjeta(alTocar = alAbrir, relleno = 0.dp) {
+        Row(
+            Modifier.padding(horizontal = Espacio.relleno, vertical = Espacio.l),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
             IconoCirculo(R.drawable.ic_calendario, MaterialTheme.colorScheme.primary, tamano = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.calendario_ver), style = MaterialTheme.typography.titleSmall)
@@ -277,7 +282,7 @@ private fun SeccionDeRecibos(seccion: SeccionRecibos, cuentas: Map<String, Cuent
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         CabeceraSeccion(
             nombreDeTipo(seccion.tipo),
-            Modifier.padding(start = Espacio.xs, top = Espacio.s),
+            Modifier.padding(top = Espacio.s),
             subtitulo = stringResource(R.string.recibos_al_mes_corto, aproximado(seccion.alMes.formatear(), seccion.aproximado)),
         )
         ListaEnTarjeta(seccion.recibos) { r -> FilaRecibo(r, cuentas?.get(r.cuentaId), hoy) { alAbrir(r) } }
@@ -289,7 +294,7 @@ private fun SeccionDeRecibos(seccion: SeccionRecibos, cuentas: Map<String, Cuent
 private fun ListaEnTarjeta(recibos: List<Recibo>, fila: @Composable (Recibo) -> Unit) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         recibos.forEachIndexed { i, r ->
-            if (i > 0) Separador(Modifier.padding(start = Espacio.l + 40.dp + Espacio.m, end = Espacio.relleno))
+            if (i > 0) Separador(Modifier.padding(start = Espacio.relleno + 40.dp + Espacio.m, end = Espacio.relleno))
             fila(r)
         }
     }
@@ -312,7 +317,7 @@ private fun FilaRecibo(recibo: Recibo, cuenta: Cuenta?, hoy: LocalDate, alTocar:
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(role = Role.Button, onClick = alTocar)
-            .padding(horizontal = Espacio.l, vertical = Espacio.m)
+            .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
@@ -324,7 +329,8 @@ private fun FilaRecibo(recibo: Recibo, cuenta: Cuenta?, hoy: LocalDate, alTocar:
                 linea,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (recibo.retrasado) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                // Cada cuánto, cuándo y de qué cuenta: mejor en dos líneas que con la cuenta cortada.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -361,7 +367,7 @@ private fun MarcaRecibo(recibo: Recibo) {
 @Composable
 private fun Cancelados(recibos: List<Recibo>, hoy: LocalDate, alAbrir: (Recibo) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        CabeceraSeccion(stringResource(R.string.recibos_cancelados), Modifier.padding(start = Espacio.xs, top = Espacio.s), subtitulo = stringResource(R.string.recibos_cancelados_ayuda))
+        CabeceraSeccion(stringResource(R.string.recibos_cancelados), Modifier.padding(top = Espacio.s), subtitulo = stringResource(R.string.recibos_cancelados_ayuda))
         ListaEnTarjeta(recibos) { r ->
             FilaApagada(
                 r,
@@ -379,10 +385,10 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         CabeceraSeccion(
             stringResource(R.string.recibos_ocultos) + " (" + recibos.size + ")",
-            Modifier.padding(start = Espacio.xs, top = Espacio.s),
+            Modifier.padding(top = Espacio.s),
             subtitulo = stringResource(R.string.recibos_ocultos_ayuda),
             accion = {
-                TextButton(onClick = { abierto = !abierto }, modifier = Modifier.heightIn(min = 48.dp)) {
+                TextButton(onClick = { abierto = !abierto }, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.m)) {
                     Text(stringResource(if (abierto) R.string.recibos_ver_menos else R.string.recibos_ver))
                 }
             },
@@ -406,7 +412,7 @@ private fun FilaApagada(recibo: Recibo, linea: String, accion: (@Composable () -
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(role = Role.Button, onClick = alTocar)
-            .padding(start = Espacio.l, end = if (accion == null) Espacio.l else Espacio.xs, top = Espacio.m, bottom = Espacio.m),
+            .padding(start = Espacio.relleno, end = if (accion == null) Espacio.relleno else Espacio.s, top = Espacio.m, bottom = Espacio.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {

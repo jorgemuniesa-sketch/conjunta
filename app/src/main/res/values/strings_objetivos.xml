@@ -27,7 +27,6 @@
     <string name="objetivos_dato_falta">Falta</string>
     <string name="objetivos_dato_de_sobra">De más</string>
     <string name="objetivos_dato_fecha">Fecha límite</string>
-    <string name="objetivos_fecha_y_meses">%1$s · %2$s</string>
     <plurals name="objetivos_quedan_meses">
         <item quantity="one">queda %1$d mes</item>
         <item quantity="many">quedan %1$d meses</item>
@@ -87,7 +86,6 @@
 
     <!-- Vuestro colchón: tarjeta de Inicio y su pantalla -->
     <string name="inicio_tarjeta_colchon">Vuestro colchón</string>
-    <string name="colchon_ver">Ver</string>
     <plurals name="colchon_meses">
         <item quantity="one">%1$s mes</item>
         <item quantity="many">%1$s meses</item>
