@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -64,6 +65,7 @@ import es.carteraconjunta.app.ui.componentes.PastillaEnCurso
 import es.carteraconjunta.app.ui.componentes.Portada
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
@@ -336,7 +338,10 @@ internal fun ContenidoCuentas(
     mensaje?.let {
         AlertDialog(
             onDismissRequest = { mensaje = null },
-            text = { Text(it) },
+            containerColor = colorTarjeta(),
+            shape = RoundedCornerShape(28.dp),
+            icon = { IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.atencion, tamano = 40.dp) },
+            text = { Text(it, style = MaterialTheme.typography.bodyMedium) },
             confirmButton = { TextButton(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
         )
     }
