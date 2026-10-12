@@ -63,7 +63,7 @@ class CapturasLoteATest : CapturasBase() {
             foto("a-lista", alta = true)
             arriba("Palabras clave", enLista = true)
             foto("a-lista-dias")
-            pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
+            pulsar("Restaurante Casa Pascual", enLista = true)
             esperar("Cambiar la categoría")
             foto("a-detalle")
             pulsar("Cambiar la categoría")
@@ -72,7 +72,7 @@ class CapturasLoteATest : CapturasBase() {
         }
         escena {
             pestana("Movimientos")
-            pulsar("TRASPASO A CUENTA DE CASA", enLista = true)
+            pulsar("Traspaso a Cuenta de Casa", enLista = true)
             esperar("Es un traspaso con", subcadena = true)
             foto("a-detalle-traspaso")
         }
@@ -87,7 +87,7 @@ class CapturasLoteATest : CapturasBase() {
             foto("a-lista-130")
             arriba("Palabras clave", enLista = true)
             foto("a-lista-dias-130")
-            pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
+            pulsar("Restaurante Casa Pascual", enLista = true)
             esperar("Cambiar la categoría")
             foto("a-detalle-130")
         }
@@ -151,7 +151,7 @@ class CapturasLoteATest : CapturasBase() {
         }
         escena {
             pestana("Movimientos")
-            pulsar("RESTAURANTE CASA PASCUAL", enLista = true)
+            pulsar("Restaurante Casa Pascual", enLista = true)
             esperar("Cena del cumpleaños", subcadena = true)
             arriba("Nota")
             foto("a-detalle-nota")
@@ -167,7 +167,7 @@ class CapturasLoteATest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsarLoQueContiene("sin saber de qué")
-            esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA")
+            esperar("Transferencia de Luis Gastos de Casa")
             foto("a-por-revisar", alta = true)
         }
         escena {

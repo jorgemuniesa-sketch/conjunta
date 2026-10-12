@@ -46,8 +46,10 @@ internal fun TarjetaTotales(t: TotalesFiltro, modifier: Modifier = Modifier, alE
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FilaDato(stringResource(R.string.buscador_ingresos), t.ingresos.formatear(), color = colorDe(t.ingresos) ?: Color.Unspecified)
-        FilaDato(stringResource(R.string.buscador_gastos), t.gastos.formatear())
+        // Con su signo y su color, como en la lista: lo que entra en verde y lo que sale en rojo. Lo invertido no es un
+        // gasto: va sin color.
+        FilaDato(stringResource(R.string.buscador_ingresos), conSigno(t.ingresos), color = colorDe(t.ingresos) ?: Color.Unspecified)
+        FilaDato(stringResource(R.string.buscador_gastos), conSigno(-t.gastos), color = colorDe(-t.gastos) ?: Color.Unspecified)
         if (t.invertido.centimos != 0L) FilaDato(stringResource(R.string.buscador_invertido), t.invertido.formatear())
         Separador(Modifier.padding(vertical = Espacio.xs))
         FilaDato(stringResource(R.string.buscador_neto), conSigno(t.neto), color = colorDe(t.neto) ?: Color.Unspecified, destacada = true)
@@ -73,7 +75,7 @@ internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero, modifier: Modifier =
             stringResource(R.string.buscador_resultados_por_importe),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.padding(horizontal = Espacio.xs).semantics { heading() },
+            modifier = modifier.semantics { heading() },
         )
     }
 }

@@ -38,6 +38,7 @@ import es.carteraconjunta.app.datos.db.ImportacionE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.recordarDisposicion
+import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
 import es.carteraconjunta.app.ui.componentes.transicionInterior
 import androidx.compose.animation.AnimatedContent
@@ -219,6 +220,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             EsqueletoCartera(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.m))
         } else {
             // Como `ConInterior`, pero con dos niveles: del ETF se entra al cuadre y al volver se sale hacia la izquierda.
+            AvisarInterior(interior != null)
             AnimatedContent(
                 targetState = interior,
                 modifier = Modifier.fillMaxSize(),

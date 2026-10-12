@@ -64,4 +64,6 @@
     </plurals>
     <string name="diseno_barras_resumen">Ingresos y gastos de los últimos 12 meses. %1$s.</string>
     <string name="diseno_categorias_resumen">Gastos del mes por categoría: %1$s.</string>
+    <string name="diseno_arranque_falta_nombres">Escribe los dos nombres para seguir.</string>
+    <string name="diseno_arranque_falta_movil">Elige de quién es este móvil para seguir.</string>
 </resources>

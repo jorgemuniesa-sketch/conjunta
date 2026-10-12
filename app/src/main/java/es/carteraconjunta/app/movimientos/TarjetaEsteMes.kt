@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
@@ -99,7 +98,8 @@ fun TarjetaEsteMes(
     val accion: (@Composable () -> Unit)? = if (alAbrir == null) {
         null
     } else {
-        { TextButton(onClick = alAbrir) { Text(stringResource(R.string.inicio_ver_movimientos)) } }
+        // Con el texto alineado con el borde del contenido, como las cifras de debajo.
+        { AccionCabecera(stringResource(R.string.inicio_ver_movimientos), alPulsar = alAbrir) }
     }
     Tarjeta(modifier, separacion = Espacio.l) {
         CabeceraSeccion(stringResource(R.string.inicio_este_mes), subtitulo = nombreMes(mes), accion = accion)
@@ -126,7 +126,7 @@ private fun PresupuestoOculto(progreso: ProgresoPresupuesto) {
             Text(
                 stringResource(R.string.presupuestos_porcentaje, progreso.porcentaje),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = color,
             )
         }

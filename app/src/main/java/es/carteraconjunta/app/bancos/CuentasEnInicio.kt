@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +17,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,9 +69,8 @@ fun TarjetaCuentasInicio(
     Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
         CabeceraSeccion(
             stringResource(R.string.cuentas),
-            Modifier.padding(start = Espacio.relleno, end = Espacio.s, top = Espacio.m, bottom = Espacio.xs),
-            icono = R.drawable.ic_cuentas,
-            accion = { TextButton(onClick = alGestionar) { Text(stringResource(R.string.bancos_gestionar)) } },
+            Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.xs),
+            accion = { TextButton(onClick = alGestionar, Modifier.accionDeCabecera()) { Text(stringResource(R.string.bancos_gestionar)) } },
         )
         // Mientras se leen las cuentas no se dice que no hay: todavía no se sabe.
         if (todas != null && cuentas.isEmpty()) {
@@ -88,6 +89,18 @@ fun TarjetaCuentasInicio(
     }
 }
 
+/**
+ * Para el botón de texto de una [CabeceraSeccion] («Gestionar», «Ver todos»): ocupa en la fila lo que dice la guía
+ * (32 dp), para que el título quede a la misma altura que en las tarjetas sin botón, pero se sigue tocando en sus 48 dp
+ * (sobresale 8 dp por arriba y por abajo, dentro del relleno de la tarjeta). Y su texto acaba donde acaban las cifras de
+ * debajo, no 12 dp antes.
+ */
+internal fun Modifier.accionDeCabecera(): Modifier = offset(x = Espacio.m).layout { medible, restricciones ->
+    val colocable = medible.measure(restricciones.copy(minHeight = 0))
+    val alto = 32.dp.roundToPx().coerceAtMost(colocable.height)
+    layout(colocable.width, alto) { colocable.place(0, (alto - colocable.height) / 2) }
+}
+
 /** Icono de 36 dp, su separación y el relleno de la fila: el divisor empieza donde el texto. */
 private val SANGRIA_DIVISOR = 68.dp
 
@@ -104,14 +117,14 @@ private fun FilaCuentaInicio(c: CuentaE, ahora: Long, alAbrir: (() -> Unit)?) {
                     Modifier.semantics(mergeDescendants = true) {}
                 },
             )
-            .heightIn(min = 64.dp)
+            .heightIn(min = 60.dp)
             .padding(horizontal = Espacio.relleno, vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         IconoCuenta(c, tamano = 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (aviso != null) {
                 LineaAviso(aviso)
             } else {

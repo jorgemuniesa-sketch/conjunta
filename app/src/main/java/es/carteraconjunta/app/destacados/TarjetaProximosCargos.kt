@@ -1,12 +1,18 @@
 package es.carteraconjunta.app.destacados
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -14,10 +20,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +48,8 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.pulsable
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
@@ -74,7 +85,6 @@ internal fun ProximosCargosDeVista(
     Tarjeta(modifier.animateContentSize(), separacion = Espacio.m) {
         CabeceraSeccion(
             stringResource(R.string.proximos_titulo),
-            icono = R.drawable.ic_calendario,
             subtitulo = prevision.mes.atEndOfMonth().let { stringResource(R.string.proximos_hasta, it.dayOfMonth, FormatoDestacados.mes(prevision.mes).lowercase()) },
         )
         if (cargos.isEmpty()) {
@@ -90,7 +100,7 @@ internal fun ProximosCargosDeVista(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Importe(prevision.totalCargos, prevision.aproximado, MaterialTheme.typography.headlineMedium)
+                Importe(prevision.totalCargos, prevision.aproximado, MaterialTheme.typography.headlineMedium, grande = true)
             }
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 (if (entera) cargos else cargos.take(CARGOS_A_LA_VISTA)).forEach { cargo ->
@@ -104,27 +114,43 @@ internal fun ProximosCargosDeVista(
                 }
             }
         }
-        Cierre(prevision, datos.cuentas)
-        datos.calendario?.let { HastaLaNomina(it) }
+        Cierre(prevision, datos.cuentas, datos.calendario)
         if (alVerCalendario != null || alVerRecibos != null) {
-            Column(Modifier.offset(x = -Espacio.m)) {
-                if (alVerCalendario != null) Enlace(stringResource(R.string.calendario_ver), alVerCalendario)
-                if (alVerRecibos != null) Enlace(stringResource(R.string.proximos_ver_recibos), alVerRecibos)
+            // Las dos salidas de la tarjeta, como dos baldosas que se tocan: se ven de un vistazo y no ocupan dos filas
+            // de botones sueltos.
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                if (alVerCalendario != null) {
+                    Atajo(stringResource(R.string.calendario_ver), R.drawable.ic_calendario, alVerCalendario, Modifier.weight(1f))
+                }
+                if (alVerRecibos != null) {
+                    Atajo(stringResource(R.string.proximos_ver_recibos), R.drawable.ic_cat_comisiones, alVerRecibos, Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
-/** Al pie de la tarjeta, la entrada al calendario o a la pantalla con todos los recibos y suscripciones. */
+/**
+ * Al pie de la tarjeta, la entrada al calendario o a la pantalla con todos los recibos y suscripciones: una baldosa con
+ * su icono en el verde de la marca y lo que abre, que se hunde un poco al tocarla.
+ */
 @Composable
-private fun Enlace(texto: String, alPulsar: () -> Unit) {
-    TextButton(onClick = alPulsar) {
-        Text(texto)
-        Icon(
-            painterResource(R.drawable.ic_chevron_derecha),
-            contentDescription = null,
-            modifier = Modifier.padding(start = Espacio.xs).size(18.dp),
-        )
+private fun Atajo(texto: String, @DrawableRes icono: Int, alPulsar: () -> Unit, modifier: Modifier = Modifier) {
+    val interaccion = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .fillMaxHeight()
+            .pulsable(interaccion, 0.97f)
+            .clip(MaterialTheme.shapes.medium)
+            .background(colorBaldosa())
+            .clickable(interaccion, ripple(), role = Role.Button, onClick = alPulsar)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Espacio.m, vertical = Espacio.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -133,8 +159,7 @@ private fun Enlace(texto: String, alPulsar: () -> Unit) {
  * si se quedaría en negativo, con el primer día. Sin saldo leído, nada.
  */
 @Composable
-private fun HastaLaNomina(calendario: Calendario) {
-    val resumen = ResumenCalendario.de(calendario) ?: return
+private fun HastaLaNomina(calendario: Calendario, resumen: ResumenCalendario) {
     val hoy = calendario.hoy
     val etiqueta = when (resumen) {
         is ResumenCalendario.Llega -> stringResource(R.string.proximos_hasta_nomina, delDia(resumen.nomina, hoy))
@@ -156,10 +181,11 @@ private fun HastaLaNomina(calendario: Calendario) {
 
 /** Debajo de la lista: los ingresos que faltan, lo demás que mueve el saldo, el saldo previsto y el aviso. */
 @Composable
-private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>) {
+private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>, calendario: Calendario?) {
     val saldo = prevision.saldoFinDeMes
     val hayOtros = prevision.otros.isNotEmpty() && prevision.netoOtros.centimos != 0L
-    if (prevision.ingresos.isEmpty() && !hayOtros && saldo == null) return
+    val hastaLaNomina = calendario?.let(ResumenCalendario::de)
+    if (prevision.ingresos.isEmpty() && !hayOtros && saldo == null && hastaLaNomina == null) return
     Separador()
     if (prevision.ingresos.isNotEmpty()) {
         val unico = prevision.ingresos.singleOrNull()
@@ -188,6 +214,8 @@ private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>) {
             valor = importeEnPantalla(FormatoDestacados.conSigno(prevision.netoOtros)),
         )
     }
+    // Lo más bajo hasta la nómina va antes del saldo a fin de mes: así la fila que importa (la destacada) cierra la lista.
+    if (calendario != null && hastaLaNomina != null) HastaLaNomina(calendario, hastaLaNomina)
     if (saldo != null) {
         FilaCifra(
             stringResource(R.string.proximos_saldo_previsto),
@@ -257,12 +285,19 @@ private fun Dia(cargo: Previsto) {
     }
 }
 
-/** Un importe, con `≈` delante si es una aproximación; se lee «unos 72,00 €». */
+/**
+ * Un importe, con `≈` delante si es una aproximación; se lee «unos 72,00 €». [grande] es la cifra de la tarjeta: con
+ * los céntimos pequeños, como las demás cifras grandes de la app.
+ */
 @Composable
-private fun Importe(importe: Dinero, aproximado: Boolean, estilo: androidx.compose.ui.text.TextStyle) {
+private fun Importe(importe: Dinero, aproximado: Boolean, estilo: androidx.compose.ui.text.TextStyle, grande: Boolean = false) {
     val cifra = importe.enPantalla()
     val leido = if (aproximado) stringResource(R.string.proximos_aproximado_descripcion, cifra) else cifra
-    Text(aproximado(cifra, aproximado), Modifier.semantics { contentDescription = leido }, style = estilo, maxLines = 1)
+    if (grande) {
+        TextoImporte(aproximado(cifra, aproximado), Modifier.semantics { contentDescription = leido }, estilo = estilo)
+    } else {
+        Text(aproximado(cifra, aproximado), Modifier.semantics { contentDescription = leido }, style = estilo, maxLines = 1)
+    }
 }
 
 /** Etiqueta con su detalle debajo y la cifra a la derecha. */

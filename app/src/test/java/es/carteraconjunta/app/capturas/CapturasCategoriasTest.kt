@@ -65,7 +65,7 @@ class CapturasCategoriasTest : CapturasBase() {
         datos()
         escena {
             pestana("Movimientos")
-            esperar("COMPRA TARJ. 5402XXXX ZARA PUERTO VENECIA", enLista = true)
+            esperar("Zara Puerto Venecia", enLista = true)
             foto("categorias-movimientos", alta = true)
         }
         escena {
@@ -86,7 +86,7 @@ class CapturasCategoriasTest : CapturasBase() {
         datos()
         escena {
             pestana("Movimientos")
-            pulsar("COMPRA TARJ. 5402XXXX ZARA PUERTO VENECIA", enLista = true)
+            pulsar("Zara Puerto Venecia", enLista = true)
             pulsar("Cambiar la categoría")
             esperar("Ropa y calzado")
             foto("categorias-selector")

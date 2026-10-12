@@ -116,7 +116,8 @@ fun EvolucionAnual(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Mod
 fun EvolucionAnual(evolucion: DatosEvolucion, modifier: Modifier = Modifier) {
     val verde = ColoresAnalisis.mejor()
     val rojo = ColoresAnalisis.peor()
-    val linea = MaterialTheme.colorScheme.primary
+    // La línea del ahorro en tinta: el pino se confundía con el verde de los ingresos.
+    val linea = MaterialTheme.colorScheme.onSurface
     val eje = Conjunta.colores.trazo
     val progreso = remember(evolucion) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Animacion.GRAFICO, easing = Animacion.Llegada)) }

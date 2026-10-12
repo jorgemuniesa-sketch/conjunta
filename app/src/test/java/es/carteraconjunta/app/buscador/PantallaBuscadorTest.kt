@@ -55,26 +55,26 @@ class PantallaBuscadorTest {
     @Test
     fun alEscribirSeBuscaYLoQueNoCumpleDejaDeSalir() {
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
-        esperar("SUPER INVENTADO")
-        esperar("FARMACIA INVENTADA")
+        esperar("Super Inventado")
+        esperar("Farmacia Inventada")
         esperar("2 movimientos")
 
         pantalla.onNode(hasSetTextAction()).performTextInput("farmacia")
         // La búsqueda llega un momento después de la última tecla: se espera a que el otro movimiento deje de salir.
-        esperarQueNoEste("SUPER INVENTADO")
-        esperar("FARMACIA INVENTADA")
+        esperarQueNoEste("Super Inventado")
+        esperar("Farmacia Inventada")
         esperar("1 movimiento")
 
         // Al borrar el texto vuelven a salir todos.
         pantalla.onNodeWithText("Borrar").performClick()
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         esperar("2 movimientos")
     }
 
     @Test
     fun alEscribirNoSeBuscaHastaQuePasaUnMomentoDesdeLaUltimaTecla() {
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
 
         // Con el reloj de la pantalla parado, la espera desde la última tecla no pasa sola.
         pantalla.mainClock.autoAdvance = false
@@ -85,26 +85,26 @@ class PantallaBuscadorTest {
         // real da tiempo a que llegara una búsqueda hecha antes de tiempo, que se hace en otro hilo.
         pantalla.mainClock.advanceTimeBy(200)
         Thread.sleep(300)
-        assertEquals(1, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("2 movimientos").fetchSemanticsNodes().size)
 
         // Pasados los 250 ms se busca, y solo queda lo que cumple el texto entero.
         pantalla.mainClock.advanceTimeBy(100)
         pantalla.mainClock.autoAdvance = true
-        esperarQueNoEste("SUPER INVENTADO")
+        esperarQueNoEste("Super Inventado")
         esperar("1 movimiento")
     }
 
     @Test
     fun sinResultadosSeDiceQueNingunoCumpleLosFiltros() {
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         // Con los movimientos ya en pantalla no se ha dicho en ningún momento que no hay ninguno.
         assertEquals(0, pantalla.onAllNodesWithText("Ningún movimiento cumple los filtros.").fetchSemanticsNodes().size)
 
         pantalla.onNode(hasSetTextAction()).performTextReplacement("esto no existe")
         esperar("Ningún movimiento cumple los filtros.")
-        esperarQueNoEste("SUPER INVENTADO")
+        esperarQueNoEste("Super Inventado")
         esperar("0 movimientos")
     }
 
@@ -112,28 +112,28 @@ class PantallaBuscadorTest {
     fun elFiltroSeConservaCuandoAndroidVuelveACrearLaPantalla() {
         val recreacion = StateRestorationTester(pantalla)
         recreacion.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         pantalla.onNode(hasSetTextAction()).performTextInput("farmacia")
-        esperarQueNoEste("SUPER INVENTADO")
+        esperarQueNoEste("Super Inventado")
 
         // Como al girar el móvil: la pantalla se vuelve a crear con lo que guardó.
         recreacion.emulateSavedInstanceStateRestore()
 
         pantalla.onNode(hasSetTextAction()).assertTextContains("farmacia")
-        esperar("FARMACIA INVENTADA")
+        esperar("Farmacia Inventada")
         esperar("1 movimiento")
-        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
     }
 
     @Test
     fun tocarUnResultadoAbreSuDetalleYAlVolverDeCrearUnaReglaElFiltroSigue() {
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         pantalla.onNode(hasSetTextAction()).performTextInput("farmacia")
-        esperarQueNoEste("SUPER INVENTADO")
+        esperarQueNoEste("Super Inventado")
 
         // El mismo detalle que en la lista del mes, con sus acciones.
-        pantalla.onNodeWithText("FARMACIA INVENTADA").performClick()
+        pantalla.onNodeWithText("Farmacia Inventada").performClick()
         esperar("Cambiar la categoría")
         pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
         esperar("Regla nueva")
@@ -141,10 +141,10 @@ class PantallaBuscadorTest {
 
         // De la regla se vuelve al buscador, que sigue con su texto y sus resultados.
         pantalla.onNodeWithText("Buscar movimientos").performClick()
-        esperar("FARMACIA INVENTADA")
+        esperar("Farmacia Inventada")
         pantalla.onNode(hasSetTextAction()).assertTextContains("farmacia")
         esperar("1 movimiento")
-        assertEquals(0, pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -157,7 +157,7 @@ class PantallaBuscadorTest {
 
         // Al cambiarla aquí cambia para toda la app.
         chip("Total").performClick()
-        esperar("SUPER INVENTADO")
+        esperar("Super Inventado")
         assertEquals(Vista.TOTAL, app.preferencias.vista.value)
     }
 
@@ -172,19 +172,19 @@ class PantallaBuscadorTest {
         )
         movimiento("m3", -5000, "PLAN INVENTADO", "inversion", cuenta = "de-ana")
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
-        esperar("PLAN INVENTADO")
+        esperar("Plan Inventado")
 
         // En el total se elige la cuenta de Ana: solo salen sus movimientos.
         pantalla.onNodeWithText("Más filtros").performClick()
         chip("Cuenta de Ana").performClick()
         pantalla.onNodeWithText("Ocultar filtros").performClick()
-        esperarQueNoEste("SUPER INVENTADO")
-        esperar("PLAN INVENTADO")
+        esperarQueNoEste("Super Inventado")
+        esperar("Plan Inventado")
 
         // En la vista conjunta esa cuenta no está ni entre los filtros: no deja la lista vacía sin que se vea por qué.
         chip("Conjunta").performClick()
-        esperar("SUPER INVENTADO")
-        esperarQueNoEste("PLAN INVENTADO")
+        esperar("Super Inventado")
+        esperarQueNoEste("Plan Inventado")
         esperar("Más filtros")
     }
 

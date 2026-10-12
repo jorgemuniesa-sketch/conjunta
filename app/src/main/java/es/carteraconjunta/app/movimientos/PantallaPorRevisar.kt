@@ -50,7 +50,7 @@ import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
-import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.analisis.GrupoPorRevisar
 import es.carteraconjunta.core.analisis.PorRevisar
 import es.carteraconjunta.core.modelo.Vista
@@ -132,7 +132,7 @@ internal fun PantallaPorRevisar(
     }
     BackHandler(onBack = alVolver)
     estados.SaveableStateProvider("bandeja") {
-        Column(modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
             Column(Modifier.padding(horizontal = Espacio.margen)) {
                 BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
                 SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
@@ -184,13 +184,13 @@ private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alT
     ) {
         IconoCategoria(grupo.categoria, tamano = 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(grupo.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(NombreVisible.de(grupo.nombre), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 pluralStringResource(
                     R.plurals.movimientos_por_revisar_grupo,
                     grupo.cantidad,
                     grupo.cantidad,
-                    Fechas.corta(grupo.movimientos.first().fecha),
+                    Formato.fechaCorta(grupo.movimientos.first().fecha),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -2,15 +2,20 @@ package es.carteraconjunta.app.bancos
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,6 +46,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -65,6 +71,7 @@ import es.carteraconjunta.app.ui.componentes.PastillaEnCurso
 import es.carteraconjunta.app.ui.componentes.Portada
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
@@ -394,25 +401,27 @@ private fun ListaCuentas(
             item(key = "resumen") {
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                     if (cuentas.isNotEmpty()) ResumenCuentas(cuentas)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                        Button(
-                            onClick = alActualizar,
-                            enabled = cuentas.isNotEmpty() && puedeLeer,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = Espacio.m),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.bancos_actualizar), Modifier.padding(start = Espacio.s), maxLines = 1)
-                        }
-                        OutlinedButton(
-                            onClick = alConectar,
-                            enabled = enCurso != EnCurso.ABRIENDO_BANCO,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = Espacio.m),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.bancos_conectar), Modifier.padding(start = Espacio.s), maxLines = 1)
-                        }
+                    // Sin cuentas, lo que hay que hacer es conectar un banco: ese botón va relleno y el de actualizar, de
+                    // contorno (y apagado). Con cuentas, al revés: lo de cada día es actualizar.
+                    val sinCuentas = cuentas.isEmpty()
+                    // Con la letra grande un texto puede bajar a dos líneas: los dos botones miden lo mismo.
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        BotonDeLista(
+                            stringResource(R.string.bancos_actualizar),
+                            R.drawable.ic_refrescar,
+                            principal = !sinCuentas,
+                            activo = !sinCuentas && puedeLeer,
+                            alPulsar = alActualizar,
+                            modifier = Modifier.weight(1f),
+                        )
+                        BotonDeLista(
+                            stringResource(R.string.bancos_conectar),
+                            R.drawable.ic_anadir,
+                            principal = sinCuentas,
+                            activo = enCurso != EnCurso.ABRIENDO_BANCO,
+                            alPulsar = alConectar,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                     LineaEnCurso(enCurso)
                     if (conClave == null) {
@@ -449,6 +458,22 @@ private fun ListaCuentas(
             // Con una conexión a medias ya se ofrece arriba.
             if (aMedias == null) item(key = "pegar") { PegarVueltaDiscreto(alPegarVuelta) }
         }
+    }
+}
+
+/** Un botón de los dos de arriba de la lista: relleno si es lo [principal] de la pantalla, de contorno si no. */
+@Composable
+private fun BotonDeLista(texto: String, @DrawableRes icono: Int, principal: Boolean, activo: Boolean, alPulsar: () -> Unit, modifier: Modifier) {
+    val contenido: @Composable RowScope.() -> Unit = {
+        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(texto, Modifier.padding(start = Espacio.s), textAlign = TextAlign.Center)
+    }
+    val medida = modifier.fillMaxHeight().heightIn(min = 48.dp)
+    val relleno = PaddingValues(horizontal = Espacio.m)
+    if (principal) {
+        Button(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
+    } else {
+        OutlinedButton(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
     }
 }
 
@@ -494,7 +519,8 @@ private fun ResumenCuentas(cuentas: List<CuentaE>) {
 @Composable
 private fun CabeceraGrupo(titular: String, subtotal: Dinero) {
     Row(
-        Modifier.fillMaxWidth().padding(start = Espacio.xs, end = Espacio.xs, top = Espacio.xs).semantics(mergeDescendants = true) {},
+        // En la misma vertical que el título y el saldo total de la pantalla (el margen), no unos dp dentro.
+        Modifier.fillMaxWidth().padding(top = Espacio.xs).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -521,7 +547,8 @@ private fun FilaCuenta(c: CuentaE, aviso: AvisoCuenta?, alAbrir: () -> Unit) {
     ) {
         IconoCuenta(c, tamano = 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // El nombre, entero: con la letra grande baja a una segunda línea antes que cortarse.
+            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(bancoYCifras(c), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (aviso != null) LineaAviso(aviso, Modifier.padding(top = 2.dp))
         }
@@ -547,12 +574,12 @@ private fun UltimaLectura(e: EjecucionE, ahora: Long) {
     val cuando = stringResource(R.string.bancos_ultima_pasada, FormatoCuentas.hace(e.startedAt, ahora))
     val texto = listOfNotNull(cuando, e.note?.takeIf { it.isNotBlank() }).joinToString(" · ")
     val color = if (e.ok) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion
-    Row(Modifier.padding(horizontal = Espacio.xs), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Icon(
             painterResource(if (e.ok) R.drawable.ic_refrescar else R.drawable.ic_error_circulo),
             contentDescription = null,
             tint = color,
-            modifier = Modifier.padding(top = 1.dp).size(16.dp),
+            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodySmall, 16.dp).size(16.dp),
         )
         Text(texto, style = MaterialTheme.typography.bodySmall, color = color)
     }
@@ -587,9 +614,9 @@ private fun PegarVueltaDiscreto(alPegar: () -> Unit) {
             stringResource(R.string.bancos_pegar_vuelta_cuando),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Espacio.xs),
         )
-        TextButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = Espacio.xs)) {
+        // El icono del botón, en la vertical del margen, como el texto de encima.
+        TextButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
             Icon(painterResource(R.drawable.ic_enlace), contentDescription = null, modifier = Modifier.size(16.dp))
             Text(stringResource(R.string.bancos_pegar_vuelta), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelLarge)
         }

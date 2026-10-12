@@ -59,7 +59,7 @@ class CapturasCarteraTest : CapturasBase() {
         sembrar()
         escena {
             pestana("Cartera")
-            esperar("Con las compras de los planes")
+            esperar("Participaciones por cuadrar")
             foto("cartera-con-compras")
             pulsar("Cuadrar")
             esperar("Cuadrar con Trade Republic")
@@ -326,7 +326,7 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
             pestana("Cartera")
-            esperar("Con las compras de los planes")
+            esperar("Participaciones por cuadrar")
             pulsar("Cuadrar")
             esperar("Cuadrar con Trade Republic")
             foto("cartera-cuadrar-letra-130", alta = true)

@@ -81,8 +81,8 @@ class CifrasDeInicioTest {
         esperar("Gastos por categoría")
         esperar("-42,50 €")
         esperar("2 movimientos")
-        esperar("ROPA INVENTADA")
-        assertEquals(0, pantalla.onAllNodesWithText("BIZUM DE UNA AMIGA").fetchSemanticsNodes().size)
+        esperar("Ropa Inventada")
+        assertEquals(0, pantalla.onAllNodesWithText("Bizum de una Amiga").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodes(hasText("Movimientos") and ES_PESTANA and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).fetchSemanticsNodes().size)
 
         // Con atrás se vuelve a Inicio, y la pestaña Movimientos se abre otra vez en la lista.

@@ -134,7 +134,7 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
         alCerrar()
     }
 
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
         BotonVolver(volverA, alCerrar, Modifier.padding(horizontal = Espacio.margen))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.margen).padding(top = Espacio.s, bottom = Espacio.xl),

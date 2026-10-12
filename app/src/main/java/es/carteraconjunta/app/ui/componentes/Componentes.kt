@@ -68,6 +68,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -113,6 +115,17 @@ fun Modifier.pulsable(interaccion: MutableInteractionSource, cuanto: Float = 0.9
 }
 
 /**
+ * Para un icono de [lado] que va delante de un texto de [estilo] que puede ocupar varias líneas: lo baja lo justo para
+ * que quede centrado en la primera línea, también con la letra grande (la interlínea crece con ella). Se usa con
+ * `Alignment.Top` en la fila.
+ */
+@Composable
+fun Modifier.alineadoConPrimeraLinea(estilo: TextStyle, lado: Dp): Modifier {
+    val linea = with(LocalDensity.current) { estilo.lineHeight.toDp() }
+    return padding(top = ((linea - lado) / 2).coerceAtLeast(0.dp))
+}
+
+/**
  * Tarjeta base de la app: una superficie blanca (pizarra verdosa en oscuro) con un borde finísimo y esquinas de 24 dp.
  * Con [alTocar] entera es un botón, con su ripple y un leve hundimiento al pulsar.
  */
@@ -133,7 +146,10 @@ fun Tarjeta(
         .background(colorTarjeta())
         .border(BorderStroke(1.dp, Conjunta.colores.trazo), forma)
     val tocable = if (alTocar == null) base else base.clickable(interaccion, ripple(), role = Role.Button, onClick = alTocar)
-    Column(tocable.padding(relleno), verticalArrangement = Arrangement.spacedBy(separacion), content = contenido)
+    // Lo de dentro va en tinta aunque la tarjeta esté sobre otra superficie (una hoja, un diálogo): como una Surface.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(tocable.padding(relleno), verticalArrangement = Arrangement.spacedBy(separacion), content = contenido)
+    }
 }
 
 /** El color de una [Tarjeta]: blanco en claro, pizarra verdosa en oscuro. Para lo que tiene que parecer una tarjeta. */
@@ -193,7 +209,9 @@ fun CabeceraSeccion(
     subtitulo: String? = null,
     accion: (@Composable () -> Unit)? = null,
 ) {
-    Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Con una acción al lado, la fila mide lo que un botón de texto, para que título y botón vayan centrados; sin ella, lo
+    // que mida el título, para que no sobre aire encima de él.
+    Row(modifier.fillMaxWidth().heightIn(min = if (accion != null) 32.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icono != null) {
             Icon(
                 painterResource(icono),
@@ -201,7 +219,13 @@ fun CabeceraSeccion(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 // Con subtítulo, el icono va con el título (su primera línea), no flotando entre las dos.
                 modifier = Modifier
-                    .then(if (subtitulo != null) Modifier.align(Alignment.Top).padding(top = 2.dp) else Modifier)
+                    .then(
+                        if (subtitulo != null) {
+                            Modifier.align(Alignment.Top).alineadoConPrimeraLinea(MaterialTheme.typography.titleMedium, 18.dp)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(end = 10.dp)
                     .size(18.dp),
             )
@@ -311,13 +335,28 @@ fun textoVariacion(importe: Dinero, porcentaje: BigDecimal?): String {
     return if (porcentaje == null) cifra else cifra + " · " + (if (porcentaje.signum() > 0) "+" else "") + Formato.porcentaje(porcentaje)
 }
 
-/** Fila etiqueta–valor: la etiqueta en tinta secundaria a la izquierda, el valor a la derecha con cifras de ancho fijo. */
+/**
+ * Fila etiqueta–valor: la etiqueta en tinta secundaria a la izquierda, el valor a la derecha con cifras de ancho fijo.
+ * La [destacada] (un total, lo más importante de la lista) lleva la etiqueta en tinta y el valor más grande; las dos van
+ * centradas en la fila, así que una etiqueta de dos líneas no descoloca la cifra.
+ */
 @Composable
 fun FilaDato(etiqueta: String, valor: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, destacada: Boolean = false) {
-    val estilo = if (destacada) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
+    val tipo = MaterialTheme.typography
     Row(modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(etiqueta, Modifier.weight(1f).padding(end = Espacio.m), style = estilo, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = estilo, color = color, fontWeight = if (destacada) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.End)
+        Text(
+            etiqueta,
+            Modifier.weight(1f).padding(end = Espacio.m),
+            style = if (destacada) tipo.titleSmall else tipo.bodyMedium,
+            color = if (destacada) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            valor,
+            style = if (destacada) tipo.titleMedium else tipo.bodyMedium,
+            color = color,
+            fontWeight = if (destacada) FontWeight.SemiBold else FontWeight.Medium,
+            textAlign = TextAlign.End,
+        )
     }
 }
 
@@ -488,7 +527,8 @@ fun BarraProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier, 
             .fillMaxWidth()
             .height(alto)
             .clip(CircleShape)
-            .background(color.copy(alpha = if (esOscuro()) 0.22f else 0.14f))
+            // La pista, apenas teñida: en oscuro, más tenue, para que una barra a cero no parezca llena.
+            .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.13f))
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(objetivo, 0f..1f) },
     ) {
         Box(Modifier.fillMaxWidth(avance.value).fillMaxHeight().clip(CircleShape).background(color))

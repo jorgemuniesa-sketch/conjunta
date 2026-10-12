@@ -47,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -150,7 +151,7 @@ fun PantallaBloqueo(sinBloqueoEnElMovil: Boolean, alDesbloquear: () -> Unit, alA
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
                 ) {
-                    Text(stringResource(R.string.bloqueo_reintentar), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.bloqueo_reintentar), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 }
             } else {
                 BotonClaro(stringResource(R.string.bloqueo_desbloquear), alDesbloquear, icono = R.drawable.ic_candado)
@@ -171,7 +172,7 @@ private fun BotonClaro(texto: String, alPulsar: () -> Unit, icono: Int? = null) 
             Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(20.dp))
             Box(Modifier.size(Espacio.s))
         }
-        Text(texto, style = MaterialTheme.typography.labelLarge)
+        Text(texto, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
     }
 }
 

@@ -49,7 +49,9 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.FilaInterruptor
@@ -97,10 +99,24 @@ internal fun PantallaAvisos(app: AppConjunta) {
                 if (activados) Conjunta.colores.positivo else Conjunta.colores.atencion,
                 tamano = 48.dp,
             )
-            val estado = if (activados) R.string.avisos_activados else R.string.avisos_desactivados
-            Text(stringResource(estado), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val estado = if (activados) R.string.avisos_activados else R.string.avisos_desactivados
+                Text(stringResource(estado), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(if (activados) R.string.avisos_activados_detalle else R.string.avisos_desactivados_detalle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        mensaje?.let { Linea(R.drawable.ic_error_circulo, Conjunta.colores.negativo, it) }
+        // Si Android no deja avisar: qué pasa y el ajuste que lo arregla, juntos.
+        mensaje?.let {
+            BandaAviso(
+                it,
+                gravedad = Gravedad.NEGATIVO,
+                accion = stringResource(R.string.avisos_abrir_ajustes) to { abrirAjustesAvisos(context) },
+            )
+        }
         val alto = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         if (!activados) {
             Button(onClick = {
@@ -120,26 +136,17 @@ internal fun PantallaAvisos(app: AppConjunta) {
                 Text(stringResource(R.string.avisos_probar), Modifier.padding(start = Espacio.s))
             }
         }
-        if (mensaje != null) {
-            TextButton(onClick = { abrirAjustesAvisos(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.avisos_abrir_ajustes))
-            }
-        }
         if (!sinOptimizar) {
-            // Lo de la batería es un consejo, no un fallo: en una baldosa aparte, con su botón.
-            Column(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(start = Espacio.m, end = Espacio.m, top = Espacio.m),
-            ) {
-                Linea(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.avisos_bateria))
-                TextButton(
-                    onClick = { abrirAjustesBateria(context) },
-                    modifier = Modifier.heightIn(min = 48.dp).padding(start = 12.dp),
-                ) { Text(stringResource(R.string.avisos_bateria_abrir)) }
-            }
+            // Lo de la batería es un consejo, no un fallo: en su banda de información, con su botón.
+            BandaAviso(
+                stringResource(R.string.avisos_bateria),
+                gravedad = Gravedad.INFORMACION,
+                accion = stringResource(R.string.avisos_bateria_abrir) to { abrirAjustesBateria(context) },
+            )
         }
     }
 
-    SeccionInteligentes(app)
+    SeccionInteligentes(app, activados)
 
     Tarjeta(separacion = Espacio.m) {
         CabeceraSeccion(stringResource(R.string.avisos_bloqueo), icono = R.drawable.ic_candado)
@@ -172,7 +179,7 @@ private val FILAS = listOf(
 
 /** Los avisos inteligentes: un interruptor por aviso, de qué cuentas avisa este móvil y cuántos salen al día. */
 @Composable
-private fun SeccionInteligentes(app: AppConjunta) {
+private fun SeccionInteligentes(app: AppConjunta, activados: Boolean) {
     val ajustes = remember { AjustesInteligentes(app) }
     val encendidos = remember {
         mutableStateMapOf<TipoInteligente, Boolean>().apply { TipoInteligente.entries.forEach { put(it, ajustes.activo(it)) } }
@@ -191,6 +198,10 @@ private fun SeccionInteligentes(app: AppConjunta) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Encendidos aquí no sirven de nada si Android no deja avisar: se dice, en vez de dejar creer que llegan.
+            if (!activados) {
+                BandaAviso(stringResource(R.string.avisos_int_sin_permiso), Modifier.padding(top = Espacio.s))
+            }
         }
         FILAS.forEachIndexed { i, fila ->
             if (i > 0) Separador(sangria = true)
@@ -248,15 +259,6 @@ private fun Separador(sangria: Boolean) {
     es.carteraconjunta.app.ui.componentes.Separador(
         Modifier.padding(start = if (sangria) Espacio.relleno + TAMANO_ICONO_FILA + Espacio.m else 0.dp, end = if (sangria) Espacio.relleno else 0.dp),
     )
-}
-
-/** Una línea con su icono pequeño delante, en el color de lo que dice. */
-@Composable
-private fun Linea(@DrawableRes icono: Int, color: Color, texto: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.padding(top = 2.dp).size(16.dp))
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-    }
 }
 
 private fun sinOptimizacionBateria(context: Context): Boolean {

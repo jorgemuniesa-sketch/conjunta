@@ -42,6 +42,7 @@
     <string name="movimientos_detalle_etf">ETF comprado</string>
     <string name="movimientos_detalle_cambiar">Cambiar la categoría</string>
     <string name="movimientos_detalle_regla">Crear una regla con este comercio</string>
+    <string name="movimientos_detalle_texto_banco">Texto del banco</string>
     <string name="movimientos_detalle_volver">Volver al detalle</string>
     <string name="movimientos_categoria_cambiada">Categoría cambiada</string>
     <string name="movimientos_aprendida">A partir de ahora, %1$s irá a %2$s</string>
@@ -189,11 +190,11 @@
         <item quantity="other">%1$d movimientos sin saber de qué son</item>
     </plurals>
     <string name="movimientos_por_revisar_titulo">Por revisar</string>
-    <string name="movimientos_por_revisar_ayuda">Lo de los últimos 90 días que la app no sabe de qué es, porque nada en el texto ni en lo que dice el banco lo deja claro: una transferencia a alguien, un recibo de una empresa que no conoce. Ya cuenta en otros gastos u otros ingresos. Si quieres, elige su categoría una vez y la app se acordará.</string>
+    <string name="movimientos_por_revisar_ayuda">Lo de los últimos 90 días que la app no sabe de qué es, como una transferencia a alguien o un recibo de una empresa que no conoce. Ya cuenta en otros gastos u otros ingresos; si eliges su categoría, la app se acordará.</string>
     <plurals name="movimientos_por_revisar_grupo">
         <item quantity="one">%1$d movimiento · %2$s</item>
-        <item quantity="many">%1$d movimientos · último, %2$s</item>
-        <item quantity="other">%1$d movimientos · último, %2$s</item>
+        <item quantity="many">%1$d movimientos · el último, %2$s</item>
+        <item quantity="other">%1$d movimientos · el último, %2$s</item>
     </plurals>
     <string name="movimientos_por_revisar_vacio_titulo">Todo clasificado</string>
     <string name="movimientos_por_revisar_vacio_texto">En los últimos 90 días no hay ningún movimiento de esta vista que la app no haya sabido clasificar.</string>
@@ -206,7 +207,7 @@
     <string name="movimientos_filtrados_vacio">Ya no hay movimientos aquí: puede que hayan cambiado de categoría.</string>
 
     <string name="movimientos_volver">Movimientos</string>
-    <string name="movimientos_palabras_ayuda">Si el texto de un movimiento contiene una de estas palabras, sin contar mayúsculas ni tildes, se le pone esa categoría. Si encajan varias, gana la más concreta («repsol luz» a «repsol») y, si no, la categoría que va antes. Las vuestras, también las que la app aprende cuando cambiáis una categoría a mano, van primero y resaltadas. Tocar una palabra la borra.</string>
+    <string name="movimientos_palabras_ayuda">Un movimiento cuyo texto lleva una de estas palabras va a su categoría. Si encajan varias, gana la más concreta («repsol luz» a «repsol»). Las vuestras, también las que la app aprende de vuestros cambios, van primero y resaltadas. Toca una palabra para borrarla.</string>
     <string name="movimientos_palabras_dejadas">Comercios que dejasteis así desde «Por revisar». Cualquier otra palabra clave les gana.</string>
     <string name="movimientos_sin_palabras">Sin palabras clave.</string>
     <string name="movimientos_nueva_palabra">Nueva palabra para %1$s</string>

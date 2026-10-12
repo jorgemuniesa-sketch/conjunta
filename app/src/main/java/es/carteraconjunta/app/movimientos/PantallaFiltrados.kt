@@ -74,7 +74,7 @@ internal fun PantallaFiltrados(
     alVolver: () -> Unit,
     conAtras: Boolean = true,
 ) {
-    val titulo = filtro.categoria?.nombre ?: filtro.nombre.ifBlank { stringResource(R.string.movimientos_sin_concepto) }
+    val titulo = filtro.categoria?.nombre ?: filtro.nombre.ifBlank { stringResource(R.string.movimientos_sin_concepto) }.let(NombreVisible::de)
     ConDetalle(app, volverA = titulo, modifier = modifier) { alTocar ->
         // Sin [conAtras], el botón atrás del móvil lo atiende quien está por encima (la vuelta a Inicio).
         BackHandler(enabled = conAtras, onBack = alVolver)
@@ -92,7 +92,7 @@ internal fun PantallaFiltrados(
         val periodo = filtro.mes?.let(::nombreMes) ?: stringResource(R.string.movimientos_filtrados_ano, filtro.desde.year)
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
 
-        Column(modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
             BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),

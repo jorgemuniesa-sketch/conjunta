@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -468,7 +469,6 @@ private fun LineaDeEstado(app: AppConjunta, actualizacion: EstadoActualizacion, 
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         // El resultado de actualizar se anuncia; la frescura, que cambia sola cada minuto, no.
         modifier = Modifier
-            .padding(horizontal = Espacio.xs)
             .then(if (actualizacion is EstadoActualizacion.Terminada) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
     )
 }
@@ -488,7 +488,7 @@ private fun textoResultado(resultado: ResultadoActualizar): String = stringResou
 /** El saludo de una app recién instalada, encima de los primeros pasos: a quién y qué va a salir aquí. */
 @Composable
 private fun Bienvenida(nombre: String?) {
-    Column(Modifier.padding(horizontal = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         Text(
             if (nombre.isNullOrBlank()) stringResource(R.string.inicio_hola_sin_nombre) else stringResource(R.string.inicio_hola, nombre),
             style = MaterialTheme.typography.headlineSmall,
@@ -555,7 +555,7 @@ private fun Resumen(
         cifra = cifras.patrimonio.enPantalla(),
         alTocar = alAbrir,
         accion = stringResource(R.string.inicio_ver_patrimonio),
-        modifier = Modifier.padding(top = Espacio.s, bottom = Espacio.xs),
+        modifier = Modifier.padding(bottom = Espacio.xs),
     ) {
         // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba.
         if (cifras.conCartera && (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO)) {
@@ -606,7 +606,14 @@ private fun MiniCifra(etiqueta: String, valor: String, punto: Color?, modifier: 
             if (punto != null) Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
             Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        // En medio peso: acompañan a la cifra grande, no compiten con ella.
+        Text(
+            valor,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
     }
 }
 
@@ -660,8 +667,13 @@ private fun PendienteEnCartera(planesSinEtf: Int, comprasSinEtf: Int, alAbrir: (
         pluralStringResource(R.plurals.inicio_pendiente_planes, planesSinEtf, planesSinEtf).takeIf { planesSinEtf > 0 },
         pluralStringResource(R.plurals.inicio_pendiente_compras, comprasSinEtf, comprasSinEtf).takeIf { comprasSinEtf > 0 },
     ).joinToString(" · ")
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    // Como una fila de lista: el icono a 20 dp del borde, igual que los títulos de las demás tarjetas.
+    Tarjeta(alTocar = alAbrir, relleno = 0.dp) {
+        Row(
+            Modifier.padding(horizontal = Espacio.relleno, vertical = Espacio.l),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
             IconoCirculo(R.drawable.ic_info, Conjunta.colores.atencion, tamano = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.inicio_pendiente_titulo), style = MaterialTheme.typography.titleSmall)

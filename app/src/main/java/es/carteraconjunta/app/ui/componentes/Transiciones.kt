@@ -11,6 +11,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import es.carteraconjunta.app.ui.Movimiento
 
@@ -46,6 +51,7 @@ fun <T : Any> ConInterior(
     principal: @Composable () -> Unit,
     pantalla: @Composable (T) -> Unit,
 ) {
+    AvisarInterior(interior != null)
     AnimatedContent(
         targetState = interior,
         modifier = modifier,
@@ -53,5 +59,32 @@ fun <T : Any> ConInterior(
         label = "interior",
     ) { actual ->
         if (actual == null) principal() else pantalla(actual)
+    }
+}
+
+/**
+ * Cuántas pantallas interiores hay abiertas en la pestaña que se ve. Mientras haya alguna, la cabecera de la pestaña se
+ * aparta: la pantalla interior ya dice a dónde se vuelve («‹ Cartera») y cuál es su título, y el nombre de la pestaña
+ * encima sobraría.
+ */
+class InterioresAbiertos {
+    var cuantos by mutableIntStateOf(0)
+        internal set
+}
+
+/** Lo pone `PantallaPrincipal`; fuera de ella (pruebas de una pantalla suelta, vistas previas) no hay nadie a quien avisar. */
+val LocalInterioresAbiertos = staticCompositionLocalOf<InterioresAbiertos?> { null }
+
+/**
+ * Avisa a la cabecera de la pestaña de que hay una pantalla interior [abierto]. Lo llaman [ConInterior] y las pestañas
+ * que llevan sus interiores a su manera (Cartera, Movimientos), fuera de cualquier lista, para que no deje de avisar al
+ * desplazarse.
+ */
+@Composable
+fun AvisarInterior(abierto: Boolean) {
+    val abiertos = LocalInterioresAbiertos.current ?: return
+    DisposableEffect(abiertos, abierto) {
+        if (abierto) abiertos.cuantos++
+        onDispose { if (abierto) abiertos.cuantos-- }
     }
 }

@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.pareja
 
+import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -62,7 +63,8 @@ class PantallaConjuntaTest {
         unaConDescripcion("Sale: 12,50 €")
         unaConDescripcion("Queda: +1.939,50 €")
         esperar("Ha salido el 0,6 % de lo que ha entrado.")
-        esperar("En ${hoy.year} han quedado 1.939,50 € de lo que ha entrado.")
+        esperar("Queda en ${hoy.year}")
+        esperar("+1.939,50 €")
         esperar("Saldo hoy")
         nadaDeReparto()
 
@@ -98,7 +100,9 @@ class PantallaConjuntaTest {
         esperar("Cuenta conjunta")
         esperar("Este mes aún no ha entrado nada.")
         unaConDescripcion("Queda: -12,50 €")
-        esperar("En ${hoy.year} han salido 12,50 € más de lo que ha entrado.")
+        // En el año, lo que ha quedado: con su signo, al pie de la tarjeta.
+        esperar("Queda en ${hoy.year}")
+        esperar("-12,50 €")
     }
 
     @Test
@@ -107,7 +111,7 @@ class PantallaConjuntaTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
         esperar("Este mes aún no ha entrado ni salido nada.")
-        assertEquals(0, pantalla.onAllNodesWithText("En ${hoy.year}", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Queda en ${hoy.year}").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -120,7 +124,7 @@ class PantallaConjuntaTest {
         esperar("Cuenta conjunta")
         unaConDescripcion("Entra: $IMPORTE_OCULTO")
         unaConDescripcion("Queda: $IMPORTE_OCULTO")
-        esperar("En ${hoy.year} han quedado $IMPORTE_OCULTO de lo que ha entrado.")
+        esperar("Queda en ${hoy.year}")
         // La parte que ha salido es un tanto por ciento: no delata ninguna cifra.
         esperar("Ha salido el 0,6 % de lo que ha entrado.")
         listOf("1.952,00", "12,50", "1.939,50", "1.500,00").forEach { cifra ->
@@ -169,14 +173,14 @@ class PantallaConjuntaTest {
         abrir()
         esperar("5 movimientos en el periodo")
         listOf("TRASPASO A CUENTA DE CASA", "TRANSFERENCIA DE LUIS GASTOS DE CASA", "TRANSFERENCIA RECIBIDA", "LIQUIDACION INTERESES", "SUPER INVENTADO")
-            .forEach { esperar(it) }
+            .forEach { esperar(NombreVisible.de(it)) }
         // El traspaso va sin color y sin signo de gasto: entra en la conjunta tal cual.
         esperar("+850,00 €")
         esperar("-12,50 €")
-        pantalla.onNodeWithText("SUPER INVENTADO").performScrollTo().performClick()
+        pantalla.onNodeWithText(NombreVisible.de("SUPER INVENTADO")).performScrollTo().performClick()
         // La hoja de detalle de Movimientos, con lo que dice el banco del movimiento.
         pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText("SUPER INVENTADO").fetchSemanticsNodes().size > 1
+            pantalla.onAllNodesWithText(NombreVisible.de("SUPER INVENTADO")).fetchSemanticsNodes().size > 1
         }
     }
 
@@ -197,7 +201,7 @@ class PantallaConjuntaTest {
         // En bruto: sale de la conjunta, así que resta de lo que queda, y en qué se va dice que es un traspaso.
         esperar("+1.839,50 €")
         esperar("112,50 €")
-        esperar("TRASPASO A ANA")
+        esperar(NombreVisible.de("TRASPASO A ANA"))
         esperar("6 movimientos en el periodo")
     }
 

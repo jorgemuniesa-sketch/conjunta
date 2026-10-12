@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
@@ -126,7 +127,8 @@ fun FilaMenu(entrada: EntradaMenu, modifier: Modifier = Modifier) {
     ) {
         IconoCirculo(entrada.icono, if (entrada.atencion) Conjunta.colores.atencion else MaterialTheme.colorScheme.primary, tamano = TAMANO_ICONO)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(entrada.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // El nombre en medio peso: un menú entero en seminegrita pesa demasiado con Inter.
+            Text(entrada.titulo, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (entrada.estado != null) {
                 // Lo que pide atención lleva además su icono delante: no se dice solo con el color.
                 Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
@@ -135,7 +137,7 @@ fun FilaMenu(entrada: EntradaMenu, modifier: Modifier = Modifier) {
                             painterResource(R.drawable.ic_info),
                             contentDescription = null,
                             tint = Conjunta.colores.atencion,
-                            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 16.dp).size(16.dp),
                         )
                     }
                     Text(

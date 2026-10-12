@@ -47,7 +47,6 @@ internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier 
     Tarjeta(modifier, alTocar = alAbrir) {
         CabeceraSeccion(
             stringResource(R.string.pareja_titulo),
-            icono = R.drawable.ic_pareja,
             subtitulo = Formato.mesLargo(resumen.mes).replaceFirstChar { it.uppercaseChar() },
             accion = {
                 Icon(
@@ -67,21 +66,21 @@ internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier 
         } else {
             EntraSaleQueda(mes)
         }
-        if (ano.conMovimiento) {
-            val queda = ano.queda
-            val cual = resumen.mes.year
-            Text(
-                when {
-                    queda.centimos > 0 -> stringResource(R.string.pareja_ano_queda, cual, queda.enPantalla())
-                    queda.centimos < 0 -> stringResource(R.string.pareja_ano_sale_mas, cual, (-queda).enPantalla())
-                    else -> stringResource(R.string.pareja_ano_igual, cual)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        resumen.saldo?.let { saldo ->
+        // Debajo, dos filas al pie: lo que ha quedado en el año (con su signo y su color, como «Queda» del mes) y el saldo.
+        val conAno = ano.conMovimiento
+        val saldo = resumen.saldo
+        if (conAno || saldo != null) {
             Separador()
-            FilaDato(stringResource(R.string.pareja_saldo_hoy), saldo.enPantalla())
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                if (conAno) {
+                    FilaDato(
+                        stringResource(R.string.pareja_queda_ano, resumen.mes.year),
+                        importeEnPantalla(conSigno(ano.queda)),
+                        color = colorDeSigno(ano.queda),
+                    )
+                }
+                if (saldo != null) FilaDato(stringResource(R.string.pareja_saldo_hoy), saldo.enPantalla())
+            }
         }
     }
 }

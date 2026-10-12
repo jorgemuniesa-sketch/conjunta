@@ -36,14 +36,14 @@ class CapturasTest : CapturasBase() {
         sembrar()
         escena {
             pestana("Movimientos")
-            esperar("TRANSFERENCIA DE LUIS GASTOS DE CASA", enLista = true)
+            esperar("Transferencia de Luis Gastos de Casa", enLista = true)
             foto("movimientos", alta = true)
         }
         escena {
             pestana("Movimientos")
             esperar("Buscar")
             pulsar("Mes anterior")
-            esperar("NETFLIX.COM", enLista = true)
+            esperar("Netflix", enLista = true)
             foto("movimientos-mes-anterior", alta = true)
         }
         escena {
@@ -72,7 +72,7 @@ class CapturasTest : CapturasBase() {
             esperar("Buscar movimientos")
             pulsar("3 meses")
             escribir(null, "mercadona")
-            esperar("MERCADONA AVDA. GOYA", enLista = true)
+            esperar("Mercadona Avda. Goya", enLista = true)
             foto("movimientos-buscador", alta = true)
             // Al ir hasta un resultado, la cabecera de la lista (que es perezosa) puede haber quedado fuera: se vuelve a ella.
             pulsar("Más filtros (1)", enLista = true)

@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
-import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -54,7 +54,7 @@ class PantallaPorRevisarTest {
         movimiento("broker", "m2", -3_000, "")
         clasificar()
         abrir()
-        esperar("MERCADONA INVENTADA")
+        esperar("Mercadona Inventada")
         assertEquals(0, pantalla.onAllNodesWithText("sin saber de qué", substring = true).fetchSemanticsNodes().size)
     }
 
@@ -66,15 +66,15 @@ class PantallaPorRevisarTest {
         pantalla.onNodeWithText("4 movimientos sin saber de qué son").performClick()
 
         esperar("Por revisar")
-        esperar("ARTESANIA INVENTADA")
+        esperar("Artesania Inventada")
         // Cada comercio, una sola vez, con cuántos movimientos son y lo que suman.
-        assertEquals(1, pantalla.onAllNodesWithText("ARTESANIA INVENTADA").fetchSemanticsNodes().size)
-        esperar("2 movimientos · último, ${Fechas.corta(hoy)}")
+        assertEquals(1, pantalla.onAllNodesWithText("Artesania Inventada").fetchSemanticsNodes().size)
+        esperar("2 movimientos · el último, ${Formato.fechaCorta(hoy)}")
         esperar("-29,00 €")
         esperar("-9,00 €")
         esperar("+120,00 €")
         // De mayor a menor importe.
-        val alturas = listOf("TRANSFERENCIA DE UN AMIGO INVENTADO", "ARTESANIA INVENTADA", "ALFARERIA INVENTADA").map {
+        val alturas = listOf("Transferencia de un Amigo Inventado", "Artesania Inventada", "Alfareria Inventada").map {
             pantalla.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y
         }
         assertEquals(alturas.sorted(), alturas)
@@ -89,8 +89,8 @@ class PantallaPorRevisarTest {
         abrir()
         esperar("4 movimientos sin saber de qué son")
         pantalla.onNodeWithText("4 movimientos sin saber de qué son").performClick()
-        esperar("ARTESANIA INVENTADA")
-        pantalla.onNodeWithText("ARTESANIA INVENTADA").performClick()
+        esperar("Artesania Inventada")
+        pantalla.onNodeWithText("Artesania Inventada").performClick()
 
         esperar("Regla nueva")
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performClick()
@@ -99,8 +99,8 @@ class PantallaPorRevisarTest {
 
         // De vuelta en la bandeja, el grupo ya no está y los demás siguen.
         esperar("Por revisar")
-        esperarQueNoEste("ARTESANIA INVENTADA")
-        esperar("ALFARERIA INVENTADA")
+        esperarQueNoEste("Artesania Inventada")
+        esperar("Alfareria Inventada")
         assertEquals("supermercado" to "regla", categoriaDe("f1"))
         assertEquals("supermercado" to "regla", categoriaDe("f2"))
 
@@ -115,8 +115,8 @@ class PantallaPorRevisarTest {
         abrir()
         esperar("1 movimiento sin saber de qué es")
         pantalla.onNodeWithText("1 movimiento sin saber de qué es").performClick()
-        esperar("ALFARERIA INVENTADA 0001")
-        pantalla.onNodeWithText("ALFARERIA INVENTADA 0001").performClick()
+        esperar("Alfareria Inventada")
+        pantalla.onNodeWithText("Alfareria Inventada").performClick()
 
         esperar("Es otros gastos, dejarlo así")
         pantalla.onNodeWithText("Es otros gastos, dejarlo así").performScrollTo().performClick()
@@ -130,7 +130,7 @@ class PantallaPorRevisarTest {
 
         pantalla.onNodeWithText("Movimientos").performClick()
         esperar("Buscar")
-        esperar("ALFARERIA INVENTADA 0001")
+        esperar("Alfareria Inventada")
         assertEquals(0, pantalla.onAllNodesWithText("sin saber de qué", substring = true).fetchSemanticsNodes().size)
 
         // Lo que se dejó así se ve, y se puede deshacer, en las palabras clave.
@@ -147,12 +147,12 @@ class PantallaPorRevisarTest {
         abrir()
         esperar("4 movimientos sin saber de qué son")
         pantalla.onNodeWithText("4 movimientos sin saber de qué son").performClick()
-        esperar("ARTESANIA INVENTADA")
+        esperar("Artesania Inventada")
 
         // En la vista de Ana solo está lo de su cuenta.
         pantalla.onNodeWithText("Ana").performClick()
-        esperarQueNoEste("ARTESANIA INVENTADA")
-        esperar("TRANSFERENCIA DE UN AMIGO INVENTADO")
+        esperarQueNoEste("Artesania Inventada")
+        esperar("Transferencia de un Amigo Inventado")
         // Benito no tiene nada por revisar: se dice, en vez de enseñar lo de otra vista.
         pantalla.onNodeWithText("Benito").performClick()
         esperar("Todo clasificado")

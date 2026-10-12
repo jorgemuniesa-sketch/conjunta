@@ -71,7 +71,7 @@ class NotasYEtiquetasTest {
     @Test
     fun enElDetalleSeEscribeLaNotaYSePonenDosEtiquetasQueSeVenEnLaListaYSeQuitanConUnToque() {
         abrirMovimientos()
-        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        pantalla.onNodeWithText("Fruteria Inventada").performClick()
         esperar("Añade una nota")
 
         pantalla.onNodeWithText("Añade una nota").performClick()
@@ -94,12 +94,12 @@ class NotasYEtiquetasTest {
         assertEquals(Anotacion("Cena del cumpleaños de Marta", listOf("cumple Marta", "cenas")), anotacion("conjunta", "m1"))
         // Las dos ya se proponen en otro movimiento, para ponerlas con un toque desde su detalle.
         cerrarLaHoja()
-        pantalla.onNodeWithText("HOTEL INVENTADO").performClick()
+        pantalla.onNodeWithText("Hotel Inventado").performClick()
         esperar("Añadir etiqueta")
         pantalla.onNode(hasText("#cenas") and hasClickAction()).performClick()
         pantalla.waitUntil(10_000) { anotacion("conjunta", "m2")?.etiquetas == listOf("cenas") }
         cerrarLaHoja()
-        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        pantalla.onNodeWithText("Fruteria Inventada").performClick()
         esperar("Cena del cumpleaños de Marta")
         val fila = runBlocking { app.db.notas().buscar("conjunta", "m1") }!!
         assertEquals(app.preferencias.origen, fila.origen)
@@ -109,7 +109,7 @@ class NotasYEtiquetasTest {
         esperar("#cumple Marta  #cenas  Cena del cumpleaños de Marta")
 
         // La nota se quita dejándola vacía, y las etiquetas con un toque, en el detalle.
-        pantalla.onNodeWithText("FRUTERIA INVENTADA 0001").performClick()
+        pantalla.onNodeWithText("Fruteria Inventada").performClick()
         esperar("Cena del cumpleaños de Marta")
         pantalla.onNodeWithText("Cena del cumpleaños de Marta").performClick()
         esperar("Listo")
@@ -128,11 +128,11 @@ class NotasYEtiquetasTest {
     fun elBuscadorEncuentraPorEtiquetaYFiltraPorElla() {
         etiquetarViaje()
         pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
-        esperar("FRUTERIA INVENTADA 0001")
+        esperar("Fruteria Inventada")
 
         pantalla.onNode(hasSetTextAction()).performTextInput("#lisboa")
-        esperarQueNoEste("FRUTERIA INVENTADA 0001")
-        esperar("HOTEL INVENTADO")
+        esperarQueNoEste("Fruteria Inventada")
+        esperar("Hotel Inventado")
         esperar("3 movimientos")
         pantalla.onNodeWithText("Borrar").performClick()
         esperar("4 movimientos")
@@ -140,7 +140,7 @@ class NotasYEtiquetasTest {
         // El filtro de etiquetas, en «Más filtros».
         pantalla.onNodeWithText("Más filtros").performClick()
         pantalla.onNode(hasText("#viaje-lisboa") and esChip).performScrollTo().performClick()
-        esperarQueNoEste("FRUTERIA INVENTADA 0001")
+        esperarQueNoEste("Fruteria Inventada")
         // Con todas las categorías los filtros son largos: se cierran para ver lo que queda.
         pantalla.onNodeWithText("Ocultar filtros").performScrollTo().performClick()
         esperar("3 movimientos")
@@ -173,7 +173,7 @@ class NotasYEtiquetasTest {
         pantalla.onNode(hasText("viaje-lisboa", substring = true) and hasClickAction()).performClick()
         esperar("Gastado")
         esperar("-47,50 €")
-        esperar("RESTAURANTE INVENTADO")
+        esperar("Restaurante Inventado")
 
         // Renombrar cambia la etiqueta en todos sus movimientos, y se puede deshacer.
         pantalla.onNodeWithText("Renombrar").performClick()
@@ -255,6 +255,10 @@ class NotasYEtiquetasTest {
         assertEquals("3 jul 2026", periodoDe(julio, julio))
         assertEquals("3 jul – 10 jul 2026", periodoDe(julio, julio.plusDays(7)))
         assertEquals("28 dic 2025 – 4 ene 2026", periodoDe(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 4)))
+        // En una fila, lo del año en curso va sin el año.
+        assertEquals("3 jul – 10 jul", periodoDe(julio, julio.plusDays(7), anoEnCurso = 2026))
+        assertEquals("3 jul", periodoDe(julio, julio, anoEnCurso = 2026))
+        assertEquals("28 dic 2025 – 4 ene 2026", periodoDe(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 4), anoEnCurso = 2026))
     }
 
     /** Un chip de elegir (el de un filtro), no un movimiento que lleva ese texto. */

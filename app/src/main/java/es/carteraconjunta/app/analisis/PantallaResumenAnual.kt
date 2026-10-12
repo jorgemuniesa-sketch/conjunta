@@ -102,7 +102,7 @@ fun PantallaResumenAnual(
     val anos = remember(conDatos, ano) { (conDatos + ano).distinct().sortedDescending() }
     val mesEnCurso = YearMonth.from(AppConjunta.hoyMadridFecha())
 
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
         Column(Modifier.padding(horizontal = Espacio.margen)) {
             BotonVolver(volverA, alVolver)
             SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)

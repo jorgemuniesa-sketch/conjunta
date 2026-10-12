@@ -1,6 +1,6 @@
 package es.carteraconjunta.app.pareja
 
-import es.carteraconjunta.core.categorias.Concepto
+import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
@@ -318,6 +322,13 @@ private fun PorCategoria(
 /** Una categoría: su icono, su nombre con la barra debajo, el importe y lo que supone del total. */
 @Composable
 private fun FilaCategoria(categoria: Categoria, importe: Dinero, mayor: Dinero, total: Dinero) {
+    // El tanto por ciento va en una columna del ancho de «100,0 %»: así todas las barras acaban en la misma vertical.
+    val estiloPorcentaje = MaterialTheme.typography.labelSmall
+    val medidor = rememberTextMeasurer()
+    val densidad = LocalDensity.current
+    val anchoPorcentaje = remember(estiloPorcentaje, densidad) {
+        with(densidad) { medidor.measure(Formato.porcentaje(java.math.BigDecimal("100.0")), estiloPorcentaje).size.width.toDp() }
+    }
     Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -333,9 +344,11 @@ private fun FilaCategoria(categoria: Categoria, importe: Dinero, mayor: Dinero, 
                 BarraProporcion(importe.centimos, mayor.centimos, colorCategoria(categoria), Modifier.weight(1f))
                 Text(
                     Formato.porcentaje(porcentaje(importe, total)),
-                    style = MaterialTheme.typography.labelSmall,
+                    Modifier.widthIn(min = anchoPorcentaje),
+                    style = estiloPorcentaje,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    textAlign = TextAlign.End,
                 )
             }
         }
@@ -354,10 +367,10 @@ private fun MovimientosDelPeriodo(cifras: CifrasPeriodo, mes: YearMonth, alTocar
     var cuantos by rememberSaveable(cifras.periodo) { mutableIntStateOf(MOVIMIENTOS_POR_TANDA) }
     val todos = cifras.movimientos
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        // Un título de bloque sobre el lienzo: en el margen, como el de la pantalla, sin icono.
         CabeceraSeccion(
             stringResource(R.string.pareja_movimientos),
-            Modifier.padding(top = Espacio.s, start = Espacio.xs),
-            icono = R.drawable.ic_movimientos,
+            Modifier.padding(top = Espacio.s),
             subtitulo = pluralStringResource(R.plurals.pareja_cuantos_movimientos, todos.size, todos.size),
         )
         if (todos.isEmpty()) {
@@ -390,11 +403,11 @@ private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, ho
             Formato.dia(fecha) + (if (fecha.year == hoy.year) "" else " de ${fecha.year}"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
+            modifier = Modifier.semantics { heading() },
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             movimientos.forEachIndexed { i, m ->
-                if (i > 0) Separador(Modifier.padding(start = Espacio.l + 40.dp + Espacio.m, end = Espacio.relleno))
+                if (i > 0) Separador(Modifier.padding(start = Espacio.relleno + 40.dp + Espacio.m, end = Espacio.relleno))
                 FilaMovimiento(m) { alTocar(m) }
             }
         }
@@ -405,14 +418,14 @@ private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, ho
 @Composable
 private fun FilaMovimiento(m: Movimiento, alTocar: () -> Unit) {
     // Sin concepto, lo que diga el banco del tipo de operación y de comercio.
-    val concepto = Concepto.de(m) ?: stringResource(R.string.pareja_sin_concepto)
+    val concepto = NombreVisible.de(m) ?: stringResource(R.string.pareja_sin_concepto)
     val categoria = m.categoria?.nombre ?: stringResource(R.string.pareja_sin_categoria)
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.pareja_ver_detalle), onClick = alTocar)
             .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.m)
+            .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),

@@ -4,19 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +27,7 @@ import es.carteraconjunta.app.destacados.fechaCorta
 import es.carteraconjunta.app.destacados.nombreDeRecibo
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
@@ -63,10 +61,17 @@ internal fun ColchonEnInicio(app: AppConjunta, vista: Vista, modifier: Modifier,
     val estado = recordarColchon(app).value
     val colchon = estado?.get(vista)
     Tarjeta(modifier, alTocar = alAbrir, separacion = Espacio.m) {
+        // Sin icono, como las demás tarjetas de Inicio; el chevron dice que la tarjeta entera abre su pantalla.
         CabeceraSeccion(
             stringResource(R.string.inicio_tarjeta_colchon),
-            icono = R.drawable.ic_objetivo_colchon,
-            accion = { TextButton(onClick = alAbrir) { Text(stringResource(R.string.colchon_ver)) } },
+            accion = {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_derecha),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
         )
         if (colchon == null) {
             Cargando()
@@ -124,24 +129,11 @@ private fun MesesCubiertos(colchon: Colchon, meses: BigDecimal) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    BarraColchon(fraccionDeMeta(meses, colchon.meta), color, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+    BarraProgreso(fraccionDeMeta(meses, colchon.meta), color)
     Text(
         textoMeta(colchon),
         style = MaterialTheme.typography.bodySmall,
         color = if (cumplida) Conjunta.colores.positivo else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/** Una barra fina y redondeada, la de los objetivos. */
-@Composable
-internal fun BarraColchon(fraccion: Float, color: Color, fondo: Color) {
-    LinearProgressIndicator(
-        progress = { fraccion },
-        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-        color = color,
-        trackColor = fondo,
-        drawStopIndicator = {},
-        gapSize = 0.dp,
     )
 }
 

@@ -16,9 +16,6 @@
     <string name="pareja_salido_parte">Ha salido el %1$s de lo que ha entrado.</string>
     <string name="pareja_salido_mas">Ha salido más de lo que ha entrado.</string>
     <string name="pareja_nada_entra_mes">Este mes aún no ha entrado nada.</string>
-    <string name="pareja_ano_queda">En %1$d han quedado %2$s de lo que ha entrado.</string>
-    <string name="pareja_ano_sale_mas">En %1$d han salido %2$s más de lo que ha entrado.</string>
-    <string name="pareja_ano_igual">En %1$d ha salido lo mismo que ha entrado.</string>
 
     <!-- Pantalla: periodo y lo que queda -->
     <string name="pareja_periodo_mes">Este mes</string>

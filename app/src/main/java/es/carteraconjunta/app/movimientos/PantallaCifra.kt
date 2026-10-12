@@ -103,7 +103,7 @@ internal fun PantallaCifra(
         val datos = leido?.takeIf { it.vista == vista && it.mes == mes && it.cifra == cifra }
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
 
-        Column(modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
             BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),

@@ -49,6 +49,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -105,18 +107,30 @@ private fun CampoNombre(preferencias: Preferencias, persona: Persona, alGuardar:
     )
 }
 
-/** La inicial de un nombre en su baldosa. Decorativa: el nombre ya está escrito al lado. */
+/**
+ * La inicial de un nombre en su baldosa, del [color] de esa persona. Decorativa: el nombre ya está escrito al lado. Con
+ * [conBorde], un filo del color de la tarjeta alrededor, para ponerla encima de otra (las dos de Ajustes).
+ */
 @Composable
-private fun Inicial(nombre: String, color: Color) {
+internal fun Inicial(nombre: String, color: Color, tamano: Dp = 32.dp, conBorde: Boolean = false) {
+    val forma = RoundedCornerShape(percent = 32)
     Box(
         Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(percent = 32))
+            .size(tamano)
+            .clip(forma)
+            // Debajo, la tarjeta opaca: el color diluido no deja ver lo que tapa.
+            .background(colorTarjeta())
+            .padding(if (conBorde) 2.dp else 0.dp)
+            .clip(forma)
             .background(color.copy(alpha = if (esOscuro()) 0.20f else 0.12f))
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        Text(nombre.trim().take(1).uppercase(), style = MaterialTheme.typography.titleSmall, color = color)
+        Text(
+            nombre.trim().take(1).uppercase(),
+            style = if (tamano >= 40.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+            color = color,
+        )
     }
 }
 

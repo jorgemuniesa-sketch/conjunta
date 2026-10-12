@@ -47,6 +47,7 @@ import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaDato
@@ -132,7 +133,6 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
                         stringResource(R.string.objetivos_nota_estimacion),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Espacio.xs),
                     )
                 }
             }
@@ -186,9 +186,11 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
                 if (progreso.cumplido) {
                     MarcaConseguido(Modifier.padding(bottom = 2.dp))
                 } else {
+                    // En su color pero en la letra de las filas: la cifra grande de la tarjeta es lo que hay.
                     Text(
                         stringResource(R.string.objetivos_porcentaje, progreso.porcentaje),
-                        style = MaterialTheme.typography.headlineSmall,
+                        Modifier.padding(bottom = 2.dp),
+                        style = MaterialTheme.typography.titleMedium,
                         color = color,
                     )
                 }
@@ -210,18 +212,16 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
             }
             progreso.plazo?.let { plazo ->
                 val fecha = Fechas.corta(plazo.fecha)
+                // La fecha y, debajo y en pequeño, cuánto queda: mejor que una sola línea que se parte por cualquier sitio.
                 DatoObjetivo(
                     stringResource(R.string.objetivos_dato_fecha),
-                    when {
-                        plazo.vencido -> stringResource(R.string.objetivos_fecha_pasada, fecha)
-                        progreso.cumplido -> fecha
-                        else -> stringResource(
-                            R.string.objetivos_fecha_y_meses,
-                            fecha,
-                            pluralStringResource(R.plurals.objetivos_quedan_meses, plazo.meses, plazo.meses),
-                        )
-                    },
+                    if (plazo.vencido) stringResource(R.string.objetivos_fecha_pasada, fecha) else fecha,
                     color = if (plazo.vencido && !progreso.cumplido) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurface,
+                    debajo = if (plazo.vencido || progreso.cumplido) {
+                        null
+                    } else {
+                        pluralStringResource(R.plurals.objetivos_quedan_meses, plazo.meses, plazo.meses).replaceFirstChar(Char::uppercaseChar)
+                    },
                 )
                 plazo.alMes?.let { alMes ->
                     DatoObjetivo(
@@ -237,11 +237,12 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
 }
 
 /**
- * Una fila etiqueta–valor de la baldosa de un objetivo para valores largos (una fecha con lo que queda): la etiqueta
- * nunca se queda con menos de la mitad, y el valor se parte en dos líneas si no cabe, alineado a la derecha.
+ * Una fila etiqueta–valor de la baldosa de un objetivo, como [FilaDato] pero para valores que pueden ser largos: la
+ * etiqueta y el valor se reparten la fila, el valor va siempre pegado a la derecha (como las demás cifras) y se parte en
+ * dos líneas si no cabe. Con [debajo], una línea pequeña bajo el valor (cuánto queda hasta la fecha).
  */
 @Composable
-private fun DatoObjetivo(etiqueta: String, valor: String, color: Color) {
+private fun DatoObjetivo(etiqueta: String, valor: String, color: Color, debajo: String? = null) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Text(
             etiqueta,
@@ -249,14 +250,18 @@ private fun DatoObjetivo(etiqueta: String, valor: String, color: Color) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            valor,
-            Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = color,
-            textAlign = TextAlign.End,
-        )
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Text(
+                valor,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = color,
+                textAlign = TextAlign.End,
+            )
+            if (debajo != null) {
+                Text(debajo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+            }
+        }
     }
 }
 
@@ -270,7 +275,7 @@ private fun NotaDeRitmo(texto: String) {
                 painterResource(R.drawable.ic_grafico),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 1.dp).size(16.dp),
+                modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodySmall, 16.dp).size(16.dp),
             )
             Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -95,7 +95,7 @@ fun TarjetaDiaADia(gasto: GastoDelDiaADia, modifier: Modifier = Modifier, alAbri
                 Text(
                     stringResource(R.string.presupuestos_porcentaje, it),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = color,
                 )
             }
@@ -183,7 +183,7 @@ fun PantallaDiaADia(
         // Lo calculado para otra vista u otro mes no se enseña como si fuera de este.
         val datos = leido?.takeIf { it.first.gasto.vista == vista && it.first.gasto.mes == mes }
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
-        Column(modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
             BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),

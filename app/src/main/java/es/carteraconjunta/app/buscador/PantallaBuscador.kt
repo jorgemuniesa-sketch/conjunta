@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.buscador
 
+import es.carteraconjunta.app.movimientos.AccionCabecera
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.heightIn
@@ -187,7 +188,7 @@ private fun Buscador(
     val hecha = busqueda
     val foco = LocalFocusManager.current
     Box(modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = Espacio.s)) {
         Column(Modifier.padding(horizontal = Espacio.margen), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             BotonVolver(volverA, alCerrar)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -198,14 +199,11 @@ private fun Buscador(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                TextButton(
-                    onClick = { exportar("movimientos-$hoy.csv") },
-                    enabled = hecha != null && hecha.resultado.isNotEmpty(),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.buscador_exportar), Modifier.padding(start = Espacio.s))
-                }
+                AccionCabecera(
+                    stringResource(R.string.buscador_exportar),
+                    R.drawable.ic_archivo,
+                    activa = hecha != null && hecha.resultado.isNotEmpty(),
+                ) { exportar("movimientos-$hoy.csv") }
             }
             CampoBusqueda(
                 texto = filtro.texto,

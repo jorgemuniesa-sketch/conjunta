@@ -28,6 +28,7 @@ import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -150,8 +151,13 @@ internal fun textoAviso(aviso: AvisoCuenta): String = when (aviso) {
 @Composable
 internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
     val color = Conjunta.colores.atencion
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Icon(painterResource(R.drawable.ic_error_circulo), contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+    Row(modifier, verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Icon(
+            painterResource(R.drawable.ic_error_circulo),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodySmall, 14.dp).size(14.dp),
+        )
         Text(textoAviso(aviso), style = MaterialTheme.typography.bodySmall, color = color, maxLines = 2)
     }
 }
@@ -181,14 +187,14 @@ internal fun EstadoPermiso(cuenta: CuentaE, ahora: Long, modifier: Modifier = Mo
             .background(if (renovar) c.atencionSuave else colorBaldosa())
             .padding(horizontal = Espacio.m, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         Icon(
             painterResource(if (renovar) R.drawable.ic_error_circulo else R.drawable.ic_check_circulo),
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 20.dp).size(20.dp),
         )
         Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }

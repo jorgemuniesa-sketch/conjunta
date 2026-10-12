@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <!-- Menú de Ajustes: la tarjeta de los dos de arriba y los estados de cada fila. -->
+    <string name="ajustes_pareja_nombres">%1$s y %2$s</string>
+    <string name="ajustes_grupo_empezar">Para empezar</string>
+    <string name="ajustes_grupo_dinero">Vuestro dinero</string>
+    <string name="ajustes_sinc_ultima">Con %1$s · última vez %2$s</string>
+    <string name="ajustes_sinc_atrasada">Con %1$s · sin sincronizar desde %2$s</string>
+    <string name="ajustes_pasos_siguiente">Llevas %1$d de %2$d · ahora: %3$s</string>
+</resources>

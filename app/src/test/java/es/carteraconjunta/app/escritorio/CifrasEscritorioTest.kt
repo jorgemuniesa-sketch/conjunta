@@ -174,4 +174,16 @@ class CifrasEscritorioTest {
         assertEquals("Octubre", Escritorio.nombreMes(YearMonth.of(2026, 10)))
         assertEquals("septiembre", Escritorio.nombreMesMinuscula(YearMonth.of(2026, 9)))
     }
+
+    @Test
+    fun enUnWidgetElGuionDeUnaCifraEsUnSignoMenos() {
+        assertEquals("\u221297,12 €", Escritorio.conMenos("-97,12 €"))
+        assertEquals("\u221210,00 € · \u22121,00 % ayer", Escritorio.conMenos("-10,00 € · -1,00 % ayer"))
+        assertEquals("+1.850,00 €", Escritorio.conMenos("+1.850,00 €"))
+        // Una fecha, un guion entre palabras o uno sin cifra detrás no cambian.
+        assertEquals("2026-10-09", Escritorio.conMenos("2026-10-09"))
+        assertEquals("Wi-Fi", Escritorio.conMenos("Wi-Fi"))
+        assertEquals("COVID-19", Escritorio.conMenos("COVID-19"))
+        assertEquals("•••• - ••••", Escritorio.conMenos("•••• - ••••"))
+    }
 }
