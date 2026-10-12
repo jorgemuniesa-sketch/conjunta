@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -211,6 +212,7 @@ internal fun PantallaCopias(app: AppConjunta) {
 
     BloqueCopia(
         icono = R.drawable.ic_archivo,
+        titulo = stringResource(R.string.copias_exportar_titulo),
         nota = stringResource(R.string.copias_sin_cifrar),
         detalle = if (ultima > 0) stringResource(R.string.ajustes_copias_ultima, textoHace(Hace.entre(ultima, ahora))) else null,
     ) {
@@ -221,7 +223,7 @@ internal fun PantallaCopias(app: AppConjunta) {
         ) { Text(stringResource(R.string.copias_exportar)) }
     }
 
-    BloqueCopia(icono = R.drawable.ic_refrescar, nota = stringResource(R.string.copias_sin_claves)) {
+    BloqueCopia(icono = R.drawable.ic_refrescar, titulo = stringResource(R.string.copias_restaurar_titulo), nota = stringResource(R.string.copias_sin_claves)) {
         OutlinedButton(
             onClick = { mensaje = null; abrir.launch(TIPOS_ABRIR) },
             enabled = !ocupado,
@@ -259,15 +261,16 @@ internal fun PantallaCopias(app: AppConjunta) {
 }
 
 /**
- * Una de las dos cosas que se hacen aquí: su icono en su baldosa, la frase que hay que saber antes (en tinta, no en
- * letra pequeña: es importante), un [detalle] opcional y su botón ancho.
+ * Una de las dos cosas que se hacen aquí: su icono en su baldosa, su [titulo], la frase que hay que saber antes (en
+ * tinta, no en letra de detalle: es importante), un [detalle] opcional y su botón ancho.
  */
 @Composable
-private fun BloqueCopia(@DrawableRes icono: Int, nota: String, detalle: String? = null, boton: @Composable () -> Unit) {
+private fun BloqueCopia(@DrawableRes icono: Int, titulo: String, nota: String, detalle: String? = null, boton: @Composable () -> Unit) {
     Tarjeta(separacion = Espacio.l) {
         Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCirculo(icono, MaterialTheme.colorScheme.primary, tamano = 44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(nota, style = MaterialTheme.typography.bodyMedium)
                 if (detalle != null) {
                     Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

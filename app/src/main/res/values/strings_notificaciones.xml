@@ -36,8 +36,11 @@
     <string name="notificaciones_donde_otro">Solo el comercio, ya escrito en el movimiento, llega al otro móvil, cifrado como todo lo demás.</string>
     <string name="notificaciones_donde_internet">Nada sale a internet.</string>
 
+    <string name="notificaciones_como">Cómo se activa</string>
+    <string name="notificaciones_paso_1">Abre el ajuste y activa Cartera conjunta en la lista.</string>
+    <string name="notificaciones_paso_3">Vuelve aquí: arriba pondrá «Activadas».</string>
     <string name="notificaciones_restringido">Si el móvil dice «Ajuste restringido»</string>
-    <string name="notificaciones_restringido_texto">Android protege este permiso en las apps que no vienen de Play Store. Abre la información de la app, toca ⋮ arriba a la derecha y «Permitir ajustes restringidos». Después vuelve y actívalo.</string>
+    <string name="notificaciones_restringido_texto">Android protege este permiso en las apps que no vienen de Play Store. Abre la información de la app, toca ⋮ arriba a la derecha y «Permitir ajustes restringidos». Después, repite el paso 1.</string>
     <string name="notificaciones_restringido_abrir">Abrir la información de la app</string>
 
     <string name="notificaciones_sin_entender">Notificaciones que la app no ha entendido</string>

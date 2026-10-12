@@ -80,9 +80,10 @@ class PantallaAjustesTest {
     fun recienInstaladaElMenuDiceLoQueFaltaEnCadaFila() {
         pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
 
-        listOf("Vosotros", "Datos", "Conexiones", "La app").forEach { esperar(it) }
+        listOf("Vosotros", "Vuestro dinero", "Datos", "Conexiones", "Este móvil").forEach { esperar(it) }
         listOf(
-            "Ana y Benito · este móvil es de Ana",
+            "Ana y Benito",
+            "Este móvil es de Ana.",
             "Sin bancos conectados",
             "Sin límites de gasto",
             "Sin emparejar con el otro móvil",
@@ -91,7 +92,7 @@ class PantallaAjustesTest {
             "Sin clave de EODHD",
             "Tema del móvil",
             "Desactivados",
-            "Llevas 0 de 5",
+            "Llevas 0 de 5 · ahora: Importa tu clave de Enable Banking",
         ).forEach { esperar(it) }
     }
 
@@ -130,7 +131,7 @@ class PantallaAjustesTest {
             "Tema oscuro · importes ocultos",
         ).forEach { esperar(it) }
         // Tiene clave, banco y pareja: de los cinco primeros pasos le quedan sus ETF y los avisos.
-        esperar("Llevas 3 de 5")
+        esperar("Llevas 3 de 5 · ahora: Añade tus ETF")
     }
 
     @Test
@@ -140,7 +141,7 @@ class PantallaAjustesTest {
 
         // Lo que había en cada sección de Ajustes sigue estando, ahora dentro de su pantalla.
         listOf(
-            "Nombres" to listOf("Este móvil es de Ana.", "Persona 1", "Persona 2"),
+            "Ana y Benito" to listOf("Este móvil es de Ana.", "Persona 1", "Persona 2"),
             "Cuentas" to listOf("Conectar banco", "Actualizar"),
             "Presupuestos" to listOf("Gasto total del mes"),
             "Sincronizar" to listOf("Emparejar", "Sincronizar ahora"),
@@ -180,13 +181,13 @@ class PantallaAjustesTest {
     fun losNombresSeCambianEnSuPantallaYElMenuLosEnsena() {
         pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
         esperar("Vosotros")
-        pantalla.onNode(hasText("Nombres") and hasClickAction()).performClick()
+        pantalla.onNode(hasText("Ana y Benito") and hasClickAction()).performClick()
 
         pantalla.onNode(hasText("Benito") and hasSetTextAction()).performTextReplacement("Luis")
         assertEquals("Luis", app.preferencias.nombre(Persona.P2))
 
         pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
-        esperar("Ana y Luis · este móvil es de Ana")
+        esperar("Ana y Luis")
     }
 
     @Test

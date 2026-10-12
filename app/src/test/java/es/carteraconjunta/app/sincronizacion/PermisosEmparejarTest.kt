@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
@@ -60,7 +61,7 @@ class PermisosEmparejarTest {
     fun conLosPermisosConcedidosNoSeVuelvenAPedir() {
         shadowOf(app as Application).grantPermissions(*permisosNearby(35).toTypedArray())
         abrir()
-        pantalla.onNodeWithText("Emparejar").performClick()
+        pantalla.onNodeWithText("Emparejar").performScrollTo().performClick()
         pantalla.waitForIdle()
         assertEquals(0, pantalla.onAllNodesWithText("Permiso de dispositivos cercanos").fetchSemanticsNodes().size)
     }
@@ -70,7 +71,7 @@ class PermisosEmparejarTest {
         // El de red local de Android 17 no lo conoce este Android: aunque la app lo declare, no se exige ni se pide.
         shadowOf(app as Application).grantPermissions(*permisosNearby(35).toTypedArray())
         abrir()
-        pantalla.onNodeWithText("Emparejar").performClick()
+        pantalla.onNodeWithText("Emparejar").performScrollTo().performClick()
         pantalla.waitForIdle()
         assertEquals(0, pantalla.onAllNodesWithText("Permiso de dispositivos cercanos").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Sin ese permiso", substring = true).fetchSemanticsNodes().size)
@@ -79,7 +80,7 @@ class PermisosEmparejarTest {
     @Test
     fun sinElPermisoSeExplicaAntesDePedirlo() {
         abrir()
-        pantalla.onNodeWithText("Emparejar").performClick()
+        pantalla.onNodeWithText("Emparejar").performScrollTo().performClick()
         pantalla.waitUntil(10_000) {
             pantalla.onAllNodesWithText("Permiso de dispositivos cercanos").fetchSemanticsNodes().isNotEmpty()
         }

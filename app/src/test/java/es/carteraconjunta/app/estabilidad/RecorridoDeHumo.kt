@@ -256,7 +256,8 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             Paso("Cartera", "Luis"),
             // Ajustes y cada una de sus pantallas.
             Paso("Ajustes"),
-            Paso("Ajustes", "Nombres"),
+            // Los nombres se abren desde la tarjeta de los dos, que lo dice a los lectores de pantalla.
+            Paso("Ajustes", "#Nombres"),
             Paso("Ajustes", "Cuentas"),
             Paso("Ajustes", "Presupuestos"),
             Paso("Ajustes", "Sincronizar"),

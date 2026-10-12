@@ -44,7 +44,11 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.Hace
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
@@ -111,6 +115,8 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
     val yo = app.preferencias.yo
     val tieneCuenta = cuentas?.any { Cuenta.esTradeRepublic(it.bank) && yo != null && it.owner == Titular.de(yo).id }
 
+    val abrir = { sinAjuste = !Notificaciones.abrirAjusteDelSistema(context) }
+
     PantallaInterior(
         volverA,
         alVolver,
@@ -119,9 +125,9 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
         descripcion = stringResource(R.string.notificaciones_descripcion),
     ) {
         Tarjeta(separacion = Espacio.l) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 IconoCirculo(
-                    if (activadas) R.drawable.ic_check_circulo else R.drawable.ic_avisos,
+                    if (activadas) R.drawable.ic_check_circulo else R.drawable.ic_bancos_tarjeta,
                     if (activadas) Conjunta.colores.positivo else Conjunta.colores.atencion,
                     tamano = 48.dp,
                 )
@@ -162,15 +168,31 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
             if (activadas && tieneCuenta == false) {
                 Punto(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.notificaciones_sin_cuenta), pequena = true)
             }
-            val abrir = { sinAjuste = !Notificaciones.abrirAjusteDelSistema(context) }
-            val alto = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             if (activadas) {
-                OutlinedButton(onClick = abrir, modifier = alto) { Text(stringResource(R.string.notificaciones_cambiar)) }
-            } else {
-                Button(onClick = abrir, modifier = alto) { Text(stringResource(R.string.notificaciones_activar)) }
+                OutlinedButton(onClick = abrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.notificaciones_cambiar))
+                }
+                if (sinAjuste) BandaAviso(stringResource(R.string.notificaciones_sin_ajuste))
             }
-            if (sinAjuste) {
-                Punto(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.notificaciones_sin_ajuste), pequena = true)
+        }
+
+        // Desactivadas: cómo se activa, paso a paso, cada paso con el botón que lo hace.
+        if (!activadas) {
+            Tarjeta(separacion = Espacio.l) {
+                CabeceraSeccion(stringResource(R.string.notificaciones_como), icono = R.drawable.ic_pasos)
+                PasoActivar(1, stringResource(R.string.notificaciones_paso_1), null) {
+                    Button(onClick = abrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.notificaciones_activar))
+                    }
+                    if (sinAjuste) BandaAviso(stringResource(R.string.notificaciones_sin_ajuste))
+                }
+                PasoActivar(2, stringResource(R.string.notificaciones_restringido), stringResource(R.string.notificaciones_restringido_texto)) {
+                    OutlinedButton(
+                        onClick = { Notificaciones.abrirInformacionDeLaApp(context) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.notificaciones_restringido_abrir)) }
+                }
+                PasoActivar(3, stringResource(R.string.notificaciones_paso_3), null)
             }
         }
 
@@ -189,23 +211,37 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
             Punto(R.drawable.ic_check, Conjunta.colores.positivo, stringResource(R.string.notificaciones_donde_internet))
         }
 
-        if (!activadas) {
-            Tarjeta {
-                CabeceraSeccion(stringResource(R.string.notificaciones_restringido), icono = R.drawable.ic_candado)
-                Text(
-                    stringResource(R.string.notificaciones_restringido_texto),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(
-                    onClick = { Notificaciones.abrirInformacionDeLaApp(context) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.notificaciones_restringido_abrir)) }
-            }
-        }
-
         if (capturas.sinEntender.isNotEmpty()) {
             SinEntenderLista(capturas.sinEntender.sortedByDescending { it.hora }, alBorrar = { app.notificaciones.borrarSinEntender() })
+        }
+    }
+}
+
+/**
+ * Un paso de cómo se activa: su número en una pastilla, lo que hay que hacer ([titulo], y su [detalle] si hace falta) y,
+ * debajo, el botón que lo hace ([accion]).
+ */
+@Composable
+private fun PasoActivar(numero: Int, titulo: String, detalle: String?, accion: (@Composable () -> Unit)? = null) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        Box(
+            Modifier
+                .alineadoConPrimeraLinea(MaterialTheme.typography.titleSmall, 24.dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(numero.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(titulo, style = MaterialTheme.typography.titleSmall)
+                if (detalle != null) {
+                    Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            accion?.invoke()
         }
     }
 }

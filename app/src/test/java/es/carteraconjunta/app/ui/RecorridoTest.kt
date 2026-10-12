@@ -140,7 +140,8 @@ class RecorridoTest {
 
         // Cada fila, con algo que solo está dentro de su pantalla. El título de la pantalla es el de la fila.
         listOf(
-            "Nombres" to "Este móvil es de Ana.",
+            // La fila de los nombres es la tarjeta de los dos, arriba del todo.
+            "Ana y Luis" to "Este móvil es de Ana.",
             "Cuentas" to "Conectar banco",
             "Presupuestos" to "Gasto total del mes",
             "Sincronizar" to "Sincronizar ahora",
@@ -219,7 +220,7 @@ class RecorridoTest {
         /** Una cifra seguida del euro: «1.234,56 €», «50 €», «12,3 k€». */
         val IMPORTE = Regex("""\d[\d.,]*\s*[kM]?\s*€""")
 
-        val CON_EL_TITULO_DE_LA_FILA = setOf("Nombres", "Sincronizar", "Copias de los datos", "Claves de los bancos", "Precios de los ETF", "Apariencia", "Avisos")
+        val CON_EL_TITULO_DE_LA_FILA = setOf("Sincronizar", "Copias de los datos", "Claves de los bancos", "Precios de los ETF", "Apariencia", "Avisos")
 
         /** El título de las tarjetas de Inicio que salen siempre con estos datos, sea el día que sea. */
         val TARJETAS_CON_IMPORTES = listOf("Este mes", "Cuentas", "Cuenta conjunta", "Objetivos", "Reparto de la cartera", "Por ETF")

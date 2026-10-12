@@ -274,6 +274,14 @@ private fun TarjetaClave(
             OutlinedButton(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar)) }
             if (estado.presente) BotonBorrar(alBorrar)
         }
+        // Sin clave, la otra forma de tenerla: que llegue del otro móvil.
+        if (!estado.presente) {
+            Text(
+                stringResource(R.string.pasos_clave_detalle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

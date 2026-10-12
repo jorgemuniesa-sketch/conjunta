@@ -6,10 +6,26 @@
     <!-- Debajo del aro de este móvil al emparejar, si aún no sabe de quién es. -->
     <string name="sinc_este_movil">Este móvil</string>
     <string name="sinc_ultima_vez">Última vez %1$s.</string>
+    <!-- La cabecera de Ajustes > Sincronizar con los móviles emparejados: cómo vais. -->
+    <string name="sinc_cabecera_al_dia">Al día con %1$s</string>
+    <string name="sinc_cabecera_atrasada">Sin sincronizar con %1$s</string>
+    <string name="sinc_cabecera_atrasada_detalle">Desde %1$s. Abrid la app en los dos o, estando juntos, tocad Sincronizar ahora.</string>
+    <string name="sinc_cabecera_nunca">Emparejados con %1$s</string>
+    <string name="sinc_cabecera_nunca_detalle">Aún no os habéis pasado nada: se hará solo por internet o en casa, o ahora mismo estando juntos.</string>
+    <string name="sinc_cabecera_sincronizando">Sincronizando con %1$s…</string>
 
     <!-- Emparejamiento -->
     <string name="sinc_emparejar_titulo">Primero, emparejad los móviles</string>
-    <string name="sinc_emparejar_texto">Juntad los dos móviles y tocad Emparejar en los dos. Se hace una sola vez y, sin ello, ninguna de las tres formas funciona.</string>
+    <!-- Los tres pasos de emparejar, numerados en la tarjeta, y debajo para qué es. -->
+    <string name="sinc_emparejar_paso_1">Juntad los dos móviles, con el Bluetooth encendido.</string>
+    <string name="sinc_emparejar_paso_2">Tocad Emparejar en los dos.</string>
+    <string name="sinc_emparejar_paso_3">Comprobad que sale el mismo código y tocad Coincide.</string>
+    <string name="sinc_emparejar_nota">Se hace una sola vez. Sin ello, ninguna de las tres formas funciona.</string>
+    <!-- Mientras se empareja: en qué paso va. -->
+    <string name="sinc_etapa_buscar">Buscar</string>
+    <string name="sinc_etapa_codigo">Código</string>
+    <string name="sinc_etapa_listo">Listo</string>
+    <string name="sinc_etapas_descripcion">Paso %1$d de 3: %2$s</string>
     <string name="sinc_emparejamiento">Emparejamiento</string>
     <string name="sinc_emparejado_con">Emparejado con el móvil de %1$s.</string>
     <string name="sinc_emparejamiento_texto">Si cambiáis de móvil, volved a emparejar estando juntos: la clave nueva sustituye a la anterior.</string>
@@ -17,6 +33,7 @@
     <!-- El título al terminar de emparejar: los dos nombres, como los dos aros ya cruzados. -->
     <string name="sinc_los_dos">%1$s y %2$s</string>
     <string name="sinc_volver_a_emparejar">Volver a emparejar</string>
+    <string name="sinc_emparejando">Emparejando los móviles</string>
 
     <!-- Por internet -->
     <string name="sinc_internet_titulo">Por internet</string>
@@ -83,14 +100,15 @@
     <!-- Estando juntos (Bluetooth) -->
     <string name="sinc_juntos_titulo">Estando juntos</string>
     <string name="sinc_juntos_subtitulo">Por Bluetooth, con el otro móvil al lado</string>
-    <string name="sinc_juntos_texto">Tocad Sincronizar ahora en los dos. No hace falta wifi ni datos: los móviles se hablan directamente. Es la forma de pasar también las claves y los permisos de los bancos, que nunca van por internet.</string>
+    <string name="sinc_juntos_texto">Tocad Sincronizar ahora en los dos, con los móviles cerca. Sin wifi ni datos: así pasan también las claves y los permisos de los bancos, que nunca van por internet.</string>
+    <string name="sinc_ahora_sin_emparejar">Primero, emparejad los móviles.</string>
     <string name="sinc_juntos_nunca">Aún no lo habéis usado.</string>
     <string name="sinc_ahora">Sincronizar ahora</string>
 
     <!-- En casa (misma wifi) -->
     <string name="sinc_casa_titulo">En casa</string>
     <string name="sinc_casa_subtitulo">En la misma wifi · automática</string>
-    <string name="sinc_casa_texto">Con los dos móviles en la misma wifi, se buscan solos al abrir la app y cada dos horas, y se pasan los cambios, las claves y los permisos de los bancos.</string>
+    <string name="sinc_casa_texto">Con los dos en la misma wifi, se buscan solos al abrir la app y cada dos horas. También se pasan las claves y los permisos de los bancos.</string>
     <string name="sinc_casa_nunca">Aún no han coincidido en la misma wifi.</string>
 
     <string name="sinc_cancelar">Cancelar</string>
