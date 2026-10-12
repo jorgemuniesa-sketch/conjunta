@@ -2,6 +2,20 @@ package es.carteraconjunta.app.buscador
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.res.painterResource
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.nombresVista
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -174,44 +188,42 @@ private fun Buscador(
     val foco = LocalFocusManager.current
     Box(modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        BotonVolver(volverA, alCerrar)
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.buscador_titulo),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TextButton(onClick = { exportar("movimientos-$hoy.csv") }, enabled = hecha != null && hecha.resultado.isNotEmpty()) {
-                Text(stringResource(R.string.buscador_exportar))
+        Column(Modifier.padding(horizontal = Espacio.margen), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            BotonVolver(volverA, alCerrar)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.buscador_titulo),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                TextButton(
+                    onClick = { exportar("movimientos-$hoy.csv") },
+                    enabled = hecha != null && hecha.resultado.isNotEmpty(),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.buscador_exportar), Modifier.padding(start = Espacio.s))
+                }
             }
+            CampoBusqueda(
+                texto = filtro.texto,
+                alEscribir = { elegido = elegido.copy(texto = it) },
+                alBuscar = { foco.clearFocus() },
+            )
         }
-        OutlinedTextField(
-            value = filtro.texto,
-            onValueChange = { elegido = elegido.copy(texto = it) },
-            placeholder = { Text(stringResource(R.string.buscador_campo)) },
-            singleLine = true,
-            trailingIcon = if (filtro.texto.isNotEmpty()) {
-                { TextButton(onClick = { elegido = elegido.copy(texto = "") }) { Text(stringResource(R.string.buscador_borrar_texto)) } }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            // La búsqueda ya se hace sola al escribir: la tecla de buscar del teclado lo cierra para dejar ver la lista.
-            keyboardActions = KeyboardActions(onSearch = { foco.clearFocus() }),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.m, bottom = Espacio.xl),
         ) {
-            item { ChipsVista(app, filtro.vista) { app.preferencias.elegirVista(it) } }
-            item {
+            item(key = "vista") {
+                SelectorVista(filtro.vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) }, Modifier.padding(bottom = Espacio.m))
+            }
+            item(key = "periodo") {
                 ChipsPeriodo(filtro, alElegirPeriodo = { elegido = elegido.copy(periodo = it) }, alPedirFechas = { pidiendoFechas = true })
             }
-            item {
+            item(key = "botones-filtros") {
                 BotonesFiltros(filtro.filtrosExtra, verFiltros, alAlternar = { verFiltros = !verFiltros }) {
                     elegido = Filtro(periodo = elegido.periodo, desde = elegido.desde, hasta = elegido.hasta, orden = elegido.orden)
                     minimoTexto = ""
@@ -221,12 +233,12 @@ private fun Buscador(
             // Las etiquetas elegidas se ven siempre, también con los filtros cerrados (al llegar desde una etiqueta): así
             // se ve por qué sale lo que sale, y se quitan con un toque.
             if (!verFiltros && filtro.etiquetas.isNotEmpty()) {
-                item {
+                item(key = "etiquetas-elegidas") {
                     EtiquetasElegidas(filtro, leido?.anotaciones) { elegido = elegido.copy(etiquetas = elegido.etiquetas - it) }
                 }
             }
             if (verFiltros) {
-                item {
+                item(key = "mas-filtros") {
                     MasFiltros(
                         filtro = filtro,
                         cuentas = cuentas.filter { filtro.vista.incluye(it.titular) },
@@ -246,26 +258,40 @@ private fun Buscador(
                 }
             }
             if (hecha == null) {
-                item { TextoSuave(stringResource(R.string.buscador_cargando)) }
+                item(key = "cargando") { Cargando(Modifier.padding(top = Espacio.s)) }
             } else {
-                item {
+                item(key = "totales") {
                     TarjetaTotales(
                         hecha.totales,
                         alEtiquetar = if (hecha.resultado.isEmpty()) null else ({ etiquetando = true }),
+                        modifier = Modifier.padding(top = Espacio.s),
                     )
                 }
                 if (hecha.resultado.isEmpty()) {
-                    item { TextoSuave(stringResource(R.string.buscador_sin_resultados)) }
+                    item(key = "sin-resultados") {
+                        EstadoVacio(
+                            stringResource(R.string.buscador_sin_resultados),
+                            stringResource(R.string.buscador_sin_resultados_ayuda),
+                            icono = R.drawable.ic_buscar,
+                            compacto = true,
+                            modifier = Modifier.padding(top = Espacio.l),
+                        )
+                    }
                 }
                 hecha.grupos.forEach { grupo ->
                     val fecha = grupo.fecha
-                    item(key = "dia-$fecha") { CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO) }
-                    items(grupo.movimientos, key = { "${it.cuentaId}\u0000${it.id}" }) { m ->
-                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null) { alTocar(m) }
+                    item(key = "dia-$fecha", contentType = "cabecera") {
+                        CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO, Modifier.padding(top = Espacio.m, bottom = Espacio.s))
+                    }
+                    val ultimo = grupo.movimientos.lastIndex
+                    itemsIndexed(grupo.movimientos, key = { _, m -> "${m.cuentaId}\u0000${m.id}" }, contentType = { _, _ -> "fila" }) { i, m ->
+                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null, primera = i == 0, ultima = i == ultimo) {
+                            alTocar(m)
+                        }
                     }
                 }
                 // Que el aviso de deshacer no tape el último resultado.
-                if (etiquetado != null) item { Spacer(Modifier.height(Espacio.xxl * 2)) }
+                if (etiquetado != null) item(key = "hueco-aviso") { Spacer(Modifier.height(Espacio.xxl * 2)) }
             }
         }
     }
@@ -323,8 +349,10 @@ internal val GuardaFiltro: Saver<Filtro, Any> = listSaver<Filtro, String>(
 
 @Composable
 private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Unit, alQuitar: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = alAlternar) {
+    Row(Modifier.fillMaxWidth().offset(x = -Espacio.m), verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = alAlternar, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(painterResource(R.drawable.ic_ajustes), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(Espacio.s))
             Text(
                 when {
                     abiertos -> stringResource(R.string.buscador_ocultar_filtros)
@@ -334,7 +362,11 @@ private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Un
             )
         }
         Spacer(Modifier.weight(1f))
-        if (activos > 0) TextButton(onClick = alQuitar) { Text(stringResource(R.string.buscador_quitar_filtros)) }
+        if (activos > 0) {
+            TextButton(onClick = alQuitar, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.m * 2)) {
+                Text(stringResource(R.string.buscador_quitar_filtros))
+            }
+        }
     }
 }
 
@@ -365,7 +397,34 @@ private fun rememberExportarCsv(app: AppConjunta, generar: suspend () -> String)
     return { nombre -> lanzador.launch(nombre) }
 }
 
+/**
+ * El campo de búsqueda: una lupa delante, el texto y, si hay algo escrito, «Borrar». Con la superficie de las tarjetas
+ * y un borde fino, que se pone verde al escribir.
+ */
 @Composable
-private fun TextoSuave(texto: String) {
-    Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun CampoBusqueda(texto: String, alEscribir: (String) -> Unit, alBuscar: () -> Unit) {
+    OutlinedTextField(
+        value = texto,
+        onValueChange = alEscribir,
+        placeholder = { Text(stringResource(R.string.buscador_campo), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = {
+            Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        },
+        singleLine = true,
+        trailingIcon = if (texto.isNotEmpty()) {
+            { TextButton(onClick = { alEscribir("") }) { Text(stringResource(R.string.buscador_borrar_texto)) } }
+        } else {
+            null
+        },
+        shape = MaterialTheme.shapes.medium,
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = colorTarjeta(),
+            focusedContainerColor = colorTarjeta(),
+            unfocusedBorderColor = Conjunta.colores.trazo,
+        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        // La búsqueda ya se hace sola al escribir: la tecla de buscar del teclado lo cierra para dejar ver la lista.
+        keyboardActions = KeyboardActions(onSearch = { alBuscar() }),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

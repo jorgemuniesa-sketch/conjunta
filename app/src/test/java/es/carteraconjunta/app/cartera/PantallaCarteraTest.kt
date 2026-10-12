@@ -109,8 +109,8 @@ class PantallaCarteraTest {
         assertEquals(3, pantalla.onAllNodesWithText("2,65 €").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("TER medio del 0,20 % sobre lo que valen los ETF").assertExists()
         pantalla.onNodeWithText("El TER ya va descontado del precio", substring = true).assertExists()
-        // El único ETF con posición pesa el 100 %.
-        pantalla.onNodeWithText("EUNL · 100,0 % de la cartera").assertExists()
+        // El único ETF con posición pesa el 100 % (su ticker va en su marca, al lado).
+        pantalla.onNodeWithText("100,0 % de la cartera").assertExists()
     }
 
     @Test

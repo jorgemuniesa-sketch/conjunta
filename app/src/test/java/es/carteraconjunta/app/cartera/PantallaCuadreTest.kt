@@ -128,8 +128,8 @@ class PantallaCuadreTest {
         assertEquals(0, pantalla.onAllNodesWithText("Es más de lo que explica", substring = true).fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
+        // Se dice en un aviso breve, abajo, que se va solo.
         esperar("Cuadre guardado. Las participaciones de Ana ya son las de Trade Republic.")
-        pantalla.onNodeWithText("Aceptar").performClick()
 
         pantalla.waitUntil(timeoutMillis = 10_000) { cuadres().isNotEmpty() }
         assertEquals(listOf(Cuadre(Persona.P1, world, hoy, BigDecimal("10.48"))), cuadres())

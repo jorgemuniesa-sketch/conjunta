@@ -27,6 +27,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Versión 3 · Tercera tanda | Hecha (base de datos versión 7): cada gasto en su categoría por su concepto (todo el texto del banco, unas 670 palabras clave y lo que se corrige a mano se aprende), Bizum que entra como devolución, cada inversión a su ETF sola por el concepto o el plan, y las cifras de «Este mes» llevan a sus movimientos. Falta verla con los textos reales de Ibercaja y Trade Republic |
 | Versión 3 · Cuarta tanda | Hecha (base de datos versión 8, mismas tablas): 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa, cuidado personal, deporte, educación, mascotas, regalos, comisiones, ayudas y ventas), unas 1.590 palabras clave y todo se clasifica solo; revisión completa de la app con tres fallos arreglados |
 | Versión 3 · Quinta tanda | Hecha (base de datos versión 8): el comercio de Trade Republic por sus notificaciones en el móvil, calendario a 60 días, vuestro colchón, gasto del día a día y presupuestos de Hogar a luz, agua y gas. Falta ver los textos reales de las notificaciones de Trade Republic |
+| Versión 3 · Estabilidad y rediseño | Hecho: el cierre al abrir un movimiento arreglado, registro local de cierres, recorrido de humo por toda la app y el rediseño «Pino y salvia» de todas las pantallas (guía en `docs/DISENO.md`). Falta verlo en los móviles |
 
 ## Instalación y actualizaciones
 

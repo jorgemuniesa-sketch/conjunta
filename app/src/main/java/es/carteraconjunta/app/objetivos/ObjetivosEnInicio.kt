@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +27,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.modelo.Vista
@@ -75,7 +75,7 @@ internal fun ObjetivosEnInicio(app: AppConjunta, vista: Vista, modifier: Modifie
             accion = { TextButton(onClick = alAbrir) { Text(stringResource(R.string.objetivos_ver)) } },
         )
         visibles.forEachIndexed { i, progreso ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (i > 0) Separador()
             FilaObjetivo(progreso)
         }
         if (resto > 0) {

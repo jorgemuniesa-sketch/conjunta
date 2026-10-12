@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icono_fondo">#1F5B4A</color>
+    <!-- El verde pino de la pantalla de arranque: el del fondo del icono a media altura, para que el icono no tenga borde. -->
+    <color name="arranque_fondo">#1D5243</color>
     <!-- El fondo del tema de Compose (EsquemaClaro / EsquemaOscuro), para la ventana al arrancar. -->
-    <color name="fondo_ventana">#F5FAF7</color>
+    <color name="fondo_ventana">#F1F3F0</color>
 </resources>

@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.presupuestos.TarjetaPresupuesto
+import es.carteraconjunta.app.presupuestos.BarraPresupuesto
+import es.carteraconjunta.app.presupuestos.ContenidoPresupuesto
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.presupuestos.colorPresupuesto
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.Espacio
@@ -99,7 +101,7 @@ fun TarjetaEsteMes(
     } else {
         { TextButton(onClick = alAbrir) { Text(stringResource(R.string.inicio_ver_movimientos)) } }
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Tarjeta(modifier, separacion = Espacio.l) {
         CabeceraSeccion(stringResource(R.string.inicio_este_mes), subtitulo = nombreMes(mes), accion = accion)
         // Mientras llegan las cifras no se pintan ceros, que parecerían un mes sin movimientos.
         if (totales == null) {
@@ -108,7 +110,8 @@ fun TarjetaEsteMes(
             ResumenMes(totales, ocultos, alAbrir = ir?.let { { cifra -> it(DestinoMovimientos.Cifra(cifra, mes)) } })
         }
         if (presupuesto != null) {
-            if (ocultos) PresupuestoOculto(presupuesto) else TarjetaPresupuesto(presupuesto)
+            Separador()
+            if (ocultos) PresupuestoOculto(presupuesto) else ContenidoPresupuesto(presupuesto)
         }
     }
 }
@@ -117,7 +120,7 @@ fun TarjetaEsteMes(
 @Composable
 private fun PresupuestoOculto(progreso: ProgresoPresupuesto) {
     val color = colorPresupuesto(progreso.estado)
-    Tarjeta(separacion = 6.dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.presupuestos_total), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Text(
@@ -127,13 +130,6 @@ private fun PresupuestoOculto(progreso: ProgresoPresupuesto) {
                 color = color,
             )
         }
-        LinearProgressIndicator(
-            progress = { (progreso.porcentaje / 100f).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
-            color = color,
-            trackColor = color.copy(alpha = 0.2f),
-            drawStopIndicator = {},
-            gapSize = 0.dp,
-        )
+        BarraPresupuesto(progreso.porcentaje, color)
     }
 }

@@ -51,6 +51,8 @@
         <item quantity="many">%1$d movimientos en el periodo</item>
         <item quantity="other">%1$d movimientos en el periodo</item>
     </plurals>
+    <string name="pareja_periodo_sin_movimientos_titulo">Sin movimientos</string>
+    <string name="pareja_ver_detalle">ver el detalle</string>
     <string name="pareja_periodo_sin_movimientos">En este periodo no hay movimientos.</string>
     <plurals name="pareja_ver_mas">
         <item quantity="one">Ver %1$d más</item>

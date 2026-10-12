@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,15 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
+import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
 import es.carteraconjunta.core.Dinero
@@ -51,6 +49,9 @@ private const val RENTABILIDAD_INICIAL = 2
  * «¿Y si sigo así?»: con lo que vale hoy la cartera de la vista y lo que aportan sus planes semanales activos, cuánto
  * habría dentro de unos años con una rentabilidad anual supuesta. Es una cuenta ([Proyeccion]), no una previsión ni
  * una recomendación, y la tarjeta lo dice con todas las letras. No sale si no hay nada con lo que hacer la cuenta.
+ *
+ * El plazo y la rentabilidad se eligen con dos [Segmentado]: son pocas opciones hermanas y caben en una línea. Debajo, la
+ * cifra del año elegido (el último, si no se toca el gráfico), la leyenda con lo aportado y el valor, y el gráfico.
  */
 @Composable
 internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy: LocalDate) {
@@ -76,7 +77,7 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
     val fechas = remember(puntos, hoy) { puntos.map { hoy.plusYears(it.anos.toLong()) } }
     val final = puntos.last()
 
-    Tarjeta {
+    Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(
             stringResource(R.string.cartera_proyeccion_titulo),
             icono = R.drawable.ic_grafico,
@@ -89,22 +90,23 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
                 else -> stringResource(R.string.cartera_proyeccion_base, base.formatear(), aportacionSemanal.formatear())
             },
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Etiqueta(stringResource(R.string.cartera_proyeccion_plazo))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Proyeccion.PLAZOS.forEach { anos ->
-                    val descripcion = pluralStringResource(R.plurals.cartera_proyeccion_anos, anos, anos)
-                    ChipOpcion(anos.toString(), plazo == anos, { plazo = anos }, Modifier.semantics { contentDescription = descripcion })
-                }
-            }
-            Etiqueta(stringResource(R.string.cartera_proyeccion_rentabilidad))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Proyeccion.RENTABILIDADES.forEachIndexed { i, r ->
-                    ChipOpcion(stringResource(R.string.cartera_proyeccion_porcentaje, r.toPlainString()), elegida == i, { elegida = i })
-                }
-            }
+            Segmentado(
+                opciones = Proyeccion.PLAZOS.map { it.toString() },
+                elegida = Proyeccion.PLAZOS.indexOf(plazo),
+                alElegir = { plazo = Proyeccion.PLAZOS[it] },
+                descripciones = Proyeccion.PLAZOS.map { pluralStringResource(R.plurals.cartera_proyeccion_anos, it, it) },
+            )
+            Etiqueta(stringResource(R.string.cartera_proyeccion_rentabilidad), Modifier.padding(top = Espacio.xs))
+            Segmentado(
+                opciones = Proyeccion.RENTABILIDADES.map { stringResource(R.string.cartera_proyeccion_porcentaje, it.toPlainString()) },
+                elegida = elegida,
+                alElegir = { elegida = it },
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
@@ -115,11 +117,7 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
                     pluralStringResource(R.plurals.cartera_proyeccion_dentro_de, punto.anos, punto.anos, textoRentabilidad)
                 },
             )
-            Text(punto.valor.formatear(), style = MaterialTheme.typography.headlineSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Leyenda(colorValor, textoValor, punto.valor.formatear())
-                Leyenda(colorAportado, textoAportado, punto.aportado.formatear())
-            }
+            TextoImporte(punto.valor.formatear(), estilo = MaterialTheme.typography.headlineMedium)
             // Hoy aún no hay nada que comparar: la frase es para los años que vienen.
             if (punto.anos > 0) {
                 Text(
@@ -134,53 +132,76 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
             }
         }
 
-        GraficoLineas(
-            fechas = fechas,
-            lineas = lineas,
-            seleccion = seleccion,
-            alSeleccionar = { seleccion = if (seleccion == it) null else it },
-            descripcion = stringResource(
-                R.string.cartera_proyeccion_grafico,
-                pluralStringResource(R.plurals.cartera_proyeccion_anos, plazo, plazo),
-                textoRentabilidad,
-                final.aportado.formatear(),
-                final.valor.formatear(),
-            ),
-            altura = 160.dp,
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.cartera_proyeccion_hoy),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Leyenda(colorValor, textoValor, punto.valor.formatear())
+                Leyenda(colorAportado, textoAportado, punto.aportado.formatear(), discontinua = true)
+            }
+            GraficoLineas(
+                fechas = fechas,
+                lineas = lineas,
+                seleccion = seleccion,
+                alSeleccionar = { seleccion = if (seleccion == it) null else it },
+                descripcion = stringResource(
+                    R.string.cartera_proyeccion_grafico,
+                    pluralStringResource(R.plurals.cartera_proyeccion_anos, plazo, plazo),
+                    textoRentabilidad,
+                    final.aportado.formatear(),
+                    final.valor.formatear(),
+                ),
+                altura = 180.dp,
             )
-            Text(fechas.last().year.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(R.string.cartera_proyeccion_hoy),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(fechas.last().year.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
 
         // El aviso va a la vista y con letra normal: es lo más importante de la tarjeta.
-        Surface(color = Conjunta.colores.estimadoSuave, shape = MaterialTheme.shapes.medium) {
-            Row(Modifier.fillMaxWidth().padding(Espacio.m), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = Conjunta.colores.estimado, modifier = Modifier.size(20.dp))
-                Text(
-                    stringResource(R.string.cartera_proyeccion_aviso),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(Conjunta.colores.atencionSuave)
+                .padding(Espacio.m),
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_info),
+                contentDescription = null,
+                tint = Conjunta.colores.atencion,
+                modifier = Modifier.padding(top = 2.dp).size(18.dp),
+            )
+            Text(
+                stringResource(R.string.cartera_proyeccion_aviso),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
 
 @Composable
-private fun Etiqueta(texto: String) {
-    Text(texto, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Etiqueta(texto: String, modifier: Modifier = Modifier) {
+    Text(texto, modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** Una serie del gráfico en la leyenda: su marca (un punto, o una raya corta si va discontinua), su nombre y su cifra. */
 @Composable
-private fun Leyenda(color: Color, nombre: String, valor: String) {
+private fun Leyenda(color: Color, nombre: String, valor: String, discontinua: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+        if (discontinua) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                repeat(2) { Box(Modifier.size(width = 5.dp, height = 3.dp).clip(CircleShape).background(color)) }
+            }
+        } else {
+            Box(Modifier.size(width = 12.dp, height = 3.dp).clip(CircleShape).background(color))
+        }
         Text(nombre, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(valor, style = MaterialTheme.typography.labelLarge)
     }

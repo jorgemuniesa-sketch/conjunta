@@ -2,6 +2,17 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import es.carteraconjunta.app.ui.componentes.pulsable
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.esOscuro
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +47,6 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
-import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.GraficoDonut
@@ -56,9 +66,9 @@ import java.time.YearMonth
  */
 
 /**
- * Ingresos, gastos, ahorro e invertido del mes, en cuatro baldosas. El ahorro dice en una línea qué quiere decir (lo
- * que queda de lo que entra, o que sale más de lo que entra) y, si hay inversión, debajo se aclara que no es un gasto
- * ni baja el ahorro, también cuando es más de lo ahorrado.
+ * Ingresos, gastos, ahorro e invertido del mes, en cuatro baldosas, para ir dentro de una tarjeta. El ahorro dice en
+ * una línea qué quiere decir (lo que queda de lo que entra, o que sale más de lo que entra) y, si hay inversión, debajo
+ * se aclara que no es un gasto ni baja el ahorro, también cuando es más de lo ahorrado.
  *
  * Con [alAbrir], cada baldosa es un botón (con su chevron) que lleva a los movimientos de esa cifra. Con [ocultos] los
  * importes van tapados y se quedan las frases, que no llevan cifras.
@@ -67,24 +77,24 @@ import java.time.YearMonth
 internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((CifraDelMes) -> Unit)? = null) {
     val c = Conjunta.colores
     fun valor(texto: String) = if (ocultos) IMPORTE_OCULTO else texto
-    Tarjeta(separacion = Espacio.s) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Baldosa(
                 stringResource(R.string.movimientos_ingresos), valor("+" + t.ingresos.formatear()), c.positivo, R.drawable.ic_flecha_subida,
-                Modifier.weight(1f), accion = accionDe(CifraDelMes.INGRESOS), alTocar = alAbrir?.let { { it(CifraDelMes.INGRESOS) } },
+                Modifier.weight(1f).fillMaxHeight(), accion = accionDe(CifraDelMes.INGRESOS), alTocar = alAbrir?.let { { it(CifraDelMes.INGRESOS) } },
             )
             Baldosa(
                 stringResource(R.string.movimientos_gastos), valor("-" + t.gastos.formatear()), c.negativo, R.drawable.ic_flecha_bajada,
-                Modifier.weight(1f), accion = accionDe(CifraDelMes.GASTOS), alTocar = alAbrir?.let { { it(CifraDelMes.GASTOS) } },
+                Modifier.weight(1f).fillMaxHeight(), accion = accionDe(CifraDelMes.GASTOS), alTocar = alAbrir?.let { { it(CifraDelMes.GASTOS) } },
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Baldosa(
                 stringResource(R.string.movimientos_ahorro),
                 valor(conSigno(t.ahorro)),
                 colorAhorro(t.ahorro),
                 R.drawable.ic_cat_efectivo,
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
                 detalle = detalleAhorro(t),
                 accion = accionDe(CifraDelMes.AHORRO),
                 alTocar = alAbrir?.let { { it(CifraDelMes.AHORRO) } },
@@ -92,9 +102,9 @@ internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((Cifr
             Baldosa(
                 stringResource(R.string.movimientos_invertido),
                 valor(t.invertido.formatear()),
-                c.serie(1),
+                c.neutro,
                 R.drawable.ic_cat_inversion,
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
                 accion = accionDe(CifraDelMes.INVERTIDO),
                 alTocar = alAbrir?.let { { it(CifraDelMes.INVERTIDO) } },
             )
@@ -104,12 +114,11 @@ internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((Cifr
                 stringResource(if (t.ahorro >= t.invertido) R.string.movimientos_invertido_no_resta else R.string.movimientos_invertido_mas_que_ahorro),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Espacio.xs),
+                modifier = Modifier.padding(horizontal = Espacio.xs, vertical = Espacio.xs),
             )
         }
     }
 }
-
 /**
  * La línea de debajo del ahorro: qué parte de lo que entra queda o, si es negativo, que sale más de lo que entra. Con
  * muy pocos ingresos (p. ej. a principio de mes) el porcentaje se dispara y no dice nada: no se da.
@@ -131,31 +140,55 @@ private fun detalleAhorro(t: TotalesMes): String? {
 @Composable
 internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
     val c = Conjunta.colores
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.m, separacion = Espacio.xs) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            Cifra(stringResource(R.string.movimientos_ingresos), "+" + t.ingresos.formatear(), c.positivo, Modifier.weight(1f))
-            Cifra(stringResource(R.string.movimientos_gastos), "-" + t.gastos.formatear(), c.negativo, Modifier.weight(1f))
+    Tarjeta(alTocar = alAbrir, relleno = Espacio.l, separacion = Espacio.xs) {
+        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            // Con el signo y el color solo si hay algo: un mes en blanco dice «0,00 €» en tinta, no «-0,00 €» en rojo.
+            val tinta = MaterialTheme.colorScheme.onSurface
+            Cifra(stringResource(R.string.movimientos_ingresos), conSigno(t.ingresos), colorImporte(t.ingresos) ?: tinta, Modifier.weight(1f))
+            LineaVertical()
+            Cifra(stringResource(R.string.movimientos_gastos), conSigno(-t.gastos), colorImporte(-t.gastos) ?: tinta, Modifier.weight(1f))
+            LineaVertical()
             Cifra(
                 stringResource(R.string.movimientos_ahorro),
                 conSigno(t.ahorro),
-                if (t.ahorro.esNegativo) c.negativo else MaterialTheme.colorScheme.primary,
+                if (t.ahorro.centimos == 0L) tinta else colorAhorro(t.ahorro),
                 Modifier.weight(1f),
+            )
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Espacio.xs).size(16.dp),
             )
         }
     }
 }
 
+/** Una línea finísima en vertical entre dos cifras de una fila. */
+@Composable
+private fun LineaVertical() {
+    Box(Modifier.padding(vertical = 2.dp).width(1.dp).fillMaxHeight().background(Conjunta.colores.trazo))
+}
+
+/**
+ * Una cifra del resumen: la etiqueta pequeña encima y el importe en cifras de ancho fijo, que se encoge si no cabe en
+ * vez de cortarse.
+ */
 @Composable
 private fun Cifra(etiqueta: String, valor: String, color: Color, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(
+        modifier.padding(horizontal = Espacio.s).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        TextoImporte(valor, estilo = MaterialTheme.typography.titleMedium, color = color, proporcion = 1f)
     }
 }
 
 /**
- * Una cifra del mes en su baldosa de color. Con [alTocar] es un botón: ripple, un chevron pequeño junto a la etiqueta y
- * [accion] como lo que dice un lector de pantalla al tocarla.
+ * Una cifra del mes en su baldosa: arriba el icono en su color y la etiqueta, debajo la cifra grande (con los céntimos
+ * pequeños) en el color de lo que es. Con [alTocar] es un botón: ripple, un leve hundimiento, un chevron pequeño junto
+ * a la etiqueta y [accion] como lo que dice un lector de pantalla al tocarla.
  */
 @Composable
 private fun Baldosa(
@@ -168,34 +201,46 @@ private fun Baldosa(
     accion: String? = null,
     alTocar: (() -> Unit)? = null,
 ) {
+    val interaccion = remember { MutableInteractionSource() }
     val fondo = modifier
+        .then(if (alTocar != null) Modifier.pulsable(interaccion, 0.97f) else Modifier)
         .clip(MaterialTheme.shapes.medium)
-        .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
-    val tocable = if (alTocar == null) fondo else fondo.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar)
+        .background(colorBaldosa())
+    val tocable = if (alTocar == null) {
+        fondo
+    } else {
+        fondo.clickable(interaccion, ripple(), onClickLabel = accion, role = Role.Button, onClick = alTocar)
+    }
     Column(
         tocable
             .heightIn(min = 48.dp)
-            .padding(Espacio.m)
+            .padding(horizontal = Espacio.m, vertical = 14.dp)
             .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(
+                etiqueta,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             if (alTocar != null) {
                 Icon(
                     painterResource(R.drawable.ic_chevron_derecha),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(14.dp),
                 )
             }
         }
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
+        TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall, color = color)
         if (detalle != null) Text(detalle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
 /** Barras de ingresos y gastos de los últimos 12 meses; tocar un mes lo abre abajo. Con las medias mensuales. */
 @Composable
 internal fun IngresosYGastos(porMes: List<TotalesMes>, mes: YearMonth, alElegir: (YearMonth) -> Unit) {

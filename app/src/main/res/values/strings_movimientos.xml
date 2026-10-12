@@ -9,6 +9,9 @@
 
     <string name="movimientos_vacio_titulo">Aún no hay movimientos</string>
     <string name="movimientos_vacio_texto">Cuando conectéis los bancos (en Inicio, Cuentas → Gestionar), los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto puedes revisarlas.</string>
+    <string name="movimientos_hoy">Hoy · %1$s</string>
+    <string name="movimientos_ayer">Ayer · %1$s</string>
+    <string name="movimientos_vacio_mes_titulo">Un mes en blanco</string>
     <string name="movimientos_vacio_mes">No hay movimientos este mes en esta vista.</string>
 
     <string name="movimientos_ingresos">Ingresos</string>
@@ -199,6 +202,7 @@
     <string name="movimientos_filtrados_periodo">%1$s · %2$s</string>
     <string name="movimientos_filtrados_ano">Año %1$d</string>
     <string name="movimientos_filtrados_entradas">Además, entradas por %1$s</string>
+    <string name="movimientos_filtrados_vacio_titulo">Nada por aquí</string>
     <string name="movimientos_filtrados_vacio">Ya no hay movimientos aquí: puede que hayan cambiado de categoría.</string>
 
     <string name="movimientos_volver">Movimientos</string>

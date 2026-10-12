@@ -3,20 +3,18 @@ package es.carteraconjunta.app.sincronizacion
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +37,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.DialogoFormulario
 import es.carteraconjunta.core.sincronizacion.DireccionBuzon
 import es.carteraconjunta.core.sincronizacion.DireccionLeida
 import es.carteraconjunta.core.sincronizacion.FalloDireccion
@@ -95,58 +94,55 @@ internal fun DialogoDireccionBuzon(app: AppConjunta, inicial: String, alCerrar: 
     }
 
     val probando = prueba == EstadoPrueba.Probando
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(stringResource(R.string.sinc_direccion_titulo)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                Text(stringResource(R.string.sinc_direccion_texto), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = texto,
-                    onValueChange = {
-                        texto = it
-                        fallo = null
-                        guardarIgualmente = false
-                        if (!probando) prueba = EstadoPrueba.Nada
-                    },
-                    label = { Text(stringResource(R.string.sinc_direccion_campo)) },
-                    placeholder = { Text(stringResource(R.string.sinc_direccion_ejemplo)) },
-                    singleLine = true,
-                    isError = fallo != null,
-                    supportingText = fallo?.let { f -> { Text(stringResource(textoFalloDireccion(f))) } },
-                    keyboardOptions = KeyboardOptions(
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Done,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(onClick = { probar() }, enabled = !probando) { Text(stringResource(R.string.sinc_direccion_probar)) }
-                ResultadoPrueba(prueba)
+    DialogoFormulario(
+        titulo = stringResource(R.string.sinc_direccion_titulo),
+        confirmar = stringResource(if (guardarIgualmente) R.string.sinc_direccion_guardar_igual else R.string.sinc_direccion_guardar),
+        alConfirmar = confirmar@{
+            val url = leer() ?: return@confirmar
+            val hecha = prueba as? EstadoPrueba.Hecha
+            when {
+                guardarIgualmente -> guardar(url)
+                hecha?.direccion == url && hecha.prueba == PruebaBuzon.EsElBuzon -> guardar(url)
+                else -> probar { probada, resultado ->
+                    if (resultado == PruebaBuzon.EsElBuzon) guardar(probada) else guardarIgualmente = true
+                }
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val url = leer() ?: return@TextButton
-                    val hecha = prueba as? EstadoPrueba.Hecha
-                    when {
-                        guardarIgualmente -> guardar(url)
-                        hecha?.direccion == url && hecha.prueba == PruebaBuzon.EsElBuzon -> guardar(url)
-                        else -> probar { probada, resultado ->
-                            if (resultado == PruebaBuzon.EsElBuzon) guardar(probada) else guardarIgualmente = true
-                        }
-                    }
-                },
-                enabled = !probando,
-            ) {
-                Text(stringResource(if (guardarIgualmente) R.string.sinc_direccion_guardar_igual else R.string.sinc_direccion_guardar))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = alCerrar) { Text(stringResource(R.string.sinc_cancelar)) }
-        },
-    )
+        cancelar = stringResource(R.string.sinc_cancelar),
+        alCancelar = alCerrar,
+        activo = !probando,
+    ) {
+        Text(
+            stringResource(R.string.sinc_direccion_texto),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = texto,
+            onValueChange = {
+                texto = it
+                fallo = null
+                guardarIgualmente = false
+                if (!probando) prueba = EstadoPrueba.Nada
+            },
+            label = { Text(stringResource(R.string.sinc_direccion_campo)) },
+            placeholder = { Text(stringResource(R.string.sinc_direccion_ejemplo)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_enlace), contentDescription = null, modifier = Modifier.size(20.dp)) },
+            singleLine = true,
+            isError = fallo != null,
+            supportingText = fallo?.let { f -> { Text(stringResource(textoFalloDireccion(f))) } },
+            keyboardOptions = KeyboardOptions(
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Done,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedButton(onClick = { probar() }, enabled = !probando, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.sinc_direccion_probar))
+        }
+        ResultadoPrueba(prueba)
+    }
 }
 
 /** Lo que salió al probar la dirección: bien, en verde y con su marca; si no, en rojo y por qué. */
@@ -157,7 +153,7 @@ private fun ResultadoPrueba(estado: EstadoPrueba) {
     val color = when {
         estado !is EstadoPrueba.Hecha -> MaterialTheme.colorScheme.onSurfaceVariant
         bien -> Conjunta.colores.positivo
-        else -> MaterialTheme.colorScheme.error
+        else -> Conjunta.colores.negativo
     }
     Row(
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },

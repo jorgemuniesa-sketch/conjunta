@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +30,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -200,18 +200,16 @@ fun AvisoSinConcepto(app: AppConjunta, estado: SinConcepto, modifier: Modifier =
 @Composable
 private fun DialogoActivar(alAbrir: () -> Unit, alCancelar: () -> Unit) {
     val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = alCancelar,
-        icon = { Icon(painterResource(R.drawable.ic_avisos), contentDescription = null) },
-        title = { Text(stringResource(R.string.notificaciones_dialogo_titulo)) },
-        text = { Text(stringResource(R.string.notificaciones_dialogo_texto)) },
-        confirmButton = {
-            TextButton(onClick = {
-                Notificaciones.abrirAjusteDelSistema(context)
-                alAbrir()
-            }) { Text(stringResource(R.string.notificaciones_dialogo_abrir)) }
+    DialogoConfirmar(
+        titulo = stringResource(R.string.notificaciones_dialogo_titulo),
+        texto = stringResource(R.string.notificaciones_dialogo_texto),
+        confirmar = stringResource(R.string.notificaciones_dialogo_abrir),
+        alConfirmar = {
+            Notificaciones.abrirAjusteDelSistema(context)
+            alAbrir()
         },
-        dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.notificaciones_dialogo_cancelar)) } },
+        cancelar = stringResource(R.string.notificaciones_dialogo_cancelar),
+        alCancelar = alCancelar,
     )
 }
 

@@ -1,7 +1,6 @@
 package es.carteraconjunta.app.ui.graficos
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -32,7 +31,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.core.Dinero
 import java.time.YearMonth
 
@@ -59,11 +58,11 @@ data class FilaDivergente(val etiqueta: String, val valor: Long, val texto: Stri
 fun BarrasDivergentes(filas: List<FilaDivergente>, modifier: Modifier = Modifier) {
     val fracciones = remember(filas) { Escalas.divergentes(filas.map { it.valor }) }
     val c = Conjunta.colores
-    val eje = MaterialTheme.colorScheme.outline
+    val eje = MaterialTheme.colorScheme.outlineVariant
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
         filas.forEachIndexed { i, fila ->
             val objetivo = fracciones[i]
-            val animada by animateFloatAsState(objetivo, tween(700, easing = FastOutSlowInEasing), label = "barra")
+            val animada by animateFloatAsState(objetivo, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "barra")
             val color = if (fila.valor >= 0) c.positivo else c.negativo
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,9 +122,9 @@ fun BarrasMensuales(
     val nombres = remember(meses, estilo) { meses.map { medidor.measure(Formato.mesCorto(it), estilo) } }
     val nombresElegidos = remember(meses, estiloElegido) { meses.map { medidor.measure(Formato.mesCorto(it), estiloElegido) } }
     val margenEje = remember(etiquetas) { (etiquetas.maxOfOrNull { it.size.width } ?: 0).toFloat() }
-    val rejilla = MaterialTheme.colorScheme.outlineVariant
+    val rejilla = Conjunta.colores.trazo
     val progreso = remember(ingresos, gastos) { Animatable(0f) }
-    LaunchedEffect(progreso) { progreso.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
     val elegir by rememberUpdatedState(alSeleccionar)
 
     Canvas(
@@ -151,9 +150,8 @@ fun BarrasMensuales(
         val hueco = plano / meses.size
         fun y(v: Long) = arriba + (1f - escala.fraccion(v)) * (abajo - arriba)
 
-        val trazos = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
         escala.marcas.forEachIndexed { i, marca ->
-            drawLine(rejilla, Offset(0f, y(marca)), Offset(plano, y(marca)), strokeWidth = 1.dp.toPx(), pathEffect = trazos)
+            drawLine(rejilla, Offset(0f, y(marca)), Offset(plano, y(marca)), strokeWidth = 1.dp.toPx())
             val m = etiquetas[i]
             drawText(m, topLeft = Offset(size.width - m.size.width, y(marca) - m.size.height / 2f))
         }
@@ -166,8 +164,10 @@ fun BarrasMensuales(
         meses.indices.forEach { i ->
             val centro = hueco * i + hueco / 2f
             val suave = seleccion != null && seleccion != i
-            barra(centro - anchoBarra - 1.dp.toPx(), anchoBarra, cero, y(ingresos[i]), progreso.value, colorIngresos.copy(alpha = if (suave) 0.35f else 1f))
-            barra(centro + 1.dp.toPx(), anchoBarra, cero, y(gastos[i]), progreso.value, colorGastos.copy(alpha = if (suave) 0.35f else 1f))
+            // Cada mes crece un poco después del anterior: la animación se lee de izquierda a derecha.
+            val suyo = ((progreso.value * 1.4f) - i * 0.4f / meses.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+            barra(centro - anchoBarra - 1.5.dp.toPx(), anchoBarra, cero, y(ingresos[i]), suyo, colorIngresos.copy(alpha = if (suave) 0.3f else 1f))
+            barra(centro + 1.5.dp.toPx(), anchoBarra, cero, y(gastos[i]), suyo, colorGastos.copy(alpha = if (suave) 0.3f else 1f))
             if ((meses.lastIndex - i) % salto == 0 || i == seleccion) {
                 val m = if (i == seleccion) nombresElegidos[i] else nombres[i]
                 drawText(m, topLeft = Offset(centro - m.size.width / 2f, size.height - m.size.height))
@@ -179,7 +179,7 @@ fun BarrasMensuales(
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.barra(x: Float, ancho: Float, cero: Float, tope: Float, progreso: Float, color: Color) {
     val alto = (cero - tope) * progreso
     if (alto <= 0.5f) return
-    val radio = CornerRadius(ancho / 2.5f)
+    val radio = CornerRadius(ancho / 2f)
     val camino = Path().apply {
         addRoundRect(
             RoundRect(

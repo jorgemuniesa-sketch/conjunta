@@ -1,9 +1,11 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -35,11 +38,13 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
+import es.carteraconjunta.app.ui.componentes.Segmentado
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -55,6 +60,9 @@ import java.math.RoundingMode
  * Cuadrar con Trade Republic (ver *Cuadrar con Trade Republic* en docs/PLAN.md): la persona copia las participaciones
  * que pone el bróker en cada ETF y desde ese día la app cuenta con esas. Las cuentas son de core ([FormularioCuadre] y
  * [es.carteraconjunta.core.inversiones.Tenencia]); aquí solo se escribe y se enseña la diferencia.
+ *
+ * Es una tarea tranquila: nada se pone en rojo por escribir, cada ETF dice lo que calcula la app y, al escribir, lo
+ * que se apartan las dos cifras con palabras. Solo se avisa en ámbar si la diferencia no la explica el cierre del día.
  */
 
 /**
@@ -67,14 +75,14 @@ internal fun EstadoDelCuadre(cartera: CarteraDeVista, alCuadrar: () -> Unit) {
     if (cartera.filas.isEmpty()) return
     val conCompras = cartera.filas.any { it.etf.conCompras }
     val cuadres = cartera.filas.map { it.etf.cuadre }
-    Tarjeta(relleno = Espacio.m, separacion = Espacio.s) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    Tarjeta {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             if (conCompras) {
-                IconoCirculo(R.drawable.ic_info, MaterialTheme.colorScheme.primary, tamano = 36.dp)
+                IconoCirculo(R.drawable.ic_sincronizar, MaterialTheme.colorScheme.primary)
             } else {
-                IconoCirculo(R.drawable.ic_check_circulo, Conjunta.colores.positivo, tamano = 36.dp)
+                IconoCirculo(R.drawable.ic_check_circulo, Conjunta.colores.positivo)
             }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     stringResource(if (conCompras) R.string.cartera_cuadre_con_compras else R.string.cartera_cuadre_exactas),
                     style = MaterialTheme.typography.titleSmall,
@@ -85,11 +93,14 @@ internal fun EstadoDelCuadre(cartera: CarteraDeVista, alCuadrar: () -> Unit) {
                     else -> stringResource(R.string.cartera_cuadre_exactas_partida)
                 }
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (conCompras) {
-                FilledTonalButton(onClick = alCuadrar) { Text(stringResource(R.string.cartera_cuadrar)) }
-            } else {
-                TextButton(onClick = alCuadrar) { Text(stringResource(R.string.cartera_cuadrar)) }
+                // El botón va con el texto, debajo: así la frase no se parte en cinco líneas para dejarle sitio.
+                if (conCompras) {
+                    FilledTonalButton(onClick = alCuadrar, modifier = Modifier.padding(top = Espacio.s).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.cartera_cuadrar))
+                    }
+                } else {
+                    TextButton(onClick = alCuadrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_cuadrar)) }
+                }
             }
         }
     }
@@ -130,15 +141,20 @@ internal fun PantallaCuadre(
             Tarjeta { EstadoVacio(stringResource(R.string.cartera_cuadre_sin_etf_titulo), stringResource(R.string.cartera_cuadre_sin_etf), compacto = true) }
             return@PantallaInterior
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            Persona.entries.forEach { p ->
-                ChipOpcion(nombre(p), persona == p, { persona = p; errores = emptyMap() })
-            }
-        }
+        Segmentado(
+            opciones = Persona.entries.map(nombre),
+            elegida = Persona.entries.indexOf(persona),
+            alElegir = {
+                persona = Persona.entries[it]
+                errores = emptyMap()
+            },
+            modifier = Modifier.padding(top = Espacio.xs),
+        )
         Text(
             stringResource(R.string.cartera_cuadre_hoy, Fechas.corta(estado.hoy)),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Espacio.xs),
         )
 
         suyas.forEach { LineaDeCuadre(it, persona, escrito, errores) }
@@ -146,13 +162,13 @@ internal fun PantallaCuadre(
             Text(
                 stringResource(R.string.cartera_cuadre_otros, nombre(persona)),
                 style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = Espacio.s).semantics { heading() },
+                modifier = Modifier.padding(top = Espacio.s, start = Espacio.xs).semantics { heading() },
             )
             otras.forEach { LineaDeCuadre(it, persona, escrito, errores) }
         }
 
         errores[FormularioCuadre.CAMPO_LINEAS]?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.negativo, modifier = Modifier.padding(horizontal = Espacio.xs))
         }
         Button(
             onClick = {
@@ -164,14 +180,14 @@ internal fun PantallaCuadre(
                     is Resultado.Errores -> errores = r.porCampo
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = Espacio.xs).heightIn(min = 52.dp),
         ) { Text(stringResource(R.string.cartera_cuadre_guardar)) }
 
         if (anteriores.isNotEmpty()) CuadresAnteriores(anteriores, estado::nombreFondo, alBorrar)
     }
 }
 
-/** Un ETF: lo que calcula la app, lo que pone Trade Republic y, si se ha escrito, lo que se apartan. */
+/** Un ETF: su marca, lo que calcula la app, lo que pone Trade Republic y, si se ha escrito, lo que se apartan. */
 @Composable
 private fun LineaDeCuadre(
     posicion: PosicionACuadrar,
@@ -184,18 +200,23 @@ private fun LineaDeCuadre(
     val clavePrecio = clave(persona, isin, PRECIO)
     val partes = escrito[clavePartes].orEmpty()
     val calculadas = textoParticipaciones(posicion.participaciones)
-    Tarjeta(separacion = Espacio.s) {
-        Text(posicion.fondo.nombre, style = MaterialTheme.typography.titleSmall)
-        val cuadre = posicion.cuadre
-        Text(
-            if (cuadre == null) {
-                stringResource(R.string.cartera_cuadre_calcula, calculadas)
-            } else {
-                stringResource(R.string.cartera_cuadre_calcula_cuadrado, calculadas, Fechas.corta(cuadre))
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Tarjeta(separacion = Espacio.m) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            MarcaEtf(posicion.fondo.ticker, MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(posicion.fondo.nombre, style = MaterialTheme.typography.titleSmall)
+                val cuadre = posicion.cuadre
+                Text(
+                    if (cuadre == null) {
+                        stringResource(R.string.cartera_cuadre_calcula, calculadas)
+                    } else {
+                        stringResource(R.string.cartera_cuadre_calcula_cuadrado, calculadas, Fechas.corta(cuadre))
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             CampoDeCuadre(
                 etiqueta = stringResource(R.string.cartera_cuadre_campo),
@@ -204,7 +225,7 @@ private fun LineaDeCuadre(
                 modifier = Modifier.weight(1f),
             ) { escrito[clavePartes] = it.take(MAXIMO_LARGO) }
             // Si lo que pone Trade Republic es lo mismo, basta un toque: también eso es un cuadre.
-            TextButton(onClick = { escrito[clavePartes] = calculadas }, modifier = Modifier.padding(top = Espacio.xs)) {
+            TextButton(onClick = { escrito[clavePartes] = calculadas }, modifier = Modifier.padding(top = Espacio.xs).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.cartera_cuadre_coincide))
             }
         }
@@ -224,18 +245,34 @@ private fun LineaDeCuadre(
     }
 }
 
+/**
+ * Lo que se apartan lo escrito y lo calculado, en una baldosa con su icono: la marca de visto si coinciden, la de
+ * información si es poco y, en ámbar, si es más de lo que explica el cierre del día.
+ */
 @Composable
 private fun TextoDiferencia(diferencia: DiferenciaCuadre) {
     val cuanto = Decimales.formatear(diferencia.participaciones.abs())
-    val texto = when (diferencia.participaciones.signum()) {
+    val signo = diferencia.participaciones.signum()
+    val texto = when (signo) {
         0 -> stringResource(R.string.cartera_cuadre_igual)
         1 -> stringResource(R.string.cartera_cuadre_mas, cuanto)
         else -> stringResource(R.string.cartera_cuadre_menos, cuanto)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (diferencia.grande) {
-            Text(stringResource(R.string.cartera_cuadre_grande), style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.estimado)
+    val (icono, color) = when {
+        diferencia.grande -> R.drawable.ic_info to Conjunta.colores.atencion
+        signo == 0 -> R.drawable.ic_check_circulo to Conjunta.colores.positivo
+        else -> R.drawable.ic_info to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
+        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+            if (diferencia.grande) {
+                Text(stringResource(R.string.cartera_cuadre_grande), style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.atencion)
+            }
         }
     }
 }
@@ -270,9 +307,9 @@ private fun CuadresAnteriores(cuadres: List<Cuadre>, nombreFondo: (String?) -> S
             if (i > 0) Separador()
             val fondo = nombreFondo(cuadre.isin)
             val fecha = Fechas.corta(cuadre.fecha)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.cartera_cuadre_anterior, fecha, fondo), style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.cartera_cuadre_anterior, fecha, fondo), style = MaterialTheme.typography.titleSmall)
                     val partes = textoParticipaciones(cuadre.participaciones)
                     val precio = cuadre.precioMedio
                     Text(

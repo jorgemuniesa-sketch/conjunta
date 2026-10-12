@@ -1,27 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los widgets de la pantalla de inicio (módulo escritorio), con los tonos del tema de la app (ui/Colores.kt) en claro.
-     Los widgets siguen el modo claro u oscuro del móvil: los pinta el escritorio, no la app. -->
+<!-- Los widgets de la pantalla de inicio (módulo escritorio), con los tokens de «Pino y salvia» (ui/Colores.kt, ver
+     docs/DISENO.md) copiados a mano: los widgets no son Compose y no leen el tema. Si cambia un color allí, se cambia
+     aquí y en values-night. Los widgets siguen el modo claro u oscuro del móvil: los pinta el escritorio, no la app. -->
 <resources>
-    <!-- La tarjeta clara: la de Tarjeta (surfaceContainerLowest), su texto y su texto secundario. -->
+    <!-- La tarjeta: colorTarjeta() (surfaceContainerLowest), la tinta (onSurface) y la tinta secundaria (onSurfaceVariant). -->
     <color name="escritorio_fondo">#FFFFFFFF</color>
-    <color name="escritorio_texto">#FF171D1A</color>
-    <color name="escritorio_texto_suave">#FF3F4945</color>
-    <color name="escritorio_primario">#FF1F5B4A</color>
-    <color name="escritorio_positivo">#FF17784A</color>
-    <color name="escritorio_negativo">#FFB93A28</color>
-    <!-- La pista de las barras y los huesos de mientras carga (surfaceContainerHigh y surfaceContainerHighest). -->
-    <color name="escritorio_pista">#FFE3EAE5</color>
-    <color name="escritorio_hueso">#FFDEE4E0</color>
-    <!-- El mes pasado a estas alturas en la barra de «Este mes» (outlineVariant). -->
-    <color name="escritorio_pasado">#FFBFC9C3</color>
-    <!-- Los círculos de los iconos de las cuentas: el verde de la marca y el azul de la cartera (serie 1), suaves. -->
-    <color name="escritorio_circulo_banco">#1F1F5B4A</color>
-    <color name="escritorio_circulo_broker">#1F3A7BD5</color>
-    <color name="escritorio_broker">#FF3A7BD5</color>
-    <!-- La tarjeta de la cartera: el degradado de TarjetaDestacada, con todo en blanco encima. -->
-    <color name="escritorio_destacado_inicio">#FF1F5B4A</color>
-    <color name="escritorio_destacado_fin">#FF2F7F67</color>
+    <color name="escritorio_texto">#FF14201A</color>
+    <color name="escritorio_texto_suave">#FF55625B</color>
+    <!-- El verde pino de la marca (primary) y los colores con significado (Conjunta.colores.positivo y negativo). -->
+    <color name="escritorio_primario">#FF1E5A47</color>
+    <color name="escritorio_positivo">#FF16774A</color>
+    <color name="escritorio_negativo">#FFB3363B</color>
+    <!-- La pista de las barras (surfaceVariant, la del Segmentado) y los huesos de mientras carga (surfaceContainerHighest). -->
+    <color name="escritorio_pista">#FFE3E8E4</color>
+    <color name="escritorio_hueso">#FFDEE3DF</color>
+    <!-- El mes pasado a estas alturas en la barra de «Este mes»: la salvia de Conjunta.colores.cuentas. -->
+    <color name="escritorio_pasado">#FF9FB8AC</color>
+    <!-- Las baldosas de los iconos de las cuentas (IconoCirculo: su color al 11 %): el pino y el azul de serie(1). -->
+    <color name="escritorio_circulo_banco">#1C1E5A47</color>
+    <color name="escritorio_circulo_broker">#1C3566B5</color>
+    <color name="escritorio_broker">#FF3566B5</color>
+    <!-- El panel de tinta (TarjetaDestacada y LogoConjunta): destacadoInicio → destacadoFin, con todo en blanco encima. -->
+    <color name="escritorio_destacado_inicio">#FF235F4C</color>
+    <color name="escritorio_destacado_fin">#FF143A2F</color>
     <color name="escritorio_sobre_destacado">#FFFFFFFF</color>
-    <color name="escritorio_sobre_destacado_suave">#D9FFFFFF</color>
-    <color name="escritorio_sobre_destacado_velo">#2EFFFFFF</color>
+    <color name="escritorio_sobre_destacado_suave">#CCFFFFFF</color>
+    <color name="escritorio_sobre_destacado_velo">#24FFFFFF</color>
 </resources>

@@ -10,12 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +30,8 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.Segmentado
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
@@ -78,7 +75,6 @@ private fun partesEtf(cifras: CifrasPanel, sinAsignar: String): List<Parte> =
         listOfNotNull(Parte(SIN_ASIGNAR, sinAsignar, cifras.sinAsignar).takeIf { it.importe.centimos > 0 })
 
 /** Donut del valor de la cartera por ETF o por índice. Las compras sin ETF van aparte, a coste. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RepartoCartera(cifras: CifrasPanel, fondos: List<Fondo>) {
     var modo by rememberSaveable { mutableStateOf(ModoReparto.ETF) }
@@ -106,15 +102,11 @@ internal fun RepartoCartera(cifras: CifrasPanel, fondos: List<Fondo>) {
     )
     Tarjeta {
         CabeceraSeccion(stringResource(R.string.diseno_reparto), icono = R.drawable.ic_cartera)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            ModoReparto.entries.forEachIndexed { i, m ->
-                SegmentedButton(
-                    selected = modo == m,
-                    onClick = { modo = m },
-                    shape = SegmentedButtonDefaults.itemShape(i, ModoReparto.entries.size),
-                ) { Text(stringResource(if (m == ModoReparto.ETF) R.string.diseno_por_etf else R.string.diseno_por_indice)) }
-            }
-        }
+        Segmentado(
+            opciones = ModoReparto.entries.map { stringResource(if (it == ModoReparto.ETF) R.string.diseno_por_etf else R.string.diseno_por_indice) },
+            elegida = modo.ordinal,
+            alElegir = { modo = ModoReparto.entries[it] },
+        )
         GraficoDonut(
             porciones = porciones,
             colores = colores,
@@ -164,7 +156,7 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
         CabeceraSeccion(stringResource(R.string.panel_por_etf), icono = R.drawable.ic_cat_inversion)
         val porValor = cifras.etfs.sortedByDescending { it.valor.centimos }
         porValor.forEachIndexed { i, fila ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (i > 0) Separador()
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(colores.serie(colorDe(fila.isin))))
@@ -199,7 +191,7 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
             }
         }
         if (cifras.sinAsignar != Dinero.CERO) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Separador()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.panel_sin_asignar), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Text(cifras.sinAsignar.enPantalla(), style = MaterialTheme.typography.titleSmall)

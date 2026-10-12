@@ -2,7 +2,7 @@
 
 App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Cada móvil guarda sus datos en Room, lee los bancos con Enable Banking y los precios con EODHD. Los dos móviles se pasan los cambios por un buzón cifrado de extremo a extremo (`buzon/`, un Cloudflare Worker que no puede leer nada); las claves y sesiones de los bancos solo viajan de móvil a móvil sin internet (Nearby Connections o la wifi de casa). Todo lo posible es automático: las compras de ETF se deducen de las salidas de efectivo de Trade Republic y el CSV es opcional.
 
-La especificación es `docs/PLAN.md`. Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
+La especificación es `docs/PLAN.md`; el aspecto lo manda `docs/DISENO.md` (sistema «Pino y salvia»). Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
 
 ## Reglas fijas
 

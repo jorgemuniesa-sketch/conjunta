@@ -1,5 +1,9 @@
 package es.carteraconjunta.app.analisis
 
+import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -13,19 +17,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,13 +103,17 @@ fun PantallaResumenAnual(
     val mesEnCurso = YearMonth.from(AppConjunta.hoyMadridFecha())
 
     Column(modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = Espacio.l)) {
+        Column(Modifier.padding(horizontal = Espacio.margen)) {
             BotonVolver(volverA, alVolver)
             SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Espacio.l),
-            verticalArrangement = Arrangement.spacedBy(Espacio.l),
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Espacio.margen)
+                .padding(top = Espacio.l, bottom = Espacio.xl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Text(
@@ -147,7 +154,7 @@ private fun AhorroDelAno(r: ResumenAnual, enCurso: Boolean) {
             style = MaterialTheme.typography.labelLarge,
             color = LocalContentColor.current.copy(alpha = 0.85f),
         )
-        Text(FormatoAnalisis.conSigno(r.ahorro), style = MaterialTheme.typography.displaySmall, maxLines = 1)
+        TextoImporte(FormatoAnalisis.conSigno(r.ahorro), estilo = MaterialTheme.typography.displaySmall)
         r.tasaAhorro?.let { tasa ->
             Surface(color = Color.White.copy(alpha = 0.18f), contentColor = Color.White, shape = CircleShape) {
                 Text(
@@ -169,7 +176,7 @@ private fun AhorroDelAno(r: ResumenAnual, enCurso: Boolean) {
 private fun CifraDestacada(titulo: String, valor: String, modifier: Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(titulo, style = MaterialTheme.typography.labelMedium, color = LocalContentColor.current.copy(alpha = 0.85f))
-        Text(valor, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TextoImporte(valor, estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
     }
 }
 
@@ -212,12 +219,12 @@ private fun MesElegido(t: TotalesMes, alVer: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .background(colorBaldosa())
             .padding(start = Espacio.m, end = Espacio.xs, bottom = Espacio.m),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(FormatoAnalisis.soloMes(t.mes), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            TextButton(onClick = alVer) { Text(stringResource(R.string.analisis_ano_ver_mes)) }
+            TextButton(onClick = alVer, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.analisis_ano_ver_mes)) }
         }
         Row(Modifier.fillMaxWidth().padding(end = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             Cifra(stringResource(R.string.analisis_ingresos), "+" + t.ingresos.formatear(), c.positivo, Modifier.weight(1f))
@@ -255,7 +262,7 @@ private fun MediaMensual(r: ResumenAnual) {
         val mas = r.mesMasGasto
         val menos = r.mesMenosGasto
         if (mas != null) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Separador()
             MesDestacado(R.drawable.ic_flecha_subida, c.negativo, stringResource(R.string.analisis_ano_mes_mas), mas)
             if (menos != null) MesDestacado(R.drawable.ic_flecha_bajada, c.positivo, stringResource(R.string.analisis_ano_mes_menos), menos)
         }
@@ -269,12 +276,12 @@ private fun MesDestacado(@DrawableRes icono: Int, color: Color, titulo: String, 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        IconoCirculo(icono, color, tamano = 36.dp)
+        IconoCirculo(icono, color, tamano = 40.dp)
         Column(Modifier.weight(1f)) {
             Text(titulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(FormatoAnalisis.soloMes(t.mes), style = MaterialTheme.typography.titleSmall)
         }
-        Text(t.gastos.formatear(), style = MaterialTheme.typography.titleSmall)
+        TextoImporte(t.gastos.formatear(), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
     }
 }
 
@@ -296,11 +303,11 @@ private fun CategoriasDelAno(categorias: List<CategoriaAnual>, alVer: (Categoria
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Espacio.m),
             ) {
-                IconoCategoria(c.categoria, tamano = 36.dp)
+                IconoCategoria(c.categoria, tamano = 40.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.categoria.nombre, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(c.gasto.formatear(), style = MaterialTheme.typography.labelLarge)
+                        Text(c.categoria.nombre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        TextoImporte(c.gasto.formatear(), Modifier.padding(start = Espacio.s), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
                     }
                     Barra(FormatoAnalisis.fraccion(c.gasto, maximo), colorCategoria(c.categoria))
                     Secundario(stringResource(R.string.analisis_peso, FormatoAnalisis.porcentaje(c.peso)))

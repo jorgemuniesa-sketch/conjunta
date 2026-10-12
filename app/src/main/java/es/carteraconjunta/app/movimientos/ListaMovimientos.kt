@@ -1,6 +1,25 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import es.carteraconjunta.app.ui.Movimiento as Animacion
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.HuesoDeFila
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.pulsable
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
@@ -19,22 +38,20 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,9 +77,7 @@ import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -78,19 +93,15 @@ import es.carteraconjunta.core.categorias.Concepto
 import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.categorias.TotalesMes
-import es.carteraconjunta.core.etiquetas.Anotacion
-import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
-import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.pantallas.PestanaEntrada
 import es.carteraconjunta.core.pantallas.SeccionAnalisis
 import es.carteraconjunta.core.pantallas.SeccionMovimientos
-import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -564,7 +575,6 @@ private fun ListaMovimientos(
             EstadoVacio(
                 stringResource(R.string.movimientos_vacio_titulo),
                 stringResource(R.string.movimientos_vacio_texto),
-                icono = R.drawable.ic_movimientos,
                 accion = stringResource(R.string.movimientos_palabras_clave) to { alAbrir(Subpantalla.PALABRAS) },
             )
         }
@@ -575,18 +585,18 @@ private fun ListaMovimientos(
         // Aún no ha llegado la primera lectura: se dice que está cargando en vez de «no hay movimientos este mes», que
         // todavía no se sabe. Sin la lista, para que su posición guardada siga valiendo cuando lleguen los movimientos,
         // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
-        Column(modifier.fillMaxSize().padding(horizontal = Espacio.l, vertical = Espacio.m)) { Cargando() }
+        EsqueletoLista(modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.m))
         return
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = estadoLista,
-        contentPadding = PaddingValues(horizontal = Espacio.l, vertical = Espacio.m),
+        contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.m, bottom = Espacio.xl),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
-        item { SelectorVista(vista, nombres, alCambiarVista) }
-        item {
+        item(key = "vista") { SelectorVista(vista, nombres, alCambiarVista) }
+        item(key = "mes") {
             NavegadorMes(
                 mes = mes,
                 hayAnterior = true,
@@ -617,130 +627,141 @@ private fun ListaMovimientos(
 /** La cabecera de los movimientos del mes (con el acceso a las palabras clave) y sus días, como filas de la lista. */
 private fun LazyListScope.listaDelMes(delMes: MesEnVista, alAbrir: (Subpantalla) -> Unit, alTocar: (Movimiento) -> Unit) {
     item(key = "cabecera-lista") {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.diseno_movimientos_del_mes, delMes.cantidad),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TextButton(onClick = { alAbrir(Subpantalla.PALABRAS) }) {
-                Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.movimientos_palabras_clave), Modifier.padding(start = Espacio.s))
+        CabeceraSeccion(
+            stringResource(R.string.diseno_movimientos_del_mes, delMes.cantidad),
+            Modifier.padding(top = Espacio.s),
+            accion = {
+                TextButton(onClick = { alAbrir(Subpantalla.PALABRAS) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.movimientos_palabras_clave), Modifier.padding(start = Espacio.s))
+                }
+            },
+        )
+    }
+    if (delMes.cantidad == 0) {
+        item(key = "mes-vacio") {
+            Tarjeta {
+                EstadoVacio(
+                    stringResource(R.string.movimientos_vacio_mes_titulo),
+                    stringResource(R.string.movimientos_vacio_mes),
+                    icono = R.drawable.ic_movimientos,
+                    compacto = true,
+                )
             }
         }
     }
-    if (delMes.cantidad == 0) {
-        item(key = "mes-vacio") { TextoSuave(stringResource(R.string.movimientos_vacio_mes)) }
-    }
-    items(delMes.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
+    items(delMes.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
         DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, delMes.anotaciones, alTocar)
     }
 }
 
 /**
- * Los movimientos de un día en una tarjeta, con el día encima. Tocar uno abre su detalle. Los que tienen nota o
- * etiquetas ([anotaciones]) lo dicen en una línea pequeña.
+ * El esqueleto de la lista del mes mientras llega la primera lectura: el selector de vista, el mes, los accesos, el
+ * resumen y dos días con sus filas, con la misma forma que lo que va a salir.
  */
 @Composable
-internal fun DiaDeMovimientos(
-    fecha: LocalDate,
-    movimientos: List<Movimiento>,
-    cuentasPorId: Map<String, Cuenta>,
-    anotaciones: Anotaciones,
-    alTocar: (Movimiento) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Text(
-            Formato.dia(fecha),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Espacio.xs),
-        )
-        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-            movimientos.forEachIndexed { i, m ->
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                FilaMovimiento(m, cuentasPorId[m.cuentaId], anotaciones.de(m)) { alTocar(m) }
+internal fun EsqueletoLista(modifier: Modifier = Modifier) {
+    Esqueleto(modifier, separacion = Espacio.l) {
+        Hueso(Modifier.fillMaxWidth().height(48.dp), CircleShape)
+        Hueso(Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.5f).height(28.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            repeat(3) { Hueso(Modifier.weight(1f).height(48.dp), CircleShape) }
+        }
+        Hueso(Modifier.fillMaxWidth().height(72.dp), MaterialTheme.shapes.large)
+        repeat(2) { dia ->
+            Hueso(Modifier.padding(top = Espacio.s).fillMaxWidth(0.4f).height(14.dp))
+            Tarjeta(separacion = Espacio.l) {
+                repeat(if (dia == 0) 2 else 3) { HuesoDeFila() }
             }
         }
     }
 }
 
-/** Los botones de la lista: el buscador, el análisis del mes y las etiquetas. */
+/** Los accesos de la lista: el buscador, el análisis del mes y las etiquetas, en tres pastillas iguales. */
 @Composable
 private fun AccionesLista(alAbrir: (Subpantalla) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        BotonAccion(R.drawable.ic_buscar, stringResource(R.string.movimientos_buscar), Modifier.weight(1f)) {
+        Acceso(R.drawable.ic_buscar, stringResource(R.string.movimientos_buscar), Modifier.weight(1f)) {
             alAbrir(Subpantalla.BUSCADOR)
         }
-        BotonAccion(R.drawable.ic_grafico, stringResource(R.string.movimientos_analisis), Modifier.weight(1f)) {
+        Acceso(R.drawable.ic_grafico, stringResource(R.string.movimientos_analisis), Modifier.weight(1f)) {
             alAbrir(Subpantalla.ANALISIS)
         }
-        BotonAccion(R.drawable.ic_almohadilla, stringResource(R.string.movimientos_etiquetas), Modifier.weight(1f)) {
+        Acceso(R.drawable.ic_almohadilla, stringResource(R.string.movimientos_etiquetas), Modifier.weight(1f)) {
             alAbrir(Subpantalla.ETIQUETAS)
         }
     }
 }
 
-/** Botón ancho con icono que lleva a una pantalla interior. */
+/**
+ * Una pastilla que lleva a una pantalla interior: la superficie de las tarjetas con su borde fino, el icono en el verde
+ * de la marca y el nombre. Se hunde un pelo al pulsarla. Mide 48 dp de alto.
+ */
 @Composable
-private fun BotonAccion(@DrawableRes icono: Int, texto: String, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
-    FilledTonalButton(onClick = alPulsar, modifier = modifier, contentPadding = PaddingValues(horizontal = Espacio.m, vertical = Espacio.s)) {
-        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(texto, Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun Acceso(@DrawableRes icono: Int, texto: String, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
+    val interaccion = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .pulsable(interaccion, 0.97f)
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(colorTarjeta())
+            .border(1.dp, Conjunta.colores.trazo, CircleShape)
+            .clickable(interaccion, ripple(), role = Role.Button, onClick = alPulsar)
+            .padding(horizontal = Espacio.s, vertical = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.xs, Alignment.CenterHorizontally),
+    ) {
+        Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+        Text(texto, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
+/**
+ * El mes que se ve, grande y en el centro, con dos botones redondos para ir al anterior y al siguiente (que no existe
+ * después del mes en curso). El nombre cambia con un fundido corto.
+ */
 @Composable
 private fun NavegadorMes(mes: YearMonth, hayAnterior: Boolean, haySiguiente: Boolean, alAnterior: () -> Unit, alSiguiente: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = alAnterior, enabled = hayAnterior) {
-            Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.movimientos_mes_anterior))
+        BotonMes(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), hayAnterior, alAnterior)
+        AnimatedContent(
+            targetState = mes,
+            transitionSpec = { fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) },
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center,
+            label = "mes",
+        ) { elegido ->
+            Text(
+                nombreMes(elegido),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().semantics { heading() },
+            )
         }
-        Text(
-            nombreMes(mes),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        IconButton(onClick = alSiguiente, enabled = haySiguiente) {
-            Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = stringResource(R.string.movimientos_mes_siguiente))
-        }
+        BotonMes(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), haySiguiente, alSiguiente)
     }
 }
 
+/** Un botón redondo de 48 dp con una flecha, como el de volver; apagado, casi no se ve. */
 @Composable
-private fun FilaMovimiento(m: Movimiento, cuenta: Cuenta?, anotacion: Anotacion?, alTocar: () -> Unit) {
-    val actual = m.categoria
-    val esTraspaso = actual == Categoria.TRASPASO
-    val concepto = conceptoDe(m)
-    val categoria = when {
-        esTraspaso -> stringResource(R.string.movimientos_traspaso)
-        actual == null -> stringResource(R.string.movimientos_sin_categoria)
-        m.origenCategoria == OrigenCategoria.MANUAL -> stringResource(R.string.movimientos_a_mano, nombreDeCategoria(m, actual))
-        else -> nombreDeCategoria(m, actual)
-    }
-    val detalle = listOfNotNull(cuenta?.let(::nombreCuenta), categoria).joinToString(" · ")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = alTocar)
-            .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(actual)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(concepto, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-            if (anotacion != null && !anotacion.vacia) LineaAnotacion(anotacion)
+private fun BotonMes(@DrawableRes icono: Int, descripcion: String, activo: Boolean, alPulsar: () -> Unit) {
+    IconButton(onClick = alPulsar, enabled = activo) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(if (activo) colorTarjeta() else Color.Transparent)
+                .border(1.dp, if (activo) Conjunta.colores.trazo else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(icono),
+                contentDescription = descripcion,
+                tint = if (activo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                modifier = Modifier.size(18.dp),
+            )
         }
-        Text(
-            conSigno(m.importe),
-            style = MaterialTheme.typography.titleSmall,
-            // Un traspaso o una inversión no son un gasto ni un ingreso: el dinero solo cambia de sitio, y no va en color.
-            color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurfaceVariant else colorImporte(m.importe) ?: Color.Unspecified,
-        )
     }
 }
 

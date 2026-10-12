@@ -24,6 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.Espacio
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Fechas
@@ -39,22 +43,6 @@ import es.carteraconjunta.core.modelo.Vista
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-
-/** Vista (P1, P2, Conjunta, Total) en una fila de chips. */
-@Composable
-internal fun ChipsVista(app: AppConjunta, actual: Vista, alElegir: (Vista) -> Unit) {
-    val nombres = mapOf(
-        Vista.P1 to app.preferencias.nombre(Persona.P1),
-        Vista.P2 to app.preferencias.nombre(Persona.P2),
-        Vista.CONJUNTA to stringResource(R.string.buscador_conjunta),
-        Vista.TOTAL to stringResource(R.string.buscador_total),
-    )
-    FilaDeslizable {
-        Vista.entries.forEach { v ->
-            ChipOpcion(nombres.getValue(v), actual == v, { alElegir(v) })
-        }
-    }
-}
 
 /** Periodos rápidos y, en el personalizado, el rango elegido (al tocarlo se vuelve a elegir). */
 @Composable
@@ -104,10 +92,10 @@ internal fun MasFiltros(
     alEscribirMinimo: (String) -> Unit,
     alEscribirMaximo: (String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Tarjeta(Modifier.padding(top = Espacio.xs, bottom = Espacio.s), separacion = Espacio.s) {
         if (cuentas.size > 1) {
             Seccion(stringResource(R.string.buscador_seccion_cuentas))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 cuentas.forEach { c ->
                     ChipOpcion(nombreCuenta(c), c.id in filtro.cuentas, { alCambiar(filtro.copy(cuentas = filtro.cuentas.alternar(c.id))) })
                 }
@@ -119,7 +107,7 @@ internal fun MasFiltros(
         val elegibles = etiquetas.map { it.clave to it.etiqueta } + filtro.etiquetas.filter { it !in claves }.map { it to it }
         if (elegibles.isNotEmpty()) {
             Seccion(stringResource(R.string.buscador_seccion_etiquetas))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 elegibles.forEach { (clave, nombre) ->
                     ChipOpcion("#$nombre", clave in filtro.etiquetas, { alCambiar(filtro.copy(etiquetas = filtro.etiquetas.alternar(clave))) })
                 }
@@ -133,7 +121,7 @@ internal fun MasFiltros(
             TipoMovimiento.INVERSION to stringResource(R.string.buscador_inversion),
             TipoMovimiento.TRASPASO to stringResource(R.string.buscador_traspasos),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             tipos.forEach { (tipo, nombre) ->
                 ChipOpcion(nombre, tipo in filtro.tipos, { alCambiar(filtro.copy(tipos = filtro.tipos.alternar(tipo))) })
             }
@@ -142,8 +130,8 @@ internal fun MasFiltros(
         Seccion(stringResource(R.string.buscador_seccion_categorias))
         // Por grupos (comida, casa, moverse…), para encontrarlas antes entre tantas.
         Categoria.entries.groupBy { it.grupo }.forEach { (grupo, categorias) ->
-            Text(grupo.nombre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(grupo.nombre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Espacio.xs))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 categorias.forEach { cat ->
                     ChipOpcion(cat.nombre, cat in filtro.categorias, { alCambiar(filtro.copy(categorias = filtro.categorias.alternar(cat))) })
                 }
@@ -163,7 +151,7 @@ internal fun MasFiltros(
             Orden.IMPORTE_MAYOR to stringResource(R.string.buscador_orden_mayor),
             Orden.IMPORTE_MENOR to stringResource(R.string.buscador_orden_menor),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             ordenes.forEach { (orden, nombre) ->
                 ChipOpcion(nombre, filtro.orden == orden, { alCambiar(filtro.copy(orden = orden)) })
             }
@@ -211,9 +199,10 @@ private fun CampoImporte(etiqueta: String, texto: String, vacio: Boolean, alEscr
     )
 }
 
+/** El nombre de un grupo de filtros, anunciado como encabezado. */
 @Composable
 private fun Seccion(texto: String) {
-    Text(texto, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+    Text(texto, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Espacio.s).semantics { heading() })
 }
 
 @Composable

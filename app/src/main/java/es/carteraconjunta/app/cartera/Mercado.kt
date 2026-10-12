@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,8 +44,10 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.esOscuro
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
@@ -82,7 +83,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
     Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
         CabeceraSeccion(
             stringResource(R.string.mercado_titulo),
-            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.l),
+            Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno),
             icono = R.drawable.ic_cat_intereses,
             subtitulo = if (deLosDos) {
                 stringResource(R.string.mercado_subtitulo_vuestros)
@@ -92,7 +93,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
         )
         // Los periodos llegan hasta el borde de la tarjeta: así se ve que la fila sigue y se desplaza.
         Row(
-            Modifier.fillMaxWidth().padding(top = Espacio.xs).horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.l),
+            Modifier.fillMaxWidth().padding(top = Espacio.m).horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.relleno),
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
             PeriodoMercado.entries.filter { it in mercado }.forEach { p ->
@@ -100,7 +101,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             }
         }
         Column(
-            Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.s, bottom = Espacio.l),
+            Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.l, bottom = Espacio.relleno),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
             CifrasDelPeriodo(datos)
@@ -111,20 +112,24 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
                 Detalle(stringResource(valia, datos.valorInicial.formatear()))
                 if (datos.aportado.centimos > 0) Detalle(stringResource(R.string.mercado_aportado, datos.aportado.formatear()))
             }
-            Linea()
+            Separador()
             val filas = cartera.filas.associateBy { it.etf.isin }
             val colores = Conjunta.colores
-            datos.etfs.forEach { etf ->
-                val fila = filas[etf.isin]
-                FilaDeMercado(
-                    etf = etf,
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                datos.etfs.forEach { etf ->
+                    val fila = filas[etf.isin]
                     // Un ETF que tuvo participaciones en el periodo y ya no tiene no está entre las filas de la cartera.
-                    nombre = fila?.etf?.nombre ?: cartera.sinPosicion.firstOrNull { it.isin == etf.isin }?.nombre ?: etf.isin,
-                    color = fila?.let { colores.serie(it.color) } ?: MaterialTheme.colorScheme.outlineVariant,
-                    periodoEntero = datos.recortado,
-                )
+                    val sinPosicion = cartera.sinPosicion.firstOrNull { it.isin == etf.isin }
+                    FilaDeMercado(
+                        etf = etf,
+                        nombre = fila?.etf?.nombre ?: sinPosicion?.nombre ?: etf.isin,
+                        ticker = fila?.fondo?.ticker ?: sinPosicion?.ticker,
+                        color = fila?.let { colores.serie(it.color) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                        periodoEntero = datos.recortado,
+                    )
+                }
             }
-            Linea()
+            Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 Detalle(stringResource(R.string.mercado_nota))
                 Detalle(stringResource(R.string.mercado_cierres, hasta))
@@ -204,11 +209,10 @@ private fun CifrasDelPeriodo(datos: MercadoDePeriodo) {
             verticalArrangement = Arrangement.spacedBy(Espacio.xs),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            TextoImporte(
                 Panel.conSigno(datos.ganancia),
-                style = MaterialTheme.typography.headlineMedium,
+                estilo = MaterialTheme.typography.headlineMedium,
                 color = colorDeSigno(java.lang.Long.signum(datos.ganancia.centimos)),
-                maxLines = 1,
             )
             ChipPorcentaje(datos.rentabilidad)
         }
@@ -243,9 +247,12 @@ private fun ChipPorcentaje(valor: BigDecimal) {
     }
 }
 
-/** Una fila por ETF: lo que ha supuesto en euros para la cartera y, debajo, lo que ha cambiado su precio. */
+/**
+ * Una fila por ETF: su marca, lo que ha supuesto en euros para la cartera y, debajo, lo que ha cambiado su precio. Sin
+ * [ticker] (uno que aún no está dado de alta), un punto de su color.
+ */
 @Composable
-private fun FilaDeMercado(etf: EtfEnMercado, nombre: String, color: Color, periodoEntero: Boolean) {
+private fun FilaDeMercado(etf: EtfEnMercado, nombre: String, ticker: String?, color: Color, periodoEntero: Boolean) {
     val variacion = etf.variacion
     val cambio = Panel.porcentaje(variacion)
     val tinta = colorDeSigno(variacion?.signum() ?: 0)
@@ -255,31 +262,37 @@ private fun FilaDeMercado(etf: EtfEnMercado, nombre: String, color: Color, perio
     } else {
         stringResource(R.string.mercado_voz_etf, nombre, vozPorcentaje(variacion), vozImporte(etf.ganancia))
     }
-    Column(
+    Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = voz },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-            Text(nombre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (ticker != null) {
+            MarcaEtf(ticker, color, tamano = 36.dp)
+        } else {
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(10.dp).clip(CircleShape).background(color)) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Text(nombre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    Panel.conSigno(etf.ganancia),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colorDeSigno(java.lang.Long.signum(etf.ganancia.centimos)),
+                    maxLines = 1,
+                )
+            }
+            // El tanto por ciento va con su color y su signo; lo de antes, en el gris del detalle.
+            val corte = textoPrecio.lastIndexOf(cambio).coerceAtLeast(0)
             Text(
-                Panel.conSigno(etf.ganancia),
-                style = MaterialTheme.typography.titleSmall,
-                color = colorDeSigno(java.lang.Long.signum(etf.ganancia.centimos)),
-                maxLines = 1,
+                buildAnnotatedString {
+                    append(textoPrecio.substring(0, corte))
+                    withStyle(SpanStyle(color = tinta, fontWeight = FontWeight.Medium)) { append(textoPrecio.substring(corte)) }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // El tanto por ciento va con su color y su signo; lo de antes, en el gris del detalle.
-        val corte = textoPrecio.lastIndexOf(cambio).coerceAtLeast(0)
-        Text(
-            buildAnnotatedString {
-                append(textoPrecio.substring(0, corte))
-                withStyle(SpanStyle(color = tinta, fontWeight = FontWeight.Medium)) { append(textoPrecio.substring(corte)) }
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = SANGRIA),
-        )
     }
 }
 
@@ -305,17 +318,16 @@ private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
     } else {
         stringResource(R.string.mercado_voz_celda, etiqueta, fecha, vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
     }
-    val tinte = if (signo == 0) MaterialTheme.colorScheme.onSurfaceVariant else colorDeSigno(signo)
     Column(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(tinte.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
-            .padding(Espacio.m)
+            .background(colorBaldosa())
+            .padding(horizontal = Espacio.m, vertical = 14.dp)
             .semantics(mergeDescendants = true) { contentDescription = voz },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(Panel.porcentaje(datos.rentabilidad), style = MaterialTheme.typography.titleMedium, color = colorDeSigno(signo), maxLines = 1)
+        TextoImporte(Panel.porcentaje(datos.rentabilidad), estilo = MaterialTheme.typography.headlineSmall, color = colorDeSigno(signo))
         Text(
             importeEnPantalla(Panel.conSigno(datos.ganancia)),
             style = MaterialTheme.typography.bodySmall,
@@ -345,9 +357,6 @@ private fun Detalle(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-@Composable
-private fun Linea() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
 /** Verde si sube, rojo si baja y, si no se mueve, el color del texto: el cero no es ni lo uno ni lo otro. */
 @Composable
 private fun colorDeSigno(signo: Int): Color = when {
@@ -371,6 +380,3 @@ private fun vozImporte(importe: Dinero): String = when {
     importe.centimos < 0 -> stringResource(R.string.mercado_voz_pierde, TextosMercado.importeSinSigno(importe))
     else -> stringResource(R.string.mercado_voz_ni_gana)
 }
-
-/** Lo que entra el detalle de un ETF respecto a su punto de color, como en «Tus ETF». */
-private val SANGRIA = 18.dp

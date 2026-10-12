@@ -6,8 +6,6 @@
     <string name="buscador_campo">Concepto, importe, nota o etiqueta</string>
     <string name="buscador_borrar_texto">Borrar</string>
 
-    <string name="buscador_conjunta">Conjunta</string>
-    <string name="buscador_total">Total</string>
 
     <string name="buscador_este_mes">Este mes</string>
     <string name="buscador_mes_pasado">Mes pasado</string>
@@ -50,8 +48,8 @@
         <item quantity="many">%1$d movimientos</item>
         <item quantity="other">%1$d movimientos</item>
     </plurals>
-    <string name="buscador_cargando">Buscando…</string>
     <string name="buscador_sin_resultados">Ningún movimiento cumple los filtros.</string>
+    <string name="buscador_sin_resultados_ayuda">Prueba con un periodo más largo o quita algún filtro.</string>
     <string name="buscador_resultados_por_importe">Ordenados por importe</string>
 
     <string name="buscador_exportar">Exportar CSV</string>
@@ -74,7 +72,4 @@
     <string name="buscador_etiquetar_ya_todos">Ya la llevan todos.</string>
     <string name="buscador_etiquetas_en_estos">En estos movimientos</string>
 
-    <string name="buscador_a_mano">%1$s (a mano)</string>
-    <string name="buscador_sin_categoria">Sin categoría</string>
-    <string name="buscador_sin_concepto">Sin concepto</string>
 </resources>

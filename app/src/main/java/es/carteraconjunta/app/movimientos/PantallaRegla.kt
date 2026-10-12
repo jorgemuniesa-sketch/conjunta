@@ -1,5 +1,12 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,22 +28,20 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -131,19 +135,12 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
     }
 
     Column(modifier.fillMaxSize()) {
-        BotonVolver(volverA, alCerrar, Modifier.padding(horizontal = Espacio.l))
+        BotonVolver(volverA, alCerrar, Modifier.padding(horizontal = Espacio.margen))
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.l),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.margen).padding(top = Espacio.s, bottom = Espacio.xl),
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Text(
-                    stringResource(R.string.movimientos_regla_titulo),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                TextoSuave(stringResource(R.string.movimientos_regla_ayuda))
-            }
+            TituloPantalla(stringResource(R.string.movimientos_regla_titulo), descripcion = stringResource(R.string.movimientos_regla_ayuda))
             Tarjeta {
                 if (borrador.comercio.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -182,7 +179,8 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
                     OutlinedButton(
                         onClick = { guardar(otros, textoDejado) },
                         enabled = texto.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Text(
                             stringResource(
@@ -198,9 +196,9 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
         }
 
         // El recuento y el botón, siempre a la vista: nadie guarda sin haber visto cuántos movimientos cambian.
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        Separador()
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m),
+            Modifier.fillMaxWidth().background(colorTarjeta()).padding(horizontal = Espacio.margen, vertical = Espacio.m),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
@@ -214,6 +212,7 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
             Button(
                 onClick = { categoria?.let { guardar(it, textoGuardada) } },
                 enabled = simulacion != null && !simulacion.yaEsta,
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.guardar), Modifier.padding(start = Espacio.s))
@@ -244,7 +243,7 @@ private fun recuento(texto: String, categoria: Categoria?, alDia: Simulada?): Pa
 private fun Cambios(simulacion: Simulacion) {
     Tarjeta(separacion = Espacio.s) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCategoria(simulacion.categoria, tamano = 36.dp)
+            IconoCategoria(simulacion.categoria, tamano = 40.dp)
             CabeceraSeccion(
                 if (simulacion.cambios.isEmpty()) {
                     stringResource(R.string.movimientos_regla_ninguno)
@@ -273,11 +272,12 @@ private fun FilaCambio(m: Movimiento) {
             Text(conceptoDe(m), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(Fechas.corta(m.fecha), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(
+        TextoImporte(
             conSigno(m.importe),
-            style = MaterialTheme.typography.labelLarge,
-            color = colorImporte(m.importe) ?: Color.Unspecified,
-            modifier = Modifier.padding(start = Espacio.m),
+            Modifier.padding(start = Espacio.m),
+            estilo = MaterialTheme.typography.titleSmall,
+            color = colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface,
+            proporcion = 1f,
         )
     }
 }

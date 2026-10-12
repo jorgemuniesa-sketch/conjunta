@@ -2,6 +2,7 @@ package es.carteraconjunta.app.objetivos
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,22 +12,21 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -41,11 +41,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -53,9 +57,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
@@ -124,19 +134,23 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
     }
 
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l, vertical = Espacio.s),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Espacio.margen)
+            .padding(top = Espacio.s, bottom = Espacio.xxl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             BotonVolver(stringResource(R.string.inicio_tarjeta_objetivos), alCerrar)
-            Text(
-                stringResource(if (anterior == null) R.string.objetivos_nuevo else R.string.objetivos_editar),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                // El dibujo elegido, en grande: se ve qué objetivo se está haciendo.
+                IconoCirculo(dibujo(icono), colorDe(icono), tamano = 48.dp)
+                TituloPantalla(stringResource(if (anterior == null) R.string.objetivos_nuevo else R.string.objetivos_editar), Modifier.weight(1f))
+            }
         }
 
-        Tarjeta {
+        Tarjeta(separacion = Espacio.l) {
             OutlinedTextField(
                 value = nombre,
                 onValueChange = { nombre = it.take(FormularioObjetivo.LARGO_NOMBRE) },
@@ -160,8 +174,17 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
                 modifier = Modifier.fillMaxWidth(),
             )
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(start = Espacio.m, end = Espacio.xs, top = Espacio.xs, bottom = Espacio.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_calendario),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = Espacio.m).size(20.dp),
+                    )
+                    Column(Modifier.weight(1f).padding(vertical = Espacio.s).semantics(mergeDescendants = true) {}) {
                         Text(
                             stringResource(R.string.objetivos_campo_fecha),
                             style = MaterialTheme.typography.bodySmall,
@@ -170,44 +193,37 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
                         Text(fecha?.let(Fechas::corta) ?: stringResource(R.string.objetivos_sin_fecha), style = MaterialTheme.typography.bodyLarge)
                     }
                     if (fecha != null) {
-                        TextButton(onClick = { fechaIso = null }) { Text(stringResource(R.string.objetivos_quitar_fecha)) }
+                        TextButton(onClick = { fechaIso = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.objetivos_quitar_fecha)) }
                     }
-                    OutlinedButton(onClick = { eligiendoFecha = true }) {
-                        Icon(painterResource(R.drawable.ic_calendario), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(
-                            stringResource(if (fecha == null) R.string.objetivos_elegir_fecha else R.string.objetivos_cambiar_fecha),
-                            Modifier.padding(start = Espacio.s),
-                        )
+                    TextButton(onClick = { eligiendoFecha = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(if (fecha == null) R.string.objetivos_elegir_fecha else R.string.objetivos_cambiar_fecha))
                     }
                 }
                 errores[FormularioObjetivo.FECHA]?.let { TextoDeError(it) }
             }
         }
 
-        Tarjeta {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Tarjeta(separacion = Espacio.l) {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 TituloDeCampo(stringResource(R.string.objetivos_campo_de_quien))
                 val nombres = nombresVista { app.preferencias.nombre(it) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    Vista.entries.forEach { v ->
-                        ChipOpcion(nombres.getValue(v), vista == v, {
-                            vista = v
-                            // Lo que contaba puede no valer en la vista nueva: la conjunta no tiene cartera, y cada
-                            // vista tiene sus cuentas.
-                            val cuentaVale = queCuenta != QueCuenta.CUENTA ||
-                                Objetivos.cuentasDe(cuentas, v).any { it.id == cuentaId } ||
-                                (v == anterior?.vista && cuentaId == anterior.cuentaId)
-                            if (queCuenta !in Objetivos.opciones(v) || !cuentaVale) {
-                                queCuenta = Objetivos.opciones(v).first()
-                                cuentaId = null
-                            }
-                        })
+                SelectorVista(vista, nombres, { v ->
+                    vista = v
+                    // Lo que contaba puede no valer en la vista nueva: la conjunta no tiene cartera, y cada
+                    // vista tiene sus cuentas.
+                    val cuentaVale = queCuenta != QueCuenta.CUENTA ||
+                        Objetivos.cuentasDe(cuentas, v).any { it.id == cuentaId } ||
+                        (v == anterior?.vista && cuentaId == anterior.cuentaId)
+                    if (queCuenta !in Objetivos.opciones(v) || !cuentaVale) {
+                        queCuenta = Objetivos.opciones(v).first()
+                        cuentaId = null
                     }
-                }
+                })
             }
+            Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 TituloDeCampo(stringResource(R.string.objetivos_campo_que_cuenta))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                     Objetivos.opciones(vista).filter { it != QueCuenta.CUENTA }.forEach { opcion ->
                         ChipOpcion(
                             stringResource(
@@ -231,7 +247,7 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                         elegibles.forEach { cuenta ->
                             ChipOpcion(nombreDeCuenta(cuenta), queCuenta == QueCuenta.CUENTA && cuentaId == cuenta.id, {
                                 queCuenta = QueCuenta.CUENTA
@@ -248,8 +264,9 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
                 if (hay != null) {
                     Text(
                         stringResource(R.string.objetivos_hoy_hay, hay.enPantalla()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Modifier.padding(top = Espacio.xs).fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -262,7 +279,7 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Button(
                 onClick = {
                     when (resultado) {
@@ -279,12 +296,13 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text(stringResource(R.string.guardar)) }
             if (errores.isNotEmpty()) TextoDeError(stringResource(R.string.objetivos_revisa), Modifier.align(Alignment.CenterHorizontally))
             if (anterior != null) {
-                TextButton(onClick = { confirmandoBorrado = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.objetivos_borrar), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { confirmandoBorrado = true }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
+                    Icon(painterResource(R.drawable.ic_papelera), contentDescription = null, tint = Conjunta.colores.negativo, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.objetivos_borrar), Modifier.padding(start = Espacio.s), color = Conjunta.colores.negativo)
                 }
             }
         }
@@ -303,18 +321,20 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
     }
 
     if (confirmandoBorrado && anterior != null) {
-        AlertDialog(
-            onDismissRequest = { confirmandoBorrado = false },
-            title = { Text(stringResource(R.string.objetivos_borrar_titulo, anterior.nombre)) },
-            text = { Text(stringResource(R.string.objetivos_borrar_texto)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmandoBorrado = false
-                    app.ambito.launch { repo.borrar(anterior.id) }
-                    alCerrar()
-                }) { Text(stringResource(R.string.borrar), color = MaterialTheme.colorScheme.error) }
+        val haptico = LocalHapticFeedback.current
+        DialogoConfirmar(
+            titulo = stringResource(R.string.objetivos_borrar_titulo, anterior.nombre),
+            texto = stringResource(R.string.objetivos_borrar_texto),
+            confirmar = stringResource(R.string.borrar),
+            alConfirmar = {
+                haptico.performHapticFeedback(HapticFeedbackType.Confirm)
+                confirmandoBorrado = false
+                app.ambito.launch { repo.borrar(anterior.id) }
+                alCerrar()
             },
-            dismissButton = { TextButton(onClick = { confirmandoBorrado = false }) { Text(stringResource(R.string.cancelar)) } },
+            cancelar = stringResource(R.string.cancelar),
+            alCancelar = { confirmandoBorrado = false },
+            destructivo = true,
         )
     }
 }
@@ -326,7 +346,7 @@ private fun TituloDeCampo(texto: String) {
 
 @Composable
 private fun TextoDeError(texto: String, modifier: Modifier = Modifier) {
-    Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = modifier)
+    Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 /** Los dibujos de la lista corta, cada uno en su color; el elegido lleva un aro. Se elige uno, como en un grupo de opciones. */
@@ -340,13 +360,13 @@ private fun SelectorDeIcono(elegido: IconoObjetivo, alElegir: (IconoObjetivo) ->
             Box(
                 Modifier
                     .size(48.dp)
-                    .clip(CircleShape)
-                    .then(if (marcado) Modifier.border(BorderStroke(2.dp, color), CircleShape) else Modifier)
+                    .clip(RoundedCornerShape(percent = 32))
+                    .then(if (marcado) Modifier.border(BorderStroke(2.dp, color), RoundedCornerShape(percent = 32)) else Modifier)
                     .selectable(selected = marcado, role = Role.RadioButton, onClick = { alElegir(icono) })
                     .semantics { contentDescription = nombre },
                 contentAlignment = Alignment.Center,
             ) {
-                IconoCirculo(dibujo(icono), color, tamano = 38.dp)
+                IconoCirculo(dibujo(icono), color, tamano = if (marcado) 40.dp else 36.dp)
             }
         }
     }

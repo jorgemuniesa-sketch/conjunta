@@ -1,6 +1,19 @@
 package es.carteraconjunta.app.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.esOscuro
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,11 +74,11 @@ fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2:
                 .padding(Espacio.xl),
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
-            LogoConjunta(64.dp)
+            LogoConjunta(56.dp, Modifier.padding(top = Espacio.l))
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Text(
                     stringResource(R.string.inicio_bienvenida),
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.displaySmall,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
@@ -97,37 +110,28 @@ fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2:
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Tarjeta(separacion = Espacio.xs) {
+            Tarjeta {
                 CabeceraSeccion(stringResource(R.string.inicio_quien_eres), icono = R.drawable.ic_cat_telefono)
-                Column(Modifier.selectableGroup()) {
+                // Dos fichas, una por persona, con su inicial: se elige la de quien tiene el móvil en la mano.
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
                     Persona.entries.forEach { persona ->
                         val nombre = if (persona == Persona.P1) nombreP1 else nombreP2
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.small)
-                                .selectable(selected = yo == persona.id, onClick = { yo = persona.id }, role = Role.RadioButton)
-                                .heightIn(min = 48.dp)
-                                .padding(vertical = Espacio.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = yo == persona.id, onClick = null)
-                            Text(
-                                nombre.ifBlank {
-                                    stringResource(if (persona == Persona.P1) R.string.persona_1 else R.string.persona_2)
-                                },
-                                modifier = Modifier.padding(start = Espacio.m),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
+                        FichaPersona(
+                            nombre.ifBlank { stringResource(if (persona == Persona.P1) R.string.persona_1 else R.string.persona_2) },
+                            inicial = nombre.trim().firstOrNull()?.uppercase() ?: (persona.ordinal + 1).toString(),
+                            color = Conjunta.colores.serie(if (persona == Persona.P1) 0 else 1),
+                            elegida = yo == persona.id,
+                            alElegir = { yo = persona.id },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
             Button(
                 onClick = { alTerminar(Persona.deId(yo!!), nombreP1, nombreP2) },
                 enabled = yo != null && nombreP1.isNotBlank() && nombreP2.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) { Text(stringResource(R.string.inicio_empezar)) }
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text(stringResource(R.string.inicio_empezar), style = MaterialTheme.typography.labelLarge) }
             Text(
                 stringResource(R.string.inicio_despues),
                 style = MaterialTheme.typography.bodySmall,
@@ -136,5 +140,40 @@ fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2:
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/**
+ * La ficha de una persona: su inicial en un círculo de su color, y su nombre debajo. La elegida lleva el borde y la
+ * marca en el verde de la marca, para que no dependa solo del color.
+ */
+@Composable
+private fun FichaPersona(nombre: String, inicial: String, color: Color, elegida: Boolean, alElegir: () -> Unit, modifier: Modifier = Modifier) {
+    val borde by animateColorAsState(if (elegida) MaterialTheme.colorScheme.primary else Conjunta.colores.trazo, tween(Movimiento.CORTO), label = "borde")
+    Column(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (elegida) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else colorBaldosa())
+            .border(if (elegida) 2.dp else 1.dp, borde, MaterialTheme.shapes.medium)
+            .selectable(selected = elegida, onClick = alElegir, role = Role.RadioButton)
+            .heightIn(min = 48.dp)
+            .padding(vertical = Espacio.l, horizontal = Espacio.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Box(contentAlignment = Alignment.TopEnd) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(color.copy(alpha = if (esOscuro()) 0.24f else 0.14f)), contentAlignment = Alignment.Center) {
+                Text(inicial, style = MaterialTheme.typography.headlineMedium, color = color)
+            }
+            if (elegida) {
+                Box(
+                    Modifier.offset(x = 4.dp, y = (-4).dp).size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
+                }
+            }
+        }
+        Text(nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

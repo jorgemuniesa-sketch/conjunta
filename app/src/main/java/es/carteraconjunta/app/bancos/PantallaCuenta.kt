@@ -2,25 +2,35 @@ package es.carteraconjunta.app.bancos
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,20 +57,30 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.recordarDisposicion
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.Cargando
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaDato
+import es.carteraconjunta.app.ui.componentes.Gravedad
+import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.Segmentado
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.enPantalla
-import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
@@ -148,11 +168,11 @@ internal fun PantallaCuenta(
     val sinConcepto = es.carteraconjunta.app.notificaciones.recordarSinConcepto(app, cuenta)
 
     Column(modifier.fillMaxSize()) {
-        BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
+        BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.s))
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = Espacio.l, end = Espacio.l, bottom = Espacio.xl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.l),
+            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.xs, bottom = Espacio.xxl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
         ) {
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
@@ -162,28 +182,37 @@ internal fun PantallaCuenta(
             disposicion.visibles.forEach { seccion ->
                 when (seccion) {
                     SeccionCuenta.SALDO -> item(key = "saldo") {
-                        TarjetaSaldo(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora, avisoLectura, cuadre as? CuadreCuenta.Descuadre)
+                        SaldoYEvolucion(cuenta, detalle?.serie, ahora, enCurso, puedeLeer, alLeerAhora, avisoLectura, cuadre as? CuadreCuenta.Descuadre)
                     }
                     SeccionCuenta.MES -> item(key = "mes") { TarjetaMes(detalle) }
                     SeccionCuenta.MOVIMIENTOS -> {
                         item(key = "movimientos") {
-                            CabeceraSeccion(stringResource(R.string.bancos_cuenta_movimientos), Modifier.padding(top = Espacio.s), icono = R.drawable.ic_movimientos)
+                            CabeceraSeccion(
+                                stringResource(R.string.bancos_cuenta_movimientos),
+                                Modifier.padding(top = Espacio.s, start = Espacio.xs),
+                                icono = R.drawable.ic_movimientos,
+                            )
                         }
                         val movimientos = ultimos
                         when {
-                            movimientos == null -> item(key = "cargando") { Cargando() }
+                            movimientos == null -> item(key = "cargando") { EsqueletoMovimientos() }
                             movimientos.cantidad == 0 -> item(key = "sin-movimientos") {
-                                Text(
-                                    stringResource(R.string.bancos_cuenta_sin_movimientos),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                Tarjeta {
+                                    EstadoVacio(
+                                        stringResource(R.string.bancos_cuenta_sin_movimientos_titulo),
+                                        stringResource(R.string.bancos_cuenta_sin_movimientos),
+                                        compacto = true,
+                                    )
+                                }
                             }
                             else -> items(movimientos.porDia, key = { "dia-" + it.first }) { (fecha, delDia) -> DiaDeMovimientos(fecha, delDia, hoy) }
                         }
                         if (movimientos?.hayMas == true) {
                             item(key = "ver-mas") {
-                                OutlinedButton(onClick = { cuantos += MOVIMIENTOS_POR_PAGINA }, modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(
+                                    onClick = { cuantos += MOVIMIENTOS_POR_PAGINA },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                ) {
                                     Text(stringResource(R.string.bancos_cuenta_ver_mas))
                                 }
                             }
@@ -225,33 +254,44 @@ private fun CabeceraCuenta(cuenta: CuentaE, nombre: (Persona) -> String) {
     }
 }
 
-/** Arriba del todo cuando toca renovar el permiso o la lectura falla: qué pasa, y el botón que lo arregla. */
+/** Arriba del todo cuando toca renovar el permiso o la lectura falla: en ámbar, qué pasa, y el botón que lo arregla. */
 @Composable
 private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
-    val color = MaterialTheme.colorScheme.error
+    val c = Conjunta.colores
     Column(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(color.copy(alpha = if (esOscuro()) 0.16f else 0.08f))
+            .background(c.atencionSuave)
             .padding(Espacio.l),
-        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+        verticalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Icon(painterResource(R.drawable.ic_error_circulo), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            Text(textoAviso(aviso), style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.semantics { heading() })
+        Row(
+            Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        ) {
+            IconoCirculo(R.drawable.ic_error_circulo, c.atencion, tamano = 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(textoAviso(aviso), style = MaterialTheme.typography.titleSmall, color = c.atencion, modifier = Modifier.semantics { heading() })
+                Text(
+                    stringResource(
+                        when (aviso) {
+                            is AvisoCuenta.PorCaducar -> R.string.bancos_aviso_por_caducar_texto
+                            AvisoCuenta.Caducada -> R.string.bancos_aviso_caducada_texto
+                            AvisoCuenta.Error -> R.string.bancos_estado_error
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
-        Text(
-            stringResource(
-                when (aviso) {
-                    is AvisoCuenta.PorCaducar -> R.string.bancos_aviso_por_caducar_texto
-                    AvisoCuenta.Caducada -> R.string.bancos_aviso_caducada_texto
-                    AvisoCuenta.Error -> R.string.bancos_estado_error
-                },
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Button(onClick = alReconectar, modifier = Modifier.padding(top = Espacio.xs)) {
+        Button(
+            onClick = alReconectar,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = c.atencion, contentColor = MaterialTheme.colorScheme.surface),
+        ) {
             Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.bancos_reconectar), Modifier.padding(start = Espacio.s))
         }
@@ -259,11 +299,12 @@ private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
 }
 
 /**
- * El saldo, grande, con su fecha, y debajo cómo ha ido en los últimos 90 días. Tocar el gráfico enseña el saldo de ese
- * día. Arriba, cuándo se leyó la cuenta por última vez y el botón para leerla ahora. [serie] es null mientras se calcula.
+ * El saldo en el panel de tinta, con su fecha, lo que ha cambiado en el periodo del gráfico, cuándo se leyó y el botón
+ * para leerla ahora; debajo, lo que se está haciendo o cómo fue la última lectura; y la tarjeta con cómo ha ido en los
+ * últimos 90 días. Tocar el gráfico cambia el saldo del panel por el de ese día. [serie] es null mientras se calcula.
  */
 @Composable
-private fun TarjetaSaldo(
+private fun SaldoYEvolucion(
     cuenta: CuentaE,
     serie: SerieSaldo?,
     ahora: Long,
@@ -273,47 +314,52 @@ private fun TarjetaSaldo(
     avisoLectura: AvisoLectura?,
     descuadre: CuadreCuenta.Descuadre?,
 ) {
-    val saldo = saldoDe(cuenta)
-    val fechaSaldo = fechaSaldoDe(cuenta)
-    val ocultos = LocalImportesOcultos.current
     val dias = serie?.dias.orEmpty()
     var seleccion by remember(dias) { mutableStateOf<Int?>(null) }
     val elegido = seleccion?.let(dias::getOrNull)
+    val saldo = saldoDe(cuenta)
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        PanelSaldo(cuenta, dias, elegido, ahora, puedeLeer, alLeerAhora)
+        if (enCurso != null || avisoLectura != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                LineaEnCurso(enCurso)
+                avisoLectura?.let { LineaAvisoLectura(it) }
+            }
+        }
+        if (saldo != null) {
+            TarjetaEvolucionSaldo(cuenta, serie, seleccion, { seleccion = if (seleccion == it) null else it }, descuadre)
+        } else {
+            descuadre?.let { AvisoDescuadre(it) }
+        }
+    }
+}
 
-    Tarjeta {
-        CabeceraSeccion(
-            stringResource(R.string.bancos_cuenta_saldo),
-            icono = R.drawable.ic_cuentas,
-            subtitulo = cuenta.lastSync?.let { stringResource(R.string.bancos_cuenta_leida, FormatoCuentas.hace(it, ahora)) }
-                ?: stringResource(R.string.bancos_nunca_leida),
-            accion = {
-                TextButton(onClick = alLeerAhora, enabled = puedeLeer) {
-                    Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.bancos_cuenta_leer_ahora), Modifier.padding(start = Espacio.s))
-                }
+/** El panel de tinta del saldo: la cifra protagonista de la pantalla. */
+@Composable
+private fun PanelSaldo(cuenta: CuentaE, dias: List<SaldoDia>, elegido: SaldoDia?, ahora: Long, puedeLeer: Boolean, alLeerAhora: () -> Unit) {
+    val saldo = saldoDe(cuenta)
+    val fechaSaldo = fechaSaldoDe(cuenta)
+    val ocultos = LocalImportesOcultos.current
+    val blanco = Color.White
+    TarjetaDestacada {
+        Text(
+            when {
+                saldo == null -> stringResource(R.string.bancos_cuenta_saldo)
+                elegido != null -> Formato.fecha(elegido.fecha)
+                fechaSaldo != null -> stringResource(R.string.bancos_cuenta_ultimo_saldo_el, Formato.fecha(fechaSaldo))
+                else -> stringResource(R.string.bancos_cuenta_ultimo_saldo)
             },
+            style = MaterialTheme.typography.labelLarge,
+            color = blanco.copy(alpha = 0.8f),
         )
         if (saldo == null) {
-            Text(stringResource(R.string.bancos_sin_saldo), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LineaEnCurso(enCurso)
-            avisoLectura?.let { LineaAvisoLectura(it) }
-            return@Tarjeta
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Text(
-                when {
-                    elegido != null -> Formato.fecha(elegido.fecha)
-                    fechaSaldo != null -> stringResource(R.string.bancos_cuenta_ultimo_saldo_el, Formato.fecha(fechaSaldo))
-                    else -> stringResource(R.string.bancos_cuenta_ultimo_saldo)
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                (elegido?.saldo ?: saldo).enPantalla(),
-                style = MaterialTheme.typography.displaySmall,
-                color = if ((elegido?.saldo ?: saldo).esNegativo) Conjunta.colores.negativo else Color.Unspecified,
-            )
+            Text(stringResource(R.string.bancos_sin_saldo), style = MaterialTheme.typography.headlineSmall, color = blanco)
+        } else {
+            AnimatedContent(
+                targetState = (elegido?.saldo ?: saldo).enPantalla(),
+                transitionSpec = { fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) },
+                label = "saldo",
+            ) { texto -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = blanco) }
             if (dias.size >= 2 && !ocultos) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Espacio.s),
@@ -321,64 +367,133 @@ private fun TarjetaSaldo(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     val v = Variacion.de(dias.first().saldo, (elegido ?: dias.last()).saldo)
-                    ChipVariacion(v.importe, v.porcentaje)
+                    ChipVariacion(v.importe, v.porcentaje, sobreDestacado = true)
                     Text(
                         stringResource(R.string.bancos_cuenta_desde, Formato.fecha(dias.first().fecha)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = blanco.copy(alpha = 0.8f),
+                    )
+                }
+            }
+        }
+        Box(Modifier.padding(top = Espacio.xs).fillMaxWidth().height(1.dp).background(blanco.copy(alpha = 0.14f)))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Text(
+                cuenta.lastSync?.let { stringResource(R.string.bancos_cuenta_leida, FormatoCuentas.hace(it, ahora)) }
+                    ?: stringResource(R.string.bancos_nunca_leida),
+                style = MaterialTheme.typography.bodySmall,
+                color = blanco.copy(alpha = 0.8f),
+                modifier = Modifier.weight(1f),
+            )
+            BotonEnPanel(stringResource(R.string.bancos_cuenta_leer_ahora), R.drawable.ic_refrescar, puedeLeer, alLeerAhora)
+        }
+    }
+}
+
+/**
+ * Un botón sobre el panel de tinta: una pastilla blanca translúcida con icono y texto. Mide 36 dp a la vista y 48 para
+ * el dedo; apagado, a media luz.
+ */
+@Composable
+private fun BotonEnPanel(texto: String, @DrawableRes icono: Int, activo: Boolean, alPulsar: () -> Unit) {
+    Surface(
+        onClick = alPulsar,
+        enabled = activo,
+        shape = CircleShape,
+        color = Color.White.copy(alpha = if (activo) 0.16f else 0.08f),
+        contentColor = Color.White.copy(alpha = if (activo) 1f else 0.5f),
+    ) {
+        Row(
+            Modifier.heightIn(min = 36.dp).padding(start = Espacio.m, end = Espacio.l),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(texto, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/**
+ * Cómo ha ido el saldo: el gráfico de los últimos 90 días (o desde el primer movimiento guardado), las fechas de sus
+ * extremos, lo más bajo y lo más alto en dos baldosas y, si el saldo del banco no cuadra con los movimientos, el aviso.
+ */
+@Composable
+private fun TarjetaEvolucionSaldo(
+    cuenta: CuentaE,
+    serie: SerieSaldo?,
+    seleccion: Int?,
+    alSeleccionar: (Int) -> Unit,
+    descuadre: CuadreCuenta.Descuadre?,
+) {
+    val ocultos = LocalImportesOcultos.current
+    // Con los importes ocultos el gráfico los enseñaría en su eje: no se pinta.
+    if (ocultos && descuadre == null) return
+    Tarjeta {
+        if (!ocultos) {
+            CabeceraSeccion(stringResource(R.string.bancos_cuenta_evolucion), icono = R.drawable.ic_grafico)
+            when {
+                // Mientras se calcula no se dice que no hay datos: todavía no se sabe.
+                serie == null -> EsqueletoGrafico()
+                serie.dias.size < 2 -> Text(
+                    stringResource(R.string.bancos_cuenta_sin_grafico),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> {
+                    GraficoSaldo(FormatoCuentas.nombre(cuenta), serie, seleccion, alSeleccionar)
+                    Text(
+                        if (serie.completa) {
+                            pluralStringResource(R.plurals.bancos_cuenta_grafico_nota, SaldoReconstruido.DIAS, SaldoReconstruido.DIAS)
+                        } else {
+                            stringResource(R.string.bancos_cuenta_grafico_nota_corto)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
-        LineaEnCurso(enCurso)
-        avisoLectura?.let { LineaAvisoLectura(it) }
-        when {
-            // Mientras se calcula no se dice que no hay datos: todavía no se sabe.
-            serie == null -> Cargando()
-            // Con los importes ocultos el gráfico los enseñaría en su eje: no se pinta.
-            ocultos -> Unit
-            dias.size < 2 -> Text(
-                stringResource(R.string.bancos_cuenta_sin_grafico),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            else -> GraficoSaldo(FormatoCuentas.nombre(cuenta), serie, seleccion) { seleccion = if (seleccion == it) null else it }
-        }
         descuadre?.let { AvisoDescuadre(it) }
+    }
+}
+
+/** El esqueleto del gráfico mientras se calcula el saldo de cada día: la forma de lo que va a llegar. */
+@Composable
+private fun EsqueletoGrafico() {
+    Esqueleto(separacion = Espacio.m) {
+        Hueso(Modifier.fillMaxWidth().height(180.dp), MaterialTheme.shapes.medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Hueso(Modifier.weight(1f).height(64.dp), MaterialTheme.shapes.medium)
+            Hueso(Modifier.weight(1f).height(64.dp), MaterialTheme.shapes.medium)
+        }
+    }
+}
+
+/** El esqueleto de los movimientos mientras llegan: el día y una tarjeta con sus filas. */
+@Composable
+private fun EsqueletoMovimientos() {
+    Esqueleto(separacion = Espacio.s) {
+        Hueso(Modifier.padding(start = Espacio.xs).fillMaxWidth(0.3f).height(14.dp))
+        Tarjeta(separacion = Espacio.l) { repeat(3) { HuesoDeFila() } }
     }
 }
 
 /**
  * El saldo del banco y los movimientos guardados no cuadran: falta o sobra algún movimiento entre dos lecturas. En
- * ámbar y pequeño, debajo del gráfico: no es un error de la app, pero el saldo de cada día y los totales pueden no ser
- * los de verdad.
+ * ámbar, debajo del gráfico: no es un error de la app, pero el saldo de cada día y los totales pueden no ser los de
+ * verdad.
  */
 @Composable
 private fun AvisoDescuadre(d: CuadreCuenta.Descuadre) {
-    val color = Conjunta.colores.estimado
     val importe = Dinero(kotlin.math.abs(d.diferencia.centimos)).enPantalla()
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(Conjunta.colores.estimadoSuave)
-            .padding(Espacio.m)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.bancos_cuadre_titulo), style = MaterialTheme.typography.labelLarge, color = color)
-        }
-        Text(
-            stringResource(
-                if (d.diferencia.centimos > 0) R.string.bancos_cuadre_falta_ingreso else R.string.bancos_cuadre_falta_gasto,
-                Formato.fechaCorta(d.desde), Formato.fechaCorta(d.hasta), importe,
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    BandaAviso(
+        titulo = stringResource(R.string.bancos_cuadre_titulo),
+        texto = stringResource(
+            if (d.diferencia.centimos > 0) R.string.bancos_cuadre_falta_ingreso else R.string.bancos_cuadre_falta_gasto,
+            Formato.fechaCorta(d.desde), Formato.fechaCorta(d.hasta), importe,
+        ),
+    )
 }
 
 @Composable
@@ -389,73 +504,74 @@ private fun GraficoSaldo(nombre: String, serie: SerieSaldo, seleccion: Int?, alS
     val fechas = remember(dias) { dias.map(SaldoDia::fecha) }
     val lineas = remember(dias, color, etiqueta) { listOf(Linea(etiqueta, dias.map { it.saldo.centimos }, color)) }
     val saldos = dias.map(SaldoDia::saldo)
-    GraficoLineas(
-        fechas = fechas,
-        lineas = lineas,
-        seleccion = seleccion,
-        alSeleccionar = alSeleccionar,
-        descripcion = stringResource(
-            R.string.bancos_cuenta_grafico_resumen,
-            nombre,
-            saldos.first().formatear(), Formato.fecha(dias.first().fecha),
-            saldos.last().formatear(), Formato.fecha(dias.last().fecha),
-            saldos.max().formatear(), saldos.min().formatear(),
-        ),
-        altura = 180.dp,
-    )
-    Row(Modifier.fillMaxWidth()) {
-        Text(Formato.fecha(dias.first().fecha), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(Formato.fecha(dias.last().fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Si el saldo cruza el cero, el cero se marca: es la raya entre tener y deber.
+    val referencias = remember(saldos) { if (saldos.any { it.esNegativo }) listOf(0L) else emptyList() }
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        GraficoLineas(
+            fechas = fechas,
+            lineas = lineas,
+            seleccion = seleccion,
+            alSeleccionar = alSeleccionar,
+            descripcion = stringResource(
+                R.string.bancos_cuenta_grafico_resumen,
+                nombre,
+                saldos.first().formatear(), Formato.fecha(dias.first().fecha),
+                saldos.last().formatear(), Formato.fecha(dias.last().fecha),
+                saldos.max().formatear(), saldos.min().formatear(),
+            ),
+            altura = 180.dp,
+            referencias = referencias,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(Formato.fecha(dias.first().fecha), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Formato.fecha(dias.last().fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
     // El eje solo da importes redondos: el saldo más bajo y el más alto del periodo, con su día, van debajo.
     val minimo = dias.minBy { it.saldo }
     val maximo = dias.maxBy { it.saldo }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
-        Extremo(stringResource(R.string.bancos_cuenta_minimo), minimo, Modifier.weight(1f))
-        Extremo(stringResource(R.string.bancos_cuenta_maximo), maximo, Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Extremo(stringResource(R.string.bancos_cuenta_minimo), minimo, R.drawable.ic_flecha_bajada, Modifier.weight(1f))
+        Extremo(stringResource(R.string.bancos_cuenta_maximo), maximo, R.drawable.ic_flecha_subida, Modifier.weight(1f))
     }
-    Text(
-        if (serie.completa) {
-            pluralStringResource(R.plurals.bancos_cuenta_grafico_nota, SaldoReconstruido.DIAS, SaldoReconstruido.DIAS)
-        } else {
-            stringResource(R.string.bancos_cuenta_grafico_nota_corto)
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
-/** El saldo más bajo o el más alto del periodo, con el día en que fue. */
+/** El saldo más bajo o el más alto del periodo, con el día en que fue, en su baldosa. */
 @Composable
-private fun Extremo(etiqueta: String, dia: SaldoDia, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(dia.saldo.formatear(), style = MaterialTheme.typography.titleSmall)
+private fun Extremo(etiqueta: String, dia: SaldoDia, @DrawableRes icono: Int, modifier: Modifier) {
+    Column(
+        modifier
+            .fillMaxHeight()
+            .clip(MaterialTheme.shapes.medium)
+            .background(colorBaldosa())
+            .padding(horizontal = Espacio.m, vertical = Espacio.m)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            dia.saldo.formatear(),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (dia.saldo.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.onSurface,
+        )
         Text(Formato.fechaCorta(dia.fecha), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/** Cómo fue *Leer ahora*, si no fue bien o no se lee en este móvil: en rojo un fallo, en gris lo demás. */
+/** Cómo fue *Leer ahora*, si no fue bien o no se lee en este móvil: un fallo en ámbar, lo demás como información. */
 @Composable
 private fun LineaAvisoLectura(aviso: AvisoLectura) {
-    val color = if (aviso.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Icon(
-            painterResource(if (aviso.ok) R.drawable.ic_info else R.drawable.ic_error_circulo),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.padding(top = 1.dp).size(16.dp),
-        )
-        Text(
-            if (aviso.ok) {
-                aviso.texto.replaceFirstChar(Char::uppercaseChar) + "."
-            } else {
-                stringResource(R.string.bancos_cuenta_no_leida, aviso.texto.replaceFirstChar(Char::lowercaseChar))
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = color,
-        )
-    }
+    BandaAviso(
+        texto = if (aviso.ok) {
+            aviso.texto.replaceFirstChar(Char::uppercaseChar) + "."
+        } else {
+            stringResource(R.string.bancos_cuenta_no_leida, aviso.texto.replaceFirstChar(Char::lowercaseChar))
+        },
+        gravedad = if (aviso.ok) Gravedad.INFORMACION else Gravedad.ATENCION,
+    )
 }
 
 /** Lo que ha entrado y salido de la cuenta en el mes en curso. [detalle] es null mientras se calcula. */
@@ -470,11 +586,17 @@ private fun TarjetaMes(detalle: DetalleCuenta?) {
         )
         if (detalle == null) {
             // Mientras llegan las cifras no se pintan ceros, que parecerían un mes sin movimientos.
-            Cargando()
+            Esqueleto(separacion = Espacio.s) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    Hueso(Modifier.weight(1f).height(72.dp), MaterialTheme.shapes.medium)
+                    Hueso(Modifier.weight(1f).height(72.dp), MaterialTheme.shapes.medium)
+                }
+                Hueso(Modifier.fillMaxWidth().height(16.dp))
+            }
             return@Tarjeta
         }
         val mes = detalle.delMes
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Baldosa(stringResource(R.string.bancos_cuenta_ha_entrado), importeEnPantalla(conSigno(mes.entradas)), c.positivo, R.drawable.ic_flecha_subida, Modifier.weight(1f))
             Baldosa(stringResource(R.string.bancos_cuenta_ha_salido), importeEnPantalla(conSigno(-mes.salidas)), c.negativo, R.drawable.ic_flecha_bajada, Modifier.weight(1f))
         }
@@ -482,18 +604,20 @@ private fun TarjetaMes(detalle: DetalleCuenta?) {
             stringResource(R.string.bancos_cuenta_diferencia),
             importeEnPantalla(conSigno(mes.diferencia)),
             color = colorImporte(mes.diferencia) ?: Color.Unspecified,
+            destacada = true,
         )
     }
 }
 
-/** Una cifra en su baldosa de color suave, como las del mes en Inicio. */
+/** Una cifra en su baldosa: la flecha y la etiqueta arriba y el importe, con su signo y su color, debajo. */
 @Composable
 private fun Baldosa(etiqueta: String, valor: String, color: Color, @DrawableRes icono: Int, modifier: Modifier) {
     Column(
         modifier
+            .fillMaxHeight()
             .clip(MaterialTheme.shapes.medium)
-            .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.08f))
-            .padding(Espacio.m)
+            .background(colorBaldosa())
+            .padding(horizontal = Espacio.m, vertical = 14.dp)
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
@@ -501,7 +625,7 @@ private fun Baldosa(etiqueta: String, valor: String, color: Color, @DrawableRes 
             Icon(painterResource(icono), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall, color = color)
     }
 }
 
@@ -514,16 +638,19 @@ private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, ho
             Formato.dia(fecha) + (if (fecha.year == hoy.year) "" else " de ${fecha.year}"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Espacio.xs),
+            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             movimientos.forEachIndexed { i, m ->
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                if (i > 0) Separador(Modifier.padding(start = SANGRIA_MOVIMIENTO, end = Espacio.relleno))
                 FilaMovimiento(m)
             }
         }
     }
 }
+
+/** Donde empieza el texto de un movimiento (relleno, icono de 40 dp y su separación): ahí empieza la raya. */
+private val SANGRIA_MOVIMIENTO = Espacio.l + 40.dp + Espacio.m
 
 @Composable
 private fun FilaMovimiento(m: Movimiento) {
@@ -568,6 +695,7 @@ private fun TarjetaConexion(cuenta: CuentaE, ahora: Long, nombre: (Persona) -> S
             stringResource(R.string.bancos_cuenta_ultima_lectura),
             cuenta.lastSync?.let { FormatoCuentas.hace(it, ahora) } ?: stringResource(R.string.bancos_nunca_leida),
         )
+        Separador()
         FilaDato(stringResource(R.string.bancos_cuenta_conectada_por), conectadaPor)
     }
 }
@@ -582,12 +710,12 @@ private fun TarjetaAjustes(
     alCambiarSoloInversion: (Boolean) -> Unit,
 ) {
     val alias = cuenta.alias?.takeIf { it.isNotBlank() }
-    Tarjeta {
+    Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(stringResource(R.string.bancos_cuenta_ajustes), icono = R.drawable.ic_ajustes)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.bancos_cuenta_nombre), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(alias ?: FormatoCuentas.nombreDelBanco(cuenta), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(alias ?: FormatoCuentas.nombreDelBanco(cuenta), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     // Con alias se dice también cómo la llama el banco; sin él, que el nombre es el del banco.
                     if (alias != null) stringResource(R.string.bancos_cuenta_nombre_banco, FormatoCuentas.nombreDelBanco(cuenta)) else stringResource(R.string.bancos_cuenta_sin_alias),
@@ -595,36 +723,42 @@ private fun TarjetaAjustes(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = alEditarAlias) {
+            TextButton(onClick = alEditarAlias, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.bancos_cambiar_alias), Modifier.padding(start = Espacio.s))
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Text(stringResource(R.string.bancos_titular), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Titular.entries.forEach { t ->
-                ChipOpcion(nombreTitular(t, nombre), cuenta.owner == t.id, { alCambiarTitular(t) })
-            }
+        Separador()
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Text(stringResource(R.string.bancos_titular), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
+            val titulares = Titular.entries
+            Segmentado(
+                opciones = titulares.map { nombreTitular(it, nombre) },
+                elegida = titulares.indexOfFirst { it.id == cuenta.owner },
+                alElegir = { alCambiarTitular(titulares[it]) },
+            )
+            Text(
+                stringResource(R.string.bancos_cuenta_titular_ayuda),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(
-            stringResource(R.string.bancos_cuenta_titular_ayuda),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Text(stringResource(R.string.bancos_cuenta_uso), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // Sin elegir nada, con la cuenta también se paga (ver `Cuenta.paraInvertir`).
-        val paraInvertir = Cuenta.paraInvertir(cuenta.investOnly)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            ChipOpcion(stringResource(R.string.bancos_cuenta_uso_invertir), paraInvertir, { alCambiarSoloInversion(true) })
-            ChipOpcion(stringResource(R.string.bancos_cuenta_uso_pagar), !paraInvertir, { alCambiarSoloInversion(false) })
+        Separador()
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Text(stringResource(R.string.bancos_cuenta_uso), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
+            // Sin elegir nada, con la cuenta también se paga (ver `Cuenta.paraInvertir`).
+            val paraInvertir = Cuenta.paraInvertir(cuenta.investOnly)
+            Segmentado(
+                opciones = listOf(stringResource(R.string.bancos_cuenta_uso_invertir), stringResource(R.string.bancos_cuenta_uso_pagar)),
+                elegida = if (paraInvertir) 0 else 1,
+                alElegir = { alCambiarSoloInversion(it == 0) },
+            )
+            Text(
+                stringResource(if (paraInvertir) R.string.bancos_cuenta_uso_invertir_ayuda else R.string.bancos_cuenta_uso_pagar_ayuda),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(
-            stringResource(if (paraInvertir) R.string.bancos_cuenta_uso_invertir_ayuda else R.string.bancos_cuenta_uso_pagar_ayuda),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

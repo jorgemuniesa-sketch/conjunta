@@ -4,8 +4,8 @@
     <string name="avisos_explicacion">La app te avisa sola de lo que importa en vuestras cuentas y de lo que hay que arreglar: un permiso de banco que caduca, una lectura que falla o los móviles sin sincronizar. Y cada domingo, el resumen de la semana.</string>
     <string name="avisos_detalle_bloqueado">Mostrar el detalle con el móvil bloqueado</string>
     <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Tienes un aviso»: el banco, la cuenta y los importes salen al desbloquear.</string>
-    <string name="avisos_activados">Avisos activados.</string>
-    <string name="avisos_desactivados">Avisos desactivados.</string>
+    <string name="avisos_activados">Avisos activados</string>
+    <string name="avisos_desactivados">Avisos desactivados</string>
     <string name="avisos_activar">Activar avisos</string>
     <string name="avisos_probar">Enviar aviso de prueba</string>
     <string name="avisos_denegado">Android no deja enviar avisos a la app. Actívalos en los ajustes del móvil.</string>

@@ -30,8 +30,9 @@ fun PantallaPresupuestos(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.l, vertical = Espacio.s),
-        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+            .padding(horizontal = Espacio.margen)
+            .padding(top = Espacio.s, bottom = Espacio.xl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         BotonVolver(volverA, alVolver)
         EditorPresupuestos(app)

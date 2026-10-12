@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
@@ -27,6 +28,7 @@ import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.TiempoDicho
@@ -144,16 +146,20 @@ internal fun textoAviso(aviso: AvisoCuenta): String = when (aviso) {
     AvisoCuenta.Error -> stringResource(R.string.bancos_aviso_error)
 }
 
-/** El aviso de una cuenta en su fila: un icono y una línea en rojo. */
+/** El aviso de una cuenta en su fila: un icono y una línea en ámbar, que dicen lo que pasa sin depender del color. */
 @Composable
 internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
+    val color = Conjunta.colores.atencion
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Icon(painterResource(R.drawable.ic_error_circulo), contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp))
-        Text(textoAviso(aviso), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 1)
+        Icon(painterResource(R.drawable.ic_error_circulo), contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Text(textoAviso(aviso), style = MaterialTheme.typography.bodySmall, color = color, maxLines = 2)
     }
 }
 
-/** El plazo del permiso del banco en una banda con icono: verde si va bien, en rojo si hay que renovarlo. */
+/**
+ * El plazo del permiso del banco en una baldosa: con la marca verde si va bien; si hay que renovarlo, en ámbar, con el
+ * icono de aviso y la frase que lo dice.
+ */
 @Composable
 internal fun EstadoPermiso(cuenta: CuentaE, ahora: Long, modifier: Modifier = Modifier) {
     val aviso = FormatoCuentas.aviso(cuenta, ahora)
@@ -166,22 +172,24 @@ internal fun EstadoPermiso(cuenta: CuentaE, ahora: Long, modifier: Modifier = Mo
         }
         else -> stringResource(R.string.bancos_permiso_sin_fecha)
     }
-    val color = if (renovar) MaterialTheme.colorScheme.error else Conjunta.colores.positivo
+    val c = Conjunta.colores
+    val color = if (renovar) c.atencion else c.positivo
     Row(
         modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .background(color.copy(alpha = 0.10f))
-            .padding(horizontal = Espacio.m, vertical = Espacio.s),
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (renovar) c.atencionSuave else colorBaldosa())
+            .padding(horizontal = Espacio.m, vertical = Espacio.m)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         Icon(
             painterResource(if (renovar) R.drawable.ic_error_circulo else R.drawable.ic_check_circulo),
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
         )
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = if (renovar) color else MaterialTheme.colorScheme.onSurface)
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }

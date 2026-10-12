@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +26,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
@@ -67,7 +67,7 @@ fun TarjetaCuentasInicio(
     Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
         CabeceraSeccion(
             stringResource(R.string.cuentas),
-            Modifier.padding(start = Espacio.l, end = Espacio.s, top = Espacio.s),
+            Modifier.padding(start = Espacio.relleno, end = Espacio.s, top = Espacio.m, bottom = Espacio.xs),
             icono = R.drawable.ic_cuentas,
             accion = { TextButton(onClick = alGestionar) { Text(stringResource(R.string.bancos_gestionar)) } },
         )
@@ -75,21 +75,21 @@ fun TarjetaCuentasInicio(
         if (todas != null && cuentas.isEmpty()) {
             Text(
                 stringResource(if (todas.isEmpty()) R.string.bancos_inicio_sin_cuentas else R.string.bancos_inicio_sin_cuentas_vista),
-                Modifier.padding(start = Espacio.l, end = Espacio.l, bottom = Espacio.l),
+                Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, bottom = Espacio.relleno),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         cuentas.forEachIndexed { i, c ->
-            if (i > 0) HorizontalDivider(Modifier.padding(start = SANGRIA_DIVISOR), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (i > 0) Separador(Modifier.padding(start = SANGRIA_DIVISOR, end = Espacio.relleno))
             FilaCuentaInicio(c, ahora, alAbrirCuenta?.let { abrir -> { abrir(c.id) } })
         }
-        if (cuentas.isNotEmpty()) Column(Modifier.padding(bottom = Espacio.xs)) {}
+        if (cuentas.isNotEmpty()) Column(Modifier.padding(bottom = Espacio.s)) {}
     }
 }
 
 /** Icono de 36 dp, su separación y el relleno de la fila: el divisor empieza donde el texto. */
-private val SANGRIA_DIVISOR = 64.dp
+private val SANGRIA_DIVISOR = 68.dp
 
 @Composable
 private fun FilaCuentaInicio(c: CuentaE, ahora: Long, alAbrir: (() -> Unit)?) {
@@ -104,8 +104,8 @@ private fun FilaCuentaInicio(c: CuentaE, ahora: Long, alAbrir: (() -> Unit)?) {
                     Modifier.semantics(mergeDescendants = true) {}
                 },
             )
-            .heightIn(min = 60.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.s),
+            .heightIn(min = 64.dp)
+            .padding(horizontal = Espacio.relleno, vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
