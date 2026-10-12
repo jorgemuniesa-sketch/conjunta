@@ -5,6 +5,20 @@ import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.app.cartera.textoMotivoEtf
 import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.text.font.FontWeight
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.HojaInferior
+import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.esOscuro
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -183,10 +197,10 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     var aprendida by remember(cuentaId, id) { mutableStateOf<ReglaAprendida?>(null) }
     val ambitoUi = rememberCoroutineScope()
 
-    ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HojaInferior(alCerrar = alCerrar) {
         val detalle = leido?.detalle
         when {
-            leido == null || anotaciones == null -> Cargando()
+            leido == null || anotaciones == null -> EsqueletoDetalle()
             detalle == null -> LaunchedEffect(Unit) { alCerrar() }
             pagina == PaginaDetalle.CATEGORIA -> {
                 BackHandler { pagina = PaginaDetalle.DETALLE }
@@ -301,21 +315,20 @@ private fun ContenidoDetalle(
     Column(
         Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.xl)
-            .padding(bottom = Espacio.xl),
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
+        // Arriba, lo que es: el icono de su categoría, el importe grande y solo, el concepto entero y el día.
         Column(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+            Modifier.fillMaxWidth().padding(top = Espacio.xs, bottom = Espacio.s).semantics(mergeDescendants = true) { heading() },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Espacio.xs),
         ) {
-            Text(
+            IconoCategoria(m.categoria, Modifier.padding(bottom = Espacio.s), tamano = 56.dp)
+            TextoImporte(
                 conSigno(m.importe),
-                style = MaterialTheme.typography.displaySmall,
-                color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurface else colorImporte(m.importe) ?: Color.Unspecified,
-                textAlign = TextAlign.Center,
+                estilo = MaterialTheme.typography.displaySmall,
+                color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurface else colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface,
             )
             // El concepto entero, sin cortar: es lo que no cabe en la lista.
             Text(conceptoDe(m), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -330,7 +343,7 @@ private fun ContenidoDetalle(
         // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
         aprendida?.let { AvisoAprendida(it, alDeshacer = { alDeshacer(it) }) }
 
-        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        BloqueHoja {
             Dato(
                 etiqueta = stringResource(R.string.movimientos_elegir_categoria),
                 valor = when {
@@ -340,11 +353,11 @@ private fun ContenidoDetalle(
                 detalle = textoMotivo(detalle),
             ) { IconoCategoria(m.categoria) }
             detalle.compra?.let { compra ->
-                Separador()
+                SeparadorHoja()
                 DatoCompra(compra, motivoEtf)
             }
             detalle.cuenta?.let { cuenta ->
-                Separador()
+                SeparadorHoja()
                 Dato(
                     etiqueta = stringResource(R.string.movimientos_detalle_cuenta),
                     valor = nombreCuenta(cuenta),
@@ -353,17 +366,17 @@ private fun ContenidoDetalle(
             }
             // De dónde salió el concepto, si lo puso una notificación de Trade Republic y sigue siendo ese.
             if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
-                Separador()
+                SeparadorHoja()
                 es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
             }
             // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
             if (hayDatosDelBanco(m)) {
-                Separador()
+                SeparadorHoja()
                 DatosDelBanco(m)
             }
             // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
             m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
-                Separador()
+                SeparadorHoja()
                 Dato(stringResource(R.string.movimientos_detalle_contraparte), contraparte, null) { IconoDato(R.drawable.ic_persona) }
             }
         }
@@ -371,20 +384,24 @@ private fun ContenidoDetalle(
         // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
         TarjetaAnotacion(anotacion, anotaciones, alEditarNota, alAnadirEtiqueta, alPonerEtiqueta, alQuitarEtiqueta)
 
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            FilledTonalButton(onClick = alCambiar, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Button(onClick = alCambiar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.movimientos_detalle_cambiar), Modifier.padding(start = Espacio.s))
             }
             // Sin texto del banco (Trade Republic no lo da) no hay comercio con el que hacer una regla.
             if (textoDelBanco(m).isNotEmpty()) {
-                OutlinedButton(onClick = alCrearRegla, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = alCrearRegla,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
                     Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.movimientos_detalle_regla), Modifier.padding(start = Espacio.s))
                 }
             }
             if (m.origenCategoria == OrigenCategoria.MANUAL) {
-                TextButton(onClick = alVolverAAutomatica, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = alVolverAAutomatica, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.movimientos_volver_automatica), Modifier.padding(start = Espacio.s))
                 }
@@ -392,6 +409,45 @@ private fun ContenidoDetalle(
         }
     }
 }
+
+/**
+ * El esqueleto del detalle mientras se lee el movimiento: el icono, el importe y el concepto en el centro y el bloque de
+ * los datos, con la forma de lo que va a salir.
+ */
+@Composable
+private fun EsqueletoDetalle() {
+    Esqueleto(Modifier.padding(bottom = Espacio.l), separacion = Espacio.s) {
+        Hueso(Modifier.align(Alignment.CenterHorizontally).size(56.dp), RoundedCornerShape(percent = 32))
+        Hueso(Modifier.align(Alignment.CenterHorizontally).padding(top = Espacio.s).size(width = 160.dp, height = 36.dp))
+        Hueso(Modifier.align(Alignment.CenterHorizontally).size(width = 200.dp, height = 16.dp))
+        Hueso(Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.l).size(width = 140.dp, height = 14.dp))
+        Hueso(Modifier.fillMaxWidth().height(160.dp), MaterialTheme.shapes.medium)
+    }
+}
+
+/**
+ * Un bloque de la hoja del detalle: una baldosa (el gris verdoso apenas distinto de la hoja, sin borde) que agrupa unas
+ * filas separadas por una línea fina. Dentro de una hoja no van tarjetas: la hoja ya es una.
+ */
+@Composable
+internal fun BloqueHoja(contenido: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()), content = contenido)
+}
+
+/** La línea entre dos filas de un [BloqueHoja]: empieza donde el texto, debajo del icono no hay nada que separar. */
+@Composable
+internal fun SeparadorHoja() {
+    Box(
+        Modifier
+            .padding(start = SANGRIA_BLOQUE)
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (esOscuro()) 1f else 0.7f)),
+    )
+}
+
+/** Donde empieza el texto de una fila de un [BloqueHoja]: su relleno, el icono y la separación. */
+private val SANGRIA_BLOQUE = Espacio.l + 40.dp + Espacio.m
 
 /**
  * El aviso de una palabra clave aprendida de un cambio a mano: «A partir de ahora, Mercadona irá a Supermercado», cuántos
@@ -403,8 +459,8 @@ private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(colores.secondaryContainer)
+            .clip(MaterialTheme.shapes.medium)
+            .background(colores.primaryContainer)
             .padding(start = Espacio.l, top = Espacio.m, bottom = Espacio.m, end = Espacio.xs)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
@@ -415,17 +471,21 @@ private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
             Text(
                 stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colores.onSecondaryContainer,
+                color = colores.onPrimaryContainer,
             )
             if (aprendida.cambian > 0) {
                 Text(
                     pluralStringResource(R.plurals.movimientos_aprendida_cambian, aprendida.cambian, aprendida.cambian),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colores.onSecondaryContainer.copy(alpha = 0.8f),
+                    color = colores.onPrimaryContainer.copy(alpha = 0.8f),
                 )
             }
         }
-        TextButton(onClick = alDeshacer, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(
+            onClick = alDeshacer,
+            modifier = Modifier.heightIn(min = 48.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = colores.onPrimaryContainer),
+        ) {
             Text(stringResource(R.string.movimientos_deshacer))
         }
     }
@@ -486,10 +546,6 @@ private fun DatoCompra(compra: CompraDeEtf, motivo: MotivoEtf?) {
 
 @Composable
 private fun IconoDato(@DrawableRes icono: Int) = IconoCirculo(icono, MaterialTheme.colorScheme.primary)
-
-@Composable
-private fun Separador() =
-    HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
 /** Por qué el movimiento tiene su categoría, dicho en una línea. */
 @Composable
@@ -552,19 +608,10 @@ private fun bancoDe(cuenta: Cuenta): String? =
 @Composable
 private fun ElegirCategoria(actual: Categoria?, entra: Boolean, alVolver: () -> Unit, alElegir: (Categoria) -> Unit) {
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = alVolver) {
-                Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.movimientos_detalle_volver))
-            }
-            Text(
-                stringResource(R.string.movimientos_elegir_categoria),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
+        CabeceraPagina(stringResource(R.string.movimientos_elegir_categoria), alVolver)
         RejillaCategorias(Categoria.entries, actual, alElegir, primeroLosIngresos = entra)
     }
 }
@@ -607,26 +654,27 @@ private fun CeldaCategoria(categoria: Categoria, elegida: Boolean, modifier: Mod
     Row(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(if (elegida) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .background(if (elegida) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .selectable(selected = elegida, onClick = alElegir, role = Role.RadioButton)
-            .heightIn(min = 52.dp)
+            .heightIn(min = 56.dp)
             .padding(horizontal = Espacio.s, vertical = Espacio.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
-        IconoCategoria(categoria, tamano = 36.dp)
+        IconoCategoria(categoria, tamano = 40.dp)
         Text(
             categoria.nombre,
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (elegida) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (elegida) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
         )
         if (elegida) {
             Icon(
                 painterResource(R.drawable.ic_check),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(18.dp),
             )
         }

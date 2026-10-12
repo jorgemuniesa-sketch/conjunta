@@ -1,6 +1,13 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clip
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +54,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -93,7 +99,7 @@ internal fun TarjetaAnotacion(
     val etiquetas = anotacion?.etiquetas.orEmpty()
     // Las usadas hace poco, para ponerlas con un toque sin abrir la página de las etiquetas.
     val rapidas = anotaciones.sugerencias("", etiquetas, limite = RAPIDAS)
-    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+    BloqueHoja {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -128,7 +134,7 @@ internal fun TarjetaAnotacion(
                 modifier = Modifier.size(20.dp),
             )
         }
-        HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        SeparadorHoja()
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m),
             horizontalArrangement = Arrangement.spacedBy(Espacio.m),
@@ -186,9 +192,9 @@ private fun ChipQuitar(texto: String, etiqueta: String = texto, alQuitar: () -> 
         },
         shape = CircleShape,
         colors = InputChipDefaults.inputChipColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            trailingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            trailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
         border = null,
     )
@@ -235,11 +241,24 @@ private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
 internal fun CabeceraPagina(titulo: String, alVolver: (() -> Unit)?) {
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         if (alVolver != null) {
-            IconButton(onClick = alVolver) {
-                Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = stringResource(R.string.movimientos_detalle_volver))
+            IconButton(onClick = alVolver, modifier = Modifier.offset(x = -Espacio.s)) {
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape).background(colorTarjeta()).border(1.dp, Conjunta.colores.trazo, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_chevron_izquierda),
+                        contentDescription = stringResource(R.string.movimientos_detalle_volver),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
-        Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        Text(
+            titulo,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.offset(x = if (alVolver != null) -Espacio.xs else 0.dp).semantics { heading() },
+        )
     }
 }
 
@@ -259,7 +278,7 @@ internal fun PaginaNota(inicial: String, alGuardar: (String) -> Unit, alVolver: 
     LaunchedEffect(Unit) { foco.requestFocus() }
     BackHandler(onBack = alVolver)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
         CabeceraPagina(stringResource(R.string.movimientos_nota), alVolver)
@@ -280,7 +299,7 @@ internal fun PaginaNota(inicial: String, alGuardar: (String) -> Unit, alVolver: 
             modifier = Modifier.fillMaxWidth().focusRequester(foco),
         )
         TextoSuave(stringResource(R.string.movimientos_nota_ayuda))
-        Button(onClick = alVolver, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s)) {
+        Button(onClick = alVolver, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.movimientos_listo))
         }
     }
@@ -357,7 +376,7 @@ internal fun SelectorEtiquetas(
     }
 
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         CabeceraPagina(titulo, alVolver)
@@ -408,7 +427,7 @@ internal fun SelectorEtiquetas(
         }
 
         if (listo != null) {
-            Button(onClick = listo, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s)) {
+            Button(onClick = listo, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.movimientos_listo))
             }
         }
@@ -427,7 +446,7 @@ private fun Seccion(texto: String) {
 
 /**
  * La señal de que un movimiento tiene nota o etiquetas, en las filas de las listas: una línea pequeña con las etiquetas
- * en el color de la marca y la nota (su primera línea) en cursiva, cortada si no cabe.
+ * en el color de la marca y la nota (su primera línea) detrás, en tinta secundaria, cortada si no cabe.
  */
 @Composable
 internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier) {
@@ -438,7 +457,7 @@ internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier)
         buildAnnotatedString {
             if (etiquetas.isNotEmpty()) withStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium)) { append(etiquetas) }
             if (etiquetas.isNotEmpty() && nota.isNotEmpty()) append("  ")
-            if (nota.isNotEmpty()) withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(nota) }
+            if (nota.isNotEmpty()) append(nota)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

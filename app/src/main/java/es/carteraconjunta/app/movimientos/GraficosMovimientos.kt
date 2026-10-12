@@ -8,6 +8,8 @@ import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -138,25 +140,41 @@ private fun detalleAhorro(t: TotalesMes): String? {
 @Composable
 internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
     val c = Conjunta.colores
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.m, separacion = Espacio.xs) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    Tarjeta(alTocar = alAbrir, relleno = Espacio.l, separacion = Espacio.xs) {
+        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
             Cifra(stringResource(R.string.movimientos_ingresos), "+" + t.ingresos.formatear(), c.positivo, Modifier.weight(1f))
+            LineaVertical()
             Cifra(stringResource(R.string.movimientos_gastos), "-" + t.gastos.formatear(), c.negativo, Modifier.weight(1f))
-            Cifra(
-                stringResource(R.string.movimientos_ahorro),
-                conSigno(t.ahorro),
-                if (t.ahorro.esNegativo) c.negativo else MaterialTheme.colorScheme.primary,
-                Modifier.weight(1f),
+            LineaVertical()
+            Cifra(stringResource(R.string.movimientos_ahorro), conSigno(t.ahorro), colorAhorro(t.ahorro), Modifier.weight(1f))
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Espacio.xs).size(16.dp),
             )
         }
     }
 }
 
+/** Una línea finísima en vertical entre dos cifras de una fila. */
+@Composable
+private fun LineaVertical() {
+    Box(Modifier.padding(vertical = 2.dp).width(1.dp).fillMaxHeight().background(Conjunta.colores.trazo))
+}
+
+/**
+ * Una cifra del resumen: la etiqueta pequeña encima y el importe en cifras de ancho fijo, que se encoge si no cabe en
+ * vez de cortarse.
+ */
 @Composable
 private fun Cifra(etiqueta: String, valor: String, color: Color, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(
+        modifier.padding(horizontal = Espacio.s).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        TextoImporte(valor, estilo = MaterialTheme.typography.titleMedium, color = color, proporcion = 1f)
     }
 }
 

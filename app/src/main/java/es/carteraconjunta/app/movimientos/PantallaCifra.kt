@@ -1,6 +1,15 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,19 +107,15 @@ internal fun PantallaCifra(
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
 
         Column(modifier.fillMaxSize()) {
-            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
+            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),
-                contentPadding = PaddingValues(start = Espacio.l, end = Espacio.l, bottom = Espacio.l),
+                contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
                 item(key = "cabecera") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                    CabeceraDeLista(titulo, stringResource(R.string.movimientos_filtrados_periodo, nombreMes(mes), nombreVista)) {
                         IconoCirculo(iconoDe(cifra), colorDe(cifra, datos?.desglose), tamano = 48.dp)
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                            TextoSuave(stringResource(R.string.movimientos_filtrados_periodo, nombreMes(mes), nombreVista))
-                        }
                     }
                 }
                 if (datos == null) {
@@ -204,7 +209,7 @@ private fun LazyListScope.contenidoDe(
             if (datos.vueltaPorDia.isNotEmpty()) {
                 item(key = "vuelve") {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        TituloLista(stringResource(R.string.movimientos_cifra_vuelve))
+                        TituloBloque(stringResource(R.string.movimientos_cifra_vuelve))
                         TextoSuave(stringResource(R.string.movimientos_cifra_vuelve_detalle, d.vuelto.formatear()))
                     }
                 }
@@ -215,16 +220,16 @@ private fun LazyListScope.contenidoDe(
         }
         CifraDelMes.TRASPASOS -> {
             item(key = "total") {
-                Tarjeta(separacion = Espacio.s) {
+                Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                     Text(
                         pluralStringResource(R.plurals.movimientos_cantidad, datos.cantidad, datos.cantidad),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     // Lo que entra y lo que sale, sin color: el dinero solo cambia de cuenta.
-                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                        CifraNeutra(stringResource(R.string.movimientos_cifra_entran), "+" + d.traspasosEntran.formatear(), Modifier.weight(1f))
-                        CifraNeutra(stringResource(R.string.movimientos_cifra_salen), conSigno(-d.traspasosSalen), Modifier.weight(1f))
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        CifraNeutra(stringResource(R.string.movimientos_cifra_entran), "+" + d.traspasosEntran.formatear(), Modifier.weight(1f).fillMaxHeight())
+                        CifraNeutra(stringResource(R.string.movimientos_cifra_salen), conSigno(-d.traspasosSalen), Modifier.weight(1f).fillMaxHeight())
                     }
                     TextoSuave(stringResource(R.string.movimientos_cifra_ayuda_traspasos))
                 }
@@ -245,35 +250,33 @@ private fun LazyListScope.listaDeDias(
         item(key = "vacio") { TextoSuave(stringResource(R.string.movimientos_cifra_vacio)) }
         return
     }
-    item(key = "titulo-lista") { TituloLista(stringResource(titulo)) }
-    items(porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
+    item(key = "titulo-lista") { TituloBloque(stringResource(titulo)) }
+    items(porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
         DiaDeMovimientos(fecha, movimientos, datos.cuentasPorId, datos.anotaciones, alTocar)
     }
 }
 
-@Composable
-private fun TituloLista(texto: String) {
-    Text(texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Espacio.s).semantics { heading() })
-}
-
+/** Una de las dos cifras de los traspasos, en su baldosa sobre el lienzo, sin color: el dinero solo cambia de cuenta. */
 @Composable
 private fun CifraNeutra(etiqueta: String, valor: String, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(colorTarjeta())
+            .border(1.dp, Conjunta.colores.trazo, MaterialTheme.shapes.medium)
+            .padding(horizontal = Espacio.l, vertical = 14.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+    ) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+        TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
-/** La cifra, grande y sola, con cuántos movimientos la componen y lo que hay que saber de ella. */
+/** La cifra, grande y sola sobre el lienzo, con cuántos movimientos la componen y lo que hay que saber de ella. */
 @Composable
 private fun TotalCifra(cantidad: Int, valor: String, color: Color, notas: List<String>) {
-    Tarjeta(separacion = Espacio.xs) {
-        Text(
-            pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(valor, style = MaterialTheme.typography.headlineMedium, color = color)
+    CifraProtagonista(pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad), valor, color) {
         notas.forEach { TextoSuave(it) }
     }
 }
@@ -286,8 +289,8 @@ private fun TotalCifra(cantidad: Int, valor: String, color: Color, notas: List<S
 private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Unit) {
     val t = d.totales
     val c = Conjunta.colores
-    Tarjeta(separacion = Espacio.xs) {
-        Text(stringResource(R.string.movimientos_cifra_como_sale), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Tarjeta(separacion = Espacio.s) {
+        CabeceraSeccion(stringResource(R.string.movimientos_cifra_como_sale))
         FilaParte(
             R.drawable.ic_flecha_subida,
             c.positivo,
@@ -306,15 +309,10 @@ private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Uni
             c.negativo,
             stringResource(R.string.movimientos_cifra_abrir_gastos),
         ) { alVerCifra(CifraDelMes.GASTOS) }
-        HorizontalDivider(Modifier.padding(vertical = Espacio.xs), color = MaterialTheme.colorScheme.outlineVariant)
+        Separador(Modifier.padding(vertical = Espacio.xs))
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.movimientos_ahorro), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text(
-                conSigno(t.ahorro),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colorAhorro(t.ahorro),
-            )
+            TextoImporte(conSigno(t.ahorro), estilo = MaterialTheme.typography.headlineSmall, color = colorAhorro(t.ahorro))
         }
         TextoSuave(fraseAhorro(t.ingresos, t.ahorro))
     }
@@ -324,8 +322,8 @@ private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Uni
 @Composable
 private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Unit) {
     val neutro = MaterialTheme.colorScheme.onSurfaceVariant
-    Tarjeta(separacion = Espacio.xs) {
-        Text(stringResource(R.string.movimientos_cifra_no_cuenta), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Tarjeta(separacion = Espacio.s) {
+        CabeceraSeccion(stringResource(R.string.movimientos_cifra_no_cuenta))
         TextoSuave(stringResource(R.string.movimientos_cifra_no_cuenta_ayuda))
         if (d.invertido.isNotEmpty()) {
             FilaParte(
@@ -365,8 +363,8 @@ private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> U
 
 @Composable
 private fun InvertidoPorCuenta(datos: CifraEnVista) {
-    Tarjeta(separacion = Espacio.xs) {
-        Text(stringResource(R.string.movimientos_cifra_por_cuenta), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Tarjeta(separacion = Espacio.s) {
+        CabeceraSeccion(stringResource(R.string.movimientos_cifra_por_cuenta))
         datos.porCuenta.forEach { parte ->
             val cuenta: Cuenta? = datos.cuentasPorId[parte.clave]
             FilaParte(
@@ -383,8 +381,8 @@ private fun InvertidoPorCuenta(datos: CifraEnVista) {
 
 @Composable
 private fun InvertidoPorEtf(datos: CifraEnVista) {
-    Tarjeta(separacion = Espacio.xs) {
-        Text(stringResource(R.string.movimientos_cifra_por_etf), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Tarjeta(separacion = Espacio.s) {
+        CabeceraSeccion(stringResource(R.string.movimientos_cifra_por_etf))
         datos.porEtf.forEach { parte ->
             val isin = parte.clave
             FilaParte(
@@ -424,9 +422,9 @@ private fun FilaParte(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        IconoCirculo(icono, colorIcono, tamano = 36.dp)
+        IconoCirculo(icono, colorIcono, tamano = 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(nombre, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!detalle.isNullOrBlank()) {
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -485,7 +483,7 @@ private fun colorDe(cifra: CifraDelMes, d: DesgloseDelMes?): Color = when (cifra
     CifraDelMes.TRASPASOS -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-/** Coral si el mes va en negativo; el color de la marca si no. */
+/** Rojo si el mes va en negativo; el color de la marca si no. */
 @Composable
 internal fun colorAhorro(ahorro: Dinero): Color = if (ahorro.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.primary
 

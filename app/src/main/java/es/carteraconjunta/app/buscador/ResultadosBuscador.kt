@@ -22,7 +22,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import es.carteraconjunta.app.movimientos.LineaAnotacion
+import es.carteraconjunta.app.movimientos.CabeceraDia
+import es.carteraconjunta.app.movimientos.FilaMovimiento
+import es.carteraconjunta.app.movimientos.tramoDeTarjeta
+import es.carteraconjunta.app.ui.componentes.FilaDato
+import es.carteraconjunta.app.ui.componentes.Separador
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
@@ -39,26 +46,24 @@ import es.carteraconjunta.core.modelo.OrigenCategoria
 import java.time.LocalDate
 
 /**
- * Cifras de lo filtrado: cuántos, ingresos, gastos, invertido (si hay) y neto. Con [alEtiquetar], debajo, el botón de
- * poner una etiqueta a todos a la vez.
+ * Cifras de lo filtrado: cuántos, ingresos, gastos, invertido (si hay) y neto, en filas con las cifras a la derecha. Con
+ * [alEtiquetar], debajo, el botón de poner una etiqueta a todos a la vez.
  */
 @Composable
-internal fun TarjetaTotales(t: TotalesFiltro, alEtiquetar: (() -> Unit)? = null) {
-    Tarjeta(separacion = 4.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                pluralStringResource(R.plurals.buscador_resultados, t.cantidad, t.cantidad),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Cifra(stringResource(R.string.buscador_ingresos), t.ingresos.formatear(), colorDe(t.ingresos))
-            Cifra(stringResource(R.string.buscador_gastos), t.gastos.formatear(), null)
-            if (t.invertido.centimos != 0L) Cifra(stringResource(R.string.buscador_invertido), t.invertido.formatear(), null)
-            Cifra(stringResource(R.string.buscador_neto), conSigno(t.neto), colorDe(t.neto), destacada = true)
-        }
+internal fun TarjetaTotales(t: TotalesFiltro, modifier: Modifier = Modifier, alEtiquetar: (() -> Unit)? = null) {
+    Tarjeta(modifier, separacion = Espacio.s) {
+        Text(
+            pluralStringResource(R.plurals.buscador_resultados, t.cantidad, t.cantidad),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FilaDato(stringResource(R.string.buscador_ingresos), t.ingresos.formatear(), color = colorDe(t.ingresos) ?: Color.Unspecified)
+        FilaDato(stringResource(R.string.buscador_gastos), t.gastos.formatear())
+        if (t.invertido.centimos != 0L) FilaDato(stringResource(R.string.buscador_invertido), t.invertido.formatear())
+        Separador(Modifier.padding(vertical = Espacio.xs))
+        FilaDato(stringResource(R.string.buscador_neto), conSigno(t.neto), color = colorDe(t.neto) ?: Color.Unspecified, destacada = true)
         if (alEtiquetar != null) {
-            HorizontalDivider(Modifier.padding(top = Espacio.xs), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            TextButton(onClick = alEtiquetar, modifier = Modifier.offset(x = -Espacio.m)) {
+            TextButton(onClick = alEtiquetar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_almohadilla), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
                     pluralStringResource(R.plurals.buscador_etiquetar, t.cantidad, t.cantidad),
@@ -69,76 +74,44 @@ internal fun TarjetaTotales(t: TotalesFiltro, alEtiquetar: (() -> Unit)? = null)
     }
 }
 
-/** Cabecera de un día con su neto, o «Ordenados por importe» si la lista no va por fechas. */
+/** Cabecera de un día con su neto (la misma que en la lista del mes), o «Ordenados por importe» si la lista no va por fechas. */
 @Composable
-internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero, modifier: Modifier = Modifier) {
+    if (fecha != null) {
+        CabeceraDia(fecha, modifier, total = conSigno(neto))
+    } else {
         Text(
-            fecha?.let(::nombreDia) ?: stringResource(R.string.buscador_resultados_por_importe),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
+            stringResource(R.string.buscador_resultados_por_importe),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier.padding(horizontal = Espacio.xs).semantics { heading() },
         )
-        if (fecha != null) {
-            Text(conSigno(neto), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 
-/** Un resultado: lo mismo que una fila de la lista del mes, con la fecha si la lista no va por días. */
+/**
+ * Un resultado: la misma fila que en la lista del mes ([FilaMovimiento]), con la fecha delante si la lista no va por
+ * días. Cada fila es un trozo de la tarjeta de su día ([primera] y [ultima] dicen dónde van las esquinas), para que la
+ * lista perezosa pinte solo lo que se ve.
+ */
 @Composable
-internal fun FilaResultado(m: Movimiento, cuenta: Cuenta?, anotacion: Anotacion?, conFecha: Boolean, alTocar: () -> Unit) {
-    val detalle = listOfNotNull(
-        if (conFecha) Fechas.corta(m.fecha) else null,
-        cuenta?.let(::nombreCuenta),
-        textoCategoria(m),
-    ).joinToString(" · ")
-    Tarjeta(alTocar = alTocar, relleno = 0.dp) {
-        Row(
-            Modifier.padding(horizontal = Espacio.l, vertical = Espacio.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            IconoCategoria(m.categoria)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(concepto(m), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    detalle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (anotacion != null && !anotacion.vacia) LineaAnotacion(anotacion)
-            }
-            Text(
-                conSigno(m.importe),
-                style = MaterialTheme.typography.titleSmall,
-                // Un traspaso o una inversión no son un gasto ni un ingreso: el dinero solo cambia de sitio.
-                color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurfaceVariant else colorDe(m.importe) ?: Color.Unspecified,
-            )
-        }
-    }
-}
-
-@Composable
-private fun textoCategoria(m: Movimiento): String {
-    val actual = m.categoria ?: return stringResource(R.string.buscador_sin_categoria)
-    return if (m.origenCategoria == OrigenCategoria.MANUAL) stringResource(R.string.buscador_a_mano, actual.nombre) else actual.nombre
-}
-
-/** El concepto que se enseña ([Concepto.de]: descripción, contraparte o lo que dice el banco); si no hay, «Sin concepto». */
-@Composable
-private fun concepto(m: Movimiento): String =
-    Concepto.de(m) ?: stringResource(R.string.buscador_sin_concepto)
-
-@Composable
-private fun Cifra(etiqueta: String, valor: String, color: Color?, destacada: Boolean = false) {
-    val estilo = if (destacada) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
-    Row(Modifier.fillMaxWidth()) {
-        Text(etiqueta, style = estilo, modifier = Modifier.weight(1f))
-        Text(valor, style = estilo, color = color ?: Color.Unspecified)
-    }
+internal fun FilaResultado(
+    m: Movimiento,
+    cuenta: Cuenta?,
+    anotacion: Anotacion?,
+    conFecha: Boolean,
+    primera: Boolean = true,
+    ultima: Boolean = true,
+    alTocar: () -> Unit,
+) {
+    FilaMovimiento(
+        m,
+        cuenta,
+        anotacion,
+        Modifier.tramoDeTarjeta(primera, ultima),
+        delante = if (conFecha) Fechas.corta(m.fecha) else null,
+        alTocar = alTocar,
+    )
 }
 
 /** Los colores de la app para lo que entra y lo que sale, como en la lista del mes; null si es cero. */

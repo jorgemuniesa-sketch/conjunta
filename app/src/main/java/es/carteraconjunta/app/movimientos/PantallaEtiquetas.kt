@@ -1,6 +1,13 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.HojaInferior
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,28 +124,25 @@ internal fun PantallaEtiquetas(
     Box(modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Espacio.l, end = Espacio.l, bottom = Espacio.xxl * 3),
+            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, bottom = Espacio.xxl * 3),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
-            item {
+            item(key = "arriba") {
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
                     SelectorVista(vista, nombres, alCambiarVista)
                 }
             }
-            item {
-                Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    Text(
-                        stringResource(R.string.movimientos_etiquetas),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    TextoSuave(stringResource(R.string.movimientos_etiquetas_descripcion))
-                }
+            item(key = "titulo") {
+                TituloPantalla(
+                    stringResource(R.string.movimientos_etiquetas),
+                    Modifier.padding(top = Espacio.s),
+                    descripcion = stringResource(R.string.movimientos_etiquetas_descripcion),
+                )
             }
             when {
-                etiquetas == null -> item { Cargando() }
-                etiquetas.resumenes.isEmpty() -> item {
+                etiquetas == null -> item(key = "cargando") { Cargando() }
+                etiquetas.resumenes.isEmpty() -> item(key = "vacio") {
                     EstadoVacio(
                         stringResource(R.string.movimientos_etiquetas_vacio_titulo),
                         stringResource(R.string.movimientos_etiquetas_vacio_texto),
@@ -147,17 +151,15 @@ internal fun PantallaEtiquetas(
                     )
                 }
                 else -> {
-                    item {
+                    item(key = "lista") {
                         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
                             etiquetas.resumenes.forEachIndexed { i, resumen ->
-                                if (i > 0) {
-                                    HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                }
+                                if (i > 0) Separador(Modifier.padding(start = SANGRIA_FILA))
                                 FilaEtiqueta(resumen) { alAbrir(resumen) }
                             }
                         }
                     }
-                    item { PieEtiquetas(alBuscar) }
+                    item(key = "pie") { PieEtiquetas(alBuscar) }
                 }
             }
         }
@@ -180,7 +182,7 @@ internal fun PantallaEtiquetas(
 private fun PieEtiquetas(alBuscar: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         TextoSuave(stringResource(R.string.movimientos_etiquetas_pie))
-        TextButton(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.m)) {
+        TextButton(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
             Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.movimientos_etiquetas_vacio_accion), Modifier.padding(start = Espacio.s))
         }
@@ -198,7 +200,7 @@ private fun FilaEtiqueta(resumen: ResumenEtiqueta, alTocar: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClick = alTocar)
             .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.m)
+            .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
@@ -236,13 +238,13 @@ private fun CifrasEtiqueta(resumen: ResumenEtiqueta) {
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         when {
             resumen.gastos != Dinero.CERO -> {
-                Text(conSigno(-resumen.gastos), style = MaterialTheme.typography.titleSmall, color = c.negativo)
+                TextoImporte(conSigno(-resumen.gastos), estilo = MaterialTheme.typography.titleSmall, color = c.negativo, proporcion = 1f)
                 if (resumen.ingresos != Dinero.CERO) {
                     Text("+" + resumen.ingresos.formatear(), style = MaterialTheme.typography.bodySmall, color = c.positivo)
                 }
             }
             resumen.ingresos != Dinero.CERO ->
-                Text("+" + resumen.ingresos.formatear(), style = MaterialTheme.typography.titleSmall, color = c.positivo)
+                TextoImporte("+" + resumen.ingresos.formatear(), estilo = MaterialTheme.typography.titleSmall, color = c.positivo, proporcion = 1f)
             resumen.invertido != Dinero.CERO -> Text(
                 stringResource(R.string.movimientos_etiqueta_a_la_cartera, resumen.invertido.formatear()),
                 style = MaterialTheme.typography.bodySmall,
@@ -294,36 +296,31 @@ internal fun PantallaEtiqueta(
 
         Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            BotonVolver(stringResource(R.string.movimientos_etiquetas), alVolver, Modifier.padding(horizontal = Espacio.l))
+            BotonVolver(stringResource(R.string.movimientos_etiquetas), alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),
-                contentPadding = PaddingValues(start = Espacio.l, end = Espacio.l, bottom = Espacio.l),
+                contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                        IconoCirculo(R.drawable.ic_almohadilla, MaterialTheme.colorScheme.primary, tamano = 48.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                            val desde = resumen?.desde
-                            val hasta = resumen?.hasta
-                            TextoSuave(
-                                if (desde != null && hasta != null) {
-                                    stringResource(R.string.movimientos_filtrados_periodo, periodoDe(desde, hasta), nombreVista)
-                                } else {
-                                    stringResource(R.string.movimientos_filtrados_periodo, stringResource(R.string.movimientos_etiqueta_sin_movimientos), nombreVista)
-                                },
-                            )
-                        }
-                    }
+                item(key = "cabecera") {
+                    val desde = resumen?.desde
+                    val hasta = resumen?.hasta
+                    CabeceraDeLista(
+                        titulo,
+                        if (desde != null && hasta != null) {
+                            stringResource(R.string.movimientos_filtrados_periodo, periodoDe(desde, hasta), nombreVista)
+                        } else {
+                            stringResource(R.string.movimientos_filtrados_periodo, stringResource(R.string.movimientos_etiqueta_sin_movimientos), nombreVista)
+                        },
+                    ) { IconoCirculo(R.drawable.ic_almohadilla, MaterialTheme.colorScheme.primary, tamano = 48.dp) }
                 }
                 when {
-                    etiqueta == null -> item { Cargando() }
-                    resumen == null -> item { TextoSuave(stringResource(R.string.movimientos_etiqueta_ya_no_esta)) }
+                    etiqueta == null -> item(key = "cargando") { Cargando() }
+                    resumen == null -> item(key = "ya-no") { TextoSuave(stringResource(R.string.movimientos_etiqueta_ya_no_esta)) }
                     else -> {
-                        item { TotalEtiqueta(resumen) }
-                        item { AccionesEtiqueta(alRenombrar = { renombrando = true }, alBorrar = { borrando = true }, alBuscar = alBuscar) }
-                        items(etiqueta.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
+                        item(key = "total") { TotalEtiqueta(resumen) }
+                        item(key = "acciones") { AccionesEtiqueta(alRenombrar = { renombrando = true }, alBorrar = { borrando = true }, alBuscar = alBuscar) }
+                        items(etiqueta.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
                             DiaDeMovimientos(fecha, movimientos, etiqueta.cuentasPorId, etiqueta.anotaciones, alTocar)
                         }
                         // Que el aviso de deshacer no tape el último movimiento.
@@ -369,20 +366,22 @@ internal fun PantallaEtiqueta(
             )
         }
         if (borrando && resumen != null && etiqueta != null) {
-            AlertDialog(
-                onDismissRequest = { borrando = false },
-                title = { Text(stringResource(R.string.movimientos_etiqueta_borrar_titulo, conAlmohadilla(resumen.etiqueta))) },
-                text = { Text(pluralStringResource(R.plurals.movimientos_etiqueta_borrar_texto, etiqueta.enTodas, etiqueta.enTodas)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        borrando = false
-                        app.ambito.launch {
-                            val lote = notas.borrarEtiqueta(clave)
-                            withContext(Dispatchers.Main) { alBorrar(lote) }
-                        }
-                    }) { Text(stringResource(R.string.borrar)) }
+            val haptico = LocalHapticFeedback.current
+            DialogoConfirmar(
+                titulo = stringResource(R.string.movimientos_etiqueta_borrar_titulo, conAlmohadilla(resumen.etiqueta)),
+                texto = pluralStringResource(R.plurals.movimientos_etiqueta_borrar_texto, etiqueta.enTodas, etiqueta.enTodas),
+                confirmar = stringResource(R.string.borrar),
+                alConfirmar = {
+                    haptico.performHapticFeedback(HapticFeedbackType.Confirm)
+                    borrando = false
+                    app.ambito.launch {
+                        val lote = notas.borrarEtiqueta(clave)
+                        withContext(Dispatchers.Main) { alBorrar(lote) }
+                    }
                 },
-                dismissButton = { TextButton(onClick = { borrando = false }) { Text(stringResource(R.string.cancelar)) } },
+                cancelar = stringResource(R.string.cancelar),
+                alCancelar = { borrando = false },
+                destructivo = true,
             )
         }
     }
@@ -396,44 +395,36 @@ internal fun PantallaEtiqueta(
 private fun TotalEtiqueta(r: ResumenEtiqueta) {
     val c = Conjunta.colores
     val soloEntradas = r.gastos == Dinero.CERO && r.ingresos != Dinero.CERO
-    Tarjeta(separacion = Espacio.s) {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Text(
-                pluralStringResource(R.plurals.movimientos_cantidad, r.cantidad, r.cantidad),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                if (soloEntradas) "+" + r.ingresos.formatear() else conSigno(-r.gastos),
-                style = MaterialTheme.typography.headlineMedium,
-                color = when {
-                    soloEntradas -> c.positivo
-                    r.gastos == Dinero.CERO -> MaterialTheme.colorScheme.onSurface
-                    else -> c.negativo
-                },
-            )
-            Text(
-                stringResource(if (soloEntradas) R.string.movimientos_etiqueta_ingresado else R.string.movimientos_etiqueta_gastado),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        CifraProtagonista(
+            pluralStringResource(R.plurals.movimientos_cantidad, r.cantidad, r.cantidad),
+            if (soloEntradas) "+" + r.ingresos.formatear() else conSigno(-r.gastos),
+            when {
+                soloEntradas -> c.positivo
+                r.gastos == Dinero.CERO -> MaterialTheme.colorScheme.onSurface
+                else -> c.negativo
+            },
+        ) {
+            TextoSuave(stringResource(if (soloEntradas) R.string.movimientos_etiqueta_ingresado else R.string.movimientos_etiqueta_gastado))
         }
         val conDesglose = (!soloEntradas && r.ingresos != Dinero.CERO) || r.invertido != Dinero.CERO
         if (conDesglose) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            if (!soloEntradas && r.ingresos != Dinero.CERO) {
-                FilaDato(stringResource(R.string.movimientos_etiqueta_ingresado), "+" + r.ingresos.formatear(), color = c.positivo)
-            }
-            if (r.invertido != Dinero.CERO) {
-                FilaDato(stringResource(R.string.movimientos_etiqueta_invertido), r.invertido.formatear())
-            }
-            if (!soloEntradas && r.ingresos != Dinero.CERO) {
-                FilaDato(
-                    stringResource(R.string.movimientos_etiqueta_neto),
-                    conSigno(r.neto),
-                    color = colorImporte(r.neto) ?: Color.Unspecified,
-                    destacada = true,
-                )
+            Tarjeta(separacion = Espacio.s) {
+                if (!soloEntradas && r.ingresos != Dinero.CERO) {
+                    FilaDato(stringResource(R.string.movimientos_etiqueta_ingresado), "+" + r.ingresos.formatear(), color = c.positivo)
+                }
+                if (r.invertido != Dinero.CERO) {
+                    FilaDato(stringResource(R.string.movimientos_etiqueta_invertido), r.invertido.formatear())
+                }
+                if (!soloEntradas && r.ingresos != Dinero.CERO) {
+                    Separador(Modifier.padding(vertical = Espacio.xs))
+                    FilaDato(
+                        stringResource(R.string.movimientos_etiqueta_neto),
+                        conSigno(r.neto),
+                        color = colorImporte(r.neto) ?: Color.Unspecified,
+                        destacada = true,
+                    )
+                }
             }
         }
     }
@@ -442,7 +433,7 @@ private fun TotalEtiqueta(r: ResumenEtiqueta) {
 /** Renombrar, borrar y abrir el buscador con la etiqueta. */
 @Composable
 private fun AccionesEtiqueta(alRenombrar: () -> Unit, alBorrar: () -> Unit, alBuscar: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    Row(Modifier.fillMaxWidth().offset(x = -Espacio.m), horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         BotonTexto(R.drawable.ic_editar, stringResource(R.string.movimientos_etiqueta_renombrar), alRenombrar)
         BotonTexto(R.drawable.ic_papelera, stringResource(R.string.borrar), alBorrar)
         BotonTexto(R.drawable.ic_buscar, stringResource(R.string.movimientos_etiqueta_buscador), alBuscar)
@@ -451,7 +442,7 @@ private fun AccionesEtiqueta(alRenombrar: () -> Unit, alBorrar: () -> Unit, alBu
 
 @Composable
 private fun BotonTexto(@DrawableRes icono: Int, texto: String, alPulsar: () -> Unit) {
-    TextButton(onClick = alPulsar) {
+    TextButton(onClick = alPulsar, modifier = Modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.s), maxLines = 1)
     }
@@ -462,7 +453,6 @@ private fun BotonTexto(@DrawableRes icono: Int, texto: String, alPulsar: () -> U
  * el nombre de ahora para cambiarlo. Si el nombre nuevo es otra etiqueta que ya existe ([existe] da cómo se escribe),
  * avisa de que se juntarán en una. Se puede deshacer después.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaRenombrar(
     actual: String,
@@ -479,11 +469,8 @@ private fun HojaRenombrar(
     val vale = limpia != null && limpia != actual
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { foco.requestFocus() }
-    ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = Espacio.l).padding(bottom = Espacio.xl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
+    HojaInferior(alCerrar = alCerrar) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             CabeceraPagina(stringResource(R.string.movimientos_etiqueta_renombrar_titulo, conAlmohadilla(actual)), alVolver = null)
             OutlinedTextField(
                 value = texto,
@@ -504,7 +491,7 @@ private fun HojaRenombrar(
                 keyboardActions = KeyboardActions(onDone = { if (vale) limpia?.let(alGuardar) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(foco),
             )
-            Button(onClick = { limpia?.let(alGuardar) }, enabled = vale, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { limpia?.let(alGuardar) }, enabled = vale, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.movimientos_etiqueta_renombrar))
             }
         }

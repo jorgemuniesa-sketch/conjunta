@@ -30,6 +30,7 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -98,27 +99,34 @@ internal fun PantallaFiltrados(
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
 
         Column(modifier.fillMaxSize()) {
-            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.l))
+            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),
-                contentPadding = PaddingValues(start = Espacio.l, end = Espacio.l, bottom = Espacio.l),
+                contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                item(key = "cabecera") {
+                    CabeceraDeLista(titulo, stringResource(R.string.movimientos_filtrados_periodo, periodo, nombreVista)) {
                         IconoCategoria(filtrados?.categoria ?: filtro.categoria, tamano = 48.dp)
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                            TextoSuave(stringResource(R.string.movimientos_filtrados_periodo, periodo, nombreVista))
-                        }
                     }
                 }
                 if (filtrados == null) {
-                    item { Cargando() }
+                    item(key = "cargando") { Cargando() }
                 } else {
-                    item { TotalFiltrados(filtrados) }
-                    if (filtrados.cantidad == 0) item { TextoSuave(stringResource(R.string.movimientos_filtrados_vacio)) }
-                    items(filtrados.porDia, key = { it.first.toString() }) { (fecha, movimientos) ->
+                    item(key = "total") { TotalFiltrados(filtrados) }
+                    if (filtrados.cantidad == 0) {
+                        item(key = "vacio") {
+                            Tarjeta {
+                                EstadoVacio(
+                                    stringResource(R.string.movimientos_filtrados_vacio_titulo),
+                                    stringResource(R.string.movimientos_filtrados_vacio),
+                                    icono = R.drawable.ic_movimientos,
+                                    compacto = true,
+                                )
+                            }
+                        }
+                    }
+                    items(filtrados.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
                         DiaDeMovimientos(fecha, movimientos, filtrados.cuentasPorId, filtrados.anotaciones, alTocar)
                     }
                 }
@@ -131,17 +139,11 @@ internal fun PantallaFiltrados(
 @Composable
 private fun TotalFiltrados(f: Filtrados) {
     val soloEntradas = f.gastos == Dinero.CERO && f.entradas != Dinero.CERO
-    Tarjeta(separacion = Espacio.xs) {
-        Text(
-            pluralStringResource(R.plurals.movimientos_cantidad, f.cantidad, f.cantidad),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            if (soloEntradas) "+" + f.entradas.formatear() else conSigno(-f.gastos),
-            style = MaterialTheme.typography.headlineMedium,
-            color = if (soloEntradas) Conjunta.colores.positivo else Conjunta.colores.negativo,
-        )
+    CifraProtagonista(
+        pluralStringResource(R.plurals.movimientos_cantidad, f.cantidad, f.cantidad),
+        if (soloEntradas) "+" + f.entradas.formatear() else conSigno(-f.gastos),
+        if (soloEntradas) Conjunta.colores.positivo else Conjunta.colores.negativo,
+    ) {
         if (!soloEntradas && f.entradas != Dinero.CERO) {
             TextoSuave(stringResource(R.string.movimientos_filtrados_entradas, "+" + f.entradas.formatear()))
         }

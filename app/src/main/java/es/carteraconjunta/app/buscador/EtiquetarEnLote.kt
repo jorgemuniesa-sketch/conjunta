@@ -1,8 +1,5 @@
 package es.carteraconjunta.app.buscador
 
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -10,6 +7,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.Puesta
 import es.carteraconjunta.app.movimientos.SelectorEtiquetas
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
+import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
@@ -33,7 +31,6 @@ internal fun puestasEn(resultados: List<Movimiento>, anotaciones: Anotaciones): 
  * las que ya llevan algunos ([puestas]), que se les quitan a todos con un toque ([alQuitar], con su clave). Lo uno y lo
  * otro cierra la hoja y se puede deshacer.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HojaEtiquetarLote(
     cantidad: Int,
@@ -43,7 +40,7 @@ internal fun HojaEtiquetarLote(
     alQuitar: (String) -> Unit,
     alCerrar: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HojaInferior(alCerrar = alCerrar) {
         SelectorEtiquetas(
             titulo = pluralStringResource(R.plurals.buscador_etiquetar_titulo, cantidad, cantidad),
             alVolver = null,
