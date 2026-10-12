@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,10 +38,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Decimales
@@ -93,7 +97,7 @@ internal fun ListaCompras(
         FilaCompra(c, nombre, nombreFondo, alAsignar, motivo(c))
     }
     if (compras.size > visibles) {
-        TextButton(onClick = { todas = !todas }, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(onClick = { todas = !todas }, modifier = Modifier.conTextoAlineado().heightIn(min = 48.dp)) {
             Text(if (todas) stringResource(R.string.cartera_ver_menos) else stringResource(R.string.cartera_ver_todas, compras.size))
         }
     }
@@ -130,11 +134,26 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
                 )
             }
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Por qué va a su ETF: un dato más, en la tinta secundaria (el verde es para lo que se toca), con la marca de hecho;
+            // si aún no tiene ETF, en el ámbar de lo que pide atención.
             porQue?.let { textoMotivoEtf(it) }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                val estilo = MaterialTheme.typography.bodySmall
+                val falta = porQue == MotivoEtf.SinAsignar
+                val color = if (falta) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                    Icon(
+                        painterResource(if (falta) R.drawable.ic_info else R.drawable.ic_check_circulo),
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.alineadoConPrimeraLinea(estilo, 14.dp).size(14.dp),
+                    )
+                    Text(it, style = estilo, color = color)
+                }
             }
             if (c.isin == null) {
-                TextButton(onClick = { alAsignar(c) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_asignar)) }
+                TextButton(onClick = { alAsignar(c) }, modifier = Modifier.conTextoAlineado().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_asignar))
+                }
             }
         }
     }

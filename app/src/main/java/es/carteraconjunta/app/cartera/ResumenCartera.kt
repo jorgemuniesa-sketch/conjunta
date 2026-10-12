@@ -28,7 +28,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -219,7 +222,13 @@ private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
                 )
                 Text(etf.valor.formatear(), style = MaterialTheme.typography.titleSmall)
             }
-            Row(verticalAlignment = Alignment.Top) {
+            // Lo que pesa a la izquierda y lo que gana a la derecha, bajo su valor; si no caben juntos (letra grande), la
+            // ganancia baja a su propia línea en vez de partir el texto de al lado.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     // Uno que dicen los conceptos y aún no está en Cartera: su ISIN, y que falta darlo de alta. El ticker
                     // de los demás ya lo lleva su marca.
@@ -227,7 +236,7 @@ private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
                         if (fila.fondo == null) stringResource(R.string.cartera_etf_sin_alta, etf.isin) else null,
                         stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso)),
                     ).joinToString(" · "),
-                    Modifier.weight(1f).padding(end = Espacio.s),
+                    Modifier.padding(end = Espacio.s),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -279,11 +288,11 @@ private fun FilaSinPosicion(fondo: Fondo, precio: EstadoPrecio?, alAbrir: () -> 
 }
 
 @Composable
-internal fun Flecha(modifier: Modifier = Modifier) {
+internal fun Flecha(modifier: Modifier = Modifier, tinta: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Icon(
         painterResource(R.drawable.ic_chevron_derecha),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = tinta,
         modifier = modifier.size(16.dp),
     )
 }
@@ -293,8 +302,8 @@ internal fun Flecha(modifier: Modifier = Modifier) {
  * [descripcion] a quien no ve la pantalla.
  */
 @Composable
-internal fun BotonAnadir(texto: String, alPulsar: () -> Unit, descripcion: String? = null) {
-    TextButton(onClick = alPulsar, modifier = Modifier.heightIn(min = 48.dp)) {
+internal fun BotonAnadir(texto: String, alPulsar: () -> Unit, descripcion: String? = null, modifier: Modifier = Modifier) {
+    TextButton(onClick = alPulsar, modifier = modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(R.drawable.ic_anadir), contentDescription = descripcion, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.xs))
     }
@@ -345,11 +354,15 @@ internal fun CosteDeLaCartera(coste: CosteCartera, nombreFondo: (String) -> Stri
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                                 if (ticker != null) MarcaEtf(ticker, color, tamano = 28.dp)
+                                // El nombre en tinta y su TER en la secundaria: se lee primero de qué ETF es.
+                                val gris = MaterialTheme.colorScheme.onSurfaceVariant
                                 Text(
-                                    "${nombreFondo(etf.isin)} · ${porcentajeCorto(ter)}",
+                                    buildAnnotatedString {
+                                        append(nombreFondo(etf.isin))
+                                        withStyle(SpanStyle(color = gris)) { append(" · " + porcentajeCorto(ter).replace(' ', '\u00A0')) }
+                                    },
                                     Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(alAno.formatear(), style = MaterialTheme.typography.titleSmall)
                             }

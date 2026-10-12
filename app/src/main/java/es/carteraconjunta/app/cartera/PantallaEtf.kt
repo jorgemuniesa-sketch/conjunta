@@ -33,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -111,13 +112,13 @@ internal fun PantallaEtf(
                 Text(fondo.nombre, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             }
             Text(
-                listOfNotNull(
+                trozos(
                     fondo.isin,
                     fondo.ticker,
                     indiceDelEtf(fondo.indice),
                     fondo.ter?.let { stringResource(R.string.cartera_etf_ter, porcentajeCorto(it)) }
                         ?: stringResource(R.string.cartera_etf_sin_ter),
-                ).joinToString(" · "),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -205,6 +206,8 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                 Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.xs),
                 icono = R.drawable.ic_persona,
             )
+            // Cada persona como una fila de ETF de la pestaña: el nombre y lo que vale; debajo, sus participaciones y lo que
+            // gana, bajo su valor; y lo invertido con el precio medio.
             ficha.porPersona.entries.forEachIndexed { i, (persona, posicion) ->
                 if (i > 0) SeparadorDeFila()
                 Row(
@@ -213,22 +216,36 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                     horizontalArrangement = Arrangement.spacedBy(Espacio.m),
                 ) {
                     IconoCirculo(R.drawable.ic_persona, MaterialTheme.colorScheme.primary)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(nombre(persona), Modifier.weight(1f).padding(end = Espacio.s), style = MaterialTheme.typography.titleSmall)
                             Text(posicion.valor.formatear(), style = MaterialTheme.typography.titleSmall)
                         }
+                        val gris = MaterialTheme.colorScheme.onSurfaceVariant
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.cartera_etf_posicion_partes, textoParticipaciones(posicion)),
+                                Modifier.padding(end = Espacio.s),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = gris,
+                            )
+                            GananciaDeFila(posicion.ganancia, posicion.rentabilidad)
+                        }
                         Text(
-                            stringResource(
-                                R.string.cartera_etf_posicion_detalle,
-                                textoParticipaciones(posicion),
-                                posicion.invertido.formatear(),
-                                posicion.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
+                            trozos(
+                                stringResource(R.string.cartera_etf_posicion_invertido, posicion.invertido.formatear()),
+                                stringResource(
+                                    R.string.cartera_etf_posicion_precio_medio,
+                                    posicion.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
+                                ),
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = gris,
                         )
-                        GananciaDeFila(posicion.ganancia, posicion.rentabilidad)
                     }
                 }
             }
@@ -238,29 +255,15 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
     val cuadre = total.cuadre
     if (total.conCompras || cuadre != null) {
         val conCompras = total.conCompras || cuadre == null
-        Tarjeta {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                if (conCompras) {
-                    IconoCirculo(R.drawable.ic_sincronizar, MaterialTheme.colorScheme.primary, tamano = 36.dp)
-                } else {
-                    IconoCirculo(R.drawable.ic_check_circulo, Conjunta.colores.positivo, tamano = 36.dp)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (conCompras) {
-                            stringResource(R.string.cartera_etf_con_compras)
-                        } else {
-                            stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre!!))
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    TextButton(onClick = { alCuadrar(unica) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.cartera_cuadrar))
-                    }
-                }
-            }
-        }
+        TarjetaCuadre(
+            conCompras = conCompras,
+            detalle = if (conCompras) {
+                stringResource(R.string.cartera_etf_con_compras)
+            } else {
+                stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre!!))
+            },
+            alCuadrar = { alCuadrar(unica) },
+        )
     }
 }
 
@@ -272,7 +275,7 @@ private fun textoParticipaciones(posicion: PosicionDeEtf): String =
 private fun CifraPosicion(etiqueta: String, valor: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f))
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = Color.White)
     }
 }
 

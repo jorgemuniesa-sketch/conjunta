@@ -144,11 +144,14 @@ class PantallaCarteraTest {
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
 
         esperar("Posición · Total")
-        pantalla.onNodeWithText("IE00B4L5Y983 · EUNL · MSCI World · TER 0,20 %").assertExists()
+        // Cada trozo va con espacios que no se parten («MSCI World», «TER 0,20 %»): la línea solo se corta entre ellos.
+        pantalla.onNodeWithText("IE00B4L5Y983 · EUNL · MSCI\u00A0World · TER\u00A00,20\u00A0%").assertExists()
         // La posición de las dos personas juntas y la de cada una.
         pantalla.onNodeWithText("De cada uno").assertExists()
-        pantalla.onNodeWithText("10 part. · invertido 800,00 € · precio medio 80,00 €").assertExists()
-        pantalla.onNodeWithText("2 part. · invertido 200,00 € · precio medio 100,00 €").assertExists()
+        pantalla.onNodeWithText("10 part.").assertExists()
+        pantalla.onNodeWithText("Invertido\u00A0800,00\u00A0€ · precio\u00A0medio\u00A080,00\u00A0€").assertExists()
+        pantalla.onNodeWithText("2 part.").assertExists()
+        pantalla.onNodeWithText("Invertido\u00A0200,00\u00A0€ · precio\u00A0medio\u00A0100,00\u00A0€").assertExists()
         // El último cierre con su fecha, los planes que lo compran y lo que cuesta al año.
         pantalla.onNodeWithText("110,50 €").assertExists()
         pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
@@ -165,7 +168,7 @@ class PantallaCarteraTest {
         abrir()
         esperar("Sin participaciones")
         pantalla.onNode(hasText("S&P 500 inventado") and hasClickAction()).performClick()
-        esperar("IE00B5BMR087 · SXR8 · S&P 500 · TER sin poner")
+        esperar("IE00B5BMR087 · SXR8 · S&P\u00A0500 · TER\u00A0sin\u00A0poner")
 
         // Sin precio, la tarjeta del precio ofrece ponerlo a mano; y abajo están precio a mano, editar y borrar.
         assertEquals(2, pantalla.onAllNodes(hasText("Precio a mano") and hasClickAction()).fetchSemanticsNodes().size)

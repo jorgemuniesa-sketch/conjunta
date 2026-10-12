@@ -57,7 +57,9 @@
     <string name="cartera_etf_precio_medio">Precio medio</string>
     <string name="cartera_etf_a_coste">Aún no hay precio: la posición cuenta por lo que costó.</string>
     <string name="cartera_etf_de_cada_uno">De cada uno</string>
-    <string name="cartera_etf_posicion_detalle">%1$s part. · invertido %2$s · precio medio %3$s</string>
+    <string name="cartera_etf_posicion_partes">%1$s part.</string>
+    <string name="cartera_etf_posicion_invertido">Invertido %1$s</string>
+    <string name="cartera_etf_posicion_precio_medio">precio medio %1$s</string>
     <string name="cartera_etf_sin_posicion_titulo">Sin participaciones</string>
     <string name="cartera_etf_sin_posicion_texto">Nadie tiene participaciones de este ETF todavía. Aparecerán con las de partida o con la primera compra de un plan.</string>
     <string name="cartera_precio_grafico">Precio</string>
@@ -173,7 +175,7 @@
 
     <!-- Planes detectados y compras (fase 9) -->
     <string name="cartera_detectados">Planes detectados</string>
-    <string name="cartera_detectados_ayuda">Salidas iguales cada semana en Trade Republic. Di qué ETF compra cada plan, o descártalo si no es un plan: lo eliges una vez y vale para todas sus compras.</string>
+    <string name="cartera_detectados_ayuda">Salidas iguales cada semana en Trade Republic. Elige una vez qué ETF compra cada plan y vale para todas sus compras.</string>
     <string name="cartera_detectado_hasta">%1$s hasta el %2$s</string>
     <string name="cartera_descartar">Descartar</string>
     <string name="cartera_elegir_etf_titulo">¿Qué ETF compra este plan?</string>
@@ -185,7 +187,7 @@
     <string name="cartera_compra_sin_precio">A coste: aún no hay precio</string>
     <string name="cartera_compra_precio_concepto">%1$s part. a %2$s, según el concepto</string>
     <string name="cartera_pendientes_compras">Compras sin asignar</string>
-    <string name="cartera_pendientes_compras_ayuda">Salidas de inversión de Trade Republic sin plan y sin ETF en su concepto. Cuentan por lo que costaron hasta que digas de qué ETF son.</string>
+    <string name="cartera_pendientes_compras_ayuda">Salidas de Trade Republic sin plan ni ETF en el concepto. Cuentan por lo que costaron hasta que digas de qué ETF son.</string>
     <string name="cartera_que_etf_plan">¿Qué ETF compra?</string>
     <string name="cartera_que_etf_compra">¿De qué ETF es?</string>
     <string name="cartera_lo_mas_probable">Lo más probable</string>
@@ -197,7 +199,7 @@
     <string name="cartera_propuesta_cuadre">Su siguiente cuadre con Trade Republic tiene justo esas participaciones de más</string>
     <string name="cartera_detectado_espera">Su concepto dice %1$s, que aún no está en Cartera. Dalo de alta arriba y el plan irá solo a él.</string>
     <string name="cartera_nuevos">ETF por dar de alta</string>
-    <string name="cartera_nuevos_ayuda">Los conceptos de Trade Republic dicen estos ISIN y sus compras ya van a ellos. Dalos de alta con su ticker de Xetra para ver su nombre y su precio.</string>
+    <string name="cartera_nuevos_ayuda">Los conceptos de Trade Republic dicen estos ISIN y sus compras ya van a ellos. Dalos de alta para ver su nombre y su precio.</string>
     <string name="cartera_dar_de_alta">Dar de alta</string>
     <string name="cartera_etf_sin_alta">%1$s, sin dar de alta</string>
     <string name="cartera_etf_dar_de_alta">Dar de alta %1$s</string>
@@ -265,9 +267,9 @@
 
     <!-- Cuadrar con Trade Republic -->
     <string name="cartera_cuadrar">Cuadrar</string>
-    <string name="cartera_cuadre_con_compras">Con las compras de los planes</string>
-    <string name="cartera_cuadre_con_compras_ayuda">Cada compra cuenta con el cierre de Xetra de su día. Copia las participaciones que pone Trade Republic y quedarán exactas.</string>
-    <string name="cartera_cuadre_exactas">Las de Trade Republic</string>
+    <string name="cartera_cuadre_con_compras">Participaciones por cuadrar</string>
+    <string name="cartera_cuadre_con_compras_ayuda">Las compras de los planes cuentan con el cierre de Xetra de su día. Copia lo que pone Trade Republic y quedarán exactas.</string>
+    <string name="cartera_cuadre_exactas">Participaciones exactas</string>
     <string name="cartera_cuadre_exactas_desde">Cuadradas con Trade Republic el %1$s, sin compras después.</string>
     <string name="cartera_cuadre_exactas_partida">Son las de partida o las del último cuadre, sin compras después.</string>
     <string name="cartera_cuadre_titulo">Cuadrar con Trade Republic</string>

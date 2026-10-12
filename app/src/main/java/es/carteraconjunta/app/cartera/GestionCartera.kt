@@ -102,9 +102,10 @@ internal fun GestionCartera(
     acciones: AccionesCartera,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        // Sobre el lienzo, en el margen como los títulos de la pestaña: ni a 4 dp de él ni metida como el texto de dentro.
         CabeceraSeccion(
             stringResource(R.string.cartera_gestion),
-            modifier = Modifier.padding(start = Espacio.xs, end = Espacio.xs, top = Espacio.s),
+            modifier = Modifier.padding(top = Espacio.s),
             subtitulo = stringResource(R.string.cartera_gestion_ayuda),
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
@@ -139,7 +140,7 @@ private fun Planes(estado: EstadoCartera, nombre: (Persona) -> String, acciones:
                 alTocar = { acciones.editarPlan(p) },
             )
         }
-        BotonAnadir(stringResource(R.string.cartera_plan_anadir), { acciones.anadirPlan(null) })
+        BotonAnadir(stringResource(R.string.cartera_plan_anadir), { acciones.anadirPlan(null) }, modifier = Modifier.conTextoAlineado())
     }
 }
 
@@ -163,7 +164,7 @@ private fun Partida(estado: EstadoCartera, nombre: (Persona) -> String, acciones
                 alTocar = { acciones.editarPartida(h) },
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        FlowRow(Modifier.conTextoAlineado(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             BotonAnadir(stringResource(R.string.cartera_partida_anadir), acciones.anadirPartida)
             BotonArchivo(stringResource(R.string.cartera_partida_importar), acciones.importarPartida)
         }
@@ -206,6 +207,7 @@ private fun Csv(importaciones: List<ImportacionE>, importando: Boolean, nombre: 
             stringResource(if (importando) R.string.cartera_csv_importando else R.string.cartera_csv_importar),
             acciones.importarCsv,
             activo = !importando,
+            modifier = Modifier.conTextoAlineado(),
         )
     }
 }
@@ -243,9 +245,9 @@ private fun Precios(estado: EstadoCartera, lecturaPrecios: String?, acciones: Ac
 }
 
 /**
- * Una sección plegada: icono, título, lo que hay dentro en una línea y «Ver». Al tocarla se abre debajo (y otra vez la
- * pliega), y se recuerda abierta mientras se va a otra pestaña y se vuelve. Con [aviso], el resumen va en el color de
- * los errores.
+ * Una sección plegada: icono, título, lo que hay dentro en una línea y un chevron que apunta abajo (arriba si está
+ * abierta). Al tocarla se abre debajo (y otra vez la pliega), y se recuerda abierta mientras se va a otra pestaña y se
+ * vuelve. Con [aviso], el resumen va en el color de lo que pide atención.
  */
 @Composable
 private fun Seccion(
@@ -280,10 +282,7 @@ private fun Seccion(
                 color = if (aviso) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // Plegada dice «Ver»; abierta basta la flecha hacia arriba, y el resumen tiene más sitio.
-        if (!abierta) {
-            Text(stringResource(R.string.cartera_ver), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        }
+        // Solo el chevron: dice que se despliega sin quitarle sitio al resumen (que «Ver» partía en dos líneas).
         Icon(
             painterResource(R.drawable.ic_chevron_derecha),
             contentDescription = null,
@@ -306,8 +305,8 @@ private fun Seccion(
 
 /** Botón de importar un archivo: el icono del archivo y el texto. */
 @Composable
-private fun BotonArchivo(texto: String, alPulsar: () -> Unit, activo: Boolean = true) {
-    TextButton(onClick = alPulsar, enabled = activo, modifier = Modifier.heightIn(min = 48.dp)) {
+private fun BotonArchivo(texto: String, alPulsar: () -> Unit, activo: Boolean = true, modifier: Modifier = Modifier) {
+    TextButton(onClick = alPulsar, enabled = activo, modifier = modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.xs))
     }
@@ -323,7 +322,7 @@ private fun Ayuda(texto: String) {
 
 /**
  * Una fila que se toca para editar lo que enseña (lo dice un lápiz). Con [accion], al tocarla se hace otra cosa, que va
- * escrita a la derecha.
+ * escrita a la derecha. Su texto empieza en la misma vertical que el de la tarjeta: sin relleno a los lados.
  */
 @Composable
 internal fun FilaGestion(
@@ -339,7 +338,7 @@ internal fun FilaGestion(
             .clip(MaterialTheme.shapes.small)
             .clickable(onClickLabel = accion ?: stringResource(R.string.cartera_editar), role = Role.Button, onClick = alTocar)
             .heightIn(min = 48.dp)
-            .padding(vertical = Espacio.s, horizontal = Espacio.xs),
+            .padding(vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {

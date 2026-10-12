@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -89,14 +90,29 @@ internal fun MarcaEtf(ticker: String?, color: Color, modifier: Modifier = Modifi
     }
 }
 
-/** Una cifra que acompaña a la cifra protagonista: su etiqueta pequeña encima y el importe debajo. */
+/**
+ * Una cifra que acompaña a la cifra protagonista: su etiqueta pequeña encima y el importe debajo, en `titleMedium` 500
+ * (como las de debajo de la portada de Inicio): acompaña a la cifra grande, no compite con ella.
+ */
 @Composable
 internal fun DatoDePortada(etiqueta: String, valor: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = color)
+        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = color)
     }
 }
+
+/**
+ * Un botón de texto dentro de una tarjeta, con su texto en la misma vertical que el texto de encima: el botón lleva 12 dp
+ * de relleno a cada lado, y sin esto su palabra quedaría metida hacia dentro. La zona que se toca no cambia.
+ */
+internal fun Modifier.conTextoAlineado(): Modifier = offset(x = -RELLENO_BOTON_TEXTO)
+
+/** El relleno de los lados de un `TextButton` de Material. */
+private val RELLENO_BOTON_TEXTO = 12.dp
+
+/** Junta trozos de un detalle con « · » y que cada trozo no se parta por dentro: si no cabe, la línea se corta entre ellos. */
+internal fun trozos(vararg partes: String?): String = partes.filterNotNull().joinToString(" · ") { it.replace(' ', '\u00A0') }
 
 /**
  * Lo que gana o pierde una fila (un ETF, una persona): flecha, signo, importe y tanto por ciento en su color, sin la
