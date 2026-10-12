@@ -492,7 +492,8 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
             .heightIn(min = 56.dp)
             .clip(forma)
             .background(fondo)
-            .then(if (esHoy && !elegida) Modifier.border(BorderStroke(1.5.dp, esquema.primary), forma) else Modifier)
+            // Hoy, siempre con su aro: del verde de la marca o, si además es el elegido, claro sobre el verde.
+            .then(if (esHoy) Modifier.border(BorderStroke(1.5.dp, if (elegida) esquema.onPrimary.copy(alpha = 0.6f) else esquema.primary), forma) else Modifier)
             .then(
                 if (dia != null) {
                     Modifier.clickable(role = Role.Button) {
@@ -538,13 +539,11 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
                 // Un traspaso entre cuentas de la vista: se mueve dinero, pero el saldo de la vista no cambia.
                 Box(Modifier.padding(top = 4.dp).size(5.dp).clip(CircleShape).background(color))
             } else {
-                Text(
+                // Se encoge si no cabe (miles con la letra grande): nunca se corta.
+                TextoImporte(
                     (if (dia.aproximado && !pasado) "≈" else "") + CifraDeDia.corta(neto),
-                    style = MaterialTheme.typography.labelSmall,
+                    estilo = MaterialTheme.typography.labelSmall,
                     color = color,
-                    maxLines = 1,
-                    softWrap = false,
-                    textAlign = TextAlign.Center,
                 )
             }
         }

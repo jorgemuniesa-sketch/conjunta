@@ -199,7 +199,11 @@ fun CabeceraSeccion(
                 painterResource(icono),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 10.dp).size(18.dp),
+                // Con subtítulo, el icono va con el título (su primera línea), no flotando entre las dos.
+                modifier = Modifier
+                    .then(if (subtitulo != null) Modifier.align(Alignment.Top).padding(top = 2.dp) else Modifier)
+                    .padding(end = 10.dp)
+                    .size(18.dp),
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

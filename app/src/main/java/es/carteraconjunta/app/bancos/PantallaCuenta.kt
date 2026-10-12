@@ -431,15 +431,7 @@ private fun TarjetaEvolucionSaldo(
     if (ocultos && descuadre == null) return
     Tarjeta {
         if (!ocultos) {
-            CabeceraSeccion(
-                stringResource(R.string.bancos_cuenta_evolucion),
-                icono = R.drawable.ic_grafico,
-                subtitulo = when {
-                    serie == null || serie.dias.size < 2 -> null
-                    serie.completa -> pluralStringResource(R.plurals.bancos_cuenta_grafico_nota, SaldoReconstruido.DIAS, SaldoReconstruido.DIAS)
-                    else -> stringResource(R.string.bancos_cuenta_grafico_nota_corto)
-                },
-            )
+            CabeceraSeccion(stringResource(R.string.bancos_cuenta_evolucion), icono = R.drawable.ic_grafico)
             when {
                 // Mientras se calcula no se dice que no hay datos: todavía no se sabe.
                 serie == null -> EsqueletoGrafico()
@@ -448,7 +440,18 @@ private fun TarjetaEvolucionSaldo(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                else -> GraficoSaldo(FormatoCuentas.nombre(cuenta), serie, seleccion, alSeleccionar)
+                else -> {
+                    GraficoSaldo(FormatoCuentas.nombre(cuenta), serie, seleccion, alSeleccionar)
+                    Text(
+                        if (serie.completa) {
+                            pluralStringResource(R.plurals.bancos_cuenta_grafico_nota, SaldoReconstruido.DIAS, SaldoReconstruido.DIAS)
+                        } else {
+                            stringResource(R.string.bancos_cuenta_grafico_nota_corto)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         descuadre?.let { AvisoDescuadre(it) }

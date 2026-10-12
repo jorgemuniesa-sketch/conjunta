@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
@@ -92,13 +97,10 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
         verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            BotonVolver(stringResource(R.string.inicio), alVolver)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                TituloPantalla(
-                    stringResource(R.string.inicio_tarjeta_objetivos),
-                    Modifier.weight(1f),
-                    descripcion = stringResource(R.string.objetivos_ayuda),
-                )
+            // Arriba, la vuelta y, al otro lado, la acción de la pantalla: el título queda entero debajo.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BotonVolver(stringResource(R.string.inicio), alVolver)
+                Spacer(Modifier.weight(1f))
                 if (listo != null && listo.progresos.isNotEmpty()) {
                     FilledTonalButton(onClick = { editando = NUEVO }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -106,6 +108,7 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
                     }
                 }
             }
+            TituloPantalla(stringResource(R.string.inicio_tarjeta_objetivos), descripcion = stringResource(R.string.objetivos_ayuda))
         }
         when {
             // Mientras llega el primer cálculo no se dice que no hay objetivos: todavía no se sabe.
@@ -207,7 +210,7 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
             }
             progreso.plazo?.let { plazo ->
                 val fecha = Fechas.corta(plazo.fecha)
-                FilaDato(
+                DatoObjetivo(
                     stringResource(R.string.objetivos_dato_fecha),
                     when {
                         plazo.vencido -> stringResource(R.string.objetivos_fecha_pasada, fecha)
@@ -221,7 +224,7 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
                     color = if (plazo.vencido && !progreso.cumplido) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurface,
                 )
                 plazo.alMes?.let { alMes ->
-                    FilaDato(
+                    DatoObjetivo(
                         stringResource(R.string.objetivos_dato_al_mes),
                         stringResource(R.string.objetivos_al_mes, alMes.enPantalla()),
                         color = MaterialTheme.colorScheme.primary,
@@ -230,6 +233,30 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
             }
             textoRitmo(progreso)?.let { NotaDeRitmo(it) }
         }
+    }
+}
+
+/**
+ * Una fila etiqueta–valor de la baldosa de un objetivo para valores largos (una fecha con lo que queda): la etiqueta
+ * nunca se queda con menos de la mitad, y el valor se parte en dos líneas si no cabe, alineado a la derecha.
+ */
+@Composable
+private fun DatoObjetivo(etiqueta: String, valor: String, color: Color) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            etiqueta,
+            Modifier.weight(1f).padding(end = Espacio.m),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            valor,
+            Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = color,
+            textAlign = TextAlign.End,
+        )
     }
 }
 
