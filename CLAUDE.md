@@ -1,6 +1,6 @@
 # Cartera conjunta
 
-App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Cada móvil guarda sus datos en Room, lee los bancos con Enable Banking y los precios con EODHD. Los dos móviles se pasan los cambios por un buzón cifrado de extremo a extremo (`buzon/`, un Cloudflare Worker que no puede leer nada); las claves y sesiones de los bancos solo viajan de móvil a móvil sin internet (Nearby Connections o la wifi de casa). Todo lo posible es automático: las compras de ETF se deducen de las salidas de efectivo de Trade Republic y el CSV es opcional.
+App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Cada móvil guarda sus datos en Room, lee los bancos con Enable Banking y los precios con EODHD. Los dos móviles se pasan los cambios, cifrados y sin pasar por internet, solo de móvil a móvil: estando juntos (Nearby Connections) o en la misma wifi de casa; por ahí viajan también las claves y sesiones de los bancos. Todo lo posible es automático: las compras de ETF se deducen de las salidas de efectivo de Trade Republic y el CSV es opcional.
 
 La especificación es `docs/PLAN.md`; el aspecto lo manda `docs/DISENO.md` (sistema «Pino y salvia»). Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
 
@@ -10,8 +10,7 @@ La especificación es `docs/PLAN.md`; el aspecto lo manda `docs/DISENO.md` (sist
 - Una fase por PR, siempre con pruebas. Nada se fusiona con CI en rojo.
 - Nunca pedir, mostrar, registrar en logs ni guardar en el repo claves, tokens, contraseñas, sesiones de banco ni el PIN de Trade Republic. Las claves solo entran por *Ajustes* de la app, se guardan cifradas con el Keystore y nunca salen del móvil salvo en el emparejamiento cifrado entre los dos móviles. Nunca van en el código, en la APK, en exportaciones ni en logs, ni siquiera de depuración.
 - Nunca usar pytr ni APIs privadas de Trade Republic, ni Yahoo Finance.
-- Sin base de datos en la nube, analítica ni informes de errores a terceros. La app solo sale a Enable Banking, a EODHD y al buzón cifrado, y solo acepta conexiones del otro móvil emparejado (red local o Nearby Connections), cifradas y autenticadas.
-- Al buzón solo suben bloques cifrados en el móvil con una clave que sale de la de emparejamiento y nunca llega al servicio. Por el buzón no viajan claves de banco, la de EODHD ni sesiones, ni cifradas. El servicio no escribe logs y no guarda nada legible.
+- Sin base de datos en la nube, servidores propios, analítica ni informes de errores a terceros. La app solo sale a Enable Banking y a EODHD, y solo acepta conexiones del otro móvil emparejado (red local o Nearby Connections), cifradas y autenticadas. Nada de la app es accesible desde fuera de los dos móviles.
 - La app solo lee: nunca compra, vende ni mueve dinero.
 - Datos de prueba siempre inventados. Ningún dato real de los usuarios entra en el repo.
 - Todo cálculo de dinero sigue el apartado *Modelo de datos y reglas* de `docs/PLAN.md`: importes en céntimos como enteros, participaciones y precios con `BigDecimal`, nunca `Double`.
@@ -42,7 +41,7 @@ Varios agentes pueden trabajar a la vez, cada uno en su worktree y su rama, y so
 | `core/.../colchon/` | Lo que cuesta vivir un mes, meses cubiertos y gastos anuales |
 | `core/.../notificaciones/` | Leer las notificaciones de Trade Republic y Google Wallet y emparejarlas con los movimientos sin concepto |
 | `core/.../pantallas/` | Qué se ve en cada pantalla y en qué orden (`Disposicion`, `Pantallas`); es del integrador, como `ui/Personalizar.kt` |
-| `core/.../sincronizacion/` | Emparejamiento, cifrado, unión de cambios entre móviles y buzón cifrado (claves, sobre, pasada y cliente HTTP) |
+| `core/.../sincronizacion/` | Emparejamiento, cifrado y unión de cambios entre móviles |
 
 En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconjunta/app/`:
 
@@ -56,7 +55,7 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 | `patrimonio/` | Versión 3 | Pantalla «Vuestro patrimonio», que se abre desde la tarjeta del patrimonio de Inicio |
 | `escritorio/` | Versión 3 | Widgets de la pantalla de inicio del móvil («Este mes», «Cuentas», «Cartera») |
 | `objetivos/` | Versión 2 | Tarjeta de Inicio y pantalla de objetivos de ahorro |
-| `sincronizacion/` | 7 | Emparejar, transporte por Nearby y por la wifi de casa, y pasadas automáticas por el buzón cifrado (`BuzonApp.kt`, con la dirección del servicio) |
+| `sincronizacion/` | 7 | Emparejar, transporte por Nearby y por la wifi de casa, y pasadas automáticas por la wifi |
 | `avisos/` | 11 y versión 3 | Notificaciones locales, avisos inteligentes, exportar y restaurar los datos |
 | `notificaciones/` | Versión 3 | Servicio que lee las notificaciones de Trade Republic y Google Wallet, su pantalla de Ajustes y el concepto que ponen en los movimientos |
 
@@ -87,7 +86,6 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 
 - `core/`: Kotlin puro. Modelos, reglas de dinero y categorías, valoración, lector del CSV de Trade Republic y clientes de Enable Banking y EODHD. Pruebas con JUnit y respuestas grabadas.
 - `app/`: la app Android. Interfaz en Compose, Room, WorkManager, almacén de secretos con Keystore, bloqueo con huella y sincronización con Nearby Connections.
-- `buzon/`: el servicio del buzón cifrado (Cloudflare Worker con un Durable Object). JavaScript sin dependencias: lo que decide está en `src/servicio.mjs` y se prueba con `node --test`; `src/index.mjs` solo lo engancha a Cloudflare. Cloudflare lo despliega al fusionar a `main`.
 - `herramientas/`: guiones para compilar sin conexión (ver arriba).
 - `.github/workflows/`: CI en cada PR y publicación de la APK firmada en cada fusión a `main`. Si un paso falla, `.github/scripts/resumen_fallo.py` deja los errores como anotaciones del PR.
 
@@ -111,5 +109,3 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 | `./gradlew :app:lintDebug` | Lint de Android |
 | `./gradlew :app:assembleDebug` | APK de prueba en `app/build/outputs/apk/debug/` |
 | `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` | Todo lo que ejecuta CI de la app antes de fusionar |
-| `cd buzon && node --test test/servicio.test.mjs` | Pruebas del buzón en memoria (Node 22.5 o posterior) |
-| `cd buzon && npx wrangler@4 dev` y, en otra terminal, `BUZON_URL=http://127.0.0.1:8787 node --test test/servicio.test.mjs` | Las mismas pruebas contra el buzón en el motor de Cloudflare, como en CI |
