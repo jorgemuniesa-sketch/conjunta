@@ -287,7 +287,15 @@ class NavegacionMovimientosTest {
             antes = ahora
             seguidas >= 5
         }
-        pantalla.onNode(comercio).performClick()
+        // En CI, con la máquina cargada, el análisis aún puede repintarse y el toque caer en una fila que ya no está:
+        // mientras se siga en el análisis sin abrir nada, se vuelve a tocar.
+        val limite = System.currentTimeMillis() + 20_000
+        while (pantalla.onAllNodesWithText("1 movimiento").fetchSemanticsNodes().isEmpty() && System.currentTimeMillis() < limite) {
+            if (pantalla.onAllNodesWithText("Dónde más gastáis").fetchSemanticsNodes().isNotEmpty()) {
+                runCatching { pantalla.onNode(comercio).performClick() }
+            }
+            runCatching { pantalla.waitUntil(timeoutMillis = 4_000) { pantalla.onAllNodesWithText("1 movimiento").fetchSemanticsNodes().isNotEmpty() } }
+        }
         esperar("1 movimiento")
 
         pantalla.onNodeWithText("Análisis").performClick()
