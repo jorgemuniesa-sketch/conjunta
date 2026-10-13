@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.avisos
 
+import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -44,7 +45,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -72,9 +72,8 @@ internal fun PantallaAvisos(app: AppConjunta) {
     val notificador = remember { Notificador(app) }
     // Se vuelve a mirar al volver a la app: el usuario pudo cambiar los avisos en los ajustes del móvil.
     var version by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
+    AlVolverALaPantalla {
         version++
-        onPauseOrDispose { }
     }
     val activados = remember(version) { notificador.puedeAvisar() }
     val sinOptimizar = remember(version) { sinOptimizacionBateria(context) }

@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.notificaciones
 
+import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -38,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -73,9 +73,8 @@ import kotlinx.coroutines.flow.map
 fun recordarActivadas(): Boolean {
     val context = LocalContext.current
     var vueltas by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
+    AlVolverALaPantalla {
         vueltas++
-        onPauseOrDispose { }
     }
     return remember(vueltas) { Notificaciones.activadas(context) }
 }

@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui.inicio
 
+import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -29,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -57,9 +57,8 @@ import kotlinx.coroutines.flow.flowOn
 fun recordarPrimerosPasos(app: AppConjunta): State<PrimerosPasos?> {
     val calculo = LocalCalculo.current
     var vueltas by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
+    AlVolverALaPantalla {
         vueltas++
-        onPauseOrDispose { }
     }
     val emparejamientos by app.sincronizador.emparejamientos.collectAsStateWithLifecycle()
     val flujo = remember(app, calculo, vueltas, emparejamientos) {

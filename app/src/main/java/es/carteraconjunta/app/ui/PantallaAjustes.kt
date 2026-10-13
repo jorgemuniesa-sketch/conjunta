@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui
 
+import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.app.Activity
 import android.os.Build
 import android.view.WindowManager
@@ -37,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.BuildInfo
@@ -185,9 +185,8 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
     val preferencias = app.preferencias
     // Al volver a la app se vuelve a mirar lo que pudo cambiar fuera: los avisos, en los ajustes del móvil.
     var vueltas by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
+    AlVolverALaPantalla {
         vueltas++
-        onPauseOrDispose { }
     }
     val claves = remember(vueltas) { ClavesGuardadas.leer(secretos) }
     val cuentas by app.bancos.repo.cuentas.collectAsStateWithLifecycle(null)
