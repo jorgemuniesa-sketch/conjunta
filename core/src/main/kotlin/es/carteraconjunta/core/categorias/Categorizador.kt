@@ -14,7 +14,7 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  *
  * 1. Cambio manual: siempre gana y el movimiento se devuelve tal cual.
  * 2. Traspaso entre vuestras cuentas ([Traspasos]), salvo las salidas que son inversión. Un Bizum solo se empareja con
- *    otro Bizum.
+ *    otro Bizum, y una transferencia interna de un banco ([esInterna]) solo con una cuenta de ese mismo banco.
  * 3. Inversión: salida sin texto de la cuenta de efectivo de Trade Republic a la que le toca la ejecución de un
  *    plan de su dueño (el mismo reparto que las compras, [ComprasAutomaticas.repartir]), o salida con un texto de
  *    inversión ([TEXTOS_INVERSION] o un ISIN). Una inversión no se empareja como traspaso: la ejecución semanal de un
@@ -88,7 +88,14 @@ object Categorizador {
         val (bizums, resto) = movimientos.filter {
             it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones && Traspasos.clave(it) !in devoluciones
         }.partition(BizumRecibido::esBizum)
-        val pares = (Traspasos.emparejar(resto) + Traspasos.emparejar(bizums))
+        // Una transferencia interna de un banco va a otra cuenta de ese mismo banco: si la otra pata sería de otro banco, es
+        // una coincidencia de importe y fecha (los 400 € a la cuenta de la hipoteca, que no está en la app, no son un
+        // traspaso con una entrada de 400 € en Trade Republic).
+        val bancoDe = cuentas.associate { it.id to Texto.normalizar(it.banco) }
+        val puedenSerPar = { salida: Movimiento, entrada: Movimiento ->
+            !(esInterna(salida) || esInterna(entrada)) || bancoDe[salida.cuentaId] == bancoDe[entrada.cuentaId]
+        }
+        val pares = (Traspasos.emparejar(resto, puedenSerPar) + Traspasos.emparejar(bizums, puedenSerPar))
             .flatMap { listOf(Traspasos.clave(it.salida) to it.parId, Traspasos.clave(it.entrada) to it.parId) }
             .toMap()
         val ordenadas = ordenar(reglas)
@@ -108,6 +115,15 @@ object Categorizador {
             }
         }
         return conDevoluciones(categorizados, devoluciones)
+    }
+
+    /** Textos con los que un banco dice que una transferencia es entre dos cuentas suyas, sin mayúsculas ni tildes. */
+    val TEXTOS_INTERNA: List<String> = listOf("transferencia interna", "traspaso interno", "transf interna", "trasp interno")
+
+    /** Si [m] dice que es una transferencia entre dos cuentas de su mismo banco ([TEXTOS_INTERNA]). */
+    fun esInterna(m: Movimiento): Boolean {
+        val texto = Texto.normalizar(textoDe(m))
+        return TEXTOS_INTERNA.any { texto.contains(it) }
     }
 
     /**

@@ -172,6 +172,36 @@ class CategorizadorTest {
     }
 
     @Test
+    fun unaTransferenciaInternaDeUnBancoNoEsTraspasoConOtroBanco() {
+        // Ibercaja manda 400 € a la cuenta de la hipoteca, de Ibercaja y fuera de la app; ese mismo día entran 400 € en
+        // Trade Republic. No son las dos patas de un traspaso: la salida es un gasto y la entrada, un ingreso.
+        val (s, e) = categorizar(
+            mov("s", IBERCAJA, "2026-10-02", -40_000, "TRANSFERENCIA INTERNA 0000000100000067D834790"),
+            mov("e", TR_P1, "2026-10-02", 40_000),
+        )
+        assertEquals(Categoria.OTROS_GASTOS, s.categoria)
+        assertEquals(Categoria.OTROS_INGRESOS, e.categoria)
+        assertNull(s.parId)
+        assertNull(e.parId)
+    }
+
+    @Test
+    fun unaTransferenciaInternaSiEsTraspasoEntreCuentasDelMismoBanco() {
+        val otraDeIbercaja = Datos.cuenta("cta-ibercaja-2", "Ibercaja Banco", es.carteraconjunta.core.modelo.Titular.P1)
+        val (s, e) = Categorizador.aplicar(
+            listOf(
+                mov("s", IBERCAJA, "2026-10-02", -40_000, "TRANSFERENCIA INTERNA"),
+                mov("e", otraDeIbercaja, "2026-10-02", 40_000, "TRANSFERENCIA INTERNA"),
+            ),
+            CUENTAS + otraDeIbercaja,
+            emptyList(),
+            ReglasIniciales.reglas,
+        )
+        assertEquals(Categoria.TRASPASO, s.categoria)
+        assertEquals(Categoria.TRASPASO, e.categoria)
+    }
+
+    @Test
     fun enLaMismaCuentaNoHayTraspaso() {
         val (s, e) = categorizar(
             mov("s", IBERCAJA, "2026-09-10", -2_000, "DEVOLUCION RECIBO"),

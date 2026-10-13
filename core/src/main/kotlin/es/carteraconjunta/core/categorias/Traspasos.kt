@@ -28,14 +28,19 @@ object Traspasos {
     /**
      * Empareja salidas con entradas. Si hay varios candidatos gana el más cercano en fecha (en días naturales) y, a
      * igual distancia, el orden por cuenta e id; cada movimiento queda como mucho en un par. Se supone que
-     * todos los movimientos son de cuentas vuestras.
+     * todos los movimientos son de cuentas vuestras. [puedenSerPar] descarta parejas que no pueden serlo aunque cuadren
+     * en importe y fecha (ver `Categorizador`: una transferencia interna de un banco solo va a otra cuenta del mismo).
      */
-    fun emparejar(movimientos: List<Movimiento>): List<Par> {
+    fun emparejar(
+        movimientos: List<Movimiento>,
+        puedenSerPar: (salida: Movimiento, entrada: Movimiento) -> Boolean = { _, _ -> true },
+    ): List<Par> {
         val entradasPorImporte = movimientos.filter { it.importe.centimos > 0 }.groupBy { it.importe.centimos }
         val candidatos = movimientos.filter { it.importe.centimos < 0 }.flatMap { salida ->
             entradasPorImporte[-salida.importe.centimos].orEmpty()
                 .filter { it.cuentaId != salida.cuentaId }
                 .filter { entrada -> diasHabiles(salida.fecha, entrada.fecha) <= DIAS_HABILES_MAXIMOS }
+                .filter { entrada -> puedenSerPar(salida, entrada) }
                 .map { entrada -> Candidato(salida, entrada, abs(ChronoUnit.DAYS.between(salida.fecha, entrada.fecha))) }
         }.sortedWith(
             compareBy<Candidato> { it.dias }
