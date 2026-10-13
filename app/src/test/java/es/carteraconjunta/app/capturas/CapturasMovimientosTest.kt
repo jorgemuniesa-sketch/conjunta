@@ -91,8 +91,8 @@ class CapturasMovimientosTest : CapturasBase() {
     }
 
     /**
-     * Un extracto como los de verdad, con los formatos de Ibercaja: todo cae solo en su categoría, el Bizum que entra
-     * resta de la cena que devuelve, y lo único sin saber (una transferencia sin concepto) enseña su IBAN.
+     * Un extracto como los de verdad, con los formatos de Ibercaja: todo cae solo en su categoría, el Bizum que entra va
+     * a Bizum y resta de lo gastado, y lo único sin saber (una transferencia sin concepto) enseña su IBAN.
      */
     @Test
     fun todoEnSuCategoria() {
@@ -102,7 +102,7 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Bar la Esquina", enLista = true)
             foto("movimientos-extracto", alta = true)
             pulsar("Bizum de Marta Gil", enLista = true)
-            esperar("Bizum recibido: no es un ingreso", subcadena = true)
+            esperar("Es un Bizum: va a Bizum", subcadena = true)
             foto("movimientos-detalle-bizum")
         }
         escena {
@@ -251,6 +251,34 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Gastos del mes", enLista = false)
             arriba("Gastos del mes")
             foto("movimientos-analisis-resumen")
+        }
+    }
+
+    /**
+     * Los gastos del mes con más Bizum recibido que enviado: lo que sobra resta del total sin salir de ninguna categoría y
+     * la leyenda del donut acaba con la fila «Bizum recibido», en negativo, para que cuadre con el centro.
+     */
+    @Test
+    fun gastosConBizumRecibido() {
+        datos()
+        runBlocking {
+            val hoy = AppConjunta.hoyMadridFecha()
+            app.db.bancos().guardarMovimientos(
+                listOf(
+                    MovimientoE(
+                        DatosCapturas.NOMINA, "cap-bizum-recibido", hoy.toString(), 4_500, "BIZUM DE LUCIA CUMPLE", null, "banco",
+                        null, null, null, System.currentTimeMillis(), "movil-capturas",
+                    ),
+                ),
+            )
+            app.alCambiarMovimientos()
+        }
+        escena {
+            esperar("Este mes")
+            pulsar("Gastos")
+            esperar("Gastos por categoría")
+            esperar("Bizum recibido")
+            foto("este-mes-gastos-bizum", alta = true)
         }
     }
 

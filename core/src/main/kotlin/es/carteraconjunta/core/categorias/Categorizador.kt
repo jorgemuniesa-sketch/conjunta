@@ -25,8 +25,10 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  *    banco dice que es otra cosa (un pago con tarjeta, una retirada de efectivo: [SegunElBanco.noEsInversion]) no es
  *    la ejecución de un plan ni dinero que va a la cartera.
  * 3 bis. Devolución: una entrada que devuelve un gasto de su misma cuenta lleva la categoría de ese gasto y lo resta
- *    ([Devoluciones]). No se empareja como traspaso.
- * 3 ter. Bizum que entra: es una devolución, no un ingreso ([BizumRecibido]).
+ *    ([Devoluciones]). No se empareja como traspaso. Un Bizum que entra no devuelve ningún gasto así (3 ter).
+ * 3 ter. Bizum: todo Bizum, entre o salga, va a Bizum ([BizumRecibido]), por encima de la devolución de 3 bis, las
+ *    palabras clave y lo que diga el banco. El que entra es una devolución sin gasto conocido, nunca un ingreso; el que
+ *    sale, un gasto.
  * 4. Palabra clave de `category_rules` ([porPalabras]), sobre la descripción, la contraparte y lo que dice el banco de
  *    la operación: las de ingresos (nómina, intereses, otros ingresos) solo para lo que entra, y las de otros gastos solo
  *    para lo que sale; entre dos que encajan, la que contiene a la otra. Unos intereses que se pagan (de un descubierto,
@@ -78,8 +80,9 @@ object Categorizador {
         reglas: List<ReglaCategoria>,
     ): List<Movimiento> {
         val inversiones = inversiones(movimientos, cuentas, planes)
-        // Una entrada que devuelve un gasto de su misma cuenta no es la otra pata de un traspaso.
-        val devoluciones = Devoluciones.emparejar(movimientos)
+        // Una entrada que devuelve un gasto de su misma cuenta no es la otra pata de un traspaso. Un Bizum que entra no
+        // devuelve ningún gasto concreto (regla 3 ter): no se lleva el de otra devolución.
+        val devoluciones = Devoluciones.emparejar(movimientos.filterNot(BizumRecibido::esRecibido))
         // Un Bizum solo es la otra pata de otro Bizum: una salida de Trade Republic del mismo importe que un Bizum que
         // entra en la conjunta no es un traspaso.
         val (bizums, resto) = movimientos.filter {
@@ -99,11 +102,12 @@ object Categorizador {
                 m.copy(categoria = Categoria.TRASPASO, origenCategoria = OrigenCategoria.TRASPASO, parId = parId)
             } else {
                 val esInversion = clave in inversiones || esSalidaDeInversion(m, paraInvertir) || esSalidaDeValores(m)
+                if (!esInversion && BizumRecibido.esBizum(m)) return@map BizumRecibido.categorizar(m)
                 val (categoria, origen) = sinTraspaso(m, esInversion, ordenadas)
                 m.copy(categoria = categoria, origenCategoria = origen, parId = null)
             }
         }
-        return conBizums(conDevoluciones(categorizados, devoluciones))
+        return conDevoluciones(categorizados, devoluciones)
     }
 
     /**
@@ -116,6 +120,7 @@ object Categorizador {
         val porClave = categorizados.associateBy { Traspasos.clave(it) }
         return categorizados.map { m ->
             if (m.origenCategoria == OrigenCategoria.MANUAL || m.importe.centimos <= 0 || m.categoria == Categoria.TRASPASO) return@map m
+            if (BizumRecibido.esBizum(m)) return@map m
             val devuelto = devoluciones[Traspasos.clave(m)]
             val gasto = devuelto?.let { porClave[Traspasos.clave(it)] }
             when {
@@ -124,38 +129,6 @@ object Categorizador {
                 devuelto == null && m.categoria in Devoluciones.DE_GASTO && m.categoria != Categoria.OTROS_GASTOS &&
                     Devoluciones.diceQueLoEs(m) -> m.copy(parId = Devoluciones.parId(null))
                 else -> m
-            }
-        }
-    }
-
-    /**
-     * Regla 3 ter: un Bizum que entra es una devolución ([BizumRecibido]). Si ya devuelve un gasto (regla 3 bis), se queda
-     * así. Si una palabra clave lo pone en una categoría de gasto que no es Bizum («cena»), es una devolución de esa
-     * categoría; si lo pone en una de ingresos, sigue siendo un ingreso. Si no, devuelve el gasto que le toca en el
-     * reparto o, si no le toca ninguno, resta de Bizum.
-     */
-    private fun conBizums(categorizados: List<Movimiento>): List<Movimiento> {
-        val recibidos = categorizados.filter { m ->
-            m.origenCategoria != OrigenCategoria.MANUAL && m.importe.centimos > 0 && m.categoria != Categoria.TRASPASO &&
-                m.categoria != Categoria.INVERSION && Devoluciones.gastoDe(m) == null && BizumRecibido.esBizum(m)
-        }
-        if (recibidos.isEmpty()) return categorizados
-        fun porConcepto(m: Movimiento) = m.origenCategoria == OrigenCategoria.REGLA && m.categoria != Categoria.BIZUM
-        val reparto = BizumRecibido.repartir(recibidos.filterNot(::porConcepto), categorizados)
-        val claves = recibidos.mapTo(HashSet()) { Traspasos.clave(it) }
-        return categorizados.map { m ->
-            val clave = Traspasos.clave(m)
-            when {
-                clave !in claves -> m
-                porConcepto(m) -> if (m.categoria in Devoluciones.DE_GASTO) m.copy(parId = Devoluciones.parId(null)) else m
-                else -> {
-                    val gasto = reparto[clave]
-                    m.copy(
-                        categoria = gasto?.categoria ?: Categoria.BIZUM,
-                        origenCategoria = OrigenCategoria.AUTO,
-                        parId = Devoluciones.parId(gasto),
-                    )
-                }
             }
         }
     }

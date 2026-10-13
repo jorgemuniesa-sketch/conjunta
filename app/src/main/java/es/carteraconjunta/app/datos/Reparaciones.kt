@@ -60,6 +60,13 @@ object Reparaciones {
             cambios = hayReglas(db) || cambios
             prefs.edit { putBoolean(TODAS_LAS_CATEGORIAS, true) }
         }
+        if (!prefs.getBoolean(BIZUM_A_BIZUM, false)) {
+            // Nada que borrar: el recálculo pone en Bizum los Bizum guardados con la categoría de antes, sin tocar lo
+            // puesto a mano. Solo si el móvil ya había categorizado (tiene palabras sembradas): en una instalación nueva
+            // no hay nada.
+            cambios = hayReglas(db) || cambios
+            prefs.edit { putBoolean(BIZUM_A_BIZUM, true) }
+        }
         if (!prefs.getBoolean(PRESUPUESTOS_HOGAR, false)) {
             // Solo cambian presupuestos: no hay nada que recalcular.
             presupuestosDeHogarASuministros(db, origen, ahora)
@@ -156,6 +163,14 @@ object Reparaciones {
      * presupuestos no cambian.
      */
     private const val TODAS_LAS_CATEGORIAS = "todas_las_categorias_v1"
+
+    /**
+     * Desde la versión del 13 de octubre de 2026, todo Bizum, entre o salga, va a Bizum, y el que entra resta de los
+     * gastos en vez de contar como ingreso (ver *Categorías*, regla 3 ter, en docs/PLAN.md). Hasta entonces un Bizum que
+     * entraba iba a la categoría del gasto que más probablemente devolvía y uno con una palabra clave («CENA») iba a su
+     * categoría. Al actualizar se recategoriza todo una vez; lo puesto a mano no cambia.
+     */
+    private const val BIZUM_A_BIZUM = "bizum_todo_a_bizum_v1"
 
     /** Si el móvil ya sembró palabras clave (de una versión anterior). */
     private fun hayReglas(db: BaseDatos): Boolean =

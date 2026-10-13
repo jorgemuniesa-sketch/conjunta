@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.bancos
 
+import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.annotation.DrawableRes
@@ -50,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -176,9 +176,8 @@ internal fun ContenidoCuentas(
         }
         mirarConexionAMedias()
     }
-    LifecycleResumeEffect(Unit) {
+    AlVolverALaPantalla {
         mirarConexionAMedias()
-        onPauseOrDispose {}
     }
 
     // Al abrir la pantalla: lectura si la última tiene más de 3 horas, y la diaria por si aún no estaba programada.

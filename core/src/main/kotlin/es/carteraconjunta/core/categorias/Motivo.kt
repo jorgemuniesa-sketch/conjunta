@@ -36,10 +36,9 @@ sealed interface Motivo {
     data class PorDevolucion(val gasto: Movimiento?) : Motivo
 
     /**
-     * Regla 3 ter: es un Bizum que entra y resta de [gasto], el gasto al que más probablemente devuelve (ver
-     * [BizumRecibido]), y lleva su categoría. [gasto] es null si no hay ninguno al que devolver: entonces resta de Bizum.
+     * Regla 3 ter: es un Bizum ([BizumRecibido]) y va a Bizum. Si entra, no es un ingreso: resta de lo gastado.
      */
-    data class PorBizum(val gasto: Movimiento?) : Motivo
+    data object PorBizum : Motivo
 
     /** Regla 4: su texto lleva la palabra clave de [regla]. */
     data class PorPalabra(val regla: ReglaCategoria) : Motivo
@@ -88,15 +87,9 @@ object Motivos {
         m.origenCategoria == OrigenCategoria.TRASPASO -> Motivo.Traspaso(
             m.parId?.let { par -> movimientos.firstOrNull { it.parId == par && Traspasos.clave(it) != Traspasos.clave(m) } },
         )
-        m.origenCategoria == OrigenCategoria.AUTO && Devoluciones.esDevolucion(m) -> {
-            val gasto = Categorizador.gastoDevueltoPor(m, movimientos)
-            // Un Bizum que devuelve un gasto de su mismo comercio es una devolución de las de siempre.
-            if (BizumRecibido.esRecibido(m) && (gasto == null || Devoluciones.comercio(gasto) != Devoluciones.comercio(m))) {
-                Motivo.PorBizum(gasto)
-            } else {
-                Motivo.PorDevolucion(gasto)
-            }
-        }
+        m.origenCategoria == OrigenCategoria.AUTO && m.categoria == Categoria.BIZUM && BizumRecibido.esBizum(m) -> Motivo.PorBizum
+        m.origenCategoria == OrigenCategoria.AUTO && Devoluciones.esDevolucion(m) ->
+            Motivo.PorDevolucion(Categorizador.gastoDevueltoPor(m, movimientos))
         m.origenCategoria == OrigenCategoria.REGLA ->
             Categorizador.porPalabras(m, reglas)?.takeIf { Categorizador.categoriaPorPalabra(m, it) == m.categoria }
                 ?.let(Motivo::PorPalabra) ?: Motivo.Automatica

@@ -456,7 +456,9 @@ class CategorizadorTest {
             val importe = if (regla.categoria.esIngreso) 1_234L else -1_234L
             val r = categorizar(mov("m", IBERCAJA, "2026-09-10", importe, "pago ${regla.palabra} ref 42")).single()
             assertEquals("Palabra «${regla.palabra}»", regla.categoria, r.categoria)
-            assertEquals(OrigenCategoria.REGLA, r.origenCategoria)
+            // Un Bizum va a Bizum por ser un Bizum (regla 3 ter), antes que por su palabra.
+            val origen = if (BizumRecibido.esBizum(r)) OrigenCategoria.AUTO else OrigenCategoria.REGLA
+            assertEquals("Palabra «${regla.palabra}»", origen, r.origenCategoria)
         }
     }
 

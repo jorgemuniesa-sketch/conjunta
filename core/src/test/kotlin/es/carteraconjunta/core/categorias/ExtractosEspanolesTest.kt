@@ -204,7 +204,7 @@ class ExtractosEspanolesTest {
         comprobar(
             Categoria.REGALOS,
             "RECIBO CRUZ ROJA ESPANOLA", "RECIBO CARITAS DIOCESANA", "RECIBO UNICEF COMITE ESPANOL", "COMPRA TARJ. FLORISTERIA LAS ROSAS",
-            "COMPRA INTERNET EN INTERFLORA", "RECIBO MEDICOS SIN FRONTERAS", "BIZUM A ANA GIL REGALO BODA",
+            "COMPRA INTERNET EN INTERFLORA", "RECIBO MEDICOS SIN FRONTERAS",
         )
         comprobarTr(Categoria.REGALOS, "SAVE THE CHILDREN", "GREENPEACE", "SMARTBOX", "FLORISTERIA JAZMIN", "INTERMON OXFAM")
     }
@@ -228,8 +228,8 @@ class ExtractosEspanolesTest {
     fun efectivoYBizum() {
         comprobar(Categoria.EFECTIVO, "REINTEGRO CAJERO IBERCAJA", "RETIRADA EFECTIVO CAJERO")
         comprobar(Categoria.BIZUM, "BIZUM A MARIA GIL CUMPLE")
-        // El concepto del Bizum dice de qué es el gasto.
-        comprobar(Categoria.RESTAURANTES, "BIZUM A MARIA GIL CENA VIERNES")
+        // Todo Bizum va a Bizum, diga lo que diga su concepto.
+        comprobar(Categoria.BIZUM, "BIZUM A MARIA GIL CENA VIERNES", "BIZUM A ANA GIL REGALO BODA")
     }
 
     @Test
