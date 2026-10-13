@@ -340,7 +340,10 @@ class PantallaCuentasTest {
         assertTrue(guardada.ajustesEn > 0)
         assertEquals(1L, guardada.actualizadoEn)
 
-        pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Banco Inventado ···0033 · Benito"))
+        // La pantalla se repinta con el titular nuevo cuando le llega de Room, un momento después de guardarlo.
+        pantalla.waitUntil(10_000) {
+            runCatching { pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Banco Inventado ···0033 · Benito")) }.isSuccess
+        }
         pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
         esperar("Saldo total")
         // En la lista, Ana se queda con su nómina y Benito suma la cuenta de ahorro.
