@@ -126,7 +126,7 @@ class ReparacionesTest {
         // La app de la prueba pasa sus propias reparaciones al arrancar, en segundo plano y con estas mismas
         // preferencias: se espera a que acabe para que no marque nada en medio de la prueba.
         val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
+        while (!prefs.getBoolean("bizum_todo_a_bizum_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
         // Una instalación nueva, sin compras guardadas: no hay nada que rehacer.
@@ -151,7 +151,7 @@ class ReparacionesTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
         val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
+        while (!prefs.getBoolean("bizum_todo_a_bizum_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
         prefs.edit().clear().commit()
@@ -173,7 +173,7 @@ class ReparacionesTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
         val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("todas_las_categorias_v1", false) && System.currentTimeMillis() < limite) {
+        while (!prefs.getBoolean("bizum_todo_a_bizum_v1", false) && System.currentTimeMillis() < limite) {
             Thread.sleep(20)
         }
         // Una instalación nueva, sin palabras clave sembradas: no hay nada que recategorizar.
@@ -187,6 +187,34 @@ class ReparacionesTest {
         )
         assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
         Reparaciones.recalculado(contexto)
+        // …y las siguientes ya no.
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+    }
+
+    @Test
+    fun alActualizarSeVuelvenAPonerLosBizumEnBizumUnaSolaVez() = runTest {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
+        val limite = System.currentTimeMillis() + 10_000
+        while (!prefs.getBoolean("bizum_todo_a_bizum_v1", false) && System.currentTimeMillis() < limite) {
+            Thread.sleep(20)
+        }
+        // Una instalación nueva, que aún no ha categorizado nada: no hay nada que recategorizar.
+        prefs.edit().clear().commit()
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // Un móvil que ya categorizaba con la versión anterior (todas las demás reparaciones hechas): la primera vez pide
+        // recalcular para poner los Bizum en Bizum…
+        prefs.edit().clear().commit()
+        Reparaciones.aplicar(contexto, db, "movil-a", ahora)
+        Reparaciones.recalculado(contexto)
+        prefs.edit().remove("bizum_todo_a_bizum_v1").commit()
+        sql.execSQL(
+            "INSERT INTO category_rules (id, keyword, category, priority, actualizado_en, origen, borrado) VALUES " +
+                "('inicial-bizum-bizum', 'bizum', 'bizum', 100, 0, 'otro', 0)",
+        )
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        Reparaciones.recalculado(contexto)
+        assertTrue(prefs.getBoolean("bizum_todo_a_bizum_v1", false))
         // …y las siguientes ya no.
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
     }

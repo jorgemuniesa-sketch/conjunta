@@ -65,6 +65,7 @@
     <string name="movimientos_motivo_sin_regla">Automática: ninguna palabra clave la reconoce</string>
     <string name="movimientos_motivo_automatica">Automática</string>
     <string name="movimientos_resto">Resto</string>
+    <string name="movimientos_bizum_recibido">Bizum recibido</string>
     <string name="movimientos_motivo_tarjeta">Automática: pago con tarjeta en un comercio que no se conoce</string>
     <string name="movimientos_motivo_sin_clasificar">Aún sin clasificar</string>
 

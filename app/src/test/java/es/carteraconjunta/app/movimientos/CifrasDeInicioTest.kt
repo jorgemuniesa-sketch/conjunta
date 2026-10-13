@@ -55,16 +55,16 @@ class CifrasDeInicioTest {
         // Ingresos 21,89 €; gastos 12,50 + 30,00 = 42,50 €; ahorro -20,61 €; invertido 90,00 €, aparte.
         mov("m1", -1_250, "SUPER INVENTADO", "supermercado")
         mov("m2", -3_000, "ROPA INVENTADA", "compras")
-        mov("m3", 2_189, "BIZUM DE UNA AMIGA", "bizum")
+        mov("m3", 2_189, "TRANSFERENCIA DE UNA AMIGA", "otros_ingresos")
         mov("m4", -9_000, "", "inversion")
     }
 
-    private fun mov(id: String, centimos: Long, texto: String, categoria: String) {
+    private fun mov(id: String, centimos: Long, texto: String, categoria: String, par: String? = null) {
         app.db.openHelper.writableDatabase.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
                 "category_source, pair_id, actualizado_en, origen, borrado) VALUES ('conjunta', ?, ?, ?, ?, NULL, 'banco', ?, " +
-                "'auto', NULL, 1, 'movil-a', 0)",
-            arrayOf<Any>(id, AppConjunta.hoyMadrid(), centimos, texto, categoria),
+                "'auto', ?, 1, 'movil-a', 0)",
+            arrayOf<Any?>(id, AppConjunta.hoyMadrid(), centimos, texto, categoria, par),
         )
     }
 
@@ -82,7 +82,7 @@ class CifrasDeInicioTest {
         esperar("-42,50 €")
         esperar("2 movimientos")
         esperar("Ropa Inventada")
-        assertEquals(0, pantalla.onAllNodesWithText("Bizum de una Amiga").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Transferencia de una Amiga").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodes(hasText("Movimientos") and ES_PESTANA and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).fetchSemanticsNodes().size)
 
         // Con atrás se vuelve a Inicio, y la pestaña Movimientos se abre otra vez en la lista.
@@ -112,6 +112,27 @@ class CifrasDeInicioTest {
         esperar("Cómo sale")
         pantalla.onNode(hasText("Inicio") and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         esperar("Patrimonio · Total")
+    }
+
+    @Test
+    fun loRecibidoPorBizumRestaDeLosGastosYNoSaleEnLosIngresos() {
+        // Un Bizum que entra sin ningún Bizum enviado: como lo deja el categorizador, una devolución de Bizum. Resta del
+        // total (42,50 − 20,00 = 22,50) sin salir de ninguna categoría, y la leyenda lo dice al final.
+        mov("m5", 2_000, "BIZUM DE UNA AMIGA", "bizum", par = "devolucion")
+        pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
+        esperar("Este mes")
+        pulsarCifra("Gastos")
+        esperar("Gastos por categoría")
+        esperar("-22,50 €")
+        esperar("Bizum recibido")
+        esperar("-20,00 €")
+        atras()
+        esperar("Patrimonio · Total")
+        pulsarCifra("Ingresos")
+        esperar("Ingresos por categoría")
+        esperar("+21,89 €")
+        assertEquals(0, pantalla.onAllNodesWithText("Bizum").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Bizum recibido").fetchSemanticsNodes().size)
     }
 
     @Test
