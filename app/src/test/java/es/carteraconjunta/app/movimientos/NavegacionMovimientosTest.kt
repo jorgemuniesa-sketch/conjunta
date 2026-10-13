@@ -205,7 +205,7 @@ class NavegacionMovimientosTest {
         esperar("Cada categoría frente a su media")
         // La categoría sale en el reparto de gastos y en la lista frente a la media: las dos llevan a lo mismo.
         val supermercado = pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())
-        pantalla.waitUntil(10_000) { supermercado.fetchSemanticsNodes().size >= 2 }
+        pantalla.waitUntil(ESPERA_MS) { supermercado.fetchSemanticsNodes().size >= 2 }
         assertEquals(2, supermercado.fetchSemanticsNodes().size)
         supermercado.onFirst().performScrollTo().performClick()
 
@@ -230,7 +230,7 @@ class NavegacionMovimientosTest {
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Cada categoría frente a su media")
         // Las dos entradas llegan por separado: se espera a la segunda (sin esto la prueba fallaba a veces).
-        pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().size >= 2 }
+        pantalla.waitUntil(ESPERA_MS) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().size >= 2 }
         pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())[1].performScrollTo().performClick()
         esperar("1 movimiento")
         pantalla.onNodeWithText("Análisis").performClick()
@@ -256,7 +256,7 @@ class NavegacionMovimientosTest {
         esperar("Mes a mes")
         esperar("Categorías del año")
         // Las categorías del año llegan después de su título.
-        pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        pantalla.waitUntil(ESPERA_MS) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performScrollTo().performClick()
         // Los movimientos de la categoría en todo el año, y de ahí se vuelve al resumen.
         esperar("Año $ano · Total")
@@ -281,7 +281,7 @@ class NavegacionMovimientosTest {
         // El análisis se pinta por partes: se mide cuando lo de arriba ya no se mueve.
         var antes = altura()
         var seguidas = 0
-        pantalla.waitUntil(timeoutMillis = 10_000) {
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
             val ahora = altura()
             seguidas = if (ahora != null && ahora == antes) seguidas + 1 else 0
             antes = ahora
@@ -300,7 +300,7 @@ class NavegacionMovimientosTest {
 
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Dónde más gastáis")
-        pantalla.waitUntil(timeoutMillis = 10_000) { altura() == antes }
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { altura() == antes }
         assertEquals(antes, altura())
     }
 
@@ -312,7 +312,7 @@ class NavegacionMovimientosTest {
     /** Cierra la hoja del detalle como al deslizarla hacia abajo. */
     private fun cerrarLaHoja() {
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
     }
 
     /**
@@ -320,8 +320,16 @@ class NavegacionMovimientosTest {
      * de sobra: en CI, con la máquina cargada, el resumen del año llegó a tardar más de 10 s.
      */
     private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 20_000) {
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
             pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    private companion object {
+        /**
+         * Lo que se espera a que llegue algo a la pantalla. Con margen de sobra: en CI, con la máquina cargada, el análisis
+         * ha llegado a tardar más de 10 s en pintar sus categorías.
+         */
+        const val ESPERA_MS = 30_000L
     }
 }
