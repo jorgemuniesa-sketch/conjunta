@@ -39,8 +39,8 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Sincronización directa en la wifi de casa, sin servidor. Es el único camino por el que las claves y las sesiones de
- * los bancos pasan solas de un móvil al otro (por el buzón no viajan). Los dos móviles tienen que estar buscándose a
+ * Sincronización directa en la wifi de casa, sin servidor. Es el único camino automático entre los dos móviles, también
+ * para las claves y las sesiones de los bancos. Los dos móviles tienen que estar buscándose a
  * la vez: en el turno de [TrabajoWifi] o con la app abierta en los dos ([WifiAlAbrir]).
  *
  * El móvil de id menor anuncia su presencia con NSD (mDNS), busca al otro y se conecta. El de id mayor no abre nada
@@ -143,7 +143,7 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
 
     /**
      * Conecta con el otro móvil y sincroniza. Si la conexión no entra o se corta antes de autenticarse (el otro estaba
-     * atendiendo a alguien, o en mitad de una pasada por el buzón), lo vuelve a intentar unas pocas veces. Una vez
+     * atendiendo a alguien, o en mitad de otra sincronización), lo vuelve a intentar unas pocas veces. Una vez
      * autenticado, un corte es un fallo de verdad: queda anotado y no se repite en este intento.
      */
     private suspend fun conectarCon(wifi: RedWifi, destino: InetSocketAddress): Boolean {

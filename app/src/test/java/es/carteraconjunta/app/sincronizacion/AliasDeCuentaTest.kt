@@ -20,7 +20,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,8 +31,8 @@ import java.util.Base64
 
 /**
  * El alias y el titular de una cuenta, cambiados en un móvil, no vuelven atrás aunque el otro lea el banco antes de
- * recibir el cambio. Dos móviles enteros (Room y secretos en memoria) con el repositorio de bancos de la app, por el
- * buzón y directamente, en los dos órdenes. Datos inventados.
+ * recibir el cambio. Dos móviles enteros (Room y secretos en memoria) con el repositorio de bancos de la app, que se
+ * sincronizan directamente, empiece quien empiece. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -41,7 +40,6 @@ class AliasDeCuentaTest {
 
     private val a = Movil("movil-a")
     private val b = Movil("movil-b")
-    private val servicio = ServicioDePrueba()
     private val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { (it * 5 + 2).toByte() }))
 
     // Cada escritura lleva una hora distinta y creciente, como con el reloj de cambios de la app.
@@ -59,19 +57,6 @@ class AliasDeCuentaTest {
     fun cerrar() {
         a.cerrar()
         b.cerrar()
-    }
-
-    private fun pasaA() = a.sincronizador.porBuzon(servicio)!!
-
-    private fun pasaB() = b.sincronizador.porBuzon(servicio)!!
-
-    private fun hastaQuedarQuietos(maximo: Int = 8) {
-        repeat(maximo) {
-            val ra = pasaA()
-            val rb = pasaB()
-            if (!ra.bajado && !ra.subido && !rb.bajado && !rb.subido) return
-        }
-        fail("Tras $maximo rondas los móviles siguen subiendo o bajando bloques")
     }
 
     /** Sincronización directa (la de la wifi o la de estar juntos), iniciando A o B. */
@@ -125,36 +110,6 @@ class AliasDeCuentaTest {
     }
 
     @Test
-    fun porElBuzonSiPasaPrimeroQuienCambioElAlias() = runTest {
-        conectarEnB()
-        hastaQuedarQuietos()
-        aliasEnAYLecturaPosteriorEnB()
-        pasaA()
-        assertEquals(1, pasaB().cambiados)
-        hastaQuedarQuietos()
-        losDosAcabanConElAliasNuevoYElSaldoMasReciente()
-    }
-
-    @Test
-    fun porElBuzonSiPasaPrimeroQuienLeyoElBanco() = runTest {
-        conectarEnB()
-        hastaQuedarQuietos()
-        aliasEnAYLecturaPosteriorEnB()
-        pasaB()
-        assertEquals(1, pasaA().cambiados)
-        // A recibe el saldo sin perder su alias. La fila es ahora «de B», y aun así el alias tiene que volver a B.
-        assertEquals("Casa", cuentaEn(a).alias)
-        assertEquals(250_000L, cuentaEn(a).balanceCents)
-        assertEquals(b.id, cuentaEn(a).origen)
-        hastaQuedarQuietos()
-        losDosAcabanConElAliasNuevoYElSaldoMasReciente()
-
-        // Otra ronda no cambia nada.
-        assertEquals(0, pasaA().cambiados)
-        assertEquals(0, pasaB().cambiados)
-    }
-
-    @Test
     fun directamenteSiIniciaQuienCambioElAlias() = runTest {
         conectarEnB()
         directa(iniciaA = true)
@@ -170,15 +125,15 @@ class AliasDeCuentaTest {
         aliasEnAYLecturaPosteriorEnB()
         directa(iniciaA = false)
         losDosAcabanConElAliasNuevoYElSaldoMasReciente()
-        // Y mezclando después con el buzón tampoco cambia nada.
-        hastaQuedarQuietos()
+        // Otra sincronización, empezando el otro, tampoco cambia nada.
+        directa(iniciaA = true)
         losDosAcabanConElAliasNuevoYElSaldoMasReciente()
     }
 
     @Test
     fun cambiarElAliasNoPisaElSaldoQueElOtroLeyoAntesYAunNoHabiaLlegado() = runTest {
         conectarEnB()
-        hastaQuedarQuietos()
+        directa(iniciaA = true)
         // Al revés: B lee el banco y A, con la fila antigua, cambia el alias después.
         b.reloj = 20_000
         bancosB.guardarLectura(cuenta, lectura(250_000))
@@ -186,7 +141,7 @@ class AliasDeCuentaTest {
         bancosA.cambiarAlias(cuenta, "Casa")
         bancosA.cambiarTitular(cuenta, Titular.P1)
         assertEquals(100_000L, cuentaEn(a).balanceCents)
-        hastaQuedarQuietos()
+        directa(iniciaA = true)
         losDosAcabanConElAliasNuevoYElSaldoMasReciente()
     }
 
@@ -227,7 +182,7 @@ class AliasDeCuentaTest {
     @Test
     fun laFilaSeOfreceAlOtroPorSusAjustesAunqueSuMarcaCubraElResto() = runTest {
         conectarEnB()
-        hastaQuedarQuietos()
+        directa(iniciaA = true)
         a.reloj = 10_000
         bancosA.cambiarAlias(cuenta, "Casa")
         // La marca de B ya cubre lo del banco (que hizo él): la fila sale igual, por el alias que cambió A.

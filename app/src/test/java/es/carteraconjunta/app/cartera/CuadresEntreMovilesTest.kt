@@ -2,7 +2,7 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.bancos.RepositorioBancos
 import es.carteraconjunta.app.sincronizacion.Movil
-import es.carteraconjunta.app.sincronizacion.ServicioDePrueba
+import es.carteraconjunta.app.sincronizacion.sincronizarJuntos
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
@@ -13,7 +13,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +24,7 @@ import java.util.Base64
 
 /**
  * Los cuadres con Trade Republic y el ajuste «solo para invertir» de una cuenta viajan entre los dos móviles: dos
- * móviles enteros, cada uno con su base de datos en memoria, que se ponen al día por el buzón cifrado. Datos inventados.
+ * móviles enteros, cada uno con su base de datos en memoria, que se ponen al día al sincronizarse. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -33,7 +32,6 @@ class CuadresEntreMovilesTest {
 
     private val a = Movil("movil-a")
     private val b = Movil("movil-b")
-    private val servicio = ServicioDePrueba()
     private val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { (it * 11 + 1).toByte() }))
 
     private val enA = RepositorioCartera(a.db, { a.id }, { a.reloj++ })
@@ -51,14 +49,8 @@ class CuadresEntreMovilesTest {
         b.cerrar()
     }
 
-    /** Pasadas alternas por el buzón hasta que ninguno de los dos tiene nada que bajar ni que subir. */
-    private fun porElBuzon() {
-        repeat(6) {
-            val ra = a.sincronizador.porBuzon(servicio)!!
-            val rb = b.sincronizador.porBuzon(servicio)!!
-            if (!ra.bajado && !ra.subido && !rb.bajado && !rb.subido) return
-        }
-        fail("Los móviles siguen subiendo o bajando bloques")
+    private fun sincronizarLosDos() {
+        sincronizarJuntos(a, b)
     }
 
     private fun cuenta(m: Movil, saldoCentimos: Long, actualizadoEn: Long) = m.insertar(
@@ -77,7 +69,7 @@ class CuadresEntreMovilesTest {
         enA.guardarCuadres(listOf(cuadre))
         assertTrue(enB.cuadres.first().isEmpty())
 
-        porElBuzon()
+        sincronizarLosDos()
 
         assertEquals(listOf(cuadre), enB.cuadres.first())
         assertEquals(a.volcar("share_checks"), b.volcar("share_checks"))
@@ -85,14 +77,14 @@ class CuadresEntreMovilesTest {
         // B lo corrige el mismo día (se equivocó de cifra) y después lo borra: A ve cada cambio.
         b.reloj = 5_000
         enB.guardarCuadres(listOf(cuadre.copy(participaciones = BigDecimal("147.2016"), precioMedio = null)))
-        porElBuzon()
+        sincronizarLosDos()
         val corregido = enA.cuadres.first().single()
         assertEquals(BigDecimal("147.2016"), corregido.participaciones)
         assertNull(corregido.precioMedio)
 
         b.reloj = 9_000
         enB.borrarCuadre(cuadre)
-        porElBuzon()
+        sincronizarLosDos()
         assertTrue(enA.cuadres.first().isEmpty())
         assertEquals(a.volcar("share_checks"), b.volcar("share_checks"))
     }
@@ -100,14 +92,14 @@ class CuadresEntreMovilesTest {
     @Test
     fun decirQueConLaCuentaTambienSePagaLlegaAunqueElOtroMovilLeaElBancoDespues() = runBlocking {
         cuenta(a, 150_000, 500)
-        porElBuzon()
+        sincronizarLosDos()
         assertNull(b.volcar("accounts").single()["invest_only"])
 
         // A dice que con esa cuenta también se paga; B, sin haberlo recibido, lee el banco más tarde.
         a.reloj = 2_000
         RepositorioBancos(a.db, { a.id }, { a.reloj++ }).cambiarSoloInversion("tr", false)
         cuenta(b, 180_000, 8_000)
-        porElBuzon()
+        sincronizarLosDos()
 
         // En los dos queda el saldo de la lectura más reciente y lo que dijo A sobre la cuenta.
         for (m in listOf(a, b)) {

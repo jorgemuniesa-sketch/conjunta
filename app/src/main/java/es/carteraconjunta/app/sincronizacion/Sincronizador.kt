@@ -1,19 +1,15 @@
 package es.carteraconjunta.app.sincronizacion
 
 import es.carteraconjunta.app.datos.db.EjecucionE
-import es.carteraconjunta.core.sincronizacion.Buzon
 import es.carteraconjunta.core.sincronizacion.Canal
 import es.carteraconjunta.core.sincronizacion.CodigoSas
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import es.carteraconjunta.core.sincronizacion.Emparejamiento
-import es.carteraconjunta.core.sincronizacion.ErrorBuzon
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.Limites
-import es.carteraconjunta.core.sincronizacion.ResultadoBuzon
 import es.carteraconjunta.core.sincronizacion.ResultadoSincronizacion
 import es.carteraconjunta.core.sincronizacion.Rol
 import es.carteraconjunta.core.sincronizacion.Sincronizacion
-import es.carteraconjunta.core.sincronizacion.TransporteBuzon
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.Semaphore
@@ -40,11 +36,6 @@ class Sincronizador(
 
     /** Última sincronización (bien o mal), para Ajustes. */
     val ultima: StateFlow<UltimaSincronizacion?> = _ultima
-
-    private val _buzon = MutableStateFlow(estado?.buzon() ?: EstadoPasadaBuzon(false, 0L, null))
-
-    /** Cómo va el buzón cifrado, para Ajustes. */
-    val buzon: StateFlow<EstadoPasadaBuzon> = _buzon
 
     private val _emparejamientos = MutableStateFlow(0)
 
@@ -76,9 +67,9 @@ class Sincronizador(
     }
 
     /**
-     * Desempareja este móvil: olvida al otro, la clave de emparejamiento, lo que llevaba recibido de él y lo recordado
-     * del buzón, y deja la última sincronización como antes de emparejar. Desde aquí ya no pasa cambios con el otro
-     * móvil, ni directamente ni por el buzón, hasta que se vuelvan a emparejar estando juntos.
+     * Desempareja este móvil: olvida al otro, la clave de emparejamiento y lo que llevaba recibido de él, y deja la
+     * última sincronización como antes de emparejar. Desde aquí ya no pasa cambios con el otro móvil hasta que se
+     * vuelvan a emparejar estando juntos.
      *
      * No borra nada más: los datos de las tablas, las claves de los bancos, la de EODHD y las sesiones se quedan como
      * están (en los dos móviles). Si hay una sincronización en marcha espera [esperaMs] y, si no termina, lanza
@@ -89,7 +80,6 @@ class Sincronizador(
             emparejados.olvidar()
             estado?.olvidar()
             _ultima.value = null
-            _buzon.value = EstadoPasadaBuzon(false, 0L, null)
             _emparejamientos.value += 1
         }
     }
@@ -146,63 +136,6 @@ class Sincronizador(
     }
 
     /**
-     * Una pasada por el buzón cifrado: baja lo que el otro móvil dejó, lo une y sube lo propio si ha cambiado. No hace
-     * falta que el otro móvil esté cerca ni conectado. Devuelve null si este móvil no está emparejado.
-     *
-     * Solo queda como sincronización (en `sync_runs` y en «última sincronización») cuando llega un bloque nuevo del
-     * otro móvil: subir sin recibir nada no demuestra que los dos sigan al día. Un fallo de red no se anota, porque
-     * se reintenta solo; los demás, sí.
-     *
-     * Con [despedida], es la última pasada por un servicio que se deja de usar (ver [BuzonApp.cambiar]): no cambia lo
-     * que Ajustes cuenta del buzón, que ya es el nuevo, y si falla no se anota.
-     */
-    fun porBuzon(transporte: TransporteBuzon, esperaMs: Long = 0, despedida: Boolean = false): ResultadoBuzon? {
-        val idOtro = emparejados.idOtro() ?: return null
-        val clave = emparejados.claveDe(idOtro) ?: return null
-        if (!enCurso.tryAcquire(esperaMs, TimeUnit.MILLISECONDS)) throw SincronizacionOcupada()
-        try {
-            if (!despedida) _buzon.value = _buzon.value.copy(enCurso = true)
-            val resultado = try {
-                Buzon(datos, idPropio(), transporte, emparejados.estadoBuzon, esquema = datos.versionEsquema).pasada(idOtro, clave)
-            } catch (e: Exception) {
-                if (!despedida) {
-                    val tipo = tipoDeFallo(e)
-                    val cuando = ahora()
-                    estado?.guardarBuzon(cuando, tipo)
-                    _buzon.value = _buzon.value.copy(enCurso = false, fallo = tipo, ultimoIntento = cuando)
-                    if (e !is ErrorBuzon.Red) anotar(UltimaSincronizacion(cuando, Via.BUZON, false, 0, 0), "fallo: $tipo")
-                }
-                throw e
-            }
-            val cuando = ahora()
-            if (!despedida) {
-                estado?.guardarBuzon(cuando, null, resultado.otroEnElBuzon, resultado.alOtroLeFaltan)
-                _buzon.value = EstadoPasadaBuzon(false, cuando, null, resultado.otroEnElBuzon, resultado.alOtroLeFaltan, cuando)
-            }
-            if (resultado.bajado) {
-                anotar(
-                    UltimaSincronizacion(cuando, Via.BUZON, true, resultado.enviados, resultado.recibidos),
-                    "${resultado.enviados} enviados, ${resultado.recibidos} recibidos, ${resultado.cambiados} cambios",
-                )
-            }
-            return resultado
-        } finally {
-            // Pase lo que pase (también quedarse sin memoria), la pantalla no se queda en «comprobando».
-            if (!despedida && _buzon.value.enCurso) _buzon.value = _buzon.value.copy(enCurso = false)
-            enCurso.release()
-        }
-    }
-
-    /**
-     * La dirección del buzón ha cambiado (aquí o en el otro móvil): lo que se sabía de las pasadas era del servicio
-     * anterior y deja de contarse. Lo recordado para no bajar ni subir de más se queda: vale con cualquier servicio.
-     */
-    fun olvidarBuzon() {
-        estado?.olvidarBuzon()
-        _buzon.value = EstadoPasadaBuzon(_buzon.value.enCurso, 0L, null)
-    }
-
-    /**
      * Ejecuta [trabajo] sin ninguna sincronización a la vez: lo usa la restauración de una copia, que sustituye las
      * tablas enteras. Si hay una sincronización en marcha espera [esperaMs] y, si no termina, lanza
      * [SincronizacionOcupada].
@@ -231,7 +164,7 @@ class Sincronizador(
 
         /** Nombre del tipo de fallo, sin el mensaje: un error de red puede citar direcciones y uno de datos, contenido. */
         fun tipoDeFallo(e: Throwable): String = when (e) {
-            is ErrorSincronizacion, is ErrorBuzon, is EsquemaDistinto, is SincronizacionOcupada -> e.javaClass.simpleName
+            is ErrorSincronizacion, is EsquemaDistinto, is SincronizacionOcupada -> e.javaClass.simpleName
             is java.io.IOException -> "red"
             else -> "error"
         }

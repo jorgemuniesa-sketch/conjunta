@@ -1,7 +1,6 @@
 package es.carteraconjunta.app.bancos
 
 import es.carteraconjunta.app.AppConjunta
-import es.carteraconjunta.app.sincronizacion.buzon
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CabecerasPsu
 import es.carteraconjunta.core.banco.ClienteEnableBanking
@@ -38,7 +37,7 @@ class ServicioBancos(private val app: AppConjunta) {
     }
 
     private val lector by lazy {
-        LectorBancos(repo, sesiones, clientes, app::ahora, yo = { app.preferencias.yo }, hayBuzon = { app.buzon.configurado }, alCambiarMovimientos = app::alCambiarMovimientos)
+        LectorBancos(repo, sesiones, clientes, app::ahora, yo = { app.preferencias.yo }, alCambiarMovimientos = app::alCambiarMovimientos)
     }
     val conexion by lazy { ConexionBancos(repo, sesiones, clientes, app::ahora, alCambiarMovimientos = app::alCambiarMovimientos) }
 

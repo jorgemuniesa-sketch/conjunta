@@ -164,8 +164,7 @@ object Analisis {
                 gasto = gasto,
                 vsMesAnterior = Variacion(gasto, anterior.gastosPorCategoria[c] ?: Dinero.CERO),
                 vsMedia = if (n == 0) null else Variacion(gasto, media(previos.map { it.gastosPorCategoria[c] ?: Dinero.CERO }, n)),
-                // Sobre lo que suman las categorías: lo recibido por Bizum que resta del total no sale de ninguna.
-                peso = porcentaje(gasto, actual.gastosDeCategorias) ?: BigDecimal.ZERO.setScale(1),
+                peso = porcentaje(gasto, actual.gastos) ?: BigDecimal.ZERO.setScale(1),
             )
         }.sortedWith(compareByDescending<GastoCategoria> { it.gasto }.thenBy { it.categoria.ordinal })
 

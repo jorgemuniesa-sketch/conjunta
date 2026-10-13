@@ -5,10 +5,7 @@ import androidx.room.Insert
 import androidx.work.WorkManager
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.EjecucionE
-import kotlinx.coroutines.flow.collectIndexed
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
 
 /*
  * Puntos de enganche del módulo de sincronización (fase 7: emparejar y sincronizar los dos móviles).
@@ -47,66 +44,42 @@ internal fun AppConjunta.emparejado(): Boolean = try {
 }
 
 /**
- * Programa la sincronización automática: el buzón cifrado y la directa en la wifi. Solo hay tareas programadas
- * mientras el móvil está emparejado: sin emparejar no habría con quién hablar.
+ * Programa la sincronización automática: la directa en la wifi de casa. Solo hay tareas programadas mientras el móvil
+ * está emparejado: sin emparejar no habría con quién hablar. Nada pasa por internet: fuera de casa, los dos móviles se
+ * sincronizan estando juntos (Nearby).
  */
 object ProgramacionSincronizacion {
 
     /** Cuánto se espera, al desemparejar, a que termine una sincronización que esté en marcha. */
     const val ESPERA_DESEMPAREJAR_MS = 30_000L
 
-    private val vigilando = AtomicBoolean(false)
-
     /** Se llama al arrancar la app. */
     fun programar(app: AppConjunta) {
         // En las pruebas con Robolectric WorkManager no está inicializado; en el móvil lo inicializa androidx.startup.
         if (!WorkManager.isInitialized()) return
-        // Para saber cuándo se abre y se cierra la app: el intento por la wifi al abrirla no sigue en segundo plano, y
-        // el buzón se mira más a menudo mientras la app está a la vista.
+        // Para saber cuándo se abre y se cierra la app: el intento por la wifi al abrirla no sigue en segundo plano.
         app.registerActivityLifecycleCallbacks(app.wifiAlAbrir)
-        app.registerActivityLifecycleCallbacks(app.buzonALaVista)
-        app.ambito.launch {
-            // La dirección del buzón puede cambiar en cualquier momento, aquí o llegada del otro móvil: las pasadas se
-            // programan en cuanto la hay y se retiran si se quita. Al cambiar, una pasada en seguida: el servicio nuevo
-            // empieza vacío y el bloque de este móvil tiene que estar en él para que el otro lo encuentre.
-            app.buzon.leida.first { it }
-            app.buzon.direccion.collectIndexed { i, direccion ->
-                reprogramar(app)
-                if (i > 0 && direccion != null && app.emparejado()) TrabajoBuzon.pedir(app)
-            }
-        }
+        app.ambito.launch { reprogramar(app) }
     }
 
     /**
-     * Con el móvil emparejado, deja programadas las tareas automáticas que no lo estuvieran (las del buzón, solo si
-     * tiene dirección; si no, las retira); sin emparejar no hace nada (al desemparejar se cancelan, y una que quedara
-     * de antes se retira sola al ejecutarse). Se llama al arrancar, al emparejar y al cambiar la dirección del buzón.
-     * Bloquea un momento (lee el almacén cifrado): desde un hilo de fondo.
+     * Con el móvil emparejado, deja programadas las tareas automáticas que no lo estuvieran; sin emparejar no hace nada
+     * (al desemparejar se cancelan, y una que quedara de antes se retira sola al ejecutarse). Se llama al arrancar y al
+     * emparejar. Bloquea un momento (lee el almacén cifrado): desde un hilo de fondo.
      */
     fun reprogramar(app: AppConjunta) {
         if (!WorkManager.isInitialized() || !app.emparejado()) return
         TrabajoWifi.programar(app)
-        if (app.buzon.configurado) {
-            // La de cada 6 horas de las versiones anteriores deja sitio a la de cada 15 minutos.
-            TrabajoBuzon.ANTIGUAS.forEach(WorkManager.getInstance(app)::cancelUniqueWork)
-            TrabajoBuzon.programarPeriodica(app)
-            // Vive con el proceso: una sola vez, aunque se empareje varias veces.
-            if (vigilando.compareAndSet(false, true)) TrabajoBuzon.vigilarCambios(app)
-        } else {
-            TrabajoBuzon.retirar(app)
-        }
     }
 
     /**
-     * Al abrir la app ya desbloqueada: si la última pasada por el buzón no es de hace un momento, se pide otra para ver
-     * lo último del otro móvil (espera a que haya conexión) y, si están en la misma wifi, un intento de sincronizar
-     * directamente (el único camino automático de las claves y las sesiones).
+     * Al abrir la app ya desbloqueada: si están en la misma wifi, un intento de sincronizar directamente (el único
+     * camino automático, también de las claves y las sesiones).
      */
     fun alAbrir(app: AppConjunta) {
         if (!WorkManager.isInitialized()) return
         app.ambito.launch {
             if (!app.emparejado()) return@launch
-            if (BuzonALaVista.tocaPasada(app)) TrabajoBuzon.pedir(app)
             app.wifiAlAbrir.intentar()
         }
     }
@@ -121,10 +94,10 @@ object ProgramacionSincronizacion {
         app.wifiAlAbrir.dejarDeBuscar()
         if (WorkManager.isInitialized()) {
             val trabajos = WorkManager.getInstance(app)
-            for (nombre in TAREAS + TrabajoBuzon.ANTIGUAS) trabajos.cancelUniqueWork(nombre)
+            for (nombre in TAREAS) trabajos.cancelUniqueWork(nombre)
         }
     }
 
     /** Nombres de todas las tareas de WorkManager de este módulo. */
-    internal val TAREAS = listOf(TrabajoWifi.NOMBRE, TrabajoBuzon.UNA, TrabajoBuzon.PERIODICA)
+    internal val TAREAS = listOf(TrabajoWifi.NOMBRE)
 }

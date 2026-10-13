@@ -10,6 +10,8 @@ import es.carteraconjunta.core.seguridad.AlmacenSecretos
 import es.carteraconjunta.core.seguridad.CifradorAesGcm
 import es.carteraconjunta.core.seguridad.Secretos
 import es.carteraconjunta.core.seguridad.Soporte
+import es.carteraconjunta.core.sincronizacion.ResultadoSincronizacion
+import es.carteraconjunta.core.sincronizacion.Rol
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
@@ -105,6 +107,20 @@ fun filaInventada(movil: Movil, tabla: String, n: Int, actualizadoEn: Long, orig
     fila[COL_ORIGEN] = origen
     fila[COL_BORRADO] = borrado
     return fila
+}
+
+/**
+ * [a] y [b], ya emparejados, se sincronizan como en la wifi de casa: una sola conexión con los cambios en los dos
+ * sentidos. [b] la abre, como si tuviera el id menor. Devuelve lo que vio cada uno; si falla, lanza.
+ */
+fun sincronizarJuntos(a: Movil, b: Movil): Pair<ResultadoSincronizacion, ResultadoSincronizacion> {
+    val (ca, cb) = CanalEnCola.par(Int.MAX_VALUE)
+    val (ra, rb) = enParalelo(
+        { ca.cerrar(); cb.cerrar() },
+        { a.sincronizador.sincronizar(ca, Rol.RESPONDEDOR, Via.WIFI) },
+        { b.sincronizador.sincronizar(cb, Rol.INICIADOR, Via.WIFI) },
+    )
+    return ra.getOrThrow() to rb.getOrThrow()
 }
 
 /** Ejecuta [a] y [b] a la vez; si uno falla, [alFallar] corta el canal para que el otro no se quede esperando. */

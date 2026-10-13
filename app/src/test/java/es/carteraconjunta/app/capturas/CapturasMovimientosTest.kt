@@ -254,12 +254,9 @@ class CapturasMovimientosTest : CapturasBase() {
         }
     }
 
-    /**
-     * Los gastos del mes con más Bizum recibido que enviado: lo que sobra resta del total sin salir de ninguna categoría y
-     * la leyenda del donut acaba con la fila «Bizum recibido», en negativo, para que cuadre con el centro.
-     */
+    /** Los ingresos del mes con más Bizum recibido que enviado: lo que sobra es ingreso de Bizum. */
     @Test
-    fun gastosConBizumRecibido() {
+    fun ingresosConBizumRecibido() {
         datos()
         runBlocking {
             val hoy = AppConjunta.hoyMadridFecha()
@@ -275,10 +272,10 @@ class CapturasMovimientosTest : CapturasBase() {
         }
         escena {
             esperar("Este mes")
-            pulsar("Gastos")
-            esperar("Gastos por categoría")
-            esperar("Bizum recibido")
-            foto("este-mes-gastos-bizum", alta = true)
+            pulsar("Ingresos")
+            esperar("Ingresos por categoría")
+            esperar("Bizum")
+            foto("este-mes-ingresos-bizum", alta = true)
         }
     }
 

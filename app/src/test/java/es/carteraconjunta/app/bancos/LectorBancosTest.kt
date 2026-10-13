@@ -287,32 +287,18 @@ class LectorBancosTest {
     }
 
     @Test
-    fun laCuentaQueConectoElOtroSinSesionAquiNoSeLeeNiEsUnFallo() = runTest {
+    fun laCuentaSinSesionAquiSeAvisaEnLosDosMoviles() = runTest {
         conectada()
         e.sesiones.borrar(id)
-        val peticiones = e.servidor.requestCount
 
         // En el móvil de quien la conectó es un fallo: le falta su propia sesión.
         val delQueConecto = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P1 })
-        val r = delQueConecto.leerTodas(null)!!
-        assertFalse(r.ok)
+        assertFalse(delQueConecto.leerTodas(null)!!.ok)
         assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil"))
 
-        // En el móvil de la otra persona no hay nada que leer: la lee el otro y sus movimientos llegan por el buzón.
-        val anterior = dao.ultimaEjecucion()!!.startedAt
+        // En el de la otra persona, también: sus movimientos no llegan hasta que los móviles se junten o coincidan en casa.
         val delOtro = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P2 })
-        assertNull(delOtro.leerTodas(null))
-        assertEquals(anterior, dao.ultimaEjecucion()!!.startedAt)
-        assertEquals(peticiones, e.servidor.requestCount)
-    }
-
-    @Test
-    fun sinBuzonLaCuentaDelOtroSinSesionSiSeAvisa() = runTest {
-        conectada()
-        e.sesiones.borrar(id)
-        val sinBuzon = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P2 }, hayBuzon = { false })
-        val r = sinBuzon.leerTodas(null)!!
-        assertFalse(r.ok)
+        assertFalse(delOtro.leerTodas(null)!!.ok)
         assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil"))
     }
 

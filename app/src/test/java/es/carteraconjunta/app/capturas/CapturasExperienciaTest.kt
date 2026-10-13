@@ -180,7 +180,7 @@ class CapturasExperienciaTest : CapturasBase() {
         sembrar()
         todoEnMarcha()
         // Un actualizador que contesta al momento, sin salir a ningún sitio.
-        app.servicio(CLAVE_ACTUALIZADOR) { ActualizadorInicio({ true }, { FinPaso.HECHO }, { FinPaso.NADA }, { FinPaso.NADA }) }
+        app.servicio(CLAVE_ACTUALIZADOR) { ActualizadorInicio({ true }, { FinPaso.HECHO }, { FinPaso.NADA }) }
         escena {
             esperar("MSCI World Acc")
             runBlocking { app.actualizadorInicio.actualizar() }

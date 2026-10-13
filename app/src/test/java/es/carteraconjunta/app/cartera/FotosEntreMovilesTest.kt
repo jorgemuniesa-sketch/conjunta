@@ -2,14 +2,13 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.FotoE
 import es.carteraconjunta.app.sincronizacion.Movil
-import es.carteraconjunta.app.sincronizacion.ServicioDePrueba
+import es.carteraconjunta.app.sincronizacion.sincronizarJuntos
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +20,7 @@ import java.util.Base64
 /**
  * Las fotos diarias viajan entre los dos móviles: el que se instala después enseña la misma evolución que el primero,
  * y dos móviles con los mismos datos no se pisan la foto del día sin parar. Dos móviles enteros, cada uno con su base
- * de datos en memoria, que se ponen al día por el buzón cifrado. Datos inventados.
+ * de datos en memoria, que se ponen al día al sincronizarse. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -29,7 +28,6 @@ class FotosEntreMovilesTest {
 
     private val a = Movil("movil-a")
     private val b = Movil("movil-b")
-    private val servicio = ServicioDePrueba()
     private val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { (it * 3 + 5).toByte() }))
 
     /** Viernes 2 de octubre de 2026 a mediodía en Madrid. */
@@ -51,14 +49,8 @@ class FotosEntreMovilesTest {
         b.cerrar()
     }
 
-    /** Pasadas alternas por el buzón hasta que ninguno de los dos tiene nada que bajar ni que subir. */
-    private fun porElBuzon() {
-        repeat(6) {
-            val ra = a.sincronizador.porBuzon(servicio)!!
-            val rb = b.sincronizador.porBuzon(servicio)!!
-            if (!ra.bajado && !ra.subido && !rb.bajado && !rb.subido) return
-        }
-        fail("Los móviles siguen subiendo o bajando bloques")
+    private fun sincronizarLosDos() {
+        sincronizarJuntos(a, b)
     }
 
     private fun cuenta(m: Movil, saldoCentimos: Long, actualizadoEn: Long) = m.insertar(
@@ -89,7 +81,7 @@ class FotosEntreMovilesTest {
         assertEquals(listOf("movil-a", "movil-a", "movil-a"), a.volcar("snapshots").map { it["origen"] })
         assertEquals(emptyList<Any?>(), fechas(b))
 
-        porElBuzon()
+        sincronizarLosDos()
 
         assertEquals(listOf("2026-07-03", "2026-08-03", "2026-10-02"), fechas(b))
         mismaTabla()
@@ -100,9 +92,9 @@ class FotosEntreMovilesTest {
         b.reloj = 9_000
         enB.hacerFoto()
         assertEquals("movil-a", b.volcar("snapshots").last()["origen"])
-        val subidas = servicio.subidas
-        porElBuzon()
-        assertEquals(subidas, servicio.subidas)
+        val (vistoEnA, vistoEnB) = sincronizarJuntos(a, b)
+        assertEquals(0, vistoEnA.cambiados)
+        assertEquals(0, vistoEnB.cambiados)
         mismaTabla()
     }
 
@@ -111,14 +103,14 @@ class FotosEntreMovilesTest {
         cuenta(a, 150_000, 500)
         a.reloj = 2_000
         enA.hacerFoto()
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(150_000L, b.volcar("snapshots").single()["cash_cents"])
 
         // B lee el banco más tarde y el saldo ha cambiado: rehace la foto de hoy y es la que queda en los dos.
         cuenta(b, 180_000, 8_000)
         b.reloj = 9_000
         enB.hacerFoto()
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(180_000L, a.volcar("snapshots").single()["cash_cents"])
         assertEquals("movil-b", a.volcar("snapshots").single()["origen"])
         mismaTabla()

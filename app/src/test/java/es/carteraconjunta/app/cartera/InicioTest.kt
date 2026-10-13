@@ -344,7 +344,7 @@ class InicioTest {
     fun tirarDeInicioActualizaUnaSolaVezYDiceElResultadoEnUnaLineaQueSeVaSola() {
         var lecturas = 0
         app.servicio(CLAVE_ACTUALIZADOR) {
-            ActualizadorInicio(hayRed = { true }, bancos = { lecturas++; FinPaso.HECHO }, precios = { FinPaso.NADA }, buzon = { FinPaso.NADA })
+            ActualizadorInicio(hayRed = { true }, bancos = { lecturas++; FinPaso.HECHO }, precios = { FinPaso.NADA })
         }
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Este mes")

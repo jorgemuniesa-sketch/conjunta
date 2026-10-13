@@ -10,8 +10,9 @@ import es.carteraconjunta.core.modelo.OrigenCategoria
  * devolución de la regla 3 bis.
  *
  * - El que **sale** es un gasto de Bizum.
- * - El que **entra** no es un ingreso: es una devolución sin gasto conocido (`pair_id` = `devolucion`) y resta de lo
- *   gastado en Bizum y, si sobra, de los gastos del mes en total ([Totales]).
+ * - El que **entra** es una devolución sin gasto conocido (`pair_id` = `devolucion`): resta de lo
+ *   gastado en Bizum hasta dejarlo en cero; si sobra, lo que sobra es ingreso de Bizum ([Totales]), nunca resta de
+ *   otra categoría.
  *
  * Solo le ganan lo puesto a mano, el traspaso entre vuestras cuentas (un Bizum solo se empareja con otro Bizum) y la
  * inversión.

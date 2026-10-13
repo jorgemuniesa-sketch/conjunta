@@ -1,13 +1,12 @@
 package es.carteraconjunta.app.datos
 
 import es.carteraconjunta.app.sincronizacion.Movil
-import es.carteraconjunta.app.sincronizacion.ServicioDePrueba
+import es.carteraconjunta.app.sincronizacion.sincronizarJuntos
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,7 +17,7 @@ import java.util.Base64
 /**
  * Los presupuestos de «Hogar y suministros» de antes de la cuarta tanda pasan a luz, agua y gas una sola vez, y los dos
  * móviles llegan a lo mismo lo haga uno, el otro o los dos. Dos móviles enteros, con su base de datos en memoria, que
- * se pasan los cambios por el buzón cifrado. Datos inventados.
+ * se pasan los cambios al sincronizarse. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -26,7 +25,6 @@ class PresupuestosHogarTest {
 
     private val a = Movil("movil-a")
     private val b = Movil("movil-b")
-    private val servicio = ServicioDePrueba()
     private val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { (it * 3 + 1).toByte() }))
 
     @Before
@@ -41,13 +39,8 @@ class PresupuestosHogarTest {
         b.cerrar()
     }
 
-    private fun porElBuzon() {
-        repeat(6) {
-            val ra = a.sincronizador.porBuzon(servicio)!!
-            val rb = b.sincronizador.porBuzon(servicio)!!
-            if (!ra.bajado && !ra.subido && !rb.bajado && !rb.subido) return
-        }
-        fail("Los móviles siguen subiendo o bajando bloques")
+    private fun sincronizarLosDos() {
+        sincronizarJuntos(a, b)
     }
 
     private fun presupuesto(m: Movil, scope: String, categoria: String, centimos: Long, desde: String, cuando: Long, origen: String = m.id) =
@@ -128,7 +121,7 @@ class PresupuestosHogarTest {
         // Los dos tienen el mismo presupuesto, que viajó antes de actualizar.
         presupuesto(a, "total", "hogar", 25_000, "2026-03", cuando = 100, origen = "movil-a")
         a.reloj = 200
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(vivos(a), vivos(b))
 
         // Cada uno actualiza a su hora y lo pasa sin haber visto lo del otro.
@@ -137,7 +130,7 @@ class PresupuestosHogarTest {
         assertEquals(vivos(a), vivos(b))
         a.reloj = 8_000
         b.reloj = 8_000
-        porElBuzon()
+        sincronizarLosDos()
 
         assertEquals(mapOf("total:suministros:2026-03" to 25_000L), vivos(a))
         mismasTablas()
@@ -147,25 +140,25 @@ class PresupuestosHogarTest {
     fun loPasadoEnUnMovilLlegaAlOtroYUnHogarNuevoNoSeMueve() {
         presupuesto(a, "total", "hogar", 25_000, "2026-03", cuando = 100, origen = "movil-a")
         a.reloj = 200
-        porElBuzon()
+        sincronizarLosDos()
 
         // El primero actualiza y lo pasa; el otro lo recibe aunque aún no haya actualizado.
         assertEquals(1, pasar(a, ahora = 5_000))
         a.reloj = 5_001
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(mapOf("total:suministros:2026-03" to 25_000L), vivos(b))
 
         // Después alguien pone un presupuesto de Hogar (muebles, limpieza…) en el primero, y viaja.
         presupuesto(a, "total", "hogar", 12_000, "2026-10", cuando = 6_000)
         a.reloj = 6_001
-        porElBuzon()
+        sincronizarLosDos()
 
         // El segundo actualiza más tarde: el Hogar nuevo es de después del cambio y se queda donde está.
         b.reloj = 9_000
         assertEquals(0, pasar(b, ahora = 9_000))
         assertEquals(mapOf("total:hogar:2026-10" to 12_000L, "total:suministros:2026-03" to 25_000L), vivos(b))
         b.reloj = 9_001
-        porElBuzon()
+        sincronizarLosDos()
         mismasTablas()
     }
 
@@ -173,7 +166,7 @@ class PresupuestosHogarTest {
     fun unCambioHechoDespuesDePasarloGanaAlPasoDelOtroMovil() {
         presupuesto(a, "total", "hogar", 25_000, "2026-03", cuando = 100, origen = "movil-a")
         a.reloj = 200
-        porElBuzon()
+        sincronizarLosDos()
         // El primero lo pasa y lo cambia al momento; el segundo lo pasa más tarde, sin haberse pasado los cambios.
         assertEquals(1, pasar(a, ahora = 5_000))
         a.insertar(
@@ -186,7 +179,7 @@ class PresupuestosHogarTest {
         assertEquals(1, pasar(b, ahora = 5_200))
         a.reloj = 9_000
         b.reloj = 9_000
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(mapOf("total:suministros:2026-03" to 20_000L), vivos(b))
         mismasTablas()
     }

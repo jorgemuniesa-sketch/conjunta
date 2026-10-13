@@ -2,7 +2,7 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.movimientos.RepositorioMovimientos
 import es.carteraconjunta.app.sincronizacion.Movil
-import es.carteraconjunta.app.sincronizacion.ServicioDePrueba
+import es.carteraconjunta.app.sincronizacion.sincronizarJuntos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Cuadre
@@ -22,7 +22,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +32,7 @@ import java.time.LocalDate
 
 /**
  * Con los mismos datos, los dos móviles dan las mismas cifras al céntimo. Dos móviles enteros, cada uno con su base de
- * datos en memoria, que se ponen al día por el buzón cifrado: cada uno mete lo suyo (su partida, sus planes, lo que lee
+ * datos en memoria, que se ponen al día al sincronizarse: cada uno mete lo suyo (su partida, sus planes, lo que lee
  * de su banco y, uno solo, los cierres de EODHD), deduce las compras por su cuenta y se pasan los cambios. Después de
  * sincronizar y recalcular en los dos, Inicio enseña lo mismo en las cuatro vistas.
  *
@@ -52,7 +51,6 @@ class CarteraEntreMovilesTest {
 
     private val a = Movil("movil-a")
     private val b = Movil("movil-b")
-    private val servicio = ServicioDePrueba()
     private val clave = ClaveEmparejamiento.deBase64(java.util.Base64.getEncoder().encodeToString(ByteArray(32) { (it * 5 + 9).toByte() }))
     private val hoy = LocalDate.parse("2026-10-09")
 
@@ -78,14 +76,8 @@ class CarteraEntreMovilesTest {
     private fun movimientos(m: Movil) = RepositorioMovimientos(m.db, { m.id }, { m.reloj++ })
     private fun panel(m: Movil) = RepositorioPanel(m.db, { m.id }, { m.reloj++ })
 
-    /** Pasadas alternas por el buzón hasta que ninguno de los dos tiene nada que bajar ni que subir. */
-    private fun porElBuzon() {
-        repeat(8) {
-            val ra = a.sincronizador.porBuzon(servicio)!!
-            val rb = b.sincronizador.porBuzon(servicio)!!
-            if (!ra.bajado && !ra.subido && !rb.bajado && !rb.subido) return
-        }
-        fail("Los móviles siguen subiendo o bajando bloques")
+    private fun sincronizarLosDos() {
+        sincronizarJuntos(a, b)
     }
 
     /** Lo que hace cada móvil tras leer el banco o recibir cambios: categorías y compras (`alCambiarMovimientos`). */
@@ -150,7 +142,7 @@ class CarteraEntreMovilesTest {
         cuenta(a, "tr-p1", "p1", 31_250)
         cuenta(a, "ibercaja", "conjunta", 1_250_075, banco = "Ibercaja Banco")
         cuenta(b, "tr-p2", "p2", 18_040)
-        porElBuzon()
+        sincronizarLosDos()
 
         cartera(a).guardarFondo(world)
         cartera(a).guardarFondo(sp500)
@@ -161,7 +153,7 @@ class CarteraEntreMovilesTest {
         salida(a, "tr-p1", "h:ana-0928", "2026-09-28", 5_000)
         salida(a, "tr-p1", "h:ana-1005", "2026-10-05", 5_000)
         salida(a, "tr-p1", "h:ana-1009", "2026-10-09", 2_500)
-        // Solo A tiene la clave de EODHD: los cierres llegan a B por el buzón.
+        // Solo A tiene la clave de EODHD: los cierres llegan a B al sincronizarse.
         precios(a).guardar(cierres())
 
         cartera(b).guardarFondo(europa)
@@ -173,14 +165,14 @@ class CarteraEntreMovilesTest {
         // Cada uno deduce sus compras con lo que tiene, antes de saber nada del otro.
         recalcular(a)
         recalcular(b)
-        porElBuzon()
+        sincronizarLosDos()
         // B cuadra hoy el S&P 500 de Ana con lo que pone Trade Republic (la compra del jueves ya va dentro).
         cartera(b).guardarCuadres(listOf(Cuadre(Persona.P1, sp500.isin, hoy, BigDecimal("2.049321"))))
         // Lo que llega del otro móvil vuelve a categorizar y a deducir, en los dos, hasta que no cambia nada.
         repeat(3) {
             recalcular(a)
             recalcular(b)
-            porElBuzon()
+            sincronizarLosDos()
         }
 
         // Las mismas tablas…
@@ -218,20 +210,20 @@ class CarteraEntreMovilesTest {
         // Luis da de alta su ETF; A, que tiene la clave de EODHD, aún no ha bajado sus cierres.
         cartera(b).guardarFondo(europa)
         cartera(b).guardarParticipaciones(partida(Persona.P2, europa, "6.5", "70", "2026-10-09"))
-        porElBuzon()
+        sincronizarLosDos()
         val sinCierres = cifrasDeInicio(b).getValue(Vista.P2)
         assertTrue(sinCierres.etfs.single().sinPrecio)
         assertEquals(sinCierres.invertido, sinCierres.valor)
 
-        // A los baja: hasta la siguiente pasada por el buzón, solo A los tiene y los dos móviles no dan lo mismo.
+        // A los baja: hasta la siguiente sincronización, solo A los tiene y los dos móviles no dan lo mismo.
         precios(a).guardar(cierres())
         assertNotEquals(cifrasDeInicio(a).getValue(Vista.P2).valor, cifrasDeInicio(b).getValue(Vista.P2).valor)
 
         // En cuanto se pasan los cambios, los dos dan lo mismo y ya no hay nada a coste.
-        porElBuzon()
+        sincronizarLosDos()
         recalcular(a)
         recalcular(b)
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(cifrasDeInicio(a), cifrasDeInicio(b))
         assertEquals(Dinero(50_018), cifrasDeInicio(b).getValue(Vista.P2).valor)
     }
@@ -243,7 +235,7 @@ class CarteraEntreMovilesTest {
         // Ana, sin cifras y con el código de una compra de valores. La tercera es otra compra de valores sin concepto.
         cuenta(a, "tr-p1", "p1", 31_250)
         cuenta(b, "tr-p2", "p2", 18_040)
-        porElBuzon()
+        sincronizarLosDos()
         cartera(a).guardarFondo(world)
         cartera(a).guardarFondo(sp500)
         precios(a).guardar(cierres())
@@ -254,11 +246,11 @@ class CarteraEntreMovilesTest {
         salida(b, "tr-p2", "h:luis-1009", "2026-10-09", 2_000, codigo = "SETT/TRAD")
 
         recalcular(b)
-        porElBuzon()
+        sincronizarLosDos()
         repeat(3) {
             recalcular(a)
             recalcular(b)
-            porElBuzon()
+            sincronizarLosDos()
         }
 
         for (tabla in listOf("purchases", "prices", "plans", "movements", "funds")) {

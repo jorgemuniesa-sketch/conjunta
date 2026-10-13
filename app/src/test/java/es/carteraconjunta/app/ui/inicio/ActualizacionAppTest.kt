@@ -64,9 +64,8 @@ class ActualizacionAppTest {
     }
 
     @Test
-    fun sinClaveDePreciosNiEmparejarEsasPartesNoTienenNadaQueHacer() = runBlocking {
+    fun sinClaveDePreciosLosPreciosNoTienenNadaQueHacer() = runBlocking {
         assertEquals(FinPaso.NADA, partes.leerPrecios())
-        assertEquals(FinPaso.NADA, partes.pasarPorElBuzon())
     }
 
     @Test

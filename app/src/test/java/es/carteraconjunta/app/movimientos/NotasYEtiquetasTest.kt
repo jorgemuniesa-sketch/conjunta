@@ -165,14 +165,16 @@ class NotasYEtiquetasTest {
         abrirMovimientos()
         pantalla.onNode(hasText("Etiquetas") and hasClickAction()).performClick()
         esperar("viaje-lisboa")
-        // Hotel y restaurante, gastados; el Bizum de Pablo no es un ingreso: va a Bizum y resta de lo gastado.
-        esperar("-47,50 €")
-        assertEquals(0, pantalla.onAllNodesWithText("+15,00 €").fetchSemanticsNodes().size)
+        // Hotel y restaurante, gastados enteros; el Bizum de Pablo va a Bizum y, sin nada mandado por Bizum de lo que
+        // restar, es ingreso de Bizum.
+        esperar("-62,50 €")
+        esperar("+15,00 €")
         esperar("3 movimientos", subcadena = true)
 
         pantalla.onNode(hasText("viaje-lisboa", substring = true) and hasClickAction()).performClick()
         esperar("Gastado")
-        esperar("-47,50 €")
+        esperar("-62,50 €")
+        esperar("+15,00 €")
         esperar("Restaurante Inventado")
 
         // Renombrar cambia la etiqueta en todos sus movimientos, y se puede deshacer.

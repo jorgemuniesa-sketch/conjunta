@@ -352,8 +352,8 @@ data class NotaMovimientoE(
 
 /**
  * Ajustes que tienen que ser iguales en los dos móviles y no tienen tabla propia (ver `AjustesCompartidos`). El `id`
- * empieza por el módulo que lo escribe (`buzon.url`, `recibos.oculto:<clave>`…) y `value` es su valor en texto. Quitar
- * un ajuste es marcar `borrado`. Viaja entre móviles: de cada ajuste gana el último cambio.
+ * empieza por el módulo que lo escribe (`bancos.saldos:<cuenta>`, `recibos.oculto:<clave>`…) y `value` es su valor
+ * en texto. Quitar un ajuste es marcar `borrado`. Viaja entre móviles: de cada ajuste gana el último cambio.
  */
 @Entity(tableName = "shared_settings", primaryKeys = ["id"])
 data class AjusteCompartidoE(

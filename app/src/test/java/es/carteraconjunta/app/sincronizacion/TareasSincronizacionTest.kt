@@ -72,23 +72,17 @@ class TareasSincronizacionTest {
     @Test
     fun desemparejarCancelaLasTareasYOlvidaLaUltimaSincronizacion() {
         TrabajoWifi.programar(app)
-        TrabajoBuzon.programarPeriodica(app)
-        TrabajoBuzon.pedir(app, retrasoSegundos = 600)
         for (nombre in ProgramacionSincronizacion.TAREAS) assertEquals(nombre, WorkInfo.State.ENQUEUED, tarea(nombre).single().state)
         val estado = EstadoSincronizacion(app)
-        estado.guardar(UltimaSincronizacion(1_000, Via.BUZON, true, 3, 4))
-        estado.guardarBuzon(2_000, null)
+        estado.guardar(UltimaSincronizacion(1_000, Via.WIFI, true, 3, 4))
         assertEquals(1_000L, EstadoSincronizacion(app).ultima()!!.cuando)
-        assertEquals(2_000L, EstadoSincronizacion(app).buzonBien())
 
         ProgramacionSincronizacion.desemparejar(app)
 
         for (nombre in ProgramacionSincronizacion.TAREAS) assertEquals(nombre, WorkInfo.State.CANCELLED, tarea(nombre).single().state)
         assertNull(app.sincronizador.ultima.value)
-        assertEquals(EstadoPasadaBuzon(false, 0L, null), app.sincronizador.buzon.value)
         assertNull(EstadoSincronizacion(app).ultima())
         assertEquals(0L, EstadoSincronizacion(app).ultimaBien())
-        assertEquals(0L, EstadoSincronizacion(app).buzonBien())
         assertFalse(app.emparejado())
 
         // Y sin emparejar, el siguiente arranque no las vuelve a programar.
@@ -100,12 +94,8 @@ class TareasSincronizacionTest {
     fun unaTareaQueQuedoProgramadaSinEmparejarSeRetiraSola() = runTest {
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
         TrabajoWifi.programar(app)
-        TrabajoBuzon.programarPeriodica(app)
 
         assertEquals(ListenableWorker.Result.success(), TestListenableWorkerBuilder<TrabajoWifi>(app).build().doWork())
         assertEquals(WorkInfo.State.CANCELLED, tarea(TrabajoWifi.NOMBRE).single().state)
-
-        assertEquals(ListenableWorker.Result.success(), TestListenableWorkerBuilder<TrabajoBuzon>(app).build().doWork())
-        assertEquals(WorkInfo.State.CANCELLED, tarea(TrabajoBuzon.PERIODICA).single().state)
     }
 }

@@ -218,7 +218,7 @@ class ControladorNearby(
                         if (coincide) poner(este, EstadoNearby.EsperandoAlOtro)
                         coincide
                     }
-                    // Ya hay con quién hablar: quedan programadas las tareas automáticas del buzón y de la wifi.
+                    // Ya hay con quién hablar: queda programada la tarea automática de la wifi.
                     ProgramacionSincronizacion.reprogramar(app)
                 }
                 // Justo después de emparejar, por el mismo canal: así llegan las claves de los bancos y de EODHD.

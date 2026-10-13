@@ -9,30 +9,23 @@ import es.carteraconjunta.app.bancos.TrabajoBancos
 import es.carteraconjunta.app.bancos.bancos
 import es.carteraconjunta.app.cartera.ProgramacionCartera
 import es.carteraconjunta.app.cartera.Tareas
-import es.carteraconjunta.app.sincronizacion.SincronizacionOcupada
-import es.carteraconjunta.app.sincronizacion.buzon
-import es.carteraconjunta.app.sincronizacion.emparejado
-import es.carteraconjunta.core.sincronizacion.ErrorBuzon
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 /*
  * Lo que hace en la app cada parte de «tirar para actualizar». No inventa lecturas nuevas: usa las mismas que el botón
- * «Actualizar» de las cuentas, la app al abrirse y «Comprobar el buzón» de Ajustes, que ya saben no duplicarse.
+ * «Actualizar» de las cuentas y la app al abrirse, que ya saben no duplicarse.
  */
 
 /** El actualizador de Inicio de este proceso. Una prueba puede poner el suyo antes con la misma clave. */
 val AppConjunta.actualizadorInicio: ActualizadorInicio
     get() = servicio(CLAVE_ACTUALIZADOR) {
         val partes = PartesDeActualizar(this)
-        ActualizadorInicio(partes::hayRed, partes::leerBancos, partes::leerPrecios, partes::pasarPorElBuzon)
+        ActualizadorInicio(partes::hayRed, partes::leerBancos, partes::leerPrecios)
     }
 
 const val CLAVE_ACTUALIZADOR = "inicio.actualizador"
@@ -54,7 +47,7 @@ private fun gestor(app: AppConjunta): WorkManager? = try {
 }
 
 /**
- * Las tres partes de una actualización, con lo que hay en la app. Las esperas son lo que se aguanta con la pantalla
+ * Las dos partes de una actualización, con lo que hay en la app. Las esperas son lo que se aguanta con la pantalla
  * delante; una prueba las acorta.
  */
 internal class PartesDeActualizar(
@@ -109,23 +102,6 @@ internal class PartesDeActualizar(
             FinTrabajo.ESPERANDO -> FinPaso.SIN_RED
             FinTrabajo.EN_MARCHA -> FinPaso.SIGUE
             FinTrabajo.TERMINADO -> FinPaso.HECHO
-        }
-    }
-
-    /** Una pasada por el buzón, como «Comprobar el buzón» de Ajustes. Si ya hay una sincronización en marcha, vale esa. */
-    suspend fun pasarPorElBuzon(): FinPaso = withContext(Dispatchers.IO) {
-        if (!app.buzon.configurado || !app.emparejado()) return@withContext FinPaso.NADA
-        try {
-            if (app.buzon.pasada() == null) FinPaso.NADA else FinPaso.HECHO
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ErrorBuzon.Red) {
-            FinPaso.SIN_RED
-        } catch (e: SincronizacionOcupada) {
-            FinPaso.HECHO
-        } catch (e: Exception) {
-            // Ya ha quedado anotado en el estado del buzón, que es lo que enseña Ajustes > Sincronizar.
-            FinPaso.FALLO
         }
     }
 

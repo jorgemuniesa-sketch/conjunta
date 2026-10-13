@@ -4,7 +4,7 @@ import es.carteraconjunta.app.datos.AjustesCompartidos
 import es.carteraconjunta.app.movimientos.RepositorioMovimientos
 import es.carteraconjunta.app.presupuestos.RecibosDeLaVista
 import es.carteraconjunta.app.sincronizacion.Movil
-import es.carteraconjunta.app.sincronizacion.ServicioDePrueba
+import es.carteraconjunta.app.sincronizacion.sincronizarJuntos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
@@ -20,7 +20,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +31,7 @@ import java.util.Base64
 
 /**
  * «Vuestro colchón» en la app: lo calcula con los movimientos y los saldos de Room, y la meta es la misma en los dos
- * móviles. Dos móviles enteros que se pasan los cambios por el buzón cifrado. Datos inventados.
+ * móviles. Dos móviles enteros que se pasan los cambios al sincronizarse. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -40,7 +39,6 @@ class ColchonTest {
 
     private val a = Movil("movil-a")
     private val b = Movil("movil-b")
-    private val servicio = ServicioDePrueba()
     private val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { (it * 7 + 3).toByte() }))
     private val ambito = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val hoy = LocalDate.of(2026, 10, 15)
@@ -68,13 +66,8 @@ class ColchonTest {
         b.cerrar()
     }
 
-    private fun porElBuzon() {
-        repeat(6) {
-            val ra = a.sincronizador.porBuzon(servicio)!!
-            val rb = b.sincronizador.porBuzon(servicio)!!
-            if (!ra.bajado && !ra.subido && !rb.bajado && !rb.subido) return
-        }
-        fail("Los móviles siguen subiendo o bajando bloques")
+    private fun sincronizarLosDos() {
+        sincronizarJuntos(a, b)
     }
 
     private fun cuenta(m: Movil, id: String, titular: String, saldo: Long?) = m.insertar(
@@ -128,7 +121,7 @@ class ColchonTest {
             }
         }
         a.reloj = reloj
-        porElBuzon()
+        sincronizarLosDos()
         withTimeout(10_000) { enB.meta.first { it == 12 } }
         assertEquals(12, enB.meta.first())
     }

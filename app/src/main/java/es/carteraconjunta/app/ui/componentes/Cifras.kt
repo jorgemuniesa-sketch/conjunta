@@ -19,7 +19,10 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -93,8 +96,10 @@ fun TextoImporte(
     val tinta = if (color.isSpecified) color else LocalContentColor.current
     val estiloFinal = estilo.copy(color = tinta)
     val medidor = rememberTextMeasurer()
-    // Lo medido en la última pasada, para pintarlo: se mide al colocar, que es cuando se sabe el ancho que hay.
-    val medida = remember { arrayOfNulls<TextLayoutResult>(1) }
+    // Lo medido en la última pasada, para pintarlo: se mide al colocar, que es cuando se sabe el ancho que hay. Es un
+    // estado que el dibujo lee: si cambia la cifra pero no su tamaño (con cifras de ancho fijo, «-514,70 €» y
+    // «-212,40 €» miden lo mismo), el dibujo se repinta igual. Con un array no se enteraba y se quedaba la de antes.
+    var medida by remember { mutableStateOf<TextLayoutResult?>(null) }
     // Si no cabe (millones, letra muy grande), la cifra se encoge hasta caber en una línea: nunca se corta. Se mide a
     // mano en vez de con el autoSize de BasicText, que dentro de una fila con IntrinsicSize.Min se quedaba en el mínimo.
     Box(
@@ -102,14 +107,14 @@ fun TextoImporte(
             .semantics { text = anotado }
             .layout { medible, restricciones ->
                 val r = ajustarCifra(medidor, anotado, estiloFinal, restricciones.maxWidth)
-                medida[0] = r
+                medida = r
                 val ancho = r.size.width.coerceIn(restricciones.minWidth, restricciones.maxWidth)
                 val alto = r.size.height.coerceIn(restricciones.minHeight, restricciones.maxHeight)
                 // Lo de dentro (el dibujo) ocupa exactamente lo medido.
                 val colocable = medible.measure(Constraints.fixed(ancho, alto))
                 layout(ancho, alto) { colocable.place(0, 0) }
             }
-            .drawBehind { medida[0]?.let { drawText(it) } },
+            .drawBehind { medida?.let { drawText(it) } },
     )
 }
 

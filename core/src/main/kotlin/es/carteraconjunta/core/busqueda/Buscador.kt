@@ -53,8 +53,8 @@ object Buscador {
     /** Ingresos, gastos e inversión de lo filtrado, como en *Totales* de docs/PLAN.md. */
     fun totales(movimientos: List<Movimiento>): TotalesFiltro {
         // Las mismas cuentas que *Totales*: lo devuelto resta del gasto de su categoría hasta dejarlo en cero, y lo que
-        // sobra cuenta como ingreso de esa categoría, salvo el de Bizum, que resta de los gastos en total. Lo que vuelve
-        // de la cartera no resta de lo invertido.
+        // sobra cuenta como ingreso de esa categoría (también el de Bizum). Lo que vuelve de la cartera no resta de lo
+        // invertido.
         val cifras = Totales.sumar(movimientos)
         return TotalesFiltro(cifras.ingresos, cifras.gastos, cifras.invertido, movimientos.size)
     }

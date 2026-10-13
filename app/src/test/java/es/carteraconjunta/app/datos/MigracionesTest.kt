@@ -501,7 +501,7 @@ class MigracionesTest {
         )
         conexion.execSQL(
             "INSERT INTO shared_settings (id, value, actualizado_en, origen, borrado) VALUES " +
-                "('buzon.url', 'https://buzon.ejemplo.workers.dev', 23, 'movil-a', 0)",
+                "('recibos.oculto:luz', '1', 23, 'movil-a', 0)",
         )
         conexion.prepare("SELECT tags FROM movement_notes").use {
             assertTrue(it.step())
@@ -535,18 +535,18 @@ class MigracionesTest {
             // Un ajuste compartido se guarda con su sello, se lee y se quita con marca.
             val ajustes = AjustesCompartidos(db, backgroundScope, { "movil-b" }, { 300L })
             assertEquals(emptyMap<String, String>(), ajustes.esperar())
-            ajustes.guardar("buzon.url", "https://buzon.ejemplo.workers.dev")
+            ajustes.guardar("recibos.oculto:luz", "1")
             ajustes.asentar()
             assertEquals(
-                AjusteCompartidoE("buzon.url", "https://buzon.ejemplo.workers.dev", 300, "movil-b"),
-                db.ajustesCompartidos().buscar("buzon.url"),
+                AjusteCompartidoE("recibos.oculto:luz", "1", 300, "movil-b"),
+                db.ajustesCompartidos().buscar("recibos.oculto:luz"),
             )
-            assertEquals("https://buzon.ejemplo.workers.dev", ajustes.valor("buzon.url").first())
-            assertEquals(mapOf("url" to "https://buzon.ejemplo.workers.dev"), ajustes.conPrefijo("buzon.").first())
-            ajustes.quitar("buzon.url")
+            assertEquals("1", ajustes.valor("recibos.oculto:luz").first())
+            assertEquals(mapOf("luz" to "1"), ajustes.conPrefijo("recibos.oculto:").first())
+            ajustes.quitar("recibos.oculto:luz")
             ajustes.asentar()
-            assertTrue(db.ajustesCompartidos().buscar("buzon.url")!!.borrado)
-            assertNull(ajustes.valor("buzon.url").first())
+            assertTrue(db.ajustesCompartidos().buscar("recibos.oculto:luz")!!.borrado)
+            assertNull(ajustes.valor("recibos.oculto:luz").first())
 
             // Una nota se guarda y se lee con el DAO de su módulo.
             val nota = NotaMovimientoE("cta-1", "m1", "Compra de la semana", "casa\nsemana", 400, "movil-b")

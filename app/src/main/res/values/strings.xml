@@ -156,7 +156,6 @@
     <string name="actualizar_sin_conexion">Sin conexión: no se ha podido actualizar</string>
     <string name="actualizar_bancos_fallo">Algún banco no se ha podido leer. Míralo en Cuentas.</string>
     <string name="actualizar_sigue">Tarda más de lo normal: sigue en segundo plano</string>
-    <string name="actualizar_buzon_fallo">Bancos al día. El buzón cifrado ha fallado y se reintenta solo.</string>
 
     <!-- Primeros pasos -->
     <string name="pasos_titulo">Primeros pasos</string>

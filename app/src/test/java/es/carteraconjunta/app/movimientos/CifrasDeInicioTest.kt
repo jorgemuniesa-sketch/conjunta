@@ -115,24 +115,23 @@ class CifrasDeInicioTest {
     }
 
     @Test
-    fun loRecibidoPorBizumRestaDeLosGastosYNoSaleEnLosIngresos() {
-        // Un Bizum que entra sin ningún Bizum enviado: como lo deja el categorizador, una devolución de Bizum. Resta del
-        // total (42,50 − 20,00 = 22,50) sin salir de ninguna categoría, y la leyenda lo dice al final.
+    fun loQueSobraDeBizumEsIngresoDeBizumYNoTocaLosGastos() {
+        // Un Bizum que entra sin ningún Bizum enviado: como lo deja el categorizador, una devolución de Bizum. No hay nada
+        // mandado por Bizum de lo que restar, así que los gastos siguen en 42,50 y los 20 € son ingreso de Bizum.
         mov("m5", 2_000, "BIZUM DE UNA AMIGA", "bizum", par = "devolucion")
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
         esperar("Este mes")
         pulsarCifra("Gastos")
         esperar("Gastos por categoría")
-        esperar("-22,50 €")
-        esperar("Bizum recibido")
-        esperar("-20,00 €")
+        esperar("-42,50 €")
+        assertEquals(0, pantalla.onAllNodesWithText("Bizum").fetchSemanticsNodes().size)
         atras()
         esperar("Patrimonio · Total")
         pulsarCifra("Ingresos")
         esperar("Ingresos por categoría")
-        esperar("+21,89 €")
-        assertEquals(0, pantalla.onAllNodesWithText("Bizum").fetchSemanticsNodes().size)
-        assertEquals(0, pantalla.onAllNodesWithText("Bizum recibido").fetchSemanticsNodes().size)
+        esperar("+41,89 €")
+        esperar("Bizum")
+        esperar("20,00 €")
     }
 
     @Test

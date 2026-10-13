@@ -36,7 +36,8 @@ sealed interface Motivo {
     data class PorDevolucion(val gasto: Movimiento?) : Motivo
 
     /**
-     * Regla 3 ter: es un Bizum ([BizumRecibido]) y va a Bizum. Si entra, no es un ingreso: resta de lo gastado.
+     * Regla 3 ter: es un Bizum ([BizumRecibido]) y va a Bizum. Si entra, es una devolución: resta de lo mandado por Bizum
+     * y lo que sobra es ingreso de Bizum.
      */
     data object PorBizum : Motivo
 
