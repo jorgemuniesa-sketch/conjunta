@@ -59,8 +59,11 @@ class TotalesTest {
     @Test
     fun persona2() {
         val t = deSeptiembre(Vista.P2)
-        assertEquals(Dinero(2_000), t.ingresos)
-        assertEquals(Dinero(4_500), t.gastos)
+        // El Bizum que entra no es un ingreso: no hay gasto de Bizum del que restar, así que resta de la farmacia, del
+        // total, sin salir de su categoría.
+        assertEquals(Dinero.CERO, t.ingresos)
+        assertEquals(Dinero(2_500), t.gastos)
+        assertEquals(Dinero(2_000), t.bizumSinGasto)
         assertEquals(Dinero(5_000), t.invertido)
         assertEquals(Dinero(-2_500), t.ahorro)
         assertEquals(mapOf(Categoria.SALUD to Dinero(4_500)), t.gastosPorCategoria)
@@ -82,19 +85,19 @@ class TotalesTest {
     @Test
     fun totalSinContarElTraspasoEntrePersonalYConjunta() {
         val t = deSeptiembre(Vista.TOTAL)
-        assertEquals(Dinero(302_150), t.ingresos)
-        assertEquals(Dinero(18_000), t.gastos)
+        assertEquals(Dinero(300_150), t.ingresos)
+        assertEquals(Dinero(16_000), t.gastos)
         assertEquals(Dinero(15_000), t.invertido)
         assertEquals(Dinero(284_150), t.ahorro)
         assertEquals(
             listOf(
                 Categoria.NOMINA to Dinero(300_000),
                 Categoria.INTERESES to Dinero(150),
-                Categoria.BIZUM to Dinero(2_000),
             ),
             t.ingresosPorCategoria.toList(),
         )
-        assertEquals(t.gastos, t.gastosPorCategoria.values.fold(Dinero.CERO) { a, b -> a + b })
+        assertEquals(Dinero(2_000), t.bizumSinGasto)
+        assertEquals(t.gastos, t.gastosPorCategoria.values.fold(Dinero.CERO) { a, b -> a + b } - t.bizumSinGasto)
     }
 
     @Test

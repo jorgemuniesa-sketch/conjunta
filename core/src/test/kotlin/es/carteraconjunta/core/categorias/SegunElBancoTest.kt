@@ -179,11 +179,11 @@ class SegunElBancoTest {
         assertEquals(Categoria.COMPRAS, r.getValue("tarjeta").categoria)
         assertEquals(Motivo.PorPagoConTarjeta, Motivos.de(r.getValue("tarjeta"), r.values.toList(), CUENTAS, emptyList(), ReglasIniciales.reglas))
         assertEquals(Categoria.OTROS_INGRESOS, r.getValue("transferencia").categoria)
-        // La descripción de la operación también la leen las palabras clave: «Bizum enviado» lleva la palabra «bizum» e
-        // «Interest», la palabra «interest».
-        assertEquals(OrigenCategoria.REGLA, r.getValue("bizum").origenCategoria)
+        // La descripción de la operación también la leen las palabras clave: «Interest» lleva la palabra «interest». Un
+        // Bizum va a Bizum antes que por ninguna palabra (regla 3 ter).
         assertEquals(OrigenCategoria.REGLA, r.getValue("intereses").origenCategoria)
-        assertTrue(r.values.filter { it.id != "bizum" && it.id != "intereses" }.all { it.origenCategoria == OrigenCategoria.AUTO })
+        assertEquals(Motivo.PorBizum, Motivos.de(r.getValue("bizum"), r.values.toList(), CUENTAS, emptyList(), ReglasIniciales.reglas))
+        assertTrue(r.values.filter { it.id != "intereses" }.all { it.origenCategoria == OrigenCategoria.AUTO })
     }
 
     @Test

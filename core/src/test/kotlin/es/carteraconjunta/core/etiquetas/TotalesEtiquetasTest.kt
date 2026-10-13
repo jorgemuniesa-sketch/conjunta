@@ -2,6 +2,7 @@ package es.carteraconjunta.core.etiquetas
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
@@ -27,7 +28,8 @@ class TotalesEtiquetasTest {
         mov("conj", "m1", "2026-07-03", -42_000, "HOTEL ALFAMA LISBOA", null),
         mov("p1", "m2", "2026-07-04", -3_550, "RESTAURANTE O POVO", Categoria.RESTAURANTES),
         mov("p2", "m3", "2026-07-05", -12_000, "VUELOS INVENTADOS", Categoria.TRANSPORTE),
-        mov("p1", "m4", "2026-07-08", 2_500, "BIZUM DE PABLO CENA", Categoria.BIZUM),
+        // Como lo deja el categorizador: un Bizum que entra es una devolución de Bizum, no un ingreso.
+        mov("p1", "m4", "2026-07-08", 2_500, "BIZUM DE PABLO CENA", Categoria.BIZUM, parId = Devoluciones.parId(null)),
         mov("p1", "m5", "2026-07-02", -20_000, "TRASPASO A CONJUNTA", Categoria.TRASPASO),
         mov("conj", "m6", "2026-07-02", 20_000, "TRASPASO DE ANA", Categoria.TRASPASO),
         mov("p2", "m7", "2026-07-06", -5_000, "", Categoria.INVERSION),
@@ -56,10 +58,11 @@ class TotalesEtiquetasTest {
         assertEquals("viaje-lisboa", viaje.etiqueta)
         // Los ocho movimientos del viaje, también el traspaso, la inversión y la venta.
         assertEquals(8, viaje.cantidad)
-        // Hotel, restaurante y vuelos (el hotel no tenía categoría: cuenta como otros gastos).
-        assertEquals(Dinero(42_000 + 3_550 + 12_000), viaje.gastos)
-        // El Bizum de Pablo; lo que vuelve de la cartera no es un ingreso.
-        assertEquals(Dinero(2_500), viaje.ingresos)
+        // Hotel, restaurante y vuelos (el hotel no tenía categoría: cuenta como otros gastos), menos el Bizum de Pablo,
+        // que no es un ingreso: resta de lo gastado.
+        assertEquals(Dinero(42_000 + 3_550 + 12_000 - 2_500), viaje.gastos)
+        // Ni el Bizum ni lo que vuelve de la cartera son un ingreso.
+        assertEquals(Dinero.CERO, viaje.ingresos)
         // La inversión va aparte y no la baja la venta.
         assertEquals(Dinero(5_000), viaje.invertido)
         assertEquals(Dinero(2_500 - 57_550), viaje.neto)
@@ -71,8 +74,8 @@ class TotalesEtiquetasTest {
     fun cadaVistaCuentaSoloSusCuentas() {
         val deAna = TotalesEtiquetas.de(lisboa, movimientos, cuentas, Vista.P1, anotaciones)!!
         assertEquals(3, deAna.cantidad)
-        assertEquals(Dinero(3_550), deAna.gastos)
-        assertEquals(Dinero(2_500), deAna.ingresos)
+        assertEquals(Dinero(3_550 - 2_500), deAna.gastos)
+        assertEquals(Dinero.CERO, deAna.ingresos)
         assertEquals(Dinero.CERO, deAna.invertido)
 
         val conjunta = TotalesEtiquetas.de(lisboa, movimientos, cuentas, Vista.CONJUNTA, anotaciones)!!
@@ -129,8 +132,16 @@ class TotalesEtiquetasTest {
         estado = EstadoCuenta.ACTIVA, ultimaLectura = null, hashIdentificacion = "hash-$id",
     )
 
-    private fun mov(cuenta: String, id: String, fecha: String, centimos: Long, descripcion: String, categoria: Categoria?) = Movimiento(
+    private fun mov(
+        cuenta: String,
+        id: String,
+        fecha: String,
+        centimos: Long,
+        descripcion: String,
+        categoria: Categoria?,
+        parId: String? = null,
+    ) = Movimiento(
         cuentaId = cuenta, id = id, fecha = LocalDate.parse(fecha), importe = Dinero(centimos), descripcion = descripcion,
-        contraparte = null, origen = OrigenMovimiento.BANCO, categoria = categoria, origenCategoria = null, parId = null,
+        contraparte = null, origen = OrigenMovimiento.BANCO, categoria = categoria, origenCategoria = null, parId = parId,
     )
 }

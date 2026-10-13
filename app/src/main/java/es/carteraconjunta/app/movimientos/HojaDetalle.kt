@@ -605,8 +605,7 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     Motivo.Automatica -> stringResource(R.string.movimientos_motivo_automatica)
     Motivo.PorPagoConTarjeta -> stringResource(R.string.movimientos_motivo_tarjeta)
     Motivo.PorTextoDeInversion -> stringResource(R.string.movimientos_motivo_texto_inversion)
-    is Motivo.PorBizum -> motivo.gasto?.let { stringResource(R.string.movimientos_motivo_bizum, Fechas.corta(it.fecha)) }
-        ?: stringResource(R.string.movimientos_motivo_bizum_sin_gasto)
+    Motivo.PorBizum -> stringResource(R.string.movimientos_motivo_bizum)
     Motivo.PorCuentaDeInversion -> stringResource(R.string.movimientos_motivo_cuenta_inversion)
     is Motivo.PorPalabra -> stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
     is Motivo.PorPlan -> textoPlan(motivo.plan)
