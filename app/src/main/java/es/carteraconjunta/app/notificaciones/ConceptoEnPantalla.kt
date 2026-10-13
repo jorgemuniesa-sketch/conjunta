@@ -1,5 +1,8 @@
 package es.carteraconjunta.app.notificaciones
 
+import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
+import es.carteraconjunta.core.notificaciones.Capturada
+import es.carteraconjunta.core.Dinero
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +51,17 @@ internal object FormatoNotificaciones {
     fun diaYHora(hora: Long): String {
         val momento = Instant.ofEpochMilli(hora).atZone(Fechas.MADRID)
         return Formato.fechaCorta(momento.toLocalDate()) + ", " + "%02d:%02d".format(momento.hour, momento.minute)
+    }
+
+    /**
+     * Lo leído de una notificación que espera su movimiento: el concepto que pondrá y su importe con signo
+     * («Pago con tarjeta · Anthropic · -21,78 €»). En otra moneda, el importe con su código («-25,00 USD»).
+     */
+    fun espera(c: Capturada): String {
+        val leida = c.leida() ?: return c.moneda
+        val signo = if (leida.tipo.signo < 0) "-" else if (leida.tipo.signo > 0) "+" else ""
+        val importe = if (c.moneda == "EUR") Dinero(c.centimos).formatear() else Dinero(c.centimos).formatear().removeSuffix(" €") + " " + c.moneda
+        return ConceptoDeNotificacion.de(leida) + " · " + signo + importe
     }
 }
 

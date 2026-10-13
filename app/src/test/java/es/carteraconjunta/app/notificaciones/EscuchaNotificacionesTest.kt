@@ -88,6 +88,24 @@ class EscuchaNotificacionesTest {
     }
 
     @Test
+    fun elImporteSeLeeAunqueVengaEnLasLineasDeUnaBandeja() {
+        configurar()
+        // Una notificación de bandeja: el texto corto no dice nada y el pago va en sus líneas.
+        val notificacion = Notification.Builder(app, "canal-inventado")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Trade Republic")
+            .setStyle(Notification.InboxStyle().addLine("Has pagado 21,78 € en COMERCIO INVENTADO"))
+            .build()
+        @Suppress("DEPRECATION")
+        val sbn = StatusBarNotification("de.traderepublic.app", "de.traderepublic.app", ++n, null, 10_123, 0, 0, notificacion, Process.myUserHandle(), hora("2026-10-13T09:12"))
+        servicio.onNotificationPosted(sbn)
+        val una = guardado { it.entendidas.isNotEmpty() }.entendidas.single()
+        assertEquals(TipoNotificacion.PAGO.id, una.tipo)
+        assertEquals(2_178L, una.centimos)
+        assertEquals("COMERCIO INVENTADO", una.comercio)
+    }
+
+    @Test
     fun deGoogleWalletSoloLaDeUnaTarjetaQueNoEsDeOtroBanco() {
         configurar()
         llega("com.google.android.apps.walletnfcrel", "MERCADONA", "12,50 € con Ibercaja Visa ••1234", "2026-10-10T10:00")

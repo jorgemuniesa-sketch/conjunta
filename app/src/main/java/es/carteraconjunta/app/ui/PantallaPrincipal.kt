@@ -80,6 +80,7 @@ import es.carteraconjunta.app.cartera.PantallaCartera
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import es.carteraconjunta.app.movimientos.PantallaMovimientos
+import es.carteraconjunta.app.notificaciones.Notificaciones
 import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.app.ui.componentes.InterioresAbiertos
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
@@ -138,6 +139,7 @@ fun PantallaPrincipal(app: AppConjunta) {
     LaunchedEffect(Unit) {
         ProgramacionSincronizacion.alAbrir(app)
         ProgramacionBancos.alAbrir(app)
+        Notificaciones.alAbrir(app)
     }
     // Tocar un widget de la pantalla de inicio del móvil lleva a su pestaña y, desde «Cuentas», a una cuenta concreta.
     val pedidaDesdeWidget by AperturaDesdeWidget.pedida.collectAsStateWithLifecycle()

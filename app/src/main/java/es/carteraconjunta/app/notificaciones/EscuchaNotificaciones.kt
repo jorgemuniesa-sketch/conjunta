@@ -32,8 +32,24 @@ class EscuchaNotificaciones : NotificationListenerService() {
         // El resumen de un grupo repite lo que ya dicen sus notificaciones.
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = n.extras ?: return
-        val titulo = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-        val texto = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()
-        Notificaciones.recibir(app, fuente, notificacion.key, notificacion.postTime, titulo, texto)
+        val titulo = (extras.getCharSequence(Notification.EXTRA_TITLE_BIG) ?: extras.getCharSequence(Notification.EXTRA_TITLE))?.toString()
+        Notificaciones.recibir(app, fuente, notificacion.key, notificacion.postTime, titulo, texto(extras))
+    }
+
+    /**
+     * Todo el texto de la notificación, esté donde esté: cada app lo pone en un sitio (el texto largo, el corto, las
+     * líneas de una notificación de bandeja, los mensajes de una de conversación, el subtexto o el resumen). Las partes
+     * repetidas van una vez, separadas por « · ».
+     */
+    private fun texto(extras: android.os.Bundle): String? {
+        val partes = mutableListOf<CharSequence?>()
+        partes += extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+        extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.let { partes += it }
+        @Suppress("DEPRECATION")
+        extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.forEach { m -> partes += (m as? android.os.Bundle)?.getCharSequence("text") }
+        partes += extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
+        partes += extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)
+        return partes.mapNotNull { it?.toString()?.trim() }.filter { it.isNotEmpty() }.distinct()
+            .joinToString(" · ").ifEmpty { null }
     }
 }

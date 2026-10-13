@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.core.content.edit
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -76,6 +77,18 @@ object Notificaciones {
     suspend fun ponerConceptos(app: AppConjunta) {
         if (!app.preferencias.configurada) return
         runCatching { app.notificaciones.ponerConceptos() }
+    }
+
+    /**
+     * Al abrir la app: si este móvil deja leer las notificaciones, le pide a Android que vuelva a enganchar el servicio.
+     * Tras actualizar la app, o si el sistema lo ha parado para ahorrar batería, el permiso sigue puesto pero el servicio
+     * puede quedarse sin enganchar y no recibir nada; al volver, repasa las que siguen en la barra. Si ya estaba
+     * enganchado, no cambia nada. Después, pone los conceptos que ya se puedan poner.
+     */
+    fun alAbrir(app: AppConjunta) {
+        if (!app.preferencias.configurada || !activadas(app)) return
+        runCatching { NotificationListenerService.requestRebind(ComponentName(app, EscuchaNotificaciones::class.java)) }
+        programar(app)
     }
 
     /** Si este móvil deja a la app leer las notificaciones (el ajuste del sistema). */
