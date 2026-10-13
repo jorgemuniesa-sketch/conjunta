@@ -307,9 +307,12 @@ class NavegacionMovimientosTest {
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
     }
 
-    /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */
+    /**
+     * Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. Con margen
+     * de sobra: en CI, con la máquina cargada, el resumen del año llegó a tardar más de 10 s.
+     */
     private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
+        pantalla.waitUntil(timeoutMillis = 20_000) {
             pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
         }
     }

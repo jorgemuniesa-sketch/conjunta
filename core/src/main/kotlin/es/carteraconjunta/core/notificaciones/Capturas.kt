@@ -63,6 +63,29 @@ data class Capturas(
         return copy(sinEntender = (sinEntender + SinEntender(hora, fuente.id, recortado)).sortedBy { it.hora }.takeLast(MAX_SIN_ENTENDER))
     }
 
+    /**
+     * Vuelve a leer las que no se entendieron con las reglas de ahora: al aprender un formato nuevo (una versión nueva de
+     * la app), las que ya estaban guardadas pasan a esperar su movimiento como cualquier otra, sin que la notificación
+     * tenga que volver a llegar. Las que siguen sin entenderse se quedan; las que ahora se ignoran, se van.
+     */
+    fun releer(): Capturas {
+        if (sinEntender.isEmpty()) return this
+        var resultado = copy(sinEntender = emptyList())
+        val siguen = mutableListOf<SinEntender>()
+        for (s in sinEntender) {
+            val fuente = FuenteNotificacion.deId(s.fuente)
+            when (val lectura = fuente?.let { LectorNotificaciones.leer(it, null, s.texto) }) {
+                is Lectura.Entendida -> if (lectura.leida.tipo.mueveDinero) {
+                    val id = "releida-" + resumen("${s.fuente}|${s.hora}|${s.texto}")
+                    resultado = resultado.anadir(Capturada.de(id, id, s.hora, lectura.leida))
+                }
+                Lectura.Ignorada -> Unit
+                else -> siguen += s
+            }
+        }
+        return resultado.copy(sinEntender = siguen)
+    }
+
     /** Sin las de más de [DIAS] días respecto a [ahora]. */
     fun limpiar(ahora: Long): Capturas {
         val limite = ahora - DIAS * 86_400_000L
@@ -82,6 +105,11 @@ data class Capturas(
         const val MINUTOS_MISMO_PAGO = 10L
 
         private val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+
+        /** Un resumen corto y estable de un texto, para el id de una notificación que se vuelve a leer. */
+        private fun resumen(texto: String): String =
+            java.security.MessageDigest.getInstance("SHA-256").digest(texto.toByteArray(Charsets.UTF_8)).take(12)
+                .joinToString("") { "%02x".format(it) }
 
         /** Lo guardado; vacío si no hay nada o no se entiende (una versión futura, un archivo dañado). */
         fun deTexto(texto: String?): Capturas =

@@ -162,6 +162,15 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
                     }
                     if (esperan > 0) {
                         Punto(R.drawable.ic_calendario, MaterialTheme.colorScheme.onSurfaceVariant, pluralStringResource(R.plurals.notificaciones_esperan, esperan, esperan))
+                        // Cuáles son, las últimas primero: así se ve qué se ha leído de cada pago mientras llega su movimiento.
+                        capturas.entendidas.sortedByDescending { it.hora }.take(MAX_ESPERAN_A_LA_VISTA).forEach { c ->
+                            Text(
+                                FormatoNotificaciones.diaYHora(c.hora) + " · " + FormatoNotificaciones.espera(c),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 18.dp + Espacio.m),
+                            )
+                        }
                     }
                 }
             }
@@ -245,6 +254,9 @@ private fun PasoActivar(numero: Int, titulo: String, detalle: String?, accion: (
         }
     }
 }
+
+/** Cuántas de las que esperan su movimiento se enseñan. */
+private const val MAX_ESPERAN_A_LA_VISTA = 10
 
 /** Una línea de una lista con su icono pequeño delante. Con [pequena], en letra de detalle. */
 @Composable
