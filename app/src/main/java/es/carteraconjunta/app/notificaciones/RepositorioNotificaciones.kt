@@ -76,7 +76,8 @@ class RepositorioNotificaciones(
      * de Trade Republic. Devuelve cuántos movimientos ha escrito: si son más de cero, hay que recategorizar.
      */
     suspend fun ponerConceptos(): Int = turno.withLock {
-        val guardadas = almacen.cambiar { it.limpiar(ahora()) }
+        // Con las reglas de ahora, las que no se entendieron pueden entenderse ya.
+        val guardadas = almacen.cambiar { it.limpiar(ahora()).releer() }
         val puestos = conceptosPuestos()
         var escritos = reaplicar(puestos)
         val persona = yo() ?: return@withLock escritos

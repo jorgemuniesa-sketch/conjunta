@@ -42,13 +42,13 @@ object LectorNotificaciones {
         Regla(TipoNotificacion.REDONDEO, "redondeo|round ?-?ups?\\b|aufrund|aufgerundet"),
         Regla(
             TipoNotificacion.DEVOLUCION,
-            "devolucion|devuelt|reembols|\\brefund|erstattung|erstattet|ruckbuchung|anulacion de (la |una )?compra|abono de (la |una )?compra",
+            "devolucion|devuelt|devolvi|reembols|\\brefund|erstattung|erstattet|ruckbuchung|anulacion de (la |una )?compra|abono de (la |una )?compra",
         ),
-        Regla(TipoNotificacion.RETIRADA, "retirada|reintegro|cajero|\\batm\\b|cash withdrawal|withdrew|withdrawal|bargeld|abhebung|geldautomat"),
+        Regla(TipoNotificacion.RETIRADA, "retirada|retiraste|has retirado|sacaste|has sacado|reintegro|cajero|\\batm\\b|cash withdrawal|withdrew|withdrawal|bargeld|abhebung|geldautomat"),
         Regla(TipoNotificacion.PLAN, "plan de inversion|plan de ahorro|savings ?plan|sparplan|plan d.investissement|piano di accumulo"),
         Regla(
             TipoNotificacion.VENTA,
-            "orden de venta|venta ejecutada|venta de valores|has vendido|\\bsell order|\\bsold\\b|verkauf|verkauft",
+            "orden de venta|venta ejecutada|venta de valores|has vendido|\\bvendiste|\\bsell order|\\bsold\\b|verkauf|verkauft",
         ),
         Regla(
             TipoNotificacion.COMPRA,
@@ -56,22 +56,22 @@ object LectorNotificaciones {
                 "orden (limitada|de mercado)",
         ),
         // «Has comprado» o «gekauft» solo son una orden si hablan de participaciones o de un valor; si no, es un pago.
-        Regla(TipoNotificacion.COMPRA, "has comprado|\\bbought\\b|gekauft", ademas = { VALORES.containsMatchIn(it) }),
+        Regla(TipoNotificacion.COMPRA, "has comprado|\\bcompraste|\\bbought\\b|gekauft", ademas = { VALORES.containsMatchIn(it) }),
         Regla(TipoNotificacion.DIVIDENDO, "dividend|ausschuttung"),
         Regla(TipoNotificacion.INTERESES, "intereses|\\binteres\\b|\\binterest\\b|zinsen|zinszahlung"),
         Regla(
             TipoNotificacion.PAGO,
             "pago con (la )?tarjeta|compra con (la )?tarjeta|card payment|card transaction|kartenzahlung|kartenumsatz|" +
                 "has pagado|\\bpagado|\\bpagaste|you paid|you spent|\\bpaid\\b|bezahlt|zahlung bei|\\bpago en\\b|\\bpago de\\b|" +
-                "\\bcompra en\\b|has gastado|\\bgastado|payment (at|to)|purchase at|einkauf bei|\\bhas comprado",
+                "\\bcompra en\\b|has gastado|\\bgastado|\\bgastaste|\\bcompraste|payment (at|to)|purchase at|einkauf bei|\\bhas comprado",
         ),
         Regla(
             TipoNotificacion.ENVIO,
-            "transferencia enviada|has enviado|enviado a|you sent|sent to|uberweisung an|gesendet|uberwiesen|transferencia a\\b|bizum enviado",
+            "transferencia enviada|has enviado|\\benviaste|enviado a|you sent|sent to|uberweisung an|gesendet|uberwiesen|transferencia a\\b|bizum enviado",
         ),
         Regla(
             TipoNotificacion.INGRESO,
-            "has recibido|recibid|transferencia recibida|\\bingreso|\\babono|deposito|you received|received|\\bdeposit|top ?-?up|" +
+            "has recibido|recibid|\\brecibiste|transferencia recibida|\\bingreso|\\babono|deposito|you received|received|\\bdeposit|top ?-?up|" +
                 "erhalten|eingang|eingegangen|gutschrift|einzahlung|bizum recibido",
         ),
     )

@@ -49,6 +49,18 @@ class LectorNotificacionesTest {
         comprobar(null, "Pago de 1.234,56 € en EL CORTE INGLES.", PAGO, 123_456, "EL CORTE INGLES")
         comprobar(null, "Pago con tarjeta en LA TAGLIATELLA: 31,90 €", PAGO, 3_190, "LA TAGLIATELLA")
         comprobar("Trade Republic", "−4,20 € · Panadería Ana", PAGO, 420, "Panadería Ana")
+        // El formato de Trade Republic en España (octubre de 2026): el comercio de título y el pago en pasado simple.
+        comprobar("Comercio Inventado", "Gastaste 21,78 € en Comercio Inventado", PAGO, 2_178, "Comercio Inventado")
+        comprobar(null, "Pagaste 9,99 € en Tienda Inventada", PAGO, 999, "Tienda Inventada")
+        comprobar(null, "Compraste 5,40 € en Librería Inventada", PAGO, 540, "Librería Inventada")
+    }
+
+    @Test
+    fun elRestoEnPasadoSimple() {
+        comprobar(null, "Recibiste 100,00 € de Luis Pérez", INGRESO, 10_000, "Luis Pérez")
+        comprobar(null, "Enviaste 30,00 € a Marta", ENVIO, 3_000, "Marta")
+        comprobar(null, "Sacaste 50,00 € en Cajero Sol", RETIRADA, 5_000, "Cajero Sol")
+        comprobar(null, "Te devolvieron 12,50 € de Tienda Inventada", DEVOLUCION, 1_250, "Tienda Inventada")
     }
 
     @Test

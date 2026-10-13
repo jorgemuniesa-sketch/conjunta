@@ -54,6 +54,26 @@ class CapturasYConceptoTest {
     }
 
     @Test
+    fun lasQueNoSeEntendieronSeVuelvenALeerConLasReglasDeAhora() {
+        val antes = Capturas()
+            .anadirSinEntender("Comercio Inventado · Gastaste 21,78 € en Comercio Inventado", FuenteNotificacion.TRADE_REPUBLIC, 1_000L)
+            .anadirSinEntender("Algo raro · 3,00 € zzz", FuenteNotificacion.TRADE_REPUBLIC, 2_000L)
+        val despues = antes.releer()
+        val una = despues.entendidas.single()
+        assertEquals(TipoNotificacion.PAGO.id, una.tipo)
+        assertEquals(2_178L, una.centimos)
+        assertEquals("Comercio Inventado", una.comercio)
+        assertEquals(1_000L, una.hora)
+        // La que sigue sin entenderse se queda, con su texto.
+        assertEquals(listOf("Algo raro · 3,00 € zzz"), despues.sinEntender.map { it.texto })
+        // Volver a leer no la añade otra vez, ni después de usarla.
+        assertEquals(despues, despues.releer())
+        val usada = despues.sinUsadas(setOf(una.id))
+        assertTrue(usada.anadirSinEntender("Comercio Inventado · Gastaste 21,78 € en Comercio Inventado", FuenteNotificacion.TRADE_REPUBLIC, 1_000L)
+            .releer().entendidas.isEmpty())
+    }
+
+    @Test
     fun seBorranALosSesentaDiasYAlUsarseYCabeUnMaximo() {
         val dia = 86_400_000L
         val vieja = capturada("vieja", 0, FuenteNotificacion.TRADE_REPUBLIC, "A")
