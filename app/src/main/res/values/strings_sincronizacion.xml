@@ -37,7 +37,7 @@
     <!-- Estando juntos (Bluetooth) -->
     <string name="sinc_juntos_titulo">Estando juntos</string>
     <string name="sinc_juntos_subtitulo">Por Bluetooth, con el otro móvil al lado</string>
-    <string name="sinc_juntos_texto">Tocad Sincronizar ahora en los dos, con los móviles cerca. Sin wifi ni datos: pasan los cambios y también las claves y los permisos de los bancos.</string>
+    <string name="sinc_juntos_texto">Tocad Sincronizar ahora en los dos, con los móviles cerca. No hace falta wifi ni datos, y pasan también las claves y los permisos de los bancos.</string>
     <string name="sinc_ahora_sin_emparejar">Primero, emparejad los móviles.</string>
     <string name="sinc_juntos_nunca">Aún no lo habéis usado.</string>
     <string name="sinc_ahora">Sincronizar ahora</string>
