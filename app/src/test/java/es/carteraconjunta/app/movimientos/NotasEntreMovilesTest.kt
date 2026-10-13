@@ -1,7 +1,7 @@
 package es.carteraconjunta.app.movimientos
 
 import es.carteraconjunta.app.sincronizacion.Movil
-import es.carteraconjunta.app.sincronizacion.ServicioDePrueba
+import es.carteraconjunta.app.sincronizacion.sincronizarJuntos
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
@@ -12,7 +12,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,7 +21,7 @@ import java.util.Base64
 
 /**
  * Las notas y las etiquetas entre los dos móviles, de punta a punta: lo que se escribe, se pone en lote, se renombra,
- * se borra o se deshace en un móvil llega al otro por el buzón cifrado y los dos acaban enseñando lo mismo. De cada
+ * se borra o se deshace en un móvil llega al otro al sincronizarse y los dos acaban enseñando lo mismo. De cada
  * movimiento gana el último cambio, como en las demás tablas. Dos móviles enteros, cada uno con su base de datos en
  * memoria y su reloj. Datos inventados.
  */
@@ -32,7 +31,6 @@ class NotasEntreMovilesTest {
 
     private val a = Movil("movil-a")
     private val b = Movil("movil-b")
-    private val servicio = ServicioDePrueba()
     private val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { (it * 5 + 1).toByte() }))
 
     // Un reloj para los dos, que siempre avanza: así «el último cambio» es el que se hizo después.
@@ -52,14 +50,8 @@ class NotasEntreMovilesTest {
         b.cerrar()
     }
 
-    /** Pasadas alternas por el buzón hasta que ninguno de los dos tiene nada que bajar ni que subir. */
-    private fun porElBuzon() {
-        repeat(6) {
-            val ra = a.sincronizador.porBuzon(servicio)!!
-            val rb = b.sincronizador.porBuzon(servicio)!!
-            if (!ra.bajado && !ra.subido && !rb.bajado && !rb.subido) return
-        }
-        fail("Los móviles siguen subiendo o bajando bloques")
+    private fun sincronizarLosDos() {
+        sincronizarJuntos(a, b)
     }
 
     /** Lo que enseña cada móvil de cada movimiento y la lista de etiquetas, que tiene que ser lo mismo en los dos. */
@@ -76,7 +68,7 @@ class NotasEntreMovilesTest {
         notasA.guardarNota(CASA, "m1", "Cena del cumpleaños de Marta")
         notasA.anadirEtiqueta(CASA, "m1", "cumple Marta")
         notasA.etiquetarEnLote(listOf(M1, M2, M3), "Lisboa")
-        porElBuzon()
+        sincronizarLosDos()
         val vistas = mismoEnLosDos()
         assertEquals(Anotacion("Cena del cumpleaños de Marta", listOf("cumple Marta", "Lisboa")), vistas.de(M1))
         assertEquals(listOf("Lisboa"), vistas.de(M3)!!.etiquetas)
@@ -85,7 +77,7 @@ class NotasEntreMovilesTest {
 
         // En el otro móvil se pone una que ya existe escrita de otra forma: se guarda como ya estaba.
         assertEquals("Lisboa", notasB.anadirEtiqueta(NOMINA, "m4", "lisbóa"))
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(4, mismoEnLosDos().etiqueta(Etiquetas.clave("lisboa"))!!.movimientos)
     }
 
@@ -93,31 +85,31 @@ class NotasEntreMovilesTest {
     fun renombrarBorrarYDeshacerViajanYDeshacerNoPisaLoDelOtroMovil() = runBlocking {
         notasA.etiquetarEnLote(listOf(M1, M2, M3), "viaje")
         notasA.anadirEtiqueta(CASA, "m1", "cenas")
-        porElBuzon()
+        sincronizarLosDos()
 
         // B la renombra; A lo recibe.
         val renombrada = notasB.renombrar(Etiquetas.clave("viaje"), "Lisboa 2026")!!
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(listOf("Lisboa 2026", "cenas"), mismoEnLosDos().de(M1)!!.etiquetas)
 
         // Mientras, en A se escribe una nota en uno de ellos; B deshace su renombrado y la nota de A se queda.
         notasA.guardarNota(CASA, "m2", "Hotel junto al río")
-        porElBuzon()
+        sincronizarLosDos()
         notasB.deshacer(renombrada)
-        porElBuzon()
+        sincronizarLosDos()
         val vistas = mismoEnLosDos()
         assertEquals(Anotacion("Hotel junto al río", listOf("viaje")), vistas.de(M2))
         assertEquals(listOf("viaje", "cenas"), vistas.de(M1)!!.etiquetas)
 
         // A la borra en todos; los que se quedan sin nada dejan de tener fila en los dos.
         val borrada = notasA.borrarEtiqueta(Etiquetas.clave("viaje"))!!
-        porElBuzon()
+        sincronizarLosDos()
         assertNull(mismoEnLosDos().de(M3))
         assertEquals(true, b.db.notas().buscar(OTRA, "m3")!!.borrado)
 
         // Deshacer es del móvil que lo hizo: A lo deshace y vuelve en los dos.
         notasA.deshacer(borrada)
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(listOf("viaje"), mismoEnLosDos().de(M3)!!.etiquetas)
     }
 
@@ -127,7 +119,7 @@ class NotasEntreMovilesTest {
         notasA.anadirEtiqueta(CASA, "m1", "lisboa")
         notasB.anadirEtiqueta(CASA, "m2", "Lisboa")
         notasB.anadirEtiqueta(OTRA, "m3", "Lisboa")
-        porElBuzon()
+        sincronizarLosDos()
         // Se enseña la que llevan más movimientos, en los dos móviles, también en el movimiento que la lleva escrita de otra forma.
         val vistas = mismoEnLosDos()
         assertEquals(listOf("Lisboa"), vistas.etiquetas.map { it.etiqueta })
@@ -137,11 +129,11 @@ class NotasEntreMovilesTest {
     @Test
     fun siLosDosCambianElMismoMovimientoGanaElUltimo() = runBlocking {
         notasA.guardarNota(CASA, "m1", "Cena")
-        porElBuzon()
+        sincronizarLosDos()
         // Sin pasarse nada entre medias, A cambia la nota y después B pone una etiqueta: queda la fila de B entera.
         notasA.guardarNota(CASA, "m1", "Cena con los padres de Marta")
         notasB.anadirEtiqueta(CASA, "m1", "cumple Marta")
-        porElBuzon()
+        sincronizarLosDos()
         assertEquals(Anotacion("Cena", listOf("cumple Marta")), mismoEnLosDos().de(M1))
     }
 

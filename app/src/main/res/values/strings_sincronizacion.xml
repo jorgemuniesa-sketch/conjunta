@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
-    <!-- Ajustes > Sincronizar: arriba, las tres formas; el emparejamiento, aparte. -->
-    <string name="sinc_intro">Vuestros dos móviles se pasan los cambios de tres formas, todas cifradas: por internet, estando juntos y en casa.</string>
+    <!-- Ajustes > Sincronizar: arriba, las dos formas; el emparejamiento, aparte. -->
+    <string name="sinc_intro">Vuestros dos móviles se pasan los cambios de dos formas, cifradas y sin pasar por internet: estando juntos y en casa.</string>
     <string name="sinc_tu_pareja">tu pareja</string>
     <!-- Debajo del aro de este móvil al emparejar, si aún no sabe de quién es. -->
     <string name="sinc_este_movil">Este móvil</string>
@@ -9,10 +9,9 @@
     <!-- La cabecera de Ajustes > Sincronizar con los móviles emparejados: cómo vais. -->
     <string name="sinc_cabecera_al_dia">Al día con %1$s</string>
     <string name="sinc_cabecera_atrasada">Sin sincronizar con %1$s</string>
-    <string name="sinc_cabecera_atrasada_detalle">Desde %1$s. Abrid la app en los dos o, estando juntos, tocad Sincronizar ahora.</string>
+    <string name="sinc_cabecera_atrasada_detalle">Desde %1$s. Abrid la app en los dos con la misma wifi o, estando juntos, tocad Sincronizar ahora.</string>
     <string name="sinc_cabecera_nunca">Emparejados con %1$s</string>
-    <string name="sinc_cabecera_nunca_detalle">Aún no os habéis pasado nada: se hará solo por internet o en casa, o ahora mismo estando juntos.</string>
-    <string name="sinc_cabecera_sincronizando">Sincronizando con %1$s…</string>
+    <string name="sinc_cabecera_nunca_detalle">Aún no os habéis pasado nada: se hará solo en casa, con la misma wifi, o ahora mismo estando juntos.</string>
 
     <!-- Emparejamiento -->
     <string name="sinc_emparejar_titulo">Primero, emparejad los móviles</string>
@@ -20,7 +19,7 @@
     <string name="sinc_emparejar_paso_1">Juntad los dos móviles, con el Bluetooth encendido.</string>
     <string name="sinc_emparejar_paso_2">Tocad Emparejar en los dos.</string>
     <string name="sinc_emparejar_paso_3">Comprobad que sale el mismo código y tocad Coincide.</string>
-    <string name="sinc_emparejar_nota">Se hace una sola vez. Sin ello, ninguna de las tres formas funciona.</string>
+    <string name="sinc_emparejar_nota">Se hace una sola vez. Sin ello, ninguna de las dos formas funciona.</string>
     <!-- Mientras se empareja: en qué paso va. -->
     <string name="sinc_etapa_buscar">Buscar</string>
     <string name="sinc_etapa_codigo">Código</string>
@@ -35,72 +34,10 @@
     <string name="sinc_volver_a_emparejar">Volver a emparejar</string>
     <string name="sinc_emparejando">Emparejando los móviles</string>
 
-    <!-- Por internet -->
-    <string name="sinc_internet_titulo">Por internet</string>
-    <string name="sinc_internet_subtitulo">Con datos móviles o cualquier wifi · automática</string>
-    <string name="sinc_internet_que_es">Los móviles se pasan los cambios solos, estéis donde estéis, a través de un buzón: un servicio gratuito en tu Cloudflare que solo guarda datos cifrados. Ni Cloudflare ni nadie más puede leerlos.</string>
-    <string name="sinc_internet_anadir">Añadir la dirección del buzón</string>
-    <string name="sinc_internet_como">Cómo se activa</string>
-    <string name="sinc_abierto">Abierto</string>
-    <string name="sinc_cerrado">Cerrado</string>
-    <string name="sinc_paso_1">Crea una cuenta gratuita en Cloudflare, en dash.cloudflare.com.</string>
-    <string name="sinc_paso_2">Entra en Workers &amp; Pages y toca Create application.</string>
-    <string name="sinc_paso_3">Elige Import a repository, conecta tu cuenta de GitHub y elige el repositorio conjunta.</string>
-    <string name="sinc_paso_4">De nombre, pon cartera-conjunta-buzon, y en Root directory (dentro de Advanced settings), buzon. Lo demás, como viene.</string>
-    <string name="sinc_paso_5">Toca Save and Deploy y espera a que termine, un par de minutos.</string>
-    <string name="sinc_paso_6">Copia la dirección que te da, del tipo https://cartera-conjunta-buzon.tu-nombre.workers.dev, y pégala aquí con Añadir la dirección del buzón. Al otro móvil le llega sola la próxima vez que sincronicéis estando juntos o en casa.</string>
-    <string name="sinc_pasos_nota">La dirección no es secreta: sin la clave de vuestro emparejamiento nadie puede leer ni dejar nada en el buzón.</string>
-
-    <string name="sinc_internet_al_dia">Al día</string>
-    <string name="sinc_internet_comprobando">Comprobando…</string>
-    <string name="sinc_internet_sin_usar">Aún sin usar</string>
-    <string name="sinc_internet_sin_usar_detalle">La primera pasada se hace sola en cuanto hay conexión.</string>
-    <string name="sinc_internet_sin_emparejar">Lista para cuando emparejéis</string>
-    <string name="sinc_internet_sin_emparejar_detalle">El buzón empieza a funcionar en cuanto los dos móviles estén emparejados.</string>
-    <string name="sinc_internet_con_fallo">No se ha podido sincronizar</string>
-    <string name="sinc_internet_ultima">Última pasada %1$s.</string>
-    <string name="sinc_internet_intento">Último intento %1$s.</string>
-    <string name="sinc_buzon_fallo_red">No se ha podido llegar al buzón. Se reintenta solo; si con internet sigue igual, comprueba la dirección.</string>
-    <string name="sinc_buzon_fallo_direccion">La dirección no responde como el buzón. Comprueba que es la que te dio Cloudflare.</string>
-    <string name="sinc_buzon_fallo_version">Los dos móviles tienen versiones distintas de la app. Instalad la última en los dos.</string>
-    <string name="sinc_buzon_fallo_sitio">El buzón no tiene sitio para vuestros datos. No se ha perdido nada: se arregla desplegándolo de nuevo con otro nombre y cambiando aquí la dirección.</string>
-    <string name="sinc_buzon_fallo_otro">El último intento falló. Se reintenta solo; si sigue así, volved a emparejar los móviles estando juntos.</string>
-    <string name="sinc_internet_otro_al_dia">El móvil de %1$s también está al día por internet.</string>
-    <plurals name="sinc_internet_otro_le_faltan">
-        <item quantity="one">Al móvil de %2$s le falta %1$d cambio de este móvil: le llegará en cuanto se conecte.</item>
-        <item quantity="many">Al móvil de %2$s le faltan %1$d cambios de este móvil: le llegarán en cuanto se conecte.</item>
-        <item quantity="other">Al móvil de %2$s le faltan %1$d cambios de este móvil: le llegarán en cuanto se conecte.</item>
-    </plurals>
-    <string name="sinc_internet_otro_no_esta">El móvil de %1$s aún no ha pasado por este buzón. Le llegará la dirección la próxima vez que sincronicéis estando juntos o en casa; también puedes ponerla a mano en su móvil.</string>
-    <string name="sinc_internet_comprobar">Comprobar ahora</string>
-    <string name="sinc_internet_cambiar">Cambiar la dirección</string>
-    <string name="sinc_internet_quitar">Quitar</string>
-    <string name="sinc_quitar_titulo">¿Quitar el buzón?</string>
-    <string name="sinc_quitar_texto">Los dos móviles dejarán de pasarse los cambios por internet: el otro, en cuanto le llegue. Seguiréis sincronizando estando juntos y en casa. No se borra nada de los móviles, y lo que queda en el buzón caduca solo.</string>
-
-    <!-- Diálogo de la dirección del buzón -->
-    <string name="sinc_direccion_titulo">Dirección del buzón</string>
-    <string name="sinc_direccion_texto">Pega la dirección que te dio Cloudflare al desplegar el buzón.</string>
-    <string name="sinc_direccion_campo">Dirección</string>
-    <string name="sinc_direccion_ejemplo">cartera-conjunta-buzon.tu-nombre.workers.dev</string>
-    <string name="sinc_direccion_vacia">Pega o escribe la dirección.</string>
-    <string name="sinc_direccion_sin_https">Tiene que ser una dirección segura, de las que empiezan por https://.</string>
-    <string name="sinc_direccion_no_vale">Eso no es una dirección de internet. Mira que no falte ni sobre nada.</string>
-    <string name="sinc_direccion_probar">Probar</string>
-    <string name="sinc_direccion_probando">Probando…</string>
-    <string name="sinc_direccion_guardar">Guardar</string>
-    <string name="sinc_direccion_guardar_igual">Guardar igualmente</string>
-    <string name="sinc_prueba_bien">Es un buzón de Cartera conjunta y está en marcha.</string>
-    <string name="sinc_prueba_no_es">En esa dirección hay algo, pero no es el buzón de Cartera conjunta (respuesta %1$d). Comprueba que es la de Cloudflare y que el despliegue terminó.</string>
-    <string name="sinc_prueba_no_existe">No se encuentra esa dirección. Revisa que esté bien escrita.</string>
-    <string name="sinc_prueba_sin_internet">Ahora no hay conexión a internet, así que no se puede probar.</string>
-    <string name="sinc_prueba_segura">La conexión segura con esa dirección falla. Comprueba que es la que te dio Cloudflare.</string>
-    <string name="sinc_prueba_no_responde">Esa dirección no responde. Prueba otra vez en un momento.</string>
-
     <!-- Estando juntos (Bluetooth) -->
     <string name="sinc_juntos_titulo">Estando juntos</string>
     <string name="sinc_juntos_subtitulo">Por Bluetooth, con el otro móvil al lado</string>
-    <string name="sinc_juntos_texto">Tocad Sincronizar ahora en los dos, con los móviles cerca. Sin wifi ni datos: así pasan también las claves y los permisos de los bancos, que nunca van por internet.</string>
+    <string name="sinc_juntos_texto">Tocad Sincronizar ahora en los dos, con los móviles cerca. Sin wifi ni datos: pasan los cambios y también las claves y los permisos de los bancos.</string>
     <string name="sinc_ahora_sin_emparejar">Primero, emparejad los móviles.</string>
     <string name="sinc_juntos_nunca">Aún no lo habéis usado.</string>
     <string name="sinc_ahora">Sincronizar ahora</string>
@@ -119,7 +56,7 @@
     <string name="sinc_desemparejar">Desemparejar este móvil</string>
     <string name="sinc_desemparejando">Desemparejando…</string>
     <string name="sinc_desemparejar_titulo">¿Desemparejar este móvil?</string>
-    <string name="sinc_desemparejar_texto">Este móvil dejará de pasar cambios con el otro: ni por el buzón, ni en la wifi de casa, ni estando juntos. No se borra nada: los datos, las claves y los permisos de los bancos se quedan como están en los dos móviles. Para volver a pasar cambios tendréis que emparejarlos otra vez estando juntos. Conviene desemparejar también el otro móvil.</string>
+    <string name="sinc_desemparejar_texto">Este móvil dejará de pasar cambios con el otro: ni en la wifi de casa ni estando juntos. No se borra nada: los datos, las claves y los permisos de los bancos se quedan como están en los dos móviles. Para volver a pasar cambios tendréis que emparejarlos otra vez estando juntos. Conviene desemparejar también el otro móvil.</string>
     <string name="sinc_desemparejar_confirmar">Desemparejar</string>
     <string name="sinc_desemparejar_no_se_pudo">No se pudo desemparejar ahora. Si hay una sincronización en marcha, espera a que termine y vuelve a probar.</string>
 
@@ -182,10 +119,8 @@
     <string name="sinc_permiso_denegado">Sin los permisos de dispositivos cercanos y de ubicación no se puede buscar el otro móvil. Puedes darlos en los ajustes de la app, en Permisos.</string>
 
     <!-- Estado breve, para fuera de Ajustes (Inicio) -->
-    <string name="sinc_breve_internet">Sincronizado por internet %1$s</string>
     <string name="sinc_breve_juntos">Sincronizado estando juntos %1$s</string>
     <string name="sinc_breve_casa">Sincronizado en casa %1$s</string>
     <string name="sinc_breve_desde">Sin sincronizar desde %1$s</string>
     <string name="sinc_breve_nunca">Aún sin sincronizar con el otro móvil</string>
-    <string name="sinc_breve_sincronizando">Sincronizando…</string>
 </resources>

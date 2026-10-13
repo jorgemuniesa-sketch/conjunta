@@ -134,8 +134,8 @@ fun PantallaPrincipal(app: AppConjunta) {
     val estados = rememberSaveableStateHolder()
     // El botón atrás del móvil vuelve a la pestaña de entrada desde cualquier otra; desde ella sale de la app.
     BackHandler(enabled = pestana != entrada) { pestana = entrada }
-    // Cada vez que se entra con la app desbloqueada: se mira el buzón cifrado por si el otro móvil dejó algo y se leen
-    // los bancos si la última lectura es antigua (antes lo hacía la pestaña Cuentas al abrirla).
+    // Cada vez que se entra con la app desbloqueada: se busca el otro móvil en la wifi de casa y se leen los bancos si la
+    // última lectura es antigua (antes lo hacía la pestaña Cuentas al abrirla).
     LaunchedEffect(Unit) {
         ProgramacionSincronizacion.alAbrir(app)
         ProgramacionBancos.alAbrir(app)

@@ -270,7 +270,6 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                         !emparejado -> stringResource(R.string.ajustes_sinc_sin_emparejar)
                         otra == null -> stringResource(R.string.ajustes_sinc_emparejado_otro)
                         falloLaUltima -> stringResource(R.string.ajustes_sinc_emparejado_fallo, nombre(otra))
-                        breve == SincronizacionBreve.Sincronizando -> stringResource(R.string.sinc_breve_sincronizando)
                         breve is SincronizacionBreve.AlDia -> stringResource(R.string.ajustes_sinc_ultima, nombre(otra), cuandoDicho(breve.cuando, ahora))
                         breve is SincronizacionBreve.Atrasada -> stringResource(R.string.ajustes_sinc_atrasada, nombre(otra), cuandoDicho(breve.desde, ahora))
                         else -> stringResource(R.string.ajustes_sinc_emparejado, nombre(otra))

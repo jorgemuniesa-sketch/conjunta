@@ -44,9 +44,9 @@
         <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
     </plurals>
     <plurals name="avisos_sin_sincronizar">
-        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abre la app en los dos; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
-        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
-        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
     </plurals>
     <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
 

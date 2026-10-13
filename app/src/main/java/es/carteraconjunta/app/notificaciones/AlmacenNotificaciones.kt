@@ -23,7 +23,7 @@ interface SoporteNotificaciones {
 
 /**
  * Lo que este móvil guarda de las notificaciones que ha leído ([Capturas]): solo en él, cifrado, fuera de las copias de
- * Android, de las exportaciones y del buzón. Se lee la primera vez que hace falta y cada cambio se escribe entero (son
+ * Android, de las exportaciones y de la sincronización con el otro móvil. Se lee la primera vez que hace falta y cada cambio se escribe entero (son
  * unos pocos cientos de líneas como mucho).
  */
 class AlmacenNotificaciones(private val soporte: SoporteNotificaciones) {

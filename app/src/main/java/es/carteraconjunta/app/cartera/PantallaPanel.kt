@@ -481,7 +481,6 @@ private fun textoResultado(resultado: ResultadoActualizar): String = stringResou
         ResultadoActualizar.SIN_CONEXION -> R.string.actualizar_sin_conexion
         ResultadoActualizar.BANCOS_CON_FALLOS -> R.string.actualizar_bancos_fallo
         ResultadoActualizar.SIGUE_EN_SEGUNDO_PLANO -> R.string.actualizar_sigue
-        ResultadoActualizar.BUZON_CON_FALLO -> R.string.actualizar_buzon_fallo
     },
 )
 

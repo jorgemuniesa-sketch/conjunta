@@ -18,8 +18,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Ajustes que tienen que ser iguales en los dos móviles y no tienen tabla propia: van en `shared_settings` y viajan
- * como las demás tablas. Cada módulo usa ids que empiezan por su nombre (`buzon.url`, `recibos.oculto:<clave>`…) y
- * solo escribe los suyos. De cada ajuste gana el último cambio, se haga en el móvil que se haga.
+ * como las demás tablas. Cada módulo usa ids que empiezan por su nombre (`bancos.saldos:<cuenta>`,
+ * `recibos.oculto:<clave>`…) y solo escribe los suyos. De cada ajuste gana el último cambio, se haga en el móvil que se haga.
  *
  * Lo cambiado aquí se ve al momento en [valores] y se guarda en segundo plano, en orden; lo que llega del otro móvil
  * se ve en cuanto la sincronización lo guarda. Cada escritura sella la hora ([ahora]) y el móvil ([origen]); quitar es

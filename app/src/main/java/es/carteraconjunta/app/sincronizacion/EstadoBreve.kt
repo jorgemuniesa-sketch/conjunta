@@ -36,8 +36,6 @@ sealed interface SincronizacionBreve {
     /** Sin emparejar: no hay nada que decir (los primeros pasos ya lo piden). */
     data object Nada : SincronizacionBreve
 
-    data object Sincronizando : SincronizacionBreve
-
     /** Emparejado, pero aún no se ha pasado nada con el otro móvil. */
     data object Nunca : SincronizacionBreve
 
@@ -51,13 +49,9 @@ sealed interface SincronizacionBreve {
         /** A partir de cuánto sin sincronizar se dice «Sin sincronizar desde…», en ámbar. */
         const val ATRASADA_MS = 24 * 60 * 60_000L
 
-        /**
-         * La línea según lo último que fue bien por cada vía ([bienPor]; 0 si nunca) y si hay una pasada por el buzón en
-         * marcha. Por el buzón cuenta la última pasada que fue bien, aunque no trajera nada: este móvil estaba al día.
-         */
-        fun de(emparejado: Boolean, enCurso: Boolean, bienPor: Map<Via, Long>, ahora: Long): SincronizacionBreve {
+        /** La línea según lo último que fue bien por cada vía ([bienPor]; 0 si nunca). */
+        fun de(emparejado: Boolean, bienPor: Map<Via, Long>, ahora: Long): SincronizacionBreve {
             if (!emparejado) return Nada
-            if (enCurso) return Sincronizando
             val (via, cuando) = bienPor.maxByOrNull { it.value }?.toPair() ?: return Nunca
             return when {
                 cuando <= 0 -> Nunca
@@ -76,27 +70,22 @@ sealed interface SincronizacionBreve {
 @Composable
 fun recordarSincronizacionBreve(app: AppConjunta): SincronizacionBreve? {
     val ultima by app.sincronizador.ultima.collectAsStateWithLifecycle()
-    val buzon by app.sincronizador.buzon.collectAsStateWithLifecycle()
     val emparejamientos by app.sincronizador.emparejamientos.collectAsStateWithLifecycle()
     val ahora by horaDeAhora()
-    val datos by produceState<Pair<Boolean, Map<Via, Long>>?>(null, ultima, emparejamientos, buzon.ultimaBien) {
+    val datos by produceState<Pair<Boolean, Map<Via, Long>>?>(null, ultima, emparejamientos) {
         value = withContext(Dispatchers.IO) {
             val estado = EstadoSincronizacion(app)
-            app.emparejado() to mapOf(
-                Via.BUZON to buzon.ultimaBien,
-                Via.NEARBY to estado.bienPor(Via.NEARBY),
-                Via.WIFI to estado.bienPor(Via.WIFI),
-            )
+            app.emparejado() to Via.entries.associateWith(estado::bienPor)
         }
     }
     val (emparejado, bienPor) = datos ?: return null
-    return SincronizacionBreve.de(emparejado, buzon.enCurso, bienPor, ahora)
+    return SincronizacionBreve.de(emparejado, bienPor, ahora)
 }
 
 /**
  * Una línea con el estado de la sincronización con el otro móvil, para ponerla fuera de Ajustes (en Inicio, debajo de
- * la frescura de los datos, por ejemplo): «Sincronizado por internet hace 5 minutos», «Sincronizado en casa ayer a las
- * 20:10» o, si pasa de un día, «Sin sincronizar desde el 3 de octubre», en ámbar. Sin emparejar no pinta nada. Con
+ * la frescura de los datos, por ejemplo): «Sincronizado estando juntos hace 5 minutos», «Sincronizado en casa ayer a
+ * las 20:10» o, si pasa de un día, «Sin sincronizar desde el 3 de octubre», en ámbar. Sin emparejar no pinta nada. Con
  * [alTocar] (por ejemplo, abrir Ajustes > Sincronizar) se puede tocar.
  */
 @Composable
@@ -105,12 +94,10 @@ fun EstadoSincronizacionBreve(app: AppConjunta, modifier: Modifier = Modifier, a
     val breve = recordarSincronizacionBreve(app) ?: return
     val texto = when (breve) {
         SincronizacionBreve.Nada -> return
-        SincronizacionBreve.Sincronizando -> stringResource(R.string.sinc_breve_sincronizando)
         SincronizacionBreve.Nunca -> stringResource(R.string.sinc_breve_nunca)
         is SincronizacionBreve.Atrasada -> stringResource(R.string.sinc_breve_desde, cuandoDicho(breve.desde, ahora))
         is SincronizacionBreve.AlDia -> stringResource(
             when (breve.via) {
-                Via.BUZON -> R.string.sinc_breve_internet
                 Via.NEARBY -> R.string.sinc_breve_juntos
                 Via.WIFI -> R.string.sinc_breve_casa
             },
