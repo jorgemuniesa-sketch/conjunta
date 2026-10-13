@@ -46,8 +46,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.enPantalla
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -299,17 +297,14 @@ internal fun GastosPorCategoria(t: TotalesMes, alAbrir: (Categoria) -> Unit) {
         total = t.gastos,
         porCategoria = t.gastosPorCategoria,
         alAbrir = alAbrir,
-        bizumSinGasto = t.bizumSinGasto,
     )
 }
 
 /**
- * Donut de [porCategoria] (lo que suma cada categoría, que entre todas es [total] más [bizumSinGasto]) con su leyenda,
- * que se toca para abrir los movimientos de una categoría ([alAbrir]). Con más de [maximo] categorías, las menores se
- * juntan en «Resto», con su propio icono y un color neutro para que no se confunda con «Otros gastos», y que solo se
- * resalta. Si lo recibido por Bizum resta del total sin salir de ninguna categoría ([TotalesMes.bizumSinGasto]), la
- * leyenda acaba con una fila «Bizum recibido» en negativo, sin porción, para que cuadre con el total del centro. Sin nada
- * que repartir no pinta nada.
+ * Donut de [porCategoria] (lo que suma cada categoría, que entre todas es [total]) con su leyenda, que se toca para
+ * abrir los movimientos de una categoría ([alAbrir]). Con más de [maximo] categorías, las menores se juntan en «Resto»,
+ * con su propio icono y un color neutro para que no se confunda con «Otros gastos», y que solo se resalta. Sin nada que
+ * repartir no pinta nada.
  */
 @Composable
 internal fun RepartoPorCategoria(
@@ -319,7 +314,6 @@ internal fun RepartoPorCategoria(
     porCategoria: Map<Categoria, Dinero>,
     alAbrir: (Categoria) -> Unit,
     maximo: Int = 7,
-    bizumSinGasto: Dinero = Dinero.CERO,
 ) {
     val otros = stringResource(R.string.movimientos_resto)
     val porciones = remember(porCategoria, maximo) {
@@ -336,51 +330,21 @@ internal fun RepartoPorCategoria(
             icono = R.drawable.ic_cartera,
             subtitulo = stringResource(R.string.movimientos_gastos_por_categoria_ayuda),
         )
-        val bizum = stringResource(R.string.movimientos_bizum_recibido)
-        val conBizum = bizumSinGasto.centimos > 0
-        // Sin separación de tarjeta entre el donut y la fila de Bizum: va pegada a la leyenda, como una fila más.
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            GraficoDonut(
-                porciones = porciones,
-                colores = categorias.map { c -> c?.let { VisualCategoria.color(it, oscuro) } ?: colorResto },
-                tituloCentro = tituloCentro,
-                valorCentro = Formato.compacto(total),
-                descripcion = stringResource(
-                    R.string.diseno_categorias_resumen,
-                    porciones.joinToString("; ") { "${it.etiqueta}, ${it.importe.formatear()} (${Formato.porcentaje(it.porcentaje)})" } +
-                        (if (conBizum) "; $bizum, ${(-bizumSinGasto).formatear()}" else ""),
-                ),
-                seleccion = seleccion,
-                alSeleccionar = { elegida ->
-                    val categoria = elegida?.let { categorias.getOrNull(it) }
-                    if (categoria != null) alAbrir(categoria) else seleccion = elegida
-                },
-                iconos = categorias.map { c -> c?.let(VisualCategoria::icono) ?: R.drawable.ic_cat_resto },
-            )
-            if (conBizum) FilaBizumRecibido(bizum, bizumSinGasto, VisualCategoria.color(Categoria.BIZUM, oscuro)) { alAbrir(Categoria.BIZUM) }
-        }
-    }
-}
-
-/**
- * Última fila de la leyenda del reparto por categoría: lo recibido por Bizum que resta del total sin salir de ninguna
- * categoría, en negativo y sin porción en el donut. Con la misma forma que las filas de [GraficoDonut]; tocarla abre los
- * movimientos de Bizum.
- */
-@Composable
-private fun FilaBizumRecibido(texto: String, importe: Dinero, color: Color, alTocar: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = alTocar, role = Role.Button)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = Espacio.s, vertical = Espacio.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCirculo(VisualCategoria.icono(Categoria.BIZUM), color, tamano = 32.dp)
-        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text((-importe).enPantalla(), style = MaterialTheme.typography.labelLarge)
+        GraficoDonut(
+            porciones = porciones,
+            colores = categorias.map { c -> c?.let { VisualCategoria.color(it, oscuro) } ?: colorResto },
+            tituloCentro = tituloCentro,
+            valorCentro = Formato.compacto(total),
+            descripcion = stringResource(
+                R.string.diseno_categorias_resumen,
+                porciones.joinToString("; ") { "${it.etiqueta}, ${it.importe.formatear()} (${Formato.porcentaje(it.porcentaje)})" },
+            ),
+            seleccion = seleccion,
+            alSeleccionar = { elegida ->
+                val categoria = elegida?.let { categorias.getOrNull(it) }
+                if (categoria != null) alAbrir(categoria) else seleccion = elegida
+            },
+            iconos = categorias.map { c -> c?.let(VisualCategoria::icono) ?: R.drawable.ic_cat_resto },
+        )
     }
 }

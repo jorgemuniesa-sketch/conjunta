@@ -211,7 +211,6 @@ fun PantallaDiaADia(
                         porCategoria = d.desglose.totales.gastosPorCategoria,
                         alAbrir = alVerCategoria,
                         maximo = Categoria.entries.size,
-                        bizumSinGasto = d.desglose.totales.bizumSinGasto,
                     )
                 }
                 if (movimientos.isEmpty()) {

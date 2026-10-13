@@ -58,11 +58,11 @@ class TotalesEtiquetasTest {
         assertEquals("viaje-lisboa", viaje.etiqueta)
         // Los ocho movimientos del viaje, también el traspaso, la inversión y la venta.
         assertEquals(8, viaje.cantidad)
-        // Hotel, restaurante y vuelos (el hotel no tenía categoría: cuenta como otros gastos), menos el Bizum de Pablo,
-        // que no es un ingreso: resta de lo gastado.
-        assertEquals(Dinero(42_000 + 3_550 + 12_000 - 2_500), viaje.gastos)
-        // Ni el Bizum ni lo que vuelve de la cartera son un ingreso.
-        assertEquals(Dinero.CERO, viaje.ingresos)
+        // Hotel, restaurante y vuelos (el hotel no tenía categoría: cuenta como otros gastos).
+        assertEquals(Dinero(42_000 + 3_550 + 12_000), viaje.gastos)
+        // El Bizum de Pablo es una devolución de Bizum: sin nada mandado por Bizum, sobra entero y es ingreso de Bizum. Lo
+        // que vuelve de la cartera no es un ingreso.
+        assertEquals(Dinero(2_500), viaje.ingresos)
         // La inversión va aparte y no la baja la venta.
         assertEquals(Dinero(5_000), viaje.invertido)
         assertEquals(Dinero(2_500 - 57_550), viaje.neto)
@@ -74,8 +74,8 @@ class TotalesEtiquetasTest {
     fun cadaVistaCuentaSoloSusCuentas() {
         val deAna = TotalesEtiquetas.de(lisboa, movimientos, cuentas, Vista.P1, anotaciones)!!
         assertEquals(3, deAna.cantidad)
-        assertEquals(Dinero(3_550 - 2_500), deAna.gastos)
-        assertEquals(Dinero.CERO, deAna.ingresos)
+        assertEquals(Dinero(3_550), deAna.gastos)
+        assertEquals(Dinero(2_500), deAna.ingresos)
         assertEquals(Dinero.CERO, deAna.invertido)
 
         val conjunta = TotalesEtiquetas.de(lisboa, movimientos, cuentas, Vista.CONJUNTA, anotaciones)!!
