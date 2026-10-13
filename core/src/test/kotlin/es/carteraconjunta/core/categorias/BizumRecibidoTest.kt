@@ -25,8 +25,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * Todo Bizum va a Bizum, y el que entra es una devolución: resta de lo mandado por Bizum y lo que sobra es ingreso de
- * Bizum. Cifras hechas a mano con datos inventados.
+ * Todo Bizum va a Bizum, y el que entra es una devolución que resta de lo gastado, nunca un ingreso. Cifras hechas a mano
+ * con datos inventados.
  */
 class BizumRecibidoTest {
 
@@ -76,14 +76,16 @@ class BizumRecibidoTest {
     @Test
     fun `los totales del mes, hechos a mano`() {
         val t = Totales.delMes(mes.values.toList(), CUENTAS, Vista.CONJUNTA, octubre)
-        // Bizum: entran 20 + 20 + 25 + 8 + 15 = 88 y salen 15 + 12 = 27. Lo recibido deja Bizum a cero y los 61 que sobran
-        // son ingreso de Bizum. La cena y la compra no se tocan.
+        // Bizum: entran 20 + 20 + 25 + 8 + 15 = 88 y salen 15 + 12 = 27. Los 27 de Bizum quedan a cero y los 61 que
+        // sobran restan del total (60 de la cena + 80 de la compra = 140), sin salir de ninguna categoría.
         assertEquals(mapOf(Categoria.SUPERMERCADO to Dinero(8_000), Categoria.RESTAURANTES to Dinero(6_000)), t.gastosPorCategoria)
-        assertEquals(Dinero(14_000), t.gastos)
-        assertEquals(t.gastosPorCategoria.values.suma(), t.gastos)
-        // La transferencia y lo que sobra de Bizum.
-        assertEquals(mapOf(Categoria.OTROS_INGRESOS to Dinero(500), Categoria.BIZUM to Dinero(6_100)), t.ingresosPorCategoria)
-        assertEquals(Dinero(6_600), t.ingresos)
+        assertEquals(Dinero(6_100), t.bizumSinGasto)
+        assertEquals(Dinero(7_900), t.gastos)
+        assertEquals(t.gastosPorCategoria.values.suma() - t.bizumSinGasto, t.gastos)
+        assertEquals(t.gastosPorCategoria.values.suma(), t.gastosDeCategorias)
+        // Solo la transferencia es un ingreso: ningún Bizum.
+        assertEquals(Dinero(500), t.ingresos)
+        assertEquals(mapOf(Categoria.OTROS_INGRESOS to Dinero(500)), t.ingresosPorCategoria)
         assertEquals(Dinero(-7_400), t.ahorro)
         // La vista total y el buscador cuentan lo mismo.
         assertEquals(t, Totales.delMes(mes.values.toList(), CUENTAS, Vista.TOTAL, octubre))
@@ -95,44 +97,49 @@ class BizumRecibidoTest {
     }
 
     @Test
-    fun `con mas bizum recibido que enviado, lo que sobra es ingreso de Bizum y el desglose cuadra`() {
+    fun `con mas bizum recibido que enviado, bizum no sale en los ingresos y el desglose cuadra`() {
         val d = Desglose.delMes(mes.values.toList(), CUENTAS, Vista.TOTAL, octubre)
-        assertEquals(Dinero(6_100), d.totales.ingresosPorCategoria[Categoria.BIZUM])
-        assertFalse(Categoria.BIZUM in d.totales.gastosPorCategoria)
-        // Lo recibido por Bizum: 27 restan de lo mandado y 61 son ingreso.
+        assertFalse(Categoria.BIZUM in d.totales.ingresosPorCategoria)
+        assertEquals(Dinero.CERO, d.devueltoComoIngreso)
+        // Todo lo recibido por Bizum resta de los gastos: 27 de Bizum y 61 del total.
         assertEquals(Dinero(8_800), d.devuelto)
-        assertEquals(Dinero(2_700), d.devueltoDeGastos)
-        assertEquals(Dinero(6_100), d.devueltoComoIngreso)
+        assertEquals(Dinero(8_800), d.devueltoDeGastos)
         assertEquals(d.totales.gastos, d.gastosSinDevoluciones - d.devueltoDeGastos)
         assertEquals(d.totales.ingresos, d.ingresosDeEntradas + d.devueltoComoIngreso)
     }
 
     @Test
-    fun `el peso de cada categoria es sobre los gastos del mes`() {
+    fun `el peso de cada categoria es sobre lo que suman las categorias`() {
         val t = Totales.delMes(mes.values.toList(), CUENTAS, Vista.TOTAL, octubre)
         val resumen = Analisis.resumen(mapOf(octubre to t), octubre, octubre)
-        // 80 de 140 y 60 de 140.
+        // 80 de 140 y 60 de 140, aunque los gastos del mes sean 79: los 61 de Bizum no salen de ninguna categoría.
         assertEquals(listOf(BigDecimal("57.1"), BigDecimal("42.9")), resumen.categorias.map { it.peso })
         val ano = ResumenAnual.calcular(mes.values.toList(), CUENTAS, Vista.TOTAL, 2026, LocalDate.parse("2026-10-13"))
-        assertEquals(Dinero(14_000), ano.gastos)
+        assertEquals(Dinero(7_900), ano.gastos)
         assertEquals(listOf(BigDecimal("57.1"), BigDecimal("42.9")), ano.categorias.map { it.peso })
     }
 
     @Test
-    fun `lo que sobra de bizum nunca resta de otra categoria`() {
+    fun `si lo recibido por bizum pasa de todo lo gastado en el mes, solo ese resto es ingreso`() {
         val r = categorizar(
             mov("compra", IBERCAJA, "2026-10-01", -5_000, "COMPRA TARJ. MERCADONA ZARAGOZA"),
             mov("ana", IBERCAJA, "2026-10-02", 3_000, "BIZUM DE ANA GIL"),
             mov("luis", IBERCAJA, "2026-10-03", 4_000, "BIZUM DE LUIS PEREZ"),
         )
         val t = Totales.delMes(r, CUENTAS, Vista.TOTAL, octubre)
-        // 70 recibidos sin ningún Bizum enviado: la compra sigue entera y los 70 son ingreso de Bizum.
-        assertEquals(Dinero(5_000), t.gastos)
+        // 70 recibidos y 50 gastados: los gastos quedan a cero y los 20 que sobran son ingreso de Bizum.
+        assertEquals(Dinero.CERO, t.gastos)
+        assertEquals(Dinero(5_000), t.bizumSinGasto)
         assertEquals(mapOf(Categoria.SUPERMERCADO to Dinero(5_000)), t.gastosPorCategoria)
-        assertEquals(mapOf(Categoria.BIZUM to Dinero(7_000)), t.ingresosPorCategoria)
+        assertEquals(mapOf(Categoria.BIZUM to Dinero(2_000)), t.ingresosPorCategoria)
         val d = Desglose.delMes(r, CUENTAS, Vista.TOTAL, octubre)
-        assertEquals(Dinero.CERO, d.devueltoDeGastos)
-        assertEquals(Dinero(7_000), d.devueltoComoIngreso)
+        assertEquals(Dinero(5_000), d.devueltoDeGastos)
+        assertEquals(Dinero(2_000), d.devueltoComoIngreso)
+        // Solo con un Bizum que entra y nada gastado, todo es ese resto.
+        val solo = Totales.delMes(listOf(r[1]), CUENTAS, Vista.TOTAL, octubre)
+        assertEquals(Dinero.CERO, solo.gastos)
+        assertEquals(Dinero.CERO, solo.bizumSinGasto)
+        assertEquals(mapOf(Categoria.BIZUM to Dinero(3_000)), solo.ingresosPorCategoria)
     }
 
     @Test
@@ -144,6 +151,7 @@ class BizumRecibidoTest {
         )
         val t = Totales.delMes(r, CUENTAS, Vista.TOTAL, octubre)
         assertEquals(Dinero(5_000), t.gastos)
+        assertEquals(Dinero.CERO, t.bizumSinGasto)
         assertEquals(mapOf(Categoria.ROPA to Dinero(6_000)), t.ingresosPorCategoria)
     }
 

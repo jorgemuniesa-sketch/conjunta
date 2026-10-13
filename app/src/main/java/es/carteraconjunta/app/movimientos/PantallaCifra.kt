@@ -180,6 +180,7 @@ private fun LazyListScope.contenidoDe(
                     porCategoria = t.gastosPorCategoria,
                     alAbrir = alVerCategoria,
                     maximo = Categoria.entries.size,
+                    bizumSinGasto = t.bizumSinGasto,
                 )
             }
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_los_movimientos, alTocar)
