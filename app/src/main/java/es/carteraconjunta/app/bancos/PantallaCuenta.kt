@@ -3,6 +3,8 @@ package es.carteraconjunta.app.bancos
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -353,11 +355,21 @@ private fun PanelSaldo(cuenta: CuentaE, dias: List<SaldoDia>, elegido: SaldoDia?
         if (saldo == null) {
             Text(stringResource(R.string.bancos_sin_saldo), style = MaterialTheme.typography.headlineSmall, color = blanco)
         } else {
+            // El saldo funde al cambiar de verdad (llega una lectura nueva), pero no mientras se mueve el dedo por el
+            // gráfico: con un fundido por cada día que se cruzaba, se veían varias cifras a medio aparecer, una encima de
+            // otra, y la cabecera parecía borrosa.
             AnimatedContent(
-                targetState = (elegido?.saldo ?: saldo).enPantalla(),
-                transitionSpec = { fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) },
+                targetState = (elegido?.saldo ?: saldo).enPantalla() to (elegido != null),
+                transitionSpec = {
+                    if (initialState.second || targetState.second) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO))
+                    }
+                },
+                contentKey = { it.first },
                 label = "saldo",
-            ) { texto -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = blanco) }
+            ) { (texto, _) -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = blanco) }
             if (dias.size >= 2 && !ocultos) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Espacio.s),
