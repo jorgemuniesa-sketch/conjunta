@@ -168,13 +168,20 @@ fun BarrasMensuales(
             val suyo = ((progreso.value * 1.4f) - i * 0.4f / meses.size.coerceAtLeast(1)).coerceIn(0f, 1f)
             barra(centro - anchoBarra - 1.5.dp.toPx(), anchoBarra, cero, y(ingresos[i]), suyo, colorIngresos.copy(alpha = if (suave) 0.3f else 1f))
             barra(centro + 1.5.dp.toPx(), anchoBarra, cero, y(gastos[i]), suyo, colorGastos.copy(alpha = if (suave) 0.3f else 1f))
-            if ((meses.lastIndex - i) % salto == 0 || i == seleccion) {
+            if (i == seleccion || (meses.lastIndex - i) % salto == 0 && !pegadoAlElegido(i, seleccion, salto)) {
                 val m = if (i == seleccion) nombresElegidos[i] else nombres[i]
                 drawText(m, topLeft = Offset(centro - m.size.width / 2f, size.height - m.size.height))
             }
         }
     }
 }
+
+/**
+ * Si solo se escribe uno de cada [salto] meses y el elegido no es de esos, el elegido se escribe igual y sus dos vecinos
+ * no: si no, «jun jul ago» salían pegados, sin hueco entre ellos.
+ */
+internal fun pegadoAlElegido(i: Int, seleccion: Int?, salto: Int): Boolean =
+    salto > 1 && seleccion != null && kotlin.math.abs(i - seleccion) == 1
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.barra(x: Float, ancho: Float, cero: Float, tope: Float, progreso: Float, color: Color) {
     val alto = (cero - tope) * progreso

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import es.carteraconjunta.core.Dinero
@@ -57,6 +60,10 @@ data class Linea(
  *
  * [referencias] son importes que se marcan con una línea de lado a lado, más firme que la rejilla y sin punto (el cero
  * de un saldo previsto, por ejemplo): siempre entran en la escala, aunque ninguna línea llegue a ellos.
+ *
+ * [alSeleccionar] llega al tocar (también el día ya elegido, para soltarlo) y, al arrastrar, solo cuando el dedo pasa a
+ * otro día. [alArrastrar] dice cuándo empieza (true) y termina (false) un arrastre: para dejar quieto lo que hay encima
+ * del gráfico mientras el dedo se mueve.
  */
 @Composable
 fun GraficoLineas(
@@ -68,6 +75,7 @@ fun GraficoLineas(
     modifier: Modifier = Modifier,
     altura: Dp = 200.dp,
     referencias: List<Long> = emptyList(),
+    alArrastrar: ((Boolean) -> Unit)? = null,
 ) {
     val posiciones = remember(fechas) { Escalas.posiciones(fechas) }
     val escala = remember(lineas, referencias) { Escalas.de(lineas.flatMap { it.valores } + referencias, objetivo = 3) }
@@ -76,20 +84,38 @@ fun GraficoLineas(
     val rejilla = Conjunta.colores.trazo
     val guia = MaterialTheme.colorScheme.onSurfaceVariant
     val referencia = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-    val fondo = MaterialTheme.colorScheme.surface
+    // El hueco del punto, del color de la tarjeta en la que va el gráfico (todos van en una): con el del lienzo se veía un
+    // aro gris alrededor del punto, en claro, y uno más oscuro que la tarjeta, en oscuro.
+    val fondo = colorTarjeta()
     val progreso = remember(fechas, lineas) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
 
-    // Cada día nuevo que se elige al arrastrar da un toque muy leve, como las muescas de una rueda.
+    // Tocar elige el día (o lo suelta, si ya estaba elegido: eso lo decide quien lo usa). Arrastrar solo avisa cuando
+    // el dedo pasa a otro día: antes avisaba en cada movimiento del dedo y, como volver a elegir el mismo día lo suelta,
+    // la selección se encendía y se apagaba sin parar dentro de un mismo día y las cifras de la cabecera parpadeaban
+    // entre el día tocado y el último (se veían borrosas). Cada día nuevo da un toque muy leve, como las muescas de una
+    // rueda.
     val haptico = LocalHapticFeedback.current
-    val ultimo = remember { intArrayOf(-1) }
-    val elegirActual by rememberUpdatedState<(Int) -> Unit>({ i ->
-        if (i != ultimo[0]) {
-            ultimo[0] = i
+    val enviado = remember { intArrayOf(-1) }
+    val seleccionActual by rememberUpdatedState(seleccion)
+    val tocarActual by rememberUpdatedState(alSeleccionar)
+    val arrastreActual by rememberUpdatedState(alArrastrar)
+    val tocar: (Int) -> Unit = { i -> tocarActual(i) }
+    val empezarArrastre: (Int) -> Unit = { i ->
+        arrastreActual?.invoke(true)
+        enviado[0] = i
+        haptico.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        // Si el dedo empieza en el día que ya estaba elegido, se queda elegido: arrastrar nunca suelta.
+        if (i != seleccionActual) tocarActual(i)
+    }
+    val seguirArrastre: (Int) -> Unit = { i ->
+        if (i != enviado[0]) {
+            enviado[0] = i
             haptico.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            tocarActual(i)
         }
-        alSeleccionar(i)
-    })
+    }
+    val soltar: () -> Unit = { arrastreActual?.invoke(false) }
     // Los importes del eje se miden una vez, no en cada fotograma.
     val ocultos = LocalImportesOcultos.current
     val medidas = remember(escala, estiloEje, ocultos) {
@@ -103,14 +129,16 @@ fun GraficoLineas(
             .height(altura)
             .semantics { contentDescription = descripcion }
             .pointerInput(posiciones, margen) {
-                detectTapGestures { o -> elegir(o.x, size.width.toFloat(), margen, posiciones, elegirActual) }
+                detectTapGestures { o -> elegir(o.x, size.width.toFloat(), margen, posiciones, tocar) }
             }
             .pointerInput(posiciones, margen) {
                 detectHorizontalDragGestures(
-                    onDragStart = { o -> elegir(o.x, size.width.toFloat(), margen, posiciones, elegirActual) },
+                    onDragStart = { o -> elegir(o.x, size.width.toFloat(), margen, posiciones, empezarArrastre) },
+                    onDragEnd = soltar,
+                    onDragCancel = soltar,
                 ) { cambio, _ ->
                     cambio.consume()
-                    elegir(cambio.position.x, size.width.toFloat(), margen, posiciones, elegirActual)
+                    elegir(cambio.position.x, size.width.toFloat(), margen, posiciones, seguirArrastre)
                 }
             },
     ) {
@@ -206,4 +234,23 @@ private fun elegir(x: Float, anchoTotal: Float, margen: Float, posiciones: List<
     if (posiciones.isEmpty()) return
     val plano = (anchoTotal - margen).coerceAtLeast(1f)
     alSeleccionar(Escalas.masCercano(posiciones, (x / plano).coerceIn(0f, 1f)))
+}
+
+/**
+ * Lo que va encima de un gráfico y cambia con el día elegido (la fecha, la cifra, la variación, la leyenda): crece si
+ * lo necesita, pero no vuelve a encoger mientras no cambie [clave] (los datos del gráfico). Si encogiera, al arrastrar
+ * el dedo por un día cuya variación cabe en una línea y luego por otro que necesita dos, el gráfico subiría y bajaría
+ * bajo el dedo.
+ */
+@Composable
+fun SinEncoger(clave: Any?, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
+    val maximo = remember(clave) { intArrayOf(0) }
+    Box(
+        modifier.layout { medible, restricciones ->
+            val colocable = medible.measure(restricciones)
+            val alto = maxOf(colocable.height, maximo[0]).coerceIn(restricciones.minHeight, restricciones.maxHeight)
+            maximo[0] = alto
+            layout(colocable.width, alto) { colocable.place(0, 0) }
+        },
+    ) { contenido() }
 }

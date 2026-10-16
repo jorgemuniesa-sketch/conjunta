@@ -52,6 +52,7 @@ import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
 import es.carteraconjunta.app.ui.graficos.Periodo
 import es.carteraconjunta.app.ui.graficos.SelectorPeriodo
+import es.carteraconjunta.app.ui.graficos.SinEncoger
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
@@ -315,40 +316,43 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
     val color = MaterialTheme.colorScheme.primary
     val titulo = stringResource(R.string.cartera_precio_grafico)
     val punto = seleccion?.let { visibles.getOrNull(it) } ?: ultimo
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Text(
-            if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextoImporte(precioEnEuros(punto.precio), estilo = MaterialTheme.typography.headlineMedium)
-            if (punto.fuente == FuentePrecio.MANUAL) {
-                Text(
-                    stringResource(R.string.cartera_precio_puesto_a_mano),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Conjunta.colores.atencion,
-                )
-            }
-        }
-        if (visibles.size >= 2) {
-            val inicio = visibles.first()
+    // Lo de encima del gráfico no encoge al arrastrar: el gráfico no se mueve bajo el dedo.
+    SinEncoger(visibles, Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Text(
+                if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Espacio.s),
                 verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                val (cambio, porcentaje) = variacion(inicio, punto)
-                ChipVariacion(cambio, porcentaje)
-                Text(
-                    stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TextoImporte(precioEnEuros(punto.precio), estilo = MaterialTheme.typography.headlineMedium)
+                if (punto.fuente == FuentePrecio.MANUAL) {
+                    Text(
+                        stringResource(R.string.cartera_precio_puesto_a_mano),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Conjunta.colores.atencion,
+                    )
+                }
+            }
+            if (visibles.size >= 2) {
+                val inicio = visibles.first()
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                    verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val (cambio, porcentaje) = variacion(inicio, punto)
+                    ChipVariacion(cambio, porcentaje)
+                    Text(
+                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

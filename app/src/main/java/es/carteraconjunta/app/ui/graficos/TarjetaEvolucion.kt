@@ -84,28 +84,33 @@ fun TarjetaEvolucion(
             val i = seleccion ?: visibles.lastIndex
             val punto = visibles[i]
             val inicio = visibles.first()
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Text(
-                    if (seleccion == null) stringResource(R.string.diseno_ultimo_dato, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextoImporte(punto.valores[0].enPantalla(), estilo = MaterialTheme.typography.headlineMedium)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                    verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val v = Variacion.de(inicio.valores[0], punto.valores[0])
-                    ChipVariacion(v.importe, v.porcentaje)
-                    Text(
-                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            // Lo de encima del gráfico no encoge al arrastrar: el gráfico no se mueve bajo el dedo.
+            SinEncoger(visibles, Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                        Text(
+                            if (seleccion == null) stringResource(R.string.diseno_ultimo_dato, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextoImporte(punto.valores[0].enPantalla(), estilo = MaterialTheme.typography.headlineMedium)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val v = Variacion.de(inicio.valores[0], punto.valores[0])
+                            ChipVariacion(v.importe, v.porcentaje)
+                            Text(
+                                stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (series.size > 1) Leyenda(series, punto)
                 }
             }
-            if (series.size > 1) Leyenda(series, punto)
             GraficoLineas(
                 fechas = visibles.map { it.fecha },
                 lineas = lineas,
