@@ -80,14 +80,6 @@ object Categorizador {
         reglas: List<ReglaCategoria>,
     ): List<Movimiento> {
         val inversiones = inversiones(movimientos, cuentas, planes)
-        // Una entrada que devuelve un gasto de su misma cuenta no es la otra pata de un traspaso. Un Bizum que entra no
-        // devuelve ningún gasto concreto (regla 3 ter): no se lleva el de otra devolución.
-        val devoluciones = Devoluciones.emparejar(movimientos.filterNot(BizumRecibido::esRecibido))
-        // Un Bizum solo es la otra pata de otro Bizum: una salida de Trade Republic del mismo importe que un Bizum que
-        // entra en la conjunta no es un traspaso.
-        val (bizums, resto) = movimientos.filter {
-            it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones && Traspasos.clave(it) !in devoluciones
-        }.partition(BizumRecibido::esBizum)
         // Una transferencia interna de un banco va a otra cuenta de ese mismo banco: si la otra pata sería de otro banco, es
         // una coincidencia de importe y fecha (los 400 € a la cuenta de la hipoteca, que no está en la app, no son un
         // traspaso con una entrada de 400 € en Trade Republic).
@@ -95,9 +87,23 @@ object Categorizador {
         val puedenSerPar = { salida: Movimiento, entrada: Movimiento ->
             !(esInterna(salida) || esInterna(entrada)) || bancoDe[salida.cuentaId] == bancoDe[entrada.cuentaId]
         }
-        val pares = (Traspasos.emparejar(resto, puedenSerPar) + Traspasos.emparejar(bizums, puedenSerPar))
-            .flatMap { listOf(Traspasos.clave(it.salida) to it.parId, Traspasos.clave(it.entrada) to it.parId) }
-            .toMap()
+        // Una entrada que devuelve un gasto de su misma cuenta no es la otra pata de un traspaso. Un Bizum que entra no
+        // devuelve ningún gasto concreto (regla 3 ter): no se lleva el de otra devolución. Y lo que se devuelve es un
+        // gasto: una salida que acaba siendo un traspaso no lo es, así que lo que entra después del mismo importe y de la
+        // misma persona (el dinero que vuelve de la cuenta a la que se mandó) no la devuelve. Se repite sin esas salidas
+        // hasta que ninguna devolución se lleva un traspaso; casi siempre basta una vuelta.
+        val candidatas = movimientos.filterNot(BizumRecibido::esRecibido)
+        var noSonGastos = emptySet<Pair<String, String>>()
+        var devoluciones = Devoluciones.emparejar(candidatas)
+        var pares = pares(movimientos, inversiones, devoluciones, puedenSerPar)
+        while (true) {
+            val traspasosDevueltos = devoluciones.values.map(Traspasos::clave).filter { it in pares }
+            if (traspasosDevueltos.isEmpty()) break
+            noSonGastos = noSonGastos + traspasosDevueltos
+            val excluidas = noSonGastos
+            devoluciones = Devoluciones.emparejar(candidatas.filter { Traspasos.clave(it) !in excluidas })
+            pares = pares(movimientos, inversiones, devoluciones, puedenSerPar)
+        }
         val ordenadas = ordenar(reglas)
         val paraInvertir = cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id }
 
@@ -115,6 +121,25 @@ object Categorizador {
             }
         }
         return conDevoluciones(categorizados, devoluciones)
+    }
+
+    /**
+     * Los traspasos (regla 2) de [movimientos]: el `pair_id` de cada pata por su clave. No entran lo puesto a mano, las
+     * inversiones ni las entradas que devuelven un gasto; un Bizum solo se empareja con otro Bizum: una salida de Trade
+     * Republic del mismo importe que un Bizum que entra en la conjunta no es un traspaso.
+     */
+    private fun pares(
+        movimientos: List<Movimiento>,
+        inversiones: Set<Pair<String, String>>,
+        devoluciones: Map<Pair<String, String>, Movimiento>,
+        puedenSerPar: (Movimiento, Movimiento) -> Boolean,
+    ): Map<Pair<String, String>, String> {
+        val (bizums, resto) = movimientos.filter {
+            it.origenCategoria != OrigenCategoria.MANUAL && Traspasos.clave(it) !in inversiones && Traspasos.clave(it) !in devoluciones
+        }.partition(BizumRecibido::esBizum)
+        return (Traspasos.emparejar(resto, puedenSerPar) + Traspasos.emparejar(bizums, puedenSerPar))
+            .flatMap { listOf(Traspasos.clave(it.salida) to it.parId, Traspasos.clave(it.entrada) to it.parId) }
+            .toMap()
     }
 
     /** Textos con los que un banco dice que una transferencia es entre dos cuentas suyas, sin mayúsculas ni tildes. */
