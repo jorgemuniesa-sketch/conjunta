@@ -50,19 +50,22 @@ class CapturasFormatoTest : CapturasBase() {
             LetraAl130 {
                     Column(
                         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         val importe = Dinero(1_579_470).formatear()
                         val porcentaje = Formato.porcentaje(BigDecimal("12.5"))
-                        Muestra("Antes", "Para 18 meses hacen falta ${importe.replace('\u00A0', ' ')}.")
-                        Muestra("Ahora", "Para 18 meses hacen falta $importe.")
-                        Muestra("Antes", "La cartera sube este año un ${porcentaje.replace('\u00A0', ' ')}.")
-                        Muestra("Ahora", "La cartera sube este año un $porcentaje.")
-                        Muestra("Fecha", "Con los cierres del ${Fechas.corta(LocalDate.of(2026, 10, 15))}.")
+                        // A unos anchos la cifra cabe y el «€» no: con el espacio de antes bajaba solo.
+                        listOf(250, 265, 280).forEach { ancho ->
+                            Muestra("Antes, $ancho dp", "Hacen falta ${importe.replace('\u00A0', ' ')}.", ancho)
+                            Muestra("Ahora, $ancho dp", "Hacen falta $importe.", ancho)
+                        }
+                        Muestra("Antes", "Sube un ${porcentaje.replace('\u00A0', ' ')}.", 175)
+                        Muestra("Ahora", "Sube un $porcentaje.", 175)
+                        Muestra("Fecha", "Con los cierres del ${Fechas.corta(LocalDate.of(2026, 10, 15))}.", 320)
                     }
             }
         }) {
-            foto("formato-euro-130")
+            foto("formato-euro-130", alta = true)
         }
     }
 
@@ -98,8 +101,8 @@ class CapturasFormatoTest : CapturasBase() {
 }
 
 @Composable
-private fun Muestra(etiqueta: String, texto: String) {
-    Column(Modifier.width(230.dp)) {
+private fun Muestra(etiqueta: String, texto: String, ancho: Int) {
+    Column(Modifier.width(ancho.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(texto, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
     }
