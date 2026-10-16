@@ -26,7 +26,12 @@ object Reparaciones {
      */
     suspend fun aplicar(context: Context, db: BaseDatos, origen: String, ahora: Long): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        var cambios = prefs.getBoolean(RECALCULO_PENDIENTE, false)
+        val pendienteAntes = prefs.getBoolean(RECALCULO_PENDIENTE, false)
+        var cambios = pendienteAntes
+        // Si queda alguna por hacer, el recálculo se apunta antes de tocar nada: las de abajo confirman sus cambios en
+        // Room y su marca después, y si Android cierra la app entre medias la siguiente vez ya no encontrarían nada que
+        // cambiar (los duplicados ya no están) y el recálculo se perdería. Si al final nada cambia, se quita.
+        val pedido = if (!pendienteAntes && MARCAS.any { !prefs.getBoolean(it, false) }) pedirRecalculo(context) else null
         if (!prefs.getBoolean(DUPLICADOS_TRANSACTION_ID, false)) {
             cambios = quitarDuplicadosPorTransactionId(db, origen, ahora) || cambios
             prefs.edit { putBoolean(DUPLICADOS_TRANSACTION_ID, true) }
@@ -78,16 +83,57 @@ object Reparaciones {
             presupuestosDeHogarASuministros(db, origen, ahora)
             prefs.edit { putBoolean(PRESUPUESTOS_HOGAR, true) }
         }
-        if (cambios) prefs.edit(commit = true) { putBoolean(RECALCULO_PENDIENTE, true) }
+        if (cambios) {
+            if (pedido == null) pedirRecalculo(context)
+        } else if (pedido != null) {
+            recalculado(context, pedido)
+        }
         return cambios
     }
 
-    /** El recálculo que pidió [aplicar] ha terminado: el siguiente arranque ya no lo repite. */
-    fun recalculado(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { remove(RECALCULO_PENDIENTE) }
+    /**
+     * Apunta, antes de empezar, que hay que recategorizar y volver a deducir las compras (lo hace
+     * `AppConjunta.alCambiarMovimientos`): si Android cierra la app antes de terminar, el siguiente arranque lo repite
+     * ([aplicar] devuelve true). Devuelve el número de este pedido, para [recalculado].
+     */
+    fun pedirRecalculo(context: Context): Long = synchronized(this) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val numero = prefs.getLong(PEDIDOS, 0) + 1
+        prefs.edit(commit = true) {
+            putLong(PEDIDOS, numero)
+            putBoolean(RECALCULO_PENDIENTE, true)
+        }
+        numero
     }
 
+    /** El último pedido de recálculo apuntado ([pedirRecalculo]). */
+    fun pedidos(context: Context): Long = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PEDIDOS, 0)
+
+    /**
+     * Ha terminado un recálculo que empezó con los pedidos apuntados hasta [hasta] (ver [pedidos]). Si mientras tanto se
+     * ha pedido otro (otra lectura del banco que espera su turno), sigue pendiente: si Android cierra la app antes, el
+     * siguiente arranque lo hace.
+     */
+    fun recalculado(context: Context, hasta: Long) = synchronized(this) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getLong(PEDIDOS, 0) <= hasta) prefs.edit(commit = true) { remove(RECALCULO_PENDIENTE) }
+    }
+
+    /** El recálculo que pidió [aplicar] ha terminado: el siguiente arranque ya no lo repite. */
+    fun recalculado(context: Context) = recalculado(context, Long.MAX_VALUE)
+
+    /** Cuántos recálculos se han pedido en este móvil: [recalculado] solo quita la marca si no ha llegado otro después. */
+    private const val PEDIDOS = "recalculos_pedidos"
+
     private const val PRESUPUESTOS_HOGAR = "presupuestos_hogar_a_suministros_v1"
+
+    /** Las marcas de todas las reparaciones: si falta alguna, [aplicar] tiene algo que hacer. */
+    private val MARCAS by lazy {
+        listOf(
+            DUPLICADOS_TRANSACTION_ID, PAGINAS_REPETIDAS, COMPRAS_DIA_DE_EJECUCION, CATEGORIAS_AMPLIADAS, COMPRAS_POR_CONCEPTO,
+            TODAS_LAS_CATEGORIAS, BIZUM_A_BIZUM, TRASPASOS_REPARTIDOS, PRESUPUESTOS_HOGAR,
+        )
+    }
 
     /**
      * Ajuste compartido con la hora desde la que un presupuesto de `hogar` es ya el de Hogar (muebles, limpieza…) y no

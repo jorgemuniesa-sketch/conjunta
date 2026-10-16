@@ -35,6 +35,8 @@ class ConexionBancos(
     private val clientes: (Persona) -> ClienteEnableBanking?,
     private val ahora: () -> Long,
     private val reloj: Clock = Clock.systemUTC(),
+    /** Dónde se apunta, antes de guardar el historial, que aún no se ha recategorizado (ver [ApunteRecalculo]). */
+    private val apunte: ApunteRecalculo? = null,
     private val alCambiarMovimientos: suspend () -> Unit = {},
 ) {
     sealed interface Resultado {
@@ -106,6 +108,8 @@ class ConexionBancos(
         val avisos = mutableListOf<String>()
         var movimientos = 0
         val lector = LectorCuenta(cliente, reloj)
+        // Antes de guardar el historial: si Android cierra la app a medias, el siguiente arranque lo recategoriza.
+        val pedido = apunte?.apuntar()
         for ((id, uid) in conectadas) {
             val cuenta = repo.cuenta(id) ?: continue
             val nombre = LectorBancos.nombreCuenta(cuenta)
@@ -130,7 +134,11 @@ class ConexionBancos(
             (if (sinAcceso > 0) " $sinAcceso cuentas sin acceso." else "") +
             avisos.joinToString("") { " $it" }
         repo.registrar(inicio, avisos.isEmpty(), nota)
-        if (movimientos > 0) alCambiarMovimientos()
+        if (movimientos > 0) {
+            alCambiarMovimientos()
+        } else if (pedido != null) {
+            apunte.hecho(pedido)
+        }
         return Resultado.Conectado(sesion.banco, conectadas.size, sinAcceso, movimientos, avisos)
     }
 

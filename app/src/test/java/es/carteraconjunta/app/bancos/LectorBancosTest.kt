@@ -2,6 +2,7 @@ package es.carteraconjunta.app.bancos
 
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CabecerasPsu
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -74,6 +75,46 @@ class LectorBancosTest {
         assertEquals("bancos", ejecucion.kind)
         assertTrue(ejecucion.ok)
         assertTrue(ejecucion.note!!.startsWith("Leídas 1 de 1 cuentas"))
+    }
+
+    /** Lo que apunta una pasada: cuándo pide el recálculo (con cuántos cambios ya guardados) y si lo da por hecho. */
+    private inner class Apuntes : ApunteRecalculo {
+        val pedidos = mutableListOf<Int>()
+        val hechos = mutableListOf<Long>()
+        override fun apuntar(): Long {
+            pedidos += runBlocking { dao.movimientosDeCuenta(id) }.count { it.actualizadoEn >= inicioDeLaPasada }
+            return pedidos.size.toLong()
+        }
+        override fun hecho(pedido: Long) {
+            hechos += pedido
+        }
+    }
+
+    private var inicioDeLaPasada = Long.MAX_VALUE
+
+    @Test
+    fun loQueSeGuardaQuedaApuntadoParaRecategorizarAntesDeGuardarlo() = runTest {
+        conectada()
+        val original = dao.movimientosDeCuenta(id).single { it.id == "er:ER-0001" }
+        val apuntes = Apuntes()
+        val lector = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, apunte = apuntes) { e.avisosDeCambio++ }
+
+        // Una pasada que trae un cambio: el recálculo se apunta antes de guardar nada (si Android cerrara la app a
+        // medias, el siguiente arranque lo haría) y lo da por hecho `alCambiarMovimientos`, no la pasada.
+        inicioDeLaPasada = e.t
+        encolarLectura(Respuestas.MOVIMIENTOS_P1_CORREGIDO, Respuestas.MOVIMIENTOS_P2, Respuestas.MOVIMIENTOS_P3)
+        assertEquals(1, lector.leerTodas(null)!!.cambiados)
+        assertEquals(listOf(0), apuntes.pedidos)
+        assertTrue(apuntes.hechos.isEmpty())
+        assertEquals(1, e.avisosDeCambio)
+        assertTrue(dao.movimientosDeCuenta(id).single { it.id == original.id }.actualizadoEn >= inicioDeLaPasada)
+
+        // Una pasada sin nada nuevo: no queda nada pendiente.
+        e.t += dia
+        encolarLectura(Respuestas.MOVIMIENTOS_P1_CORREGIDO, Respuestas.MOVIMIENTOS_P2, Respuestas.MOVIMIENTOS_P3)
+        assertEquals(0, lector.leerTodas(null)!!.cambiados)
+        assertEquals(listOf(2L), apuntes.hechos)
+        assertEquals(1, e.avisosDeCambio)
     }
 
     @Test

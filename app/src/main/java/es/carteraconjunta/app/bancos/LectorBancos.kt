@@ -30,6 +30,8 @@ class LectorBancos(
     private val reloj: Clock = Clock.systemUTC(),
     /** De quién es este móvil, para saber qué cuentas le toca leer al otro. null si aún no se sabe. */
     private val yo: () -> Persona? = { null },
+    /** Dónde se apunta, antes de guardar nada, que lo leído aún no se ha recategorizado. */
+    private val apunte: ApunteRecalculo? = null,
     private val alCambiarMovimientos: suspend () -> Unit = {},
 ) {
     /**
@@ -98,6 +100,9 @@ class LectorBancos(
         var aplazadas = 0
         var incompletas = 0
 
+        // Antes de guardar nada: si Android cierra la app con media pasada guardada, el siguiente arranque recategoriza
+        // lo que llegó (la pasada siguiente puede no traer nada nuevo y no lo haría).
+        val pedido = apunte?.apuntar()
         try {
             for (c in cuentas) {
                 val nombre = nombreCuenta(c)
@@ -180,7 +185,11 @@ class LectorBancos(
         } finally {
             // También si la pasada se corta a medias (se cancela o falla algo inesperado): lo ya guardado no se queda
             // sin categoría ni sin sus compras hasta la siguiente lectura.
-            if (cambiados > 0) withContext(NonCancellable) { alCambiarMovimientos() }
+            if (cambiados > 0) {
+                withContext(NonCancellable) { alCambiarMovimientos() }
+            } else if (pedido != null) {
+                apunte.hecho(pedido)
+            }
         }
         if (aplazadas > 0) {
             avisos += "Se llegó al máximo de $maxPeticiones peticiones: $aplazadas cuentas quedan para la siguiente pasada"
@@ -217,4 +226,17 @@ class LectorBancos(
         fun nombreCuenta(c: CuentaE): String =
             (c.alias ?: c.bank) + (c.ibanLast4?.let { " ···$it" } ?: "")
     }
+}
+
+/**
+ * Dónde se apunta que hay movimientos del banco guardados que aún no se han recategorizado: [apuntar] antes de guardar
+ * y [hecho] si al final no se guardó nada (si se guardó algo, `alCambiarMovimientos` lo da por hecho al terminar). En la
+ * app es [es.carteraconjunta.app.datos.Reparaciones.pedirRecalculo].
+ */
+interface ApunteRecalculo {
+    /** Apunta que hay que recalcular y devuelve el número de este pedido. */
+    fun apuntar(): Long
+
+    /** El pedido [pedido] ya no hace falta: no se guardó nada. */
+    fun hecho(pedido: Long)
 }
