@@ -34,7 +34,10 @@ jobs:
       # La salida se guarda también en un archivo para resumir el fallo al final.
       - name: Pruebas de core (Kotlin puro)
         run: ./gradlew :core:test --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      # Con su propio límite, por debajo del del trabajo: si una prueba se cuelga, el paso falla y el resumen dice cuál
+      # era la última que empezó (si se agotara el del trabajo, GitHub lo cancelaría sin resumen).
       - name: Pruebas unitarias de la app
+        timeout-minutes: 20
         run: ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       - name: Lint
         run: ./gradlew :app:lintDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"

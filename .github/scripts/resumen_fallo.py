@@ -37,7 +37,9 @@ def del_log(ruta):
             elegidas.update(range(i, min(i + CONTEXTO, len(lineas))))
     if not elegidas:
         return lineas[-60:]
-    return [lineas[i] for i in sorted(elegidas)][:MAX_LINEAS]
+    # Las últimas líneas siempre: si un paso se cortó por tiempo, ahí está lo que estaba haciendo.
+    finales = [l for l in lineas[-12:] if l]
+    return [lineas[i] for i in sorted(elegidas)][: MAX_LINEAS - len(finales)] + ["--- últimas líneas ---"] + finales
 
 
 def de_las_pruebas():

@@ -108,3 +108,8 @@ dependencies {
     // Pruebas de pantallas de Compose en la JVM con Robolectric (navegación entre pantallas).
     testImplementation(libs.androidx.compose.ui.test.junit4)
 }
+
+// Cada prueba que empieza y cada una que falla, en la salida: si una se cuelga en CI, la última «STARTED» dice cuál.
+tasks.withType<Test>().configureEach {
+    testLogging { events("started", "failed") }
+}
