@@ -254,7 +254,7 @@ class TarjetasDestacadosTest {
         pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista()) } }
 
         hay("Próximos cargos")
-        hay("Hasta el 31 de octubre")
+        hay("Hasta el 31 oct")
         hay("Quedan 6 cargos")
         // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
         hay("≈ 229,48\u00A0€")

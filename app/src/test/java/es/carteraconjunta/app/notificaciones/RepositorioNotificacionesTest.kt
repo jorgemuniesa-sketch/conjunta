@@ -58,7 +58,7 @@ class RepositorioNotificacionesTest {
         runBlocking { db.ajustesCompartidos().buscar(ConceptoPuesto.id(cuenta, id))?.takeIf { !it.borrado } }?.let { ConceptoPuesto.deTexto(it.value) }
 
     private fun pagoEnMercadona(cuando: String = "2026-10-10T13:42", clave: String = "k1") =
-        repo.anotar(FuenteNotificacion.TRADE_REPUBLIC, clave, hora(cuando), leida("Trade Republic", "Has pagado 12,50\u00A0€ en MERCADONA"))
+        repo.anotar(FuenteNotificacion.TRADE_REPUBLIC, clave, hora(cuando), leida("Trade Republic", "Has pagado 12,50 € en MERCADONA"))
 
     @Test
     fun ponElConceptoEnElMovimientoSinTextoYDejaDeDondeSalio() = runBlocking {
@@ -162,8 +162,8 @@ class RepositorioNotificacionesTest {
 
     @Test
     fun loNoEntendidoSeGuardaConSuTextoYSeBorraLoViejo() = runBlocking {
-        repo.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", hora("2026-10-10T10:00"), leida(null, "Movimiento en tu cuenta: 3,00\u00A0€"))
-        assertEquals(listOf("Movimiento en tu cuenta: 3,00\u00A0€"), repo.capturas.value.sinEntender.map { it.texto })
+        repo.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", hora("2026-10-10T10:00"), leida(null, "Movimiento en tu cuenta: 3,00 €"))
+        assertEquals(listOf("Movimiento en tu cuenta: 3,00 €"), repo.capturas.value.sinEntender.map { it.texto })
         repo.borrarSinEntender()
         assertTrue(repo.capturas.value.sinEntender.isEmpty())
         // A los 60 días se va lo que no se usó.

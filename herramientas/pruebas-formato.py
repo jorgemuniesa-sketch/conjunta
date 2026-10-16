@@ -14,7 +14,8 @@ Solo toca el texto de las cadenas de Kotlin (nunca el código, los comentarios n
 puede ejecutar las veces que haga falta: lo que ya está convertido no vuelve a cambiar.
 
 Un espacio normal que tiene que quedarse (para probar que un lector acepta los dos) se escribe `\\u0020`: el guion no lo
-ve como espacio. Las pruebas de `core/.../notificaciones/` no se tocan: leen textos de otras apps, con sus espacios.
+ve como espacio. Las pruebas de `notificaciones/` (de core y de app) no se tocan: leen textos de otras apps, con sus
+espacios normales; lo que en ellas sale de la app se cambia a mano.
 
 Uso, desde la raíz del repo o de un worktree:
 
@@ -96,7 +97,7 @@ def leer_cadenas(src):
         return i
 
     def caracter(i):
-        # 'a', '\n', ' ', '\''; si no lo parece (una comilla suelta), se sigue.
+        # 'a', '\n', '\u00A0', '\''; si no lo parece (una comilla suelta), se sigue.
         if src.startswith("\\", i + 1):
             j = src.find("'", i + 2)
             return i + 1 if j < 0 else j + 1
@@ -152,9 +153,10 @@ EURO_MIL = re.compile(DELANTE + " mil €")
 EURO_MILLON = re.compile(DELANTE + " M€")
 EURO = re.compile(DELANTE + " €")
 EURO_REGEX = re.compile(" €")  # en una expresión regular, delante va un \\d, un ] o un cuantificador
-PORCIENTO = re.compile(DELANTE + r" %(?![\w.$(\-])")
+# Detrás no puede ir lo que haría del % una conversión de String.format («%d», «%.2f», «%1$s»).
+PORCIENTO = re.compile(DELANTE + r" %(?![\w$(\-]|\.\d)")
 FECHA = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])")
-# Un \s de una expresión regular que va (con lo que lleve entre medias) delante de un €, sin [\s ] todavía.
+# Un \s de una expresión regular que va (con lo que lleve entre medias) delante de un €, sin [\s\u00A0] todavía.
 ESPACIO_REGEX_CRUDA = re.compile(r"(?<!\[)\\s(?!\\u00A0\])(?=[^€\n]{0,12}€)")
 ESPACIO_REGEX = re.compile(r"(?<!\[)\\\\s(?!\\u00A0\])(?=[^€\n]{0,12}€)")
 
@@ -210,9 +212,13 @@ def convertir(src):
     return src
 
 
-# Las pruebas de core/notificaciones leen textos de otras apps (Trade Republic, Google Wallet), con sus espacios normales,
-# y lo que sale de ellos se guarda tal cual: ahí nada pasa por Dinero.formatear().
-EXCLUIDAS = ("core/src/test/kotlin/es/carteraconjunta/core/notificaciones",)
+# Las pruebas de notificaciones leen textos de otras apps (Trade Republic, Google Wallet), con sus espacios normales, y
+# lo que no se entiende se guarda tal cual. Lo poco que sale de Dinero.formatear() ahí (FormatoEsperaTest) ya está al día
+# y se cambia a mano.
+EXCLUIDAS = (
+    "core/src/test/kotlin/es/carteraconjunta/core/notificaciones",
+    "app/src/test/java/es/carteraconjunta/app/notificaciones",
+)
 
 
 def excluida(ruta):

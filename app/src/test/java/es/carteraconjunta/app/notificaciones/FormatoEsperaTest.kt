@@ -20,6 +20,6 @@ class FormatoEsperaTest {
 
     @Test
     fun enOtraMonedaLlevaSuCodigo() {
-        assertEquals("Pago con tarjeta · Comercio Inventado · -25,00 USD", FormatoNotificaciones.espera(capturada(TipoNotificacion.PAGO, 2_500, "USD")))
+        assertEquals("Pago con tarjeta · Comercio Inventado · -25,00\u00A0USD", FormatoNotificaciones.espera(capturada(TipoNotificacion.PAGO, 2_500, "USD")))
     }
 }

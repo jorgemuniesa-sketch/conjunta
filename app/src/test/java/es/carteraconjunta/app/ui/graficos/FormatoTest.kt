@@ -2,6 +2,7 @@ package es.carteraconjunta.app.ui.graficos
 
 import es.carteraconjunta.app.bancos.EnlaceBanco
 import es.carteraconjunta.app.ui.componentes.textoVariacion
+import es.carteraconjunta.app.ui.componentes.textoConCentimos
 import es.carteraconjunta.core.Dinero
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,6 +42,31 @@ class FormatoTest {
         assertEquals("2 oct 2026", Formato.fecha(LocalDate.of(2026, 10, 2)))
         assertEquals("2 oct", Formato.fechaCorta(LocalDate.of(2026, 10, 2)))
         assertEquals("Viernes, 2 de octubre", Formato.dia(LocalDate.of(2026, 10, 2)))
+    }
+
+    @Test
+    fun `sin el ano solo si es de este ano`() {
+        val hoy = LocalDate.of(2026, 10, 16)
+        assertEquals("2 oct", Formato.fecha(LocalDate.of(2026, 10, 2), hoy))
+        assertEquals("9 oct 2025", Formato.fecha(LocalDate.of(2025, 10, 9), hoy))
+    }
+
+    @Test
+    fun `ninguna unidad queda separada de su cifra`() {
+        // Con un espacio normal, «hacen falta 15.794,70 €.» deja el € solo en la línea siguiente con la letra grande.
+        val textos = listOf(
+            Dinero(1_579_470).formatear(), Formato.porcentaje(BigDecimal("12.5")), Formato.compacto(Dinero(123_456)),
+            Formato.compacto(Dinero(125_000_000)), Formato.compacto(Dinero(85_000)),
+        )
+        textos.forEach { assertFalse(it, ' ' in it) }
+    }
+
+    @Test
+    fun `los centimos de un importe con el espacio que no se parte siguen yendo pequenos`() {
+        val texto = textoConCentimos(Dinero(1_579_470).formatear())
+        assertEquals("15.794,70\u00A0€", texto.text)
+        assertEquals(1, texto.spanStyles.size)
+        assertEquals(",70\u00A0€", texto.text.substring(texto.spanStyles[0].start, texto.spanStyles[0].end))
     }
 
     @Test
