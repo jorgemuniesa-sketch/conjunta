@@ -97,7 +97,8 @@ fun GrupoMenu(titulo: String, entradas: List<EntradaMenu>, modifier: Modifier = 
             titulo,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
+            // En el margen, como los títulos de las listas: 4 dp hacia dentro se veían como un descuido.
+            modifier = Modifier.semantics { heading() },
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             entradas.forEachIndexed { i, entrada ->
