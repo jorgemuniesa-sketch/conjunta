@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,11 +46,18 @@ import es.carteraconjunta.app.ui.Espacio
 /**
  * La hoja inferior de la app: sube desde abajo sobre un velo, con la superficie de las tarjetas, las esquinas de arriba
  * de 28 dp y un asa pequeña. Se abre ya entera (sin el medio camino de Material) y deja sitio a la barra de navegación.
- * Con [titulo], lo pinta arriba con la letra de los títulos.
+ * Con [titulo], lo pinta arriba con la letra de los títulos. Con [desplazable], lo de dentro se desplaza si no cabe
+ * (un formulario con la letra grande en un móvil pequeño): sin eso, sus botones de abajo quedaban fuera de la pantalla y
+ * no se podían tocar. No se usa con una lista perezosa dentro, que ya se desplaza sola.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HojaInferior(alCerrar: () -> Unit, titulo: String? = null, contenido: @Composable ColumnScope.() -> Unit) {
+fun HojaInferior(
+    alCerrar: () -> Unit,
+    titulo: String? = null,
+    desplazable: Boolean = false,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
     ModalBottomSheet(
         onDismissRequest = alCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -58,7 +67,12 @@ fun HojaInferior(alCerrar: () -> Unit, titulo: String? = null, contenido: @Compo
         dragHandle = { Asa() },
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = Espacio.relleno).padding(bottom = Espacio.xl).navigationBarsPadding(),
+            Modifier
+                .fillMaxWidth()
+                .then(if (desplazable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = Espacio.relleno)
+                .padding(bottom = Espacio.xl)
+                .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
             if (titulo != null) {

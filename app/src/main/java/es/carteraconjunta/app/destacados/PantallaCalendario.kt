@@ -84,6 +84,7 @@ import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
+import es.carteraconjunta.app.ui.graficos.SinEncoger
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.Calendario
@@ -207,7 +208,12 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
     }
     DetalleDelDia(calendario.dia(elegido), elegido, calendario, cuentas, conVariasCuentas)
     if (calendario.total != null) {
-        GraficoSaldo(calendario, cuentas, graficoTexto?.let(LocalDate::parse)) { fecha ->
+        GraficoSaldo(
+            calendario,
+            cuentas,
+            graficoTexto?.let(LocalDate::parse),
+            alMarcar = { fecha -> graficoTexto = fecha.toString() },
+        ) { fecha ->
             elegidoTexto = fecha.toString()
             graficoTexto = fecha.toString()
             mesTexto = YearMonth.from(fecha).toString()
@@ -761,7 +767,13 @@ private fun FilaDelDia(
  * vista total, la suma o cada cuenta. Tocar el gráfico elige ese día también en el mes.
  */
 @Composable
-private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, elegido: LocalDate?, alElegir: (LocalDate) -> Unit) {
+private fun GraficoSaldo(
+    calendario: Calendario,
+    cuentas: Map<String, Cuenta>,
+    elegido: LocalDate?,
+    alMarcar: (LocalDate) -> Unit,
+    alElegir: (LocalDate) -> Unit,
+) {
     val total = calendario.total ?: return
     val futuros = calendario.futuros
     val fechas = remember(futuros) { futuros.map { it.fecha } }
@@ -783,6 +795,11 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
     val indice = elegido?.let { fechas.indexOf(it) }?.takeIf { it >= 0 } ?: indiceMinimo
     val dia = futuros.getOrNull(indice)
     val hoy = calendario.hoy
+    // Mientras el dedo se arrastra por el gráfico solo cambia el día del gráfico; el mes y el día de arriba se ponen al
+    // soltar. Si cambiaran con cada día, la cuadrícula y el detalle (que van encima) crecerían y encogerían y el gráfico
+    // subiría y bajaría bajo el dedo.
+    var arrastrando by remember { mutableStateOf(false) }
+    val marcado = remember { arrayOfNulls<LocalDate>(1) }
     Tarjeta(separacion = Espacio.m) {
         CabeceraSeccion(stringResource(R.string.calendario_grafico_titulo), icono = R.drawable.ic_grafico)
         if (varias) {
@@ -793,7 +810,7 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
             )
         }
         val saldoDelDia = dia?.saldo
-        if (dia != null && saldoDelDia != null) {
+        if (dia != null && saldoDelDia != null) SinEncoger(fechas, Modifier.fillMaxWidth()) {
             val cuando = fechaCorta(dia.fecha, hoy).takeIf { dia.fecha != hoy } ?: stringResource(R.string.calendario_hoy)
             Text(
                 if (indice == indiceMinimo) {
@@ -809,7 +826,16 @@ private fun GraficoSaldo(calendario: Calendario, cuentas: Map<String, Cuenta>, e
             fechas = fechas,
             lineas = lineas,
             seleccion = indice,
-            alSeleccionar = { i -> fechas.getOrNull(i)?.let(alElegir) },
+            alSeleccionar = { i ->
+                fechas.getOrNull(i)?.let { fecha ->
+                    marcado[0] = fecha
+                    if (arrastrando) alMarcar(fecha) else alElegir(fecha)
+                }
+            },
+            alArrastrar = { empieza ->
+                arrastrando = empieza
+                if (!empieza) marcado[0]?.let(alElegir)
+            },
             descripcion = stringResource(
                 R.string.calendario_grafico_descripcion,
                 total.inicial.formatear(),

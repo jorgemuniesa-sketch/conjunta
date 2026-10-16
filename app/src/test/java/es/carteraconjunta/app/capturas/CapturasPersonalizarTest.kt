@@ -29,6 +29,8 @@ class CapturasPersonalizarTest : CapturasBase() {
             disponer("movimientos", null)
             disponer("etf", "posicion,precio,planes,compras,coste")
             pestana("Ajustes")
+            // Apariencia queda abajo del menú, detrás de la barra de pestañas: se sube antes de tocarla.
+            arriba("Apariencia")
             pulsar("Apariencia")
             esperar("Qué se ve en cada pantalla")
             foto("personalizar-apariencia")

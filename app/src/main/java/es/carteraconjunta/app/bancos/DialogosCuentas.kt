@@ -57,7 +57,7 @@ internal fun DialogoConectar(
 ) {
     var persona by remember { mutableStateOf(inicial.persona?.takeIf { it in conClave } ?: conClave.singleOrNull()) }
     var banco by remember { mutableStateOf(inicial.banco) }
-    HojaInferior(alCerrar = alCancelar, titulo = stringResource(R.string.bancos_conectar)) {
+    HojaInferior(alCerrar = alCancelar, titulo = stringResource(R.string.bancos_conectar), desplazable = true) {
         if (conClave.isEmpty()) {
             BandaAviso(stringResource(R.string.bancos_sin_claves), gravedad = Gravedad.INFORMACION)
         } else {

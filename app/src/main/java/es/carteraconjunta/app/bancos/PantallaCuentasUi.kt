@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -403,15 +404,17 @@ private fun ListaCuentas(
                     // Sin cuentas, lo que hay que hacer es conectar un banco: ese botón va relleno y el de actualizar, de
                     // contorno (y apagado). Con cuentas, al revés: lo de cada día es actualizar.
                     val sinCuentas = cuentas.isEmpty()
-                    // Con la letra grande un texto puede bajar a dos líneas: los dos botones miden lo mismo.
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    // Con la letra grande, «Conectar banco» bajaba a dos líneas con el icono solo en el borde: los botones
+                    // van uno debajo de otro, a lo ancho. Con la normal, uno al lado del otro y del mismo alto.
+                    val apilados = LocalDensity.current.fontScale > 1.15f
+                    val botones: @Composable (Modifier) -> Unit = { ancho ->
                         BotonDeLista(
                             stringResource(R.string.bancos_actualizar),
                             R.drawable.ic_refrescar,
                             principal = !sinCuentas,
                             activo = !sinCuentas && puedeLeer,
                             alPulsar = alActualizar,
-                            modifier = Modifier.weight(1f),
+                            modifier = ancho,
                         )
                         BotonDeLista(
                             stringResource(R.string.bancos_conectar),
@@ -419,8 +422,15 @@ private fun ListaCuentas(
                             principal = sinCuentas,
                             activo = enCurso != EnCurso.ABRIENDO_BANCO,
                             alPulsar = alConectar,
-                            modifier = Modifier.weight(1f),
+                            modifier = ancho,
                         )
+                    }
+                    if (apilados) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) { botones(Modifier.fillMaxWidth()) }
+                    } else {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                            botones(Modifier.weight(1f))
+                        }
                     }
                     LineaEnCurso(enCurso)
                     if (conClave == null) {
