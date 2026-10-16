@@ -95,14 +95,14 @@ object Categorizador {
         val candidatas = movimientos.filterNot(BizumRecibido::esRecibido)
         var noSonGastos = emptySet<Pair<String, String>>()
         var devoluciones = Devoluciones.emparejar(candidatas)
-        var pares = pares(movimientos, inversiones, devoluciones, puedenSerPar)
+        var pares = emparejarTraspasos(movimientos, inversiones, devoluciones, puedenSerPar)
         while (true) {
             val traspasosDevueltos = devoluciones.values.map(Traspasos::clave).filter { it in pares }
             if (traspasosDevueltos.isEmpty()) break
             noSonGastos = noSonGastos + traspasosDevueltos
             val excluidas = noSonGastos
             devoluciones = Devoluciones.emparejar(candidatas.filter { Traspasos.clave(it) !in excluidas })
-            pares = pares(movimientos, inversiones, devoluciones, puedenSerPar)
+            pares = emparejarTraspasos(movimientos, inversiones, devoluciones, puedenSerPar)
         }
         val ordenadas = ordenar(reglas)
         val paraInvertir = cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id }
@@ -128,7 +128,7 @@ object Categorizador {
      * inversiones ni las entradas que devuelven un gasto; un Bizum solo se empareja con otro Bizum: una salida de Trade
      * Republic del mismo importe que un Bizum que entra en la conjunta no es un traspaso.
      */
-    private fun pares(
+    private fun emparejarTraspasos(
         movimientos: List<Movimiento>,
         inversiones: Set<Pair<String, String>>,
         devoluciones: Map<Pair<String, String>, Movimiento>,
