@@ -110,6 +110,7 @@ private fun aMovimiento(e: MovimientoE): Movimiento? = Movimiento(
     parId = e.pairId,
     mcc = e.mcc,
     codigoBanco = e.bankCode,
+    cuentaOtraParte = e.counterpartyAccount,
 )
 
 private fun fecha(texto: String): LocalDate? = try {

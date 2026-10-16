@@ -35,9 +35,9 @@ import java.time.YearMonth
  */
 class CoherenciaCifrasTest {
 
-    private val conjunta = Casa.cuenta("ibercaja", Titular.CONJUNTA, 300_000, banco = "Ibercaja Banco")
-    private val trAna = Casa.cuenta("tr-ana", Titular.P1, 120_000, banco = "Trade Republic")
-    private val trLuis = Casa.cuenta("tr-luis", Titular.P2, 80_000, banco = "Trade Republic")
+    private val conjunta = Casa.cuenta("ibercaja", Titular.CONJUNTA, 300_000, banco = "Ibercaja Banco").copy(ibanUltimos4 = "1111")
+    private val trAna = Casa.cuenta("tr-ana", Titular.P1, 120_000, banco = "Trade Republic").copy(ibanUltimos4 = "2222")
+    private val trLuis = Casa.cuenta("tr-luis", Titular.P2, 80_000, banco = "Trade Republic").copy(ibanUltimos4 = "3333")
     private val cuentas = listOf(conjunta, trAna, trLuis)
     private val planAna = Plan("plan-ana", Persona.P1, "IE00B4L5Y983", Dinero(2_500), 1, LocalDate.parse("2026-06-01"), null, OrigenPlan.MANUAL)
 
@@ -69,7 +69,8 @@ class CoherenciaCifrasTest {
         mov(conjunta, "2027-01-08", 12_000, "DEVOLUCION COMPRA TARJ. 5402XXXXXXXX1234 EL CORTE INGLES"),
         mov(trAna, "2027-01-04", -2_500),
         mov(trAna, "2027-01-11", -2_500),
-        mov(conjunta, "2027-01-09", -40_000, "TRANSF. INTERNA HIPOTECA"),
+        // Ibercaja dice que va a la cuenta de la hipoteca (IBAN inventado), que no está en la app.
+        mov(conjunta, "2027-01-09", -40_000, "TRANSF. INTERNA HIPOTECA").copy(cuentaOtraParte = "ES00 0000 0000 0000 0000 4444"),
         mov(trAna, "2027-01-09", 40_000),
         mov(conjunta, "2027-01-10", 2_000, "BIZUM ABONO DE PEDRO LOTERIA"),
     )

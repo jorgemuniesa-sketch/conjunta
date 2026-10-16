@@ -19,6 +19,7 @@ import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
@@ -217,49 +218,135 @@ class CategorizadorTest {
         listOf(p, g1, g2).forEach { assertNull(it.parId) }
     }
 
+    // Cuentas con IBAN que acaba distinto: la conjunta en 1111, el Trade Republic de cada persona en 2222 y 3333. Fuera de
+    // la app, la hipoteca (···4444) y otra cuenta (···5555). IBAN inventados.
+    private val conjunta = IBERCAJA.copy(ibanUltimos4 = "1111")
+    private val trJorge = TR_P1.copy(ibanUltimos4 = "2222")
+    private val trNerea = TR_P2.copy(ibanUltimos4 = "3333")
+    private val conIban = listOf(conjunta, trJorge, trNerea)
+    private val aJorge = "ES00 0000 0000 0000 0000 2222"
+    private val aNerea = "ES00 0000 0000 0000 0000 3333"
+    private val hipoteca = "ES00 0000 0000 0000 0000 4444"
+    private val deFuera = "ES00 0000 0000 0000 0000 5555"
+    private val vivienda = ReglaCategoria("vivienda-interna", "Transferencia Interna", Categoria.VIVIENDA, 10)
+
+    private fun conCuentas(vararg movimientos: Movimiento, reglas: List<ReglaCategoria> = ReglasIniciales.reglas, cuentas: List<es.carteraconjunta.core.modelo.Cuenta> = conIban) =
+        Categorizador.aplicar(movimientos.toList(), cuentas, emptyList(), reglas)
+
     @Test
-    fun unaTransferenciaInternaDeUnBancoNoEsTraspasoConOtroBanco() {
-        // Ibercaja manda 400 € a la cuenta de la hipoteca, de Ibercaja y fuera de la app; ese mismo día entran 400 € en
-        // Trade Republic. No son las dos patas de un traspaso: la salida es un gasto y la entrada, un ingreso.
-        val (s, e) = categorizar(
-            mov("s", IBERCAJA, "2026-10-02", -40_000, "TRANSFERENCIA INTERNA 0000000100000067D834790"),
-            mov("e", TR_P1, "2026-10-02", 40_000),
+    fun loQueVaAUnaCuentaDeFueraNoEsTraspasoAunqueCuadre() {
+        // Ibercaja manda 400 € a la hipoteca, fuera de la app; ese mismo día entran 400 € en Trade Republic. Ibercaja dice
+        // a qué cuenta van: no son las dos patas de un traspaso.
+        val (s, e) = conCuentas(
+            mov("s", conjunta, "2026-10-02", -40_000, "Transferencia Interna").copy(cuentaOtraParte = hipoteca),
+            mov("e", trJorge, "2026-10-02", 40_000),
         )
         assertEquals(Categoria.OTROS_GASTOS, s.categoria)
         assertEquals(Categoria.OTROS_INGRESOS, e.categoria)
         assertNull(s.parId)
         assertNull(e.parId)
+        assertTrue(Categorizador.esDeFuera(s, conIban))
     }
 
-    /** Abreviada con punto, como la escriben los extractos («TRANSF. INTERNA», «TRASP. INTERNO»), también lo es. */
     @Test
-    fun unaTransferenciaInternaAbreviadaTampocoEsTraspasoConOtroBanco() {
-        for (texto in listOf("TRANSF. INTERNA 0000000100000067D834790", "TRASP. INTERNO A CTA. 1234", "TRANSF.INTERNA HIPOTECA")) {
-            // La salida es un gasto (de la hipoteca, la última) y la entrada, un ingreso.
-            val (s, e) = categorizar(
-                mov("s", IBERCAJA, "2026-10-02", -40_000, texto),
-                mov("e", TR_P1, "2026-10-02", 40_000),
+    fun lasTransferenciasALasCuentasDeLaAppSonTraspasosAunqueUnaReglaDigaOtraCosa() {
+        // El caso del 1 de octubre: tres salidas de 1.000 € de la conjunta, todas «Transferencia Interna», con una regla que
+        // las manda a vivienda. Una va al Trade Republic de Jorge, otra al de Nerea y otra a una cuenta de fuera. Las dos
+        // primeras son traspasos; la de fuera y los 400 € de la hipoteca, gastos de vivienda.
+        val movs = conCuentas(
+            mov("s1", conjunta, "2026-10-01", -100_000, "Transferencia Interna").copy(cuentaOtraParte = aJorge),
+            mov("s2", conjunta, "2026-10-01", -100_000, "Transferencia Interna").copy(cuentaOtraParte = aNerea),
+            mov("s3", conjunta, "2026-10-01", -100_000, "Transferencia Interna").copy(cuentaOtraParte = deFuera),
+            mov("h", conjunta, "2026-10-02", -40_000, "Transferencia Interna").copy(cuentaOtraParte = hipoteca),
+            mov("e1", trJorge, "2026-10-01", 100_000),
+            mov("e2", trNerea, "2026-10-02", 100_000),
+            reglas = ReglasIniciales.reglas + vivienda,
+        ).associateBy { it.id }
+        for (id in listOf("s1", "s2", "e1", "e2")) assertEquals(id, Categoria.TRASPASO, movs.getValue(id).categoria)
+        assertEquals(movs.getValue("s1").parId, movs.getValue("e1").parId)
+        assertEquals(movs.getValue("s2").parId, movs.getValue("e2").parId)
+        assertEquals(Categoria.VIVIENDA, movs.getValue("s3").categoria)
+        assertEquals(Categoria.VIVIENDA, movs.getValue("h").categoria)
+        assertNull(movs.getValue("s3").parId)
+        assertNull(movs.getValue("h").parId)
+
+        // En los totales del mes, de la conjunta solo cuentan como gasto los 1.400 € que salen de la app.
+        val octubre = Totales.delMes(movs.values.toList(), conIban, Vista.TOTAL, YearMonth.of(2026, 10))
+        assertEquals(Dinero(140_000), octubre.gastos)
+        assertEquals(Dinero.CERO, octubre.ingresos)
+    }
+
+    @Test
+    fun siElBancoDiceLaCuentaSeEmparejaConEsaYNoConLaMasCercana() {
+        // Los 1.000 € van al Trade Republic de Nerea, que los recibe un día después; ese mismo día entran 1.000 € en el de
+        // Jorge que vienen de fuera.
+        val movs = conCuentas(
+            mov("s", conjunta, "2026-10-01", -100_000, "Transferencia Interna").copy(cuentaOtraParte = aNerea),
+            mov("j", trJorge, "2026-10-01", 100_000),
+            mov("n", trNerea, "2026-10-02", 100_000),
+        ).associateBy { it.id }
+        assertEquals(movs.getValue("s").parId, movs.getValue("n").parId)
+        assertEquals(Categoria.TRASPASO, movs.getValue("n").categoria)
+        assertNull(movs.getValue("j").parId)
+        assertEquals(Categoria.OTROS_INGRESOS, movs.getValue("j").categoria)
+    }
+
+    @Test
+    fun loQueEntraDeUnaCuentaDeFueraNoEsTraspaso() {
+        val (s, e) = conCuentas(
+            mov("s", trJorge, "2026-10-02", -40_000),
+            mov("e", conjunta, "2026-10-02", 40_000, "Transferencia recibida").copy(cuentaOtraParte = deFuera),
+        )
+        assertNull(s.parId)
+        assertNull(e.parId)
+        assertEquals(Categoria.OTROS_INGRESOS, e.categoria)
+    }
+
+    @Test
+    fun sinLaCuentaDeLaOtraParteSeEmparejaComoSiempreSeLlameComoSeLlame() {
+        // Ibercaja llama «Transferencia Interna» también a lo que manda a Trade Republic: el nombre no dice nada.
+        for (texto in listOf("Transferencia Interna", "TRANSF. INTERNA 0000000100000067D834790")) {
+            val (s, e) = conCuentas(
+                mov("s", conjunta, "2026-10-01", -100_000, texto),
+                mov("e", trJorge, "2026-10-01", 100_000),
+                reglas = ReglasIniciales.reglas + vivienda,
             )
-            assertNull(texto, s.parId)
-            assertNull(texto, e.parId)
-            assertEquals(texto, Categoria.OTROS_INGRESOS, e.categoria)
+            assertEquals(texto, Categoria.TRASPASO, s.categoria)
+            assertEquals(texto, Categoria.TRASPASO, e.categoria)
         }
     }
 
     @Test
-    fun unaTransferenciaInternaSiEsTraspasoEntreCuentasDelMismoBanco() {
-        val otraDeIbercaja = Datos.cuenta("cta-ibercaja-2", "Ibercaja Banco", es.carteraconjunta.core.modelo.Titular.P1)
-        val (s, e) = Categorizador.aplicar(
-            listOf(
-                mov("s", IBERCAJA, "2026-10-02", -40_000, "TRANSFERENCIA INTERNA"),
-                mov("e", otraDeIbercaja, "2026-10-02", 40_000, "TRANSFERENCIA INTERNA"),
-            ),
-            CUENTAS + otraDeIbercaja,
-            emptyList(),
-            ReglasIniciales.reglas,
+    fun siDeUnaCuentaNoSeSabeElIbanPuedeSerLaOtraPata() {
+        // Del Trade Republic de Nerea no se saben las últimas cifras: la salida a ···3333 puede ir ahí, porque no acaba
+        // como ninguna otra cuenta de la app. A ···2222 (la de Jorge) no.
+        val sinIban = listOf(conjunta, trJorge, trNerea.copy(ibanUltimos4 = null))
+        val (s, e) = conCuentas(
+            mov("s", conjunta, "2026-10-01", -100_000, "Transferencia Interna").copy(cuentaOtraParte = aNerea),
+            mov("e", trNerea, "2026-10-01", 100_000),
+            cuentas = sinIban,
         )
         assertEquals(Categoria.TRASPASO, s.categoria)
-        assertEquals(Categoria.TRASPASO, e.categoria)
+        assertEquals(s.parId, e.parId)
+        val (t, f) = conCuentas(
+            mov("t", conjunta, "2026-10-01", -100_000, "Transferencia Interna").copy(cuentaOtraParte = aJorge),
+            mov("f", trNerea, "2026-10-01", 100_000),
+            cuentas = sinIban,
+        )
+        assertNull(t.parId)
+        assertNull(f.parId)
+        assertFalse(Categorizador.esDeFuera(t, sinIban))
+    }
+
+    @Test
+    fun unTraspasoRepartidoTambienMiraLaCuenta() {
+        // 2.000 € de la conjunta a una cuenta de fuera; ese día entran 1.000 € en cada Trade Republic: no es un reparto.
+        val movs = conCuentas(
+            mov("s", conjunta, "2026-10-01", -200_000, "Transferencia Interna").copy(cuentaOtraParte = deFuera),
+            mov("j", trJorge, "2026-10-01", 100_000),
+            mov("n", trNerea, "2026-10-01", 100_000),
+        )
+        movs.forEach { assertNull(it.id, it.parId) }
     }
 
     @Test

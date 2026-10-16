@@ -159,6 +159,7 @@ internal fun MovimientoE.aModelo(): Movimiento? {
         parId = pairId,
         mcc = mcc,
         codigoBanco = bankCode,
+        cuentaOtraParte = counterpartyAccount,
     )
 }
 

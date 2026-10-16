@@ -36,19 +36,21 @@ object NormalizarMovimientos {
             val id = idEstable(t, fecha, importe, descripcion(t.concepto), nombre, repeticiones)
             val codigo = CodigoBanco.leer(t.codigoBanco)
             val descripcion = descripcionCompleta(t, codigo)
+            val otraCuenta = cuentaDeLaOtraParte(t)
             Movimiento(
                 cuentaId = cuentaId,
                 id = id,
                 fecha = fecha,
                 importe = importe,
                 descripcion = descripcion,
-                contraparte = nombre ?: cuentaDeLaOtraParte(t).takeIf { descripcion.isEmpty() },
+                contraparte = nombre ?: otraCuenta.takeIf { descripcion.isEmpty() },
                 origen = OrigenMovimiento.BANCO,
                 categoria = null,
                 origenCategoria = null,
                 parId = null,
                 mcc = mcc(t.mcc),
                 codigoBanco = codigo?.texto,
+                cuentaOtraParte = otraCuenta,
             )
         }
     }

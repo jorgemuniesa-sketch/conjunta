@@ -39,6 +39,10 @@
     <!-- El detalle de un movimiento -->
     <string name="movimientos_detalle_cuenta">Cuenta</string>
     <string name="movimientos_detalle_contraparte">Contraparte</string>
+    <string name="movimientos_detalle_cuenta_destino">Cuenta de destino</string>
+    <string name="movimientos_detalle_cuenta_origen">Cuenta de origen</string>
+    <string name="movimientos_detalle_fuera_gasto">Fuera de la app: cuenta como gasto</string>
+    <string name="movimientos_detalle_fuera_ingreso">Fuera de la app: cuenta como ingreso</string>
     <string name="movimientos_detalle_etf">ETF comprado</string>
     <string name="movimientos_detalle_cambiar">Cambiar la categoría</string>
     <string name="movimientos_detalle_regla">Crear una regla con este comercio</string>

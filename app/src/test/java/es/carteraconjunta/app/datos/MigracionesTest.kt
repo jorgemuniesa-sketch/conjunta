@@ -107,7 +107,7 @@ class MigracionesTest {
         try {
             val dao = db.cartera()
             // Pasa por todas las migraciones que hay desde la 2.
-            assertEquals(8, db.openHelper.writableDatabase.version)
+            assertEquals(9, db.openHelper.writableDatabase.version)
             val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
             assertEquals("plan-inventado", deP1.planId)
             assertEquals("0.500000", deP1.shares)
@@ -185,7 +185,7 @@ class MigracionesTest {
             .build()
         try {
             val dao = db.bancos()
-            assertEquals(8, db.openHelper.writableDatabase.version)
+            assertEquals(9, db.openHelper.writableDatabase.version)
             assertEquals(2, dao.leerCuentas().size)
             val antes = dao.cuenta("cta-1")!!
             assertEquals("Casa", antes.alias)
@@ -294,7 +294,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(8, db.openHelper.writableDatabase.version)
+            assertEquals(9, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("Casa", db.bancos().cuenta("cta-1")!!.alias)
             assertEquals(260_000L, db.presupuestos().buscar("total:todos:2026-09")!!.amountCents)
@@ -414,7 +414,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(8, db.openHelper.writableDatabase.version)
+            assertEquals(9, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("10", db.cartera().participaciones().single().shares)
             assertEquals(1, db.cartera().leerCompras().size)
@@ -525,7 +525,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(8, db.openHelper.writableDatabase.version)
+            assertEquals(9, db.openHelper.writableDatabase.version)
             // El movimiento de antes sigue ahí, sin datos nuevos del banco.
             val movimiento = db.movimientos().buscarMovimiento("cta-1", "m1")!!
             assertEquals("supermercado", movimiento.category)
@@ -631,7 +631,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(8, db.openHelper.writableDatabase.version)
+            assertEquals(9, db.openHelper.writableDatabase.version)
             // Lo que hace la app al arrancar tras actualizar: sembrar, ajustar y recategorizar.
             val repo = RepositorioMovimientos(db, { "movil-b" }, { 500L })
             assertTrue(repo.recalcular() > 0)
@@ -669,6 +669,47 @@ class MigracionesTest {
 
             // Hacerlo otra vez no cambia nada más.
             assertEquals(0, repo.recalcular())
+        } finally {
+            db.close()
+        }
+    }
+
+    // ---- Versión 9: la cuenta de la otra parte ----
+
+    @Test
+    fun deLaVersion8ALa9ElEsquemaEsElExportadoYLaCuentaEmpiezaVacia() {
+        migraciones.createDatabase(8).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(movimiento7("hipoteca", -40_000, "Transferencia Interna", "vivienda", "regla"))
+            close()
+        }
+        val conexion = migraciones.runMigrationsAndValidate(9, listOf(BaseDatos.MIGRACION_8_9))
+        conexion.prepare("SELECT id, category, counterparty_account FROM movements").use {
+            assertTrue(it.step())
+            assertEquals("hipoteca", it.getText(0))
+            assertEquals("vivienda", it.getText(1))
+            assertTrue(it.isNull(2))
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun laAppAbreUnaBaseDeLaVersion8YGuardaLaCuentaDeLaOtraParte() = runTest {
+        migraciones.createDatabase(8).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(movimiento7("hipoteca", -40_000, "Transferencia Interna", "vivienda", "regla"))
+            close()
+        }
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(9, db.openHelper.writableDatabase.version)
+            val fila = db.movimientos().movimientos().single()
+            assertEquals(null, fila.counterpartyAccount)
+            db.bancos().guardarMovimientos(listOf(fila.copy(counterpartyAccount = "ES00 0000 0000 0000 0000 4444")))
+            assertEquals("ES00 0000 0000 0000 0000 4444", db.movimientos().movimientos().single().counterpartyAccount)
         } finally {
             db.close()
         }

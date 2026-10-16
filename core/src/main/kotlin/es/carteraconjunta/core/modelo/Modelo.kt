@@ -275,6 +275,11 @@ data class Movimiento(
     val mcc: String? = null,
     /** El tipo de operación según el banco (`código/subcódigo: descripción`), si lo da. No forma parte del [id]. */
     val codigoBanco: String? = null,
+    /**
+     * El IBAN de la otra cuenta, en grupos de cuatro, si lo da el banco: a dónde va el dinero si sale y de dónde viene si
+     * entra. Dice si una transferencia va a una cuenta vuestra o de fuera (ver `Traspasos`). No forma parte del [id].
+     */
+    val cuentaOtraParte: String? = null,
 )
 
 data class ReglaCategoria(val id: String, val palabra: String, val categoria: Categoria, val prioridad: Int)

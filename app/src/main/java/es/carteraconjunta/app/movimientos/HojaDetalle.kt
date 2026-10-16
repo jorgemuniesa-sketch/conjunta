@@ -403,6 +403,22 @@ private fun ContenidoDetalle(
                 separar()
                 Dato(stringResource(R.string.movimientos_detalle_texto_banco), original, null, valorLargo = true) { IconoDato(R.drawable.ic_archivo) }
             }
+            // A qué cuenta fue (o de cuál vino) el dinero, si el banco lo dice: vuestra o de fuera de la app.
+            detalle.otraParte?.let { otra ->
+                separar()
+                Dato(
+                    etiqueta = stringResource(
+                        if (m.importe.centimos < 0) R.string.movimientos_detalle_cuenta_destino else R.string.movimientos_detalle_cuenta_origen,
+                    ),
+                    valor = otra.iban,
+                    detalle = when {
+                        otra.nuestra != null -> nombreCuenta(otra.nuestra)
+                        otra.fuera && m.importe.centimos < 0 -> stringResource(R.string.movimientos_detalle_fuera_gasto)
+                        otra.fuera -> stringResource(R.string.movimientos_detalle_fuera_ingreso)
+                        else -> null
+                    },
+                ) { IconoDato(R.drawable.ic_cuentas) }
+            }
             // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
             if (hayDatosDelBanco(m)) {
                 separar()
