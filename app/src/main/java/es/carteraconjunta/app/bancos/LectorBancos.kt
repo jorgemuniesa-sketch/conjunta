@@ -32,8 +32,16 @@ class LectorBancos(
     private val yo: () -> Persona? = { null },
     /** Dónde se apunta, antes de guardar nada, que lo leído aún no se ha recategorizado. */
     private val apunte: ApunteRecalculo? = null,
+    /** Cuentas que hay que releer enteras ([DIAS_MAXIMOS]) una vez, aunque se leyeran hace poco (ver `Reparaciones`). */
+    private val releerEntera: ReleerEntera? = null,
     private val alCambiarMovimientos: suspend () -> Unit = {},
 ) {
+    /** Lo que guarda qué cuentas hay que releer enteras una vez y cuáles ya se releyeron. */
+    interface ReleerEntera {
+        fun falta(cuentaId: String): Boolean
+        fun hecha(cuentaId: String)
+    }
+
     /**
      * Cómo fue una pasada. [avisos] son los problemas, cada uno con el nombre de su cuenta delante, como van en
      * [nota]; [problemas], los mismos sin el nombre, para decirlos en la pantalla de una cuenta.
@@ -144,7 +152,7 @@ class LectorBancos(
                         LectorCuenta(cliente, reloj).leer(
                             cuentaId = c.id,
                             uid = sesion.uid,
-                            dias = diasALeer(c.lastSync),
+                            dias = if (releerEntera?.falta(c.id) == true) DIAS_MAXIMOS else diasALeer(c.lastSync),
                             moneda = c.currency,
                             presencia = presencia,
                             cabecerasRequeridas = requeridas,
@@ -153,6 +161,7 @@ class LectorBancos(
                     }
                     cambiados += repo.guardarLectura(c.id, lectura)
                     if (lectura.completa) {
+                        releerEntera?.hecha(c.id)
                         leidas++
                     } else {
                         // Se quedó sin páginas (o sin peticiones de la pasada): lo que llegó se guarda, pero la cuenta

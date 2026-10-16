@@ -105,8 +105,17 @@ private val VERSION_7 = listOf(
     "ALTER TABLE `movements` ADD COLUMN `mcc` TEXT",
 )
 
+/**
+ * Versión 9, tal como la crea Room (ver `schemas/.../9.json`): en `movements` la columna `counterparty_account`, el IBAN
+ * de la otra cuenta de una transferencia. Empieza sin valor: `Reparaciones` hace releer los últimos 90 días de los bancos
+ * para rellenarla.
+ */
+private val VERSION_9 = listOf(
+    "ALTER TABLE `movements` ADD COLUMN `counterparty_account` TEXT",
+)
+
 @Database(
-    version = 8,
+    version = 9,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -200,9 +209,19 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = Unit
         }
 
+        /**
+         * Versión 9: columna `movements.counterparty_account`, la cuenta de la otra parte que da el banco, para saber si una
+         * transferencia va a una cuenta de la app (traspaso) o de fuera (gasto). Las filas que había no cambian.
+         */
+        val MIGRACION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) = VERSION_9.forEach { db.execSQL(it) }
+            override fun migrate(connection: SQLiteConnection) = VERSION_9.forEach { connection.execSQL(it) }
+        }
+
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
         val MIGRACIONES = arrayOf<Migration>(
             MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
+            MIGRACION_8_9,
         )
 
         fun crear(context: Context): BaseDatos =

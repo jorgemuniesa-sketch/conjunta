@@ -265,4 +265,33 @@ class ReparacionesTest {
         // …y las siguientes ya no.
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
     }
+
+    @Test
+    fun alActualizarSeRecategorizaYCadaCuentaSeReleeEnteraUnaSolaVez() = runTest {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
+        esperarArranque()
+        // Un móvil que ya categorizaba con la versión anterior (todas las demás reparaciones hechas).
+        prefs.edit().clear().commit()
+        Reparaciones.aplicar(contexto, db, "movil-a", ahora)
+        Reparaciones.recalculado(contexto)
+        prefs.edit().remove("cuenta_otra_parte_v1").remove("releer_enteras_cuenta_otra_parte").commit()
+        sql.execSQL(
+            "INSERT INTO category_rules (id, keyword, category, priority, actualizado_en, origen, borrado) VALUES " +
+                "('inicial-bizum-bizum', 'bizum', 'bizum', 100, 0, 'otro', 0)",
+        )
+        assertFalse(Reparaciones.faltaReleer(contexto, "cta-1"))
+        // La primera vez pide recalcular (el nombre de la transferencia ya no impide un traspaso) y releer las cuentas…
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        Reparaciones.recalculado(contexto)
+        assertTrue(Reparaciones.faltaReleer(contexto, "cta-1"))
+        assertTrue(Reparaciones.faltaReleer(contexto, "cta-2"))
+        // …cada una hasta que se lee entera…
+        Reparaciones.releida(contexto, "cta-1")
+        assertFalse(Reparaciones.faltaReleer(contexto, "cta-1"))
+        assertTrue(Reparaciones.faltaReleer(contexto, "cta-2"))
+        // …y arrancar otra vez no lo vuelve a pedir.
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        assertFalse(Reparaciones.faltaReleer(contexto, "cta-1"))
+    }
 }

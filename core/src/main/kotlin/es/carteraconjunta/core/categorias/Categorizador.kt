@@ -14,7 +14,8 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  *
  * 1. Cambio manual: siempre gana y el movimiento se devuelve tal cual.
  * 2. Traspaso entre vuestras cuentas ([Traspasos]), salvo las salidas que son inversión. Un Bizum solo se empareja con
- *    otro Bizum, y una transferencia interna de un banco ([esInterna]) solo con una cuenta de ese mismo banco.
+ *    otro Bizum, y si el banco dice a qué cuenta va el dinero ([puedeIrA]), solo con esa cuenta: lo que va a una cuenta
+ *    que no está en la app es un gasto (o un ingreso, si viene de fuera), nunca un traspaso.
  * 3. Inversión: salida sin texto de la cuenta de efectivo de Trade Republic a la que le toca la ejecución de un
  *    plan de su dueño (el mismo reparto que las compras, [ComprasAutomaticas.repartir]), o salida con un texto de
  *    inversión ([TEXTOS_INVERSION] o un ISIN). Una inversión no se empareja como traspaso: la ejecución semanal de un
@@ -80,12 +81,11 @@ object Categorizador {
         reglas: List<ReglaCategoria>,
     ): List<Movimiento> {
         val inversiones = inversiones(movimientos, cuentas, planes)
-        // Una transferencia interna de un banco va a otra cuenta de ese mismo banco: si la otra pata sería de otro banco, es
-        // una coincidencia de importe y fecha (los 400 € a la cuenta de la hipoteca, que no está en la app, no son un
-        // traspaso con una entrada de 400 € en Trade Republic).
-        val bancoDe = cuentas.associate { it.id to Texto.normalizar(it.banco) }
+        // Si el banco dice a qué cuenta va (o de cuál viene) el dinero, solo se empareja con esa: los 400 € a la cuenta de
+        // la hipoteca, que no está en la app, no son un traspaso aunque ese día entren 400 € en Trade Republic.
+        val finales = cuentas.associate { it.id to it.ibanUltimos4?.let(::ultimas4) }
         val puedenSerPar = { salida: Movimiento, entrada: Movimiento ->
-            !(esInterna(salida) || esInterna(entrada)) || bancoDe[salida.cuentaId] == bancoDe[entrada.cuentaId]
+            puedeIrA(salida, entrada.cuentaId, finales) && puedeIrA(entrada, salida.cuentaId, finales)
         }
         // Una entrada que devuelve un gasto de su misma cuenta no es la otra pata de un traspaso. Un Bizum que entra no
         // devuelve ningún gasto concreto (regla 3 ter): no se lleva el de otra devolución. Y lo que se devuelve es un
@@ -142,17 +142,33 @@ object Categorizador {
             .toMap()
     }
 
-    /** Textos con los que un banco dice que una transferencia es entre dos cuentas suyas, sin mayúsculas ni tildes. */
-    val TEXTOS_INTERNA: List<String> = listOf("transferencia interna", "traspaso interno", "transf interna", "trasp interno")
+    /**
+     * Si la otra pata de [m] puede estar en la cuenta [otra], según la cuenta de la otra parte que dice el banco
+     * ([Movimiento.cuentaOtraParte]); [finales] son las cuatro últimas cifras del IBAN de cada cuenta de la app. Si el
+     * banco no la dice, puede. Si la dice, tiene que acabar como [otra]; y si de [otra] no se saben, que no acabe como
+     * ninguna otra cuenta de la app. Así una transferencia a una cuenta que no está en la app nunca es un traspaso, se
+     * llame como se llame («Transferencia interna» la pone Ibercaja tanto a Trade Republic como a la hipoteca).
+     */
+    fun puedeIrA(m: Movimiento, otra: String, finales: Map<String, String?>): Boolean {
+        val suya = m.cuentaOtraParte?.let(::ultimas4) ?: return true
+        val deOtra = finales[otra] ?: return finales.none { (id, f) -> id != m.cuentaId && f == suya }
+        return deOtra == suya
+    }
 
     /**
-     * Si [m] dice que es una transferencia entre dos cuentas de su mismo banco ([TEXTOS_INTERNA]), también abreviada con
-     * punto («TRANSF. INTERNA», «TRASP.INTERNO»).
+     * Si [m] va a (o viene de) una cuenta que no está en la app, según la cuenta de la otra parte que dice el banco: no
+     * acaba como ninguna de [cuentas] (salvo la suya) y de todas se saben las últimas cifras. Sirve a la app para
+     * explicar por qué una transferencia cuenta como gasto o ingreso y no como traspaso.
      */
-    fun esInterna(m: Movimiento): Boolean {
-        val texto = Texto.normalizar(textoDe(m).replace('.', ' '))
-        return TEXTOS_INTERNA.any { texto.contains(it) }
+    fun esDeFuera(m: Movimiento, cuentas: List<Cuenta>): Boolean {
+        val suya = m.cuentaOtraParte?.let(::ultimas4) ?: return false
+        val otras = cuentas.filter { it.id != m.cuentaId }.map { it.ibanUltimos4?.let(::ultimas4) }
+        return otras.none { it == null || it == suya }
     }
+
+    /** Las cuatro últimas letras o cifras de un IBAN (o de sus últimas cifras), en mayúsculas; null si no hay cuatro. */
+    private fun ultimas4(iban: String): String? =
+        iban.filter { it.isLetterOrDigit() }.uppercase().takeLast(4).takeIf { it.length == 4 }
 
     /**
      * Regla 3 bis: la entrada que devuelve un gasto lleva la categoría que ha quedado en ese gasto y la marca de

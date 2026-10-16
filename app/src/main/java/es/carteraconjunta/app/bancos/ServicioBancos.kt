@@ -46,8 +46,14 @@ class ServicioBancos(private val app: AppConjunta) {
     private val lector by lazy {
         LectorBancos(
             repo, sesiones, clientes, app::ahora, yo = { app.preferencias.yo }, apunte = apunte,
-            alCambiarMovimientos = app::alCambiarMovimientos,
+            alCambiarMovimientos = app::alCambiarMovimientos, releerEntera = releerEntera,
         )
+    }
+
+    /** Una vez tras actualizar, cada cuenta se relee entera para rellenar la cuenta de la otra parte (`Reparaciones`). */
+    private val releerEntera = object : LectorBancos.ReleerEntera {
+        override fun falta(cuentaId: String) = Reparaciones.faltaReleer(app, cuentaId)
+        override fun hecha(cuentaId: String) = Reparaciones.releida(app, cuentaId)
     }
     val conexion by lazy {
         ConexionBancos(repo, sesiones, clientes, app::ahora, apunte = apunte, alCambiarMovimientos = app::alCambiarMovimientos)

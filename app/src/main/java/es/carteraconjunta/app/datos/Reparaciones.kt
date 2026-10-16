@@ -78,6 +78,14 @@ object Reparaciones {
             cambios = hayReglas(db) || cambios
             prefs.edit { putBoolean(TRASPASOS_REPARTIDOS, true) }
         }
+        if (!prefs.getBoolean(CUENTA_OTRA_PARTE, false)) {
+            // La lectura de los bancos guarda ahora la cuenta de la otra parte (`counterparty_account`), que decide si una
+            // transferencia es un traspaso o va fuera de la app. Cada cuenta se relee entera una vez ([faltaReleer]) para
+            // rellenarla en lo ya guardado, y ya se recategoriza: el nombre «Transferencia interna» ya no impide un traspaso.
+            prefs.edit { putBoolean(RELEER_ENTERAS, true) }
+            cambios = hayReglas(db) || cambios
+            prefs.edit { putBoolean(CUENTA_OTRA_PARTE, true) }
+        }
         if (!prefs.getBoolean(PRESUPUESTOS_HOGAR, false)) {
             // Solo cambian presupuestos: no hay nada que recalcular.
             presupuestosDeHogarASuministros(db, origen, ahora)
@@ -131,8 +139,27 @@ object Reparaciones {
     private val MARCAS by lazy {
         listOf(
             DUPLICADOS_TRANSACTION_ID, PAGINAS_REPETIDAS, COMPRAS_DIA_DE_EJECUCION, CATEGORIAS_AMPLIADAS, COMPRAS_POR_CONCEPTO,
-            TODAS_LAS_CATEGORIAS, BIZUM_A_BIZUM, TRASPASOS_REPARTIDOS, PRESUPUESTOS_HOGAR,
+            TODAS_LAS_CATEGORIAS, BIZUM_A_BIZUM, TRASPASOS_REPARTIDOS, PRESUPUESTOS_HOGAR, CUENTA_OTRA_PARTE,
         )
+    }
+
+    private const val CUENTA_OTRA_PARTE = "cuenta_otra_parte_v1"
+
+    /** Si hay que releer enteras, una vez, las cuentas que aún no estén en [RELEIDAS]. */
+    private const val RELEER_ENTERAS = "releer_enteras_cuenta_otra_parte"
+    private const val RELEIDAS = "releidas_cuenta_otra_parte"
+
+    /** Si la cuenta [cuentaId] tiene que leerse entera (90 días) en la siguiente lectura de este móvil. */
+    fun faltaReleer(context: Context, cuentaId: String): Boolean = synchronized(this) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getBoolean(RELEER_ENTERAS, false) && cuentaId !in prefs.getStringSet(RELEIDAS, emptySet()).orEmpty()
+    }
+
+    /** La cuenta [cuentaId] ya se ha leído entera: las siguientes lecturas vuelven a ser las de siempre. */
+    fun releida(context: Context, cuentaId: String) = synchronized(this) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val hechas = prefs.getStringSet(RELEIDAS, emptySet()).orEmpty()
+        if (cuentaId !in hechas) prefs.edit(commit = true) { putStringSet(RELEIDAS, hechas + cuentaId) }
     }
 
     /**

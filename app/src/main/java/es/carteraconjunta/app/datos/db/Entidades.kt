@@ -204,6 +204,12 @@ data class MovimientoE(
      * banco. Lo escribe la lectura del banco y no forma parte del identificador.
      */
     val mcc: String? = null,
+    /**
+     * Desde la versión 9: el IBAN de la otra cuenta (a dónde va el dinero si sale, de dónde viene si entra), en grupos de
+     * cuatro, si lo da el banco. Lo escribe la lectura del banco, no forma parte del identificador y decide si una
+     * transferencia es un traspaso entre vuestras cuentas o va fuera de la app.
+     */
+    @ColumnInfo(name = "counterparty_account") val counterpartyAccount: String? = null,
 )
 
 /** Planes detectados que alguien descartó, para no volver a proponerlos (mismo id determinista). */

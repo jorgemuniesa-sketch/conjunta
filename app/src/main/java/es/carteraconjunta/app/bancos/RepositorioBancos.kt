@@ -172,10 +172,11 @@ class RepositorioBancos(
 
     /**
      * Inserta los movimientos nuevos y actualiza los que cambiaron (fecha, importe, descripción, contraparte, código
-     * de la operación `bank_code` y tipo de comercio `mcc`), conservando `category`, `category_source` y `pair_id`. Una
-     * descripción o contraparte vacía del banco no borra la que ya hay guardada (la del CSV de Trade Republic), ni una
-     * lectura sin código o sin tipo de comercio los que ya había. Los que no cambian no se tocan (ni su
-     * `actualizado_en`, que los haría viajar al otro móvil). Devuelve cuántos se escribieron.
+     * de la operación `bank_code`, tipo de comercio `mcc` y cuenta de la otra parte `counterparty_account`),
+     * conservando `category`, `category_source` y `pair_id`. Una descripción o contraparte vacía del banco no borra la
+     * que ya hay guardada (la del CSV de Trade Republic), ni una lectura sin código, sin tipo de comercio o sin cuenta
+     * de la otra parte lo que ya había. Los que no cambian no se tocan (ni su `actualizado_en`, que los haría viajar al
+     * otro móvil). Devuelve cuántos se escribieron.
      *
      * Con [bajas] (la ventana de una lectura completa), los movimientos guardados de esas fechas con identificador de
      * hash que el banco ya no devuelve se dan de baja: es lo que queda cuando el banco corrige la fecha o el texto de
@@ -228,6 +229,7 @@ class RepositorioBancos(
                         category = manual?.category, categorySource = manual?.categorySource, pairId = null,
                         actualizadoEn = t, origen = o,
                         bankCode = m.codigoBanco ?: anterior?.bankCode, mcc = m.mcc ?: anterior?.mcc,
+                        counterpartyAccount = m.cuentaOtraParte ?: anterior?.counterpartyAccount,
                     )
                 }
                 if (previo.borrado && !previo.id.startsWith(ConciliarLectura.PREFIJO_HASH)) return@mapNotNull null
@@ -237,17 +239,18 @@ class RepositorioBancos(
                 // El tipo de comercio y el código de la operación: si una lectura no los trae, se queda lo que había.
                 val codigo = m.codigoBanco ?: previo.bankCode
                 val mcc = m.mcc ?: previo.mcc
+                val otraCuenta = m.cuentaOtraParte ?: previo.counterpartyAccount
                 val igual = !previo.borrado && previo.date == m.fecha.toString() &&
                     previo.amountCents == m.importe.centimos && previo.description == descripcion &&
                     previo.counterparty == contraparte && previo.source == OrigenMovimiento.BANCO.id &&
-                    previo.bankCode == codigo && previo.mcc == mcc
+                    previo.bankCode == codigo && previo.mcc == mcc && previo.counterpartyAccount == otraCuenta
                 if (igual) {
                     null
                 } else {
                     previo.copy(
                         date = m.fecha.toString(), amountCents = m.importe.centimos, description = descripcion,
                         counterparty = contraparte, source = OrigenMovimiento.BANCO.id, actualizadoEn = t, origen = o,
-                        borrado = false, bankCode = codigo, mcc = mcc,
+                        borrado = false, bankCode = codigo, mcc = mcc, counterpartyAccount = otraCuenta,
                     )
                 }
             }

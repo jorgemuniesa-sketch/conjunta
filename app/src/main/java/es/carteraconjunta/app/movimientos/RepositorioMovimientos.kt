@@ -73,7 +73,15 @@ data class DetalleMovimiento(
     val compra: CompraDeEtf?,
     /** La palabra clave que se propone para hacer una regla con su comercio; vacía si su texto no da para una. */
     val palabra: String,
+    /** La cuenta de la otra parte, si el banco la da: a dónde fue o de dónde vino el dinero. */
+    val otraParte: OtraParte? = null,
 )
+
+/**
+ * La cuenta de la otra parte de un movimiento ([iban], en grupos de cuatro): [nuestra] si es una cuenta de la app, y
+ * [fuera] si seguro que no lo es (por eso no es un traspaso y cuenta como gasto o ingreso).
+ */
+data class OtraParte(val iban: String, val nuestra: Cuenta?, val fuera: Boolean)
 
 /**
  * La palabra clave que la app aprendió de un cambio a mano (ver [RepositorioMovimientos.aprender]): lo que dice el aviso
@@ -188,6 +196,11 @@ class RepositorioMovimientos(
                 CompraDeEtf(c.isin, fondo?.name, fondo?.ticker, c.shares?.let(::decimal), c.price?.let(::decimal), c.priceDate?.let(::fecha))
             },
             palabra = NombreComercio.de(m)?.palabra ?: PorRevisar.palabraPara(listOf(m)),
+            otraParte = m.cuentaOtraParte?.let { iban ->
+                val fin = iban.filter(Char::isLetterOrDigit).uppercase().takeLast(4)
+                val nuestra = cuentas.firstOrNull { it.id != cuentaId && it.ibanUltimos4?.uppercase() == fin }
+                OtraParte(iban, nuestra, Categorizador.esDeFuera(m, cuentas))
+            },
         )
     }
 
@@ -435,6 +448,7 @@ class RepositorioMovimientos(
         parId = e.pairId,
         mcc = e.mcc,
         codigoBanco = e.bankCode,
+        cuentaOtraParte = e.counterpartyAccount,
     )
 
     private fun aPlan(e: PlanE): Plan? = runCatching {

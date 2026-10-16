@@ -55,6 +55,17 @@ class TextoDelBancoTest {
     }
 
     @Test
+    fun `la cuenta de la otra parte se guarda aparte, haya concepto o no`() {
+        assertEquals("ES91 2100 0418 4502 0005 1332", movimientos[1].cuentaOtraParte)
+        // Con concepto y nombre: la contraparte es el nombre, pero la cuenta de quien manda el Bizum también queda.
+        assertEquals("ES76 2077 0024 0031 0257 5766", movimientos[3].cuentaOtraParte)
+        // Otra identificación que no es un IBAN, o algo que no lo parece, no.
+        assertNull(movimientos[0].cuentaOtraParte)
+        assertNull(movimientos[5].cuentaOtraParte)
+        assertNull(movimientos[6].cuentaOtraParte)
+    }
+
+    @Test
     fun `de un concepto SEPA con etiquetas queda el para que y quien`() {
         assertEquals("Cuota Oktober Gimnasio Inventado", movimientos[4].descripcion)
         assertEquals("Gimnasio Inventado GmbH", movimientos[4].contraparte)
