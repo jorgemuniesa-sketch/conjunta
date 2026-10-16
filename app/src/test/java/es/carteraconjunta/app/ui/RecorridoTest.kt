@@ -218,7 +218,7 @@ class RecorridoTest {
         val ES_ENCABEZADO = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
         /** Una cifra seguida del euro: «1.234,56 €», «50 €», «12,3 k€». */
-        val IMPORTE = Regex("""\d[\d.,]*\s*[kM]?\s*€""")
+        val IMPORTE = Regex("""\d[\d.,]*[\s\u00A0]*[kM]?[\s\u00A0]*€""")
 
         val CON_EL_TITULO_DE_LA_FILA = setOf("Sincronizar", "Copias de los datos", "Claves de los bancos", "Precios de los ETF", "Apariencia", "Avisos")
 

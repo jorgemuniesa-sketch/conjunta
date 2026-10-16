@@ -21,8 +21,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +48,8 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.graficos.Graficas
+import es.carteraconjunta.app.ui.graficos.recordarPeriodo
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.inversiones.EtfEnMercado
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
@@ -72,9 +72,8 @@ import java.math.BigDecimal
 internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifier: Modifier = Modifier) {
     val mercado = cartera.mercado
     val deFabrica = TextosMercado.periodoDeFabrica(mercado) ?: return
-    // El periodo elegido se recuerda. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
-    var elegido by rememberSaveable { mutableStateOf<PeriodoMercado?>(null) }
-    val periodo = elegido?.takeIf { it in mercado } ?: deFabrica
+    // El periodo elegido se recuerda en este móvil. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
+    val (periodo, elegir) = recordarPeriodo(Graficas.MERCADO, PeriodoMercado.entries.filter { it in mercado }, deFabrica) { it.name }
     val datos = mercado.getValue(periodo)
     // De quién se habla lo dice el nombre de la vista: en el total son los dos.
     val deLosDos = nombreVista == stringResource(R.string.diseno_vista_total)
@@ -97,7 +96,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
             PeriodoMercado.entries.filter { it in mercado }.forEach { p ->
-                ChipOpcion(nombrePeriodo(p), p == periodo, { elegido = p })
+                ChipOpcion(nombrePeriodo(p), p == periodo, { elegir(p) })
             }
         }
         Column(
@@ -183,10 +182,14 @@ private fun nombrePeriodo(periodo: PeriodoMercado): String = stringResource(
     },
 )
 
-/** De cuándo a cuándo va la cuenta: «Del 2 de septiembre al 2 de octubre»; en el día, el del cierre y el anterior. */
+/**
+ * De cuándo a cuándo va la cuenta: «Del 2 sept al 2 oct» ([dicho], con los meses enteros, para la voz); en el día, el del
+ * cierre y el anterior, con el día de la semana y el mes entero como los encabezados de día: «Viernes, 2 de octubre,
+ * frente al cierre del 1 de octubre».
+ */
 @Composable
-private fun cuando(datos: MercadoDePeriodo): String {
-    val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta)
+private fun cuando(datos: MercadoDePeriodo, dicho: Boolean = false): String {
+    val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta, dicho = dicho || datos.periodo == PeriodoMercado.DIA)
     return if (datos.periodo == PeriodoMercado.DIA) {
         stringResource(R.string.mercado_cuando_dia, Formato.dia(datos.hasta), desde)
     } else {
@@ -198,7 +201,7 @@ private fun cuando(datos: MercadoDePeriodo): String {
 @Composable
 private fun CifrasDelPeriodo(datos: MercadoDePeriodo) {
     val cuando = cuando(datos)
-    val voz = stringResource(R.string.mercado_voz_periodo, cuando, vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
+    val voz = stringResource(R.string.mercado_voz_periodo, cuando(datos, dicho = true), vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = voz },
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
@@ -311,7 +314,7 @@ private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
     val fecha = if (datos.periodo == PeriodoMercado.DIA) {
         TextosMercado.diaCorto(datos.hasta)
     } else {
-        stringResource(R.string.mercado_inicio_desde, Formato.fechaCorta(datos.desde))
+        stringResource(R.string.mercado_inicio_desde, Formato.fecha(datos.desde, datos.hasta))
     }
     val voz = if (LocalImportesOcultos.current) {
         stringResource(R.string.mercado_voz_celda_oculta, etiqueta, fecha, vozPorcentaje(datos.rentabilidad))

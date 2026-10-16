@@ -190,7 +190,7 @@ private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alT
                     R.plurals.movimientos_por_revisar_grupo,
                     grupo.cantidad,
                     grupo.cantidad,
-                    Formato.fechaCorta(grupo.movimientos.first().fecha),
+                    Formato.fecha(grupo.movimientos.first().fecha, AppConjunta.hoyMadridFecha()),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

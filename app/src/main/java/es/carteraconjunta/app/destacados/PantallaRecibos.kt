@@ -465,7 +465,7 @@ internal fun nombreDeTipo(tipo: TipoRecibo): String = stringResource(
 )
 
 /** `4 nov`, o `4 nov 2027` si no es de este año. */
-internal fun fechaCorta(fecha: LocalDate, hoy: LocalDate): String = if (fecha.year == hoy.year) Formato.fechaCorta(fecha) else Formato.fecha(fecha)
+internal fun fechaCorta(fecha: LocalDate, hoy: LocalDate): String = Formato.fecha(fecha, hoy)
 
 /** De quién es una cuenta: el nombre de su persona, o «Conjunta». */
 internal fun nombreDeTitular(app: AppConjunta, cuenta: Cuenta): String = when (cuenta.titular) {

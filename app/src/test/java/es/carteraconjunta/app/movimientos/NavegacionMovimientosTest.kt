@@ -74,10 +74,10 @@ class NavegacionMovimientosTest {
         abrir()
         // En la lista dice adónde va el dinero, y no cuenta en los gastos ni baja el ahorro del mes.
         esperar("Inversión, pasa a la cartera · Cuenta inventada")
-        esperar("-30,00 €")
-        assertEquals(0, pantalla.onAllNodesWithText("-42,50 €").fetchSemanticsNodes().size)
+        esperar("-30,00\u00A0€")
+        assertEquals(0, pantalla.onAllNodesWithText("-42,50\u00A0€").fetchSemanticsNodes().size)
         // Los 12,50 € del súper salen tres veces: en su fila, en los gastos y en el ahorro.
-        assertEquals(3, pantalla.onAllNodesWithText("-12,50 €").fetchSemanticsNodes().size)
+        assertEquals(3, pantalla.onAllNodesWithText("-12,50\u00A0€").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -212,7 +212,7 @@ class NavegacionMovimientosTest {
         esperar("1 movimiento")
         esperar("Super Inventado")
         // El total de la categoría y el importe del movimiento.
-        assertEquals(2, pantalla.onAllNodesWithText("-12,50 €", substring = true).fetchSemanticsNodes().size)
+        assertEquals(2, pantalla.onAllNodesWithText("-12,50\u00A0€", substring = true).fetchSemanticsNodes().size)
         // Desde ahí, el detalle de cada uno.
         pantalla.onNodeWithText("Super Inventado").performClick()
         esperar("Cambiar la categoría")

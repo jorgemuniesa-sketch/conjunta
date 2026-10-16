@@ -221,7 +221,7 @@ private fun FilaDeHoja(alPulsar: () -> Unit, contenido: @Composable androidx.com
 /** Precio a mano de un ETF, validado con [PrecioManual]. */
 @Composable
 internal fun DialogoPrecioManual(fondo: Fondo, hoy: LocalDate, alCerrar: () -> Unit, alGuardar: (Precio) -> Unit) {
-    var fecha by remember { mutableStateOf(Fechas.corta(hoy)) }
+    var fecha by remember { mutableStateOf(Fechas.escrita(hoy)) }
     var precio by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val fechaMala = stringResource(R.string.cartera_fecha_no_valida)

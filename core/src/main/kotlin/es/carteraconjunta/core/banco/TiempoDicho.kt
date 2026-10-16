@@ -19,15 +19,12 @@ import java.time.ZonedDateTime
  * | ayer | ayer a las 20:10 |
  * | anteayer | anteayer a las 20:10 |
  * | de tres a seis días | el lunes a las 9:30 |
- * | más, este año | el 12 de septiembre |
- * | otro año | el 12 de septiembre de 2025 |
+ * | más, este año | el 12 sept |
+ * | otro año | el 12 sept 2025 |
+ *
+ * Las fechas, como en el resto de la app ([Fechas.corta]).
  */
 object TiempoDicho {
-
-    private val MESES = listOf(
-        "enero", "febrero", "marzo", "abril", "mayo", "junio",
-        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-    )
 
     private const val HORAS_CONTADAS = 6L
 
@@ -45,7 +42,7 @@ object TiempoDicho {
             1L -> "ayer ${hora(entonces)}"
             2L -> "anteayer ${hora(entonces)}"
             in 3L..6L -> "el ${Fechas.DIAS[dia.dayOfWeek.value - 1]} ${hora(entonces)}"
-            else -> "el ${dia.dayOfMonth} de ${MESES[dia.monthValue - 1]}" + (if (dia.year == hoy.year) "" else " de ${dia.year}")
+            else -> "el " + Fechas.corta(dia, hoy)
         }
     }
 

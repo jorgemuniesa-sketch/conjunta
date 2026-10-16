@@ -65,8 +65,8 @@ class PantallaDiaADiaTest {
         var abierta = false
         pantalla.setContent { TemaConjunta { TarjetasPresupuesto(app, Vista.TOTAL, mes, alVerDiaADia = { abierta = true }) } }
         esperar("Sin recibos · frente a su presupuesto")
-        esperar("55,00 € de 200,00 €")
-        esperar("27 %")
+        esperar("55,00\u00A0€ de 200,00\u00A0€")
+        esperar("27\u00A0%")
         pantalla.onNodeWithText("Gasto del día a día").performClick()
         assertTrue(abierta)
     }

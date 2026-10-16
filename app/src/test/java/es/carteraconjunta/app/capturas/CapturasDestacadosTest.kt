@@ -197,7 +197,7 @@ class CapturasDestacadosTest : CapturasBase() {
         escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {
             esperar("Spotify")
             pulsar("Spotify")
-            esperar("Sube de 10,99 € a 11,99 €")
+            esperar("Sube de 10,99\u00A0€ a 11,99\u00A0€")
             foto("recibos-detalle-subida", alta = true)
         }
         escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {

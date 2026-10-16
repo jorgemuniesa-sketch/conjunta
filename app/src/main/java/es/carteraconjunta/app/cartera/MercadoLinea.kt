@@ -100,8 +100,8 @@ internal fun LineaDeMercado(serie: List<PuntoMercado>, modifier: Modifier = Modi
 
     val descripcion = stringResource(
         R.string.mercado_voz_linea,
-        Panel.porcentaje(trazo.maximo), TextosMercado.dia(trazo.diaMaximo),
-        Panel.porcentaje(trazo.minimo), TextosMercado.dia(trazo.diaMinimo),
+        Panel.porcentaje(trazo.maximo), TextosMercado.diaDicho(trazo.diaMaximo),
+        Panel.porcentaje(trazo.minimo), TextosMercado.diaDicho(trazo.diaMinimo),
         Panel.porcentaje(trazo.final),
     )
     // A la derecha, el sitio de las marcas y un hueco para que el punto del último día no las toque.
@@ -212,7 +212,7 @@ private fun DrawScope.punto(centro: Offset, color: Color, fondo: Color) {
 }
 
 /** La marca del punto de partida: de ahí salen los tantos por ciento de las otras dos. */
-private const val PARTIDA = "0 %"
+private const val PARTIDA = "0\u00A0%"
 private val ALTURA = 148.dp
 private val HUECO_DEL_EJE = 14.dp
 private val CIEN = BigDecimal(100)

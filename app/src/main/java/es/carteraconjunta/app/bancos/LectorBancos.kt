@@ -194,8 +194,10 @@ class LectorBancos(
         if (aplazadas > 0) {
             avisos += "Se llegó al máximo de $maxPeticiones peticiones: $aplazadas cuentas quedan para la siguiente pasada"
         }
+        // Un aviso por línea, con el nombre de su cuenta delante: así el historial de lecturas sabe de qué cuenta es cada
+        // uno (ver `HistorialLecturas`) aunque el nombre lleve espacios.
         val nota = (listOf("Leídas $leidas de ${cuentas.size} cuentas; $cambiados movimientos nuevos o cambiados.") + avisos)
-            .joinToString(" ")
+            .joinToString("\n")
         val ok = fallos == 0 && aplazadas == 0 && incompletas == 0
         repo.registrar(inicio, ok, nota, if (soloCuenta == null) TIPO_EJECUCION else TIPO_EJECUCION_CUENTA)
         return Resultado(leidas, cuentas.size, cambiados, ok, nota, problemas)

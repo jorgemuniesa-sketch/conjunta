@@ -31,7 +31,7 @@ object FormularioObjetivo {
      * decimales como mucho, o si pasa de [MAXIMO].
      */
     fun leerImporte(texto: String): Dinero? {
-        val limpio = texto.trim().replace(" ", "").removeSuffix("€")
+        val limpio = Decimales.sinEspacios(texto).removeSuffix("€")
         val numero = if (CON_MILES.matches(limpio)) limpio.replace(".", "").toBigDecimal() else Decimales.parsear(limpio)
         if (numero == null || numero.signum() <= 0 || numero.stripTrailingZeros().scale() > 2) return null
         if (numero > MAXIMO.aEuros()) return null

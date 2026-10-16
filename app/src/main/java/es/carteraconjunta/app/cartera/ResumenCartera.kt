@@ -47,6 +47,7 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
@@ -126,6 +127,7 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
         series = series,
         puntos = puntos,
         hoy = hoy,
+        clavePeriodo = Graficas.CARTERA,
     )
 }
 

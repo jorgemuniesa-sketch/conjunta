@@ -165,21 +165,21 @@ class CifrasEscritorioTest {
 
     @Test
     fun comoSeEscribenLosImportesYLosTantosPorCiento() {
-        assertEquals("+1.235,40 €", Escritorio.conSigno(Dinero(123_540)))
-        assertEquals("-97,12 €", Escritorio.conSigno(Dinero(-9_712)))
-        assertEquals("0,00 €", Escritorio.conSigno(Dinero.CERO))
-        assertEquals("+0,84 %", Escritorio.porcentajeConSigno(BigDecimal("0.8411")))
-        assertEquals("-1,20 %", Escritorio.porcentajeConSigno(BigDecimal("-1.2")))
-        assertEquals("0,00 %", Escritorio.porcentajeConSigno(BigDecimal("-0.001")))
+        assertEquals("+1.235,40\u00A0€", Escritorio.conSigno(Dinero(123_540)))
+        assertEquals("-97,12\u00A0€", Escritorio.conSigno(Dinero(-9_712)))
+        assertEquals("0,00\u00A0€", Escritorio.conSigno(Dinero.CERO))
+        assertEquals("+0,84\u00A0%", Escritorio.porcentajeConSigno(BigDecimal("0.8411")))
+        assertEquals("-1,20\u00A0%", Escritorio.porcentajeConSigno(BigDecimal("-1.2")))
+        assertEquals("0,00\u00A0%", Escritorio.porcentajeConSigno(BigDecimal("-0.001")))
         assertEquals("Octubre", Escritorio.nombreMes(YearMonth.of(2026, 10)))
         assertEquals("septiembre", Escritorio.nombreMesMinuscula(YearMonth.of(2026, 9)))
     }
 
     @Test
     fun enUnWidgetElGuionDeUnaCifraEsUnSignoMenos() {
-        assertEquals("\u221297,12 €", Escritorio.conMenos("-97,12 €"))
-        assertEquals("\u221210,00 € · \u22121,00 % ayer", Escritorio.conMenos("-10,00 € · -1,00 % ayer"))
-        assertEquals("+1.850,00 €", Escritorio.conMenos("+1.850,00 €"))
+        assertEquals("\u221297,12\u00A0€", Escritorio.conMenos("-97,12\u00A0€"))
+        assertEquals("\u221210,00\u00A0€ · \u22121,00\u00A0% ayer", Escritorio.conMenos("-10,00\u00A0€ · -1,00\u00A0% ayer"))
+        assertEquals("+1.850,00\u00A0€", Escritorio.conMenos("+1.850,00\u00A0€"))
         // Una fecha, un guion entre palabras o uno sin cifra detrás no cambian.
         assertEquals("2026-10-09", Escritorio.conMenos("2026-10-09"))
         assertEquals("Wi-Fi", Escritorio.conMenos("Wi-Fi"))

@@ -34,7 +34,7 @@ object FormatoAnalisis {
         val euros = BigDecimal.valueOf(d.centimos, 2).setScale(0, RoundingMode.HALF_UP).toLong()
         val signo = if (euros < 0) "-" else ""
         val abs = kotlin.math.abs(euros).toString().reversed().chunked(3).joinToString(".").reversed()
-        return "$signo$abs €"
+        return "$signo$abs\u00A0€"
     }
 
     /** `12.5` → `+12,5 %`, `-3.0` → `-3,0 %`, `0.0` → `0,0 %`. */
@@ -44,7 +44,7 @@ object FormatoAnalisis {
     }
 
     /** `41.7` → `41,7 %`. */
-    fun porcentaje(p: BigDecimal): String = p.setScale(1, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " %"
+    fun porcentaje(p: BigDecimal): String = p.setScale(1, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + "\u00A0%"
 
     /** Diferencia de dinero con signo: `+12,30 €`, `-5,00 €`. */
     fun conSigno(d: Dinero): String = (if (d.centimos > 0) "+" else "") + d.formatear()

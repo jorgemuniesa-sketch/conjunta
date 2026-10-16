@@ -106,7 +106,7 @@ class RegistroCierresTest {
         RegistroCierres.guardar(java.io.File(app.noBackupFilesDir, "cierres"), "Cartera conjunta 1.0.127 (127)\nInforme inventado", 1_760_000_000_000)
         pantalla.setContent { TemaConjunta { FilaUltimoCierre() } }
         esperar("Último cierre inesperado")
-        esperar("9 oct, 10:53 · Cartera conjunta 1.0.127 (127)")
+        esperar("9 oct 2025, 10:53 · Cartera conjunta 1.0.127 (127)")
         pantalla.onNode(hasText("Copiar") and hasClickAction()).performClick()
         assertEquals(
             "Cartera conjunta 1.0.127 (127)\nInforme inventado",

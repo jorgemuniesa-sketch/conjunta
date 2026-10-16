@@ -29,16 +29,22 @@ internal object TextosMercado {
         else -> PeriodoMercado.entries.lastOrNull { it != PeriodoMercado.TODO && it in mercado } ?: mercado.keys.first()
     }
 
-    /** `2 de octubre`, o `2 de octubre de 2026` [conAno]. */
-    fun dia(fecha: LocalDate, conAno: Boolean = false): String {
+    /** `2 oct`, o `2 oct 2026` [conAno]: como se ven las fechas en toda la app ([Fechas.corta]). */
+    fun dia(fecha: LocalDate, conAno: Boolean = false): String = if (conAno) Fechas.corta(fecha) else Fechas.sinAno(fecha)
+
+    /** `2 de octubre`, o `2 de octubre de 2026` [conAno]: para la voz, con el mes entero. */
+    fun diaDicho(fecha: LocalDate, conAno: Boolean = false): String {
         val mes = Formato.mesLargo(YearMonth.from(fecha))
         return "${fecha.dayOfMonth} de " + if (conAno) mes else mes.removeSuffix(" de ${fecha.year}")
     }
 
-    /** Los dos extremos de un periodo, con el año si no es el mismo en los dos: `2 de septiembre` y `2 de octubre`. */
-    fun extremos(desde: LocalDate, hasta: LocalDate): Pair<String, String> {
+    /**
+     * Los dos extremos de un periodo, con el año en los dos si no es el mismo: `2 sept` y `2 oct`, `31 dic 2025` y
+     * `2 oct 2026`. [dicho], con el mes entero, para la voz.
+     */
+    fun extremos(desde: LocalDate, hasta: LocalDate, dicho: Boolean = false): Pair<String, String> {
         val conAno = desde.year != hasta.year
-        return dia(desde, conAno) to dia(hasta, conAno)
+        return if (dicho) diaDicho(desde, conAno) to diaDicho(hasta, conAno) else dia(desde, conAno) to dia(hasta, conAno)
     }
 
     /** `vie 2 oct`: el día de la semana y la fecha, en corto. */
@@ -46,7 +52,7 @@ internal object TextosMercado {
 
     /** `1,46 %`: un tanto por ciento sin signo, para decirlo con palabras («sube un 1,46 %»). */
     fun porcentajeSinSigno(valor: BigDecimal): String =
-        valor.abs().setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " %"
+        valor.abs().setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + Formato.POR_CIENTO
 
     /** `412,30 €`: un importe sin signo, para decirlo con palabras («gana 412,30 €»). */
     fun importeSinSigno(importe: Dinero): String = Dinero(Math.abs(importe.centimos)).formatear()

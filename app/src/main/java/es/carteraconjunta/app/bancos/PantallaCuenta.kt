@@ -507,11 +507,12 @@ private fun EsqueletoMovimientos() {
 @Composable
 private fun AvisoDescuadre(d: CuadreCuenta.Descuadre) {
     val importe = Dinero(kotlin.math.abs(d.diferencia.centimos)).enPantalla()
+    val hoy = remember { AppConjunta.hoyMadridFecha() }
     BandaAviso(
         titulo = stringResource(R.string.bancos_cuadre_titulo),
         texto = stringResource(
             if (d.diferencia.centimos > 0) R.string.bancos_cuadre_falta_ingreso else R.string.bancos_cuadre_falta_gasto,
-            Formato.fechaCorta(d.desde), Formato.fechaCorta(d.hasta), importe,
+            Formato.fecha(d.desde, hoy), Formato.fecha(d.hasta, hoy), importe,
         ),
     )
 }
@@ -577,7 +578,7 @@ private fun Extremo(etiqueta: String, dia: SaldoDia, @DrawableRes icono: Int, mo
             style = MaterialTheme.typography.titleMedium,
             color = if (dia.saldo.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.onSurface,
         )
-        Text(Formato.fechaCorta(dia.fecha), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Formato.fecha(dia.fecha, remember { AppConjunta.hoyMadridFecha() }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -70,9 +70,9 @@ class PantallaPorRevisarTest {
         // Cada comercio, una sola vez, con cuántos movimientos son y lo que suman.
         assertEquals(1, pantalla.onAllNodesWithText("Artesania Inventada").fetchSemanticsNodes().size)
         esperar("2 movimientos · el último, ${Formato.fechaCorta(hoy)}")
-        esperar("-29,00 €")
-        esperar("-9,00 €")
-        esperar("+120,00 €")
+        esperar("-29,00\u00A0€")
+        esperar("-9,00\u00A0€")
+        esperar("+120,00\u00A0€")
         // De mayor a menor importe.
         val alturas = listOf("Transferencia de un Amigo Inventado", "Artesania Inventada", "Alfareria Inventada").map {
             pantalla.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y

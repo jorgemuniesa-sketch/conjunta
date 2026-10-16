@@ -83,7 +83,7 @@ class PantallaPrincipalTest {
         pantalla.onNodeWithText("Gestionar").performScrollTo().performClick()
         esperar("Conectar banco")
         // Quien entra a gestionar las cuentas va a ver sus saldos.
-        esperar("1.500,00 €")
+        esperar("1.500,00\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithContentDescription("Mostrar importes").fetchSemanticsNodes().size)
 
         pantalla.onNode(hasText("Inicio") and hasClickAction() and !ES_PESTANA).performClick()

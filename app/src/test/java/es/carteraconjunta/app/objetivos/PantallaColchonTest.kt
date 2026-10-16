@@ -82,13 +82,13 @@ class PantallaColchonTest {
         // 8.000 € en las cuentas y 1.000 € al mes: 8 meses, más que la meta de fábrica.
         esperar("8 meses")
         esperar("Meta de 6 meses cumplida")
-        esperar("1.000,00 €")
+        esperar("1.000,00\u00A0€")
 
         pulsar("Vuestro colchón")
         esperar("Lo que cuesta vivir un mes")
-        esperar("Para 6 meses hacen falta 6.000,00 €.")
+        esperar("Para 6 meses hacen falta 6.000,00\u00A0€.")
         pulsar("12 meses")
-        esperar("Faltan 4.000,00 € para 12 meses")
+        esperar("Faltan 4.000,00\u00A0€ para 12 meses")
         // La meta va en los ajustes compartidos: viaja al otro móvil.
         assertEquals(12, runBlocking { app.colchon.meta.first { it == 12 } })
 
@@ -99,6 +99,6 @@ class PantallaColchonTest {
         // De vuelta en Inicio, la tarjeta sigue la vista elegida, la de toda la app.
         pulsar("Inicio")
         esperar("Aún no se sabe lo que cuesta vivir un mes: faltan 3 meses completos de movimientos.")
-        esperar("En las cuentas hay 5.000,00 €.")
+        esperar("En las cuentas hay 5.000,00\u00A0€.")
     }
 }

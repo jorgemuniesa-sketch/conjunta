@@ -64,6 +64,10 @@ data class Linea(
  * [alSeleccionar] llega al tocar (también el día ya elegido, para soltarlo) y, al arrastrar, solo cuando el dedo pasa a
  * otro día. [alArrastrar] dice cuándo empieza (true) y termina (false) un arrastre: para dejar quieto lo que hay encima
  * del gráfico mientras el dedo se mueve.
+ *
+ * [marcas] son los días (índices de [fechas]) que llevan un punto pequeño sobre la primera línea: los días con
+ * aportaciones en la línea de la cartera, para ver qué subida es dinero nuevo y cuál es mercado. Van con el color de la
+ * línea y un aro del de la tarjeta, se dibujan con ella y no cambian nada al tocar ni al arrastrar.
  */
 @Composable
 fun GraficoLineas(
@@ -76,6 +80,7 @@ fun GraficoLineas(
     altura: Dp = 200.dp,
     referencias: List<Long> = emptyList(),
     alArrastrar: ((Boolean) -> Unit)? = null,
+    marcas: List<Int> = emptyList(),
 ) {
     val posiciones = remember(fechas) { Escalas.posiciones(fechas) }
     val escala = remember(lineas, referencias) { Escalas.de(lineas.flatMap { it.valores } + referencias, objetivo = 3) }
@@ -166,6 +171,13 @@ fun GraficoLineas(
 
         clipRect(right = anchoPlano * progreso.value + 2.dp.toPx()) {
             lineas.forEach { linea -> dibujarLinea(linea, ::x, ::y, abajo) }
+            val principal = lineas.firstOrNull()
+            if (principal != null) {
+                marcas.forEach { i ->
+                    val v = principal.valores.getOrNull(i) ?: return@forEach
+                    if (i in posiciones.indices) marca(Offset(x(i), y(v)), principal.color, fondo)
+                }
+            }
         }
 
         val elegido = seleccion?.takeIf { it in posiciones.indices }
@@ -229,6 +241,15 @@ private fun DrawScope.punto(centro: Offset, color: Color, fondo: Color) {
     drawCircle(fondo, radius = 5.5.dp.toPx(), center = centro)
     drawCircle(color, radius = 4.dp.toPx(), center = centro)
 }
+
+/** El punto pequeño de un día con aportación: el color de la línea con un aro del de la tarjeta, para que se despegue de ella. */
+private fun DrawScope.marca(centro: Offset, color: Color, fondo: Color) {
+    drawCircle(fondo, radius = RADIO_MARCA.toPx() + 1.25.dp.toPx(), center = centro)
+    drawCircle(color, radius = RADIO_MARCA.toPx(), center = centro)
+}
+
+/** El radio del punto de una aportación: la mitad que el del día elegido, para que no se confundan. */
+internal val RADIO_MARCA = 2.75.dp
 
 private fun elegir(x: Float, anchoTotal: Float, margen: Float, posiciones: List<Float>, alSeleccionar: (Int) -> Unit) {
     if (posiciones.isEmpty()) return

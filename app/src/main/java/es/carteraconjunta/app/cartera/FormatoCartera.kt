@@ -10,10 +10,10 @@ import java.math.BigDecimal
  */
 
 /** Un precio en euros con dos decimales como poco y los que tenga de más: `110,50 €`, `112,4567 €`, `1.204,00 €`. */
-internal fun precioEnEuros(valor: BigDecimal): String = conDecimales(valor, 2) + " €"
+internal fun precioEnEuros(valor: BigDecimal): String = conDecimales(valor, 2) + "\u00A0€"
 
 /** Un tanto por ciento con dos decimales como poco: `0,20 %`, `0,07 %`, `0,125 %`. */
-internal fun porcentajeCorto(valor: BigDecimal): String = conDecimales(valor, 2) + " %"
+internal fun porcentajeCorto(valor: BigDecimal): String = conDecimales(valor, 2) + "\u00A0%"
 
 /** A la española, con [minimo] decimales como poco y sin ceros de sobra más allá. */
 private fun conDecimales(valor: BigDecimal, minimo: Int): String {

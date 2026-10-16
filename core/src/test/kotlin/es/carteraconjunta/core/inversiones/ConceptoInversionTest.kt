@@ -45,11 +45,19 @@ class ConceptoInversionTest {
 
     @Test
     fun ejecucionDelPlanEnEspanol() {
-        val l = leer("Ejecución del plan de ahorro IE00B4L5Y983 · 0,270833 participaciones a 92,31 €")
+        // Con el espacio normal de un banco (\u0020: el guion de herramientas/pruebas-formato.py no lo toca).
+        val l = leer("Ejecución del plan de ahorro IE00B4L5Y983 · 0,270833 participaciones a 92,31\u0020€")
         assertEquals(Tipo.PLAN, l.tipo)
         assertEquals(BigDecimal("0.270833"), l.participaciones)
         assertEquals(BigDecimal("92.31"), l.precio)
         assertNull(l.nombre)
+    }
+
+    @Test
+    fun unPrecioCopiadoDeLaAppConSuEspacioQueNoSeParte() {
+        val l = leer("Ejecución del plan de ahorro IE00B4L5Y983 · 0,270833 participaciones a 92,31\u00A0€")
+        assertEquals(BigDecimal("0.270833"), l.participaciones)
+        assertEquals(BigDecimal("92.31"), l.precio)
     }
 
     @Test

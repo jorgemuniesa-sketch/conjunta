@@ -74,7 +74,9 @@ import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.LeyendaIngresosGastos
+import es.carteraconjunta.app.ui.graficos.recordarPeriodo
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
@@ -104,7 +106,8 @@ internal fun ContenidoConjunta(app: AppConjunta, alVolver: () -> Unit, modifier:
 private fun Conjunta(app: AppConjunta, alVolver: () -> Unit, alTocar: (Movimiento) -> Unit, modifier: Modifier) {
     BackHandler(onBack = alVolver)
     val resumen by app.pareja.resumen.collectAsStateWithLifecycle()
-    var periodo by rememberSaveable { mutableStateOf(Periodo.ESTE_MES) }
+    // El periodo se recuerda en este móvil: al volver a la pantalla sigue el último que se eligió.
+    val (periodo, elegirPeriodo) = recordarPeriodo(Graficas.CUENTA_CONJUNTA, Periodo.entries, Periodo.ESTE_MES) { it.name }
 
     Column(modifier.fillMaxSize()) {
         BotonVolver(stringResource(R.string.inicio), alVolver, Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.s))
@@ -139,7 +142,7 @@ private fun Conjunta(app: AppConjunta, alVolver: () -> Unit, alTocar: (Movimient
                 }
                 else -> {
                     val cifras = listo.de(periodo)
-                    SelectorPeriodo(periodo) { periodo = it }
+                    SelectorPeriodo(periodo, elegirPeriodo)
                     ResumenPeriodo(cifras, listo)
                     // El eje del gráfico lleva importes: con los importes ocultos no se pinta.
                     if (!LocalImportesOcultos.current) MesAMes(listo, periodo)

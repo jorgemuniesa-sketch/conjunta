@@ -135,7 +135,7 @@ object Buscador {
      * aquí: `1.000` son mil euros, no uno. En lo demás, las reglas de [Decimales.parsear] (`12.5` son doce y medio).
      */
     private fun numero(texto: String): BigDecimal? {
-        val t = texto.trim().replace(" ", "").replace("€", "")
+        val t = Decimales.sinEspacios(texto).replace("€", "")
         return if (MILES.matches(t)) BigDecimal(t.replace(".", "")) else Decimales.parsear(t)
     }
 

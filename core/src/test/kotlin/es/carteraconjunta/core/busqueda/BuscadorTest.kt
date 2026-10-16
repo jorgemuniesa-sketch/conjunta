@@ -219,7 +219,7 @@ class BuscadorTest {
         assertEquals(Dinero(1250), Buscador.leerImporte("-12.5"))
         // «1.000» son mil euros, no uno.
         assertEquals(Dinero(100_000), Buscador.leerImporte("1.000"))
-        assertEquals(Dinero(100_000), Buscador.leerImporte("1.000 €"))
+        assertEquals(Dinero(100_000), Buscador.leerImporte("1.000\u00A0€"))
         assertEquals(Dinero(1_050), Buscador.leerImporte("10.50"))
         assertNull(Buscador.leerImporte("doce"))
         assertFalse(Buscador.coincide(movs[0], "1"))

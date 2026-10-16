@@ -64,17 +64,17 @@ class PantallaRecibosTest {
         // La subida, marcada; el seguro, cada año y aproximado.
         hay("Sube")
         hay("1 sube de precio")
-        hay("≈ 455,00 €")
+        hay("≈ 455,00\u00A0€")
         hay("4 recibos")
         // 13,99 + 11,99 + 34,90 + 455,00 / 12 = 98,80 € al mes.
-        hay("≈ 98,80 €")
+        hay("≈ 98,80\u00A0€")
     }
 
     @Test
     fun elDetalleDiceDeCuantoACuantoHaSubidoYSusCargos() {
         pantalla.setContent { TemaConjunta { PantallaRecibos(app, alVolver = {}) } }
         pulsar("Musica Inventada")
-        hay("Sube de 10,99 € a 11,99 €")
+        hay("Sube de 10,99\u00A0€ a 11,99\u00A0€")
         hay("Cargos")
         hay("7 cargos desde el", subcadena = true)
         hay("precio nuevo")

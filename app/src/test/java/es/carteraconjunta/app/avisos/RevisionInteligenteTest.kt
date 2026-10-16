@@ -99,11 +99,11 @@ class RevisionInteligenteTest {
         assertEquals(listOf(CargoRepetido::class, GastoFueraDeLoNormal::class), r.sueltos.map { it::class })
         assertEquals(listOf("Cargo repetido", "Gasto fuera de lo normal"), sueltos.map { it.titulo })
         assertEquals(
-            "Lidl Supermercados ha cobrado 2 veces 37,85 € en Cuenta de casa, el 06/10/2026 y el 07/10/2026.",
+            "Lidl Supermercados ha cobrado 2 veces 37,85\u00A0€ en Cuenta de casa, el 6 oct 2026 y el 7 oct 2026.",
             sueltos[0].texto,
         )
         assertEquals(
-            "160,00 € en Mercadona Avda. Goya, desde Cuenta de casa. Lo normal ahí son unos 44,00 €.",
+            "160,00\u00A0€ en Mercadona Avda. Goya, desde Cuenta de casa. Lo normal ahí son unos 44,00\u00A0€.",
             sueltos[1].texto,
         )
         // Cada aviso con su notificación.
@@ -203,7 +203,7 @@ class RevisionInteligenteTest {
         assertEquals(2, r.juntos.size)
         assertEquals(3, sueltos.size)
         assertEquals(2, mas?.size)
-        assertTrue(mas.orEmpty().all { it.startsWith("Cargo repetido: 25,00 € en ") })
+        assertTrue(mas.orEmpty().all { it.startsWith("Cargo repetido: 25,00\u00A0€ en ") })
 
         // Lo que llega después ese día va al mismo «Y N avisos más».
         gasto("casa", hoy.minusDays(1), 2_600, "CARREFOUR EXPRESS")
@@ -252,7 +252,7 @@ class RevisionInteligenteTest {
         revision.revisar(true, deVerdad)
         val n = shadowOf(gestor).allNotifications.single()
         assertEquals("Gasto fuera de lo normal", n.extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
-        assertTrue(n.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("160,00 €"))
+        assertTrue(n.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("160,00\u00A0€"))
         // Con el móvil bloqueado: «Tienes un aviso» y nada más.
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         val publica = checkNotNull(n.publicVersion).extras
@@ -264,7 +264,7 @@ class RevisionInteligenteTest {
         Preferencias(contexto).avisosConDetalle = true
         gasto("casa", hoy, 17_000, "COMPRA TARJ. 1234 MERCADONA AVDA. GOYA")
         revision.revisar(true, deVerdad)
-        val detallada = shadowOf(gestor).allNotifications.first { it.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("170,00 €") }
+        val detallada = shadowOf(gestor).allNotifications.first { it.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("170,00\u00A0€") }
         assertEquals(Notification.VISIBILITY_PUBLIC, detallada.visibility)
         assertEquals(Notificador.CANAL_DETALLE, detallada.channelId)
         assertNull(detallada.publicVersion)

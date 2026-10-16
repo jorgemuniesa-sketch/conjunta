@@ -126,7 +126,7 @@ class PantallaObjetivosTest {
         pulsar("Crear objetivo")
         esperar("Nuevo objetivo")
         // Nace en la vista de la app (el total) y cuenta todo el patrimonio: 8.000 € hoy.
-        esperar("Hoy hay 8.000,00 €.")
+        esperar("Hoy hay 8.000,00\u00A0€.")
 
         // Los errores salen al intentar guardar, cada uno en su campo.
         assertEquals(0, hay("Ponle un nombre"))
@@ -146,7 +146,7 @@ class PantallaObjetivosTest {
 
         // De la conjunta: no tiene cartera, así que cuentan sus cuentas, o una de ellas.
         pulsar("Conjunta")
-        esperar("Hoy hay 3.000,00 €.")
+        esperar("Hoy hay 3.000,00\u00A0€.")
         assertEquals(0, hay("Todo el patrimonio"))
         assertEquals(0, hay("Solo la cartera"))
         assertEquals(0, hay("Cuenta de Ana"))
@@ -157,10 +157,10 @@ class PantallaObjetivosTest {
         // De vuelta en la lista, con sus cifras: 3.000 € de 8.000 €, el 37 %.
         esperar("Colchón de seis meses")
         esperar("Conjunta · Cuenta de casa")
-        esperar("3.000,00 €")
-        esperar("de 8.000,00 €")
-        esperar("37 %")
-        esperar("5.000,00 €")
+        esperar("3.000,00\u00A0€")
+        esperar("de 8.000,00\u00A0€")
+        esperar("37\u00A0%")
+        esperar("5.000,00\u00A0€")
         assertEquals(0, hay("Fecha límite"))
         val guardado = filas().single()
         assertEquals("Colchón de seis meses", guardado.name)
@@ -185,12 +185,12 @@ class PantallaObjetivosTest {
         esperar("Viaje a Lisboa")
         esperar("Total · Solo las cuentas")
         // 8.000 € de 10.000 €: faltan 2.000 € en 6 meses, 333,34 € al mes.
-        esperar("80 %")
+        esperar("80\u00A0%")
         // La fecha y, debajo, cuánto queda.
         esperar(Fechas.corta(fecha))
         esperar("Quedan 6 meses")
         esperar("Para llegar a tiempo")
-        esperar("333,34 € al mes")
+        esperar("333,34\u00A0€ al mes")
 
         pulsar("Viaje a Lisboa")
         esperar("Editar objetivo")
@@ -206,7 +206,7 @@ class PantallaObjetivosTest {
         pulsar("Guardar")
 
         esperar("Viaje a Oporto")
-        esperar("de 9.000,50 €")
+        esperar("de 9.000,50\u00A0€")
         esperarQueNoHaya("Para llegar a tiempo")
         val fila = fila("obj-1")!!
         assertEquals("Viaje a Oporto", fila.name)
@@ -248,7 +248,7 @@ class PantallaObjetivosTest {
         esperar("Colchón")
         esperar("Conseguido")
         esperar("De más")
-        esperar("500,00 €")
+        esperar("500,00\u00A0€")
         assertEquals(0, hay("Falta"))
         assertEquals(0, hay("Para llegar a tiempo"))
         assertEquals(0, hay("%", subcadena = true))
@@ -266,9 +266,9 @@ class PantallaObjetivosTest {
 
         // En el total, todos: primero los pendientes (el que tiene fecha delante); los demás se cuentan.
         esperar("Entrada del piso")
-        esperar("8.000,00 € de 60.000,00 €")
-        esperar("Faltan 52.000,00 €")
-        esperar("13 %")
+        esperar("8.000,00\u00A0€ de 60.000,00\u00A0€")
+        esperar("Faltan 52.000,00\u00A0€")
+        esperar("13\u00A0%")
         esperar("Coche")
         esperar("y 2 más")
         assertEquals(0, hay("Colchón"))
@@ -279,12 +279,12 @@ class PantallaObjetivosTest {
         pulsar("Conjunta")
         esperar("Colchón")
         esperar("Conseguido")
-        esperar("3.000,00 € de 2.500,00 €")
+        esperar("3.000,00\u00A0€ de 2.500,00\u00A0€")
         esperarQueNoHaya("Entrada del piso")
         esperarQueNoHaya("y 2 más")
         pulsar("Ana")
         esperar("Curso de Ana")
-        esperar("5.000,00 € de 4.000,00 €")
+        esperar("5.000,00\u00A0€ de 4.000,00\u00A0€")
         pulsar("Benito")
         esperar("Aún no hay objetivos en esta vista.")
 
@@ -321,7 +321,7 @@ class PantallaObjetivosTest {
         // Faltan 3.000 € a 600 € cada tres meses: cinco veces los días de estos tres meses.
         val dias = ChronoUnit.DAYS.between(hoy.minusMonths(3), hoy)
         val llegada = Formato.mesLargo(YearMonth.from(hoy.plusDays(5 * dias)))
-        esperar("Al ritmo de los últimos tres meses (200,00 € al mes) se llegaría en $llegada.")
+        esperar("Al ritmo de los últimos tres meses (200,00\u00A0€ al mes) se llegaría en $llegada.")
         esperar("Los ritmos son una cuenta con lo que ha pasado en los últimos tres meses: no son una previsión ni un consejo.")
         // De la cuenta conjunta no hay historial: de lo que la cuenta no se dice nada, ni un ritmo ni un «no ha crecido».
         assertEquals(1, hay("Al ritmo de", subcadena = true))
@@ -340,10 +340,10 @@ class PantallaObjetivosTest {
 
         val dias = ChronoUnit.DAYS.between(hoy.minusMonths(3), hoy)
         val llegada = Formato.mesLargo(YearMonth.from(hoy.plusDays(5 * dias)))
-        esperar("Al ritmo de los últimos tres meses (200,00 € al mes) llegaríais en $llegada.")
+        esperar("Al ritmo de los últimos tres meses (200,00\u00A0€ al mes) llegaríais en $llegada.")
         // En 92 días, a 600 € cada [dias] días, entran 600 € como mucho: de los 3.000 € que faltan, faltarían unos 2.400 €.
         val faltarian = Dinero(300_000 - 60_000 * 92 / dias).formatear()
-        esperar("Al ritmo de los últimos tres meses (200,00 € al mes) no llega a tiempo: faltarían $faltarian.")
+        esperar("Al ritmo de los últimos tres meses (200,00\u00A0€ al mes) no llega a tiempo: faltarían $faltarian.")
     }
 
     @Test

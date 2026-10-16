@@ -24,7 +24,7 @@ object CsvMovimientos {
         for (m in movimientos) {
             val anotacion = anotaciones.de(m)
             val celdas = listOf(
-                Fechas.corta(m.fecha),
+                Fechas.escrita(m.fecha),
                 celda(nombreCuenta(m.cuentaId)),
                 celda(m.descripcion),
                 celda(m.contraparte.orEmpty()),

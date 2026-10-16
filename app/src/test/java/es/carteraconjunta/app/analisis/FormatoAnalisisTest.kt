@@ -11,18 +11,18 @@ class FormatoAnalisisTest {
     @Test
     fun mesYEurosEnEspanol() {
         assertEquals("Septiembre 2026", FormatoAnalisis.mes(YearMonth.of(2026, 9)))
-        assertEquals("1.235 €", FormatoAnalisis.eurosRedondos(Dinero(123_450)))
-        assertEquals("-12 €", FormatoAnalisis.eurosRedondos(Dinero(-1_150)))
-        assertEquals("0 €", FormatoAnalisis.eurosRedondos(Dinero.CERO))
+        assertEquals("1.235\u00A0€", FormatoAnalisis.eurosRedondos(Dinero(123_450)))
+        assertEquals("-12\u00A0€", FormatoAnalisis.eurosRedondos(Dinero(-1_150)))
+        assertEquals("0\u00A0€", FormatoAnalisis.eurosRedondos(Dinero.CERO))
     }
 
     @Test
     fun porcentajesYDiferenciasConSigno() {
-        assertEquals("+12,5 %", FormatoAnalisis.porcentajeConSigno(BigDecimal("12.5")))
-        assertEquals("-3,0 %", FormatoAnalisis.porcentajeConSigno(BigDecimal("-3.0")))
-        assertEquals("0,0 %", FormatoAnalisis.porcentajeConSigno(BigDecimal("0.0")))
-        assertEquals("+12,30 €", FormatoAnalisis.conSigno(Dinero(1_230)))
-        assertEquals("-5,00 €", FormatoAnalisis.conSigno(Dinero(-500)))
+        assertEquals("+12,5\u00A0%", FormatoAnalisis.porcentajeConSigno(BigDecimal("12.5")))
+        assertEquals("-3,0\u00A0%", FormatoAnalisis.porcentajeConSigno(BigDecimal("-3.0")))
+        assertEquals("0,0\u00A0%", FormatoAnalisis.porcentajeConSigno(BigDecimal("0.0")))
+        assertEquals("+12,30\u00A0€", FormatoAnalisis.conSigno(Dinero(1_230)))
+        assertEquals("-5,00\u00A0€", FormatoAnalisis.conSigno(Dinero(-500)))
     }
 
     @Test

@@ -58,7 +58,7 @@ import es.carteraconjunta.app.ui.Movimiento
  */
 
 /** Los céntimos y lo que sigue (`,66 €`, `,66 € al mes`) de un importe ya formateado; null si no es un importe. */
-private val CENTIMOS = Regex("""^(.*\d)(,\d{2})(\s?€.*)$""")
+private val CENTIMOS = Regex("""^(.*\d)(,\d{2})([\s\u00A0]?€.*)$""")
 
 /**
  * [texto] (un importe ya formateado con `formatear()` o tapado con [IMPORTE_OCULTO]) con los céntimos y el euro al

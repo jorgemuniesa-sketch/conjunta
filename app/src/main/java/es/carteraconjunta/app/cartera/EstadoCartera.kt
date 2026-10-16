@@ -5,6 +5,7 @@ import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.Reparto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.Aportaciones
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.inversiones.CosteCartera
 import es.carteraconjunta.core.inversiones.EtfDeLosPlanes
@@ -266,11 +267,14 @@ internal data class EstadoCartera(
         /**
          * El valor y lo aportado hasta cada día con foto. En el total, lo que guardó la foto; en cada persona, su valor
          * de la foto y lo que lleva aportado hasta ese día con los datos de ahora ([Posicion.aportadoHasta]), porque
-         * la foto no guarda lo invertido de cada uno.
+         * la foto no guarda lo invertido de cada uno. Cada punto lleva lo aportado ese día ([Aportaciones]).
          */
         private fun evolucion(vista: Vista, fotos: List<Foto>, datos: DatosPanel): List<PuntoEvolucion> {
             val persona = when (vista) {
-                Vista.TOTAL -> return fotos.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido)) }
+                Vista.TOTAL -> {
+                    val aportado = Aportaciones.porPunto(fotos.map { it.fecha }, datos.compras)
+                    return fotos.mapIndexed { i, f -> PuntoEvolucion(f.fecha, listOf(f.valorCartera, f.invertido), aportado[i]) }
+                }
                 Vista.CONJUNTA -> return emptyList()
                 Vista.P1 -> Persona.P1
                 Vista.P2 -> Persona.P2
@@ -278,9 +282,10 @@ internal data class EstadoCartera(
             val partida = datos.partida.filter { it.persona == persona }
             val compras = datos.compras.filter { it.persona == persona }
             val cuadres = datos.cuadres.filter { it.persona == persona }
-            return fotos.map { foto ->
+            val aportado = Aportaciones.porPunto(fotos.map { it.fecha }, compras)
+            return fotos.mapIndexed { i, foto ->
                 val valor = if (persona == Persona.P1) foto.valorP1 else foto.valorP2
-                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras, cuadres)))
+                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras, cuadres)), aportado[i])
             }
         }
 

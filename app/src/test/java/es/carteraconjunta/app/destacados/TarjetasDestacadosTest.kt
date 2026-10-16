@@ -109,13 +109,13 @@ class TarjetasDestacadosTest {
         pantalla.setContent { TemaConjunta { DestacadosDeVista(vista(cuatro)) { abiertos += it } } }
 
         hay("Cuenta de casa inventada se quedaría en negativo")
-        hay(frase("El día 15, con lo previsto: hasta -50,09 €"))
+        hay(frase("El día 15, con lo previsto: hasta -50,09\u00A0€"))
         hay("Presupuesto de Restaurantes superado")
-        hay(frase("172,40 € gastados de 160,00 €"))
-        hay(frase("Electrica Inventada Recibo Luz ha llegado un 36 % más caro"))
-        hay(frase("98,12 € frente a 72,40 € de costumbre"))
+        hay(frase("172,40\u00A0€ gastados de 160,00\u00A0€"))
+        hay(frase("Electrica Inventada Recibo Luz ha llegado un 36\u00A0% más caro"))
+        hay(frase("98,12\u00A0€ frente a 72,40\u00A0€ de costumbre"))
         // El cuarto no cabe: la tarjeta enseña como mucho tres.
-        noHay(frase("200,00 € invertidos este mes"))
+        noHay(frase("200,00\u00A0€ invertidos este mes"))
 
         // El presupuesto de restaurantes lleva a sus movimientos del mes; el saldo en negativo no tiene movimientos
         // que enseñar y no se toca, ni tampoco el título.
@@ -154,43 +154,43 @@ class TarjetasDestacadosTest {
     fun cadaTipoDeDestacadoTieneSuFrase() {
         val frases = listOf(
             Destacado.SaldoNegativo("casa", hoy, Dinero(-2_500), Dinero(-2_500)) to
-                ("Cuenta de casa inventada está en negativo" to "Saldo de hoy: -25,00 €"),
+                ("Cuenta de casa inventada está en negativo" to "Saldo de hoy: -25,00\u00A0€"),
             Destacado.SaldoNegativo("casa", hoy, Dinero(-6_100), Dinero(-2_500)) to
-                ("Cuenta de casa inventada está en negativo" to "Saldo de hoy: -25,00 €. Con lo previsto, hasta -61,00 €"),
+                ("Cuenta de casa inventada está en negativo" to "Saldo de hoy: -25,00\u00A0€. Con lo previsto, hasta -61,00\u00A0€"),
             Destacado.PresupuestoSuperado(null, Dinero(270_000), Dinero(260_000)) to
-                ("Presupuesto del mes superado" to "2.700,00 € gastados de 2.600,00 €"),
+                ("Presupuesto del mes superado" to "2.700,00\u00A0€ gastados de 2.600,00\u00A0€"),
             Destacado.PresupuestoEnRiesgo(Categoria.SUPERMERCADO, Dinero(20_000), Dinero(48_000), Dinero(55_478)) to
-                ("El presupuesto de Supermercado se va a superar" to "Previsión a fin de mes: 554,78 € de 480,00 €"),
+                ("El presupuesto de Supermercado se va a superar" to "Previsión a fin de mes: 554,78\u00A0€ de 480,00\u00A0€"),
             Destacado.PresupuestoEnRiesgo(null, Dinero(115_001), Dinero(260_000), Dinero(284_650)) to
-                ("El presupuesto del mes se va a superar" to "Previsión a fin de mes: 2.846,50 € de 2.600,00 €"),
+                ("El presupuesto del mes se va a superar" to "Previsión a fin de mes: 2.846,50\u00A0€ de 2.600,00\u00A0€"),
             Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "nomina", Dinero(224_000), false, octubre.atDay(1)) to
-                ("Nomina Empresa Inventada aún no ha llegado" to "Se esperaba el día 1: 2.240,00 €"),
+                ("Nomina Empresa Inventada aún no ha llegado" to "Se esperaba el día 1: 2.240,00\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(115_001), Dinero(97_520), 6) to
-                ("Este mes se gasta un 18 % más de lo habitual" to "1.150,01 € hasta hoy; lo habitual a estas alturas, 975,20 €"),
+                ("Este mes se gasta un 18\u00A0% más de lo habitual" to "1.150,01\u00A0€ hasta hoy; lo habitual a estas alturas, 975,20\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(81_200), Dinero(97_520), 6) to
-                ("Este mes se gasta un 17 % menos de lo habitual" to "812,00 € hasta hoy; lo habitual a estas alturas, 975,20 €"),
+                ("Este mes se gasta un 17\u00A0% menos de lo habitual" to "812,00\u00A0€ hasta hoy; lo habitual a estas alturas, 975,20\u00A0€"),
             // Lo que vio el dueño, dicho una sola vez y con la categoría dentro.
             Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Categoria.OTROS_GASTOS) to
                 (
-                    "Este mes se gasta un 157 % más de lo habitual" to
-                        "451,04 € hasta hoy; lo habitual a estas alturas, 175,79 €. Sobre todo en Otros gastos"
+                    "Este mes se gasta un 157\u00A0% más de lo habitual" to
+                        "451,04\u00A0€ hasta hoy; lo habitual a estas alturas, 175,79\u00A0€. Sobre todo en Otros gastos"
                     ),
             Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(31_250), Dinero(17_230)) to
-                ("Compras: 140,20 € más de lo habitual" to "312,50 € hasta hoy; lo habitual a estas alturas, 172,30 €"),
+                ("Compras: 140,20\u00A0€ más de lo habitual" to "312,50\u00A0€ hasta hoy; lo habitual a estas alturas, 172,30\u00A0€"),
             Destacado.CategoriaDesviada(Categoria.SUPERMERCADO, Dinero(9_410), Dinero(15_870)) to
-                ("Supermercado: 64,60 € menos de lo habitual" to "94,10 € hasta hoy; lo habitual a estas alturas, 158,70 €"),
+                ("Supermercado: 64,60\u00A0€ menos de lo habitual" to "94,10\u00A0€ hasta hoy; lo habitual a estas alturas, 158,70\u00A0€"),
             Destacado.RecurrenteNuevo("CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES, Dinero(899)) to
-                ("Nuevo cargo de cada mes: Canal Inventado Plus" to "8,99 € al mes, 107,88 € al año"),
+                ("Nuevo cargo de cada mes: Canal Inventado Plus" to "8,99\u00A0€ al mes, 107,88\u00A0€ al año"),
             Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(304_000), Dinero(260_790), java.math.BigDecimal("14.2")) to
-                ("Septiembre cerró con 432,10 € de ahorro" to "El 14 % de los ingresos"),
+                ("Septiembre cerró con 432,10\u00A0€ de ahorro" to "El 14\u00A0% de los ingresos"),
             Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(304_000), Dinero(316_040), java.math.BigDecimal("-4.0")) to
-                ("Septiembre cerró con 120,40 € más de gastos que de ingresos" to "3.040,00 € de ingresos y 3.160,40 € de gastos"),
+                ("Septiembre cerró con 120,40\u00A0€ más de gastos que de ingresos" to "3.040,00\u00A0€ de ingresos y 3.160,40\u00A0€ de gastos"),
             Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero.CERO, Dinero(8_000), null) to
-                ("Septiembre cerró con 80,00 € más de gastos que de ingresos" to "0,00 € de ingresos y 80,00 € de gastos"),
+                ("Septiembre cerró con 80,00\u00A0€ más de gastos que de ingresos" to "0,00\u00A0€ de ingresos y 80,00\u00A0€ de gastos"),
             Destacado.GastoGrande("COMPRA TARJ. 1111 MUEBLES INVENTADOS", Categoria.COMPRAS, Dinero(42_900), octubre.atDay(2)) to
-                ("Gasto grande: Muebles Inventados" to "429,00 € el día 2"),
+                ("Gasto grande: Muebles Inventados" to "429,00\u00A0€ el día 2"),
             Destacado.Invertido(Dinero(20_000), Dinero(25_000)) to
-                ("200,00 € invertidos este mes" to "El mes pasado, 250,00 €"),
+                ("200,00\u00A0€ invertidos este mes" to "El mes pasado, 250,00\u00A0€"),
         )
         var elegido by mutableStateOf(frases.first().first)
         var textos by mutableStateOf<TextoDestacado?>(null)
@@ -203,7 +203,7 @@ class TarjetasDestacadosTest {
         // Sin nada invertido el mes pasado, lo invertido va sin segunda línea.
         elegido = Destacado.Invertido(Dinero(20_000), Dinero.CERO)
         pantalla.waitForIdle()
-        assertEquals(TextoDestacado(frase("200,00 € invertidos este mes"), null), textos)
+        assertEquals(TextoDestacado(frase("200,00\u00A0€ invertidos este mes"), null), textos)
     }
 
     @Test
@@ -226,8 +226,8 @@ class TarjetasDestacadosTest {
         val roja = SaldoPrevisto("casa", Dinero(-2_500), Dinero(-2_500), Dinero(-2_500), hoy, hoy)
         pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista(cargos = emptyList(), ingresos = emptyList(), saldos = listOf(roja))) } }
         hay("No quedan cargos este mes")
-        hay(frase("Cuenta de casa inventada está en negativo: -25,00 €"))
-        hay("-25,00 €")
+        hay(frase("Cuenta de casa inventada está en negativo: -25,00\u00A0€"))
+        hay("-25,00\u00A0€")
     }
 
     @Test
@@ -254,14 +254,14 @@ class TarjetasDestacadosTest {
         pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista()) } }
 
         hay("Próximos cargos")
-        hay("Hasta el 31 de octubre")
+        hay("Hasta el 31 oct")
         hay("Quedan 6 cargos")
         // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
-        hay("≈ 229,48 €")
+        hay("≈ 229,48\u00A0€")
         hay("Telefono Inventado")
         hay("Cuenta de casa inventada · con retraso")
         hay("Electrica Inventada Recibo Luz")
-        hay("≈ 74,10 €")
+        hay("≈ 74,10\u00A0€")
         hay("Musica Inventada")
         hay("Cuenta inventada de Ana")
         hay("Gas Inventado Recibo")
@@ -282,12 +282,12 @@ class TarjetasDestacadosTest {
 
         hay("Ingresos por llegar")
         hay("Nomina Empresa Inventada, el día 28")
-        hay("+2.240,00 €")
+        hay("+2.240,00\u00A0€")
         hay("Saldo previsto a fin de mes")
         // -50,09 € en la cuenta de casa y 8.146,41 € en la de Ana.
-        hay("≈ 8.096,32 €")
-        hay("Hoy, 6.085,80 €")
-        hay(frase("Cuenta de casa inventada se quedaría en negativo el día 15: hasta -50,09 €"))
+        hay("≈ 8.096,32\u00A0€")
+        hay("Hoy, 6.085,80\u00A0€")
+        hay(frase("Cuenta de casa inventada se quedaría en negativo el día 15: hasta -50,09\u00A0€"))
     }
 
     @Test
@@ -333,7 +333,7 @@ class TarjetasDestacadosTest {
         hay("Cuenta inventada está en negativo")
         hay("Queda 1 cargo")
         hay("Telefono Inventado")
-        hay(frase("Cuenta inventada está en negativo: -25,00 €"))
+        hay(frase("Cuenta inventada está en negativo: -25,00\u00A0€"))
 
         vista = Vista.P1
         noHay("Destacado")
