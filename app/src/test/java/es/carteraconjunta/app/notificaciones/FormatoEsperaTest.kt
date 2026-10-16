@@ -14,8 +14,8 @@ class FormatoEsperaTest {
 
     @Test
     fun dicePorQueConceptoYConQueImporte() {
-        assertEquals("Pago con tarjeta · Comercio Inventado · -21,78 €", FormatoNotificaciones.espera(capturada(TipoNotificacion.PAGO, 2_178)))
-        assertEquals("Devolución · Comercio Inventado · +5,00 €", FormatoNotificaciones.espera(capturada(TipoNotificacion.DEVOLUCION, 500)))
+        assertEquals("Pago con tarjeta · Comercio Inventado · -21,78\u00A0€", FormatoNotificaciones.espera(capturada(TipoNotificacion.PAGO, 2_178)))
+        assertEquals("Devolución · Comercio Inventado · +5,00\u00A0€", FormatoNotificaciones.espera(capturada(TipoNotificacion.DEVOLUCION, 500)))
     }
 
     @Test

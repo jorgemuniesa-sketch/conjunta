@@ -47,10 +47,10 @@ import kotlinx.coroutines.flow.map
 import java.time.Instant
 
 internal object FormatoNotificaciones {
-    /** `10 oct, 13:42`, en hora de Madrid. */
+    /** `10 oct, 13:42` (`10 oct 2025, 13:42` si no es de este año), en hora de Madrid. */
     fun diaYHora(hora: Long): String {
         val momento = Instant.ofEpochMilli(hora).atZone(Fechas.MADRID)
-        return Formato.fechaCorta(momento.toLocalDate()) + ", " + "%02d:%02d".format(momento.hour, momento.minute)
+        return Formato.fecha(momento.toLocalDate(), Fechas.deMadrid(Instant.now())) + ", " + "%02d:%02d".format(momento.hour, momento.minute)
     }
 
     /**
@@ -60,7 +60,7 @@ internal object FormatoNotificaciones {
     fun espera(c: Capturada): String {
         val leida = c.leida() ?: return c.moneda
         val signo = if (leida.tipo.signo < 0) "-" else if (leida.tipo.signo > 0) "+" else ""
-        val importe = if (c.moneda == "EUR") Dinero(c.centimos).formatear() else Dinero(c.centimos).formatear().removeSuffix(" €") + " " + c.moneda
+        val importe = if (c.moneda == "EUR") Dinero(c.centimos).formatear() else Dinero(c.centimos).formatear().removeSuffix("\u00A0€") + "\u00A0" + c.moneda
         return ConceptoDeNotificacion.de(leida) + " · " + signo + importe
     }
 }

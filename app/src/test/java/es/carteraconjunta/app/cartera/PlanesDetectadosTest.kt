@@ -60,8 +60,8 @@ class PlanesDetectadosTest {
             }
         }
 
-        pantalla.onNodeWithText("lunes · 01/06/2026 hasta el 30/08/2026").assertExists()
-        pantalla.onNodeWithText("cualquier día · 07/09/2026").assertExists()
+        pantalla.onNodeWithText("lunes · 1 jun 2026 hasta el 30 ago 2026").assertExists()
+        pantalla.onNodeWithText("cualquier día · 7 sept 2026").assertExists()
         assertEquals(1, pantalla.onAllNodesWithText("hasta el", substring = true).fetchSemanticsNodes().size)
 
         // Sin propuesta, cada ETF es un chip: un toque y el plan que se elige es el mismo que se pinta, con su fin.

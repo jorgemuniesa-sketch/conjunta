@@ -86,7 +86,7 @@ class PantallaCarteraTest {
 
         esperar("MSCI World inventado")
         // El más reciente de los precios del primer ETF; el segundo ETF no tiene ninguno.
-        esperar("EUNL · Último precio: 110,50 € del ${fecha(hoy.minusDays(1))}")
+        esperar("EUNL · Último precio: 110,50\u00A0€ del ${fecha(hoy.minusDays(1))}")
         esperar("SXR8 · Aún sin precio")
         assertEquals(1, pantalla.onAllNodesWithText("Último precio", substring = true).fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Aún sin precio", substring = true).fetchSemanticsNodes().size)
@@ -102,15 +102,15 @@ class PantallaCarteraTest {
 
         // 12 participaciones a 110,50 € son 1.326 €; costaron 800 € + 200 €.
         esperar("Cartera · Total")
-        pantalla.onNodeWithText("1.000,00 €").assertExists()
+        pantalla.onNodeWithText("1.000,00\u00A0€").assertExists()
         pantalla.onNodeWithText("Con los cierres del ${fecha(hoy.minusDays(1))}").assertExists()
-        assertEquals(2, pantalla.onAllNodesWithText("1.326,00 €").fetchSemanticsNodes().size)
+        assertEquals(2, pantalla.onAllNodesWithText("1.326,00\u00A0€").fetchSemanticsNodes().size)
         // El 0,20 % de 1.326 € son 2,652 €: en el resumen, en la tarjeta del coste y en su fila.
-        assertEquals(3, pantalla.onAllNodesWithText("2,65 €").fetchSemanticsNodes().size)
-        pantalla.onNodeWithText("TER medio del 0,20 % sobre lo que valen los ETF").assertExists()
+        assertEquals(3, pantalla.onAllNodesWithText("2,65\u00A0€").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("TER medio del 0,20\u00A0% sobre lo que valen los ETF").assertExists()
         pantalla.onNodeWithText("El TER ya va descontado del precio", substring = true).assertExists()
         // El único ETF con posición pesa el 100 % (su ticker va en su marca, al lado).
-        pantalla.onNodeWithText("100,0 % de la cartera").assertExists()
+        pantalla.onNodeWithText("100,0\u00A0% de la cartera").assertExists()
     }
 
     @Test
@@ -124,7 +124,7 @@ class PantallaCarteraTest {
         // 2 participaciones a 110,50 €: en el resumen, en la fila del ETF y, como Benito no tiene planes, también como
         // lo aportado de la cuenta de «¿Y si sigo así?», que no suma aportaciones.
         esperar("Cartera · Benito")
-        assertEquals(3, pantalla.onAllNodesWithText("221,00 €").fetchSemanticsNodes().size)
+        assertEquals(3, pantalla.onAllNodesWithText("221,00\u00A0€").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("No hay planes semanales activos", substring = true).assertExists()
         assertEquals(Vista.P2, app.preferencias.vista.value)
 
@@ -153,10 +153,10 @@ class PantallaCarteraTest {
         pantalla.onNodeWithText("2 part.").assertExists()
         pantalla.onNodeWithText("Invertido\u00A0200,00\u00A0€ · precio\u00A0medio\u00A0100,00\u00A0€").assertExists()
         // El último cierre con su fecha, los planes que lo compran y lo que cuesta al año.
-        pantalla.onNodeWithText("110,50 €").assertExists()
+        pantalla.onNodeWithText("110,50\u00A0€").assertExists()
         pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
         pantalla.onNodeWithText("Ana · activo").assertExists()
-        pantalla.onNodeWithText("Un TER del 0,20 % sobre los 1.326,00 € que vale la posición").assertExists()
+        pantalla.onNodeWithText("Un TER del 0,20\u00A0% sobre los 1.326,00\u00A0€ que vale la posición").assertExists()
         assertEquals(0, pantalla.onAllNodesWithText("Vuestros ETF").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Cartera").performClick()
@@ -207,7 +207,7 @@ class PantallaCarteraTest {
         esperar("Gestión")
 
         // Plegada: lo que hay en una línea, sin las filas.
-        pantalla.onNodeWithText("1 activo · 50,00 € a la semana").assertExists()
+        pantalla.onNodeWithText("1 activo · 50,00\u00A0€ a la semana").assertExists()
         pantalla.onNodeWithText("2 posiciones de partida").assertExists()
         pantalla.onNodeWithText("Ninguna todavía").assertExists()
         pantalla.onNodeWithText("Opcional: para tener cifras exactas").assertExists()
@@ -226,7 +226,7 @@ class PantallaCarteraTest {
         esperar("Importar CSV")
 
         pantalla.onNodeWithText("Precios").performScrollTo().performClick()
-        esperar("110,50 € · cierre del ${fecha(hoy.minusDays(1))}")
+        esperar("110,50\u00A0€ · cierre del ${fecha(hoy.minusDays(1))}")
 
         // Y se pliega otra vez.
         pantalla.onNodeWithText("Planes semanales").performScrollTo().performClick()
@@ -247,14 +247,14 @@ class PantallaCarteraTest {
         abrir()
         esperar("¿Y si sigo así?")
 
-        pantalla.onNodeWithText("Con los 1.326,00 € que vale hoy la cartera y los 50,00 € a la semana de los planes activos.").assertExists()
-        pantalla.onNodeWithText("Dentro de 10 años, con un 5 % al año").assertExists()
+        pantalla.onNodeWithText("Con los 1.326,00\u00A0€ que vale hoy la cartera y los 50,00\u00A0€ a la semana de los planes activos.").assertExists()
+        pantalla.onNodeWithText("Dentro de 10 años, con un 5\u00A0% al año").assertExists()
         // Sin rentabilidad solo está lo aportado: 1.326 € + 5 años × 52 semanas × 50 €.
-        pantalla.onNodeWithText("0 %").performScrollTo().performClick()
+        pantalla.onNodeWithText("0\u00A0%").performScrollTo().performClick()
         pantalla.onNode(hasContentDescription("5 años")).performScrollTo().performClick()
-        esperar("Dentro de 5 años, con un 0 % al año")
+        esperar("Dentro de 5 años, con un 0\u00A0% al año")
         pantalla.onNodeWithText("Sin rentabilidad, solo está lo aportado.").assertExists()
-        assertEquals(3, pantalla.onAllNodesWithText("14.326,00 €").fetchSemanticsNodes().size)
+        assertEquals(3, pantalla.onAllNodesWithText("14.326,00\u00A0€").fetchSemanticsNodes().size)
         // El aviso está a la vista, con todas las letras.
         pantalla.onNodeWithText("No es una recomendación.", substring = true).assertExists()
     }
@@ -323,7 +323,7 @@ class PantallaCarteraTest {
         pantalla.onAllNodes(hasText("S&P 500 inventado") and hasClickAction())[0].performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().isEmpty() }
         assertEquals(BaseDePrueba.SP500.isin, runBlocking { app.db.planes().buscar("plan-detectado") }?.isin)
-        esperar("2 activos · 75,00 € a la semana")
+        esperar("2 activos · 75,00\u00A0€ a la semana")
     }
 
     @Test
@@ -333,7 +333,7 @@ class PantallaCarteraTest {
         // Benito solo tiene el World y ningún otro plan: su plan detectado es de ese ETF, sin preguntar.
         runBlocking { Inversiones.recalcular(app) }
         abrir()
-        esperar("2 activos · 75,00 € a la semana")
+        esperar("2 activos · 75,00\u00A0€ a la semana")
         assertEquals(0, pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().size)
         assertEquals(BaseDePrueba.WORLD.isin, runBlocking { app.db.planes().buscar("plan-detectado") }?.isin)
     }
@@ -359,7 +359,7 @@ class PantallaCarteraTest {
         esperar("ETF por dar de alta")
         // Con el nombre que dice el concepto, su ISIN, la compra que ya va a él y de quién es.
         pantalla.onNodeWithText("IE00BK5BQT80").assertExists()
-        pantalla.onNodeWithText("Ana · 1 compra · 25,00 €").assertExists()
+        pantalla.onNodeWithText("Ana · 1 compra · 25,00\u00A0€").assertExists()
         // En vuestros ETF ya cuenta, con el nombre del concepto y diciendo que falta darlo de alta.
         assertEquals(2, pantalla.onAllNodesWithText("FTSE All-World inventado").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("IE00BK5BQT80, sin dar de alta", substring = true).assertExists()
@@ -380,7 +380,7 @@ class PantallaCarteraTest {
         conPlanDetectado()
         abrir()
         esperar("Planes detectados")
-        pantalla.onNodeWithText("Benito · 25,00 €").assertExists()
+        pantalla.onNodeWithText("Benito · 25,00\u00A0€").assertExists()
 
         pantalla.onNodeWithText("Descartar").performClick()
 

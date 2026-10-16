@@ -268,7 +268,7 @@ internal object PintorEscritorio {
         return when (entonces.toLocalDate()) {
             hoy -> context.getString(R.string.escritorio_saldos_de, context.getString(R.string.escritorio_hoy) + " " + hora)
             hoy.minusDays(1) -> context.getString(R.string.escritorio_saldos_de, context.getString(R.string.escritorio_ayer) + " " + hora)
-            else -> context.getString(R.string.escritorio_saldos_del, Formato.fechaCorta(entonces.toLocalDate()))
+            else -> context.getString(R.string.escritorio_saldos_del, Formato.fecha(entonces.toLocalDate(), hoy))
         }
     }
 
@@ -355,7 +355,7 @@ internal object PintorEscritorio {
         dia == hoy -> context.getString(R.string.escritorio_hoy)
         dia == hoy.minusDays(1) -> context.getString(R.string.escritorio_ayer)
         dia.isBefore(hoy) && dia.isAfter(hoy.minusDays(7)) -> context.getString(R.string.escritorio_el_dia, Fechas.DIAS[dia.dayOfWeek.value - 1])
-        else -> context.getString(R.string.escritorio_el_dia, Formato.fechaCorta(dia))
+        else -> context.getString(R.string.escritorio_el_dia, Formato.fecha(dia, hoy))
     }
 
     /** «+0,34 %» o, a lo ancho y a la vista, «+12,40 € · +0,34 %». */

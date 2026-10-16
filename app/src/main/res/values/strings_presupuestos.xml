@@ -4,7 +4,7 @@
     <string name="presupuestos_total">Gasto total del mes</string>
     <string name="presupuestos_vacio">No hay presupuestos en esta vista.</string>
     <string name="presupuestos_gastado_de">%1$s de %2$s</string>
-    <string name="presupuestos_porcentaje">%1$d %%</string>
+    <string name="presupuestos_porcentaje">%1$d\u00A0%%</string>
     <string name="presupuestos_quedan_ritmo">Quedan %1$s: %2$s al día</string>
     <string name="presupuestos_quedan">Quedan %1$s</string>
     <string name="presupuestos_pasado">Te has pasado en %1$s</string>

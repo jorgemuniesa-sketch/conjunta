@@ -75,7 +75,7 @@ class EscuchaNotificacionesTest {
     @Test
     fun deTradeRepublicGuardaLoJustoYPideLaPasada() {
         configurar()
-        llega("de.traderepublic.app", "Trade Republic", "Has pagado 12,50 € en MERCADONA")
+        llega("de.traderepublic.app", "Trade Republic", "Has pagado 12,50\u00A0€ en MERCADONA")
         val c = guardado { it.entendidas.isNotEmpty() }
         val una = c.entendidas.single()
         assertEquals(TipoNotificacion.PAGO.id, una.tipo)
@@ -95,7 +95,7 @@ class EscuchaNotificacionesTest {
         val notificacion = Notification.Builder(app, "canal-inventado")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Trade Republic")
-            .setStyle(Notification.InboxStyle().addLine("Has pagado 21,78 € en COMERCIO INVENTADO"))
+            .setStyle(Notification.InboxStyle().addLine("Has pagado 21,78\u00A0€ en COMERCIO INVENTADO"))
             .build()
         @Suppress("DEPRECATION")
         val sbn = StatusBarNotification("de.traderepublic.app", "de.traderepublic.app", ++n, null, 10_123, 0, 0, notificacion, Process.myUserHandle(), hora("2026-10-13T09:12"))
@@ -109,8 +109,8 @@ class EscuchaNotificacionesTest {
     @Test
     fun deGoogleWalletSoloLaDeUnaTarjetaQueNoEsDeOtroBanco() {
         configurar()
-        llega("com.google.android.apps.walletnfcrel", "MERCADONA", "12,50 € con Ibercaja Visa ••1234", "2026-10-10T10:00")
-        llega("com.google.android.apps.walletnfcrel", "Lidl", "7,99 € con Visa ••4821", "2026-10-10T11:00")
+        llega("com.google.android.apps.walletnfcrel", "MERCADONA", "12,50\u00A0€ con Ibercaja Visa ••1234", "2026-10-10T10:00")
+        llega("com.google.android.apps.walletnfcrel", "Lidl", "7,99\u00A0€ con Visa ••4821", "2026-10-10T11:00")
         val c = guardado { it.entendidas.isNotEmpty() }
         assertEquals(listOf("Lidl"), c.entendidas.map { it.comercio })
         assertEquals("wallet", c.ultimaFuente)
@@ -119,8 +119,8 @@ class EscuchaNotificacionesTest {
     @Test
     fun lasDeOtrasAppsYLosResumenesNoSeLeen() {
         configurar()
-        llega("com.whatsapp", "Marta", "Te he pagado 12,50 € de la cena")
-        llega("es.ibercaja.ibercajaapp", "Ibercaja", "Pago con tarjeta: 12,50 € en MERCADONA")
+        llega("com.whatsapp", "Marta", "Te he pagado 12,50\u00A0€ de la cena")
+        llega("es.ibercaja.ibercajaapp", "Ibercaja", "Pago con tarjeta: 12,50\u00A0€ en MERCADONA")
         llega("de.traderepublic.app", "Trade Republic", "2 nuevos movimientos", resumen = true)
         Thread.sleep(300)
         assertNull(soporte.texto)
@@ -130,10 +130,10 @@ class EscuchaNotificacionesTest {
     @Test
     fun loQueNoSeEntiendeSeQuedaConSuTextoYLosAvisosNo() {
         configurar()
-        llega("de.traderepublic.app", "Trade Republic", "Apple ha subido un 5 %: 180,00 €")
-        llega("de.traderepublic.app", "Trade Republic", "Movimiento en tu cuenta: 3,00 €")
+        llega("de.traderepublic.app", "Trade Republic", "Apple ha subido un 5\u00A0%: 180,00\u00A0€")
+        llega("de.traderepublic.app", "Trade Republic", "Movimiento en tu cuenta: 3,00\u00A0€")
         val c = guardado { it.sinEntender.isNotEmpty() }
-        assertEquals(listOf("Trade Republic · Movimiento en tu cuenta: 3,00 €"), c.sinEntender.map { it.texto })
+        assertEquals(listOf("Trade Republic · Movimiento en tu cuenta: 3,00\u00A0€"), c.sinEntender.map { it.texto })
         assertTrue(c.entendidas.isEmpty())
     }
 
@@ -153,13 +153,13 @@ class EscuchaNotificacionesTest {
         }
         deshecha = true
         servicio.onNotificationPosted(rota)
-        llega("de.traderepublic.app", "Trade Republic", "Has pagado 12,50 € en MERCADONA")
+        llega("de.traderepublic.app", "Trade Republic", "Has pagado 12,50\u00A0€ en MERCADONA")
         assertEquals(listOf("MERCADONA"), guardado { it.entendidas.isNotEmpty() }.entendidas.map { it.comercio })
     }
 
     @Test
     fun sinLaAppConfiguradaNoHaceNada() {
-        llega("de.traderepublic.app", "Trade Republic", "Has pagado 12,50 € en MERCADONA")
+        llega("de.traderepublic.app", "Trade Republic", "Has pagado 12,50\u00A0€ en MERCADONA")
         Thread.sleep(300)
         assertNull(soporte.texto)
         assertTrue(!pasadaPedida())

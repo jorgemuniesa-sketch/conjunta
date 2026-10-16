@@ -183,10 +183,14 @@ private fun nombrePeriodo(periodo: PeriodoMercado): String = stringResource(
     },
 )
 
-/** De cuándo a cuándo va la cuenta: «Del 2 de septiembre al 2 de octubre»; en el día, el del cierre y el anterior. */
+/**
+ * De cuándo a cuándo va la cuenta: «Del 2 sept al 2 oct» ([dicho], con los meses enteros, para la voz); en el día, el del
+ * cierre y el anterior, con el día de la semana y el mes entero como los encabezados de día: «Viernes, 2 de octubre,
+ * frente al cierre del 1 de octubre».
+ */
 @Composable
-private fun cuando(datos: MercadoDePeriodo): String {
-    val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta)
+private fun cuando(datos: MercadoDePeriodo, dicho: Boolean = false): String {
+    val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta, dicho = dicho || datos.periodo == PeriodoMercado.DIA)
     return if (datos.periodo == PeriodoMercado.DIA) {
         stringResource(R.string.mercado_cuando_dia, Formato.dia(datos.hasta), desde)
     } else {
@@ -198,7 +202,7 @@ private fun cuando(datos: MercadoDePeriodo): String {
 @Composable
 private fun CifrasDelPeriodo(datos: MercadoDePeriodo) {
     val cuando = cuando(datos)
-    val voz = stringResource(R.string.mercado_voz_periodo, cuando, vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
+    val voz = stringResource(R.string.mercado_voz_periodo, cuando(datos, dicho = true), vozPorcentaje(datos.rentabilidad), vozImporte(datos.ganancia))
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = voz },
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
@@ -311,7 +315,7 @@ private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
     val fecha = if (datos.periodo == PeriodoMercado.DIA) {
         TextosMercado.diaCorto(datos.hasta)
     } else {
-        stringResource(R.string.mercado_inicio_desde, Formato.fechaCorta(datos.desde))
+        stringResource(R.string.mercado_inicio_desde, Formato.fecha(datos.desde, datos.hasta))
     }
     val voz = if (LocalImportesOcultos.current) {
         stringResource(R.string.mercado_voz_celda_oculta, etiqueta, fecha, vozPorcentaje(datos.rentabilidad))

@@ -90,7 +90,8 @@ object ConceptoInversion {
         val isins = coincidencias.map { it.value }.distinct()
         // Sin los ISIN, para que sus cifras no se lean como participaciones o precios.
         val sinIsin = coincidencias.fold(original) { texto, c -> texto.replaceRange(c.range, " ".repeat(c.value.length)) }
-        val normal = Texto.normalizar(sinIsin)
+        // Los espacios que no se parten («92,31 €» copiado de la app) cuentan como espacios: el \s de las expresiones no los ve.
+        val normal = Texto.normalizar(sinIsin).replace('\u00A0', ' ').replace('\u202F', ' ').replace('\u2007', ' ')
         val (participaciones, precio) = cifras(normal)
         return Leido(
             isins = isins,

@@ -182,7 +182,7 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
 
         val ES_PESTANA = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
         private val DESPLAZABLE_EN_VERTICAL = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        private val IMPORTE = Regex("""\d[\d.,]*\s*€""")
+        private val IMPORTE = Regex("""\d[\d.,]*[\s\u00A0]*€""")
         private val FILA_CON_IMPORTE = hasClickAction() and !ES_PESTANA and
             !SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button) and
             SemanticsMatcher("con un importe") { nodo ->
@@ -249,7 +249,7 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             Paso("Cartera", "~Participaciones de partida"),
             // «¿Y si sigo así?» y «Cómo va la bolsa» son tarjetas de la pestaña: se cambian sus supuestos.
             Paso("Cartera", "#30 años"),
-            Paso("Cartera", "7 %"),
+            Paso("Cartera", "7\u00A0%"),
             Paso("Cartera", "~iShares Core MSCI World"),
             Paso("Cartera", "Personalizar Cartera"),
             Paso("Cartera", "Ana"),

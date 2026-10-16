@@ -49,7 +49,7 @@ class FormularioObjetivoTest {
         assertEquals(Dinero(1_500_050), FormularioObjetivo.leerImporte("15.000,50"))
         assertEquals(Dinero(1_500_050), FormularioObjetivo.leerImporte("15000,5"))
         assertEquals(Dinero(1_500_050), FormularioObjetivo.leerImporte("15000.50"))
-        assertEquals(Dinero(1_500_000), FormularioObjetivo.leerImporte(" 15 000 € "))
+        assertEquals(Dinero(1_500_000), FormularioObjetivo.leerImporte(" 15 000\u00A0€ "))
         assertEquals(Dinero(123_456_700), FormularioObjetivo.leerImporte("1.234.567"))
         assertEquals(Dinero(150), FormularioObjetivo.leerImporte("1.5"))
         assertEquals(Dinero(1), FormularioObjetivo.leerImporte("0,01"))

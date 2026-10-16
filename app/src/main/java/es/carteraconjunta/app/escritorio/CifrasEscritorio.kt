@@ -216,7 +216,7 @@ internal object Escritorio {
             -1 -> "-"
             else -> ""
         }
-        return signo + redondeado.abs().toPlainString().replace('.', ',') + " %"
+        return signo + redondeado.abs().toPlainString().replace('.', ',') + Formato.POR_CIENTO
     }
 
     /**

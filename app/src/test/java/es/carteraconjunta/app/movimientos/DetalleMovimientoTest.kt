@@ -93,9 +93,9 @@ class DetalleMovimientoTest {
         cerrarLaHoja()
 
         pantalla.onNodeWithText("Sin concepto").performClick()
-        esperar("Por el plan de 50 € de los ${diasEnPlural(hoy.dayOfWeek.value)}")
+        esperar("Por el plan de 50\u00A0€ de los ${diasEnPlural(hoy.dayOfWeek.value)}")
         esperar("ETF Inventado (INVE)")
-        esperar("0,5 participaciones a 100 € (cierre del ${Fechas.corta(hoy)})")
+        esperar("0,5 participaciones a 100\u00A0€ (cierre del ${Fechas.corta(hoy)})")
         // Sin texto del banco no hay comercio con el que hacer una regla.
         assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
     }

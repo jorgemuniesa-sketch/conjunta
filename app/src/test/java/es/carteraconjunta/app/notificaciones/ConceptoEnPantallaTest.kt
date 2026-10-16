@@ -66,7 +66,7 @@ class ConceptoEnPantallaTest {
     @Test
     fun elDetalleDiceDeQueNotificacionSalioElConcepto() {
         val cuando = hoy.atTime(13, 42).atZone(ZoneId.of("Europe/Madrid")).toInstant().toEpochMilli()
-        app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", cuando, leida("Trade Republic", "Has pagado 12,50 € en MERCADONA"))
+        app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", cuando, leida("Trade Republic", "Has pagado 12,50\u00A0€ en MERCADONA"))
         guardar(sinTexto(TR_ANA, "h:pago", hoy.toString(), -1_250))
         runBlocking { app.alCambiarMovimientos() }
         assertEquals("Pago con tarjeta · MERCADONA", runBlocking { app.db.bancos().movimientos(TR_ANA, listOf("h:pago")) }.single().description)

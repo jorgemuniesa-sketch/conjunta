@@ -98,8 +98,8 @@ class RepositorioBuscadorTest {
     @Test
     fun nombresDeDiaYSigno() {
         assertEquals("Viernes, 2 de octubre de 2026", nombreDia(LocalDate.parse("2026-10-02")))
-        assertEquals("+12,00 €", conSigno(Dinero(1200)))
-        assertEquals("-0,05 €", conSigno(Dinero(-5)))
+        assertEquals("+12,00\u00A0€", conSigno(Dinero(1200)))
+        assertEquals("-0,05\u00A0€", conSigno(Dinero(-5)))
     }
 
     private fun cuenta(id: String, titular: String, alias: String? = null, borrado: Boolean = false) {

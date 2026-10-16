@@ -98,14 +98,14 @@ class PantallaCuentasTest {
         montarCuentas()
         esperar("Saldo total")
 
-        assertEquals(1, cuantos("10.763,63 €"))
+        assertEquals(1, cuantos("10.763,63\u00A0€"))
         assertEquals(1, cuantos("4 cuentas conectadas"))
         // La conjunta primero, luego cada persona; el subtotal de Ana suma sus dos cuentas.
         val conjunta = arribaDe("Conjunta")
         val ana = arribaDe("Ana")
         val benito = arribaDe("Benito")
         assertTrue(conjunta < ana && ana < benito)
-        assertEquals(1, cuantos("6.017,40 €"))
+        assertEquals(1, cuantos("6.017,40\u00A0€"))
         assertTrue(ana < arribaDe("Cuenta de ahorro") && arribaDe("Cuenta nómina") < benito)
         // El aviso solo sale en la cuenta a la que le quedan seis días de permiso.
         assertEquals(1, cuantos("El permiso caduca en 6 días"))
@@ -262,15 +262,15 @@ class PantallaCuentasTest {
 
         esperar("Banco Inventado ···7740 · Conjunta")
         esperar("Último saldo · ${Formato.fecha(hoy)}")
-        esperar("3.482,15 €")
+        esperar("3.482,15\u00A0€")
         // Junto al saldo, cuándo se leyó, dicho como lo diría una persona.
         esperar("Leída hace 35 minutos")
         // Este mes: lo de hoy siempre; lo de ayer, si ayer era ya este mes.
         val ayerEsEsteMes = hoy.minusDays(1).month == hoy.month
         esperar("Ha entrado")
-        esperar(if (ayerEsEsteMes) "+1.000,00 €" else "0,00 €")
-        esperar("-50,00 €")
-        esperar(if (ayerEsEsteMes) "+950,00 €" else "-50,00 €")
+        esperar(if (ayerEsEsteMes) "+1.000,00\u00A0€" else "0,00\u00A0€")
+        esperar("-50,00\u00A0€")
+        esperar(if (ayerEsEsteMes) "+950,00\u00A0€" else "-50,00\u00A0€")
 
         esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
         esperar("Conexión con el banco", enLista = true)
@@ -289,23 +289,23 @@ class PantallaCuentasTest {
         // Hoy 3.482,15 €. Antes de los 50 € de hoy, 3.532,15 € (el máximo); antes de los 1.000 € de ayer, 2.532,15 € (el
         // mínimo); y antes del recibo de 200 € de hace 40 días, 2.732,15 €, que es el saldo de hace 90 días.
         val primero = hoy.minusDays(90)
-        val resumen = "Saldo de Cuenta de casa: de 2.732,15 € el ${Formato.fecha(primero)} a 3.482,15 € el ${Formato.fecha(hoy)}. " +
-            "Máximo 3.532,15 € y mínimo 2.532,15 €. Toca el gráfico para ver el saldo de un día."
+        val resumen = "Saldo de Cuenta de casa: de 2.732,15\u00A0€ el ${Formato.fecha(primero)} a 3.482,15\u00A0€ el ${Formato.fecha(hoy)}. " +
+            "Máximo 3.532,15\u00A0€ y mínimo 2.532,15\u00A0€. Toca el gráfico para ver el saldo de un día."
         // El saldo de cada día se calcula fuera del hilo de la pantalla: el gráfico llega un instante después.
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodes(hasContentDescription(resumen)).fetchSemanticsNodes().isNotEmpty() }
         val grafico = pantalla.onNode(hasContentDescription(resumen))
         grafico.assertExists()
         esperar("desde el ${Formato.fecha(primero)}")
-        assertEquals(0, cuantos("2.732,15 €"))
+        assertEquals(0, cuantos("2.732,15\u00A0€"))
 
         // Tocar el principio del gráfico enseña el saldo de ese día, con su fecha.
         grafico.performTouchInput { click(Offset(2f, centerY)) }
-        esperar("2.732,15 €")
+        esperar("2.732,15\u00A0€")
         esperar(Formato.fecha(primero))
-        assertEquals(0, cuantos("3.482,15 €"))
+        assertEquals(0, cuantos("3.482,15\u00A0€"))
         // Y tocar el mismo día otra vez vuelve al último saldo.
         grafico.performTouchInput { click(Offset(2f, centerY)) }
-        esperar("3.482,15 €")
+        esperar("3.482,15\u00A0€")
     }
 
     @Test
@@ -347,8 +347,8 @@ class PantallaCuentasTest {
         pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
         esperar("Saldo total")
         // En la lista, Ana se queda con su nómina y Benito suma la cuenta de ahorro.
-        assertEquals(2, cuantos("5.917,40 €"))
-        assertEquals(1, cuantos("1.364,08 €"))
+        assertEquals(2, cuantos("5.917,40\u00A0€"))
+        assertEquals(1, cuantos("1.364,08\u00A0€"))
     }
 
     @Test
@@ -465,7 +465,7 @@ class PantallaCuentasTest {
         val cuentas = runBlocking { dao.leerCuentas() }
         pantalla.setContent { TemaConjunta { TarjetaCuentasInicio(cuentas, Vista.TOTAL, alAbrirCuenta = { abierta = it }, alGestionar = {}) } }
         esperar("Cuenta de casa")
-        assertEquals(1, cuantos("3.482,15 €"))
+        assertEquals(1, cuantos("3.482,15\u00A0€"))
         assertEquals(1, cuantos("El permiso caduca en 6 días"))
         assertEquals(1, cuantos("Banco Inventado ···7740"))
 
@@ -497,15 +497,15 @@ class PantallaCuentasTest {
         }
         esperar("Saldo total")
         esperar("Cuenta de casa")
-        assertEquals(0, cuantos("10.763,63 €"))
-        assertEquals(0, cuantos("3.482,15 €"))
-        assertEquals(0, cuantos("6.017,40 €"))
+        assertEquals(0, cuantos("10.763,63\u00A0€"))
+        assertEquals(0, cuantos("3.482,15\u00A0€"))
+        assertEquals(0, cuantos("6.017,40\u00A0€"))
 
         pantalla.onNode(hasText("Cuenta de casa") and hasClickAction()).performClick()
         esperar("Último saldo · ${Formato.fecha(hoy)}")
         esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
-        assertEquals(0, cuantos("3.482,15 €"))
-        assertEquals(0, cuantos("-50,00 €"))
+        assertEquals(0, cuantos("3.482,15\u00A0€"))
+        assertEquals(0, cuantos("-50,00\u00A0€"))
         // El gráfico enseñaría los importes en su eje: con los importes ocultos no se pinta.
         assertEquals(0, pantalla.onAllNodes(hasContentDescription("Saldo de Cuenta de casa", substring = true)).fetchSemanticsNodes().size)
         assertEquals(0, cuantos("Saldo más alto"))

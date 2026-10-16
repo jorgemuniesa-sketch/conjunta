@@ -70,7 +70,7 @@ class ConceptosEntreMovilesTest {
     }
 
     private fun pagoDeAna() =
-        notificacionesA.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k1", hora("2026-10-10T13:42"), leida("Trade Republic", "Has pagado 12,50 € en MERCADONA"))
+        notificacionesA.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k1", hora("2026-10-10T13:42"), leida("Trade Republic", "Has pagado 12,50\u00A0€ en MERCADONA"))
 
     @Test
     fun elConceptoYSuOrigenLleganAlOtroMovilYUnaLecturaSuyaNoLosBorra() = runBlocking {

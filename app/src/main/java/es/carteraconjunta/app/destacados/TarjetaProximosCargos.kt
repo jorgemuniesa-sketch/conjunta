@@ -53,6 +53,7 @@ import es.carteraconjunta.app.ui.componentes.pulsable
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.ClasePrevisto
@@ -85,7 +86,7 @@ internal fun ProximosCargosDeVista(
     Tarjeta(modifier.animateContentSize(), separacion = Espacio.m) {
         CabeceraSeccion(
             stringResource(R.string.proximos_titulo),
-            subtitulo = prevision.mes.atEndOfMonth().let { stringResource(R.string.proximos_hasta, it.dayOfMonth, FormatoDestacados.mes(prevision.mes).lowercase()) },
+            subtitulo = stringResource(R.string.proximos_hasta, Formato.fechaCorta(prevision.mes.atEndOfMonth())),
         )
         if (cargos.isEmpty()) {
             Text(

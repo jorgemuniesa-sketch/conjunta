@@ -48,8 +48,10 @@ class MercadoTextosTest {
 
     @Test
     fun lasFechasSeEscribenALaEspanola() {
-        assertEquals("2 de octubre", TextosMercado.dia(d("2026-10-02")))
-        assertEquals("2 de octubre de 2026", TextosMercado.dia(d("2026-10-02"), conAno = true))
+        assertEquals("2 oct", TextosMercado.dia(d("2026-10-02")))
+        assertEquals("2 oct 2026", TextosMercado.dia(d("2026-10-02"), conAno = true))
+        assertEquals("2 de octubre", TextosMercado.diaDicho(d("2026-10-02")))
+        assertEquals("2 de octubre de 2026", TextosMercado.diaDicho(d("2026-10-02"), conAno = true))
         assertEquals("vie 2 oct", TextosMercado.diaCorto(d("2026-10-02")))
         assertEquals("mié 30 sept", TextosMercado.diaCorto(d("2026-09-30")))
         assertEquals("sáb 3 ene", TextosMercado.diaCorto(d("2026-01-03")))
@@ -57,16 +59,17 @@ class MercadoTextosTest {
 
     @Test
     fun losExtremosLlevanElAnoSoloSiCambia() {
-        assertEquals("2 de septiembre" to "2 de octubre", TextosMercado.extremos(d("2026-09-02"), d("2026-10-02")))
-        assertEquals("31 de diciembre de 2025" to "2 de octubre de 2026", TextosMercado.extremos(d("2025-12-31"), d("2026-10-02")))
+        assertEquals("2 sept" to "2 oct", TextosMercado.extremos(d("2026-09-02"), d("2026-10-02")))
+        assertEquals("31 dic 2025" to "2 oct 2026", TextosMercado.extremos(d("2025-12-31"), d("2026-10-02")))
+        assertEquals("2 de septiembre" to "2 de octubre", TextosMercado.extremos(d("2026-09-02"), d("2026-10-02"), dicho = true))
     }
 
     @Test
     fun lasCifrasDichasConPalabrasVanSinSigno() {
-        assertEquals("1,46 %", TextosMercado.porcentajeSinSigno(BigDecimal("1.46")))
-        assertEquals("0,30 %", TextosMercado.porcentajeSinSigno(BigDecimal("-0.3")))
-        assertEquals("412,30 €", TextosMercado.importeSinSigno(Dinero(41_230)))
-        assertEquals("1.200,05 €", TextosMercado.importeSinSigno(Dinero(-120_005)))
+        assertEquals("1,46\u00A0%", TextosMercado.porcentajeSinSigno(BigDecimal("1.46")))
+        assertEquals("0,30\u00A0%", TextosMercado.porcentajeSinSigno(BigDecimal("-0.3")))
+        assertEquals("412,30\u00A0€", TextosMercado.importeSinSigno(Dinero(41_230)))
+        assertEquals("1.200,05\u00A0€", TextosMercado.importeSinSigno(Dinero(-120_005)))
     }
 
     @Test

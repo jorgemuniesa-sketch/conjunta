@@ -78,7 +78,7 @@ private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
                 Secundario(
                     listOfNotNull(
                         r.categoria?.nombre,
-                        stringResource(R.string.analisis_proximo_cobro, Formato.fechaCorta(r.proximoCobro)),
+                        stringResource(R.string.analisis_proximo_cobro, Formato.fecha(r.proximoCobro, remember { AppConjunta.hoyMadridFecha() })),
                     ).joinToString(" · "),
                 )
             }

@@ -33,11 +33,11 @@ class TextoImporteTest {
 
     @Test
     fun otraCifraDelMismoAnchoSeVuelveAPintar() {
-        var texto by mutableStateOf("-514,70 €")
+        var texto by mutableStateOf("-514,70\u00A0€")
         pantalla.setContent { TemaConjunta { TextoImporte(texto, Modifier.testTag("cifra")) } }
         pantalla.waitForIdle()
         val antes = pantalla.onNodeWithTag("cifra").captureToImage().asAndroidBitmap()
-        texto = "-212,40 €"
+        texto = "-212,40\u00A0€"
         pantalla.waitForIdle()
         val despues = pantalla.onNodeWithTag("cifra").captureToImage().asAndroidBitmap()
         assertFalse("Se ve la cifra de antes", antes.sameAs(despues))

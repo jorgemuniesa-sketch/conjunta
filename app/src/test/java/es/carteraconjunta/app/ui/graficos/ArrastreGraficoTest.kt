@@ -126,6 +126,6 @@ class ArrastreGraficoTest {
     private fun comprobarPrimerDia(cuando: String = "") {
         pantalla.waitForIdle()
         assertEquals("Se ve el último dato $cuando", 0, pantalla.onAllNodesWithText("Último dato", substring = true).fetchSemanticsNodes().size)
-        assertTrue("No se ve el saldo del día elegido $cuando", pantalla.onAllNodesWithText("1.000,00 €").fetchSemanticsNodes().isNotEmpty())
+        assertTrue("No se ve el saldo del día elegido $cuando", pantalla.onAllNodesWithText("1.000,00\u00A0€").fetchSemanticsNodes().isNotEmpty())
     }
 }

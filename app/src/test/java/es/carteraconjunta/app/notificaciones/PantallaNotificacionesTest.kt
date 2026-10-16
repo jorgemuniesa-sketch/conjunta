@@ -100,7 +100,7 @@ class PantallaNotificacionesTest {
     fun activadasDiceLaUltimaLeidaYCuantasEsperan() {
         activar()
         val ahora = System.currentTimeMillis()
-        app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", ahora - 2 * 3_600_000L, leida(null, "Has pagado 12,50 € en MERCADONA"))
+        app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", ahora - 2 * 3_600_000L, leida(null, "Has pagado 12,50\u00A0€ en MERCADONA"))
         abrirDesdeAjustes()
         esperar("Activadas")
         esperar("Última leída hace 2 h, de Trade Republic")
@@ -114,10 +114,10 @@ class PantallaNotificacionesTest {
     @Test
     fun lasNoEntendidasSeVenSeCopianYSeBorran() {
         activar()
-        app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", System.currentTimeMillis(), leida("Trade Republic", "Movimiento en tu cuenta: 3,00 €"))
+        app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", System.currentTimeMillis(), leida("Trade Republic", "Movimiento en tu cuenta: 3,00\u00A0€"))
         abrirDesdeAjustes()
         esperar("Notificaciones que la app no ha entendido")
-        esperar("Trade Republic · Movimiento en tu cuenta: 3,00 €")
+        esperar("Trade Republic · Movimiento en tu cuenta: 3,00\u00A0€")
         pantalla.onNodeWithText("Copiar").performScrollTo().performClick()
         pantalla.onNodeWithText("Borrar la lista").performScrollTo().performClick()
         pantalla.waitUntil(timeoutMillis = 5_000) {

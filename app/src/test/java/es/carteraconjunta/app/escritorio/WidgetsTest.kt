@@ -123,17 +123,17 @@ class WidgetsTest {
         desbloquear()
         pintar()
 
-        assertEquals("150,00 €", texto(mes, R.id.escritorio_cifra))
-        assertEquals("50 % más que en septiembre", texto(mes, R.id.escritorio_comparacion_texto))
+        assertEquals("150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("50\u00A0% más que en septiembre", texto(mes, R.id.escritorio_comparacion_texto))
         assertEquals("Octubre · Total", texto(mes, R.id.escritorio_subtitulo))
 
-        assertEquals("5.644,43 €", texto(cuentas, R.id.escritorio_cifra))
+        assertEquals("5.644,43\u00A0€", texto(cuentas, R.id.escritorio_cifra))
         val deCuentas = textos(vista(cuentas))
-        assertTrue(deCuentas.toString(), deCuentas.containsAll(listOf("Cuenta de casa", "3.456,78 €", "Efectivo Luis", "987,65 €")))
+        assertTrue(deCuentas.toString(), deCuentas.containsAll(listOf("Cuenta de casa", "3.456,78\u00A0€", "Efectivo Luis", "987,65\u00A0€")))
         assertTrue(deCuentas.toString(), "Saldos de hoy a las 9:40" in deCuentas)
 
-        assertEquals("1.010,00 €", texto(cartera, R.id.escritorio_cifra))
-        assertEquals("+10,00 € · +1,00 % ayer", texto(cartera, R.id.escritorio_sesion_texto))
+        assertEquals("1.010,00\u00A0€", texto(cartera, R.id.escritorio_cifra))
+        assertEquals("+10,00\u00A0€ · +1,00\u00A0% ayer", texto(cartera, R.id.escritorio_sesion_texto))
         assertTrue(visible(cartera, R.id.escritorio_linea))
     }
 
@@ -156,7 +156,7 @@ class WidgetsTest {
         servicio.ventana.alSalir(reloj, desbloqueada = true)
         reloj += 4 * 60_000L
         pintar()
-        assertEquals("150,00 €", texto(mes, R.id.escritorio_cifra))
+        assertEquals("150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
 
         reloj += 2 * 60_000L
         pintar()
@@ -171,14 +171,14 @@ class WidgetsTest {
         app.preferencias.ocultarImportes(true)
         pintar()
 
-        val importe = Regex("""\d,\d\d €""")
+        val importe = Regex("""\d,\d\d\u00A0€""")
         ids.forEach { id ->
             assertEquals("••••", texto(id, R.id.escritorio_cifra))
             val vistos = textos(vista(id))
             assertFalse("Se ve un importe: $vistos", vistos.any { importe.containsMatchIn(it) })
         }
-        assertEquals("50 % más que en septiembre", texto(ids[0], R.id.escritorio_comparacion_texto))
-        assertEquals("+1,00 % ayer", texto(ids[2], R.id.escritorio_sesion_texto))
+        assertEquals("50\u00A0% más que en septiembre", texto(ids[0], R.id.escritorio_comparacion_texto))
+        assertEquals("+1,00\u00A0% ayer", texto(ids[2], R.id.escritorio_sesion_texto))
     }
 
     @Test
@@ -188,14 +188,14 @@ class WidgetsTest {
         desbloquear()
         app.preferencias.elegirVista(Vista.P1)
         pintar()
-        assertEquals("50,00 €", texto(mes, R.id.escritorio_cifra))
+        assertEquals("50,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("Octubre · Ana", texto(mes, R.id.escritorio_subtitulo))
 
         // La conjunta no tiene cartera: el widget enseña la total y lo dice.
         app.preferencias.elegirVista(Vista.CONJUNTA)
         pintar()
-        assertEquals("100,00 €", texto(mes, R.id.escritorio_cifra))
-        assertEquals("1.010,00 €", texto(cartera, R.id.escritorio_cifra))
+        assertEquals("100,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("1.010,00\u00A0€", texto(cartera, R.id.escritorio_cifra))
         assertEquals("Total", texto(cartera, R.id.escritorio_subtitulo_derecha))
     }
 
@@ -218,7 +218,7 @@ class WidgetsTest {
             PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(ancho, alto)).apply(app, FrameLayout(app))
 
         val pequeno = montar(110f, 110f)
-        assertEquals("150,00 €", pequeno.findViewById<TextView>(R.id.escritorio_cifra).text.toString())
+        assertEquals("150,00\u00A0€", pequeno.findViewById<TextView>(R.id.escritorio_cifra).text.toString())
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_pie).visibility)
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_cifra_etiqueta).visibility)
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_columna_derecha).visibility)
@@ -226,7 +226,7 @@ class WidgetsTest {
         val grande = montar(320f, 220f)
         assertEquals(View.VISIBLE, grande.findViewById<View>(R.id.escritorio_columna_derecha).visibility)
         assertEquals("Septiembre a día 9: 100,00\u00A0€ · entero: 400,00\u00A0€", grande.findViewById<TextView>(R.id.escritorio_pie).text.toString())
-        assertEquals("+1.850,00 €", grande.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
+        assertEquals("+1.850,00\u00A0€", grande.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
     }
 
     @Test
@@ -240,7 +240,7 @@ class WidgetsTest {
         val alto = montar(300f, 260f)
         assertTrue(alto.toString(), alto.containsAll(listOf("Ibercaja ···7740", "Trade Republic", "Saldos de hoy a las 9:40")))
         val estrecho = montar(150f, 180f)
-        assertTrue(estrecho.toString(), estrecho.containsAll(listOf("5.644,43 €", "Y 2 cuentas más")))
+        assertTrue(estrecho.toString(), estrecho.containsAll(listOf("5.644,43\u00A0€", "Y 2 cuentas más")))
     }
 
     @Test

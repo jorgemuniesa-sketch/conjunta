@@ -190,12 +190,12 @@ class PanelTest {
 
     @Test
     fun formatoDeRentabilidadYGanancia() {
-        assertEquals("+35,88 %", Panel.porcentaje(BigDecimal("35.88")))
-        assertEquals("-0,50 %", Panel.porcentaje(BigDecimal("-0.50")))
-        assertEquals("0,00 %", Panel.porcentaje(BigDecimal("0.00")))
+        assertEquals("+35,88\u00A0%", Panel.porcentaje(BigDecimal("35.88")))
+        assertEquals("-0,50\u00A0%", Panel.porcentaje(BigDecimal("-0.50")))
+        assertEquals("0,00\u00A0%", Panel.porcentaje(BigDecimal("0.00")))
         assertEquals("—", Panel.porcentaje(null))
-        assertEquals("+12,30 €", Panel.conSigno(Dinero(1230)))
-        assertEquals("-1,00 €", Panel.conSigno(Dinero(-100)))
+        assertEquals("+12,30\u00A0€", Panel.conSigno(Dinero(1230)))
+        assertEquals("-1,00\u00A0€", Panel.conSigno(Dinero(-100)))
     }
 
     @Test

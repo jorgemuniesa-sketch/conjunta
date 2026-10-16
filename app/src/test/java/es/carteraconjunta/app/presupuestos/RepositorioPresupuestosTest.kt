@@ -171,7 +171,7 @@ class RepositorioPresupuestosTest {
     @Test
     fun leeYValidaLosImportesEscritos() {
         assertEquals(Dinero(35_000), RepositorioPresupuestos.leerImporte("350"))
-        assertEquals(Dinero(35_050), RepositorioPresupuestos.leerImporte(" 350,5 € "))
+        assertEquals(Dinero(35_050), RepositorioPresupuestos.leerImporte(" 350,5\u00A0€ "))
         assertEquals(Dinero(35_055), RepositorioPresupuestos.leerImporte("350.55"))
         assertNull(RepositorioPresupuestos.leerImporte("0"))
         assertNull(RepositorioPresupuestos.leerImporte("-3"))

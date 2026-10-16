@@ -34,9 +34,9 @@ class FormatoDestacadosTest {
     fun importesConYSinSigno() {
         assertEquals(Dinero(12_040), FormatoDestacados.sinSigno(Dinero(-12_040)))
         assertEquals(Dinero(12_040), FormatoDestacados.sinSigno(Dinero(12_040)))
-        assertEquals("+850,00 €", FormatoDestacados.conSigno(Dinero(85_000)))
-        assertEquals("-200,00 €", FormatoDestacados.conSigno(Dinero(-20_000)))
-        assertEquals("0,00 €", FormatoDestacados.conSigno(Dinero.CERO))
+        assertEquals("+850,00\u00A0€", FormatoDestacados.conSigno(Dinero(85_000)))
+        assertEquals("-200,00\u00A0€", FormatoDestacados.conSigno(Dinero(-20_000)))
+        assertEquals("0,00\u00A0€", FormatoDestacados.conSigno(Dinero.CERO))
     }
 
     @Test

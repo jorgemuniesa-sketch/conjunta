@@ -47,7 +47,7 @@ class CapturasCarteraTest : CapturasBase() {
             arriba("¿Y si sigo así?")
             foto("cartera-proyeccion")
             pulsar("30 años")
-            pulsar("7 %")
+            pulsar("7\u00A0%")
             arriba("¿Y si sigo así?")
             foto("cartera-proyeccion-30-anos")
         }

@@ -62,7 +62,7 @@
     <string name="avisos_int_ajuste_saldo">Saldo previsto en negativo</string>
     <string name="avisos_int_ajuste_saldo_ayuda">Una cuenta se quedaría en negativo con los recibos que faltan del mes o, si la nómina llega el mes que viene, hasta ella.</string>
     <string name="avisos_int_ajuste_presupuesto">Presupuestos</string>
-    <string name="avisos_int_ajuste_presupuesto_ayuda">Al llegar al 80 % y al pasar del límite de un presupuesto del mes.</string>
+    <string name="avisos_int_ajuste_presupuesto_ayuda">Al llegar al 80\u00A0% y al pasar del límite de un presupuesto del mes.</string>
     <string name="avisos_int_ajuste_nomina">Ha llegado la nómina</string>
     <string name="avisos_int_ajuste_nomina_ayuda">Cuando entra un ingreso de nómina.</string>
     <string name="avisos_int_cuentas">De qué cuentas</string>
@@ -79,8 +79,8 @@
     <string name="avisos_int_titulo_saldo">Saldo previsto en negativo</string>
     <string name="avisos_int_titulo_saldo_ya">Cuenta en negativo</string>
     <string name="avisos_int_titulo_saldo_peor">El saldo previsto empeora</string>
-    <string name="avisos_int_titulo_presupuesto">%1$s: %2$d %% del presupuesto</string>
-    <string name="avisos_int_titulo_presupuesto_total">Gasto del mes: %1$d %% del presupuesto</string>
+    <string name="avisos_int_titulo_presupuesto">%1$s: %2$d\u00A0%% del presupuesto</string>
+    <string name="avisos_int_titulo_presupuesto_total">Gasto del mes: %1$d\u00A0%% del presupuesto</string>
     <string name="avisos_int_titulo_presupuesto_superado">Presupuesto de %1$s superado</string>
     <string name="avisos_int_titulo_presupuesto_total_superado">Presupuesto del mes superado</string>
     <string name="avisos_int_titulo_nomina">Ha llegado la nómina</string>
@@ -97,7 +97,7 @@
     <string name="avisos_int_dos_dias">el %1$s y el %2$s</string>
     <string name="avisos_int_entre_dias">entre el %1$s y el %2$s</string>
     <string name="avisos_int_recibo_fijo">%1$s ha cobrado %2$s en %3$s. Antes eran %4$s (%5$s más).</string>
-    <string name="avisos_int_recibo_variable">%1$s ha cobrado %2$s en %3$s. Lo normal son unos %4$s (un %5$d %% más).</string>
+    <string name="avisos_int_recibo_variable">%1$s ha cobrado %2$s en %3$s. Lo normal son unos %4$s (un %5$d\u00A0%% más).</string>
     <string name="avisos_int_saldo">Con los recibos que faltan este mes, %1$s bajaría a %2$s el %3$s.</string>
     <string name="avisos_int_saldo_ya">%1$s está en %2$s.</string>
     <string name="avisos_int_saldo_nomina">Con los recibos que faltan hasta la nómina del %4$s, %1$s bajaría a %2$s el %3$s.</string>

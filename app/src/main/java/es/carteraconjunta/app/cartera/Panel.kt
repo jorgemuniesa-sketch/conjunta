@@ -193,7 +193,7 @@ object Panel {
     fun porcentaje(valor: BigDecimal?): String {
         if (valor == null) return "—"
         val signo = if (valor.signum() > 0) "+" else ""
-        return signo + valor.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " %"
+        return signo + valor.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + "\u00A0%"
     }
 
     /** Ganancia con signo explícito: `+12,30 €`. */
