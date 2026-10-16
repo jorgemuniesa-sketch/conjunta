@@ -271,7 +271,9 @@ object LectorNotificaciones {
 
     // «… plan for iShares Core MSCI World was executed», «… plan de inversión en iShares … se ha ejecutado».
     private val NOMBRE_PLAN = Regex(
-        "(?:plan|sparplan)\\s+(?:de inversión\\s+|de inversion\\s+|de ahorro\\s+)?(?:for|für|fur|para|en|in|de|of)\\s+(.+?)" +
+        "(?:plan|sparplan)\\s+(?:de inversión\\s+|de inversion\\s+|de ahorro\\s+)?(?:for|für|fur|para|en|in|de|of)\\s+" +
+            // «Plan de inversión ejecutado»: el «de» es el del plan, no el del valor.
+            "(?!inversi[oó]n\\b|ahorro\\b)(.+?)" +
             "(?:\\s+(?:was|has|wurde|ist|se ha|ha sido|executed|ejecutado|ausgeführt)\\b|[:(·|]|$)",
         RegexOption.IGNORE_CASE,
     )
@@ -322,8 +324,12 @@ object LectorNotificaciones {
     private fun pareceValor(nombre: String): Boolean {
         val normal = Texto.normalizar(nombre)
         return normal.count(Char::isLetter) >= 3 && !normal.startsWith("tu ") && !normal.startsWith("your ") &&
+            normal !in PALABRAS_DE_AVISO &&
             REGLAS.none { it.tipo != TipoNotificacion.PAGO && it.encaja(normal) }
     }
+
+    /** Palabras sueltas de las notificaciones que nunca son el nombre de un valor. */
+    private val PALABRAS_DE_AVISO = setOf("inversion", "inversiones", "ahorro", "plan", "ejecutado", "ejecutada", "savings plan", "sparplan")
 
     private fun quitarIsin(nombre: String): String? =
         limpiarComercio(nombre.replace(ISIN, " ").replace(Regex("\\(\\s*\\)"), " ").replace(Regex("\\s+"), " "))

@@ -36,14 +36,22 @@ data class Capturas(
         if ((ultima ?: Long.MIN_VALUE) > hora) this else copy(ultima = hora, ultimaFuente = fuente.id)
 
     /**
-     * Añade [nueva]. Si es la misma notificación que ya está (Android la vuelve a mandar al actualizarla: misma [clave] y
-     * mismo importe), no cambia nada. Si es el mismo pago que avisó la otra app (Trade Republic y Google Wallet avisan
+     * Añade [nueva]. Si es la misma notificación que ya está, no cambia nada: la misma que Android vuelve a dar (mismo
+     * [Capturada.id]) o, de un pago, la que la app actualiza (misma [Capturada.clave], mismo tipo, importe y comercio a
+     * [MINUTOS_MISMO_PAGO] minutos o menos). Las de la cartera (planes, compras, ventas, redondeos) solo por su id:
+     * Trade Republic avisa de cada plan que se ejecuta sustituyendo la notificación del anterior (la misma clave), y dos
+     * planes del mismo importe que se ejecutan a la vez son dos movimientos. Si es el mismo pago que avisó la otra app (Trade Republic y Google Wallet avisan
      * los dos de un pago con Google Pay: mismo tipo, importe y moneda a [MINUTOS_MISMO_PAGO] minutos o menos), se queda
      * una sola, con el comercio de Trade Republic si lo dice y, si no, el de Google Wallet.
      */
     fun anadir(nueva: Capturada): Capturas {
         if (nueva.id in usadas || entendidas.any { it.id == nueva.id }) return this
-        if (entendidas.any { it.clave == nueva.clave && it.mismoImporte(nueva) && it.tipo == nueva.tipo }) return this
+        val deLaCartera = nueva.tipo in DE_LA_CARTERA
+        if (!deLaCartera && entendidas.any { it.clave == nueva.clave && it.mismoImporte(nueva) && it.tipo == nueva.tipo &&
+                it.comercio == nueva.comercio && abs(it.hora - nueva.hora) <= MINUTOS_MISMO_PAGO * 60_000L }
+        ) {
+            return this
+        }
         val gemela = entendidas.firstOrNull { it.fuente != nueva.fuente && it.mismoImporte(nueva) && it.tipo == nueva.tipo &&
             abs(it.hora - nueva.hora) <= MINUTOS_MISMO_PAGO * 60_000L }
         if (gemela != null) {
@@ -103,6 +111,10 @@ data class Capturas(
         const val MAX_USADAS = 500
         const val MAX_TEXTO = 400
         const val MINUTOS_MISMO_PAGO = 10L
+
+        /** Los tipos de las notificaciones de la cartera, que solo se reconocen repetidas por su id ([anadir]). */
+        private val DE_LA_CARTERA = listOf(TipoNotificacion.PLAN, TipoNotificacion.COMPRA, TipoNotificacion.VENTA, TipoNotificacion.REDONDEO)
+            .map { it.id }.toSet()
 
         private val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
