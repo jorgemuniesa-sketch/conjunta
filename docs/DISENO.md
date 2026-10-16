@@ -392,6 +392,10 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
 - **Contraste AA** en los dos temas (tabla de arriba).
 - **Animaciones reducidas** respetadas (ver *Movimiento*).
 
+Arrastrar por un gráfico solo cambia de día al pasar a otro; nunca suelta el elegido (tocarlo otra vez, sí). Lo que va
+encima del gráfico va en `SinEncoger(datos)`, para que el gráfico no se mueva bajo el dedo; si arrastrar cambia algo de
+más arriba (el calendario), se pone al soltar (`alArrastrar`). Una cifra que sigue al dedo no funde.
+
 ## Hojas, diálogos y avisos
 
 - **Hoja inferior** (`HojaInferior(alCerrar, titulo) { … }`) para todo lo que tiene contenido: el detalle de un
@@ -400,6 +404,9 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
   confirmar algo sin vuelta atrás. El botón dice el verbo («Borrar»), nunca «Aceptar».
 - **Aviso** (`AvisoBreve(texto, accion = "Deshacer" to { … })`) para decir lo que acaba de pasar, abajo, encima de la
   barra de pestañas; quien lo pinta lo quita a los 4 s (o al tocar la acción).
+
+`HojaInferior(desplazable = true)` para las hojas con formulario y sin lista perezosa: con la letra grande en un móvil
+pequeño, el botón de abajo sigue alcanzándose.
 
 ## Componentes
 
