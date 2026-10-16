@@ -145,9 +145,12 @@ object Categorizador {
     /** Textos con los que un banco dice que una transferencia es entre dos cuentas suyas, sin mayúsculas ni tildes. */
     val TEXTOS_INTERNA: List<String> = listOf("transferencia interna", "traspaso interno", "transf interna", "trasp interno")
 
-    /** Si [m] dice que es una transferencia entre dos cuentas de su mismo banco ([TEXTOS_INTERNA]). */
+    /**
+     * Si [m] dice que es una transferencia entre dos cuentas de su mismo banco ([TEXTOS_INTERNA]), también abreviada con
+     * punto («TRANSF. INTERNA», «TRASP.INTERNO»).
+     */
     fun esInterna(m: Movimiento): Boolean {
-        val texto = Texto.normalizar(textoDe(m))
+        val texto = Texto.normalizar(textoDe(m).replace('.', ' '))
         return TEXTOS_INTERNA.any { texto.contains(it) }
     }
 

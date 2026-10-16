@@ -231,6 +231,21 @@ class CategorizadorTest {
         assertNull(e.parId)
     }
 
+    /** Abreviada con punto, como la escriben los extractos («TRANSF. INTERNA», «TRASP. INTERNO»), también lo es. */
+    @Test
+    fun unaTransferenciaInternaAbreviadaTampocoEsTraspasoConOtroBanco() {
+        for (texto in listOf("TRANSF. INTERNA 0000000100000067D834790", "TRASP. INTERNO A CTA. 1234", "TRANSF.INTERNA HIPOTECA")) {
+            // La salida es un gasto (de la hipoteca, la última) y la entrada, un ingreso.
+            val (s, e) = categorizar(
+                mov("s", IBERCAJA, "2026-10-02", -40_000, texto),
+                mov("e", TR_P1, "2026-10-02", 40_000),
+            )
+            assertNull(texto, s.parId)
+            assertNull(texto, e.parId)
+            assertEquals(texto, Categoria.OTROS_INGRESOS, e.categoria)
+        }
+    }
+
     @Test
     fun unaTransferenciaInternaSiEsTraspasoEntreCuentasDelMismoBanco() {
         val otraDeIbercaja = Datos.cuenta("cta-ibercaja-2", "Ibercaja Banco", es.carteraconjunta.core.modelo.Titular.P1)
