@@ -21,8 +21,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +48,8 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.graficos.Graficas
+import es.carteraconjunta.app.ui.graficos.recordarPeriodo
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.inversiones.EtfEnMercado
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
@@ -72,9 +72,8 @@ import java.math.BigDecimal
 internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifier: Modifier = Modifier) {
     val mercado = cartera.mercado
     val deFabrica = TextosMercado.periodoDeFabrica(mercado) ?: return
-    // El periodo elegido se recuerda. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
-    var elegido by rememberSaveable { mutableStateOf<PeriodoMercado?>(null) }
-    val periodo = elegido?.takeIf { it in mercado } ?: deFabrica
+    // El periodo elegido se recuerda en este móvil. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
+    val (periodo, elegir) = recordarPeriodo(Graficas.MERCADO, PeriodoMercado.entries.filter { it in mercado }, deFabrica) { it.name }
     val datos = mercado.getValue(periodo)
     // De quién se habla lo dice el nombre de la vista: en el total son los dos.
     val deLosDos = nombreVista == stringResource(R.string.diseno_vista_total)
@@ -97,7 +96,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
             PeriodoMercado.entries.filter { it in mercado }.forEach { p ->
-                ChipOpcion(nombrePeriodo(p), p == periodo, { elegido = p })
+                ChipOpcion(nombrePeriodo(p), p == periodo, { elegir(p) })
             }
         }
         Column(

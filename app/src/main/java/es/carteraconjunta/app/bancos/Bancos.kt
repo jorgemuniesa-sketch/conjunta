@@ -80,6 +80,21 @@ interface BancosDao {
 
     @Query("SELECT * FROM sync_runs WHERE kind = 'bancos' ORDER BY started_at DESC, id DESC LIMIT 1")
     fun ultimaEjecucionFlow(): Flow<EjecucionE?>
+
+    /** Las lecturas de bancos (de todas las cuentas y de una sola) desde [desde], en milisegundos: el historial. */
+    @Query("SELECT * FROM sync_runs WHERE kind IN ('bancos', 'bancos.cuenta') AND started_at >= :desde ORDER BY started_at DESC, id DESC")
+    fun lecturasDesde(desde: Long): Flow<List<EjecucionE>>
+
+    /**
+     * Borra de `sync_runs` lo anterior a [antes] (en milisegundos), de todos los tipos, salvo la última fila de cada tipo
+     * que fue bien y la última que falló: los avisos miran la última lectura buena y la última sincronización, y tienen
+     * que seguir encontrándolas aunque sean antiguas. Devuelve cuántas filas borró.
+     */
+    @Query(
+        "DELETE FROM sync_runs WHERE started_at < :antes " +
+            "AND id NOT IN (SELECT MAX(id) FROM sync_runs GROUP BY kind, ok)",
+    )
+    suspend fun podarEjecuciones(antes: Long): Int
 }
 
 /** `sync_runs.kind` de las lecturas de bancos (fijo también en las consultas de [BancosDao]). */

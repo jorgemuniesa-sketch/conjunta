@@ -2,10 +2,12 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
+import es.carteraconjunta.core.inversiones.Aportaciones
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
+import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Foto
 import es.carteraconjunta.core.modelo.Titular
@@ -32,7 +34,10 @@ internal data class EstadoInicio(
     val rentabilidad: Map<Vista, RentabilidadCartera?>,
     /** Los puntos de la evolución del patrimonio total, del día más antiguo al más reciente. */
     val evolucionPatrimonio: List<PuntoEvolucion>,
-    /** Los de la cartera de cada vista: en el total, valor e invertido; en cada persona, su valor; en la conjunta, nada. */
+    /**
+     * Los de la cartera de cada vista: en el total, valor e invertido; en cada persona, su valor; en la conjunta, nada.
+     * Cada punto lleva lo aportado ese día por las personas de la vista ([Aportaciones]).
+     */
     val evolucionCartera: Map<Vista, List<PuntoEvolucion>>,
     /** Cómo le ha ido la bolsa a la cartera de cada vista en cada periodo que se puede contar ([Panel.mercado]). */
     val mercado: Map<Vista, Map<PeriodoMercado, MercadoDePeriodo>> = emptyMap(),
@@ -63,7 +68,7 @@ internal fun estadosDeInicio(
             cifras = Vista.entries.associateWith { Panel.cifras(valoracion, leidos.cuentas, it, leidos.nombres) },
             rentabilidad = rentabilidad,
             evolucionPatrimonio = ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera + it.efectivo)) },
-            evolucionCartera = Vista.entries.associateWith { puntosDeCartera(ordenadas, it) },
+            evolucionCartera = Vista.entries.associateWith { puntosDeCartera(ordenadas, it, leidos.compras) },
             mercado = Vista.entries.associateWith { Panel.mercado(leidos, valoracion, it, historico) },
         )
         emit(estado)
@@ -85,10 +90,19 @@ internal fun frescura(cuentas: List<CuentaE>, vista: Vista): Long? = cuentas
     .mapNotNull { it.lastSync }
     .minOrNull()
 
-/** Los puntos de la evolución de la cartera de [vista] con las fotos ya [ordenadas] por fecha. */
-private fun puntosDeCartera(ordenadas: List<Foto>, vista: Vista): List<PuntoEvolucion> = when (vista) {
-    Vista.TOTAL -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera, it.invertido)) }
-    Vista.P1 -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorP1)) }
-    Vista.P2 -> ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorP2)) }
-    Vista.CONJUNTA -> emptyList()
+/**
+ * Los puntos de la evolución de la cartera de [vista] con las fotos ya [ordenadas] por fecha, cada uno con lo que
+ * aportaron ese día las personas de la vista.
+ */
+private fun puntosDeCartera(ordenadas: List<Foto>, vista: Vista, compras: List<Compra>): List<PuntoEvolucion> {
+    if (vista == Vista.CONJUNTA) return emptyList()
+    val aportado = Aportaciones.porPunto(ordenadas.map { it.fecha }, compras.filter { vista.incluye(Titular.de(it.persona)) })
+    return ordenadas.mapIndexed { i, foto ->
+        val valores = when (vista) {
+            Vista.TOTAL -> listOf(foto.valorCartera, foto.invertido)
+            Vista.P1 -> listOf(foto.valorP1)
+            else -> listOf(foto.valorP2)
+        }
+        PuntoEvolucion(foto.fecha, valores, aportado[i])
+    }
 }

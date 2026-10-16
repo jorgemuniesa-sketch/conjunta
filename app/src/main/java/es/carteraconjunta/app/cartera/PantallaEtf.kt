@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,11 +47,13 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
 import es.carteraconjunta.app.ui.graficos.Periodo
 import es.carteraconjunta.app.ui.graficos.SelectorPeriodo
 import es.carteraconjunta.app.ui.graficos.SinEncoger
+import es.carteraconjunta.app.ui.graficos.recordarPeriodo
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
@@ -310,7 +311,8 @@ private fun PrecioDelEtf(ficha: FichaEtf, hoy: LocalDate, alPonerPrecio: () -> U
 /** Lo de dentro de la tarjeta del precio cuando hay algún cierre. Va dentro de la columna de la tarjeta. */
 @Composable
 private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
-    var periodo by rememberSaveable { mutableStateOf(Periodo.TRIMESTRE) }
+    // El mismo periodo para todos los ETF, recordado en este móvil.
+    val (periodo, elegirPeriodo) = recordarPeriodo(Graficas.ETF, Periodo.entries, Periodo.TRIMESTRE) { it.name }
     val visibles = remember(ficha.precios, periodo, hoy) { periodo.recortar(ficha.precios, hoy) { it.fecha } }
     var seleccion by remember(visibles) { mutableStateOf<Int?>(null) }
     val color = MaterialTheme.colorScheme.primary
@@ -390,7 +392,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
             Text(Formato.fecha(visibles.last().fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    SelectorPeriodo(periodo) { periodo = it }
+    SelectorPeriodo(periodo, elegirPeriodo)
     if (ficha.estadoPrecio.antiguo) {
         Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Icon(

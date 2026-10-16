@@ -14,6 +14,7 @@ import es.carteraconjunta.core.banco.ConciliarLectura
 import es.carteraconjunta.core.banco.CuadreSaldo
 import es.carteraconjunta.core.banco.SaldoLeido
 import es.carteraconjunta.core.banco.CuentaBanco
+import es.carteraconjunta.core.banco.HistorialLecturas
 import es.carteraconjunta.core.banco.LectorCuenta
 import es.carteraconjunta.core.banco.SesionBanco
 import es.carteraconjunta.core.banco.VentanaBajas
@@ -307,9 +308,18 @@ class RepositorioBancos(
         dao.guardarCuenta(previa.copy(investOnly = soloInversion, ajustesEn = ahora(), ajustesOrigen = origen()))
     }
 
-    /** Deja una lectura en `sync_runs`: de todas las cuentas ([TIPO_EJECUCION]) o de una ([TIPO_EJECUCION_CUENTA]). */
-    suspend fun registrar(inicio: Long, ok: Boolean, nota: String, tipo: String = TIPO_EJECUCION) =
+    /**
+     * Deja una lectura en `sync_runs`: de todas las cuentas ([TIPO_EJECUCION]) o de una ([TIPO_EJECUCION_CUENTA]). De
+     * paso poda la tabla: lo de hace más de un año ([HistorialLecturas.DIAS_GUARDADOS]) se borra, de todos los tipos, para
+     * que no crezca sin fin (ver [BancosDao.podarEjecuciones]).
+     */
+    suspend fun registrar(inicio: Long, ok: Boolean, nota: String, tipo: String = TIPO_EJECUCION) {
         dao.registrar(EjecucionE(kind = tipo, startedAt = inicio, ok = ok, note = nota.take(MAX_NOTA)))
+        dao.podarEjecuciones(HistorialLecturas.limitePoda(Instant.ofEpochMilli(ahora())).toEpochMilli())
+    }
+
+    /** Las lecturas de bancos de este móvil desde [desde] (en milisegundos), de la más reciente a la más antigua. */
+    fun lecturasDesde(desde: Long): Flow<List<EjecucionE>> = dao.lecturasDesde(desde)
 
     suspend fun ultimaEjecucionAhora(): EjecucionE? = dao.ultimaEjecucion()
 

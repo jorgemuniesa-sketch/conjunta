@@ -159,10 +159,11 @@ class EstadoCarteraTest {
 
     @Test
     fun aportadoYValorEnElTotalEsLoQueGuardoCadaFoto() {
+        // Las compras del 8 y del 9 (50 € y 25 €, días sin foto) se marcan en el punto del 10: son lo que sube de lo aportado.
         assertEquals(
             listOf(
                 PuntoEvolucion(d("2026-09-07"), listOf(euros("2600"), euros("2320"))),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("2700"), euros("2395"))),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("2700"), euros("2395")), aportado = euros("75")),
             ),
             estado.vistas.getValue(Vista.TOTAL).evolucion,
         )
@@ -175,7 +176,7 @@ class EstadoCarteraTest {
         assertEquals(
             listOf(
                 PuntoEvolucion(d("2026-09-07"), listOf(euros("550"), euros("520"))),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("600"), euros("595"))),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("600"), euros("595")), aportado = euros("75")),
             ),
             estado.vistas.getValue(Vista.P2).evolucion,
         )

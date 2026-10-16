@@ -124,6 +124,23 @@ class EstadoInicioTest {
     }
 
     @Test
+    fun cadaPuntoDeLaCarteraLlevaLoAportadoEseDiaPorLasPersonasDeLaVista() = runTest {
+        // La compra de hoy cae después de la última foto: no se marca. Una de Ana el día 30, sí; y en la vista de Luis, no.
+        val conCompra = datos.copy(
+            compras = datos.compras + Compra(
+                "m2", Persona.P1, world, "plan", LocalDate.parse("2026-09-30"), Dinero(5_000), BigDecimal("100"),
+                LocalDate.parse("2026-09-30"), BigDecimal("0.5"), AsignacionCompra.PLAN,
+            ),
+        )
+        val estado = estadosDeInicio(flowOf(conCompra), hoy) { Vista.TOTAL }.first()
+        assertEquals(listOf(Dinero.CERO, Dinero(5_000)), estado.evolucionCartera.getValue(Vista.TOTAL).map { it.aportado })
+        assertEquals(listOf(Dinero.CERO, Dinero(5_000)), estado.evolucionCartera.getValue(Vista.P1).map { it.aportado })
+        assertEquals(listOf(Dinero.CERO, Dinero.CERO), estado.evolucionCartera.getValue(Vista.P2).map { it.aportado })
+        // El patrimonio no se marca: comprar ETF mueve dinero de la cuenta a la cartera, no lo hace crecer.
+        assertTrue(estado.evolucionPatrimonio.all { it.aportado == Dinero.CERO })
+    }
+
+    @Test
     fun alCambiarLosDatosLaRentabilidadAnteriorSeSigueViendoHastaQueLlegaLaNueva() = runTest {
         val sinCompra = datos.copy(compras = emptyList())
         // El segundo cambio llega cuando el primero ya está calculado del todo.

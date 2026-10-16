@@ -53,6 +53,19 @@
     <string name="diseno_aportado">Aportado</string>
     <string name="diseno_aportado_vs_valor">Aportado y valor</string>
     <string name="diseno_aportado_vs_valor_ayuda">Lo invertido hasta cada día frente a lo que valía la cartera</string>
+    <!-- Los puntos pequeños de la línea de la cartera: los días con compras de ETF. -->
+    <string name="diseno_aportado_dia">Aportado: %1$s</string>
+    <string name="diseno_aportacion_leyenda">Aportación</string>
+    <plurals name="diseno_grafico_aportaciones">
+        <item quantity="one">Con aportaciones %1$d día, %2$s en total; el punto pequeño de la línea marca cada día con compras.</item>
+        <item quantity="many">Con aportaciones %1$d días, %2$s en total; el punto pequeño de la línea marca cada día con compras.</item>
+        <item quantity="other">Con aportaciones %1$d días, %2$s en total; el punto pequeño de la línea marca cada día con compras.</item>
+    </plurals>
+    <plurals name="diseno_grafico_aportaciones_oculto">
+        <item quantity="one">Con aportaciones %1$d día.</item>
+        <item quantity="many">Con aportaciones %1$d días.</item>
+        <item quantity="other">Con aportaciones %1$d días.</item>
+    </plurals>
 
     <!-- Movimientos -->
     <string name="diseno_movimientos_del_mes">Movimientos (%1$d)</string>

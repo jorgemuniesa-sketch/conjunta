@@ -35,9 +35,11 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
 import es.carteraconjunta.app.ui.graficos.SinEncoger
+import es.carteraconjunta.app.ui.graficos.recordarPeriodo
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.inversiones.Proyeccion
 import java.time.LocalDate
@@ -57,7 +59,8 @@ private const val RENTABILIDAD_INICIAL = 2
 @Composable
 internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy: LocalDate) {
     if (valorHoy.centimos <= 0 && aportacionSemanal.centimos <= 0) return
-    var plazo by rememberSaveable { mutableIntStateOf(PLAZO_INICIAL) }
+    // El plazo es el periodo de esta gráfica: se recuerda en este móvil.
+    val (plazo, elegirPlazo) = recordarPeriodo(Graficas.PROYECCION, Proyeccion.PLAZOS, PLAZO_INICIAL)
     var elegida by rememberSaveable { mutableIntStateOf(RENTABILIDAD_INICIAL) }
     val rentabilidad = Proyeccion.RENTABILIDADES[elegida]
     val textoRentabilidad = stringResource(R.string.cartera_proyeccion_porcentaje, rentabilidad.toPlainString())
@@ -99,7 +102,7 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
             Segmentado(
                 opciones = Proyeccion.PLAZOS.map { it.toString() },
                 elegida = Proyeccion.PLAZOS.indexOf(plazo),
-                alElegir = { plazo = Proyeccion.PLAZOS[it] },
+                alElegir = { elegirPlazo(Proyeccion.PLAZOS[it]) },
                 descripciones = Proyeccion.PLAZOS.map { pluralStringResource(R.plurals.cartera_proyeccion_anos, it, it) },
             )
             Etiqueta(stringResource(R.string.cartera_proyeccion_rentabilidad), Modifier.padding(top = Espacio.xs))

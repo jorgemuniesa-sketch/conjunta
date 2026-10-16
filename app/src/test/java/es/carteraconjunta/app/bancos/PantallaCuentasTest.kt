@@ -253,6 +253,50 @@ class PantallaCuentasTest {
         esperar("No se ha podido leer: el banco no permite más lecturas por ahora")
     }
 
+    // ---- El historial de lecturas ----
+
+    /**
+     * Desde la lista, el historial de lecturas de este móvil: cada cuenta con sus fallos y, día a día, las lecturas que
+     * fueron bien juntas y las que fallaron con su motivo en palabras (sin códigos de la API). Lo de hace más de 90 días
+     * no sale.
+     */
+    @Test
+    fun elHistorialDiceCuandoSeLeyoYPorQueFallo() {
+        runBlocking {
+            // Ayer, una que falló por el permiso de la cuenta de casa (aviso en su línea, como los escribe la lectura) y
+            // otra que fue bien. Hace 100 días, una que ya no sale.
+            dao.registrar(
+                EjecucionE(
+                    kind = TIPO_EJECUCION, startedAt = ahora - DIA - 2 * MINUTO, ok = false,
+                    note = "Leídas 3 de 4 cuentas; 0 movimientos nuevos o cambiados.\nBanco Inventado ···7740: " +
+                        "El permiso del banco ha caducado o se ha revocado (EXPIRED_SESSION); hay que volver a conectarlo",
+                ),
+            )
+            dao.registrar(EjecucionE(kind = TIPO_EJECUCION, startedAt = ahora - DIA, ok = true, note = "Leídas 4 de 4 cuentas; 3 movimientos nuevos o cambiados."))
+            dao.registrar(EjecucionE(kind = TIPO_EJECUCION, startedAt = ahora - 100 * DIA, ok = false, note = "Leídas 0 de 4 cuentas; 0 movimientos nuevos o cambiados.\nAntigua: no sale"))
+        }
+        montarCuentas()
+        esperar("Saldo total")
+        pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Historial de lecturas"))
+        pantalla.onNode(hasText("Historial de lecturas") and hasClickAction()).performClick()
+        esperar("Cada cuenta")
+
+        // La cuenta de casa, con su fallo; las demás, sin ninguno.
+        assertEquals(1, cuantos("1 fallo"))
+        assertEquals(3, cuantos("Sin fallos"))
+        // Lo que falló, con el nombre de la cuenta como en la lista y el motivo en palabras de la app.
+        esperar("El permiso del banco ha caducado. Hay que volver a conectar la cuenta.", enLista = true)
+        assertTrue(cuantos("Cuenta de casa") >= 2)
+        assertEquals(0, pantalla.onAllNodesWithText("EXPIRED_SESSION", substring = true).fetchSemanticsNodes().size)
+        // La de ayer que fue bien y la de hoy, cada una en su día y sin más.
+        assertEquals(2, cuantos("1 lectura sin problemas"))
+        assertEquals(0, pantalla.onAllNodesWithText("no sale", substring = true).fetchSemanticsNodes().size)
+
+        // Se vuelve a la lista.
+        pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
+        esperar("Saldo total")
+    }
+
     // ---- La pantalla de una cuenta ----
 
     @Test

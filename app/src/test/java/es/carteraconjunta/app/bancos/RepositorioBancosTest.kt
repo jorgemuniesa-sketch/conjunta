@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.bancos
 
+import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
@@ -16,6 +17,7 @@ import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
@@ -397,5 +399,49 @@ class RepositorioBancosTest {
         // Viaja al otro móvil; la autorización pendiente, no.
         e.sesiones.guardarPendiente(AutorizacionPendiente("state-inventado", Persona.P1, "Ibercaja", "ES", emptyList(), 1))
         assertEquals(setOf("sesion.cta-1"), e.secretos.compartidos().keys)
+    }
+
+    /**
+     * Cada lectura poda `sync_runs`: se va lo de más de un año, de todos los tipos, salvo la última fila buena y la
+     * última fallida de cada tipo (los avisos las buscan aunque sean antiguas). Lo reciente se queda.
+     */
+    @Test
+    fun registrarUnaLecturaBorraLasDeMasDeUnAno() = runTest {
+        val dia = 24L * 60 * 60 * 1000
+        val hoy = e.t
+        val viejas = listOf(
+            EjecucionE(kind = TIPO_EJECUCION, startedAt = hoy - 400 * dia, ok = true, note = "Leídas 1 de 1 cuentas; 0 movimientos nuevos o cambiados."),
+            EjecucionE(kind = TIPO_EJECUCION, startedAt = hoy - 380 * dia, ok = false, note = "vieja fallida"),
+            EjecucionE(kind = TIPO_EJECUCION, startedAt = hoy - 370 * dia, ok = false, note = "la última fallida, de hace más de un año"),
+            EjecucionE(kind = "precios", startedAt = hoy - 500 * dia, ok = true, note = "precios viejos"),
+            EjecucionE(kind = "precios", startedAt = hoy - 450 * dia, ok = true, note = "la última de precios"),
+            EjecucionE(kind = TIPO_EJECUCION, startedAt = hoy - 300 * dia, ok = true, note = "de hace diez meses"),
+        )
+        viejas.forEach { dao.registrar(it) }
+
+        e.repo.registrar(hoy, true, "Leídas 1 de 1 cuentas; 2 movimientos nuevos o cambiados.")
+
+        val quedan = e.db.query(androidx.sqlite.db.SimpleSQLiteQuery("SELECT note FROM sync_runs ORDER BY started_at")).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        assertEquals(
+            listOf(
+                "la última de precios",
+                "la última fallida, de hace más de un año",
+                "de hace diez meses",
+                "Leídas 1 de 1 cuentas; 2 movimientos nuevos o cambiados.",
+            ),
+            quedan,
+        )
+    }
+
+    @Test
+    fun elHistorialSoloTraeLasLecturasDeBancosDesdeLaFecha() = runTest {
+        val hoy = e.t
+        dao.registrar(EjecucionE(kind = TIPO_EJECUCION, startedAt = hoy - 100, ok = true, note = "todas"))
+        dao.registrar(EjecucionE(kind = TIPO_EJECUCION_CUENTA, startedAt = hoy - 50, ok = false, note = "una"))
+        dao.registrar(EjecucionE(kind = "precios", startedAt = hoy - 10, ok = true, note = "precios"))
+        dao.registrar(EjecucionE(kind = TIPO_EJECUCION, startedAt = hoy - 10_000, ok = true, note = "antigua"))
+        assertEquals(listOf("una", "todas"), e.repo.lecturasDesde(hoy - 1_000).first().map { it.note })
     }
 }
