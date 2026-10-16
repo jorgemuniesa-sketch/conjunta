@@ -142,7 +142,7 @@
     <string name="movimientos_etiqueta_borrada">Etiqueta %1$s borrada</string>
 
     <string name="movimientos_etf_nombre">%1$s (%2$s)</string>
-    <string name="movimientos_etf_participaciones">%1$s participaciones a %2$s € (cierre del %3$s)</string>
+    <string name="movimientos_etf_participaciones">%1$s participaciones a %2$s\u00A0€ (cierre del %3$s)</string>
     <string name="movimientos_etf_sin_precio">A coste: aún no hay precio de ese día</string>
     <string name="movimientos_etf_sin_asignar">Compra sin ETF asignado</string>
     <string name="movimientos_etf_sin_asignar_ayuda">Elige su ETF en la pestaña Cartera.</string>

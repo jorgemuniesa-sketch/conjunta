@@ -71,10 +71,10 @@ class TiempoDichoTest {
     @Test
     fun masDeUnaSemanaSeDiceLaFecha() {
         // Hace siete días ya sería «el sábado», que se confunde con hoy: se da la fecha.
-        assertEquals("el 26 de septiembre", hace("2026-09-26T09:30:00"))
-        assertEquals("el 1 de enero", hace("2026-01-01T12:00:00"))
-        assertEquals("el 31 de diciembre de 2025", hace("2025-12-31T12:00:00"))
-        assertEquals("el 28 de diciembre de 2026", hace("2026-12-28T12:00:00", respectoA = madrid("2027-01-05T10:00:00")))
+        assertEquals("el 26 sept", hace("2026-09-26T09:30:00"))
+        assertEquals("el 1 ene", hace("2026-01-01T12:00:00"))
+        assertEquals("el 31 dic 2025", hace("2025-12-31T12:00:00"))
+        assertEquals("el 28 dic 2026", hace("2026-12-28T12:00:00", respectoA = madrid("2027-01-05T10:00:00")))
     }
 
     @Test

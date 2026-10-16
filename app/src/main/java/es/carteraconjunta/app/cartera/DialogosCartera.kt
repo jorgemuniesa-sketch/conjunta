@@ -136,8 +136,8 @@ fun DialogoPlan(
     var isin by remember { mutableStateOf(inicial?.isin ?: isinInicial ?: fondos.singleOrNull()?.isin) }
     var importe by remember { mutableStateOf(inicial?.importe?.aEuros()?.let(Decimales::formatear).orEmpty()) }
     var dia by remember { mutableIntStateOf(inicial?.diaSemana ?: 1) }
-    var inicio by remember { mutableStateOf(Fechas.corta(inicial?.inicio ?: hoy)) }
-    var fin by remember { mutableStateOf(inicial?.fin?.let(Fechas::corta).orEmpty()) }
+    var inicio by remember { mutableStateOf(Fechas.escrita(inicial?.inicio ?: hoy)) }
+    var fin by remember { mutableStateOf(inicial?.fin?.let(Fechas::escrita).orEmpty()) }
     var errores by remember { mutableStateOf(emptyMap<String, String>()) }
 
     Formulario(
@@ -177,7 +177,7 @@ fun DialogoPartida(
     var isin by remember { mutableStateOf(inicial?.isin ?: fondos.singleOrNull()?.isin) }
     var partes by remember { mutableStateOf(inicial?.participaciones?.let(Decimales::formatear).orEmpty()) }
     var precio by remember { mutableStateOf(inicial?.precioMedio?.let(Decimales::formatear).orEmpty()) }
-    var fecha by remember { mutableStateOf(inicial?.aFecha?.let(Fechas::corta).orEmpty()) }
+    var fecha by remember { mutableStateOf(inicial?.aFecha?.let(Fechas::escrita).orEmpty()) }
     var errores by remember { mutableStateOf(emptyMap<String, String>()) }
 
     Formulario(

@@ -347,22 +347,22 @@ internal fun fraseDelResumen(resumen: ResumenCalendario, sujeto: String, hoy: Lo
     }
 }
 
-/** `hoy`, `el 20` o, de otro mes, `el 3 de noviembre`. */
+/** `hoy`, `el 20` o, de otro mes, `el 3 nov` (con el año si no es este). */
 @Composable
 @ReadOnlyComposable
 internal fun elDia(fecha: LocalDate, hoy: LocalDate): String = when {
     fecha == hoy -> stringResource(R.string.calendario_hoy)
     YearMonth.from(fecha) == YearMonth.from(hoy) -> stringResource(R.string.calendario_el_dia, fecha.dayOfMonth)
-    else -> stringResource(R.string.calendario_el_dia_mes, fecha.dayOfMonth, FormatoDestacados.mes(YearMonth.from(fecha)).lowercase())
+    else -> stringResource(R.string.calendario_el_dia_mes, Formato.fecha(fecha, hoy))
 }
 
-/** `de hoy`, `del 28` o, de otro mes, `del 28 de noviembre`: para decir de qué nómina se habla. */
+/** `de hoy`, `del 28` o, de otro mes, `del 28 nov`: para decir de qué nómina se habla. */
 @Composable
 @ReadOnlyComposable
 internal fun delDia(fecha: LocalDate, hoy: LocalDate): String = when {
     !fecha.isAfter(hoy) -> stringResource(R.string.calendario_de_hoy)
     YearMonth.from(fecha) == YearMonth.from(hoy) -> stringResource(R.string.calendario_del_dia, fecha.dayOfMonth)
-    else -> stringResource(R.string.calendario_del_dia_mes, fecha.dayOfMonth, FormatoDestacados.mes(YearMonth.from(fecha)).lowercase())
+    else -> stringResource(R.string.calendario_del_dia_mes, Formato.fecha(fecha, hoy))
 }
 
 /** `el día antes de la nómina`, `dos días antes de la nómina`… con letra hasta diez. */

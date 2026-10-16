@@ -75,9 +75,9 @@ class PantallaResumenAnualTest {
     fun alEntrarSeVeElAnoEnCursoConSusCifras() {
         abrir()
         esperar("Ahorro en lo que va de $esteAno")
-        esperar("+1.454,50 €")
-        esperar("Tasa de ahorro: 97,0 %")
-        esperar("1.500,00 €")
+        esperar("+1.454,50\u00A0€")
+        esperar("Tasa de ahorro: 97,0\u00A0%")
+        esperar("1.500,00\u00A0€")
         esperar("Mes a mes")
         esperar("Media mensual")
         esperar("Categorías del año")
@@ -94,13 +94,13 @@ class PantallaResumenAnualTest {
 
         esperar("Ahorro de $anterior")
         // Ingresos 7.000, gastos 420 (ni el traspaso ni la inversión), invertido 70.
-        esperar("+6.580,00 €")
-        esperar("7.000,00 €")
-        esperar("420,00 €")
-        esperar("70,00 €")
+        esperar("+6.580,00\u00A0€")
+        esperar("7.000,00\u00A0€")
+        esperar("420,00\u00A0€")
+        esperar("70,00\u00A0€")
         // De junio a diciembre: siete meses. Junio gastó 400 y septiembre 20; de los cinco a cero, el primero es julio.
         esperar("De 7 meses completos")
-        esperar("-60,00 €")
+        esperar("-60,00\u00A0€")
         esperar("Junio")
         esperar("Julio")
         assertEquals(0, pantalla.onAllNodesWithText("Septiembre").fetchSemanticsNodes().size)
@@ -115,8 +115,8 @@ class PantallaResumenAnualTest {
 
         val compras = pantalla.onNode(hasText("Compras") and hasClickAction())
         val supermercado = pantalla.onNode(hasText("Supermercado") and hasClickAction())
-        esperar("71,4 % del gasto")
-        esperar("28,6 % del gasto")
+        esperar("71,4\u00A0% del gasto")
+        esperar("28,6\u00A0% del gasto")
         assertEquals(true, compras.fetchSemanticsNode().positionInRoot.y < supermercado.fetchSemanticsNode().positionInRoot.y)
 
         supermercado.performScrollTo().performClick()
@@ -135,9 +135,9 @@ class PantallaResumenAnualTest {
             .performScrollTo()
             .performTouchInput { click(Offset(width * 5.5f / 12f * 0.88f, height / 2f)) }
         esperar("Ver el mes")
-        esperar("+1.000,00 €")
-        esperar("-400,00 €")
-        esperar("+600,00 €")
+        esperar("+1.000,00\u00A0€")
+        esperar("-400,00\u00A0€")
+        esperar("+600,00\u00A0€")
 
         pantalla.onNodeWithText("Ver el mes").performClick()
         assertEquals(listOf(YearMonth.of(anterior, 6)), mesesVistos)

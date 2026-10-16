@@ -33,7 +33,7 @@ fun textoMotivoEtf(motivo: MotivoEtf): String? = when (motivo) {
         },
     )
     is MotivoEtf.PorPlan -> {
-        val importe = motivo.plan.importe.formatear().replace(",00 €", " €")
+        val importe = motivo.plan.importe.formatear().replace(",00\u00A0€", "\u00A0€")
         if (motivo.plan.diaFijo) {
             stringResource(R.string.cartera_motivo_plan, FormularioPlan.cuando(motivo.plan.diaSemana), importe)
         } else {

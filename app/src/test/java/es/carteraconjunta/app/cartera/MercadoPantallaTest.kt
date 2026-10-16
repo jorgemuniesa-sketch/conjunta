@@ -126,18 +126,18 @@ class MercadoPantallaTest {
         pantalla.onNodeWithText("Cómo va la bolsa").assertExists()
         pantalla.onNodeWithText("Los ETF de Ana, sin contar lo aportado").assertExists()
         pantalla.onNode(hasText("Mes") and hasClickAction()).assertIsSelected()
-        pantalla.onNodeWithText("Del 2 de septiembre al 2 de octubre").assertExists()
-        pantalla.onNodeWithText("+412,30 €").assertExists()
-        pantalla.onNodeWithText("+2,71 %").assertExists()
-        pantalla.onNodeWithText("Al empezar, la cartera valía 15.200,00 €.").assertExists()
+        pantalla.onNodeWithText("Del 2 sept al 2 oct").assertExists()
+        pantalla.onNodeWithText("+412,30\u00A0€").assertExists()
+        pantalla.onNodeWithText("+2,71\u00A0%").assertExists()
+        pantalla.onNodeWithText("Al empezar, la cartera valía 15.200,00\u00A0€.").assertExists()
         // Cada ETF, con lo que ha supuesto en euros y lo que ha cambiado su precio.
         pantalla.onNodeWithText("MSCI World inventado").assertExists()
-        pantalla.onNodeWithText("+310,12 €").assertExists()
-        pantalla.onNodeWithText("Su precio: +3,21 %").assertExists()
+        pantalla.onNodeWithText("+310,12\u00A0€").assertExists()
+        pantalla.onNodeWithText("Su precio: +3,21\u00A0%").assertExists()
         pantalla.onNodeWithText("S&P 500 inventado").assertExists()
-        pantalla.onNodeWithText("+102,18 €").assertExists()
-        pantalla.onNodeWithText("Su precio: +1,90 %").assertExists()
-        pantalla.onNodeWithText("Con los cierres de Xetra hasta el 2 de octubre.", substring = true).assertExists()
+        pantalla.onNodeWithText("+102,18\u00A0€").assertExists()
+        pantalla.onNodeWithText("Su precio: +1,90\u00A0%").assertExists()
+        pantalla.onNodeWithText("Con los cierres de Xetra hasta el 2 oct.", substring = true).assertExists()
         // Solo salen los periodos que se pueden contar.
         assertEquals(0, hay("Semana"))
         assertEquals(0, hay("12 meses"))
@@ -153,17 +153,17 @@ class MercadoPantallaTest {
         pantalla.onNode(hasText("Día") and hasClickAction()).performClick()
         pantalla.onNode(hasText("Día") and hasClickAction()).assertIsSelected()
         pantalla.onNodeWithText("Viernes, 2 de octubre, frente al cierre del 1 de octubre").assertExists()
-        pantalla.onNodeWithText("-48,20 €").assertExists()
-        pantalla.onNodeWithText("-0,31 %").assertExists()
-        pantalla.onNodeWithText("-50,20 €").assertExists()
-        pantalla.onNodeWithText("Su precio: -0,40 %").assertExists()
-        assertEquals(0, hay("+412,30 €"))
+        pantalla.onNodeWithText("-48,20\u00A0€").assertExists()
+        pantalla.onNodeWithText("-0,31\u00A0%").assertExists()
+        pantalla.onNodeWithText("-50,20\u00A0€").assertExists()
+        pantalla.onNodeWithText("Su precio: -0,40\u00A0%").assertExists()
+        assertEquals(0, hay("+412,30\u00A0€"))
 
         pantalla.onNode(hasText("Este año") and hasClickAction()).performClick()
-        pantalla.onNodeWithText("Del 31 de diciembre de 2025 al 2 de octubre de 2026").assertExists()
-        pantalla.onNodeWithText("+1.830,55 €").assertExists()
-        pantalla.onNodeWithText("+12,46 %").assertExists()
-        assertEquals(0, hay("-48,20 €"))
+        pantalla.onNodeWithText("Del 31 dic 2025 al 2 oct 2026").assertExists()
+        pantalla.onNodeWithText("+1.830,55\u00A0€").assertExists()
+        pantalla.onNodeWithText("+12,46\u00A0%").assertExists()
+        assertEquals(0, hay("-48,20\u00A0€"))
     }
 
     @Test
@@ -172,7 +172,7 @@ class MercadoPantallaTest {
         enCartera(cartera(dia, ano, todo))
 
         pantalla.onNode(hasText("Este año") and hasClickAction()).assertIsSelected()
-        pantalla.onNodeWithText("+1.830,55 €").assertExists()
+        pantalla.onNodeWithText("+1.830,55\u00A0€").assertExists()
     }
 
     @Test
@@ -180,18 +180,18 @@ class MercadoPantallaTest {
         val recortado = ano.copy(desde = d("2026-02-06"), recortado = true)
         enCartera(cartera(dia, recortado))
 
-        pantalla.onNodeWithText("Del 6 de febrero al 2 de octubre").assertExists()
-        pantalla.onNodeWithText("La cuenta empieza el 6 de febrero: antes no había participaciones en esta cartera.").assertExists()
+        pantalla.onNodeWithText("Del 6 feb al 2 oct").assertExists()
+        pantalla.onNodeWithText("La cuenta empieza el 6 feb: antes no había participaciones en esta cartera.").assertExists()
         // El precio de cada ETF sí se mide en el periodo entero, y se dice.
-        pantalla.onNodeWithText("Su precio en el periodo entero: +11,02 %").assertExists()
+        pantalla.onNodeWithText("Su precio en el periodo entero: +11,02\u00A0%").assertExists()
     }
 
     @Test
     fun loAportadoSeDiceAparteYNoEsGanancia() {
         enCartera(cartera(mes.copy(aportado = euros("200.00"))))
 
-        pantalla.onNodeWithText("En ese tiempo se han aportado 200,00 €, que no cuentan como ganancia.").assertExists()
-        pantalla.onNodeWithText("+412,30 €").assertExists()
+        pantalla.onNodeWithText("En ese tiempo se han aportado 200,00\u00A0€, que no cuentan como ganancia.").assertExists()
+        pantalla.onNodeWithText("+412,30\u00A0€").assertExists()
     }
 
     @Test
@@ -200,7 +200,7 @@ class MercadoPantallaTest {
         enCartera(cartera(sinVariacion))
 
         pantalla.onNodeWithText("Su precio: —").assertExists()
-        assertTrue(voces().any { it == "MSCI World inventado: no hay precios tan atrás; la posición gana 412,30 €." })
+        assertTrue(voces().any { it == "MSCI World inventado: no hay precios tan atrás; la posición gana 412,30\u00A0€." })
     }
 
     @Test
@@ -217,7 +217,7 @@ class MercadoPantallaTest {
         // Las compras de los planes cuentan con el cierre de su día: son las cifras, sin «≈» ni «estimado».
         enCartera(cartera(mes, filas = listOf(fila(world, 0, conCompras = true), fila(sp500, 1))))
 
-        pantalla.onNodeWithText("+102,18 €").assertExists()
+        pantalla.onNodeWithText("+102,18\u00A0€").assertExists()
         assertEquals(0, hay("≈", subcadena = true))
         assertTrue(voces().none { it.contains("estimad", ignoreCase = true) })
     }
@@ -234,8 +234,8 @@ class MercadoPantallaTest {
         val quieto = mes.copy(ganancia = Dinero.CERO, rentabilidad = BigDecimal("0.00"), etfs = listOf(EtfEnMercado(world.isin, BigDecimal("0.00"), Dinero.CERO)))
         enCartera(cartera(quieto))
 
-        assertEquals(2, hay("0,00 €"))
-        pantalla.onNodeWithText("0,00 %").assertExists()
+        assertEquals(2, hay("0,00\u00A0€"))
+        pantalla.onNodeWithText("0,00\u00A0%").assertExists()
         assertTrue(voces().any { it == "Del 2 de septiembre al 2 de octubre: la cartera no cambia y ni gana ni pierde." })
     }
 
@@ -244,13 +244,13 @@ class MercadoPantallaTest {
         enCartera(cartera(dia, mes))
 
         val voces = voces()
-        assertTrue(voces.toString(), "Del 2 de septiembre al 2 de octubre: la cartera sube un 2,71 % y gana 412,30 €." in voces)
-        assertTrue(voces.toString(), "MSCI World inventado: su precio sube un 3,21 %; la posición gana 310,12 €." in voces)
+        assertTrue(voces.toString(), "Del 2 de septiembre al 2 de octubre: la cartera sube un 2,71\u00A0% y gana 412,30\u00A0€." in voces)
+        assertTrue(voces.toString(), "MSCI World inventado: su precio sube un 3,21\u00A0%; la posición gana 310,12\u00A0€." in voces)
         // La línea del periodo también se cuenta.
-        assertTrue(voces.toString(), voces.any { it.startsWith("Línea de la cartera en el periodo") && "acaba en +2,71 %." in it })
+        assertTrue(voces.toString(), voces.any { it.startsWith("Línea de la cartera en el periodo") && "acaba en +2,71\u00A0%." in it })
 
         pantalla.onNode(hasText("Día") and hasClickAction()).performClick()
-        assertTrue(voces().toString(), "MSCI World inventado: su precio baja un 0,40 %; la posición pierde 50,20 €." in voces())
+        assertTrue(voces().toString(), "MSCI World inventado: su precio baja un 0,40\u00A0%; la posición pierde 50,20\u00A0€." in voces())
         // Con dos puntos no hay línea que enseñar.
         assertEquals(0, voces().count { it.startsWith("Línea de la cartera") })
     }
@@ -258,22 +258,22 @@ class MercadoPantallaTest {
     @Test
     fun tocarLaLineaDiceComoIbaUnDia() {
         enCartera(cartera(mes))
-        assertEquals(0, hay("3 sept: +1,10 %"))
+        assertEquals(0, hay("3 sept: +1,10\u00A0%"))
 
         // Los puntos son del 2 y el 3 de septiembre y del 2 de octubre: cerca del principio, el más cercano es el 3.
         val linea = pantalla.onNode(hasContentDescription("Línea de la cartera", substring = true))
         linea.performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
-        pantalla.onNodeWithText("3 sept: +1,10 %").assertExists()
+        pantalla.onNodeWithText("3 sept: +1,10\u00A0%").assertExists()
         // Tocar otra vez el mismo día lo suelta.
         linea.performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
-        assertEquals(0, hay("3 sept: +1,10 %"))
+        assertEquals(0, hay("3 sept: +1,10\u00A0%"))
     }
 
     @Test
     fun enElDiaSeDiceLoQueValiaAlCierreAnterior() {
         enCartera(cartera(dia))
 
-        pantalla.onNodeWithText("Al cierre anterior, la cartera valía 15.548,00 €.").assertExists()
+        pantalla.onNodeWithText("Al cierre anterior, la cartera valía 15.548,00\u00A0€.").assertExists()
     }
 
     @Test
@@ -296,20 +296,20 @@ class MercadoPantallaTest {
         pantalla.onNodeWithText("Cómo va la bolsa").assertExists()
         pantalla.onNodeWithText("Último día").assertExists()
         pantalla.onNodeWithText("vie 2 oct").assertExists()
-        pantalla.onNodeWithText("-0,31 %").assertExists()
-        pantalla.onNodeWithText("-48,20 €").assertExists()
+        pantalla.onNodeWithText("-0,31\u00A0%").assertExists()
+        pantalla.onNodeWithText("-48,20\u00A0€").assertExists()
         pantalla.onNodeWithText("Un mes").assertExists()
         pantalla.onNodeWithText("desde el 2 sept").assertExists()
-        pantalla.onNodeWithText("+2,71 %").assertExists()
-        pantalla.onNodeWithText("+412,30 €").assertExists()
+        pantalla.onNodeWithText("+2,71\u00A0%").assertExists()
+        pantalla.onNodeWithText("+412,30\u00A0€").assertExists()
         pantalla.onNodeWithText("Este año").assertExists()
-        pantalla.onNodeWithText("desde el 31 dic").assertExists()
-        pantalla.onNodeWithText("+12,46 %").assertExists()
-        pantalla.onNodeWithText("+1.830,55 €").assertExists()
+        pantalla.onNodeWithText("desde el 31 dic 2025").assertExists()
+        pantalla.onNodeWithText("+12,46\u00A0%").assertExists()
+        pantalla.onNodeWithText("+1.830,55\u00A0€").assertExists()
         // Los demás periodos son de la pestaña Cartera.
-        assertEquals(0, hay("+31,00 %"))
-        assertTrue(voces().toString(), "Último día, vie 2 oct: baja un 0,31 % y pierde 48,20 €." in voces())
-        assertTrue(voces().toString(), "Un mes, desde el 2 sept: sube un 2,71 % y gana 412,30 €." in voces())
+        assertEquals(0, hay("+31,00\u00A0%"))
+        assertTrue(voces().toString(), "Último día, vie 2 oct: baja un 0,31\u00A0% y pierde 48,20\u00A0€." in voces())
+        assertTrue(voces().toString(), "Un mes, desde el 2 sept: sube un 2,71\u00A0% y gana 412,30\u00A0€." in voces())
     }
 
     @Test
@@ -329,16 +329,16 @@ class MercadoPantallaTest {
                 CompositionLocalProvider(LocalImportesOcultos provides ocultos) { TarjetaMercado(listOf(dia, mes, ano).associateBy { it.periodo }) }
             }
         }
-        pantalla.onNodeWithText("+412,30 €").assertExists()
+        pantalla.onNodeWithText("+412,30\u00A0€").assertExists()
 
         pantalla.runOnIdle { ocultos = true }
         pantalla.waitForIdle()
         assertEquals(3, hay("••••"))
         assertEquals(0, hay("€", subcadena = true))
-        listOf("-0,31 %", "+2,71 %", "+12,46 %").forEach { pantalla.onNodeWithText(it).assertExists() }
+        listOf("-0,31\u00A0%", "+2,71\u00A0%", "+12,46\u00A0%").forEach { pantalla.onNodeWithText(it).assertExists() }
         // Tampoco se le leen a quien no ve la pantalla.
         assertEquals(0, voces().count { "€" in it })
-        assertTrue(voces().toString(), "Un mes, desde el 2 sept: sube un 2,71 %. El importe está oculto." in voces())
+        assertTrue(voces().toString(), "Un mes, desde el 2 sept: sube un 2,71\u00A0%. El importe está oculto." in voces())
     }
 
     @Test

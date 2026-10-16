@@ -67,8 +67,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * Pestaña Cartera: de arriba abajo, lo que espera una decisión (planes detectados y compras sin asignar), el resumen de
@@ -97,7 +95,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var lecturaPrecios by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(estado?.precios) {
         lecturaPrecios = app.db.cartera().ultimaEjecucion(PasadaPrecios.TIPO)?.let { e ->
-            app.getString(R.string.cartera_lectura_precios, MOMENTO.format(Instant.ofEpochMilli(e.startedAt)), e.note.orEmpty())
+            app.getString(R.string.cartera_lectura_precios, momento(e.startedAt), e.note.orEmpty())
         }
     }
     val alcance = rememberCoroutineScope()
@@ -567,7 +565,11 @@ private const val CLAVE_PESTANA = "pestana"
 
 private fun textoFondoPrimero(app: AppConjunta) = app.getString(R.string.cartera_fondo_primero)
 
-private val MOMENTO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Europe/Madrid"))
+/** `16 oct 2026, 09:40`, en hora de Madrid: el día como en el resto de la app y la hora. */
+private fun momento(ms: Long): String {
+    val t = Instant.ofEpochMilli(ms).atZone(Fechas.MADRID)
+    return Fechas.corta(t.toLocalDate()) + ", " + "%02d:%02d".format(t.hour, t.minute)
+}
 
 /**
  * Importa el CSV elegido y, si va bien, recalcula categorías y compras. Devuelve el texto para el usuario: el

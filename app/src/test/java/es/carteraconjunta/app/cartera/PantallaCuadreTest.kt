@@ -139,7 +139,7 @@ class PantallaCuadreTest {
         // En el total están las de Ana, cuadradas hoy, y las de Benito, que siguen siendo las de partida.
         pantalla.onNodeWithText("Son las de partida o las del último cuadre, sin compras después.").assertExists()
         // 12,48 participaciones a 110 €.
-        esperar("1.372,80 €")
+        esperar("1.372,80\u00A0€")
         // En la vista de Ana se dice de cuándo es su cuadre.
         pantalla.onNode(hasText("Ana") and hasClickAction()).performClick()
         esperar("Cuadradas con Trade Republic el ${Fechas.corta(hoy)}, sin compras después.")
@@ -211,7 +211,7 @@ class PantallaCuadreTest {
         esperar("Cuadres anteriores")
         pantalla.onNodeWithText("La app calcula 10,47 · cuadrado el ${Fechas.corta(ayer)}").assertExists()
         pantalla.onNodeWithText("${Fechas.corta(ayer)} · MSCI World inventado").assertExists()
-        pantalla.onNodeWithText("10,47 participaciones · precio medio 81,20 €").assertExists()
+        pantalla.onNodeWithText("10,47 participaciones · precio medio 81,20\u00A0€").assertExists()
 
         pantalla.onNode(hasContentDescription("Borrar el cuadre del ${Fechas.corta(ayer)} de MSCI World inventado")).performScrollTo().performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) { cuadres().isEmpty() }

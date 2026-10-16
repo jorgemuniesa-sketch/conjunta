@@ -59,12 +59,12 @@ class PantallaConjuntaTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
         // Las tres cifras del mes, cada una con su nombre para quien no ve la pantalla.
-        unaConDescripcion("Entra: 1.952,00 €")
-        unaConDescripcion("Sale: 12,50 €")
-        unaConDescripcion("Queda: +1.939,50 €")
-        esperar("Ha salido el 0,6 % de lo que ha entrado.")
+        unaConDescripcion("Entra: 1.952,00\u00A0€")
+        unaConDescripcion("Sale: 12,50\u00A0€")
+        unaConDescripcion("Queda: +1.939,50\u00A0€")
+        esperar("Ha salido el 0,6\u00A0% de lo que ha entrado.")
         esperar("Queda en ${hoy.year}")
-        esperar("+1.939,50 €")
+        esperar("+1.939,50\u00A0€")
         esperar("Saldo hoy")
         nadaDeReparto()
 
@@ -99,10 +99,10 @@ class PantallaConjuntaTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
         esperar("Este mes aún no ha entrado nada.")
-        unaConDescripcion("Queda: -12,50 €")
+        unaConDescripcion("Queda: -12,50\u00A0€")
         // En el año, lo que ha quedado: con su signo, al pie de la tarjeta.
         esperar("Queda en ${hoy.year}")
-        esperar("-12,50 €")
+        esperar("-12,50\u00A0€")
     }
 
     @Test
@@ -126,7 +126,7 @@ class PantallaConjuntaTest {
         unaConDescripcion("Queda: $IMPORTE_OCULTO")
         esperar("Queda en ${hoy.year}")
         // La parte que ha salido es un tanto por ciento: no delata ninguna cifra.
-        esperar("Ha salido el 0,6 % de lo que ha entrado.")
+        esperar("Ha salido el 0,6\u00A0% de lo que ha entrado.")
         listOf("1.952,00", "12,50", "1.939,50", "1.500,00").forEach { cifra ->
             assertEquals(cifra, 0, pantalla.onAllNodesWithText(cifra, substring = true).fetchSemanticsNodes().size)
         }
@@ -149,22 +149,22 @@ class PantallaConjuntaTest {
     fun elMesDiceLoQueQuedaEntraYSaleConElSaldoYPorCategoria() {
         abrir()
         esperar("Queda en $mesLargo")
-        esperar("+1.939,50 €")
-        esperar("1.952,00 €")
+        esperar("+1.939,50\u00A0€")
+        esperar("1.952,00\u00A0€")
         esperar("Saldo hoy")
-        esperar("1.500,00 €")
+        esperar("1.500,00\u00A0€")
         // De dónde viene: por categoría, sin personas.
         esperar("De dónde viene")
         esperar("Otros ingresos")
-        esperar("1.100,00 €")
+        esperar("1.100,00\u00A0€")
         esperar("Traspaso")
-        esperar("850,00 €")
+        esperar("850,00\u00A0€")
         esperar("Intereses y dividendos")
-        esperar("2,00 €")
+        esperar("2,00\u00A0€")
         // En qué se va: el supermercado, que es todo lo que ha salido.
         esperar("En qué se va")
         esperar("Supermercado")
-        esperar("100,0 %")
+        esperar("100,0\u00A0%")
         nadaDeReparto()
     }
 
@@ -175,8 +175,8 @@ class PantallaConjuntaTest {
         listOf("TRASPASO A CUENTA DE CASA", "TRANSFERENCIA DE LUIS GASTOS DE CASA", "TRANSFERENCIA RECIBIDA", "LIQUIDACION INTERESES", "SUPER INVENTADO")
             .forEach { esperar(NombreVisible.de(it)) }
         // El traspaso va sin color y sin signo de gasto: entra en la conjunta tal cual.
-        esperar("+850,00 €")
-        esperar("-12,50 €")
+        esperar("+850,00\u00A0€")
+        esperar("-12,50\u00A0€")
         pantalla.onNodeWithText(NombreVisible.de("SUPER INVENTADO")).performScrollTo().performClick()
         // La hoja de detalle de Movimientos, con lo que dice el banco del movimiento.
         pantalla.waitUntil(timeoutMillis = 10_000) {
@@ -190,7 +190,7 @@ class PantallaConjuntaTest {
         esperar("Mes a mes")
         // En «Este mes» el mes en curso sale elegido, con sus cifras debajo.
         val mayuscula = mesLargo.replaceFirstChar { it.uppercaseChar() }
-        esperar("$mayuscula: entra 1.952,00 €, sale 12,50 €, queda +1.939,50 €")
+        esperar("$mayuscula: entra 1.952,00\u00A0€, sale 12,50\u00A0€, queda +1.939,50\u00A0€")
     }
 
     @Test
@@ -199,8 +199,8 @@ class PantallaConjuntaTest {
         DatosDePareja.movimiento(app, DE_ANA, "vuelta-entra", hoy, 10_000, "TRASPASO A ANA", "traspaso", par = "par-vuelta")
         abrir()
         // En bruto: sale de la conjunta, así que resta de lo que queda, y en qué se va dice que es un traspaso.
-        esperar("+1.839,50 €")
-        esperar("112,50 €")
+        esperar("+1.839,50\u00A0€")
+        esperar("112,50\u00A0€")
         esperar(NombreVisible.de("TRASPASO A ANA"))
         esperar("6 movimientos en el periodo")
     }
@@ -211,17 +211,17 @@ class PantallaConjuntaTest {
         DatosDePareja.traspasoDeAna(app, "pasado", hoy.withDayOfMonth(1).minusMonths(1), 40_000)
         DatosDePareja.traspasoDeAna(app, "viejo", hoy.withDayOfMonth(1).minusMonths(14), 70_000)
         abrir()
-        esperar("+1.939,50 €")
+        esperar("+1.939,50\u00A0€")
         pantalla.onNodeWithText("12 meses").performClick()
         esperar("Queda en los últimos 12 meses")
-        esperar("+2.339,50 €")
-        esperar("2.352,00 €")
-        esperar("1.250,00 €")
+        esperar("+2.339,50\u00A0€")
+        esperar("2.352,00\u00A0€")
+        esperar("1.250,00\u00A0€")
         esperar("6 movimientos en el periodo")
         pantalla.onNodeWithText("Este año").performClick()
         esperar("Queda en ${hoy.year}")
         pantalla.onNodeWithText("Este mes").performClick()
-        esperar("+1.939,50 €")
+        esperar("+1.939,50\u00A0€")
     }
 
     @Test

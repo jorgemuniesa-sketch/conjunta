@@ -62,7 +62,7 @@ class PantallaCalendarioTest {
         hay("Calendario")
         // 1.000 € menos los 800 del alquiler: llega con 200 €, que es lo más bajo.
         hay("La conjunta llega a la nómina", subcadena = true)
-        hay("200,00 €", subcadena = true)
+        hay("200,00\u00A0€", subcadena = true)
         hay("La nómina llega a Cuenta inventada de Ana, fuera de esta vista.")
         hay("Saldo previsto")
         // El día del alquiler: lo previsto, con su categoría.
@@ -70,14 +70,14 @@ class PantallaCalendarioTest {
         pulsarDia(alquiler)
         hay("Previsto")
         hay("Alquiler Inventado")
-        hay("-800,00 €")
+        hay("-800,00\u00A0€")
     }
 
     @Test
     fun siNoLlegaDiceEnCuantoSeQuedaria() {
         sembrar(saldoCasa = 50_000)
         pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
-        hay("La conjunta se quedaría en -300,00 €", subcadena = true)
+        hay("La conjunta se quedaría en -300,00\u00A0€", subcadena = true)
         hay("cinco días antes de la nómina", subcadena = true)
     }
 

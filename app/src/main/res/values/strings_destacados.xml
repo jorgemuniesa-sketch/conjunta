@@ -3,7 +3,7 @@
 <resources>
     <!-- Próximos cargos -->
     <string name="proximos_titulo">Próximos cargos</string>
-    <string name="proximos_hasta">Hasta el %1$d de %2$s</string>
+    <string name="proximos_hasta">Hasta el %1$s</string>
     <plurals name="proximos_quedan">
         <item quantity="one">Queda %1$d cargo</item>
         <item quantity="many">Quedan %1$d cargos</item>
@@ -191,10 +191,10 @@
     <string name="calendario_sujeto_total">El total de las cuentas</string>
     <string name="calendario_hoy">hoy</string>
     <string name="calendario_el_dia">el %1$d</string>
-    <string name="calendario_el_dia_mes">el %1$d de %2$s</string>
+    <string name="calendario_el_dia_mes">el %1$s</string>
     <string name="calendario_de_hoy">de hoy</string>
     <string name="calendario_del_dia">del %1$d</string>
-    <string name="calendario_del_dia_mes">del %1$d de %2$s</string>
+    <string name="calendario_del_dia_mes">del %1$s</string>
     <string name="calendario_llega">%1$s llega a la nómina %2$s con %3$s (lo más bajo, %4$s %5$s).</string>
     <string name="calendario_llega_justo">%1$s llega a la nómina %2$s con %3$s, lo más bajo de aquí a entonces.</string>
     <string name="calendario_no_llega">%1$s se quedaría en %2$s %3$s, %4$s.</string>

@@ -8,10 +8,11 @@ object Decimales {
     /**
      * Devuelve null si el texto no es un número.
      * Con coma, la coma es el decimal y los puntos son de miles. Sin coma, un único punto es decimal
-     * salvo que lleve exactamente tres cifras detrás y haya más de un grupo (`1.234.567`).
+     * salvo que lleve exactamente tres cifras detrás y haya más de un grupo (`1.234.567`). Los espacios, también los que
+     * no se parten de un importe copiado de la app (`12,50 €`), y el `€` o el `%` se ignoran.
      */
     fun parsear(texto: String): BigDecimal? {
-        val t = texto.trim().replace(" ", "").replace("€", "").replace("%", "")
+        val t = sinEspacios(texto).replace("€", "").replace("%", "")
         if (t.isEmpty()) return null
         val normal = when {
             ',' in t -> {
@@ -26,6 +27,9 @@ object Decimales {
         if (!Regex("-?\\d+(\\.\\d+)?").matches(normal)) return null
         return BigDecimal(normal)
     }
+
+    /** [texto] sin ningún espacio: los normales, los que no se parten (U+00A0, U+202F) y los de otro ancho. */
+    fun sinEspacios(texto: String): String = texto.filterNot { it.isWhitespace() }
 
     private fun milesValidos(entera: String): Boolean {
         if ('.' !in entera) return true

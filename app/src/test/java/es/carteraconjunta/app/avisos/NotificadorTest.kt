@@ -72,8 +72,8 @@ class NotificadorTest {
         val n = shadowOf(gestor).allNotifications.single()
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         val texto = n.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString()
-        assertTrue(texto.contains("2.500,00 €"))
-        assertTrue(texto.contains("2.444,50 €"))
+        assertTrue(texto.contains("2.500,00\u00A0€"))
+        assertTrue(texto.contains("2.444,50\u00A0€"))
 
         val publica = checkNotNull(n.publicVersion)
         val visible = listOf(NotificationCompat.EXTRA_TITLE, NotificationCompat.EXTRA_TEXT, NotificationCompat.EXTRA_BIG_TEXT)

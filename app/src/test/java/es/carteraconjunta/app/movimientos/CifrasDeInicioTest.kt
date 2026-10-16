@@ -79,7 +79,7 @@ class CifrasDeInicioTest {
 
         // Los gastos del mes: su total, lo que suma cada categoría y sus movimientos. La inversión no está.
         esperar("Gastos por categoría")
-        esperar("-42,50 €")
+        esperar("-42,50\u00A0€")
         esperar("2 movimientos")
         esperar("Ropa Inventada")
         assertEquals(0, pantalla.onAllNodesWithText("Transferencia de una Amiga").fetchSemanticsNodes().size)
@@ -101,7 +101,7 @@ class CifrasDeInicioTest {
 
         // Cómo sale: ingresos menos gastos, y lo invertido aparte, que no cuenta.
         esperar("Cómo sale")
-        esperar("Este mes ha salido 20,61 € más de lo que ha entrado.")
+        esperar("Este mes ha salido 20,61\u00A0€ más de lo que ha entrado.")
         esperar("No cuenta en el ahorro")
         esperar("Los movimientos que cuentan")
 
@@ -123,14 +123,14 @@ class CifrasDeInicioTest {
         esperar("Este mes")
         pulsarCifra("Gastos")
         esperar("Gastos por categoría")
-        esperar("-22,50 €")
+        esperar("-22,50\u00A0€")
         esperar("Bizum recibido")
-        esperar("-20,00 €")
+        esperar("-20,00\u00A0€")
         atras()
         esperar("Patrimonio · Total")
         pulsarCifra("Ingresos")
         esperar("Ingresos por categoría")
-        esperar("+21,89 €")
+        esperar("+21,89\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithText("Bizum").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Bizum recibido").fetchSemanticsNodes().size)
     }
@@ -144,7 +144,7 @@ class CifrasDeInicioTest {
         pulsarCifra("Invertido")
         esperar("No es un gasto: el dinero pasa del efectivo a la cartera y no baja el ahorro.")
         esperar("Por cuenta")
-        esperar("90,00 €")
+        esperar("90,00\u00A0€")
         atras()
         esperar("Patrimonio · Total")
     }

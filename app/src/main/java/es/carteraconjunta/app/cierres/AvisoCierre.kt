@@ -45,6 +45,7 @@ import es.carteraconjunta.app.ui.graficos.Formato
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /*
@@ -141,8 +142,8 @@ private fun copiar(context: Context, cierre: UltimoCierre, copiado: String) {
     if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, copiado, Toast.LENGTH_SHORT).show()
 }
 
-/** `12 oct, 13:42`, en hora de Madrid. */
+/** `12 oct, 13:42` (`12 oct 2025, 13:42` si no es de este año), en hora de Madrid. */
 private fun cuando(hora: Long): String {
     val momento = Instant.ofEpochMilli(hora).atZone(ZoneId.of("Europe/Madrid"))
-    return Formato.fechaCorta(momento.toLocalDate()) + ", " + "%02d:%02d".format(momento.hour, momento.minute)
+    return Formato.fecha(momento.toLocalDate(), LocalDate.now(momento.zone)) + ", " + "%02d:%02d".format(momento.hour, momento.minute)
 }

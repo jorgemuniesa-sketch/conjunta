@@ -312,8 +312,8 @@ class InicioTest {
         }
 
         // A la vista: el patrimonio (1.500 € en cuentas y 1.100 € en cartera) y el gasto del mes.
-        esperar("2.600,00 €")
-        esperar("-12,50 €")
+        esperar("2.600,00\u00A0€")
+        esperar("-12,50\u00A0€")
         esperar("Rentabilidad anual (TIR): +", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("••••", substring = true).fetchSemanticsNodes().size)
 
@@ -324,7 +324,7 @@ class InicioTest {
         }
         // Los porcentajes no delatan ninguna cifra: se quedan.
         assertTrue(pantalla.onAllNodesWithText("Rentabilidad anual (TIR): +", substring = true).fetchSemanticsNodes().isNotEmpty())
-        assertTrue(pantalla.onAllNodesWithText("+37,5 %").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(pantalla.onAllNodesWithText("+37,5\u00A0%").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test

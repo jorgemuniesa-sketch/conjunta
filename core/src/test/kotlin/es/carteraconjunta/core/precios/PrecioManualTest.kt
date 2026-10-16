@@ -31,7 +31,7 @@ class PrecioManualTest {
     @Test
     fun aceptaPuntoDecimalYMiles() {
         assertEquals(BigDecimal("98.25"), valido(PrecioManual.crear(isin, hoy, "98.25", hoy)).precio)
-        assertEquals(BigDecimal("1234.5"), valido(PrecioManual.crear(isin, hoy, "1.234,50 €", hoy)).precio)
+        assertEquals(BigDecimal("1234.5"), valido(PrecioManual.crear(isin, hoy, "1.234,50\u00A0€", hoy)).precio)
     }
 
     @Test

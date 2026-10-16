@@ -259,21 +259,21 @@ class EstadoCarteraTest {
 
     @Test
     fun losPreciosYElTerSeEscribenConDosDecimalesComoPoco() {
-        assertEquals("110,50 €", precioEnEuros(BigDecimal("110.5")))
-        assertEquals("112,4567 €", precioEnEuros(BigDecimal("112.4567")))
-        assertEquals("1.204,00 €", precioEnEuros(BigDecimal("1204")))
-        assertEquals("100,00 €", precioEnEuros(BigDecimal("1E+2")))
-        assertEquals("88,40 €", precioEnEuros(BigDecimal("88.4000")))
-        assertEquals("0,20 %", porcentajeCorto(BigDecimal("0.2")))
-        assertEquals("0,07 %", porcentajeCorto(BigDecimal("0.07")))
-        assertEquals("0,125 %", porcentajeCorto(BigDecimal("0.125")))
-        assertEquals("0,00 %", porcentajeCorto(BigDecimal.ZERO))
+        assertEquals("110,50\u00A0€", precioEnEuros(BigDecimal("110.5")))
+        assertEquals("112,4567\u00A0€", precioEnEuros(BigDecimal("112.4567")))
+        assertEquals("1.204,00\u00A0€", precioEnEuros(BigDecimal("1204")))
+        assertEquals("100,00\u00A0€", precioEnEuros(BigDecimal("1E+2")))
+        assertEquals("88,40\u00A0€", precioEnEuros(BigDecimal("88.4000")))
+        assertEquals("0,20\u00A0%", porcentajeCorto(BigDecimal("0.2")))
+        assertEquals("0,07\u00A0%", porcentajeCorto(BigDecimal("0.07")))
+        assertEquals("0,125\u00A0%", porcentajeCorto(BigDecimal("0.125")))
+        assertEquals("0,00\u00A0%", porcentajeCorto(BigDecimal.ZERO))
     }
 
     @Test
     fun unPlanSeCuentaEnUnaFrase() {
-        assertEquals("50,00 € los lunes desde el 01/09/2026", cuandoPlan(planDeLuis))
-        assertEquals("30,00 € los miércoles desde el 01/01/2026 hasta el 31/08/2026", cuandoPlan(planTerminado))
-        assertEquals("25,00 € una vez por semana desde el 03/09/2026", cuandoPlan(planDetectado.copy(diaSemana = Plan.CUALQUIER_DIA)))
+        assertEquals("50,00\u00A0€ los lunes desde el 1 sept 2026", cuandoPlan(planDeLuis))
+        assertEquals("30,00\u00A0€ los miércoles desde el 1 ene 2026 hasta el 31 ago 2026", cuandoPlan(planTerminado))
+        assertEquals("25,00\u00A0€ una vez por semana desde el 3 sept 2026", cuandoPlan(planDetectado.copy(diaSemana = Plan.CUALQUIER_DIA)))
     }
 }

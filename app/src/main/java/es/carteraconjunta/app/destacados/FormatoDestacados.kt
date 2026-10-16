@@ -18,7 +18,7 @@ import java.time.YearMonth
 internal object FormatoDestacados {
 
     /** Espacio que no deja partir la línea: entre una cifra y su símbolo. */
-    const val ESPACIO_FIJO = '\u00A0'
+    const val ESPACIO_FIJO = Dinero.ESPACIO_FIJO
 
     /** El concepto de un movimiento como se lee ([Concepto.legible]); null si no trae ninguno. */
     fun concepto(nombre: String): String? = Concepto.legible(nombre).takeIf { it.isNotEmpty() }

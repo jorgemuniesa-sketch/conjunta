@@ -7,7 +7,7 @@
     <string name="objetivos_crear_corto">Crear</string>
     <string name="objetivos_de">%1$s de %2$s</string>
     <string name="objetivos_faltan">Faltan %1$s</string>
-    <string name="objetivos_porcentaje">%1$d %%</string>
+    <string name="objetivos_porcentaje">%1$d\u00A0%%</string>
     <string name="objetivos_conseguido">Conseguido</string>
     <plurals name="objetivos_y_mas">
         <item quantity="one">y %1$d más</item>

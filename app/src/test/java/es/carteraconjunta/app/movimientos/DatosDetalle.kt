@@ -34,7 +34,7 @@ internal object DatosDetalle {
     private const val ORIGEN = "movil-pruebas"
 
     /** El concepto que deja una notificación de Trade Republic en la ejecución de un plan. */
-    const val CONCEPTO_PLAN = "Plan de inversión · $MUNDO iShares Core MSCI World, 0,270833 participaciones a 110,77 €"
+    const val CONCEPTO_PLAN = "Plan de inversión · $MUNDO iShares Core MSCI World, 0,270833 participaciones a 110,77\u00A0€"
 
     /** Los movimientos que se abren, por su clave en la prueba: cuenta e id. */
     val movimientos = linkedMapOf(

@@ -635,7 +635,7 @@ private fun textoPlan(plan: Plan): String =
     }
 
 /** `50 €` si no lleva céntimos; si los lleva, `49,90 €`. */
-internal fun importeCorto(importe: Dinero): String = importe.formatear().replace(",00 €", " €")
+internal fun importeCorto(importe: Dinero): String = importe.formatear().replace(",00\u00A0€", "\u00A0€")
 
 /** `lunes` (1) … `domingos` (7): el día de la semana como se dice de algo que pasa todas las semanas. */
 internal fun diasEnPlural(diaSemana: Int): String =

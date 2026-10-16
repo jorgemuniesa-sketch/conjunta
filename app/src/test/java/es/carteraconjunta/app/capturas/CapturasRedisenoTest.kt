@@ -195,20 +195,20 @@ private fun Muestrario() = EnTinta {
     ) {
         BotonVolver("Inicio", {})
         Text("Componentes", style = MaterialTheme.typography.titleLarge)
-        Portada("Patrimonio · Total", "128.450,37 €", alTocar = {}) {
+        Portada("Patrimonio · Total", "128.450,37\u00A0€", alTocar = {}) {
             ChipVariacion(Dinero(512_340), BigDecimal("4.1"))
         }
         Segmentado(listOf("Ana", "Luis", "Conjunta", "Total"), 3, {})
         Tarjeta {
             CabeceraSeccion("Una tarjeta", icono = R.drawable.ic_grafico, subtitulo = "Con su subtítulo")
-            FilaDato("Saldo hoy", "3.482,15 €")
-            FilaDato("Lo más bajo", "-120,00 €", destacada = true)
+            FilaDato("Saldo hoy", "3.482,15\u00A0€")
+            FilaDato("Lo más bajo", "-120,00\u00A0€", destacada = true)
             BarraProgreso(0.64f, MaterialTheme.colorScheme.primary)
-            TextoImporte("1.710,90 €", estilo = MaterialTheme.typography.headlineMedium)
+            TextoImporte("1.710,90\u00A0€", estilo = MaterialTheme.typography.headlineMedium)
         }
         TarjetaDestacada {
             Text("Panel de tinta", style = MaterialTheme.typography.labelLarge)
-            TextoImporte("28.656,41 €", estilo = MaterialTheme.typography.displaySmall)
+            TextoImporte("28.656,41\u00A0€", estilo = MaterialTheme.typography.displaySmall)
             ChipVariacion(Dinero(-40_012), BigDecimal("-1.3"), sobreDestacado = true)
         }
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -285,18 +285,18 @@ private fun EscalaDeLetra() = EnTinta {
                 contenido()
             }
         }
-        muestra("displayLarge · Inter Display 48") { TextoImporte("39.320,04 €", estilo = t.displayLarge) }
-        muestra("displaySmall · 34") { TextoImporte("-28.656,41 €", estilo = t.displaySmall) }
-        muestra("headlineMedium · 26") { TextoImporte("1.710,90 €", estilo = t.headlineMedium) }
-        muestra("headlineSmall · 22") { TextoImporte("+1.052,89 €", estilo = t.headlineSmall, color = es.carteraconjunta.app.ui.Conjunta.colores.positivo) }
+        muestra("displayLarge · Inter Display 48") { TextoImporte("39.320,04\u00A0€", estilo = t.displayLarge) }
+        muestra("displaySmall · 34") { TextoImporte("-28.656,41\u00A0€", estilo = t.displaySmall) }
+        muestra("headlineMedium · 26") { TextoImporte("1.710,90\u00A0€", estilo = t.headlineMedium) }
+        muestra("headlineSmall · 22") { TextoImporte("+1.052,89\u00A0€", estilo = t.headlineSmall, color = es.carteraconjunta.app.ui.Conjunta.colores.positivo) }
         muestra("titleLarge · 22") { Text("Vuestro patrimonio", style = t.titleLarge) }
         muestra("titleMedium · Inter 16") { Text("Cómo va la bolsa", style = t.titleMedium) }
-        muestra("titleSmall · 14 medio") { Text("Naturgy Gas Recibo  ·  -66,09 €", style = t.titleSmall) }
+        muestra("titleSmall · 14 medio") { Text("Naturgy Gas Recibo  ·  -66,09\u00A0€", style = t.titleSmall) }
         muestra("bodyLarge · 16") { Text("Todo se guarda en este móvil y solo se comparte, cifrado, con el móvil de tu pareja.", style = t.bodyLarge) }
-        muestra("bodyMedium · 14") { Text("Lo invertido no es un gasto ni baja el ahorro. Wi-Fi, 2026-10-12, (-3,2 %).", style = t.bodyMedium) }
-        muestra("bodySmall · 12,5") { Text("Previsión a fin de mes: 3.360,12 € de 2.600,00 €", style = t.bodySmall, color = secundaria) }
+        muestra("bodyMedium · 14") { Text("Lo invertido no es un gasto ni baja el ahorro. Wi-Fi, 2026-10-12, (-3,2\u00A0%).", style = t.bodyMedium) }
+        muestra("bodySmall · 12,5") { Text("Previsión a fin de mes: 3.360,12\u00A0€ de 2.600,00\u00A0€", style = t.bodySmall, color = secundaria) }
         muestra("labelLarge · 14 medio") { Text("Ver movimientos", style = t.labelLarge, color = MaterialTheme.colorScheme.primary) }
         muestra("labelMedium · 12,5") { Text("Actualizado hace 35 min", style = t.labelMedium, color = secundaria) }
-        muestra("labelSmall · 11,5") { Text("12 jul 2026 · 40 mil €", style = t.labelSmall, color = secundaria) }
+        muestra("labelSmall · 11,5") { Text("12 jul 2026 · 40\u00A0mil\u00A0€", style = t.labelSmall, color = secundaria) }
     }
 }

@@ -52,12 +52,12 @@ class CapturasNotificacionesTest : CapturasBase() {
                 val cuando = hoy.minusDays(dias).atTime(horas, minutos).atZone(ZoneId.of("Europe/Madrid")).toInstant().toEpochMilli()
                 app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k-$texto", cuando, LectorNotificaciones.leer(FuenteNotificacion.TRADE_REPUBLIC, titulo, texto))
             }
-            llega(0, 9, 12, "Trade Republic", "Has pagado 42,12 € en MERCADONA")
-            llega(1, 21, 37, "Pago con tarjeta", "La Tagliatella · -38,50 €")
-            llega(1, 18, 5, "Trade Republic", "Has pagado 18,90 € en Casa del Libro")
+            llega(0, 9, 12, "Trade Republic", "Has pagado 42,12\u00A0€ en MERCADONA")
+            llega(1, 21, 37, "Pago con tarjeta", "La Tagliatella · -38,50\u00A0€")
+            llega(1, 18, 5, "Trade Republic", "Has pagado 18,90\u00A0€ en Casa del Libro")
             // Una que aún espera a su movimiento, y una que no se entiende.
-            llega(0, 8, 40, "Trade Republic", "Has pagado 2,40 € en Cafetería Plaza")
-            llega(1, 12, 3, "Trade Republic", "Movimiento en tu cuenta: 3,00 €")
+            llega(0, 8, 40, "Trade Republic", "Has pagado 2,40\u00A0€ en Cafetería Plaza")
+            llega(1, 12, 3, "Trade Republic", "Movimiento en tu cuenta: 3,00\u00A0€")
             app.alCambiarMovimientos()
         }
     }

@@ -110,7 +110,7 @@ internal object DatosExtremos {
             }
             val texto = when {
                 cuenta == ANA && i % 3 == 0 -> ""
-                cuenta == LUIS && i % 7 == 0 -> "Plan de inversión · $MUNDO iShares Core MSCI World, 0,270833 participaciones a 110,77 €"
+                cuenta == LUIS && i % 7 == 0 -> "Plan de inversión · $MUNDO iShares Core MSCI World, 0,270833 participaciones a 110,77\u00A0€"
                 else -> TEXTOS[azar.nextInt(TEXTOS.size)]
             }
             val mcc = listOf(null, null, "5411", "5812", "0000", "abcd", "")[azar.nextInt(7)]
