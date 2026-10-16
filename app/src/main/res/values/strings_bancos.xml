@@ -159,4 +159,51 @@
     <string name="bancos_conectar_falta_todo">Elige quién conecta y el banco para seguir.</string>
     <string name="bancos_conectar_falta_quien">Elige quién conecta para seguir.</string>
     <string name="bancos_conectar_falta_banco">Elige el banco para seguir.</string>
+
+    <!-- Historial de lecturas (Ajustes > Cuentas > Historial de lecturas) -->
+    <string name="bancos_historial_abrir">Historial de lecturas</string>
+    <string name="bancos_historial_titulo">Historial de lecturas</string>
+    <string name="bancos_historial_texto">Cuándo ha leído este móvil los bancos en los últimos 90 días y, si algo falló, por qué. Las lecturas del otro móvil se ven en el suyo.</string>
+    <string name="bancos_historial_vacio_titulo">Sin lecturas en 90 días</string>
+    <string name="bancos_historial_vacio_texto">Este móvil no ha leído los bancos en los últimos 90 días. Toca «Actualizar» en Cuentas para leerlos ahora.</string>
+    <string name="bancos_historial_cuentas">Cada cuenta</string>
+    <string name="bancos_historial_cuentas_ayuda">Fallos de este móvil en los últimos 90 días</string>
+    <string name="bancos_historial_sin_fallos">Sin fallos</string>
+    <plurals name="bancos_historial_fallos">
+        <item quantity="one">%1$d fallo</item>
+        <item quantity="many">%1$d fallos</item>
+        <item quantity="other">%1$d fallos</item>
+    </plurals>
+    <plurals name="bancos_historial_bien">
+        <item quantity="one">%1$d lectura sin problemas</item>
+        <item quantity="many">%1$d lecturas sin problemas</item>
+        <item quantity="other">%1$d lecturas sin problemas</item>
+    </plurals>
+    <string name="bancos_historial_bien_una">A las %1$s</string>
+    <string name="bancos_historial_bien_varias">La última a las %1$s, la primera a las %2$s</string>
+    <plurals name="bancos_historial_movimientos">
+        <item quantity="one">%1$d movimiento nuevo o cambiado</item>
+        <item quantity="many">%1$d movimientos nuevos o cambiados</item>
+        <item quantity="other">%1$d movimientos nuevos o cambiados</item>
+    </plurals>
+    <plurals name="bancos_historial_leidas">
+        <item quantity="one">%1$s · leída %2$d de %3$d cuenta</item>
+        <item quantity="many">%1$s · leídas %2$d de %3$d cuentas</item>
+        <item quantity="other">%1$s · leídas %2$d de %3$d cuentas</item>
+    </plurals>
+    <string name="bancos_historial_sin_leer">%1$s · sin leer</string>
+    <string name="bancos_historial_una_cuenta">Leer ahora</string>
+    <string name="bancos_historial_fallo">No fue bien</string>
+    <string name="bancos_historial_aviso">Fue bien, con un aviso</string>
+    <string name="bancos_motivo_permiso_caducado">El permiso del banco ha caducado. Hay que volver a conectar la cuenta.</string>
+    <string name="bancos_motivo_copia_del_otro">La copia del permiso de este móvil ya no vale, pero la cuenta la lee el otro móvil.</string>
+    <string name="bancos_motivo_sin_sesion">Este móvil no tiene el permiso de la cuenta. Sincroniza con el otro móvil o vuelve a conectarla.</string>
+    <string name="bancos_motivo_falta_clave">Falta en Ajustes la clave de Enable Banking de quien conectó la cuenta.</string>
+    <string name="bancos_motivo_limite_banco">El banco no dejaba leer más por ahora. Se vuelve a intentar en la lectura siguiente.</string>
+    <string name="bancos_motivo_clave_rechazada">Enable Banking no aceptó la clave. Revísala en Ajustes.</string>
+    <string name="bancos_motivo_sin_red">No se pudo conectar con Enable Banking: sin internet o tardó demasiado.</string>
+    <string name="bancos_motivo_paginas">Quedaron movimientos por leer. La lectura siguiente vuelve a pedirla entera.</string>
+    <string name="bancos_motivo_tope">Se llegó al máximo de peticiones de una lectura. Las cuentas que faltaban se leen en la siguiente.</string>
+    <string name="bancos_motivo_respuesta">Enable Banking respondió algo que la app no entiende.</string>
+    <string name="bancos_motivo_error_banco">Enable Banking o el banco dieron un error. Se vuelve a intentar en la lectura siguiente.</string>
 </resources>

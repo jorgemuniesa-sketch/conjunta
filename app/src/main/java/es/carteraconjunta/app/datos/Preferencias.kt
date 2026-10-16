@@ -54,6 +54,17 @@ class Preferencias(context: Context) {
         prefs.edit { putString(claveDisposicion(pantalla), texto) }
     }
 
+    /**
+     * El último periodo elegido en una gráfica (1M, 3M, 1A, Todo, el plazo de la proyección…), como lo guarda quien la
+     * pinta; null si nunca se ha cambiado. [grafica] es su clave (`inicio`, `cartera`, `etf`…: ver `Graficas`). Es de
+     * este móvil: no viaja al otro.
+     */
+    fun periodo(grafica: String): String? = prefs.getString(clavePeriodo(grafica), null)
+
+    fun guardarPeriodo(grafica: String, valor: String) {
+        prefs.edit { putString(clavePeriodo(grafica), valor) }
+    }
+
     private val pestanaElegida = MutableStateFlow(prefs.getString(CLAVE_PESTANA_ENTRADA, null))
 
     /** El id de la pestaña con la que se abre la app (`PestanaEntrada`); null, la de fábrica. Es de este móvil. */
@@ -178,5 +189,8 @@ class Preferencias(context: Context) {
 
         /** `inicio_tarjetas` para Inicio; `pantalla_<id>` para las demás (`pantalla_cartera`, `pantalla_etf`…). */
         fun claveDisposicion(pantalla: String): String = if (pantalla == PANTALLA_INICIO) "inicio_tarjetas" else "pantalla_$pantalla"
+
+        /** `periodo_inicio`, `periodo_etf`…: una por gráfica. */
+        fun clavePeriodo(grafica: String): String = "periodo_$grafica"
     }
 }

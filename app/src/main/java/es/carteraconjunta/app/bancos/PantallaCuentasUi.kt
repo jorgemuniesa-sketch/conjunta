@@ -157,6 +157,8 @@ internal fun ContenidoCuentas(
 
     // La cuenta cuya pantalla está abierta, o ninguna (la lista).
     var abierta by rememberSaveable(cuentaInicial) { mutableStateOf(cuentaInicial) }
+    // El historial de lecturas, abierto desde el final de la lista.
+    var historial by rememberSaveable { mutableStateOf(false) }
     val estadoLista = rememberLazyListState()
     var conectar by remember { mutableStateOf<Conectar?>(null) }
     var abriendo by remember { mutableStateOf(false) }
@@ -290,6 +292,8 @@ internal fun ContenidoCuentas(
             modifier = modifier,
         )
 
+        historial -> PantallaLecturas(app, todas, alVolver = { historial = false }, modifier = modifier)
+
         else -> ListaCuentas(
             cuentas = todas,
             estado = estadoLista,
@@ -306,6 +310,7 @@ internal fun ContenidoCuentas(
             alPegarVuelta = { pegandoVuelta = true },
             alDescartarAMedias = ::descartarConexionAMedias,
             alAbrir = { abierta = it.id },
+            alVerHistorial = { historial = true },
             modifier = modifier,
         )
     }
@@ -382,6 +387,7 @@ private fun ListaCuentas(
     alPegarVuelta: () -> Unit,
     alDescartarAMedias: () -> Unit,
     alAbrir: (CuentaE) -> Unit,
+    alVerHistorial: () -> Unit,
     modifier: Modifier,
 ) {
     val ahora = ahoraVivo()
@@ -462,7 +468,14 @@ private fun ListaCuentas(
                     }
                 }
             }
-            if (ultima != null) item(key = "ultima") { UltimaLectura(ultima, ahora) }
+            if (ultima != null || cuentas.isNotEmpty()) {
+                item(key = "ultima") {
+                    Column {
+                        if (ultima != null) UltimaLectura(ultima, ahora)
+                        if (cuentas.isNotEmpty()) BotonHistorial(alVerHistorial)
+                    }
+                }
+            }
             // Solo hace falta si el navegador no vuelve solo a la app al terminar en el banco: va al final y en pequeño.
             // Con una conexión a medias ya se ofrece arriba.
             if (aMedias == null) item(key = "pegar") { PegarVueltaDiscreto(alPegarVuelta) }
@@ -613,6 +626,16 @@ internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: ()
             OutlinedButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
             TextButton(onClick = alDescartar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
         }
+    }
+}
+
+/** Abre el historial de lecturas: pequeño, debajo de la última lectura, como lo de pegar la vuelta. */
+@Composable
+private fun BotonHistorial(alAbrir: () -> Unit) {
+    // El icono del botón, en la vertical del margen, como el texto de encima.
+    TextButton(onClick = alAbrir, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
+        Icon(painterResource(R.drawable.ic_calendario), contentDescription = null, modifier = Modifier.size(16.dp))
+        Text(stringResource(R.string.bancos_historial_abrir), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelLarge)
     }
 }
 

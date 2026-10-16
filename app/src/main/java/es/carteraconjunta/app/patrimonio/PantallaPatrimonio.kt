@@ -60,6 +60,7 @@ import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
@@ -279,6 +280,7 @@ private fun Evolucion(patrimonio: PatrimonioDeVista, series: List<Serie>, nombre
         series = deGrafico,
         puntos = puntos,
         hoy = patrimonio.hoy.fecha,
+        clavePeriodo = Graficas.PATRIMONIO,
     )
 }
 

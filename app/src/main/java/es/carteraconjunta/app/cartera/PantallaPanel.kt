@@ -96,6 +96,7 @@ import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.textoHace
 import es.carteraconjunta.app.ui.componentes.vistaElegida
+import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.app.ui.inicio.EstadoActualizacion
@@ -653,6 +654,7 @@ private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, h
         extra = if (vista != Vista.TOTAL) null else {
             { Segmentado(nombresModo, modo.ordinal, { modo = ModoEvolucion.entries[it] }) }
         },
+        clavePeriodo = Graficas.INICIO,
     )
 }
 
