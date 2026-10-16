@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -365,10 +366,13 @@ private fun PanelSaldo(cuenta: CuentaE, dias: List<SaldoDia>, elegido: SaldoDia?
                     AnimatedContent(
                         targetState = (elegido?.saldo ?: saldo).enPantalla() to (elegido != null),
                         transitionSpec = {
+                            // Sin animar el tamaño: con el recorte de serie, una cifra más ancha que la de antes salía
+                            // cortada unos fotogramas mientras la caja crecía.
                             if (initialState.second || targetState.second) {
-                                EnterTransition.None togetherWith ExitTransition.None
+                                (EnterTransition.None togetherWith ExitTransition.None) using null
                             } else {
-                                fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO))
+                                fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) using
+                                    SizeTransform(clip = false)
                             }
                         },
                         contentKey = { it.first },

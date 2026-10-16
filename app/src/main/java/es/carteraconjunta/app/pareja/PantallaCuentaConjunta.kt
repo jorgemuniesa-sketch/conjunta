@@ -3,6 +3,7 @@ package es.carteraconjunta.app.pareja
 import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -223,7 +224,10 @@ private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
         Text(etiqueta, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         AnimatedContent(
             targetState = importeEnPantalla(conSigno(queda)),
-            transitionSpec = { fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) },
+            transitionSpec = {
+                fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) using
+                    SizeTransform(clip = false)
+            },
             label = "queda",
         ) { texto -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = colorDeSigno(queda)) }
     }
