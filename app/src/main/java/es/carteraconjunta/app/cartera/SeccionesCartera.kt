@@ -185,7 +185,7 @@ internal const val COMPRAS_VISIBLES = 10
 /** Elegir un ETF de la lista (para un plan detectado o una compra sin asignar), con los de la persona delante. */
 @Composable
 internal fun DialogoElegirEtf(titulo: String, fondos: List<Fondo>, alCerrar: () -> Unit, alElegir: (Fondo) -> Unit) {
-    HojaInferior(alCerrar = alCerrar, titulo = titulo) {
+    HojaInferior(alCerrar = alCerrar, titulo = titulo, desplazable = true) {
         Column {
             fondos.forEachIndexed { i, f ->
                 if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
