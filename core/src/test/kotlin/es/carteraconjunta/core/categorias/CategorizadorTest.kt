@@ -172,6 +172,52 @@ class CategorizadorTest {
     }
 
     @Test
+    fun unTraspasoRepartidoEntreDosCuentasEsTraspaso() {
+        // 2.000 € de la conjunta: 1.000 € a cada Trade Republic, uno el mismo día y otro al siguiente.
+        val (s, e1, e2) = categorizar(
+            mov("s", IBERCAJA, "2026-10-05", -200_000, "TRANSFERENCIA EMITIDA"),
+            mov("e1", TR_P1, "2026-10-05", 100_000),
+            mov("e2", TR_P2, "2026-10-06", 100_000),
+        )
+        listOf(s, e1, e2).forEach { assertEquals(Categoria.TRASPASO, it.categoria) }
+        assertEquals(s.parId, e1.parId)
+        assertEquals(s.parId, e2.parId)
+        // Al revés también: dos salidas de cuentas distintas que llegan juntas a una.
+        val (a, b, c) = categorizar(
+            mov("a", TR_P1, "2026-10-05", -50_000),
+            mov("b", TR_P2, "2026-10-05", -50_000),
+            mov("c", IBERCAJA, "2026-10-06", 100_000, "TRANSFERENCIA RECIBIDA"),
+        )
+        listOf(a, b, c).forEach { assertEquals(Categoria.TRASPASO, it.categoria) }
+        assertEquals(a.parId, c.parId)
+    }
+
+    @Test
+    fun unRepartoQueNoCuadraOEsPequenoNoEsTraspaso() {
+        // No suma exacto.
+        val (s, e1, e2) = categorizar(
+            mov("s", IBERCAJA, "2026-10-05", -200_000, "TRANSFERENCIA EMITIDA"),
+            mov("e1", TR_P1, "2026-10-05", 100_000),
+            mov("e2", TR_P2, "2026-10-06", 99_999),
+        )
+        listOf(s, e1, e2).forEach { assertNull(it.parId) }
+        // Dos entradas en la misma cuenta no son un reparto.
+        val (t, f1, f2) = categorizar(
+            mov("t", IBERCAJA, "2026-10-05", -200_000, "TRANSFERENCIA EMITIDA"),
+            mov("f1", TR_P1, "2026-10-05", 100_000),
+            mov("f2", TR_P1, "2026-10-06", 100_000),
+        )
+        listOf(t, f1, f2).forEach { assertNull(it.parId) }
+        // Un pago pequeño que casualmente suma lo que dos entradas sueltas: no.
+        val (p, g1, g2) = categorizar(
+            mov("p", IBERCAJA, "2026-10-05", -2_000, "COMPRA TARJ. SUPER INVENTADO"),
+            mov("g1", TR_P1, "2026-10-05", 1_200),
+            mov("g2", TR_P2, "2026-10-05", 800),
+        )
+        listOf(p, g1, g2).forEach { assertNull(it.parId) }
+    }
+
+    @Test
     fun unaTransferenciaInternaDeUnBancoNoEsTraspasoConOtroBanco() {
         // Ibercaja manda 400 € a la cuenta de la hipoteca, de Ibercaja y fuera de la app; ese mismo día entran 400 € en
         // Trade Republic. No son las dos patas de un traspaso: la salida es un gasto y la entrada, un ingreso.

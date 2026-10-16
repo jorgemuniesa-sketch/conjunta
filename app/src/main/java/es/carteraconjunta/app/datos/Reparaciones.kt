@@ -67,6 +67,12 @@ object Reparaciones {
             cambios = hayReglas(db) || cambios
             prefs.edit { putBoolean(BIZUM_A_BIZUM, true) }
         }
+        if (!prefs.getBoolean(TRASPASOS_REPARTIDOS, false)) {
+            // Nada que borrar: el recálculo vuelve a emparejar los traspasos con las reglas nuevas, sin tocar lo puesto a
+            // mano. Solo si el móvil ya había categorizado.
+            cambios = hayReglas(db) || cambios
+            prefs.edit { putBoolean(TRASPASOS_REPARTIDOS, true) }
+        }
         if (!prefs.getBoolean(PRESUPUESTOS_HOGAR, false)) {
             // Solo cambian presupuestos: no hay nada que recalcular.
             presupuestosDeHogarASuministros(db, origen, ahora)
@@ -171,6 +177,14 @@ object Reparaciones {
      * categoría. Al actualizar se recategoriza todo una vez; lo puesto a mano no cambia.
      */
     private const val BIZUM_A_BIZUM = "bizum_todo_a_bizum_v1"
+
+    /**
+     * Desde la versión del 16 de octubre de 2026, un traspaso puede repartirse entre varias cuentas vuestras (2.000 € de
+     * la conjunta: 1.000 € a cada Trade Republic) y una transferencia interna de un banco solo se empareja con una cuenta
+     * de ese banco (los 400 € a la cuenta de la hipoteca, fuera de la app, son un gasto). Hasta entonces los traspasos
+     * guardados seguían como estaban hasta la siguiente lectura del banco: al actualizar se recategoriza todo una vez.
+     */
+    private const val TRASPASOS_REPARTIDOS = "traspasos_repartidos_v1"
 
     /** Si el móvil ya sembró palabras clave (de una versión anterior). */
     private fun hayReglas(db: BaseDatos): Boolean =
