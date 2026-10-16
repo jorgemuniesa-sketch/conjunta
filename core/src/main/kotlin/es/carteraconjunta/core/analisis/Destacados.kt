@@ -2,6 +2,7 @@ package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
@@ -216,7 +217,12 @@ object Destacados {
         if (resumen.mesesMedia >= MESES_MINIMOS && hoy.dayOfMonth >= DIA_MINIMO_RITMO) {
             // El último día del mes se compara con los meses previos enteros, aunque fueran más largos.
             val dia = if (hoy == mes.atEndOfMonth()) ULTIMO_DIA else hoy.dayOfMonth
-            fun media(categoria: Categoria?, hasta: Int) = mediaHastaElDia(movimientos, mes, resumen.mesesMedia, hasta, categoria)
+            // Los totales de los meses previos hasta cada día se cuentan una vez: valen para el total y cada categoría.
+            val previos = (1..resumen.mesesMedia).map { mes.minusMonths(it.toLong()) }.toSet()
+            val deLosPrevios = movimientos.filter { YearMonth.from(it.fecha) in previos }
+            val hastaElDia = HashMap<Int, List<TotalesMes>>()
+            fun media(categoria: Categoria?, hasta: Int) =
+                mediaDe(hastaElDia.getOrPut(hasta) { totalesHastaElDia(deLosPrevios, mes, resumen.mesesMedia, hasta) }, categoria)
             fun desvio(gastado: Dinero, categoria: Categoria?, porCiento: Long, minimo: Dinero): Int =
                 sentido(gastado, media(categoria, dia), media(categoria, dia + MARGEN_DIAS), media(categoria, dia - MARGEN_DIAS), porCiento, minimo)
 
@@ -358,13 +364,19 @@ object Destacados {
      * de *Totales* con los [movimientos] de cada mes hasta ese día: lo devuelto resta de su categoría y el Bizum
      * recibido que sobra, del total, como en la cifra de gastos del mes con la que se compara.
      */
-    internal fun mediaHastaElDia(movimientos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int, categoria: Categoria?): Dinero {
+    internal fun mediaHastaElDia(movimientos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int, categoria: Categoria?): Dinero =
+        mediaDe(totalesHastaElDia(movimientos, mes, meses, dia), categoria)
+
+    /** Los totales de *Totales* de cada uno de los [meses] meses anteriores a [mes], con sus movimientos hasta el día [dia]. */
+    private fun totalesHastaElDia(movimientos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int): List<TotalesMes> {
         val porMes = movimientos.filter { it.fecha.dayOfMonth <= dia }.groupBy { YearMonth.from(it.fecha) }
-        val suma = (1..meses).map { mes.minusMonths(it.toLong()) }.map { previo ->
-            val totales = Totales.sumar(porMes[previo].orEmpty())
-            if (categoria == null) totales.gastos else totales.gastosPorCategoria[categoria] ?: Dinero.CERO
-        }.suma()
-        return Analisis.media(listOf(suma), meses)
+        return (1..meses).map { mes.minusMonths(it.toLong()) }.map { previo -> Totales.sumar(porMes[previo].orEmpty()) }
+    }
+
+    /** La media al mes de lo gastado en [categoria] (o en todo si es null) en [porMes]. */
+    private fun mediaDe(porMes: List<TotalesMes>, categoria: Categoria?): Dinero {
+        val suma = porMes.map { t -> if (categoria == null) t.gastos else t.gastosPorCategoria[categoria] ?: Dinero.CERO }.suma()
+        return Analisis.media(listOf(suma), porMes.size)
     }
 
     /**
