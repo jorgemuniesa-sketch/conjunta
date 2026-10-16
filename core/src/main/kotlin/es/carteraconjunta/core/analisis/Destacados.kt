@@ -1,6 +1,7 @@
 package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
@@ -177,12 +178,13 @@ object Destacados {
 
     /**
      * Los destacados del mes de [analisis], que tiene que ser el mes en curso (si no, ninguno), del más importante al
-     * menos. [gastos] son los gastos de la vista ([Analisis.gastos]) de los meses previos y del mes; [presupuestos],
-     * su progreso en el mes; [prevision], lo que falta por llegar.
+     * menos. [movimientos] son los de la vista ([Totales.deLaVista]) de los meses previos y del mes: lo que no es gasto
+     * no suma y lo devuelto resta, como en la cifra de gastos con la que se compara. [presupuestos], su progreso en el
+     * mes; [prevision], lo que falta por llegar.
      */
     fun calcular(
         analisis: AnalisisMes,
-        gastos: List<Movimiento>,
+        movimientos: List<Movimiento>,
         presupuestos: List<ProgresoPresupuesto>,
         prevision: PrevisionDelMes,
     ): List<Destacado> {
@@ -214,7 +216,7 @@ object Destacados {
         if (resumen.mesesMedia >= MESES_MINIMOS && hoy.dayOfMonth >= DIA_MINIMO_RITMO) {
             // El último día del mes se compara con los meses previos enteros, aunque fueran más largos.
             val dia = if (hoy == mes.atEndOfMonth()) ULTIMO_DIA else hoy.dayOfMonth
-            fun media(categoria: Categoria?, hasta: Int) = mediaHastaElDia(gastos, mes, resumen.mesesMedia, hasta, categoria)
+            fun media(categoria: Categoria?, hasta: Int) = mediaHastaElDia(movimientos, mes, resumen.mesesMedia, hasta, categoria)
             fun desvio(gastado: Dinero, categoria: Categoria?, porCiento: Long, minimo: Dinero): Int =
                 sentido(gastado, media(categoria, dia), media(categoria, dia + MARGEN_DIAS), media(categoria, dia - MARGEN_DIAS), porCiento, minimo)
 
@@ -259,7 +261,7 @@ object Destacados {
             .sortedWith(compareByDescending<SerieRecurrente> { it.habitual }.thenBy { it.nombre })
             .map { Destacado.RecurrenteNuevo(it.nombre, it.categoria, it.habitual) }
 
-        val grande = gastoGrande(gastos, resumen.mediaGastos, prevision.series, mes, hoy)
+        val grande = gastoGrande(movimientos.filter(Analisis::esGasto), resumen.mediaGastos, prevision.series, mes, hoy)
         if (grande != null) {
             lista += grande
             // Una categoría que se dispara por ese gasto: el gasto grande ya dice qué ha pasado.
@@ -352,15 +354,16 @@ object Destacados {
 
     /**
      * Media, en los [meses] meses anteriores a [mes], de lo gastado en cada uno hasta su día [dia] incluido (el mes
-     * entero si [dia] pasa de su final, nada si es menor que 1), en [categoria] o en todo si es null.
+     * entero si [dia] pasa de su final, nada si es menor que 1), en [categoria] o en todo si es null. Lo gastado es lo
+     * de *Totales* con los [movimientos] de cada mes hasta ese día: lo devuelto resta de su categoría y el Bizum
+     * recibido que sobra, del total, como en la cifra de gastos del mes con la que se compara.
      */
-    internal fun mediaHastaElDia(gastos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int, categoria: Categoria?): Dinero {
-        val previos = (1..meses).map { mes.minusMonths(it.toLong()) }.toSet()
-        val suma = gastos.asSequence()
-            .filter { it.fecha.dayOfMonth <= dia && YearMonth.from(it.fecha) in previos }
-            .filter { categoria == null || (it.categoria ?: Categoria.OTROS_GASTOS) == categoria }
-            .map { -it.importe }
-            .asIterable().suma()
+    internal fun mediaHastaElDia(movimientos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int, categoria: Categoria?): Dinero {
+        val porMes = movimientos.filter { it.fecha.dayOfMonth <= dia }.groupBy { YearMonth.from(it.fecha) }
+        val suma = (1..meses).map { mes.minusMonths(it.toLong()) }.map { previo ->
+            val totales = Totales.sumar(porMes[previo].orEmpty())
+            if (categoria == null) totales.gastos else totales.gastosPorCategoria[categoria] ?: Dinero.CERO
+        }.suma()
         return Analisis.media(listOf(suma), meses)
     }
 

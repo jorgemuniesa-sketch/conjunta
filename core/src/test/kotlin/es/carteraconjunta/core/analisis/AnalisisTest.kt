@@ -131,6 +131,36 @@ class AnalisisTest {
         assertEquals(Dinero(50_000), p.estimada)
     }
 
+    /**
+     * Lo devuelto y el Bizum recibido restan de los gastos (ver *Totales*): el gasto acumulado y su previsión son los
+     * de la cifra de gastos del análisis, no los de las salidas sin restar, y la previsión es la misma que la del
+     * presupuesto del gasto total.
+     */
+    @Test
+    fun elAcumuladoYLaPrevisionRestanLoDevueltoYElBizumRecibidoComoLosGastos() {
+        val movs = listOf(
+            D.mov("2026-08-12", -60_000, Categoria.SUPERMERCADO),
+            D.mov("2026-09-02", -50_000, Categoria.ROPA, "COMPRA TARJ. 5402XXXX ZARA"),
+            D.mov("2026-09-05", 10_000, Categoria.ROPA, "DEVOLUCION ZARA").copy(parId = "devolucion"),
+            D.mov("2026-09-06", 3_000, Categoria.BIZUM, "BIZUM DE LUIS CENA").copy(parId = "devolucion"),
+        )
+        val cerrado = Analisis.calcular(movs, D.CUENTAS, Vista.TOTAL, sep, LocalDate.parse("2026-10-02"))
+        assertEquals(Dinero(37_000), cerrado.resumen.totales.gastos)
+        assertEquals(Dinero(37_000), cerrado.acumulado.actual.last())
+        assertEquals(Dinero(37_000), cerrado.acumulado.proyeccion!!.estimada)
+        assertEquals(listOf(Dinero.CERO, Dinero(50_000), Dinero(50_000), Dinero(50_000), Dinero(40_000), Dinero(37_000)), cerrado.acumulado.actual.take(6))
+        // El mes anterior, igual: lo que acaba sumando es su cifra de gastos.
+        assertEquals(cerrado.resumen.anterior.gastos, cerrado.acumulado.anterior.last())
+
+        // A mitad de mes: 370 € gastados más 600 € de media × 20/30 que faltan = 770 €, como el presupuesto del total.
+        val dia10 = LocalDate.parse("2026-09-10")
+        val enCurso = Analisis.calcular(movs, D.CUENTAS, Vista.TOTAL, sep, dia10)
+        assertEquals(Dinero(77_000), enCurso.acumulado.proyeccion!!.estimada)
+        val total = es.carteraconjunta.core.presupuestos.Presupuesto("total", Vista.TOTAL, null, Dinero(100_000), YearMonth.of(2026, 1))
+        val progreso = es.carteraconjunta.core.presupuestos.Presupuestos.progreso(listOf(total), enCurso.resumen, Vista.TOTAL, dia10).single()
+        assertEquals(progreso.proyeccion, enCurso.acumulado.proyeccion!!.estimada)
+    }
+
     @Test
     fun proyeccionDeUnMesCerradoEsLoGastadoYDeUnoFuturoNoHay() {
         val gastos = listOf(D.mov("2026-09-05", -4_000))

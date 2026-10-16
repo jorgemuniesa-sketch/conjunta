@@ -2,6 +2,7 @@ package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -53,7 +54,7 @@ class DestacadosTest {
         val analisis = Analisis.calcular(movs, cuentas, vista, mes, hoy)
         return Destacados.calcular(
             analisis,
-            Analisis.gastos(movs, cuentas, vista),
+            Totales.deLaVista(movs, cuentas, vista),
             Presupuestos.progreso(presupuestos, analisis.resumen, vista, hoy),
             ProximosCargos.calcular(movs, cuentas, vista, hoy, planes, ocultos),
         )
@@ -117,6 +118,33 @@ class DestacadosTest {
         // Con un solo mes previo no hay media de la que hablar.
         val unMes = compra("2026-09", 3, 10) + compra("2026-10", 3, 10) + Casa.mov(Casa.CONJUNTA, "2026-10-12", -40_000, "MUEBLES INVENTADOS", Categoria.COMPRAS)
         assertTrue(destacados(unMes, hoy).de<Destacado.RitmoDeGasto>().isEmpty())
+    }
+
+    /**
+     * Lo que se gasta este mes es la cifra de *Totales*, con el Bizum recibido y lo devuelto restando: la media a estas
+     * alturas de los meses previos se cuenta igual. Si cada mes llegan 300 € de Bizum por las cenas, un mes como los
+     * demás no va «por debajo de lo habitual».
+     */
+    @Test
+    fun elRitmoComparaElGastoConLaMediaContadaIgualConElBizumRecibido() {
+        val hoy = dia("2026-10-15")
+        val meses = Casa.DE_JUNIO_A_SEPTIEMBRE + "2026-10"
+        val cenas = meses.map { Casa.mov(Casa.CONJUNTA, "$it-06", 30_000, "BIZUM DE LUIS CENAS", Categoria.BIZUM, par = "devolucion") }
+        // Lo que no es gasto no cuenta en la media: un ingreso y un traspaso de cada mes antes del día 15.
+        val ingresos = meses.map { Casa.mov(Casa.ANA, "$it-02", 50_000, "TRANSFERENCIA DE PADRES", Categoria.OTROS_INGRESOS) }
+        val traspasos = meses.flatMap {
+            listOf(
+                Casa.mov(Casa.ANA, "$it-04", -20_000, "TRASPASO A CASA", Categoria.TRASPASO, par = "traspaso-$it"),
+                Casa.mov(Casa.CONJUNTA, "$it-04", 20_000, "TRASPASO DE ANA", Categoria.TRASPASO, par = "traspaso-$it"),
+            )
+        }
+        val base = historia() + compra("2026-10", 3, 10) + alquiler("2026-10") + cenas + ingresos + traspasos
+        assertTrue(destacados(base, hoy).de<Destacado.RitmoDeGasto>().isEmpty())
+        assertTrue(destacados(base, hoy).de<Destacado.CategoriaDesviada>().isEmpty())
+
+        // Con 400 € más, la media a estas alturas es la de los gastos menos el Bizum: 1.090 € − 300 € = 790 €.
+        val mas = destacados(base + Casa.mov(Casa.CONJUNTA, "2026-10-12", -40_000, "MUEBLES INVENTADOS", Categoria.COMPRAS), hoy)
+        assertEquals(Destacado.RitmoDeGasto(Dinero(119_000), Dinero(79_000), 4), mas.de<Destacado.RitmoDeGasto>().single())
     }
 
     @Test
