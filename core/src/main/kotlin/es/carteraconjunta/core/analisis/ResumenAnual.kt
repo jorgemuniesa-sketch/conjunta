@@ -16,7 +16,7 @@ import java.time.YearMonth
 data class CategoriaAnual(
     val categoria: Categoria,
     val gasto: Dinero,
-    /** Parte de los gastos del año, en tanto por ciento con un decimal. */
+    /** Parte de lo gastado en el año entre todas las categorías, en tanto por ciento con un decimal. */
     val peso: BigDecimal,
 )
 
@@ -90,6 +90,9 @@ data class ResumenAnual(
 
             val porCategoria = HashMap<Categoria, Dinero>()
             meses.forEach { mes -> mes.gastosPorCategoria.forEach { (c, d) -> porCategoria[c] = (porCategoria[c] ?: Dinero.CERO) + d } }
+            // El peso de cada categoría es sobre lo que suman todas: lo recibido por Bizum que resta del total de un mes
+            // ([TotalesMes.bizumSinGasto]) no sale de ninguna.
+            val deCategorias = meses.map { it.gastosDeCategorias }.suma()
 
             return ResumenAnual(
                 ano = ano,
@@ -99,7 +102,7 @@ data class ResumenAnual(
                 gastos = gastos,
                 invertido = meses.map { it.invertido }.suma(),
                 categorias = porCategoria.filterValues { it.centimos > 0 }
-                    .map { (c, d) -> CategoriaAnual(c, d, Analisis.porcentaje(d, gastos) ?: BigDecimal.ZERO.setScale(1)) }
+                    .map { (c, d) -> CategoriaAnual(c, d, Analisis.porcentaje(d, deCategorias) ?: BigDecimal.ZERO.setScale(1)) }
                     .sortedWith(compareByDescending<CategoriaAnual> { it.gasto }.thenBy { it.categoria.ordinal }),
                 mesesContados = contados,
                 mediaIngresos = if (n == 0) null else Analisis.media(deLosContados.map { it.ingresos }, n),

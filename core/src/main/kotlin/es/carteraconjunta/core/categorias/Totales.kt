@@ -16,7 +16,10 @@ data class TotalesMes(
     val mes: YearMonth,
     /** Entradas que no son traspasos, ni vuelven de la cartera, ni devuelven un gasto del mes. */
     val ingresos: Dinero,
-    /** Salidas que no son traspasos ni inversión, menos lo que se ha devuelto de ellas en el mes. */
+    /**
+     * Salidas que no son traspasos ni inversión, menos lo que se ha devuelto de ellas en el mes. Es lo que suma
+     * [gastosPorCategoria] menos [bizumSinGasto].
+     */
     val gastos: Dinero,
     /** Lo que ha pasado del efectivo a la cartera: las salidas de inversión. No es un gasto y va aparte. */
     val invertido: Dinero,
@@ -25,10 +28,21 @@ data class TotalesMes(
      * en el orden de [Categoria].
      */
     val ingresosPorCategoria: Map<Categoria, Dinero>,
-    /** Desglose de [gastos], en el orden de [Categoria]. */
+    /**
+     * Desglose de [gastos], en el orden de [Categoria], sin cifras negativas: lo recibido por Bizum que ya no cabe en
+     * Bizum no sale de ninguna categoría y va aparte, en [bizumSinGasto].
+     */
     val gastosPorCategoria: Map<Categoria, Dinero>,
+    /**
+     * Lo recibido por Bizum que sobra tras dejar a cero lo gastado en Bizum ese mes: resta de los gastos del mes en total
+     * (no de una categoría), hasta dejarlos en cero. No es un ingreso.
+     */
+    val bizumSinGasto: Dinero = Dinero.CERO,
 ) {
     val ahorro: Dinero get() = ingresos - gastos
+
+    /** Lo que suma [gastosPorCategoria]: [gastos] sin restar [bizumSinGasto]. */
+    val gastosDeCategorias: Dinero get() = gastos + bizumSinGasto
 }
 
 /** *Totales* de docs/PLAN.md, por vista y por mes. Sin efectos secundarios. */
@@ -88,25 +102,40 @@ object Totales {
                 m.importe.centimos < 0 -> gastos.sumar(m.categoria ?: Categoria.OTROS_GASTOS, -m.importe)
             }
         }
-        // Lo devuelto (también un Bizum que entra, regla 3 ter) resta del gasto del mes en su categoría, hasta dejarlo en
-        // cero. Si el gasto era de un mes anterior y en este se ha gastado menos de lo devuelto, lo que sobra entra como
-        // ingreso de esa categoría: así ninguna cifra queda en negativo y el ahorro es el de verdad. Lo que sobra de Bizum
-        // (se ha recibido más de lo que se ha mandado) es ingreso de Bizum: nunca resta de otra categoría.
+        // Lo devuelto resta del gasto del mes en su categoría, hasta dejarlo en cero. Si el gasto era de un mes anterior y
+        // en este se ha gastado menos de lo devuelto, lo que sobra entra como ingreso de esa categoría: así ninguna cifra
+        // queda en negativo y el ahorro es el de verdad. Lo que sobra de Bizum (regla 3 ter) va después.
+        var sobraBizum = Dinero.CERO
         for ((categoria, importe) in devuelto) {
-            val gastado = gastos[categoria] ?: Dinero.CERO
-            val resta = if (importe.centimos < gastado.centimos) importe else gastado
-            if (resta == gastado) gastos.remove(categoria) else gastos[categoria] = gastado - resta
-            if (resta != importe) ingresos.sumar(categoria, importe - resta)
+            val sobra = importe - restar(gastos, categoria, importe)
+            if (sobra == Dinero.CERO) continue
+            if (categoria == Categoria.BIZUM) sobraBizum = sobra else ingresos.sumar(categoria, sobra)
         }
+        // Un Bizum que entra nunca es un ingreso: lo que sobra resta de los gastos del mes en total, sin salir de ninguna
+        // categoría, hasta dejarlos en cero. Solo si sobra más que todo lo gastado, ese resto es ingreso de Bizum.
+        val gastado = gastos.values.suma()
+        val bizumSinGasto = minimo(sobraBizum, gastado)
+        if (sobraBizum != bizumSinGasto) ingresos.sumar(Categoria.BIZUM, sobraBizum - bizumSinGasto)
         return TotalesMes(
             mes = mes,
             ingresos = ingresos.values.suma(),
-            gastos = gastos.values.suma(),
+            gastos = gastado - bizumSinGasto,
             invertido = invertido,
             ingresosPorCategoria = ingresos.enOrden(primeroLosIngresos = true),
             gastosPorCategoria = gastos.enOrden(),
+            bizumSinGasto = bizumSinGasto,
         )
     }
+
+    /** Resta [importe] de lo gastado en [categoria] en [gastos], hasta dejarlo en cero. Devuelve lo que ha restado. */
+    private fun restar(gastos: HashMap<Categoria, Dinero>, categoria: Categoria, importe: Dinero): Dinero {
+        val gastado = gastos[categoria] ?: Dinero.CERO
+        val resta = minimo(importe, gastado)
+        if (resta == gastado) gastos.remove(categoria) else gastos[categoria] = gastado - resta
+        return resta
+    }
+
+    private fun minimo(a: Dinero, b: Dinero): Dinero = if (a.centimos < b.centimos) a else b
 
     private fun HashMap<Categoria, Dinero>.sumar(categoria: Categoria, importe: Dinero) {
         this[categoria] = (this[categoria] ?: Dinero.CERO) + importe

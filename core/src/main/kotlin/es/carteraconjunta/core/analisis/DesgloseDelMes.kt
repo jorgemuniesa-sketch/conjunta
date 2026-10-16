@@ -39,7 +39,10 @@ enum class Papel {
     /** Suma a los gastos. */
     GASTO,
 
-    /** Devuelve un gasto: lo resta de su categoría y, si sobra, lo que sobra es ingreso. */
+    /**
+     * Devuelve un gasto: lo resta de su categoría y, si sobra, lo que sobra es ingreso. Lo que sobra de un Bizum que entra
+     * resta de los gastos del mes en total.
+     */
     DEVOLUCION,
 
     /** Pasa del efectivo a la cartera: va aparte, en lo invertido. */
@@ -73,11 +76,11 @@ data class DesgloseDelMes(
     val invertido: List<Movimiento>,
     val vuelveDeLaCartera: List<Movimiento>,
     val traspasos: List<Movimiento>,
-    /** Lo devuelto que resta de los gastos del mes. */
+    /** Lo devuelto que resta de los gastos del mes: de su categoría y, lo que sobra de Bizum, del total. */
     val devueltoDeGastos: Dinero,
     /**
-     * Lo devuelto que sobra porque el gasto era de otro mes (o, en Bizum, porque se ha recibido más de lo mandado): cuenta
-     * como ingreso de su categoría.
+     * Lo devuelto que sobra porque el gasto era de otro mes: cuenta como ingreso de su categoría. Lo que sobra de Bizum
+     * no, salvo que pase de todo lo gastado en el mes.
      */
     val devueltoComoIngreso: Dinero,
 ) {
@@ -159,8 +162,9 @@ object Desglose {
         fun de(p: Papel) = porPapel[p].orEmpty()
         val gastos = de(Papel.GASTO)
         val devoluciones = de(Papel.DEVOLUCION)
-        // Lo devuelto resta del gasto de su categoría hasta dejarlo en cero; lo que sobra es ingreso (ver Totales). Sale de
-        // las cifras de Totales para que cuadre siempre: los ingresos son las entradas que lo son más lo devuelto que sobra.
+        // Lo devuelto resta del gasto de su categoría hasta dejarlo en cero y lo que sobra de Bizum, de los gastos del mes
+        // en total; el resto que sobra es ingreso (ver Totales). Sale de las cifras de Totales para que cuadre siempre:
+        // los ingresos son las entradas que lo son más lo devuelto que sobra.
         val ingresos = de(Papel.INGRESO)
         val comoIngreso = totales.ingresos - ingresos.map { it.importe }.suma()
         val deGastos = devoluciones.map { it.importe }.suma() - comoIngreso

@@ -61,7 +61,93 @@ object Traspasos {
             usados += claveEntrada
             pares += Par(c.salida, c.entrada, parId(c.salida, c.entrada))
         }
+        pares += repartidos(movimientos, usados, puedenSerPar)
         return pares
+    }
+
+    /** Lo más en cuántas cuentas se reparte un traspaso: una salida que llega a [MAXIMO_REPARTO] cuentas, o al revés. */
+    const val MAXIMO_REPARTO = 3
+
+    /**
+     * Desde qué importe, en céntimos, se busca un traspaso repartido: 100 €. Un pago pequeño que casualmente suma lo
+     * mismo que dos entradas sueltas (unos intereses, una devolución) no es un traspaso.
+     */
+    const val MINIMO_REPARTO = 10_000L
+
+    /** Cuántos candidatos, los más cercanos en fecha, se prueban para repartir un movimiento: acota las combinaciones. */
+    private const val CANDIDATOS_REPARTO = 30
+
+    /**
+     * Traspasos repartidos, con lo que no se ha emparejado uno a uno: una salida que llega a varias cuentas vuestras a la
+     * vez (2.000 € de la conjunta: 1.000 € a cada Trade Republic) o varias salidas de cuentas distintas que llegan a una.
+     * Las patas de cada lado van a cuentas distintas, ninguna es la del otro lado, cada una cumple el plazo de un traspaso
+     * y [puedenSerPar], y entre todas suman exactamente el importe del otro lado. Primero las de dos patas, después las de
+     * tres; de varias que cuadren gana la de patas más cercanas en fecha. Todas las patas llevan el mismo `pair_id`.
+     */
+    private fun repartidos(
+        movimientos: List<Movimiento>,
+        usados: MutableSet<Pair<String, String>>,
+        puedenSerPar: (Movimiento, Movimiento) -> Boolean,
+    ): List<Par> {
+        val orden = compareBy<Movimiento>({ it.fecha }, { it.cuentaId }, { it.id })
+        fun libres(signo: Int) =
+            movimientos.filter { java.lang.Long.signum(it.importe.centimos) == signo && clave(it) !in usados }.sortedWith(orden)
+        val pares = ArrayList<Par>()
+        // Primero una salida que se reparte en varias entradas; después una entrada que junta varias salidas.
+        for (porSalida in listOf(true, false)) {
+            for (uno in libres(if (porSalida) -1 else 1)) {
+                if (clave(uno) in usados) continue
+                val total = abs(uno.importe.centimos)
+                if (total < MINIMO_REPARTO) continue
+                val otros = libres(if (porSalida) 1 else -1)
+                    .filter { o ->
+                        o.cuentaId != uno.cuentaId && abs(o.importe.centimos) < total &&
+                            diasHabiles(uno.fecha, o.fecha) <= DIAS_HABILES_MAXIMOS &&
+                            (if (porSalida) puedenSerPar(uno, o) else puedenSerPar(o, uno))
+                    }
+                    .sortedWith(compareBy<Movimiento> { abs(ChronoUnit.DAYS.between(uno.fecha, it.fecha)) }.then(orden))
+                    .take(CANDIDATOS_REPARTO)
+                val patas = combinacion(otros, total, uno) ?: continue
+                usados += clave(uno)
+                patas.forEach { usados += clave(it) }
+                val id = parIdDe(listOf(uno) + patas)
+                pares += patas.map { if (porSalida) Par(uno, it, id) else Par(it, uno, id) }
+            }
+        }
+        return pares
+    }
+
+    /**
+     * La combinación de dos o tres movimientos de [otros], de cuentas distintas, que suma exactamente [total], con las
+     * patas más cercanas en fecha a [uno]; null si no hay ninguna. [otros] ya va en orden.
+     */
+    private fun combinacion(otros: List<Movimiento>, total: Long, uno: Movimiento): List<Movimiento>? {
+        fun dias(m: Movimiento) = abs(ChronoUnit.DAYS.between(uno.fecha, m.fecha))
+        fun cuadra(patas: List<Movimiento>) =
+            patas.sumOf { abs(it.importe.centimos) } == total && patas.map { it.cuentaId }.toSet().size == patas.size
+        var mejor: List<Movimiento>? = null
+        var mejorDias = Long.MAX_VALUE
+        fun probar(patas: List<Movimiento>) {
+            if (!cuadra(patas)) return
+            val d = patas.maxOf(::dias)
+            if (d < mejorDias) {
+                mejor = patas
+                mejorDias = d
+            }
+        }
+        for (i in otros.indices) for (j in i + 1 until otros.size) probar(listOf(otros[i], otros[j]))
+        if (mejor != null || MAXIMO_REPARTO < 3) return mejor
+        for (i in otros.indices) for (j in i + 1 until otros.size) for (k in j + 1 until otros.size) {
+            probar(listOf(otros[i], otros[j], otros[k]))
+        }
+        return mejor
+    }
+
+    /** Identificador de un traspaso repartido, igual en los dos móviles: hash de todas sus patas, en orden de cuenta e id. */
+    fun parIdDe(patas: List<Movimiento>): String {
+        val texto = patas.sortedWith(compareBy({ it.cuentaId }, { it.id })).joinToString("\u0001") { "${it.cuentaId}\u0000${it.id}" }
+        val hash = MessageDigest.getInstance("SHA-256").digest(texto.toByteArray(Charsets.UTF_8))
+        return "traspaso-" + hash.take(16).joinToString("") { "%02x".format(it) }
     }
 
     /**

@@ -86,7 +86,7 @@ class DesgloseDelMesTest {
     }
 
     @Test
-    fun conMasBizumRecibidoQueEnviadoLoQueSobraEsIngresoDeBizum() {
+    fun conMasBizumRecibidoQueEnviadoLoQueSobraRestaDelTotalYNoEsIngreso() {
         val movimientos = listOf(
             nomina,
             superUno,
@@ -95,17 +95,18 @@ class DesgloseDelMesTest {
             Casa.mov(Casa.CONJUNTA, "2026-10-05", 1_500, "BIZUM DE OTRA AMIGA", Categoria.BIZUM, par = "devolucion"),
         )
         val d = Desglose.delMes(movimientos, Casa.CUENTAS, Vista.TOTAL, octubre)
-        // Entran 40 por Bizum: 10 dejan Bizum a cero y los 30 que sobran son ingreso de Bizum. El súper, entero.
+        // Entran 40 por Bizum: 10 dejan Bizum a cero y los 30 que sobran restan del súper sin salir de su categoría.
         assertEquals(mapOf(Categoria.SUPERMERCADO to Dinero(8_000)), d.totales.gastosPorCategoria)
-        assertEquals(Dinero(8_000), d.totales.gastos)
-        assertEquals(mapOf(Categoria.NOMINA to Dinero(150_000), Categoria.BIZUM to Dinero(3_000)), d.totales.ingresosPorCategoria)
-        assertEquals(Dinero(153_000), d.totales.ingresos)
-        assertEquals(Dinero(1_000), d.devueltoDeGastos)
-        assertEquals(Dinero(3_000), d.devueltoComoIngreso)
-        // Cada cifra sale de sus movimientos; lo que sobra de Bizum se dice aparte, como cualquier devolución.
+        assertEquals(Dinero(3_000), d.totales.bizumSinGasto)
+        assertEquals(Dinero(5_000), d.totales.gastos)
+        assertEquals(mapOf(Categoria.NOMINA to Dinero(150_000)), d.totales.ingresosPorCategoria)
+        assertEquals(Dinero(150_000), d.totales.ingresos)
+        // Todo lo devuelto resta de los gastos y nada es ingreso; cada lista suma su cifra.
+        assertEquals(Dinero(4_000), d.devueltoDeGastos)
+        assertEquals(Dinero.CERO, d.devueltoComoIngreso)
         assertEquals(d.totales.gastos, d.gastosSinDevoluciones - d.devueltoDeGastos)
-        assertEquals(-d.totales.gastos, d.movimientos(CifraDelMes.GASTOS).map { it.importe }.suma() - d.devueltoComoIngreso)
-        assertEquals(d.totales.ingresos, d.ingresosDeEntradas + d.devueltoComoIngreso)
+        assertEquals(-d.totales.gastos, d.movimientos(CifraDelMes.GASTOS).map { it.importe }.suma())
+        assertEquals(d.totales.ingresos, d.ingresos.map { it.importe }.suma())
         assertEquals(d.totales.ahorro, d.movimientos(CifraDelMes.AHORRO).map { it.importe }.suma())
     }
 
