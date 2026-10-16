@@ -285,6 +285,33 @@ class ExtractosEspanolesTest {
         assertNotEquals(Categoria.EDUCACION, categoria("COMPRA TARJ. MASTERCARD 1234 FERRETERIA PEPE"))
     }
 
+    /**
+     * Palabras cortas que iban dentro de apellidos, pueblos y palabras corrientes: «agua» en «AGUADO» o «AGUADULCE»,
+     * «mueble» en «INMUEBLES» (el IBI), «interes» en «INTERESANTE», «dental» en «ACCIDENTAL», «aldi» en «VALDIVIA»,
+     * «ocine» en «COCINEROS» y «nomina» en «CHEQUE NOMINATIVO». Ahora solo cuentan enteras, y lo que decían sigue igual.
+     */
+    @Test
+    fun palabrasCortasQueIbanDentroDeApellidosYPueblos() {
+        assertEquals(Categoria.SALUD, categoria("COMPRA TARJ. 5402XXXXXXXX1234 FARMACIA LOPEZ AGUADULCE"))
+        assertEquals(Categoria.OTROS_GASTOS, categoria("TRANSFERENCIA A FAVOR DE MARIA AGUADO PEREZ"))
+        assertEquals(Categoria.OTROS_GASTOS, categoria("TRANSFERENCIA A FAVOR DE MARTA AGUAYO"))
+        assertEquals(Categoria.IMPUESTOS, categoria("RECIBO AYTO ZARAGOZA IMP BIENES INMUEBLES"))
+        assertEquals(Categoria.OTROS_INGRESOS, categoria("TRANSFERENCIA DE ROSA INTERESANTE", centimos = 5_000))
+        assertEquals(Categoria.OTROS_GASTOS, categoria("TRANSFERENCIA A FAVOR DE REPARACIONES ACCIDENTAL SL"))
+        assertEquals(Categoria.OTROS_GASTOS, categoria("TRANSFERENCIA A FAVOR DE LUIS VALDIVIA"))
+        assertEquals(Categoria.OTROS_GASTOS, categoria("TRANSFERENCIA A FAVOR DE LOS COCINEROS SL"))
+        assertEquals(Categoria.OTROS_INGRESOS, categoria("INGRESO CHEQUE NOMINATIVO", centimos = 50_000))
+
+        // Lo que de verdad es eso sigue en su sitio.
+        comprobar(Categoria.SUMINISTROS, "RECIBO AGUA ZARAGOZA", "RECIBO AGUAS MUNICIPALES DE VIGO", "RECIBO AGUAS DE ZARAGOZA")
+        comprobar(Categoria.HOGAR, "COMPRA TARJ. 5402XXXX MUEBLES LA FABRICA", "COMPRA TARJ. 5402XXXX MUEBLERIA PEPE")
+        comprobar(Categoria.SALUD, "COMPRA TARJ. 5402XXXX CLINICA DENTAL SONRISA")
+        comprobar(Categoria.SUPERMERCADO, "COMPRA TARJ. 5402XXXX ALDI UTEBO")
+        comprobar(Categoria.OCIO, "COMPRA TARJ. 5402XXXX OCINE ZARAGOZA")
+        comprobar(Categoria.NOMINA, "NOMINA OCTUBRE EMPRESA INVENTADA SL", "ABONO NOMINAS", centimos = 180_000)
+        comprobar(Categoria.INTERESES, "LIQUIDACION INTERES CUENTA", centimos = 120)
+    }
+
     @Test
     fun laMasLargaGana() {
         // «repsol luz» (luz, agua y gas) a «repsol» (coche), «zara home» (hogar) a «zara» (ropa), «seguro mascota»

@@ -28,7 +28,7 @@ object ReglasIniciales {
     private val TABLA: List<Pair<Categoria, List<String>>> = listOf(
         Categoria.NOMINA to listOf(
             "nomina", "salario", "payroll", "haberes", "salary", "gehalt", "lohn", "paga extra", "finiquito",
-            "paga extraordinaria", "abono de nomina",
+            "paga extraordinaria", "abono de nomina", "nominas",
         ),
         Categoria.AYUDAS to listOf(
             "sepe", "inss", "seguridad social", "prestacion por desempleo", "prestacion", "prestaciones", "pension",
@@ -125,7 +125,7 @@ object ReglasIniciales {
             "octopus", "lucera", "podo", "fenie energia", "bassols", "energia", "aguas de", "hidraqua", "facsa",
             "aquona", "global omnium", "emivasa", "amaem", "giahsa", "aljarafesa", "emacsa", "emasagra", "emalsa",
             "emmasa", "canal de isabel ii", "suministro electrico", "suministro de agua", "gasoil calefaccion",
-            "propano", "e distribucion", "i-de redes", "repsol gas", "cepsa gas", "pellets",
+            "propano", "e distribucion", "i-de redes", "repsol gas", "cepsa gas", "pellets", "aguas",
         ),
         Categoria.VIVIENDA to listOf(
             "alquiler", "hipoteca", "comunidad", "administracion de fincas", "administrador de fincas", "arrendamiento",
@@ -252,7 +252,7 @@ object ReglasIniciales {
             "limpiadora", "jardin", "vivero", "viveros", "verdecora", "decoracion", "cortinas", "carpinteria",
             "cristaleria", "persianas", "reformas", "reforma", "albanil", "pintor", "climatizacion", "aire acondicionado",
             "casa shops", "mantenimiento caldera", "revision caldera", "bricolaje", "home", "hogar", "lavanderia autoservicio", "el corte ingles hogar", "maisons",
-            "becara", "banak", "habitat", "cocinas", "fontaneros", "alarma", "ventanas",
+            "becara", "banak", "habitat", "cocinas", "fontaneros", "alarma", "ventanas", "muebleria",
         ),
         Categoria.REGALOS to listOf(
             "floristeria", "regalo", "regalos",
@@ -283,7 +283,7 @@ object ReglasIniciales {
             "suma gestion", "junta de andalucia", "xunta", "gobierno vasco", "diputacion foral", "consell", "cabildo",
             "gobierno de canarias", "junta de castilla", "principado de asturias", "region de murcia",
             "gobierno de navarra", "jefatura de trafico", "colegio oficial", "ajuntament", "concello", "udala",
-            "modelo 130", "modelo 303", "ministerio", "tesoreria general",
+            "modelo 130", "modelo 303", "ministerio", "tesoreria general", "bienes inmuebles",
         ),
         Categoria.COMISIONES to listOf(
             "comision", "comisiones", "descubierto", "intereses deudores", "cuota tarjeta", "cuota anual tarjeta",
@@ -306,7 +306,8 @@ object ReglasIniciales {
     /**
      * Palabras que solo cuentan como palabra entera: las cortas y las que van dentro de otras palabras corrientes
      * (`zara` no cae en «ZARAGOZA», `consum` en «CONSUMO», `hospital` en «L'HOSPITALET», `alsa` en «SALSA», `opera` en
-     * «OPERACION», `curso` en «RECURSOS»). Sirven igual si alguien las añade a mano.
+     * «OPERACION», `curso` en «RECURSOS», `agua` en «AGUADO», `mueble` en «INMUEBLES»). Sirven igual si alguien las
+     * añade a mano.
      */
     val COMPLETAS: Set<String> = setOf(
         "dia", "bar", "bp", "gas",
@@ -330,6 +331,9 @@ object ReglasIniciales {
         "once", "dice", "fever", "psn", "opera", "circo", "ocio", "ropa", "moda", "puma", "guess", "vans", "camper",
         "unisa", "humana", "home", "habitat", "milar", "ong", "tous", "action", "game", "store", "shop", "tedi", "itp",
         "ajd", "atib", "aecc", "wwf", "acnur", "smartfit",
+        // Revisión de octubre de 2026: iban dentro de apellidos, pueblos y palabras corrientes («AGUADO», «AGUADULCE»,
+        // «INMUEBLES», «INTERESANTE», «ACCIDENTAL», «VALDIVIA», «COCINEROS», «NOMINATIVO»).
+        "agua", "aguas", "mueble", "muebles", "interes", "dental", "aldi", "ocine", "nomina", "nominas",
     )
 
     /**

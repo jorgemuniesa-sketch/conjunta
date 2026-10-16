@@ -17,6 +17,7 @@ import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
@@ -139,8 +140,9 @@ class RepositorioAnalisis(
         }
 
     private fun movimientos(desde: LocalDate, hasta: LocalDate): List<Movimiento> {
-        // pair_id hace falta para las devoluciones, que restan del gasto (ver Totales).
-        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id " +
+        // pair_id y category_source hacen falta para las devoluciones (también las puestas a mano en una categoría de
+        // gasto), que restan del gasto (ver Totales): sin ellos, el análisis las contaría como ingresos y Movimientos no.
+        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id, category_source " +
             "FROM movements WHERE borrado = 0 AND date BETWEEN ? AND ?"
         return db.query(SimpleSQLiteQuery(sql, arrayOf(desde.toString(), hasta.toString()))).use { c ->
             buildList {
@@ -156,7 +158,7 @@ class RepositorioAnalisis(
                             contraparte = if (c.isNull(5)) null else c.getString(5),
                             origen = OrigenMovimiento.BANCO,
                             categoria = if (c.isNull(6)) null else Categoria.deId(c.getString(6)),
-                            origenCategoria = null,
+                            origenCategoria = if (c.isNull(8)) null else OrigenCategoria.deId(c.getString(8)),
                             parId = if (c.isNull(7)) null else c.getString(7),
                         ),
                     )

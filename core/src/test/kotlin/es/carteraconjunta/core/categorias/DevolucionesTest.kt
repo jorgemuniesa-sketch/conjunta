@@ -123,6 +123,34 @@ class DevolucionesTest {
         assertNull(r.getValue("sale").parId)
     }
 
+    /**
+     * Ida y vuelta entre dos cuentas vuestras con el mismo texto: lo que vuelve a la conjunta no «devuelve» lo que salió
+     * de ella dos semanas antes, porque aquello era un traspaso y no un gasto. Las cuatro patas son traspasos y no queda
+     * ni un ingreso ni un gasto de más.
+     */
+    @Test
+    fun `lo que vuelve de un traspaso no devuelve el traspaso de ida`() {
+        val deAna = Datos.cuenta("cta-ibercaja-ana", "Ibercaja Banco", es.carteraconjunta.core.modelo.Titular.P1)
+        val cuentas = CUENTAS + deAna
+        val r = Categorizador.aplicar(
+            listOf(
+                // El banco da como contraparte a quien cobra lo que sale y a quien paga lo que entra: en la conjunta, Ana
+                // las dos veces.
+                mov("ida-sale", IBERCAJA, "2026-09-01", -50_000, "TRANSFERENCIA EMITIDA", "ANA LOPEZ GARCIA"),
+                mov("ida-entra", deAna, "2026-09-01", 50_000, "TRANSFERENCIA RECIBIDA", "ANA Y LUIS CUENTA CASA"),
+                mov("vuelta-sale", deAna, "2026-09-15", -50_000, "TRANSFERENCIA EMITIDA", "ANA Y LUIS CUENTA CASA"),
+                mov("vuelta-entra", IBERCAJA, "2026-09-15", 50_000, "TRANSFERENCIA RECIBIDA", "ANA LOPEZ GARCIA"),
+            ),
+            cuentas, emptyList(), ReglasIniciales.reglas,
+        ).associateBy { it.id }
+        assertEquals(setOf(Categoria.TRASPASO), r.values.map { it.categoria }.toSet())
+        assertEquals(r.getValue("ida-sale").parId, r.getValue("ida-entra").parId)
+        assertEquals(r.getValue("vuelta-sale").parId, r.getValue("vuelta-entra").parId)
+        val t = Totales.delMes(r.values.toList(), cuentas, Vista.TOTAL, septiembre)
+        assertEquals(Dinero.CERO, t.ingresos)
+        assertEquals(Dinero.CERO, t.gastos)
+    }
+
     @Test
     fun `un traspaso o una inversion no se devuelven`() {
         val delPlan = plan("plan-1", Persona.P1, 5_000)

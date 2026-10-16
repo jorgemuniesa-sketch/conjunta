@@ -9,15 +9,16 @@ import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.movimientos.movimientos
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Destacados
 import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.analisis.ProximosCargos
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Vista
@@ -121,7 +122,7 @@ class RepositorioDestacados(
                 prevision = prevision,
                 destacados = Destacados.calcular(
                     analisisDelMes,
-                    Analisis.gastos(movimientos, cuentas, vista),
+                    Totales.deLaVista(movimientos, cuentas, vista),
                     Presupuestos.progreso(presupuestos, analisisDelMes.resumen, vista, analisisDelMes.hoy),
                     prevision,
                 ),
@@ -133,8 +134,9 @@ class RepositorioDestacados(
 
     /** Los movimientos vivos entre dos fechas, con el enlace de los traspasos y lo que dice el banco de cada uno. */
     private fun leerMovimientos(desde: LocalDate, hasta: LocalDate): List<Movimiento> {
-        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id, mcc, bank_code " +
-            "FROM movements WHERE borrado = 0 AND date BETWEEN ? AND ?"
+        // category_source hace falta para las devoluciones puestas a mano, que restan del gasto (ver Totales).
+        val sql = "SELECT account_id, id, date, amount_cents, description, counterparty, category, pair_id, mcc, bank_code, " +
+            "category_source FROM movements WHERE borrado = 0 AND date BETWEEN ? AND ?"
         return db.query(SimpleSQLiteQuery(sql, arrayOf(desde.toString(), hasta.toString()))).use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -149,7 +151,7 @@ class RepositorioDestacados(
                             contraparte = if (c.isNull(5)) null else c.getString(5),
                             origen = OrigenMovimiento.BANCO,
                             categoria = if (c.isNull(6)) null else Categoria.deId(c.getString(6)),
-                            origenCategoria = null,
+                            origenCategoria = if (c.isNull(10)) null else OrigenCategoria.deId(c.getString(10)),
                             parId = if (c.isNull(7)) null else c.getString(7),
                             mcc = if (c.isNull(8)) null else c.getString(8),
                             codigoBanco = if (c.isNull(9)) null else c.getString(9),

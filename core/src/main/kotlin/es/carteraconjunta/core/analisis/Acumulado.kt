@@ -1,6 +1,7 @@
 package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Movimiento
 import java.time.LocalDate
 import java.time.YearMonth
@@ -25,23 +26,32 @@ data class GastoAcumulado(
 object Acumulado {
 
     /**
-     * [gastos] son ya los gastos de la vista (ver [Analisis.esGasto]); [mediaMensual], la media de gastos de los
+     * [movimientos] son los de la vista (los que no son gasto no suman); [mediaMensual], la media de gastos de los
      * meses previos, o null si no hay.
      */
-    fun calcular(gastos: List<Movimiento>, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?): GastoAcumulado {
-        val actual = serie(gastos, mes).take(Prevision.diasTranscurridos(mes, hoy))
-        val anterior = serie(gastos, mes.minusMonths(1))
+    fun calcular(movimientos: List<Movimiento>, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?): GastoAcumulado {
+        val actual = serie(movimientos, mes).take(Prevision.diasTranscurridos(mes, hoy))
+        val anterior = serie(movimientos, mes.minusMonths(1))
         val proyeccion = Prevision.finDeMes(actual.lastOrNull() ?: Dinero.CERO, mes, hoy, mediaMensual)
         return GastoAcumulado(mes, mes.lengthOfMonth(), actual, anterior, proyeccion)
     }
 
-    /** Acumulado de cada día de [mes], completo. */
-    fun serie(gastos: List<Movimiento>, mes: YearMonth): List<Dinero> {
-        val porDia = LongArray(mes.lengthOfMonth())
-        for (m in gastos) {
-            if (YearMonth.from(m.fecha) == mes) porDia[m.fecha.dayOfMonth - 1] -= m.importe.centimos
+    /**
+     * Acumulado de cada día de [mes], completo: los gastos de *Totales* ([Totales]) de lo que va del mes hasta ese día.
+     * Lo devuelto y el Bizum recibido restan como en la cifra de gastos, así que el último día es esa cifra y la
+     * previsión de fin de mes parte de lo mismo que la de los presupuestos.
+     */
+    fun serie(movimientos: List<Movimiento>, mes: YearMonth): List<Dinero> {
+        val delMes = movimientos.filter { YearMonth.from(it.fecha) == mes }.groupBy { it.fecha.dayOfMonth }
+        val hastaHoy = ArrayList<Movimiento>()
+        var ultimo = Dinero.CERO
+        return (1..mes.lengthOfMonth()).map { dia ->
+            val deHoy = delMes[dia]
+            if (deHoy != null) {
+                hastaHoy += deHoy
+                ultimo = Totales.sumar(hastaHoy).gastos
+            }
+            ultimo
         }
-        var suma = 0L
-        return porDia.map { suma = Math.addExact(suma, it); Dinero(suma) }
     }
 }

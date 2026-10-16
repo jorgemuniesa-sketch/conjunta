@@ -168,6 +168,26 @@ class MercadoTest {
         assertTrue(Mercado.calcular(p1, emptyList(), soloACoste, emptyList(), historico, hasta).isEmpty())
     }
 
+    /**
+     * Una compra de un día sin Xetra (el 24 de diciembre) va al cierre del día 23 y se mueve desde él: lo que sube el 28
+     * también es suyo. Así lo de hoy es lo del principio más lo aportado más la ganancia, como dice la valoración.
+     */
+    @Test
+    fun unaCompraDeUnDiaSinXetraSeMueveDesdeElCierreConElQueSeCompro() {
+        val navidad = HistoricoPrecios(listOf(precio(WORLD, "2026-12-22", "100"), precio(WORLD, "2026-12-23", "100"), precio(WORLD, "2026-12-28", "110")))
+        val partida = listOf(partida(WORLD, "10", "90", "2026-12-22"))
+        val compra = ComprasAutomaticas.participaciones(BigDecimal("100.00"), BigDecimal("100"))
+        val navidena = listOf(compra("c-24", "2026-12-24", "100.00", WORLD, compra.toPlainString()))
+        val todo = Mercado.calcular(PeriodoMercado.TODO, p1, partida, navidena, emptyList(), navidad, d("2026-12-28"))!!
+        assertEquals(euros("1000.00"), todo.valorInicial)
+        assertEquals(euros("100.00"), todo.aportado)
+        // 10 × +10 y la participación comprada el 24, también × +10.
+        assertEquals(euros("110.00"), todo.ganancia)
+        val valor = Valoracion.valorar(d("2026-12-28"), partida, navidena, navidad).valor
+        assertEquals(valor, todo.valorInicial + todo.aportado + todo.ganancia)
+        assertEquals(BigDecimal("10.00"), todo.rentabilidad)
+    }
+
     @Test
     fun unEtfQueUnDiaNoTieneCierreSigueConElUltimo() {
         // El día 7 el S&P 500 no tiene cierre (festivo en su bolsa): ese día no se mueve y al siguiente recupera.
