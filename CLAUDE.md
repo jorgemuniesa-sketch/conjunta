@@ -91,7 +91,7 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 
 ## Notas técnicas
 
-- Fechas de negocio en `YYYY-MM-DD`, hora de Madrid.
+- Fechas de negocio en `YYYY-MM-DD`, hora de Madrid; se ven como «18 feb 2026» y se escriben (formularios, CSV) como dd/mm/aaaa. Los importes llevan un espacio que no se parte (U+00A0) antes del €. Tras cambiar el formato de cifras o fechas, `python3 herramientas/pruebas-formato.py` pone al día los textos de las pruebas.
 - `android:allowBackup="false"` y `FLAG_SECURE` en las pantallas con claves.
 - Los secretos (claves de Enable Banking de p1 y p2, clave de EODHD y sesiones de banco) van en un almacén cifrado aparte, nunca en Room.
 - `applicationId` es `es.carteraconjunta.app` y no se cambia nunca: con otro, Android la trataría como otra app y no se instalaría encima.

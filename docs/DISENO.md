@@ -167,6 +167,16 @@ Reglas:
 
 ## Números
 
+- **La unidad nunca va sola**: entre la cifra y su `€`, `%`, `mil €`, `M€` o código de moneda va un espacio que no se
+  parte (U+00A0, `Dinero.ESPACIO_FIJO`), para que con la letra grande el símbolo no baje solo a la línea siguiente. Lo
+  ponen `formatear()` y los formateadores de `Formato`; en un texto nuevo con una cifra, `Formato.EUROS` o
+  `Formato.POR_CIENTO`, o `\u00A0` en `strings_*.xml`. Los lectores de importes aceptan los dos espacios.
+- **Fechas**: «18 feb 2026» (`Fechas.corta` / `Formato.fecha`), con los meses ene, feb, mar, abr, may, jun, jul, ago,
+  sept, oct, nov, dic. Sin año («18 feb») solo al decir cuándo pasó o pasará algo y si es de este año
+  (`Formato.fecha(fecha, hoy)`); en un «del … al …», el año en los dos extremos o en ninguno. Ejes y etiquetas de
+  periodo, sin año (`Formato.fechaCorta`). Los encabezados con día de la semana («Viernes, 2 de octubre») y la voz de
+  TalkBack, con el mes entero. Nunca «18/02/2026» en pantalla: dd/mm/aaaa solo en los campos que se escriben y en el CSV
+  (`Fechas.escrita`, que lee `Fechas.parsearCorta`).
 - **Se formatean siempre igual**: `Dinero.formatear()` (`1.234,56 €`), `Formato.porcentaje` (`12,5 %`),
   `Formato.compacto` para ejes (`1,2 mil €`). En Inicio, a través de `enPantalla()` o `importeEnPantalla()`, que los
   tapan con `••••` si la persona lo pide.
