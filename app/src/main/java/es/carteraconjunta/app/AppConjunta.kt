@@ -21,10 +21,12 @@ import es.carteraconjunta.core.sincronizacion.RelojDeCambios
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -87,26 +89,36 @@ class AppConjunta : Application() {
     /**
      * Tras leer bancos, importar un CSV o sincronizar: recategoriza y vuelve a deducir las compras de ETF, en ese
      * orden y de uno en uno. Lo llaman los módulos de bancos, cartera y sincronizacion.
+     *
+     * Son cálculos sobre todos los movimientos: van fuera del hilo de la pantalla aunque se llame desde ella. Y se apunta
+     * antes de empezar ([Reparaciones.pedirRecalculo]): si Android cierra la app a medias (lo recibido del otro móvil
+     * se aplica y el recálculo va detrás), el siguiente arranque lo termina y nada se queda sin categoría.
      */
-    suspend fun alCambiarMovimientos() {
+    suspend fun alCambiarMovimientos(): Unit = withContext(Dispatchers.Default) {
+        Reparaciones.pedirRecalculo(this@AppConjunta)
         recalculando.withLock {
-            Categorizacion.recalcular(this)
-            Inversiones.recalcular(this)
+            // Lo pedido hasta aquí queda hecho con esta pasada, que lee los datos de ahora.
+            val pedidos = Reparaciones.pedidos(this@AppConjunta)
+            Categorizacion.recalcular(this@AppConjunta)
+            Inversiones.recalcular(this@AppConjunta)
+            Reparaciones.recalculado(this@AppConjunta, pedidos)
         }
         // Fuera del candado: solo lee y, si no ha llegado nada nuevo, vuelve enseguida.
         revisarAvisosInteligentes()
     }
+
+    /** Las reparaciones del arranque y el recálculo que pidan ([Reparaciones]); las pruebas pueden esperarlas. */
+    internal var reparaciones: Job? = null
+        private set
 
     override fun onCreate() {
         super.onCreate()
         // Lo primero: si algo cierra la app, queda el informe del último cierre (solo en este móvil).
         es.carteraconjunta.app.cierres.RegistroCierres.instalar(this)
         sembrarNombres()
-        ambito.launch {
-            if (Reparaciones.aplicar(this@AppConjunta, db, preferencias.origen, ahora())) {
-                alCambiarMovimientos()
-                Reparaciones.recalculado(this@AppConjunta)
-            }
+        reparaciones = ambito.launch {
+            // También si quedó a medias un recálculo de antes (Android cerró la app): se termina ahora.
+            if (Reparaciones.aplicar(this@AppConjunta, db, preferencias.origen, ahora())) alCambiarMovimientos()
         }
         ProgramacionBancos.programar(this)
         ProgramacionCartera.programar(this)

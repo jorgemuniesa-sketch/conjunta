@@ -3,6 +3,7 @@ package es.carteraconjunta.app.ui.graficos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.TotalesMes
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -137,5 +138,15 @@ class EscalasTest {
         assertEquals(BigDecimal("25.0"), Meses.tasaAhorro(Dinero(200_000), Dinero(50_000)))
         assertEquals(BigDecimal("-12.5"), Meses.tasaAhorro(Dinero(80_000), Dinero(-10_000)))
         assertNull(Meses.tasaAhorro(Dinero.CERO, Dinero(-500)))
+    }
+
+    @Test
+    fun `con un mes de cada dos, los vecinos del elegido no se escriben`() {
+        // Doce meses con salto 2 (se escriben feb, abr, jun, ago, oct y dic) y julio elegido: jun y ago se callan.
+        assertTrue(pegadoAlElegido(5, seleccion = 6, salto = 2))
+        assertTrue(pegadoAlElegido(7, seleccion = 6, salto = 2))
+        assertFalse(pegadoAlElegido(3, seleccion = 6, salto = 2))
+        assertFalse(pegadoAlElegido(5, seleccion = 6, salto = 1))
+        assertFalse(pegadoAlElegido(5, seleccion = null, salto = 2))
     }
 }

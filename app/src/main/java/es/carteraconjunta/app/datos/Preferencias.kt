@@ -29,7 +29,8 @@ class Preferencias(context: Context) {
             prefs.edit(commit = true) { putString("origen", nuevo) }
         }
 
-    val yo: Persona? get() = prefs.getString("yo", null)?.let(Persona::deId)
+    /** De quién es este móvil; null si aún no se sabe (o si lo guardado no se entiende: no cierra la app). */
+    val yo: Persona? get() = prefs.getString("yo", null)?.let { id -> Persona.entries.firstOrNull { it.id == id } }
 
     /** Qué tarjetas salen en Inicio y en qué orden (ver `DisposicionInicio`). Es de este móvil: no viaja al otro. */
     var disposicionInicio: String?

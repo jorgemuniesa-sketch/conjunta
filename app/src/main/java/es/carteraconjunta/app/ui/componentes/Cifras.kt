@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.ui.componentes
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -178,7 +179,11 @@ fun Portada(
         }
         AnimatedContent(
             targetState = cifra,
-            transitionSpec = { fadeIn(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) togetherWith fadeOut(tween(Movimiento.CORTO)) },
+            // Sin recortar mientras la caja cambia de ancho: una cifra más ancha que la de antes salía cortada unos fotogramas.
+            transitionSpec = {
+                fadeIn(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) togetherWith fadeOut(tween(Movimiento.CORTO)) using
+                    SizeTransform(clip = false)
+            },
             label = "cifra",
         ) { texto ->
             TextoImporte(texto, estilo = estilo, color = MaterialTheme.colorScheme.onSurface)

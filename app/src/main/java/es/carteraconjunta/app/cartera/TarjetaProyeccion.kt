@@ -37,6 +37,7 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
+import es.carteraconjunta.app.ui.graficos.SinEncoger
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.inversiones.Proyeccion
 import java.time.LocalDate
@@ -109,33 +110,39 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Etiqueta(
-                if (punto.anos == 0) {
-                    stringResource(R.string.cartera_proyeccion_hoy)
-                } else {
-                    pluralStringResource(R.plurals.cartera_proyeccion_dentro_de, punto.anos, punto.anos, textoRentabilidad)
-                },
-            )
-            TextoImporte(punto.valor.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-            // Hoy aún no hay nada que comparar: la frase es para los años que vienen.
-            if (punto.anos > 0) {
-                Text(
-                    if (punto.rendimiento.centimos == 0L) {
-                        stringResource(R.string.cartera_proyeccion_sin_rendimiento)
+        // Lo de encima del gráfico (la cifra del año elegido y la leyenda) no encoge al arrastrar: «Hoy» no lleva la frase
+        // del rendimiento, y sin esto el gráfico subía y bajaba bajo el dedo al pasar por él.
+        SinEncoger(puntos, Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Etiqueta(
+                    if (punto.anos == 0) {
+                        stringResource(R.string.cartera_proyeccion_hoy)
                     } else {
-                        stringResource(R.string.cartera_proyeccion_rendimiento, Panel.conSigno(punto.rendimiento))
+                        pluralStringResource(R.plurals.cartera_proyeccion_dentro_de, punto.anos, punto.anos, textoRentabilidad)
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextoImporte(punto.valor.formatear(), estilo = MaterialTheme.typography.headlineMedium)
+                // Hoy aún no hay nada que comparar: la frase es para los años que vienen.
+                if (punto.anos > 0) {
+                    Text(
+                        if (punto.rendimiento.centimos == 0L) {
+                            stringResource(R.string.cartera_proyeccion_sin_rendimiento)
+                        } else {
+                            stringResource(R.string.cartera_proyeccion_rendimiento, Panel.conSigno(punto.rendimiento))
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Leyenda(colorValor, textoValor, punto.valor.formatear())
-                Leyenda(colorAportado, textoAportado, punto.aportado.formatear(), discontinua = true)
+            SinEncoger(puntos, Modifier.fillMaxWidth()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                    Leyenda(colorValor, textoValor, punto.valor.formatear())
+                    Leyenda(colorAportado, textoAportado, punto.aportado.formatear(), discontinua = true)
+                }
             }
             GraficoLineas(
                 fechas = fechas,

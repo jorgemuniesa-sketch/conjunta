@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.map
 class RepositorioPersonas(private val db: BaseDatos, private val origen: () -> String, private val ahora: () -> Long) {
 
     val personas: Flow<Map<Persona, String>> = db.personas().todas().map { filas ->
-        filas.associate { Persona.deId(it.id) to it.name }
+        // Una fila con un id que no es de ninguna de las dos (llegada de otro móvil) se salta en vez de cerrar la app.
+        filas.mapNotNull { f -> Persona.entries.firstOrNull { it.id == f.id }?.let { it to f.name } }.toMap()
     }
 
     suspend fun guardarNombre(persona: Persona, nombre: String) =

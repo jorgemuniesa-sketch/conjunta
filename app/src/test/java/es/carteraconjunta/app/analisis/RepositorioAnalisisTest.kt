@@ -107,6 +107,22 @@ class RepositorioAnalisisTest {
         assertEquals(Dinero(5_000), flujo.filterNotNull().first { it.resumen.totales.gastos != Dinero(3_000) }.resumen.totales.gastos)
     }
 
+    /**
+     * Una entrada puesta a mano en una categoría de gasto devuelve un gasto (ver *Totales*): resta de esa categoría en el
+     * análisis y en el resumen del año igual que en Movimientos, no es un ingreso.
+     */
+    @Test
+    fun unaEntradaPuestaAManoEnUnaCategoriaDeGastoRestaComoEnMovimientos() = runTest {
+        movimiento("p1", "cena", "2026-09-16", 1_000, "TRANSFERENCIA DE LUIS", "restaurantes", origenCategoria = "manual")
+        val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
+        val r = repo.calcular(Vista.P1, sep).resumen
+        assertEquals(Dinero(2_000), r.totales.gastos)
+        assertEquals(Dinero.CERO, r.totales.ingresos)
+        assertEquals(Dinero(2_000), r.categorias.single { it.categoria == Categoria.RESTAURANTES }.gasto)
+        assertEquals(Dinero(2_000), repo.calcularAno(Vista.P1, 2026).gastos)
+        assertEquals(Dinero.CERO, repo.calcularAno(Vista.P1, 2026).ingresos)
+    }
+
     // ---- El resumen del año ----
 
     @Test
@@ -181,11 +197,12 @@ class RepositorioAnalisisTest {
         descripcion: String,
         categoria: String?,
         borrado: Boolean = false,
+        origenCategoria: String = "auto",
     ) {
         sql.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, 'auto', NULL, 1, 'movil-a', ?)",
-            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, if (borrado) 1 else 0),
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, ?, NULL, 1, 'movil-a', ?)",
+            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, origenCategoria, if (borrado) 1 else 0),
         )
     }
 }

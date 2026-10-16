@@ -419,7 +419,8 @@ private fun GrupoConTitulo(titulo: String, contenido: @Composable () -> Unit) {
             titulo,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
+            // En el margen, como los de `GrupoMenu`.
+            modifier = Modifier.semantics { heading() },
         )
         contenido()
     }

@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.bancos
 
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.Reparaciones
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CabecerasPsu
 import es.carteraconjunta.core.banco.ClienteEnableBanking
@@ -36,10 +37,21 @@ class ServicioBancos(private val app: AppConjunta) {
         app.secretos.claveBanco(persona)?.let { (appId, clave) -> ClienteEnableBanking(appId, clave) }
     }
 
-    private val lector by lazy {
-        LectorBancos(repo, sesiones, clientes, app::ahora, yo = { app.preferencias.yo }, alCambiarMovimientos = app::alCambiarMovimientos)
+    /** Lo leído del banco se recategoriza aunque Android cierre la app a medias: lo termina el siguiente arranque. */
+    private val apunte = object : ApunteRecalculo {
+        override fun apuntar(): Long = Reparaciones.pedirRecalculo(app)
+        override fun hecho(pedido: Long) = Reparaciones.recalculado(app, pedido)
     }
-    val conexion by lazy { ConexionBancos(repo, sesiones, clientes, app::ahora, alCambiarMovimientos = app::alCambiarMovimientos) }
+
+    private val lector by lazy {
+        LectorBancos(
+            repo, sesiones, clientes, app::ahora, yo = { app.preferencias.yo }, apunte = apunte,
+            alCambiarMovimientos = app::alCambiarMovimientos,
+        )
+    }
+    val conexion by lazy {
+        ConexionBancos(repo, sesiones, clientes, app::ahora, apunte = apunte, alCambiarMovimientos = app::alCambiarMovimientos)
+    }
 
     /** Lecturas y conexiones de una en una, aunque las lancen a la vez WorkManager y la pantalla. */
     private val turno = Mutex()

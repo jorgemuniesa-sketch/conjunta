@@ -41,6 +41,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -178,21 +179,25 @@ internal fun LineaDeMercado(serie: List<PuntoMercado>, modifier: Modifier = Modi
                 punto(Offset(x(px), y(py)), color, fondo)
             }
         }
-        // Las fechas de los extremos, que ya dice la línea de encima del gráfico, y entre ellas el día elegido.
+        // Las fechas de los extremos, que ya dice la línea de encima del gráfico; con un día elegido, en su lugar, ese día y
+        // cómo iba, a todo lo ancho. Entre las dos fechas no cabía con año («15 oct 2026: +12,34 %») y se cortaba.
         val conAno = serie.first().fecha.year != serie.last().fecha.year
         fun fecha(dia: LocalDate) = if (conAno) Formato.fecha(dia) else Formato.fechaCorta(dia)
+        val elegido = seleccion?.let { serie.getOrNull(it) }
         Row(Modifier.fillMaxWidth().padding(end = margen), verticalAlignment = Alignment.CenterVertically) {
-            Text(fecha(serie.first().fecha), Modifier.clearAndSetSemantics {}, style = estiloEje)
-            Text(
-                seleccion?.let { serie.getOrNull(it) }?.let { punto ->
-                    stringResource(R.string.mercado_linea_dia, fecha(punto.fecha), Panel.porcentaje(punto.indice.subtract(CIEN)))
-                }.orEmpty(),
-                Modifier.weight(1f).padding(horizontal = Espacio.s),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-            Text(fecha(serie.last().fecha), Modifier.clearAndSetSemantics {}, style = estiloEje)
+            if (elegido != null) {
+                Text(
+                    stringResource(R.string.mercado_linea_dia, fecha(elegido.fecha), Panel.porcentaje(elegido.indice.subtract(CIEN))),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Text(fecha(serie.first().fecha), Modifier.weight(1f).clearAndSetSemantics {}, style = estiloEje)
+                Text(fecha(serie.last().fecha), Modifier.clearAndSetSemantics {}, style = estiloEje)
+            }
         }
     }
 }

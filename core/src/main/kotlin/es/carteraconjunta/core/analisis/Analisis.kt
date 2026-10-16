@@ -118,7 +118,8 @@ object Analisis {
             mes = mes,
             hoy = hoy,
             resumen = resumen,
-            acumulado = Acumulado.calcular(gastos, mes, hoy, resumen.mediaGastos),
+            // Con todos los de la vista: lo devuelto y el Bizum recibido restan, como en la cifra de gastos.
+            acumulado = Acumulado.calcular(deLaVista, mes, hoy, resumen.mediaGastos),
             comercios = Comercios.top(gastos.filter { YearMonth.from(it.fecha) == mes }),
             evolucion = Evolucion.calcular(porMes, mes),
             recurrentes = Recurrentes.detectar(gastos, hoy),

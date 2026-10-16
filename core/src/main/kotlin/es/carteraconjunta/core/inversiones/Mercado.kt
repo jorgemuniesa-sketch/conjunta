@@ -72,9 +72,10 @@ data class MercadoDePeriodo(
  * Cómo va la bolsa para una cartera concreta (ver *Cómo va la bolsa* en docs/PLAN.md). Sin efectos secundarios.
  *
  * La cuenta va de cierre en cierre: entre dos días seguidos con precio, cada ETF gana o pierde las participaciones que
- * se tenían al cierre del primero ([Tenencia]) por lo que cambia su precio. Así lo aportado no cuenta como ganancia
- * (una compra entra al precio de su día y empieza a moverse al siguiente) y un cuadre con Trade Republic, que cambia
- * las participaciones sin que el mercado haya hecho nada, tampoco.
+ * se tenían al cierre del primero ([Tenencia]), más las compradas los días sin Xetra de en medio (que van a ese cierre),
+ * por lo que cambia su precio. Así lo aportado no cuenta como ganancia (una compra entra al precio de su día y empieza
+ * a moverse al siguiente) y un cuadre con Trade Republic, que cambia las participaciones sin que el mercado haya hecho
+ * nada, tampoco.
  */
 object Mercado {
 
@@ -160,10 +161,14 @@ object Mercado {
             val dia = dias[i]
             var base = BigDecimal.ZERO
             var movido = BigDecimal.ZERO
+            var alCierre = BigDecimal.ZERO
             for (t in tenencias) {
-                val participaciones = t.participacionesEn(ayer)?.takeIf { it.signum() > 0 } ?: continue
                 val antes = precios.cierreEnOAntes(t.isin, ayer)?.precio?.takeIf { it.signum() > 0 } ?: continue
                 val ahora = precios.cierreEnOAntes(t.isin, dia)?.precio?.takeIf { it.signum() > 0 } ?: continue
+                // Lo que se tenía al cierre de [ayer] y lo comprado los días sin Xetra de en medio (un festivo, un fin de
+                // semana), que va a ese mismo cierre: todo eso se mueve con lo que cambia el precio hasta [dia].
+                alCierre += (t.participacionesEn(ayer)?.takeIf { it.signum() > 0 } ?: BigDecimal.ZERO) * antes
+                val participaciones = t.participacionesEn(dia.minusDays(1))?.takeIf { it.signum() > 0 } ?: continue
                 val cambio = participaciones * (ahora - antes)
                 base += participaciones * antes
                 movido += cambio
@@ -172,7 +177,8 @@ object Mercado {
             if (base.signum() <= 0) continue
             if (desde == null) {
                 desde = ayer
-                valorInicial = base
+                // Lo que valía al cierre del primer día: lo comprado después es lo aportado.
+                valorInicial = alCierre
                 serie += PuntoMercado(ayer, CIEN.setScale(2))
             }
             indice = indice.multiply(BigDecimal.ONE.add(movido.divide(base, PRECISION), PRECISION), PRECISION)

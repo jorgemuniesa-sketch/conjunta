@@ -69,7 +69,7 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 
 Lo compartido (`core/.../modelo/`, `core/.../seguridad/`, `Dinero`, `Persona`, `Decimales`, `Fechas`, `AppConjunta`, `MainActivity`, `ui/`, `datos/`, el esquema de Room y sus entidades, los archivos de Gradle, `strings.xml`, `docs/`, `CLAUDE.md` y `README.md`) es del integrador. Si a un agente le falta algo ahí, lo pide en vez de tocarlo.
 
-- Cada paquete se prueba con JUnit y respuestas grabadas, sin red real. Room se prueba con Robolectric, y la navegación entre pantallas con `createComposeRule` sobre Robolectric (ejemplos: `NavegacionMovimientosTest` y, para el recorrido de la app entera, `RecorridoTest`).
+- Cada paquete se prueba con JUnit y respuestas grabadas, sin red real. Room se prueba con Robolectric, y la navegación entre pantallas con `createComposeRule` sobre Robolectric (el de `androidx.compose.ui.test.junit4.v2`: el de v1 deja el código en hilos de fondo y falla a veces) (ejemplos: `NavegacionMovimientosTest` y, para el recorrido de la app entera, `RecorridoTest`).
 - En Windows, `JAVA_TOOL_OPTIONS` necesita además `-Djava.io.tmpdir=C:\tmp\robo -Dmaven.repo.local=C:\m2repo` para Robolectric (la ruta del usuario tiene un espacio).
 - Antes de cada commit, comprobar que no hay archivos vacíos ni sueltos que no sean del trabajo (`git status`).
 

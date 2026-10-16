@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.notificaciones
 
 import android.app.Notification
+import android.os.BadParcelableException
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
@@ -134,6 +135,26 @@ class EscuchaNotificacionesTest {
         val c = guardado { it.sinEntender.isNotEmpty() }
         assertEquals(listOf("Trade Republic · Movimiento en tu cuenta: 3,00 €"), c.sinEntender.map { it.texto })
         assertTrue(c.entendidas.isEmpty())
+    }
+
+    @Test
+    fun unaNotificacionQueAndroidNoSabeLeerNoCierraLaAppYLasDemasSiguen() {
+        configurar()
+        // Unos extras que no se pueden deshacer (lo que pasa con un Parcelable de otra app): Android lanza al leerlos.
+        val notificacion = Notification.Builder(app, "canal-inventado").setSmallIcon(android.R.drawable.ic_dialog_info).build()
+        var deshecha = false
+        @Suppress("DEPRECATION")
+        val rota = object : StatusBarNotification(
+            "de.traderepublic.app", "de.traderepublic.app", ++n, null, 10_123, 0, 0, notificacion, Process.myUserHandle(),
+            hora("2026-10-10T13:00"),
+        ) {
+            override fun getNotification(): Notification =
+                if (deshecha) throw BadParcelableException("ClassNotFoundException when unmarshalling") else super.getNotification()
+        }
+        deshecha = true
+        servicio.onNotificationPosted(rota)
+        llega("de.traderepublic.app", "Trade Republic", "Has pagado 12,50 € en MERCADONA")
+        assertEquals(listOf("MERCADONA"), guardado { it.entendidas.isNotEmpty() }.entendidas.map { it.comercio })
     }
 
     @Test

@@ -280,13 +280,12 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
             stringResource(R.string.notificaciones_sin_entender),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Espacio.xs).semantics { heading() },
+            modifier = Modifier.semantics { heading() },
         )
         Text(
             stringResource(R.string.notificaciones_sin_entender_texto),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Espacio.xs),
         )
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             lista.forEachIndexed { i, s ->

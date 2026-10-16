@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.work.WorkManager
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.datos.Reparaciones
 import es.carteraconjunta.app.datos.db.EjecucionE
 import kotlinx.coroutines.launch
 
@@ -27,7 +28,9 @@ val AppConjunta.sincronizador: Sincronizador
     get() = servicio("sincronizacion.sincronizador") {
         val emparejados = Emparejados(secretos)
         val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }, ::alRecibirCambios) {
-            // Lo recibido puede traer movimientos, reglas o planes: se recalcula fuera del hilo de la sincronización.
+            // Lo recibido puede traer movimientos, reglas o planes: se recalcula fuera del hilo de la sincronización. Se
+            // apunta ya, antes de soltar este hilo: si Android cierra la app antes de recalcular, lo hace el arranque.
+            Reparaciones.pedirRecalculo(this)
             ambito.launch { alCambiarMovimientos() }
         }
         Sincronizador(datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar)

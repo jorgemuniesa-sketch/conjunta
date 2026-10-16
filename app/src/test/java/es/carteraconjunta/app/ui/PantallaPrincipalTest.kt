@@ -6,7 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -132,6 +132,8 @@ class PantallaPrincipalTest {
         pestana("Ajustes")
         esperar("Vosotros")
 
+        // Su fila llega cuando terminan de calcularse los pasos, fuera del hilo de la pantalla: se espera a que esté.
+        pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("Primeros pasos") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         pantalla.onNode(hasText("Primeros pasos") and hasClickAction()).performScrollTo().performClick()
         esperar("Activa los avisos")
         pantalla.onNodeWithText("Añade tus ETF").performScrollTo().performClick()

@@ -22,7 +22,19 @@ class EscuchaNotificaciones : NotificationListenerService() {
         runCatching { activeNotifications }.getOrNull()?.forEach(::onNotificationPosted)
     }
 
+    /**
+     * Nada de lo que traiga una notificación puede cerrar la app (el servicio corre en su proceso): unos extras que
+     * Android no sabe deshacer (`BadParcelableException`) o un campo con otro tipo se ignoran, sin anotar nada de ellos.
+     */
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        try {
+            leer(sbn)
+        } catch (e: RuntimeException) {
+            // Esa notificación se pierde; las demás siguen llegando.
+        }
+    }
+
+    private fun leer(sbn: StatusBarNotification?) {
         val notificacion = sbn ?: return
         // Lo primero, la app: de las demás no se lee nada.
         val fuente = FuenteNotificacion.dePaquete(notificacion.packageName) ?: return

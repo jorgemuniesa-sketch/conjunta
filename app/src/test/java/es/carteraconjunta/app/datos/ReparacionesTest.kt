@@ -2,10 +2,12 @@ package es.carteraconjunta.app.datos
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.banco.NormalizarMovimientos
 import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,6 +43,12 @@ class ReparacionesTest {
             "VALUES (?, 'Banco inventado', 'ES', 'Cuenta', 'EUR', 'p1', 'p1', 'activa', ?, ?, 1, 'otro', 0)",
         arrayOf<Any>(id, ahora - 1000, "hash-$id"),
     )
+
+    /**
+     * La app de la prueba pasa sus propias reparaciones al arrancar, en segundo plano y con estas mismas preferencias: se
+     * espera a que acabe para que no marque ni quite nada en medio de la prueba.
+     */
+    private fun esperarArranque() = runBlocking { ApplicationProvider.getApplicationContext<AppConjunta>().reparaciones?.join() }
 
     private fun contar(consulta: String): Int = sql.query(consulta).use { c -> c.moveToFirst(); c.getInt(0) }
 
@@ -123,12 +131,7 @@ class ReparacionesTest {
     fun alActualizarSeVuelvenADeducirLasComprasUnaSolaVez() = runTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
-        // La app de la prueba pasa sus propias reparaciones al arrancar, en segundo plano y con estas mismas
-        // preferencias: se espera a que acabe para que no marque nada en medio de la prueba.
-        val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("traspasos_repartidos_v1", false) && System.currentTimeMillis() < limite) {
-            Thread.sleep(20)
-        }
+        esperarArranque()
         // Una instalación nueva, sin compras guardadas: no hay nada que rehacer.
         prefs.edit().clear().commit()
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
@@ -150,10 +153,7 @@ class ReparacionesTest {
     fun siLaAppSeCierraAntesDeRecalcularElSiguienteArranqueLoPideOtraVez() = runTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
-        val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("traspasos_repartidos_v1", false) && System.currentTimeMillis() < limite) {
-            Thread.sleep(20)
-        }
+        esperarArranque()
         prefs.edit().clear().commit()
         sql.execSQL(
             "INSERT INTO category_rules (id, keyword, category, priority, actualizado_en, origen, borrado) VALUES " +
@@ -169,13 +169,41 @@ class ReparacionesTest {
     }
 
     @Test
+    fun unRecalculoQueSeCortaSeTerminaAlSiguienteArranque() = runTest {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        esperarArranque()
+        // Un móvil al día: nada que reparar ni que recalcular.
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // Llega lo del otro móvil y empieza el recálculo (`alCambiarMovimientos` lo apunta antes de empezar), pero Android
+        // cierra la app antes de que termine: el siguiente arranque lo pide…
+        Reparaciones.pedirRecalculo(contexto)
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // …y, cuando un recálculo termina, ya no.
+        ApplicationProvider.getApplicationContext<AppConjunta>().alCambiarMovimientos()
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+    }
+
+    @Test
+    fun unRecalculoQueTerminaNoQuitaElQueSePidioMientrasTanto() = runTest {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        esperarArranque()
+        // Una lectura del banco empieza su recálculo y, mientras, una sincronización pide otro, que espera su turno.
+        Reparaciones.pedirRecalculo(contexto)
+        val primera = Reparaciones.pedidos(contexto)
+        Reparaciones.pedirRecalculo(contexto)
+        // Termina el primero: el segundo sigue pendiente (si Android cierra la app ahora, el arranque lo hace)…
+        Reparaciones.recalculado(contexto, primera)
+        assertTrue(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+        // …hasta que también termina.
+        Reparaciones.recalculado(contexto, Reparaciones.pedidos(contexto))
+        assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
+    }
+
+    @Test
     fun alActualizarSeVuelvenACategorizarLosMovimientosUnaSolaVez() = runTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
-        val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("traspasos_repartidos_v1", false) && System.currentTimeMillis() < limite) {
-            Thread.sleep(20)
-        }
+        esperarArranque()
         // Una instalación nueva, sin palabras clave sembradas: no hay nada que recategorizar.
         prefs.edit().clear().commit()
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
@@ -195,10 +223,7 @@ class ReparacionesTest {
     fun alActualizarSeVuelvenAPonerLosBizumEnBizumUnaSolaVez() = runTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
-        val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("traspasos_repartidos_v1", false) && System.currentTimeMillis() < limite) {
-            Thread.sleep(20)
-        }
+        esperarArranque()
         // Una instalación nueva, que aún no ha categorizado nada: no hay nada que recategorizar.
         prefs.edit().clear().commit()
         assertFalse(Reparaciones.aplicar(contexto, db, "movil-a", ahora))
@@ -223,10 +248,7 @@ class ReparacionesTest {
     fun alActualizarSeVuelvenAEmparejarLosTraspasosUnaSolaVez() = runTest {
         val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = contexto.getSharedPreferences("reparaciones", android.content.Context.MODE_PRIVATE)
-        val limite = System.currentTimeMillis() + 10_000
-        while (!prefs.getBoolean("traspasos_repartidos_v1", false) && System.currentTimeMillis() < limite) {
-            Thread.sleep(20)
-        }
+        esperarArranque()
         // Un móvil que ya categorizaba con la versión anterior (todas las demás reparaciones hechas): la primera vez pide
         // recalcular para volver a emparejar los traspasos…
         prefs.edit().clear().commit()
