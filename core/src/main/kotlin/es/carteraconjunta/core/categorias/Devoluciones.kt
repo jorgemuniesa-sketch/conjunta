@@ -75,11 +75,13 @@ object Devoluciones {
     }
 
     /**
-     * Si [m] dice que devuelve un pago con tarjeta: una entrada que dice que es una devolución ([diceQueLoEs]) y que el
-     * banco o su texto dicen que es de una tarjeta.
+     * Si [m] dice que devuelve un pago con tarjeta en un comercio que nada reconoce: una entrada que dice que es una
+     * devolución ([diceQueLoEs]) y que el banco o su texto dicen que es de una tarjeta. Como en el paso 5 bis
+     * ([Categorizador.esPagoConTarjetaSinCategoria]), un tipo de comercio que la tabla conoce y deja sin categoría (un
+     * banco, un cambio de divisa) no es una compra.
      */
     fun devuelveUnPagoConTarjeta(m: Movimiento): Boolean {
-        if (!diceQueLoEs(m)) return false
+        if (!diceQueLoEs(m) || SegunElBanco.tipoDeComercio(m) != null) return false
         return esPagoConTarjeta(m)
     }
 
