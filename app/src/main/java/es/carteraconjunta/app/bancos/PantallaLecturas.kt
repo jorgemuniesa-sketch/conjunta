@@ -267,6 +267,7 @@ internal fun recursoMotivo(motivo: MotivoLectura): Int? = when (motivo) {
     MotivoLectura.PAGINAS_PENDIENTES -> R.string.bancos_motivo_paginas
     MotivoLectura.TOPE_PETICIONES -> R.string.bancos_motivo_tope
     MotivoLectura.CORTADA -> R.string.bancos_motivo_cortada
+    MotivoLectura.ERROR_INESPERADO -> R.string.bancos_motivo_error_inesperado
     MotivoLectura.RESPUESTA_NO_VALIDA -> R.string.bancos_motivo_respuesta
     MotivoLectura.ERROR_BANCO -> R.string.bancos_motivo_error_banco
     MotivoLectura.OTRO -> null

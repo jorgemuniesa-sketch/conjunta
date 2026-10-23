@@ -171,7 +171,8 @@ class ControladorNearby(
 
     private suspend fun ejecutar(modo: Modo, este: Int) {
         val sincronizador = app.sincronizador
-        val servicio = if (modo == Modo.EMPAREJAR) ConexionNearby.SERVICIO_EMPAREJAR else ConexionNearby.SERVICIO_SINCRONIZAR
+        // El de este paquete: la versión de pruebas no ve a la de verdad (ver ConexionNearby.servicio).
+        val servicio = ConexionNearby.servicio(app.packageName, emparejar = modo == Modo.EMPAREJAR)
         val conectado = CompletableDeferred<ConexionEstablecida>()
         val nearby = ConexionNearby(cliente, servicio, conectado) {
             // Visto el otro móvil: lo que queda es conectar, y la pantalla lo dice.

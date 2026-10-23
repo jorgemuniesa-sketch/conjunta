@@ -159,6 +159,22 @@ class RevisionAvisosTest {
     }
 
     @Test
+    fun unaPasadaCortadaPorUnErrorDeLaAppSeAvisaConSuMotivo() = runTest {
+        datos.cuenta("c1")
+        val error = "Leídas 0 de 1 cuentas; 0 movimientos nuevos o cambiados.\n" +
+            "La pasada se cortó por un error inesperado; lo que faltaba se lee en la siguiente"
+        datos.ejecucion("bancos", MIERCOLES - 2 * DIA, ok = false, nota = error)
+        datos.ejecucion("bancos", MIERCOLES - DIA, ok = false, nota = error)
+        val aviso = revisar().single() as Aviso.LecturasFallidas
+        assertEquals(MotivoLectura.ERROR_INESPERADO, aviso.motivo)
+        assertEquals(null, aviso.cuenta)
+        assertEquals(
+            "La lectura de los bancos ha fallado 2 veces seguidas. La lectura se cortó por un error de la app. Se vuelve a intentar en la siguiente.",
+            Notificador(androidx.test.core.app.ApplicationProvider.getApplicationContext()).texto(aviso),
+        )
+    }
+
+    @Test
     fun fallosDeOtrasTareasNoCuentan() = runTest {
         datos.ejecucion("precios", MIERCOLES - 2, ok = false)
         datos.ejecucion("precios", MIERCOLES - 1, ok = false)

@@ -137,6 +137,18 @@ class HistorialLecturasTest {
         assertEquals(0, HistorialLecturas.fallosDe(casa, listOf(l)))
     }
 
+    /** Una pasada cortada por un error de la app sí es un fallo, con su motivo, aunque empiece igual que un corte. */
+    @Test
+    fun unErrorInesperadoEsUnFalloConSuMotivo() {
+        val nota = "Leídas 0 de 2 cuentas; 0 movimientos nuevos o cambiados.\n" +
+            "La pasada se cortó por un error inesperado; lo que faltaba se lee en la siguiente"
+        val l = HistorialLecturas.leer(pasada("2026-10-16T07:14:00Z", false, nota), nombres)
+        assertEquals(MotivoLectura.ERROR_INESPERADO, l.problemas.single().motivo)
+        assertFalse(l.problemas.single().motivo.noEsFallo)
+        assertEquals(1, HistorialLecturas.fallos(listOf(l)))
+        assertEquals(MotivoLectura.CORTADA, HistorialLecturas.motivo("La pasada se cortó porque Android paró la tarea; lo que faltaba se lee en la siguiente"))
+    }
+
     @Test
     fun cuentaLasVecesQueElBancoNoDejoLeerCadaCuenta() {
         val limite = "El banco no permite más lecturas por ahora; se reintentará más tarde"

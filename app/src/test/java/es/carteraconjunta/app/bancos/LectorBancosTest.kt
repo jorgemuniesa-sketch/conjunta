@@ -542,6 +542,24 @@ class LectorBancosTest {
         assertEquals(1, e.lector.leerTodas(null)!!.leidas)
     }
 
+    /**
+     * Una cuenta caducada no avanza su `last_sync`: si contara, cada vez que se abre la app se encolaría una lectura que
+     * la salta sin pedir nada. Solo cuenta cuando ya ha llegado su sesión renovada.
+     */
+    @Test
+    fun alAbrirUnaCuentaCaducadaSinSesionRenovadaNoEncolaNada() = runTest {
+        conectada()
+        e.t = dao.cuenta(id)!!.lastSync!! + Duration.ofHours(7).toMillis()
+        e.repo.marcarEstado(id, es.carteraconjunta.core.modelo.EstadoCuenta.CADUCADA)
+        val cuentas = dao.leerCuentas()
+        val ahora = Instant.ofEpochMilli(e.t)
+        // La sesión de este móvil es la misma con la que se marcó caducada: no está renovada.
+        assertFalse(TrabajoBancos.hayQueLeer(cuentas, null, e.t) { LectorBancos.sesionRenovada(it, e.sesiones.leer(it.id), ahora) })
+        assertFalse(TrabajoBancos.hayQueLeer(cuentas, null, e.t))
+        // Con la renovada (llegó del otro móvil), sí.
+        assertTrue(TrabajoBancos.hayQueLeer(cuentas, null, e.t) { true })
+    }
+
     @Test
     fun unaPasadaCortadaPorAndroidQuedaApuntada() = runBlocking {
         conectada()
