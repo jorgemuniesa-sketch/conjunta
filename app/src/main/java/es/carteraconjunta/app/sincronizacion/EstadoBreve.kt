@@ -83,6 +83,23 @@ fun recordarSincronizacionBreve(app: AppConjunta): SincronizacionBreve? {
 }
 
 /**
+ * Por qué falló la última sincronización ([u]), en palabras y con lo que hay que hacer, para la fila de Ajustes: otra
+ * versión de la app en el otro móvil (con su nombre, si lo dijo), la hora de un móvil o la conexión. null si fue bien o
+ * si el motivo no tiene nada que decir más allá de que falló.
+ */
+@Composable
+fun falloEnPalabras(u: UltimaSincronizacion?): String? {
+    val fallo = u?.takeIf { !it.ok } ?: return null
+    return when (fallo.motivo) {
+        MotivoFallo.VERSION -> fallo.appOtro?.let { stringResource(R.string.sinc_ajustes_fallo_version_de, it) }
+            ?: stringResource(R.string.sinc_ajustes_fallo_version)
+        MotivoFallo.RELOJ -> stringResource(R.string.sinc_ajustes_fallo_reloj)
+        MotivoFallo.CONEXION -> stringResource(R.string.sinc_ajustes_fallo_conexion)
+        else -> null
+    }
+}
+
+/**
  * Una línea con el estado de la sincronización con el otro móvil, para ponerla fuera de Ajustes (en Inicio, debajo de
  * la frescura de los datos, por ejemplo): «Sincronizado estando juntos hace 5 minutos», «Sincronizado en casa ayer a
  * las 20:10» o, si pasa de un día, «Sin sincronizar desde el 3 de octubre», en ámbar. Sin emparejar no pinta nada. Con

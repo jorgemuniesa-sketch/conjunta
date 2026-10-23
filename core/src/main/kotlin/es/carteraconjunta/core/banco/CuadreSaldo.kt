@@ -7,9 +7,10 @@ import java.time.format.DateTimeParseException
 /**
  * Una lectura del saldo contable de una cuenta: el día del saldo, el saldo y lo que los movimientos guardados no
  * explican ([sinExplicar]: el saldo menos todo lo que suman los movimientos guardados de la cuenta hasta ese día,
- * contado al leerlo).
+ * contado al leerlo). [hora] es cuándo se leyó (ms), para quedarse con la última del día cuando los dos móviles leen la
+ * misma cuenta el mismo día; null en las apuntadas antes de guardarla.
  */
-data class SaldoLeido(val fecha: LocalDate, val saldo: Dinero, val sinExplicar: Dinero)
+data class SaldoLeido(val fecha: LocalDate, val saldo: Dinero, val sinExplicar: Dinero, val hora: Long? = null)
 
 /** Cómo cuadran el saldo del banco y los movimientos guardados de una cuenta. */
 sealed interface CuadreCuenta {
@@ -40,7 +41,8 @@ sealed interface CuadreCuenta {
  *
  * - Solo valen los saldos contables ([SALDOS_CONTABLES]): uno con lo pendiente o con el descubierto disponible no se
  *   puede cuadrar con lo contabilizado. Tampoco una lectura incompleta: le faltan movimientos.
- * - Se guarda una lectura por día (la última) de los últimos [DIAS] días.
+ * - Se guarda una lectura por día (la última) de los últimos [DIAS] días. Cada móvil apunta las suyas en su propia
+ *   lista y se cuenta la unión de las dos ([unir]): si los dos leen antes de sincronizarse, no se pierde ninguna.
  * - Un valor solo cuenta si se repite en dos días seguidos de lecturas: un saldo leído justo cuando el banco apuntaba
  *   un movimiento no da un aviso falso. La referencia es el más antiguo así; lo de ahora, el más reciente.
  */
@@ -65,6 +67,19 @@ object CuadreSaldo {
         return todas.filter { !it.fecha.isBefore(ultima.minusDays(DIAS)) }
     }
 
+    /**
+     * La unión de las [listas] (la de cada móvil): una lectura por día, la última que se hizo (sin hora, la de más
+     * saldo sin explicar y más saldo, para que salga lo mismo en los dos móviles), y solo las de los [DIAS] días
+     * anteriores a la más reciente. Ordenada por fecha; no depende del orden de las listas.
+     */
+    fun unir(listas: Collection<List<SaldoLeido>>): List<SaldoLeido> {
+        val porDia = listas.flatten().groupBy { it.fecha }.map { (_, delDia) ->
+            delDia.maxWith(compareBy<SaldoLeido>({ it.hora ?: Long.MIN_VALUE }, { it.sinExplicar.centimos }, { it.saldo.centimos }))
+        }.sortedBy { it.fecha }
+        val ultima = porDia.lastOrNull()?.fecha ?: return emptyList()
+        return porDia.filter { !it.fecha.isBefore(ultima.minusDays(DIAS)) }
+    }
+
     fun comprobar(historial: List<SaldoLeido>): CuadreCuenta {
         val h = historial.sortedBy { it.fecha }
         // Tramos de lecturas seguidas con lo mismo sin explicar.
@@ -82,16 +97,21 @@ object CuadreSaldo {
         return CuadreCuenta.Descuadre(ahora.first().sinExplicar - referencia.first().sinExplicar, antes.fecha, ahora.first().fecha)
     }
 
-    /** Para guardarlo: una lectura por línea, `fecha;saldo;sin explicar` en céntimos. */
+    /** Para guardarlo: una lectura por línea, `fecha;saldo;sin explicar` en céntimos y, si se sabe, `;hora` en ms. */
     fun aTexto(historial: List<SaldoLeido>): String =
-        historial.joinToString("\n") { "${it.fecha};${it.saldo.centimos};${it.sinExplicar.centimos}" }
+        historial.joinToString("\n") { s ->
+            "${s.fecha};${s.saldo.centimos};${s.sinExplicar.centimos}" + (s.hora?.let { ";$it" } ?: "")
+        }
 
-    /** Lo guardado con [aTexto]. Una línea que no se entiende se salta. */
+    /** Lo guardado con [aTexto] (también lo de antes, sin hora). Una línea que no se entiende se salta. */
     fun deTexto(texto: String?): List<SaldoLeido> = texto.orEmpty().lines().mapNotNull { linea ->
         val partes = linea.split(';')
-        if (partes.size != 3) return@mapNotNull null
+        if (partes.size != 3 && partes.size != 4) return@mapNotNull null
         try {
-            SaldoLeido(LocalDate.parse(partes[0]), Dinero(partes[1].toLong()), Dinero(partes[2].toLong()))
+            SaldoLeido(
+                LocalDate.parse(partes[0]), Dinero(partes[1].toLong()), Dinero(partes[2].toLong()),
+                partes.getOrNull(3)?.toLong(),
+            )
         } catch (e: DateTimeParseException) {
             null
         } catch (e: NumberFormatException) {

@@ -10,6 +10,7 @@ import es.carteraconjunta.app.cartera.aModelo
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
+import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.suma
@@ -54,6 +55,10 @@ class RevisionAvisos(
     /** Hora de la última sincronización que fue bien según el módulo de sincronización; 0 si nunca. */
     private val ultimaSincronizacion: () -> Long,
     private val ahora: () -> Long,
+    /** De quién es este móvil: el permiso de una cuenta se renueva en el móvil de quien la conectó. */
+    private val yo: () -> Persona? = { null },
+    /** El nombre de cada persona, para decir quién tiene que renovar un permiso. */
+    private val nombreDe: (Persona) -> String = { it.id },
 ) {
 
     /**
@@ -90,21 +95,22 @@ class RevisionAvisos(
     internal suspend fun candidatos(ahora: Long): List<Aviso> {
         val cuentas = db.bancos().leerCuentas()
         val avisos = ArrayList<Aviso>()
-        avisos += ReglasAvisos.cuentas(cuentas, ahora)
+        avisos += ReglasAvisos.cuentas(cuentas, ahora, yo(), nombreDe)
         ReglasAvisos.lecturas(rachaDeFallos())?.let(avisos::add)
         val emparejados = emparejado()
         ReglasAvisos.sincronizacion(emparejados, desdeSincronizacion(emparejados, ahora), ahora)?.let(avisos::add)
-        val hoy = Instant.ofEpochMilli(ahora).atZone(AppConjunta.MADRID).toLocalDate()
-        val semana = ReglasAvisos.semanaDelResumen(hoy)
+        val semana = ReglasAvisos.semanaDelResumen(Instant.ofEpochMilli(ahora).atZone(AppConjunta.MADRID).toLocalDateTime())
         if (semana != null && cuentas.isNotEmpty()) avisos += resumen(semana)
         return avisos
     }
 
     private fun rachaDeFallos(): RachaFallos? {
-        val sql = "SELECT MIN(id), COUNT(*) FROM sync_runs WHERE kind = 'bancos' AND ok = 0 AND started_at > " +
-            "(SELECT COALESCE(MAX(started_at), -1) FROM sync_runs WHERE kind = 'bancos' AND ok = 1)"
+        val desde = "(SELECT COALESCE(MAX(started_at), -1) FROM sync_runs WHERE kind = 'bancos' AND ok = 1)"
+        val sql = "SELECT MIN(id), COUNT(*), " +
+            "(SELECT note FROM sync_runs WHERE kind = 'bancos' AND ok = 0 ORDER BY started_at DESC, id DESC LIMIT 1) " +
+            "FROM sync_runs WHERE kind = 'bancos' AND ok = 0 AND started_at > $desde"
         return db.query(SimpleSQLiteQuery(sql)).use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) RachaFallos(c.getLong(0), c.getInt(1)) else null
+            if (c.moveToFirst() && !c.isNull(0)) RachaFallos(c.getLong(0), c.getInt(1), c.getString(2)) else null
         }
     }
 
@@ -155,5 +161,5 @@ val AppConjunta.revisionAvisos: RevisionAvisos
         val estado = EstadoSincronizacion(this)
         // Si el almacén de secretos no se puede leer, se trata como no emparejado: el aviso de sincronizar no sale.
         val emparejado = { runCatching { emparejados.emparejado }.getOrDefault(false) }
-        RevisionAvisos(db, MemoriaAvisos(this), emparejado, estado::ultimaBien, ::ahora)
+        RevisionAvisos(db, MemoriaAvisos(this), emparejado, estado::ultimaBien, ::ahora, { preferencias.yo }, preferencias::nombre)
     }

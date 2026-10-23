@@ -175,6 +175,9 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
                 socket.close()
             }
         }
+        // Se ha visto al otro móvil en la wifi y no ha habido forma de conectar: queda dicho en Ajustes (la conexión). Lo
+        // que falla ya conectados lo apunta la propia sincronización, con su motivo (la versión, la hora…).
+        if (ultimo !is SincronizacionOcupada) app.sincronizador.anotarFallo(Via.WIFI, ultimo)
         throw ultimo
     }
 
@@ -391,7 +394,7 @@ internal class WifiAlAbrir(private val app: AppConjunta) : Application.ActivityL
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Si llegó a hablar con el otro móvil, ya queda anotado; si no, no hay nada que contar.
+                // Si llegó a ver al otro móvil, el fallo ya queda anotado con su motivo; si no, no hay nada que contar.
             }
         }
     }

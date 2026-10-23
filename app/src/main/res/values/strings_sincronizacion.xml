@@ -101,6 +101,12 @@
     <string name="sinc_fallo_no_emparejado">Puede que se desemparejara o que se emparejara con otro móvil. Emparejad los dos de nuevo, estando juntos.</string>
     <string name="sinc_fallo_version_titulo">Versiones distintas de la app</string>
     <string name="sinc_fallo_version">Los dos móviles tienen versiones distintas de la app. Instalad la última en los dos.</string>
+    <string name="sinc_ajustes_fallo_version">El otro móvil tiene otra versión: instalad la última en los dos</string>
+    <string name="sinc_ajustes_fallo_version_de">El otro móvil tiene la versión %1$s: instalad la última en los dos</string>
+    <string name="sinc_ajustes_fallo_reloj">La hora de un móvil está mal: poned la hora automática en los dos</string>
+    <string name="sinc_ajustes_fallo_conexion">La última vez no llegó a conectar con el otro móvil; se vuelve a probar sola</string>
+    <string name="sinc_fallo_reloj_titulo">La hora de un móvil está mal</string>
+    <string name="sinc_fallo_reloj">Lo que llega del otro móvil viene con una hora de más de un día por delante. Poned la fecha y la hora automáticas en los dos y volved a probar.</string>
     <string name="sinc_fallo_ocupado_titulo">Ya hay una sincronización en marcha</string>
     <string name="sinc_fallo_ocupado">Vuelve a probar en unos segundos.</string>
     <string name="sinc_fallo_conexion_titulo">Se ha cortado la conexión</string>

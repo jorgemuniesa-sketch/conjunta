@@ -164,6 +164,8 @@ class PiezasSincronizacionTest {
         assertEquals(MotivoFallo.CANCELADO_OTRO, ControladorNearby.motivo(ErrorSincronizacion.Cancelado(), dijoQueNo = false))
         assertEquals(MotivoFallo.NO_EMPAREJADO, ControladorNearby.motivo(ErrorSincronizacion.AutenticacionFallida(), false))
         assertEquals(MotivoFallo.VERSION, ControladorNearby.motivo(EsquemaDistinto(), false))
+        assertEquals(MotivoFallo.VERSION, ControladorNearby.motivo(ErrorSincronizacion.VersionDistinta(10, 11, "1.0.130"), false))
+        assertEquals(MotivoFallo.RELOJ, ControladorNearby.motivo(RelojAdelantado(), false))
         assertEquals(MotivoFallo.CONEXION, ControladorNearby.motivo(IOException("x"), false))
         assertEquals("red", Sincronizador.tipoDeFallo(IOException("192.168.1.20")))
     }

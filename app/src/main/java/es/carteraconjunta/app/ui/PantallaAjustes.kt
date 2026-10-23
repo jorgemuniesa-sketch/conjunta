@@ -54,6 +54,7 @@ import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.sincronizacion.PantallaSincronizacion
 import es.carteraconjunta.app.sincronizacion.emparejado
+import es.carteraconjunta.app.sincronizacion.falloEnPalabras
 import es.carteraconjunta.app.sincronizacion.sincronizador
 import es.carteraconjunta.app.sincronizacion.SincronizacionBreve
 import es.carteraconjunta.app.sincronizacion.cuandoDicho
@@ -269,7 +270,8 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                     val estado = when {
                         !emparejado -> stringResource(R.string.ajustes_sinc_sin_emparejar)
                         otra == null -> stringResource(R.string.ajustes_sinc_emparejado_otro)
-                        falloLaUltima -> stringResource(R.string.ajustes_sinc_emparejado_fallo, nombre(otra))
+                        // El motivo en palabras (otra versión, la hora, la conexión); si no lo hay, solo que falló.
+                        falloLaUltima -> falloEnPalabras(ultimaSincronizacion) ?: stringResource(R.string.ajustes_sinc_emparejado_fallo, nombre(otra))
                         breve is SincronizacionBreve.AlDia -> stringResource(R.string.ajustes_sinc_ultima, nombre(otra), cuandoDicho(breve.cuando, ahora))
                         breve is SincronizacionBreve.Atrasada -> stringResource(R.string.ajustes_sinc_atrasada, nombre(otra), cuandoDicho(breve.desde, ahora))
                         else -> stringResource(R.string.ajustes_sinc_emparejado, nombre(otra))

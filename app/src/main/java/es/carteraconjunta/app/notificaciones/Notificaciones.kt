@@ -15,6 +15,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.core.notificaciones.Capturas
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
 import es.carteraconjunta.core.notificaciones.LectorNotificaciones
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,8 @@ object Notificaciones {
         if (!app.preferencias.configurada) return
         app.ambito.launch {
             val lectura = LectorNotificaciones.leer(fuente, titulo, texto)
-            app.notificaciones.anotar(fuente, claveAndroid, hora, lectura)
+            // Solo una huella del texto, nunca el texto: distingue dos pagos iguales que la app avisa con la misma clave.
+            app.notificaciones.anotar(fuente, claveAndroid, hora, lectura, Capturas.huella("${titulo.orEmpty()}\n${texto.orEmpty()}"))
             programar(app)
         }
     }

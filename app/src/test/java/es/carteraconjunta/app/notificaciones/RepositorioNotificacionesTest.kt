@@ -12,6 +12,7 @@ import es.carteraconjunta.app.notificaciones.DatosNotificaciones.leida
 import es.carteraconjunta.app.notificaciones.DatosNotificaciones.sinTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.VentanaBajas
+import es.carteraconjunta.core.notificaciones.Capturas
 import es.carteraconjunta.core.notificaciones.ConceptoPuesto
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
 import kotlinx.coroutines.runBlocking
@@ -56,6 +57,21 @@ class RepositorioNotificacionesTest {
 
     private fun puesto(cuenta: String, id: String) =
         runBlocking { db.ajustesCompartidos().buscar(ConceptoPuesto.id(cuenta, id))?.takeIf { !it.borrado } }?.let { ConceptoPuesto.deTexto(it.value) }
+
+    @Test
+    fun dosPagosIgualesConLaMismaClaveSonDosSiSuTextoCambia() {
+        // Dos viajes de metro en cinco minutos que la app avisa con la misma clave: con otro texto, dos; el mismo texto
+        // otra vez (la app actualiza la notificación), uno.
+        fun metro(cuando: String, texto: String) = repo.anotar(
+            FuenteNotificacion.TRADE_REPUBLIC, "k-metro", hora(cuando), leida("Trade Republic", "Has pagado 1,50 € en METRO"),
+            Capturas.huella(texto),
+        )
+        metro("2026-10-10T08:01", "Has pagado 1,50 € en METRO · 8:01")
+        metro("2026-10-10T08:03", "Has pagado 1,50 € en METRO · 8:01")
+        assertEquals(1, repo.capturas.value.entendidas.size)
+        metro("2026-10-10T08:06", "Has pagado 1,50 € en METRO · 8:06")
+        assertEquals(2, repo.capturas.value.entendidas.size)
+    }
 
     private fun pagoEnMercadona(cuando: String = "2026-10-10T13:42", clave: String = "k1") =
         repo.anotar(FuenteNotificacion.TRADE_REPUBLIC, clave, hora(cuando), leida("Trade Republic", "Has pagado 12,50 € en MERCADONA"))

@@ -388,6 +388,7 @@ internal fun tituloFallo(motivo: MotivoFallo): Int = when (motivo) {
     MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro_titulo
     MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado_titulo
     MotivoFallo.VERSION -> R.string.sinc_fallo_version_titulo
+    MotivoFallo.RELOJ -> R.string.sinc_fallo_reloj_titulo
     MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado_titulo
     MotivoFallo.CONEXION -> R.string.sinc_fallo_conexion_titulo
 }
@@ -413,6 +414,7 @@ internal fun textoFallo(e: EstadoNearby.Fallo, modo: Modo): String = when (e.mot
             MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro
             MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado
             MotivoFallo.VERSION -> R.string.sinc_fallo_version
+            MotivoFallo.RELOJ -> R.string.sinc_fallo_reloj
             MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado
             MotivoFallo.CONEXION, MotivoFallo.NO_ENCONTRADO -> R.string.sinc_fallo_conexion
         },

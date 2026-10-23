@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.bancos
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ import es.carteraconjunta.core.banco.LecturaDelHistorial
 import es.carteraconjunta.core.banco.MotivoLectura
 import es.carteraconjunta.core.banco.PasadaLectura
 import es.carteraconjunta.core.banco.ProblemaLectura
+import es.carteraconjunta.core.banco.noEsFallo
 import java.time.Instant
 
 /*
@@ -115,6 +117,7 @@ private fun CadaCuenta(cuentas: List<CuentaE>, lecturas: List<LecturaDelHistoria
         cuentas.forEachIndexed { i, c ->
             if (i > 0) Separador(Modifier.padding(start = SANGRIA, end = Espacio.relleno))
             val fallos = remember(lecturas, c) { HistorialLecturas.fallosDe(LectorBancos.nombreCuenta(c), lecturas) }
+            val limites = remember(lecturas, c) { HistorialLecturas.limitesDe(LectorBancos.nombreCuenta(c), lecturas) }
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -133,6 +136,14 @@ private fun CadaCuenta(cuentas: List<CuentaE>, lecturas: List<LecturaDelHistoria
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // Las veces que el banco no dejó leerla por su límite de lecturas al día: dice si se lee de más.
+                    if (limites > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.bancos_historial_limites, limites, limites),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 if (fallos == 0) {
                     Text(stringResource(R.string.bancos_historial_sin_fallos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -228,26 +239,37 @@ private fun Problema(p: ProblemaLectura, cuenta: String?, lecturaBuena: Boolean)
         Text(
             textoMotivo(p),
             style = MaterialTheme.typography.bodySmall,
-            color = if (lecturaBuena || p.motivo == MotivoLectura.COPIA_DEL_OTRO) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            color = if (lecturaBuena || p.motivo.noEsFallo) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
 /** El motivo dicho por la app; uno que esta versión no reconoce, con el texto que quedó apuntado. */
 @Composable
-private fun textoMotivo(p: ProblemaLectura): String = when (p.motivo) {
-    MotivoLectura.PERMISO_CADUCADO -> stringResource(R.string.bancos_motivo_permiso_caducado)
-    MotivoLectura.COPIA_DEL_OTRO -> stringResource(R.string.bancos_motivo_copia_del_otro)
-    MotivoLectura.SIN_SESION -> stringResource(R.string.bancos_motivo_sin_sesion)
-    MotivoLectura.FALTA_CLAVE -> stringResource(R.string.bancos_motivo_falta_clave)
-    MotivoLectura.LIMITE_BANCO -> stringResource(R.string.bancos_motivo_limite_banco)
-    MotivoLectura.CLAVE_RECHAZADA -> stringResource(R.string.bancos_motivo_clave_rechazada)
-    MotivoLectura.SIN_RED -> stringResource(R.string.bancos_motivo_sin_red)
-    MotivoLectura.PAGINAS_PENDIENTES -> stringResource(R.string.bancos_motivo_paginas)
-    MotivoLectura.TOPE_PETICIONES -> stringResource(R.string.bancos_motivo_tope)
-    MotivoLectura.RESPUESTA_NO_VALIDA -> stringResource(R.string.bancos_motivo_respuesta)
-    MotivoLectura.ERROR_BANCO -> stringResource(R.string.bancos_motivo_error_banco)
-    MotivoLectura.OTRO -> p.texto.replaceFirstChar { it.uppercaseChar() }
+private fun textoMotivo(p: ProblemaLectura): String =
+    recursoMotivo(p.motivo)?.let { stringResource(it) } ?: p.texto.replaceFirstChar { it.uppercaseChar() }
+
+/**
+ * El texto de la app para cada motivo de una lectura (también para el aviso de lecturas fallidas); null si no lo
+ * reconoce y hay que enseñar el texto que quedó apuntado.
+ */
+@StringRes
+internal fun recursoMotivo(motivo: MotivoLectura): Int? = when (motivo) {
+    MotivoLectura.PERMISO_CADUCADO -> R.string.bancos_motivo_permiso_caducado
+    MotivoLectura.COPIA_DEL_OTRO -> R.string.bancos_motivo_copia_del_otro
+    MotivoLectura.PERMISO_RENOVADO -> R.string.bancos_motivo_permiso_renovado
+    MotivoLectura.SIN_SESION -> R.string.bancos_motivo_sin_sesion
+    MotivoLectura.SIN_SESION_AJENA -> R.string.bancos_motivo_sin_sesion_ajena
+    MotivoLectura.FALTA_CLAVE -> R.string.bancos_motivo_falta_clave
+    MotivoLectura.LIMITE_BANCO -> R.string.bancos_motivo_limite_banco
+    MotivoLectura.CLAVE_RECHAZADA -> R.string.bancos_motivo_clave_rechazada
+    MotivoLectura.SIN_RED -> R.string.bancos_motivo_sin_red
+    MotivoLectura.PAGINAS_PENDIENTES -> R.string.bancos_motivo_paginas
+    MotivoLectura.TOPE_PETICIONES -> R.string.bancos_motivo_tope
+    MotivoLectura.CORTADA -> R.string.bancos_motivo_cortada
+    MotivoLectura.RESPUESTA_NO_VALIDA -> R.string.bancos_motivo_respuesta
+    MotivoLectura.ERROR_BANCO -> R.string.bancos_motivo_error_banco
+    MotivoLectura.OTRO -> null
 }
 
 /** Una fila del historial: el icono de cómo fue, arriba y en la primera línea, y su texto debajo. */

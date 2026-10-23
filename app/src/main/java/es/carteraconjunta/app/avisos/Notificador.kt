@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.recursoMotivo
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.core.Fechas
 
@@ -173,10 +174,27 @@ class Notificador(private val context: Context) {
     internal fun texto(aviso: Aviso): String {
         val r = context.resources
         return when (aviso) {
-            is Aviso.PermisoCaduca -> r.getQuantityString(R.plurals.avisos_permiso, aviso.dias, aviso.cuenta, aviso.dias)
-            is Aviso.CuentaCaducada -> r.getString(R.string.avisos_cuenta_caducada, aviso.cuenta)
+            // En el móvil de quien no conectó la cuenta no se pide reconectar: lo tiene que hacer la otra persona en el suyo.
+            is Aviso.PermisoCaduca -> if (aviso.renueva == null) {
+                r.getQuantityString(R.plurals.avisos_permiso, aviso.dias, aviso.cuenta, aviso.dias)
+            } else {
+                r.getQuantityString(R.plurals.avisos_permiso_otro, aviso.dias, aviso.cuenta, aviso.dias, aviso.renueva)
+            }
+            is Aviso.CuentaCaducada -> if (aviso.renueva == null) {
+                r.getString(R.string.avisos_cuenta_caducada, aviso.cuenta)
+            } else {
+                r.getString(R.string.avisos_cuenta_caducada_otro, aviso.cuenta, aviso.renueva)
+            }
             is Aviso.CuentaConError -> r.getString(R.string.avisos_cuenta_error, aviso.cuenta)
-            is Aviso.LecturasFallidas -> r.getQuantityString(R.plurals.avisos_lecturas, aviso.veces, aviso.veces)
+            is Aviso.LecturasFallidas -> {
+                val motivo = aviso.motivo?.let(::recursoMotivo)?.let(r::getString)
+                if (motivo == null) {
+                    r.getQuantityString(R.plurals.avisos_lecturas, aviso.veces, aviso.veces)
+                } else {
+                    val porque = aviso.cuenta?.let { r.getString(R.string.avisos_lecturas_cuenta, it, motivo) } ?: motivo
+                    r.getQuantityString(R.plurals.avisos_lecturas_motivo, aviso.veces, aviso.veces, porque)
+                }
+            }
             is Aviso.SinSincronizar -> r.getQuantityString(R.plurals.avisos_sin_sincronizar, aviso.dias, aviso.dias)
             is Aviso.ResumenSemanal -> r.getString(
                 R.string.avisos_resumen,

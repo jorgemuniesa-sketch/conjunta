@@ -12,7 +12,7 @@ import kotlinx.serialization.json.longOrNull
  * Campos de una fila que se unen aparte del resto. Los elige una persona y llevan su propia hora y su propio origen,
  * porque otra parte de la app reescribe la misma fila sin tocarlos. En `accounts` son el alias y el titular: la lectura
  * del banco guarda el saldo en esa fila y, con una sola hora para toda ella, una lectura posterior en el otro móvil
- * devolvía el alias anterior.
+ * devolvía el alias anterior. En `movements`, la categoría puesta a mano (ver [Union.APARTE]).
  *
  * [hora] y [origen] son las columnas con la hora y el móvil del último cambio de [campos]. Con la hora a 0 nadie los ha
  * cambiado aparte y siguen al resto de la fila.
@@ -132,10 +132,14 @@ object Union {
 
     /**
      * Tablas con campos que se unen aparte: en `accounts`, lo que elige una persona (el alias, el titular y si la
-     * cuenta es solo para invertir).
+     * cuenta es solo para invertir); en `movements` (desde la versión 10 de la base de datos), la categoría, su origen y
+     * el par de un traspaso. El sello de la categoría solo lo pone una persona (ponerla o quitarla a mano): la lectura
+     * del banco, el concepto de una notificación y el recálculo automático reescriben la fila sin tocarlo, así que lo
+     * puesto a mano gana siempre a lo automático del otro móvil, aunque sea más viejo.
      */
     val APARTE: Map<String, CamposAparte> = mapOf(
         "accounts" to CamposAparte(setOf("alias", "owner", "invest_only"), hora = "ajustes_en", origen = "ajustes_origen"),
+        "movements" to CamposAparte(setOf("category", "category_source", "pair_id"), hora = "categoria_en", origen = "categoria_origen"),
     )
 
     /** Positivo si [a] gana a [b], negativo si pierde y 0 si son el mismo cambio. */

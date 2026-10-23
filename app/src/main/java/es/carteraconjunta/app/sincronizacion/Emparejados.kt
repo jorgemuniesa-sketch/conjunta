@@ -65,8 +65,20 @@ class Emparejados(private val secretos: Secretos) {
 /** Por dónde fue una sincronización: estando juntos (Nearby) o en la wifi de casa. */
 enum class Via { NEARBY, WIFI }
 
-/** Última sincronización, para Ajustes. Sin contenido ni secretos: hora, vía, si fue bien y cuántos cambios. */
-data class UltimaSincronizacion(val cuando: Long, val via: Via, val ok: Boolean, val enviados: Int, val recibidos: Int)
+/**
+ * Última sincronización, para Ajustes. Sin contenido ni secretos: hora, vía, si fue bien y cuántos cambios. Si falló,
+ * [motivo] dice por qué (otra versión de la app, la hora de un móvil, la conexión…) y, si fue por la versión,
+ * [appOtro] es la del otro móvil, si la dijo.
+ */
+data class UltimaSincronizacion(
+    val cuando: Long,
+    val via: Via,
+    val ok: Boolean,
+    val enviados: Int,
+    val recibidos: Int,
+    val motivo: MotivoFallo? = null,
+    val appOtro: String? = null,
+)
 
 /** Preferencias propias del módulo (archivo aparte de las de la app). */
 class EstadoSincronizacion(context: Context) {
@@ -80,6 +92,8 @@ class EstadoSincronizacion(context: Context) {
             prefs.getBoolean("ok", false),
             prefs.getInt("enviados", 0),
             prefs.getInt("recibidos", 0),
+            MotivoFallo.entries.firstOrNull { it.name == prefs.getString("motivo", null) },
+            prefs.getString("app_otro", null),
         )
     }
 
@@ -100,6 +114,8 @@ class EstadoSincronizacion(context: Context) {
         putBoolean("ok", u.ok)
         putInt("enviados", u.enviados)
         putInt("recibidos", u.recibidos)
+        if (u.motivo != null) putString("motivo", u.motivo.name) else remove("motivo")
+        if (u.appOtro != null) putString("app_otro", u.appOtro) else remove("app_otro")
         if (u.ok) {
             putLong("ultima_bien", u.cuando)
             putLong(BIEN_POR + u.via.name, u.cuando)

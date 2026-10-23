@@ -86,5 +86,28 @@ class CuadreSaldoTest {
         assertEquals(historial, CuadreSaldo.deTexto(CuadreSaldo.aTexto(historial)))
         assertEquals(listOf(SaldoLeido(dia(0), Dinero(-5), Dinero(7))), CuadreSaldo.deTexto("2026-09-01;-5;7\nbasura\n2026-13-01;1;1\n;;"))
         assertEquals(emptyList<SaldoLeido>(), CuadreSaldo.deTexto(null))
+        // Con la hora de la lectura (desde la versión 10 de la base de datos), también.
+        val conHora = listOf(SaldoLeido(dia(0), Dinero(-5), Dinero(7), hora = 1_700_000_000_000))
+        assertEquals("2026-09-01;-5;7;1700000000000", CuadreSaldo.aTexto(conHora))
+        assertEquals(conHora, CuadreSaldo.deTexto(CuadreSaldo.aTexto(conHora)))
+    }
+
+    @Test
+    fun `si los dos moviles leen antes de sincronizarse se cuentan las lecturas de los dos`() {
+        // Caso del arreglo: el móvil de Ana lee los días 0, 2 y 4; el de Luis, los días 1, 3 y 4 (más tarde). Antes una
+        // lista pisaba a la otra al juntarse y se perdían lecturas; ahora cada móvil tiene la suya y se cuenta la unión.
+        val todas = lecturas(0L..4L)
+        val deAna = todas.filter { it.fecha in setOf(dia(0), dia(2), dia(4)) }.map { it.copy(hora = 1) }
+        val deLuis = todas.filter { it.fecha in setOf(dia(1), dia(3), dia(4)) }.map { it.copy(hora = 2) }
+        val unidas = CuadreSaldo.unir(listOf(deAna, deLuis))
+        assertEquals((0L..4L).map(::dia), unidas.map { it.fecha })
+        // Del mismo día, la última que se hizo; y no depende del orden de las listas.
+        assertEquals(2L, unidas.last().hora)
+        assertEquals(unidas, CuadreSaldo.unir(listOf(deLuis, deAna)))
+        assertEquals(CuadreSaldo.comprobar(todas), CuadreSaldo.comprobar(unidas))
+        // Solo las de los 90 días anteriores a la más reciente.
+        val vieja = SaldoLeido(dia(-100), Dinero(1), Dinero(1))
+        assertEquals(unidas, CuadreSaldo.unir(listOf(deAna + vieja, deLuis)))
+        assertEquals(emptyList<SaldoLeido>(), CuadreSaldo.unir(listOf(emptyList(), emptyList())))
     }
 }

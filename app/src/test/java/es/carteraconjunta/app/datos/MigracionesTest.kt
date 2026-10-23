@@ -107,7 +107,7 @@ class MigracionesTest {
         try {
             val dao = db.cartera()
             // Pasa por todas las migraciones que hay desde la 2.
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             val deP1 = dao.compra("p1", "h:mismo-dia-mismo-importe")!!
             assertEquals("plan-inventado", deP1.planId)
             assertEquals("0.500000", deP1.shares)
@@ -185,7 +185,7 @@ class MigracionesTest {
             .build()
         try {
             val dao = db.bancos()
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             assertEquals(2, dao.leerCuentas().size)
             val antes = dao.cuenta("cta-1")!!
             assertEquals("Casa", antes.alias)
@@ -294,7 +294,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("Casa", db.bancos().cuenta("cta-1")!!.alias)
             assertEquals(260_000L, db.presupuestos().buscar("total:todos:2026-09")!!.amountCents)
@@ -414,7 +414,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             // Los datos de antes siguen ahí.
             assertEquals("10", db.cartera().participaciones().single().shares)
             assertEquals(1, db.cartera().leerCompras().size)
@@ -525,7 +525,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             // El movimiento de antes sigue ahí, sin datos nuevos del banco.
             val movimiento = db.movimientos().buscarMovimiento("cta-1", "m1")!!
             assertEquals("supermercado", movimiento.category)
@@ -631,7 +631,7 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             // Lo que hace la app al arrancar tras actualizar: sembrar, ajustar y recategorizar.
             val repo = RepositorioMovimientos(db, { "movil-b" }, { 500L })
             assertTrue(repo.recalcular() > 0)
@@ -705,11 +705,70 @@ class MigracionesTest {
             .allowMainThreadQueries()
             .build()
         try {
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             val fila = db.movimientos().movimientos().single()
             assertEquals(null, fila.counterpartyAccount)
             db.bancos().guardarMovimientos(listOf(fila.copy(counterpartyAccount = "ES00 0000 0000 0000 0000 4444")))
             assertEquals("ES00 0000 0000 0000 0000 4444", db.movimientos().movimientos().single().counterpartyAccount)
+        } finally {
+            db.close()
+        }
+    }
+
+    // ---- Versión 10: la categoría puesta a mano se une aparte ----
+
+    @Test
+    fun deLaVersion9ALa10ElEsquemaEsElExportadoYLoPuestoAManoQuedaSellado() {
+        migraciones.createDatabase(9).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(movimiento7("a-mano", -2_500, "COMPRA TARJ. CINES PALAFOX", "viajes", "manual"))
+            execSQL(movimiento7("auto", -4_999, "COMPRA TARJ. ZARA GRAN VIA", "ropa", "regla"))
+            close()
+        }
+        val conexion = migraciones.runMigrationsAndValidate(10, listOf(BaseDatos.MIGRACION_9_10))
+        conexion.prepare("SELECT id, category, categoria_en, categoria_origen FROM movements ORDER BY id").use {
+            assertTrue(it.step())
+            // Lo puesto a mano se sella con la hora y el móvil de su fila; lo automático, sin sello.
+            assertEquals("a-mano", it.getText(0))
+            assertEquals("viajes", it.getText(1))
+            assertEquals(10L, it.getLong(2))
+            assertEquals("movil-a", it.getText(3))
+            assertTrue(it.step())
+            assertEquals("auto", it.getText(0))
+            assertEquals(0L, it.getLong(2))
+            assertEquals("", it.getText(3))
+        }
+        conexion.close()
+    }
+
+    @Test
+    fun laAppAbreUnaBaseDeLaVersion9YLaCategoriaPuestaAManoSigueGanando() = runTest {
+        migraciones.createDatabase(9).apply {
+            execSQL(cuenta("cta-1", "Casa", "conjunta"))
+            execSQL(movimiento7("a-mano", -2_500, "COMPRA TARJ. CINES PALAFOX", "viajes", "manual"))
+            close()
+        }
+        val db = Room.databaseBuilder(contexto, BaseDatos::class.java, NOMBRE)
+            .addMigrations(*BaseDatos.MIGRACIONES)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(10, db.openHelper.writableDatabase.version)
+            val fila = db.movimientos().movimientos().single()
+            assertEquals(10L, fila.categoriaEn)
+            assertEquals("movil-a", fila.categoriaOrigen)
+            // Una lectura posterior del banco reescribe la fila sin tocar la categoría ni su sello.
+            val repo = RepositorioBancos(db, { "movil-b" }, { 500L })
+            val leido = es.carteraconjunta.core.modelo.Movimiento(
+                "cta-1", "a-mano", LocalDate.parse("2026-10-02"), Dinero(-2_500), "COMPRA TARJ. CINES PALAFOX", null,
+                es.carteraconjunta.core.modelo.OrigenMovimiento.BANCO, null, null, null, mcc = "7832",
+            )
+            assertEquals(1, repo.guardarMovimientos("cta-1", listOf(leido)))
+            val despues = db.movimientos().movimientos().single()
+            assertEquals("7832", despues.mcc)
+            assertEquals("viajes", despues.category)
+            assertEquals(10L, despues.categoriaEn)
+            assertEquals(500L, despues.actualizadoEn)
         } finally {
             db.close()
         }

@@ -47,15 +47,16 @@ class RepositorioNotificaciones(
     /**
      * Apunta una notificación leída de [fuente]: siempre la hora (para enseñar la última leída) y, si se ha entendido o
      * tiene un importe que no se entiende, lo que hay que guardar. [claveAndroid] es la clave de la notificación en
-     * Android: solo se guarda un resumen suyo, para no guardar dos veces la misma.
+     * Android: solo se guarda un resumen suyo, para no guardar dos veces la misma. [huella] es la del texto de la
+     * notificación ([Capturas.huella]): con la misma clave, solo se junta con otra si el texto es el mismo.
      */
-    fun anotar(fuente: FuenteNotificacion, claveAndroid: String, hora: Long, lectura: Lectura) {
+    fun anotar(fuente: FuenteNotificacion, claveAndroid: String, hora: Long, lectura: Lectura, huella: String? = null) {
         val clave = resumen(claveAndroid)
         almacen.cambiar { antes ->
             val leida = antes.limpiar(ahora()).leida(fuente, hora)
             when (lectura) {
                 is Lectura.Entendida -> if (lectura.leida.tipo.mueveDinero) {
-                    leida.anadir(Capturada.de(resumen("$claveAndroid|$hora"), clave, hora, lectura.leida))
+                    leida.anadir(Capturada.de(resumen("$claveAndroid|$hora"), clave, hora, lectura.leida, huella))
                 } else {
                     leida
                 }

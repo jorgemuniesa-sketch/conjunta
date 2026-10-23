@@ -37,6 +37,12 @@ private val COLUMNAS_UNION = setOf(COL_ACTUALIZADO, COL_ORIGEN, COL_BORRADO)
  */
 class EsquemaDistinto : Exception("Los dos móviles tienen versiones distintas de la app: instala la misma en los dos")
 
+/**
+ * Lo que llega del otro móvil trae horas de cambio de más de un día en el futuro (o lo de aquí del pasado): la hora de
+ * uno de los dos móviles está mal. Ganarían para siempre, así que no se guarda nada y la marca no avanza.
+ */
+class RelojAdelantado : Exception("La hora de uno de los dos móviles está mal: poned la hora automática en los dos")
+
 internal class Columna(val nombre: String, val tipo: String, val noNula: Boolean)
 
 /**

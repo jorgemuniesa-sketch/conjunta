@@ -17,8 +17,12 @@ sealed class ErrorSincronizacion(mensaje: String) : Exception(mensaje) {
     /** Un mensaje alterado, repetido, fuera de orden o con un compromiso que no coincide. */
     class MensajeManipulado(detalle: String) : ErrorSincronizacion("Mensaje manipulado: $detalle")
 
-    /** Los dos móviles hablan versiones distintas del protocolo: hay que instalar la misma APK en los dos. */
-    class VersionDistinta(val local: Int, val remota: Int) :
+    /**
+     * Los dos móviles hablan versiones distintas del protocolo o de la base de datos: hay que instalar la misma APK en
+     * los dos. [appOtro] es el nombre de la versión de la app del otro móvil, si lo ha dicho (una app anterior a la
+     * versión 10 de la base de datos no lo dice). No va en el mensaje.
+     */
+    class VersionDistinta(val local: Int, val remota: Int, val appOtro: String? = null) :
         ErrorSincronizacion("Versión de protocolo distinta: este móvil usa la $local y el otro la $remota")
 
     class MensajeDemasiadoGrande(val bytes: Long, val maximo: Int) :

@@ -209,7 +209,8 @@ class DatosRoomTest {
     @Test
     fun rechazaFechasDeCambioEnElFuturo() {
         val futuro = Registro("people", "p1", Long.MAX_VALUE, a.id, false, JsonObject(mapOf("name" to JsonPrimitive("Ana"))))
-        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        // Es la hora de un móvil, no la versión: se dice así (antes salía como «versiones distintas»).
+        assertThrows(RelojAdelantado::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
         assertNull(b.datos.leer("people", "p1"))
     }
 
@@ -265,7 +266,7 @@ class DatosRoomTest {
         val futuro = recibido.copy(
             datos = JsonObject(recibido.datos + mapOf("alias" to JsonPrimitive("Para siempre"), "ajustes_en" to JsonPrimitive(Long.MAX_VALUE), "ajustes_origen" to JsonPrimitive(a.id))),
         )
-        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        assertThrows(RelojAdelantado::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
         assertEquals(antes, b.volcar("accounts"))
     }
 }

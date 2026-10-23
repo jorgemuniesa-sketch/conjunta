@@ -38,7 +38,8 @@ data class Capturas(
     /**
      * Añade [nueva]. Si es la misma notificación que ya está, no cambia nada: la misma que Android vuelve a dar (mismo
      * [Capturada.id]) o, de un pago, la que la app actualiza (misma [Capturada.clave], mismo tipo, importe y comercio a
-     * [MINUTOS_MISMO_PAGO] minutos o menos). Las de la cartera (planes, compras, ventas, redondeos) solo por su id:
+     * [MINUTOS_MISMO_PAGO] minutos o menos, y el mismo texto: la misma [Capturada.huella]). Dos pagos iguales seguidos
+     * (dos cafés, dos viajes de metro) que la app avisa con la misma clave son dos si su texto cambia. Las de la cartera (planes, compras, ventas, redondeos) solo por su id:
      * Trade Republic avisa de cada plan que se ejecuta sustituyendo la notificación del anterior (la misma clave), y dos
      * planes del mismo importe que se ejecutan a la vez son dos movimientos. Si es el mismo pago que avisó la otra app (Trade Republic y Google Wallet avisan
      * los dos de un pago con Google Pay: mismo tipo, importe y moneda a [MINUTOS_MISMO_PAGO] minutos o menos), se queda
@@ -48,16 +49,18 @@ data class Capturas(
         if (nueva.id in usadas || entendidas.any { it.id == nueva.id }) return this
         val deLaCartera = nueva.tipo in DE_LA_CARTERA
         if (!deLaCartera && entendidas.any { it.clave == nueva.clave && it.mismoImporte(nueva) && it.tipo == nueva.tipo &&
-                it.comercio == nueva.comercio && abs(it.hora - nueva.hora) <= MINUTOS_MISMO_PAGO * 60_000L }
+                it.comercio == nueva.comercio && it.huella != null && it.huella == nueva.huella &&
+                abs(it.hora - nueva.hora) <= MINUTOS_MISMO_PAGO * 60_000L }
         ) {
             return this
         }
-        val gemela = entendidas.firstOrNull { it.fuente != nueva.fuente && it.mismoImporte(nueva) && it.tipo == nueva.tipo &&
+        // Una que ya se juntó con la de la otra app no se junta con otra más: dos cafés seguidos con Google Pay son dos.
+        val gemela = entendidas.firstOrNull { !it.juntada && it.fuente != nueva.fuente && it.mismoImporte(nueva) && it.tipo == nueva.tipo &&
             abs(it.hora - nueva.hora) <= MINUTOS_MISMO_PAGO * 60_000L }
         if (gemela != null) {
             val deTr = listOf(gemela, nueva).firstOrNull { it.fuente == FuenteNotificacion.TRADE_REPUBLIC.id } ?: gemela
             val otra = if (deTr === gemela) nueva else gemela
-            val unida = deTr.copy(comercio = deTr.comercio ?: otra.comercio, hora = minOf(deTr.hora, otra.hora))
+            val unida = deTr.copy(comercio = deTr.comercio ?: otra.comercio, hora = minOf(deTr.hora, otra.hora), juntada = true)
             // La otra ya está dentro de esta: si Android la vuelve a dar, tampoco se guarda.
             return copy(entendidas = entendidas.map { if (it === gemela) unida else it }, usadas = (usadas + otra.id).distinct().takeLast(MAX_USADAS))
         }
@@ -85,7 +88,7 @@ data class Capturas(
             when (val lectura = fuente?.let { LectorNotificaciones.leer(it, null, s.texto) }) {
                 is Lectura.Entendida -> if (lectura.leida.tipo.mueveDinero) {
                     val id = "releida-" + resumen("${s.fuente}|${s.hora}|${s.texto}")
-                    resultado = resultado.anadir(Capturada.de(id, id, s.hora, lectura.leida))
+                    resultado = resultado.anadir(Capturada.de(id, id, s.hora, lectura.leida, huella(s.texto)))
                 }
                 Lectura.Ignorada -> Unit
                 else -> siguen += s
@@ -118,6 +121,12 @@ data class Capturas(
 
         private val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
+        /**
+         * La huella del texto de una notificación (su título y su texto): un resumen con el que reconocer la misma
+         * notificación otra vez sin guardar el texto, que no se puede sacar de ella.
+         */
+        fun huella(texto: String): String = resumen("huella|$texto")
+
         /** Un resumen corto y estable de un texto, para el id de una notificación que se vuelve a leer. */
         private fun resumen(texto: String): String =
             java.security.MessageDigest.getInstance("SHA-256").digest(texto.toByteArray(Charsets.UTF_8)).take(12)
@@ -131,7 +140,9 @@ data class Capturas(
 
 /**
  * Una notificación entendida que espera a su movimiento. [id] la distingue (sale de la clave de Android y la hora);
- * [clave] es un resumen de la clave de la notificación en Android, para no guardar dos veces la misma.
+ * [clave] es un resumen de la clave de la notificación en Android, para no guardar dos veces la misma; [huella], un
+ * resumen de su texto ([Capturas.huella]), nunca el texto. Sin huella (guardadas con una versión anterior) no se juntan
+ * con otra por la clave.
  */
 @Serializable
 data class Capturada(
@@ -146,6 +157,9 @@ data class Capturada(
     val isin: String? = null,
     val participaciones: String? = null,
     val precio: String? = null,
+    val huella: String? = null,
+    /** Ya es la misma de Trade Republic y de Google Wallet juntas: no se junta con ninguna otra. */
+    val juntada: Boolean = false,
 ) {
     fun mismoImporte(otra: Capturada) = centimos == otra.centimos && moneda == otra.moneda
 
@@ -160,10 +174,11 @@ data class Capturada(
     }
 
     companion object {
-        fun de(id: String, clave: String, hora: Long, n: NotificacionLeida) = Capturada(
+        fun de(id: String, clave: String, hora: Long, n: NotificacionLeida, huella: String? = null) = Capturada(
             id = id, clave = clave, hora = hora, fuente = n.fuente.id, tipo = n.tipo.id, centimos = n.importe.centimos,
             moneda = n.moneda, comercio = n.comercio, isin = n.isin,
             participaciones = n.participaciones?.let(BigDecimal::toPlainString), precio = n.precio?.let(BigDecimal::toPlainString),
+            huella = huella,
         )
     }
 }
