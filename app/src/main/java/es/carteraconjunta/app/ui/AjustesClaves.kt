@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.DialogoFormulario
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -264,14 +264,14 @@ private fun TarjetaClave(
         ) {
             val alto = Modifier.heightIn(min = 48.dp)
             if (estado.presente) {
-                OutlinedButton(onClick = alImportar, modifier = alto) { Text(stringResource(R.string.ajustes_importar)) }
+                BotonContorno(onClick = alImportar, modifier = alto) { Text(stringResource(R.string.ajustes_importar)) }
             } else {
                 Button(onClick = alImportar, modifier = alto) {
                     Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.ajustes_importar), Modifier.padding(start = Espacio.s))
                 }
             }
-            OutlinedButton(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar)) }
+            BotonContorno(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar)) }
             if (estado.presente) BotonBorrar(alBorrar)
         }
         // Sin clave, la otra forma de tenerla: que llegue del otro móvil.

@@ -78,7 +78,6 @@
     <string name="bancos_cuenta_leida">Leída %1$s</string>
     <string name="bancos_cuenta_ultimo_saldo">Último saldo</string>
     <string name="bancos_cuenta_ultimo_saldo_el">Último saldo · %1$s</string>
-    <string name="bancos_cuenta_desde">desde el %1$s</string>
     <string name="bancos_cuenta_sin_grafico">El gráfico del saldo aparece cuando hay movimientos guardados de al menos dos días.</string>
     <string name="bancos_cuenta_grafico_resumen">Saldo de %1$s: de %2$s el %3$s a %4$s el %5$s. Máximo %6$s y mínimo %7$s. Toca el gráfico para ver el saldo de un día.</string>
     <plurals name="bancos_cuenta_grafico_nota">

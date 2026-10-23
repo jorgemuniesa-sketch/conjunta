@@ -5,6 +5,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -275,9 +276,11 @@ private fun Dia(cargo: Previsto) {
     val leido = stringResource(R.string.proximos_dia, FormatoDestacados.diaDeLaSemana(cargo.fecha), cargo.fecha.dayOfMonth)
     Column(
         Modifier
-            .size(44.dp)
+            // Al menos 44 dp, pero crece con la letra: con una altura fija, al 130 % el mes se salía de su baldosa.
+            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .clip(MaterialTheme.shapes.small)
             .background(if (cargo.atrasado) color.copy(alpha = if (esOscuro()) 0.22f else 0.12f) else colorBaldosa())
+            .padding(horizontal = Espacio.xs, vertical = Espacio.xs)
             .clearAndSetSemantics { contentDescription = leido },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

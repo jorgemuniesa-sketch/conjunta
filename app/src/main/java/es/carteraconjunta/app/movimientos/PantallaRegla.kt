@@ -1,8 +1,8 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -176,11 +175,10 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
 
             borrador.dejarEn?.let { otros ->
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    OutlinedButton(
+                    BotonContorno(
                         onClick = { guardar(otros, textoDejado) },
                         enabled = texto.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Text(
                             stringResource(

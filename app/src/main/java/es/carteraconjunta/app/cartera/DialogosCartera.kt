@@ -24,7 +24,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,9 +43,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
@@ -242,7 +243,7 @@ fun DialogoDatosDePartida(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 AyudaDePartida(stringResource(R.string.cartera_partida_importar_ayuda))
-                OutlinedButton(onClick = { selector.launch(TIPOS_CSV) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                BotonContorno(onClick = { selector.launch(TIPOS_CSV) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.cartera_partida_importar_archivo), Modifier.padding(start = Espacio.s))
                 }
@@ -391,6 +392,11 @@ internal fun Formulario(
 ) {
     AlertDialog(
         onDismissRequest = alCerrar,
+        // Ancho propio (la pantalla menos 24 dp a cada lado) en vez del de diálogo del sistema: con el del sistema, Android
+        // mide la ventana a dos anchos y un campo cuya etiqueta se parte en uno y no en el otro la hacía medirse sin
+        // parar (FormularioSinBucleTest).
+        modifier = Modifier.padding(horizontal = Espacio.xl),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         containerColor = colorTarjeta(),
         shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },

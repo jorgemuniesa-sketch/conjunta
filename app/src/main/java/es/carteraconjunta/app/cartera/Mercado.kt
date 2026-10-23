@@ -347,12 +347,7 @@ private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
     ) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         TextoImporte(Panel.porcentaje(datos.rentabilidad), estilo = MaterialTheme.typography.headlineSmall, color = colorDeSigno(signo))
-        Text(
-            importeEnPantalla(Panel.conSigno(datos.ganancia)),
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        TextoImporte(importeEnPantalla(Panel.conSigno(datos.ganancia)), estilo = MaterialTheme.typography.bodySmall, proporcion = 1f)
         Text(fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }

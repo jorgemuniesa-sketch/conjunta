@@ -19,7 +19,7 @@
     <string name="pareja_nada_entra_mes">Este mes aún no ha entrado nada.</string>
     <!-- Lo que entra, partido: lo que llega de vuestras cuentas (traspasos) y lo de fuera. Explica por qué la conjunta
          sale distinta de las cifras del mes, que no cuentan los traspasos. -->
-    <string name="pareja_entra_desglose">De lo que entra, %1$s son traspasos de vuestras cuentas y %2$s llega de fuera: los traspasos no cuentan como ingresos en las cifras del mes.</string>
+    <string name="pareja_entra_desglose">De lo que entra, %1$s son traspasos de vuestras cuentas y %2$s llega de fuera: los traspasos no cuentan como ingresos.</string>
 
     <!-- Pantalla: periodo y la diferencia -->
     <string name="pareja_periodo_mes">Este mes</string>

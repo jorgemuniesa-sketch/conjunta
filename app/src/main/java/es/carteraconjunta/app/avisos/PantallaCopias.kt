@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.Hace
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -33,7 +34,6 @@ import es.carteraconjunta.app.ui.componentes.textoHace
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -224,7 +224,7 @@ internal fun PantallaCopias(app: AppConjunta) {
     }
 
     BloqueCopia(icono = R.drawable.ic_refrescar, titulo = stringResource(R.string.copias_restaurar_titulo), nota = stringResource(R.string.copias_sin_claves)) {
-        OutlinedButton(
+        BotonContorno(
             onClick = { mensaje = null; abrir.launch(TIPOS_ABRIR) },
             enabled = !ocupado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

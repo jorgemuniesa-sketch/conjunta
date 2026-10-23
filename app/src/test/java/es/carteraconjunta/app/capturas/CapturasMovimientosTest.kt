@@ -102,7 +102,7 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Bar la Esquina", enLista = true)
             foto("movimientos-extracto", alta = true)
             pulsar("Bizum de Marta Gil", enLista = true)
-            esperar("Es un Bizum: va a Bizum", subcadena = true)
+            esperar("Es un Bizum: todos van a Bizum")
             foto("movimientos-detalle-bizum")
         }
         escena {

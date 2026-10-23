@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,10 +45,15 @@ import es.carteraconjunta.app.ui.Movimiento
  * Un texto de ayuda fijo (cómo se cuenta algo, qué quiere decir una cifra) plegado detrás de una (i): se ve la (i) con
  * su [etiqueta] en tinta secundaria y, al tocarla, se despliega [texto] debajo. Así una tarjeta que se mira a diario no
  * repite cada día la misma explicación, y quien la quiere la tiene a un toque. Se anuncia como botón con su estado
- * («desplegada» o «plegada»); mide al menos 48 dp de alto.
+ * («desplegada» o «plegada»); mide al menos 48 dp de alto. Sobre el panel de tinta, [color] es el blanco suave del panel.
  */
 @Composable
-fun AyudaPlegada(texto: String, modifier: Modifier = Modifier, etiqueta: String = stringResource(R.string.diseno_ayuda_como)) {
+fun AyudaPlegada(
+    texto: String,
+    modifier: Modifier = Modifier,
+    etiqueta: String = stringResource(R.string.diseno_ayuda_como),
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     var abierta by rememberSaveable(texto) { mutableStateOf(false) }
     val estado = stringResource(if (abierta) R.string.diseno_ayuda_abierta else R.string.diseno_ayuda_cerrada)
     Column(modifier.animateContentSize(tween(Movimiento.MEDIO, easing = Movimiento.Estandar))) {
@@ -64,16 +70,16 @@ fun AyudaPlegada(texto: String, modifier: Modifier = Modifier, etiqueta: String 
             Icon(
                 painterResource(R.drawable.ic_info),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = color,
                 modifier = Modifier.size(16.dp),
             )
-            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = color)
         }
         if (abierta) {
             Text(
                 texto,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = color,
                 modifier = Modifier.padding(bottom = Espacio.xs),
             )
         }

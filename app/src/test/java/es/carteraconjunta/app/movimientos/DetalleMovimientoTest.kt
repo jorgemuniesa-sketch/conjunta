@@ -94,14 +94,17 @@ class DetalleMovimientoTest {
         abrir()
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
         esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
-        esperar("Traspaso: no cuenta como gasto ni ingreso.")
+        // La categoría se llama «Traspaso» y la línea de debajo dice por qué no cuenta, sin repetir «no cuenta» dos veces.
+        esperar("No cuenta como gasto ni ingreso: el dinero pasa de una cuenta vuestra a otra.")
+        esperar("Traspaso")
+        assertEquals(0, pantalla.onAllNodesWithText("Traspaso, no cuenta").fetchSemanticsNodes().size)
         cerrarLaHoja()
 
         pantalla.onNodeWithText("Sin concepto").performClick()
         esperar("Por el plan de 50\u00A0€ de los ${diasEnPlural(hoy.dayOfWeek.value)}")
         esperar("ETF Inventado (INVE)")
         esperar("0,5 participaciones a 100\u00A0€ (cierre del ${Fechas.corta(hoy)})")
-        esperar("Inversión: no es un gasto, cuenta como invertido en Total y Benito.")
+        esperar("No es un gasto: cuenta como invertido en Total y Benito.")
         // Sin texto del banco no hay comercio con el que hacer una regla.
         assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
     }

@@ -115,8 +115,9 @@ internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
 @Composable
 internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
     if (puntos.size < 2) return
-    val valor = MaterialTheme.colorScheme.primary
-    val aportado = Conjunta.colores.serie(2)
+    // Los colores de cada cosa (DISENO.md, «Un nombre y un color por cosa»): la cartera en pino, lo aportado en ámbar.
+    val valor = Conjunta.colores.cartera
+    val aportado = Conjunta.colores.aportado
     val textoValor = stringResource(R.string.diseno_valor)
     val textoAportado = stringResource(R.string.diseno_aportado)
     val series = remember(valor, aportado, textoValor, textoAportado) {
@@ -129,6 +130,8 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
         puntos = puntos,
         hoy = hoy,
         clavePeriodo = Graficas.CARTERA,
+        // El valor de hoy ya es la cifra grande de la pestaña (el resumen) y lo dice la leyenda: no se repite en grande.
+        cifraGrande = false,
     )
 }
 

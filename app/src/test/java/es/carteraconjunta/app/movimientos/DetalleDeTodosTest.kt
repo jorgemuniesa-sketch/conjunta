@@ -26,6 +26,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +79,18 @@ class DetalleDeTodosTest {
         cerrarLaHoja()
         abrirMovimiento("plan")
         esperar("#inversión")
+    }
+
+    @Test
+    fun elBizumDiceQuienLoMandaSinJerga() {
+        abrir()
+        abrirMovimiento("bizum")
+        esperar("Quién lo manda")
+        esperar("LUIS INVENTADO")
+        assertEquals(0, pantalla.onAllNodesWithText("Contraparte").fetchSemanticsNodes().size)
+        // Por qué es Bizum, en su fila; lo que resta de los gastos lo dice la línea de debajo, una sola vez.
+        esperar("Es un Bizum: todos van a Bizum")
+        assertEquals(0, pantalla.onAllNodesWithText("si entra, resta de lo gastado", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test

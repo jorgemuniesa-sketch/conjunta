@@ -117,6 +117,21 @@ class PantallaCarteraTest {
     }
 
     @Test
+    fun unPosibleSplitSeAvisaUnaSolaVez() {
+        conPosiciones()
+        // Hoy el World cierra a la décima parte que ayer: un posible split después de la partida de los dos.
+        runBlocking {
+            app.precios.guardar(listOf(Precio(BaseDePrueba.WORLD.isin, hoy, BigDecimal("11.05"), FuentePrecio.EODHD)))
+        }
+        abrir()
+        esperar("Hay que cuadrar: el precio ha dado un salto")
+        esperar("Vuestros ETF")
+        // El aviso de arriba ya lleva su botón de cuadrar: la tarjeta del cuadre no dice lo mismo debajo.
+        assertEquals(0, pantalla.onAllNodesWithText("Participaciones por cuadrar").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("dividido las participaciones. Copia", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun cadaVistaEnsenaSuCarteraYLaConjuntaDiceQueNoTiene() {
         conPosiciones()
         abrir()
@@ -162,6 +177,17 @@ class PantallaCarteraTest {
         pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
         pantalla.onNodeWithText("Ana · activo").assertExists()
         pantalla.onNodeWithText("Una comisión anual del fondo (TER) del 0,20\u00A0% sobre los 1.326,00\u00A0€ que vale la posición").assertExists()
+        // Cuándo se paga el TER es siempre lo mismo: plegado detrás de su (i), como en el resumen de la cartera.
+        val explicacion = "La comisión anual del fondo (TER) ya va descontada del precio"
+        assertEquals(0, pantalla.onAllNodesWithText(explicacion, substring = true).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("¿Cuándo se paga el TER?").performScrollTo().performClick()
+        pantalla.onNodeWithText(explicacion, substring = true).assertExists()
+        // Igual de dónde salen las compras y en qué se diferencia el % del panel de la rentabilidad de Inicio.
+        for (fija in listOf("Deducidas de las salidas de Trade Republic", "La rentabilidad anual de Inicio es otra cuenta")) {
+            assertEquals(fija, 0, pantalla.onAllNodesWithText(fija, substring = true).fetchSemanticsNodes().size)
+        }
+        pantalla.onNodeWithText("¿De dónde salen las compras?").performScrollTo().performClick()
+        pantalla.onNodeWithText("Deducidas de las salidas de Trade Republic", substring = true).assertExists()
         assertEquals(0, pantalla.onAllNodesWithText("Vuestros ETF").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Cartera").performClick()

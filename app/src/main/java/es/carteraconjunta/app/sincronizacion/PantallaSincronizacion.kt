@@ -6,6 +6,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import android.content.Context
@@ -36,7 +37,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -564,7 +564,7 @@ internal fun TarjetaEmparejamiento(
                     verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedButton(onClick = alEmparejar, modifier = Modifier.heightIn(min = 48.dp)) {
+                    BotonContorno(onClick = alEmparejar, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.sinc_volver_a_emparejar))
                     }
                     TextButton(

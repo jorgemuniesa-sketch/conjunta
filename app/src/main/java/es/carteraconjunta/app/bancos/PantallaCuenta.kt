@@ -14,7 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,11 +60,11 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaDato
@@ -89,7 +87,7 @@ import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
 import es.carteraconjunta.app.ui.graficos.SinEncoger
-import es.carteraconjunta.app.ui.graficos.Variacion
+import es.carteraconjunta.app.ui.graficos.textoCambio
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.SaldoDia
@@ -211,7 +209,7 @@ internal fun PantallaCuenta(
                         }
                         if (movimientos?.hayMas == true) {
                             item(key = "ver-mas") {
-                                OutlinedButton(
+                                BotonContorno(
                                     onClick = { cuantos += MOVIMIENTOS_POR_PAGINA },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 ) {
@@ -381,19 +379,13 @@ private fun PanelSaldo(cuenta: CuentaE, dias: List<SaldoDia>, elegido: SaldoDia?
                         label = "saldo",
                     ) { (texto, _) -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = blanco) }
                     if (dias.size >= 2 && !ocultos) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val v = Variacion.de(dias.first().saldo, (elegido ?: dias.last()).saldo)
-                            ChipVariacion(v.importe, v.porcentaje, sobreDestacado = true)
-                            Text(
-                                stringResource(R.string.bancos_cuenta_desde, Formato.fecha(dias.first().fecha)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = blanco.copy(alpha = 0.8f),
-                            )
-                        }
+                        // Lo que ha cambiado el saldo no es ganar ni perder (lleva dentro la nómina y los gastos): una
+                        // frase, sin verde ni rojo ni tanto por ciento (DISENO.md, «Ganancias y cambios»).
+                        Text(
+                            textoCambio(dias.first().saldo, (elegido ?: dias.last()).saldo, dias.first().fecha),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = blanco.copy(alpha = 0.8f),
+                        )
                     }
                 }
             }

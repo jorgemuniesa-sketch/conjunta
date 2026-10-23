@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
@@ -206,8 +207,9 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
         if (total.sinPrecio) {
             Text(stringResource(R.string.cartera_etf_a_coste), style = MaterialTheme.typography.bodySmall, color = suave)
         } else {
-            // El tanto por ciento de arriba no es la rentabilidad anual de Inicio: se dice en qué se diferencian.
-            Text(stringResource(R.string.cartera_etf_rentabilidad_explicacion), style = MaterialTheme.typography.bodySmall, color = suave)
+            // El tanto por ciento de arriba no es la rentabilidad anual de Inicio: en qué se diferencian, plegado (es
+            // siempre lo mismo).
+            AyudaPlegada(stringResource(R.string.cartera_etf_rentabilidad_explicacion), color = suave)
         }
     }
     if (unica == null) {
@@ -437,11 +439,7 @@ private fun variacion(inicio: Precio, fin: Precio): Pair<Dinero, BigDecimal?> {
 private fun ComprasDelEtf(ficha: FichaEtf, nombre: (Persona) -> String, acciones: AccionesCartera, motivo: (Compra) -> MotivoEtf?) {
     Tarjeta(separacion = Espacio.m) {
         CabeceraSeccion(stringResource(R.string.cartera_etf_compras), icono = R.drawable.ic_cat_inversion)
-        Text(
-            stringResource(R.string.cartera_etf_compras_ayuda),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        AyudaPlegada(stringResource(R.string.cartera_etf_compras_ayuda), etiqueta = stringResource(R.string.cartera_etf_compras_ayuda_etiqueta))
         if (ficha.compras.isEmpty()) {
             Text(
                 stringResource(R.string.cartera_etf_sin_compras),
@@ -529,11 +527,8 @@ private fun CosteDelEtf(ficha: FichaEtf) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Text(
-            stringResource(R.string.cartera_coste_explicacion),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // La explicación es siempre la misma: plegada detrás de su (i), como en la tarjeta del coste de la cartera.
+        AyudaPlegada(stringResource(R.string.cartera_coste_explicacion), etiqueta = stringResource(R.string.cartera_coste_ayuda))
     }
 }
 

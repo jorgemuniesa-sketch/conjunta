@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -174,9 +175,11 @@ internal fun DiaDeCompra(fecha: LocalDate) {
     val entera = Fechas.corta(fecha)
     Column(
         Modifier
-            .size(44.dp)
+            // Al menos 44 dp, pero crece con la letra: con una altura fija, al 130 % el mes se salía de su baldosa.
+            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .clip(MaterialTheme.shapes.small)
             .background(colorBaldosa())
+            .padding(horizontal = Espacio.xs, vertical = Espacio.xs)
             .clearAndSetSemantics { contentDescription = entera },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

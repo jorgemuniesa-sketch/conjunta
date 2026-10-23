@@ -66,7 +66,7 @@ class PantallaConjuntaTest {
         // De lo que entra, lo que llega de vuestras cuentas (el traspaso de Ana) y lo de fuera: por eso no es lo de «Este mes».
         esperar(
             "De lo que entra, 850,00\u00A0€ son traspasos de vuestras cuentas y 1.102,00\u00A0€ llega de fuera: " +
-                "los traspasos no cuentan como ingresos en las cifras del mes.",
+                "los traspasos no cuentan como ingresos.",
         )
         esperar("Diferencia en ${hoy.year}")
         esperar("+1.939,50\u00A0€")
