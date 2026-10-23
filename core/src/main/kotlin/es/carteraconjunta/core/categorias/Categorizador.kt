@@ -127,8 +127,17 @@ object Categorizador {
         // (una venta de valores). Y lo que se devuelve es un gasto: una salida que acaba siendo un traspaso no lo es, así
         // que lo que entra después del mismo importe y de la misma persona (el dinero que vuelve de la cuenta a la que se
         // mandó) no la devuelve. Se repite sin esas salidas hasta que ninguna devolución se lleva un traspaso; casi
-        // siempre basta una vuelta.
-        val candidatas = movimientos.filterNot { BizumRecibido.esRecibido(it) || esEntradaDeCartera(it) }
+        // siempre basta una vuelta. Una inversión tampoco es un gasto: la ejecución de un plan no es lo que devuelve
+        // «Devolución de un pago con tarjeta», aunque esté más cerca que el pago.
+        val paraInvertir = cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id }
+        val noEsGasto = { m: Movimiento ->
+            m.importe.centimos < 0 && if (m.origenCategoria == OrigenCategoria.MANUAL) {
+                m.categoria == Categoria.INVERSION || m.categoria == Categoria.TRASPASO
+            } else {
+                Traspasos.clave(m) in inversiones || esSalidaDeInversion(m, paraInvertir) || esSalidaDeValores(m)
+            }
+        }
+        val candidatas = movimientos.filterNot { BizumRecibido.esRecibido(it) || esEntradaDeCartera(it) || noEsGasto(it) }
         var noSonGastos = emptySet<Pair<String, String>>()
         var devoluciones = Devoluciones.emparejar(candidatas)
         var pares = emparejar(devoluciones)
@@ -141,7 +150,6 @@ object Categorizador {
             pares = emparejar(devoluciones)
         }
         val ordenadas = ordenar(reglas)
-        val paraInvertir = cuentas.filter { it.paraInvertir }.mapTo(HashSet()) { it.id }
 
         val categorizados = movimientos.map { m ->
             if (m.origenCategoria == OrigenCategoria.MANUAL) return@map m
