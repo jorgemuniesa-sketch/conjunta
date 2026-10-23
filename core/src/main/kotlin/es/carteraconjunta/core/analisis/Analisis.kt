@@ -153,14 +153,15 @@ object Analisis {
         primerMesCompleto(movimientos.groupBy { it.cuentaId }.mapValues { (_, delaCuenta) -> delaCuenta.minOf { it.fecha } })
 
     /**
-     * El primer mes en que todas las cuentas tienen sus movimientos desde los primeros días ([DIAS_PRIMEROS]): el de
-     * cada cuenta es el de su primer movimiento si llega en esos días y, si no, el siguiente; y el de todas, el más
-     * reciente de esos. [primeras] es la fecha del primer movimiento de cada cuenta (de la vista); null si no hay.
+     * El primer mes con datos completo: el del movimiento más antiguo si cada cuenta tiene movimientos desde sus primeros
+     * días ([DIAS_PRIMEROS]: su primer movimiento llega ese mes, el día 7 o antes); si no, el siguiente. [primeras] es la
+     * fecha del primer movimiento de cada cuenta (de la vista); null si no hay ninguna.
      */
-    fun primerMesCompleto(primeras: Map<String, LocalDate>): YearMonth? =
-        primeras.values.maxOfOrNull { fecha ->
-            YearMonth.from(fecha).let { if (fecha.dayOfMonth <= DIAS_PRIMEROS) it else it.plusMonths(1) }
-        }
+    fun primerMesCompleto(primeras: Map<String, LocalDate>): YearMonth? {
+        val primero = primeras.values.minOrNull()?.let(YearMonth::from) ?: return null
+        val completo = primeras.values.all { !it.isAfter(primero.atDay(DIAS_PRIMEROS)) }
+        return if (completo) primero else primero.plusMonths(1)
+    }
 
     /**
      * Resumen de [mes] con los totales [porMes] (los meses sin movimientos pueden faltar). La media usa los

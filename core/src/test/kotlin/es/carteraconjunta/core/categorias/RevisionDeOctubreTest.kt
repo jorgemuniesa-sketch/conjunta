@@ -113,6 +113,20 @@ class RevisionDeOctubreTest {
     }
 
     @Test
+    fun aIgualDistanciaGanaLaPataQueElBancoConfirma() {
+        // El mismo día salen 1.000 € de la conjunta (sin decir adónde) y 1.000 € del Trade Republic de Luis, que dice
+        // que van al de Ana; en el de Ana entran 1.000 €. Es la de Luis; la de la conjunta se queda sin pareja.
+        val r = categorizar(
+            mov("conj", conjunta, "2026-10-01", -100_000, "TRANSFERENCIA A FAVOR DE ALGUIEN"),
+            mov("luis", trLuis, "2026-10-01", -100_000).copy(cuentaOtraParte = aAna),
+            mov("ana", trAna, "2026-10-01", 100_000),
+        )
+        assertEquals(r.getValue("luis").parId, r.getValue("ana").parId)
+        assertEquals(Categoria.TRASPASO, r.getValue("luis").categoria)
+        assertNull(r.getValue("conj").parId)
+    }
+
+    @Test
     fun laEntradaQueVieneDeOtraCuentaDeLaAppTambienEsTraspasoSinSuSalida() {
         val entrada = mov("e", conjunta, "2026-10-02", 50_000, "TRANSFERENCIA RECIBIDA").copy(cuentaOtraParte = aAna)
         assertEquals(Categoria.TRASPASO, categorizar(entrada).getValue("e").categoria)

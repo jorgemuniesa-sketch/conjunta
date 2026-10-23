@@ -91,8 +91,9 @@ class ColchonTest {
     fun cuentaLosMesesCubiertosConLosSaldosYLosGastosDeLaVista() = runBlocking {
         cuenta(a, "casa", "conjunta", 600_000)
         cuenta(a, "luis", "p2", null)
-        // Julio, agosto y septiembre: 1.000, 1.200 y 1.100 € de gasto. La mediana, 1.100 €.
-        gasto(a, "casa", "j", "2026-07-10", -100_000, "supermercado")
+        // Julio, agosto y septiembre: 1.000, 1.200 y 1.100 € de gasto. La mediana, 1.100 €. El primero, en los primeros
+        // días de julio: si no, julio estaría a medias y no contaría.
+        gasto(a, "casa", "j", "2026-07-03", -100_000, "supermercado")
         gasto(a, "casa", "g", "2026-08-10", -120_000, "supermercado")
         gasto(a, "casa", "s", "2026-09-10", -110_000, "supermercado")
         gasto(a, "casa", "t", "2026-09-12", -50_000, "traspaso")

@@ -41,6 +41,8 @@ class RepositorioAnalisisTest {
         listOf("2026-06-15", "2026-07-15", "2026-08-15", "2026-09-15").forEachIndexed { i, fecha ->
             movimiento("conjunta", "s$i", fecha, -1_299, "STREAMFLIX.COM $i", "suscripciones")
         }
+        // El primer día de junio, un traspaso (no cuenta en las cifras): junio, el primer mes leído, está completo.
+        movimiento("conjunta", "t0", "2026-06-01", -5_000, "TRASPASO A OTRA CUENTA", "traspaso")
         movimiento("conjunta", "n1", "2026-08-01", 250_000, "NOMINA EMPRESA INVENTADA", "nomina")
         movimiento("conjunta", "n2", "2026-09-01", 260_000, "NOMINA EMPRESA INVENTADA", "nomina")
         movimiento("conjunta", "a1", "2026-08-10", -40_000, "COMPRA TARJ. 1111 SUPER INVENTADO", "supermercado")
@@ -50,7 +52,7 @@ class RepositorioAnalisisTest {
         movimiento("conjunta", "b1", "2026-09-13", -77_700, "BORRADO", "compras", borrado = true)
         movimiento("p1", "p1", "2026-09-14", -3_000, "BAR INVENTADO", "restaurantes")
         movimiento("vieja", "v1", "2026-09-14", -8_800, "CUENTA BORRADA", "compras")
-        movimiento("conjunta", "x1", "2025-01-10", -9_900, "MUY ANTIGUO", "compras")
+        movimiento("conjunta", "x1", "2025-01-03", -9_900, "MUY ANTIGUO", "compras")
     }
 
     @After
@@ -175,8 +177,8 @@ class RepositorioAnalisisTest {
         db.runInTransaction { movimiento("p1", "p2", "2026-03-15", -2_000, "OTRO BAR INVENTADO", "restaurantes") }
         val despues = flujo.first { it.gastos != Dinero(3_000) }
         assertEquals(Dinero(5_000), despues.gastos)
-        // Ahora la cuenta tiene datos desde marzo: cuentan los meses cerrados desde entonces.
-        assertEquals((3..8).map { YearMonth.of(2026, it) }, despues.mesesContados)
+        // Ahora la cuenta tiene datos desde el 15 de marzo: marzo está a medias y cuentan los meses cerrados desde abril.
+        assertEquals((4..8).map { YearMonth.of(2026, it) }, despues.mesesContados)
     }
 
     private fun cuenta(id: String, titular: String, borrado: Boolean = false) {

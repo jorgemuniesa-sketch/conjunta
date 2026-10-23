@@ -234,17 +234,22 @@ class AnalisisTest {
         // El primer movimiento el día 7 o antes: ese mes cuenta.
         assertEquals(YearMonth.of(2026, 7), Analisis.primerMesCompleto(mapOf("a" to LocalDate.parse("2026-07-07"))))
         assertEquals(YearMonth.of(2026, 8), Analisis.primerMesCompleto(mapOf("a" to LocalDate.parse("2026-07-08"))))
-        // Con varias cuentas, el mes en que todas están completas: la que empieza más tarde manda.
+        // Con varias cuentas, el primer mes cuenta si todas tienen movimientos desde sus primeros días; si una empieza
+        // más tarde, se empieza en el mes siguiente.
+        val juntas = mapOf("a" to LocalDate.parse("2026-03-02"), "b" to LocalDate.parse("2026-03-06"))
+        assertEquals(YearMonth.of(2026, 3), Analisis.primerMesCompleto(juntas))
         val dos = mapOf("a" to LocalDate.parse("2026-03-02"), "b" to LocalDate.parse("2026-05-20"))
-        assertEquals(YearMonth.of(2026, 6), Analisis.primerMesCompleto(dos))
+        assertEquals(YearMonth.of(2026, 4), Analisis.primerMesCompleto(dos))
         assertNull(Analisis.primerMesCompleto(emptyMap()))
         assertNull(Analisis.primerMes(emptyList()))
 
-        // Otra cuenta de la vista que empieza a mitad de agosto deja la media en septiembre.
+        // En el total, la cuenta de Ana empieza a mitad de agosto: julio no cuenta, y la media es de agosto y septiembre.
         val otra = movs + D.mov("2026-08-14", -1_000, Categoria.ROPA, cuenta = D.P1)
         val total = Analisis.resumen(otra, D.CUENTAS, Vista.TOTAL, YearMonth.of(2026, 10))
-        assertEquals(1, total.mesesMedia)
-        assertEquals(Dinero(150_000), total.mediaGastos)
+        assertEquals(2, total.mesesMedia)
+        assertEquals(Dinero(153_000), total.mediaGastos)
+        // Y en la conjunta, la de Ana no cuenta.
+        assertEquals(YearMonth.of(2026, 8), Analisis.primerMes(otra.filter { it.cuentaId == D.CONJUNTA.id }))
     }
 
     @Test

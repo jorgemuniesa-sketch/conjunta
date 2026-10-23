@@ -189,6 +189,8 @@ class ResumenAnualTest {
         assertEquals((1..9).map { mes(it) }, ResumenAnual.mesesContados(2026, octubre, mes(4, 2024)))
         assertEquals((6..9).map { mes(it) }, ResumenAnual.mesesContados(2026, octubre, mes(6)))
         assertEquals(listOf(octubre), ResumenAnual.mesesContados(2026, octubre, octubre))
+        // Los datos empiezan a mitad del mes en curso: el primer mes completo sería el siguiente, y cuenta el mes en curso.
+        assertEquals(listOf(octubre), ResumenAnual.mesesContados(2026, octubre, mes(11)))
         assertEquals(listOf(mes(1)), ResumenAnual.mesesContados(2026, mes(1), mes(4, 2024)))
         assertEquals((1..11).map { mes(it) }, ResumenAnual.mesesContados(2026, mes(12), mes(4, 2024)))
         assertEquals((4..12).map { mes(it, 2024) }, ResumenAnual.mesesContados(2024, octubre, mes(4, 2024)))

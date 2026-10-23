@@ -129,15 +129,21 @@ internal fun PantallaFiltrados(
     }
 }
 
-/** El total, grande y solo, con cuántos movimientos son. Si además hay entradas (una devolución), se dicen aparte. */
+/**
+ * El total, grande y solo, con cuántos movimientos son: lo gastado con lo devuelto ya restado, la cifra del análisis.
+ * Debajo, si se devolvió algo, de dónde sale («120 € gastado − 30 € devuelto»); y si además entró otra cosa, aparte.
+ */
 @Composable
 private fun TotalFiltrados(f: Filtrados) {
-    val soloEntradas = f.gastos == Dinero.CERO && f.entradas != Dinero.CERO
+    val soloEntradas = f.gastado == Dinero.CERO && f.entradas != Dinero.CERO
     CifraProtagonista(
         pluralStringResource(R.plurals.movimientos_cantidad, f.cantidad, f.cantidad),
         if (soloEntradas) "+" + f.entradas.formatear() else conSigno(-f.gastos),
         if (soloEntradas) Conjunta.colores.positivo else Conjunta.colores.negativo,
     ) {
+        if (f.devuelto != Dinero.CERO) {
+            TextoSuave(stringResource(R.string.movimientos_filtrados_devuelto, f.gastado.formatear(), f.devuelto.formatear()))
+        }
         if (!soloEntradas && f.entradas != Dinero.CERO) {
             TextoSuave(stringResource(R.string.movimientos_filtrados_entradas, "+" + f.entradas.formatear()))
         }

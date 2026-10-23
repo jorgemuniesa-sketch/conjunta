@@ -48,8 +48,12 @@ class RepositorioDiaADia(
     private val recibos: Flow<Map<Vista, RecibosDeLaVista>>,
     private val hoy: () -> LocalDate = { AppConjunta.hoyMadridFecha() },
 ) {
+    /**
+     * El mes y los [DiaADia.MESES] anteriores, y uno más antes: así el primero que cuenta no parece empezado a medias en
+     * una cuenta con pocos movimientos ([es.carteraconjunta.core.analisis.Analisis.primerMes]).
+     */
     private fun leidos(mes: YearMonth): Flow<List<Movimiento>> =
-        movimientos.movimientosEntre(mes.minusMonths(DiaADia.MESES.toLong()).atDay(1), mes.atEndOfMonth())
+        movimientos.movimientosEntre(mes.minusMonths(DiaADia.MESES + 1L).atDay(1), mes.atEndOfMonth())
 
     /** El gasto del día a día de [mes] en [vista]. */
     fun gasto(vista: Vista, mes: YearMonth): Flow<GastoDelDiaADia> =

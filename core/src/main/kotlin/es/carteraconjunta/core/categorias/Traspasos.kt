@@ -37,7 +37,8 @@ object Traspasos {
 
     /**
      * Empareja salidas con entradas. Si hay varios candidatos gana el más cercano en fecha (en días naturales) y, a
-     * igual distancia, el orden por cuenta e id; cada movimiento queda como mucho en un par. Se supone que
+     * igual distancia, el que el banco confirma ([confirmado]) y después el orden por cuenta e id; cada movimiento queda
+     * como mucho en un par. Se supone que
      * todos los movimientos son de cuentas vuestras. [puedenSerPar] descarta parejas que no pueden serlo aunque cuadren
      * en importe y fecha (ver `Categorizador`: una transferencia interna de un banco solo va a otra cuenta del mismo).
      * Con [confirmado] (el banco dice que el dinero va de una a otra) el plazo es [DIAS_HABILES_CONFIRMADO].
@@ -51,11 +52,13 @@ object Traspasos {
         val candidatos = movimientos.filter { it.importe.centimos < 0 }.flatMap { salida ->
             entradasPorImporte[-salida.importe.centimos].orEmpty()
                 .filter { it.cuentaId != salida.cuentaId }
-                .filter { entrada -> enPlazo(salida, entrada, confirmado(salida, entrada)) }
-                .filter { entrada -> puedenSerPar(salida, entrada) }
-                .map { entrada -> Candidato(salida, entrada, abs(ChronoUnit.DAYS.between(salida.fecha, entrada.fecha))) }
+                .map { entrada -> entrada to confirmado(salida, entrada) }
+                .filter { (entrada, seguro) -> enPlazo(salida, entrada, seguro) }
+                .filter { (entrada, _) -> puedenSerPar(salida, entrada) }
+                .map { (entrada, seguro) -> Candidato(salida, entrada, abs(ChronoUnit.DAYS.between(salida.fecha, entrada.fecha)), seguro) }
         }.sortedWith(
             compareBy<Candidato> { it.dias }
+                .thenBy { !it.confirmado }
                 .thenBy { it.salida.fecha }
                 .thenBy { it.salida.cuentaId }
                 .thenBy { it.salida.id }
@@ -199,5 +202,5 @@ object Traspasos {
 
     internal fun clave(m: Movimiento) = m.cuentaId to m.id
 
-    private data class Candidato(val salida: Movimiento, val entrada: Movimiento, val dias: Long)
+    private data class Candidato(val salida: Movimiento, val entrada: Movimiento, val dias: Long, val confirmado: Boolean)
 }

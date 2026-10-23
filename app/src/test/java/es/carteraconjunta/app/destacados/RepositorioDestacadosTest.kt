@@ -87,6 +87,10 @@ class RepositorioDestacadosTest {
             movimiento("ana", "f-$mes", "$mes-20", -1_299, "STREAMFLIX.COM", "suscripciones")
             movimiento("ana", "n-$mes", "$mes-28", 224_000, "NOMINA EMPRESA INVENTADA SL", "nomina")
         }
+        // El 1 de junio, un traspaso en las cuentas de Ana y del bróker (no cuenta en las cifras): así cada cuenta tiene
+        // movimientos desde los primeros días de junio y ese mes cuenta en las medias.
+        movimiento("ana", "t-ana", "2026-06-01", 5_000, "TRASPASO INVENTADO", "traspaso")
+        movimiento("broker", "t-broker", "2026-06-01", -5_000, "TRASPASO INVENTADO", "traspaso")
         // Octubre hasta el 15.
         movimiento("casa", "s-oct-03", "2026-10-03", -10_000, "SUPER INVENTADO", "supermercado")
         movimiento("casa", "s-oct-10", "2026-10-10", -10_000, "SUPER INVENTADO", "supermercado")

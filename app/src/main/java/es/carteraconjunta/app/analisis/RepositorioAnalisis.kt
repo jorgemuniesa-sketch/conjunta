@@ -94,8 +94,9 @@ class RepositorioAnalisis(
         val cuentas = cuentas()
         val delAno = movimientos(LocalDate.of(ano, 1, 1), LocalDate.of(ano, 12, 31))
         val enLaVista = cuentas.filter { vista.incluye(it.titular) }.mapTo(HashSet()) { it.id }
-        val primera = primerasFechas().filterKeys { it in enLaVista }.values.minOrNull()
-        ResumenAnual.calcular(delAno, cuentas, vista, ano, hoy(), primera?.let(YearMonth::from))
+        // El primer mes completo, con el primer movimiento guardado de cada cuenta (ver Analisis.primerMes).
+        val primerMes = Analisis.primerMesCompleto(primerasFechas().filterKeys { it in enLaVista })
+        ResumenAnual.calcular(delAno, cuentas, vista, ano, hoy(), primerMes)
     }
 
     /** Los años que se pueden elegir en el resumen del año: del primero con movimientos al actual, del más reciente al más antiguo. */

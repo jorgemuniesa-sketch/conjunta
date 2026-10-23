@@ -61,7 +61,8 @@ class PantallaResumenAnualTest {
         )
         // El año pasado, desde junio: una nómina cada mes, compras en junio y supermercado en junio y en septiembre.
         (6..12).forEach { mes -> movimiento("n$mes", "$anterior-${"%02d".format(mes)}-28", 100_000, "NOMINA INVENTADA", "nomina") }
-        movimiento("a1", "$anterior-06-10", -30_000, "TIENDA INVENTADA", "compras")
+        // El primero, en los primeros días de junio: junio es un mes completo.
+        movimiento("a1", "$anterior-06-02", -30_000, "TIENDA INVENTADA", "compras")
         movimiento("a2", "$anterior-06-12", -10_000, "SUPER INVENTADO", "supermercado")
         movimiento("a3", "$anterior-09-12", -2_000, "SUPER INVENTADO", "supermercado")
         movimiento("a4", "$anterior-09-13", -5_000, "TRASPASO INVENTADO", "traspaso")

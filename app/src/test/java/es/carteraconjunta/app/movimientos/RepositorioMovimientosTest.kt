@@ -572,6 +572,21 @@ class RepositorioMovimientosTest {
         assertNull(repo.aprender("ibercaja", "o1", Categoria.OTROS_GASTOS))
     }
 
+    @Test
+    fun noSeAprendeUnTraspasoNiUnaInversionDeUnCambioAMano() = runTest {
+        // «Transferencia Interna» va igual a Trade Republic que a la hipoteca: lo puesto a mano es de ese movimiento.
+        movimiento("ibercaja", "i1", "2026-09-03", -100_000, "TRANSFERENCIA INTERNA HIPOTECA INVENTADA")
+        movimiento("ibercaja", "i2", "2026-09-04", -40_000, "TRANSFERENCIA INTERNA HIPOTECA INVENTADA")
+        repo.recalcular()
+        repo.ponerManual("ibercaja", "i1", Categoria.TRASPASO)
+        assertNull(repo.aprender("ibercaja", "i1", Categoria.TRASPASO))
+        repo.ponerManual("ibercaja", "i1", Categoria.INVERSION)
+        assertNull(repo.aprender("ibercaja", "i1", Categoria.INVERSION))
+        assertTrue(dao.reglas().none { it.category == Categoria.TRASPASO.id || it.category == Categoria.INVERSION.id })
+        repo.recalcular()
+        assertCategoria("i2", "ibercaja", Categoria.VIVIENDA, "regla")
+    }
+
     private suspend fun datosDeSeptiembre() {
         db.planes().guardar(PlanE("plan-p1", "p1", "IE00B4L5Y983", 5_000, 1, "2026-01-05", null, "manual", 1, "movil-a"))
         movimiento("ibercaja", "m1", "2026-09-03", -3_045, "COMPRA MERCADONA VALENCIA")

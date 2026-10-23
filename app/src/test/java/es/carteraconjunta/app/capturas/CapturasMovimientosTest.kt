@@ -316,6 +316,34 @@ class CapturasMovimientosTest : CapturasBase() {
         }
     }
 
+    /** La pantalla de una categoría con una devolución: la cifra grande es la del análisis, con lo devuelto restado. */
+    @Test
+    fun categoriaConDevolucion() {
+        datos()
+        runBlocking {
+            val finDelAnterior = AppConjunta.hoyMadridFecha().withDayOfMonth(1).minusDays(1)
+            app.db.bancos().guardarMovimientos(
+                listOf(
+                    MovimientoE(
+                        DatosCapturas.CASA, "devolucion-ikea", finDelAnterior.toString(), 1_000, "DEVOLUCION COMPRA TARJ. IKEA",
+                        null, "banco", null, null, null, System.currentTimeMillis(), "movil-capturas",
+                    ),
+                ),
+            )
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("Mes anterior")
+            pulsar("Análisis")
+            esperar("Dónde más gastáis")
+            pulsar("Hogar")
+            esperar("devuelto", subcadena = true)
+            foto("movimientos-categoria-con-devolucion")
+        }
+    }
+
     @Test
     fun resumenDelAno() {
         datos()

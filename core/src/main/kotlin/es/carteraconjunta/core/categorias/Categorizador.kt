@@ -548,7 +548,8 @@ object Categorizador {
     private fun encaja(b: Busqueda, r: ReglaNormalizada): Boolean = when {
         // Las vuestras, en todo el texto y como palabra entera: «interna» no está en «INTERNACIONAL».
         !r.inicial -> Texto.contiene(b.texto, r.palabra, completa = true)
-        r.palabra in SOLO_COMERCIO -> b.comercio?.let { Texto.contiene(it, r.palabra, completa = true) && it.startsWith(r.palabra) } == true
+        r.palabra in SOLO_COMERCIO -> Texto.contiene(b.concepto, r.palabra, completa = true) &&
+            b.comercio?.let { Texto.contiene(it, r.palabra, completa = true) && it.startsWith(r.palabra) } == true
         else -> Texto.contiene(b.concepto, r.palabra, r.completa) ||
             (b.nombre.isNotEmpty() && r.categoria in DE_ENTIDADES && Texto.contiene(b.nombre, r.palabra, r.completa))
     }
