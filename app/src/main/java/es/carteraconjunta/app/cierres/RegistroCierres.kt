@@ -22,6 +22,7 @@ object RegistroCierres {
 
     private const val ARCHIVO = "ultimo-cierre.txt"
     private const val AVISADO = "ultimo-cierre.avisado"
+    private const val FALLO = "ultimo-fallo.txt"
 
     /** Pone el manejador, encadenado con el que hubiera. Llamarlo otra vez no apila otro. */
     fun instalar(context: Context) {
@@ -51,6 +52,31 @@ object RegistroCierres {
         }
     }
 
+    /**
+     * Guarda el informe de un fallo en segundo plano que no ha cerrado la app (lo recoge el ámbito de `AppConjunta`), en
+     * lugar del anterior. Mismo informe que el de un cierre, sin datos de los movimientos; no se avisa al abrir la app,
+     * solo se ve en Ajustes. Lo que pase al guardarlo no sale de aquí.
+     */
+    fun guardarFallo(context: Context, error: Throwable) {
+        try {
+            val app = context.applicationContext ?: context
+            val hora = System.currentTimeMillis()
+            escribir(carpeta(app), FALLO, "$hora\n" + InformeCierre.de(error, descripcionApp(app), sistema(), hora, Thread.currentThread().name))
+        } catch (_: Throwable) {
+        }
+    }
+
+    /** El último fallo en segundo plano guardado ([guardarFallo]), o null. Mejor fuera del hilo de la pantalla. */
+    fun leerFallo(context: Context): UltimoCierre? {
+        val texto = runCatching { File(carpeta(context), FALLO).takeIf { it.isFile }?.readText() }.getOrNull() ?: return null
+        val hora = texto.substringBefore('\n').toLongOrNull() ?: return null
+        return UltimoCierre(hora, texto.substringAfter('\n'), avisado = true)
+    }
+
+    fun borrarFallo(context: Context) {
+        runCatching { File(carpeta(context), FALLO).delete() }
+    }
+
     /** Copia el informe al portapapeles, para pegarlo en un correo o un mensaje. */
     fun copiar(context: Context, cierre: UltimoCierre) {
         val portapapeles = context.getSystemService(ClipboardManager::class.java) ?: return
@@ -59,12 +85,18 @@ object RegistroCierres {
 
     /** Guarda [informe], de la [hora] (ms), en lugar del anterior: primero en un temporal, para no dejarlo a medias. */
     internal fun guardar(carpeta: File, informe: String, hora: Long) {
-        carpeta.mkdirs()
-        val temporal = File(carpeta, "$ARCHIVO.tmp")
-        temporal.writeText("$hora\n$informe")
         File(carpeta, AVISADO).delete()
-        if (!temporal.renameTo(File(carpeta, ARCHIVO))) {
-            File(carpeta, ARCHIVO).writeText("$hora\n$informe")
+        escribir(carpeta, ARCHIVO, "$hora\n$informe")
+    }
+
+    /** Escribe [texto] en [nombre], en lugar de lo que hubiera: primero en un temporal, para no dejarlo a medias. */
+    @Synchronized
+    private fun escribir(carpeta: File, nombre: String, texto: String) {
+        carpeta.mkdirs()
+        val temporal = File(carpeta, "$nombre.tmp")
+        temporal.writeText(texto)
+        if (!temporal.renameTo(File(carpeta, nombre))) {
+            File(carpeta, nombre).writeText(texto)
             temporal.delete()
         }
     }

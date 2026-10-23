@@ -9,4 +9,6 @@
     <string name="cierres_cuando">%1$s · %2$s</string>
     <string name="cierres_ayuda">Solo está en este móvil. Cópialo para mandarlo; no lleva importes ni textos de tus movimientos.</string>
     <string name="cierres_borrar">Borrar</string>
+    <string name="cierres_fallo_titulo">Último fallo en segundo plano</string>
+    <string name="cierres_fallo_ayuda">Algo que la app hacía por detrás no terminó, aunque siguió abierta. Solo está en este móvil. Cópialo para mandarlo; no lleva importes ni textos de tus movimientos.</string>
 </resources>

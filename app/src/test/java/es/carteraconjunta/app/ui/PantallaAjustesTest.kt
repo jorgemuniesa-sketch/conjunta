@@ -274,6 +274,28 @@ class PantallaAjustesTest {
     }
 
     @Test
+    fun elMenuLeeLasClavesFueraDelHiloDeLaPantalla() {
+        // Un almacén vacío que apunta en qué hilo se lee: descifrarlo es lento y no debe parar la pantalla.
+        val hilos = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+        val soporte = object : Soporte {
+            override fun leer(): ByteArray? {
+                hilos += android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+                return null
+            }
+            override fun escribir(datos: ByteArray) = Unit
+            override fun borrar() = Unit
+        }
+        val clave = SecretKeySpec(ByteArray(32) { 7 }, "AES")
+        val vacias = Secretos(AlmacenSecretos(CifradorAesGcm({ clave }), soporte)) { AppConjunta.hoyMadrid() }
+        pantalla.setContent { TemaConjunta { PantallaAjustes(app, null, {}, secretos = vacias) } }
+
+        esperar("Falta la clave de Enable Banking")
+        esperar("Sin clave de EODHD")
+        assertTrue("No se ha leído el almacén", hilos.isNotEmpty())
+        assertFalse("Se ha leído en el hilo de la pantalla", hilos.any { it })
+    }
+
+    @Test
     fun ajustesProtegeLaVentanaMientrasEstaALaVista() {
         var enAjustes by mutableStateOf(true)
         pantalla.setContent { TemaConjunta { if (enAjustes) PantallaAjustes(app) } }
