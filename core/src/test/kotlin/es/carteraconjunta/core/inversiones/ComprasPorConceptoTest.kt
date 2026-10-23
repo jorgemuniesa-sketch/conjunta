@@ -153,9 +153,7 @@ class ComprasPorConceptoTest {
         // Lo invertido es el dinero que salió menos el que ha vuelto.
         assertEquals(euros("651.00"), estado.invertido)
 
-        // Sin las participaciones, o puesta a mano como ingreso, no es una venta que se pueda contar.
-        val sinPartes = venta.copy(descripcion = "Venta de valores · IE00B4L5Y983 iShares Core MSCI World")
-        assertEquals(emptyList<Compra>(), deducir(listOf(sinPartes)))
+        // Puesta a mano como ingreso no es una venta (sin las participaciones se estiman: ver VentasTest).
         val aMano = venta.copy(categoria = Categoria.OTROS_INGRESOS, origenCategoria = OrigenCategoria.MANUAL)
         assertEquals(emptyList<Compra>(), deducir(listOf(aMano)))
         // Antes de la partida ya va en ella.

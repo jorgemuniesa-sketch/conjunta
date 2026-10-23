@@ -109,7 +109,13 @@ class CoherenciaPantallasTest {
         val bizum = filtrar(movimientos, cuentas, Vista.CONJUNTA, FiltroLista.deCategoria(Categoria.BIZUM, octubre))
         assertEquals(Dinero.CERO, bizum.gastos)
         assertEquals(Dinero(3_000), bizum.devuelto)
-        assertEquals(Dinero(1_500), bizum.entradas)
+        // Lo que sobra no es una entrada: es el Bizum recibido que resta del mes, el mismo que da Totales.
+        assertEquals(Dinero.CERO, bizum.entradas)
+        assertEquals(Dinero(1_500), bizum.bizumQueResta)
+        assertEquals(
+            calcularMes(movimientos.filter { YearMonth.from(it.fecha) == octubre }, cuentas, Vista.CONJUNTA, octubre).totales.bizumSinGasto,
+            bizum.bizumQueResta,
+        )
         // La devolución de un pago con tarjeta sin comercio devuelve los 20 € de Amazon de septiembre: en octubre no hay
         // gasto de compras con el que restarse, y entra aparte.
         val compras = filtrar(movimientos, cuentas, Vista.P1, FiltroLista.deCategoria(Categoria.COMPRAS, octubre))

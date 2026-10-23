@@ -100,7 +100,8 @@ object Analisis {
 
     /**
      * Análisis completo de [mes] en [vista]. [movimientos] debe traer al menos los 12 meses hasta [mes] (y, para
-     * los recurrentes, los 12 meses hasta [hoy]); lo que sobre se ignora.
+     * los recurrentes, los 12 meses hasta [hoy]); lo que sobre se ignora. [primeras] es la fecha del primer movimiento
+     * guardado de cada cuenta, para el primer mes completo ([primerMes]); sin darla, sale de [movimientos].
      */
     fun calcular(
         movimientos: List<Movimiento>,
@@ -108,10 +109,11 @@ object Analisis {
         vista: Vista,
         mes: YearMonth,
         hoy: LocalDate,
+        primeras: Map<String, LocalDate>? = null,
     ): AnalisisMes {
         val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
         val porMes = porMes(deLaVista, cuentas, vista)
-        val resumen = resumen(porMes, mes, primerMes(deLaVista))
+        val resumen = resumen(porMes, mes, primerMes(deLaVista, cuentas, vista, primeras))
         val gastos = deLaVista.filter(::esGasto)
         return AnalisisMes(
             vista = vista,
@@ -130,9 +132,15 @@ object Analisis {
      * Solo el resumen de [mes] en [vista] (totales, comparativas y medias), con las mismas reglas que [calcular]: con
      * los mismos movimientos da el mismo resumen. Lo usan los presupuestos para su previsión de fin de mes.
      */
-    fun resumen(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, mes: YearMonth): ResumenMes {
+    fun resumen(
+        movimientos: List<Movimiento>,
+        cuentas: List<Cuenta>,
+        vista: Vista,
+        mes: YearMonth,
+        primeras: Map<String, LocalDate>? = null,
+    ): ResumenMes {
         val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
-        return resumen(porMes(deLaVista, cuentas, vista), mes, primerMes(deLaVista))
+        return resumen(porMes(deLaVista, cuentas, vista), mes, primerMes(deLaVista, cuentas, vista, primeras))
     }
 
     private fun porMes(deLaVista: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista): Map<YearMonth, TotalesMes> =
@@ -153,15 +161,30 @@ object Analisis {
         primerMesCompleto(movimientos.groupBy { it.cuentaId }.mapValues { (_, delaCuenta) -> delaCuenta.minOf { it.fecha } })
 
     /**
-     * El primer mes con datos completo: el del movimiento más antiguo si cada cuenta tiene movimientos desde sus primeros
-     * días ([DIAS_PRIMEROS]: su primer movimiento llega ese mes, el día 7 o antes); si no, el siguiente. [primeras] es la
-     * fecha del primer movimiento de cada cuenta (de la vista); null si no hay ninguna.
+     * El primer mes completo de [vista]: con [primeras] (la fecha del primer movimiento guardado de cada cuenta, la de
+     * verdad) si se dan, y si no con el primer movimiento de cada cuenta en [deLaVista]. Quien solo lee unos meses tiene
+     * que dar [primeras]: el primero de lo leído no es el primero que hay.
      */
-    fun primerMesCompleto(primeras: Map<String, LocalDate>): YearMonth? {
-        val primero = primeras.values.minOrNull()?.let(YearMonth::from) ?: return null
-        val completo = primeras.values.all { !it.isAfter(primero.atDay(DIAS_PRIMEROS)) }
-        return if (completo) primero else primero.plusMonths(1)
+    fun primerMes(deLaVista: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, primeras: Map<String, LocalDate>?): YearMonth? {
+        if (primeras == null) return primerMes(deLaVista)
+        val enLaVista = cuentas.filter { vista.incluye(it.titular) }.mapTo(HashSet()) { it.id }
+        return primerMesCompleto(primeras.filterKeys { it in enLaVista })
     }
+
+    /**
+     * El primer mes que una vista tiene completo: el más tardío de los primeros meses completos de sus cuentas
+     * ([primerMesCompletoDe]). Un mes cuenta en una vista solo si cada cuenta de la vista lo tiene entero: si una cuenta
+     * se conectó después, ese mes no cuenta en la vista que la incluye (le faltaría lo de esa cuenta). [primeras] es la
+     * fecha del primer movimiento de cada cuenta de la vista; null si no hay ninguna.
+     */
+    fun primerMesCompleto(primeras: Map<String, LocalDate>): YearMonth? = primeras.values.maxOfOrNull(::primerMesCompletoDe)
+
+    /**
+     * El primer mes completo de una cuenta cuyo primer movimiento es del día [primera]: su mes si llega el día
+     * [DIAS_PRIMEROS] o antes; si no, el siguiente.
+     */
+    fun primerMesCompletoDe(primera: LocalDate): YearMonth =
+        YearMonth.from(primera).let { if (primera.dayOfMonth <= DIAS_PRIMEROS) it else it.plusMonths(1) }
 
     /**
      * Resumen de [mes] con los totales [porMes] (los meses sin movimientos pueden faltar). La media usa los

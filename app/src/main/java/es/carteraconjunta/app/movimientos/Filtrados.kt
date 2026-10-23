@@ -59,6 +59,11 @@ internal class Filtrados(
     val gastado: Dinero = gastos,
     /** Lo devuelto que resta de lo gastado en el periodo; cero si no hay. */
     val devuelto: Dinero = Dinero.CERO,
+    /**
+     * De la categoría Bizum, lo recibido que sobra tras dejar Bizum a cero: no es una entrada ni un ingreso, resta de los
+     * gastos de su mes en total (`TotalesMes.bizumSinGasto`). Cero en las demás.
+     */
+    val bizumQueResta: Dinero = Dinero.CERO,
     /** Los movimientos por día, del más reciente al más antiguo. */
     val porDia: List<Pair<LocalDate, List<Movimiento>>>,
     /** La categoría más repetida, para el icono de un comercio. */
@@ -95,15 +100,19 @@ internal fun filtrar(
         Totales.porMes(elegidos, cuentas, vista).map { it.gastosPorCategoria[categoria] ?: Dinero.CERO }.suma()
     } ?: salio
     val devuelto = salio - neto
+    // Lo que sobra del Bizum recibido no entra: resta de los gastos del mes (ver Totales, Bizum recibido).
+    val sobra = entro - devuelto
+    val esBizum = filtro.categoria == Categoria.BIZUM
     return Filtrados(
         filtro = filtro,
         vista = vista,
         cuentasPorId = cuentas.associateBy { it.id },
         cantidad = elegidos.size,
         gastos = neto,
-        entradas = entro - devuelto,
+        entradas = if (esBizum) Dinero.CERO else sobra,
         gastado = salio,
         devuelto = devuelto,
+        bizumQueResta = if (esBizum) sobra else Dinero.CERO,
         porDia = elegidos.groupBy { it.fecha }.toSortedMap(compareByDescending { it })
             .map { (fecha, delDia) -> fecha to delDia.sortedWith(compareBy({ it.cuentaId }, { it.id })) },
         categoria = filtro.categoria ?: elegidos.mapNotNull { it.categoria }.groupingBy { it }.eachCount().entries

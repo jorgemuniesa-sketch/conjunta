@@ -276,6 +276,23 @@ class MesDeLaParejaTest {
     }
 
     @Test
+    fun unaCuentaConectadaDespuesNoDejaContarLosMesesDeAntesEnSusVistas() {
+        // Luis conecta el 15 de septiembre otra cuenta suya: en su vista y en el total, agosto y septiembre ya no están
+        // completos (les falta lo de esa cuenta) y no hay meses previos con los que comparar; en la conjunta, sí.
+        val ahorro = cuenta("ahorro-luis", Titular.P2, "Banco Inventado", "4444", 50_000)
+        val conAhorro = cuentas + ahorro
+        val todos = movs + mov(ahorro, "2026-09-15", -2_000, "COMPRA TARJ. 5402XXXXXXXX9999 MERCADONA ZARAGOZA")
+        val primeras = todos.groupBy { it.cuentaId }.mapValues { (_, l) -> l.minOf { it.fecha } }
+        for (vista in listOf(Vista.P2, Vista.TOTAL)) {
+            assertEquals("$vista", YearMonth.of(2026, 10), Analisis.primerMes(todos, conAhorro, vista, primeras))
+            assertEquals("$vista", 0, Analisis.calcular(todos, conAhorro, vista, septiembre, HOY, primeras).resumen.mesesMedia)
+            assertTrue("$vista", Colchones.mesesQueCuentan(todos, conAhorro, vista, HOY, primeras).isEmpty())
+        }
+        assertEquals(YearMonth.of(2026, 8), Analisis.primerMes(todos, conAhorro, Vista.CONJUNTA, primeras))
+        assertEquals(listOf(YearMonth.of(2026, 8), septiembre), Colchones.mesesQueCuentan(todos, conAhorro, Vista.CONJUNTA, HOY, primeras))
+    }
+
+    @Test
     fun laCuentaConjuntaYElExtractoSonLoDelBanco() {
         // La cuenta conjunta en bruto: todo lo que entra y todo lo que sale, también los traspasos.
         val delMes = movs.filter { it.cuentaId == conjunta.id && YearMonth.from(it.fecha) == septiembre }

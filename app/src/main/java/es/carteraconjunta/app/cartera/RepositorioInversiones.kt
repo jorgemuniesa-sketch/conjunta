@@ -93,10 +93,12 @@ class RepositorioInversiones(private val db: BaseDatos, private val origen: () -
         var escritas = 0
         var borradas = 0
         val todas = mutableListOf<Compra>()
+        // Una venta no resta más participaciones de las que se conocen, y los cuadres son lo que se sabe de verdad.
+        val cuadres = dao.leerCuadres().mapNotNull { it.aModelo() }
         for (persona in Persona.entries) {
             val guardadas = dao.comprasConBorradas(persona.id)
             val existentes = guardadas.mapNotNull { it.aModelo() }
-            val deducidas = ComprasAutomaticas.deducir(persona, cuentas, movimientos, partida, planes, historico, existentes, fondos)
+            val deducidas = ComprasAutomaticas.deducir(persona, cuentas, movimientos, partida, planes, historico, existentes, fondos, cuadres)
             todas += deducidas
             val t = ahora()
             val o = origen()
