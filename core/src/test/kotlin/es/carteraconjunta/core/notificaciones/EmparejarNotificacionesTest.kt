@@ -26,22 +26,37 @@ class EmparejarNotificacionesTest {
     }
 
     @Test
-    fun mismoImporteDelDiaDeLaNotificacionACincoDiasDespues() {
+    fun mismoImporteDelDiaAnteriorALaNotificacionACincoDiasDespues() {
         val pago = capturada("n1", "2026-10-10T13:42", TipoNotificacion.PAGO, 1_250)
         assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-10", -1_250))))
         assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-15", -1_250))))
-        // Antes de la notificación, más de cinco días después, otro importe u otro signo: no.
-        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-09", -1_250))))
+        assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-09", -1_250))))
+        // Dos días antes de la notificación, más de cinco días después, otro importe u otro signo: no.
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-08", -1_250))))
         assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-16", -1_250))))
         assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-11", -1_251))))
         assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-11", 1_250))))
     }
 
     @Test
-    fun elDiaEsElDeMadrid() {
-        // A las 00:30 del 11 en Madrid es aún el 10 en UTC: cuenta el 11.
-        val pago = capturada("n1", "2026-10-11T00:30", TipoNotificacion.PAGO, 1_250)
-        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-10", -1_250))))
+    fun unPagoDeMedianocheVaAlMovimientoDelDiaAnterior() {
+        // Caso del arreglo: un pago a las 23:59 del 10 avisado a las 00:00 del 11 (o uno de las 00:30 del 11 en Madrid, que
+        // el banco apunta el 10 por la hora UTC). Antes se buscaba desde el 11 y se quedaba sin concepto.
+        val pago = capturada("n1", "2026-10-11T00:00", TipoNotificacion.PAGO, 1_250)
+        assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-10", -1_250))))
+        val madrugada = capturada("n1", "2026-10-11T00:30", TipoNotificacion.PAGO, 1_250)
+        assertEquals(mapOf("n1" to "m"), parejas(listOf(madrugada), listOf(libre("m", "2026-10-10", -1_250))))
+        // El día es el de Madrid: el 9 ya queda fuera.
+        assertEquals(emptyMap<String, String>(), parejas(listOf(madrugada), listOf(libre("m", "2026-10-09", -1_250))))
+    }
+
+    @Test
+    fun aIgualDistanciaGanaElDeDespues() {
+        val pago = capturada("n1", "2026-10-10T13:42", TipoNotificacion.PAGO, 1_250)
+        val libres = listOf(libre("antes", "2026-10-09", -1_250), libre("despues", "2026-10-11", -1_250))
+        assertEquals(mapOf("n1" to "despues"), parejas(listOf(pago), libres))
+        // El del mismo día, antes que los dos.
+        assertEquals(mapOf("n1" to "mismo"), parejas(listOf(pago), libres + libre("mismo", "2026-10-10", -1_250)))
     }
 
     @Test

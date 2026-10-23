@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
+import es.carteraconjunta.app.datos.db.SELLAR_MANUALES
 import es.carteraconjunta.core.sincronizacion.Union
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -139,6 +140,9 @@ class Copias(private val db: RoomDatabase) {
                         base.insert(nombre, SQLiteDatabase.CONFLICT_ABORT, v)
                     }
                 }
+                // Lo puesto a mano en una copia de antes de la versión 10 no trae su sello aparte: se le pone, como al
+                // actualizar, para que al sincronizar siga ganando a la categoría automática del otro móvil.
+                if (exportacion.tablas["movements"]?.columnas?.contains("categoria_en") == false) base.execSQL(SELLAR_MANUALES)
             }
         } catch (e: android.database.SQLException) {
             throw ExportacionNoValida(NO_SE_PUDO)

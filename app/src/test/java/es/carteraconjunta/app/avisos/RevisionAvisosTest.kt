@@ -3,8 +3,11 @@ package es.carteraconjunta.app.avisos
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.DIA
 import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.DOMINGO
+import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.LUNES
 import es.carteraconjunta.app.avisos.DatosDePrueba.Companion.MIERCOLES
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.banco.MotivoLectura
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -16,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Cada regla de aviso, que el mismo aviso no se repite y que lo resuelto se retira. Datos inventados. */
 @RunWith(RobolectricTestRunner::class)
@@ -27,12 +31,15 @@ class RevisionAvisosTest {
     private var ultimaSincronizacion = 0L
     private val publicados = ArrayList<List<Aviso>>()
     private val retirados = ArrayList<List<TipoAviso>>()
+    private var yo: Persona? = Persona.P1
     private val revision = RevisionAvisos(
         datos.db,
         MemoriaAvisos(ApplicationProvider.getApplicationContext()),
         { emparejado },
         { ultimaSincronizacion },
         { ahora },
+        { yo },
+        { if (it == Persona.P1) "Ana" else "Luis" },
     )
 
     @After
@@ -68,6 +75,23 @@ class RevisionAvisosTest {
         assertEquals(emptyList<Aviso>(), revisar())
         ahora = renovado - 13 * DIA
         assertEquals(13, (revisar().single() as Aviso.PermisoCaduca).dias)
+    }
+
+    /**
+     * Caso del arreglo: el aviso del permiso salía en los dos móviles con «pulsa Reconectar», y en el de quien no conectó
+     * la cuenta empujaba a reconectarla allí. Ahora en ese móvil dice quién tiene que renovarlo; en el suyo, lo de siempre.
+     */
+    @Test
+    fun elPermisoLoRenuevaQuienConectoLaCuentaEnSuMovil() = runTest {
+        datos.cuenta("c1", alias = "Casa", permisoHasta = MIERCOLES + 10 * DIA, conectadaPor = "p2")
+        datos.cuenta("c2", alias = "Broker", permisoHasta = MIERCOLES - DIA, conectadaPor = "p2")
+        datos.cuenta("c3", alias = "Nómina", permisoHasta = MIERCOLES + 2 * DIA, conectadaPor = "p1")
+        val avisos = revisar().associateBy { (it as? Aviso.PermisoCaduca)?.cuenta ?: (it as Aviso.CuentaCaducada).cuenta }
+        assertEquals("Luis", (avisos.getValue("Casa") as Aviso.PermisoCaduca).renueva)
+        assertEquals("Luis", (avisos.getValue("Broker") as Aviso.CuentaCaducada).renueva)
+        assertNull((avisos.getValue("Nómina") as Aviso.PermisoCaduca).renueva)
+        // Sin saber de quién es el móvil, como hasta ahora.
+        assertNull((ReglasAvisos.cuentas(datos.db.bancos().leerCuentas(), MIERCOLES).first() as Aviso.PermisoCaduca).renueva)
     }
 
     @Test
@@ -121,6 +145,20 @@ class RevisionAvisosTest {
     }
 
     @Test
+    fun lasLecturasFallidasDicenElMotivoDeLaUltimaSinContarLoQueNoEsUnFallo() = runTest {
+        datos.cuenta("c1")
+        val limite = "Leídas 0 de 2 cuentas; 0 movimientos nuevos o cambiados.\n" +
+            "Casa ···9999: quedaron páginas sin leer; la siguiente pasada vuelve a pedirla entera\n" +
+            "Casa ···9999: El banco no permite más lecturas por ahora; se reintentará más tarde"
+        datos.ejecucion("bancos", MIERCOLES - 2 * DIA, ok = false, nota = "Leídas 0 de 1 cuentas; 0 movimientos nuevos o cambiados.\nCasa ···9999: No se pudo conectar con Enable Banking (sin red)")
+        datos.ejecucion("bancos", MIERCOLES - DIA, ok = false, nota = limite)
+        val aviso = revisar().single() as Aviso.LecturasFallidas
+        assertEquals(2, aviso.veces)
+        assertEquals(MotivoLectura.LIMITE_BANCO, aviso.motivo)
+        assertEquals("Casa ···9999", aviso.cuenta)
+    }
+
+    @Test
     fun fallosDeOtrasTareasNoCuentan() = runTest {
         datos.ejecucion("precios", MIERCOLES - 2, ok = false)
         datos.ejecucion("precios", MIERCOLES - 1, ok = false)
@@ -164,7 +202,8 @@ class RevisionAvisosTest {
     }
 
     @Test
-    fun resumenSemanalDelDomingoEnLaVistaTotal() = runTest {
+    fun resumenSemanalDelLunesEnLaVistaTotal() = runTest {
+        // El domingo, con el día a medias, todavía no.
         ahora = DOMINGO
         datos.cuenta("p1", titular = "p1")
         datos.cuenta("p2", titular = "p2")
@@ -178,7 +217,10 @@ class RevisionAvisosTest {
         datos.movimiento("p2", "m6", "2026-10-01", -10_000, "inversion")
         datos.movimiento("p1", "m7", "2026-09-27", -99_999, "compras")
         datos.movimiento("p1", "m8", "2026-10-03", -77_777, "compras", borrado = true)
+        assertEquals(emptyList<Aviso>(), revisar())
 
+        // El lunes, tras la lectura de la mañana, el de la semana que acabó el domingo.
+        ahora = LUNES
         val resumen = revisar().single() as Aviso.ResumenSemanal
         assertEquals(LocalDate.parse("2026-09-28"), resumen.desde)
         assertEquals(LocalDate.parse("2026-10-04"), resumen.hasta)
@@ -187,21 +229,25 @@ class RevisionAvisosTest {
         assertEquals(Dinero(244_450), resumen.ahorro)
         assertEquals(emptyList<Aviso>(), revisar())
 
-        // El lunes no se repite.
+        // El martes no se repite.
         ahora += DIA
         assertEquals(emptyList<Aviso>(), revisar())
     }
 
     @Test
-    fun resumenPerdidoElDomingoSaleElLunesPeroNoDespues() {
-        assertEquals(LocalDate.parse("2026-09-28")..LocalDate.parse("2026-10-04"), ReglasAvisos.semanaDelResumen(LocalDate.parse("2026-10-05")))
-        assertNull(ReglasAvisos.semanaDelResumen(LocalDate.parse("2026-10-06")))
-        assertNull(ReglasAvisos.semanaDelResumen(LocalDate.parse("2026-10-03")))
+    fun resumenElLunesDespuesDeLaLecturaDeLaMananaYSiNoSePudoElMartes() {
+        val semana = LocalDate.parse("2026-09-28")..LocalDate.parse("2026-10-04")
+        assertEquals(semana, ReglasAvisos.semanaDelResumen(LocalDateTime.parse("2026-10-05T09:30")))
+        assertEquals(semana, ReglasAvisos.semanaDelResumen(LocalDateTime.parse("2026-10-06T20:00")))
+        // Ni el lunes antes de la lectura de la mañana, ni el domingo a medias, ni el miércoles.
+        assertNull(ReglasAvisos.semanaDelResumen(LocalDateTime.parse("2026-10-05T07:00")))
+        assertNull(ReglasAvisos.semanaDelResumen(LocalDateTime.parse("2026-10-04T21:00")))
+        assertNull(ReglasAvisos.semanaDelResumen(LocalDateTime.parse("2026-10-07T09:30")))
     }
 
     @Test
     fun sinCuentasNoHayResumen() = runTest {
-        ahora = DOMINGO
+        ahora = LUNES
         assertEquals(emptyList<Aviso>(), revisar())
     }
 
@@ -247,14 +293,15 @@ class RevisionAvisosTest {
         assertEquals(2, revisar().size)
         assertEquals(2, publicados.single().size)
 
-        // A los seis días la segunda cuenta ya está en los 14: solo ella es nueva, pero la notificación de permisos
+        // A los siete días la segunda cuenta ya está en los 14: solo ella es nueva, pero la notificación de permisos
         // sustituye a la anterior y lleva también la primera, que sigue pendiente. La de la cuenta con error no cambia.
-        // Seis días y no cinco para caer en martes: el lunes saldría además el resumen de la semana, que es otro aviso.
-        ahora += 6 * DIA
+        // Siete días y no cinco para caer en miércoles: el lunes y el martes saldría además el resumen de la semana, que
+        // es otro aviso.
+        ahora += 7 * DIA
         val nuevo = revisar().single() as Aviso.PermisoCaduca
         assertEquals("Conjunta", nuevo.cuenta)
         val permisos = publicados.last().map { it as Aviso.PermisoCaduca }
-        assertEquals(listOf("Nómina" to 6, "Conjunta" to 12), permisos.map { it.cuenta to it.dias })
+        assertEquals(listOf("Nómina" to 5, "Conjunta" to 11), permisos.map { it.cuenta to it.dias })
 
         // Sin nada nuevo no se vuelve a publicar.
         assertEquals(emptyList<Aviso>(), revisar())

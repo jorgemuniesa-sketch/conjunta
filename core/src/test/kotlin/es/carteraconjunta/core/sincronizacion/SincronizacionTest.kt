@@ -44,9 +44,11 @@ class SincronizacionTest {
         clavesB: (String) -> ClaveEmparejamiento? = { if (it == idA) clave else null },
         esquemaA: Int = 0,
         esquemaB: Int = 0,
+        appA: String = "",
+        appB: String = "",
     ): Pair<Result<ResultadoSincronizacion>, Result<ResultadoSincronizacion>> {
-        val sa = Sincronizacion(a, idA, maximo, esquema = esquemaA)
-        val sb = Sincronizacion(b, idB, maximo, esquema = esquemaB)
+        val sa = Sincronizacion(a, idA, maximo, esquema = esquemaA, app = appA)
+        val sb = Sincronizacion(b, idB, maximo, esquema = esquemaB, app = appB)
         val clavesA: (String) -> ClaveEmparejamiento? = { if (it == idB) clave else null }
         return if (iniciaA) {
             enParalelo(canales, { sa.comoIniciador(it, clavesA) }, { sb.comoRespondedor(it, clavesB) })
@@ -210,6 +212,25 @@ class SincronizacionTest {
         val (ra, rb) = sincronizar(esquemaA = 8, esquemaB = 8)
         assertTrue(ra.isSuccess && rb.isSuccess)
         assertIguales()
+    }
+
+    @Test
+    fun conVersionesDistintasCadaUnoSabeLaVersionDeLaAppDelOtro() {
+        // Desde la base de datos 10, antes de cortar cada uno dice el nombre de la versión de su app.
+        for (iniciaA in listOf(true, false)) {
+            val (ra, rb) = sincronizar(iniciaA = iniciaA, esquemaA = 11, esquemaB = 10, appA = "1.0.130", appB = "1.0.120")
+            assertEquals("1.0.120", (ra.exceptionOrNull() as ErrorSincronizacion.VersionDistinta).appOtro)
+            assertEquals("1.0.130", (rb.exceptionOrNull() as ErrorSincronizacion.VersionDistinta).appOtro)
+            assertTrue(a.marcas.isEmpty() && b.marcas.isEmpty())
+        }
+        // Con una app anterior a la base de datos 10, que no la dice, no se sabe, pero sí que es la versión.
+        for (iniciaA in listOf(true, false)) {
+            val (ra, rb) = sincronizar(iniciaA = iniciaA, esquemaA = 10, esquemaB = 9, appA = "1.0.120")
+            val deA = ra.exceptionOrNull() as ErrorSincronizacion.VersionDistinta
+            assertEquals(9, deA.remota)
+            assertEquals(null, deA.appOtro)
+            assertTrue(rb.exceptionOrNull() is ErrorSincronizacion.VersionDistinta)
+        }
     }
 
     @Test

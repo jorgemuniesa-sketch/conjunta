@@ -189,7 +189,8 @@ class RepositorioMovimientosTest {
         val manual = dao.buscarMovimiento("ibercaja", "m1")!!
         assertEquals(Categoria.COMPRAS.id, manual.category)
         assertEquals("manual", manual.categorySource)
-        assertEquals(2_000L, manual.actualizadoEn)
+        // Desde la versión 10, el cambio a mano sella la categoría aparte (y no la fila, que es lo del banco).
+        assertEquals(2_000L, manual.categoriaEn)
 
         repo.quitarManual("ibercaja", "m1")
         repo.recalcular()

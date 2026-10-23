@@ -45,9 +45,13 @@ interface MovimientosDao {
     @Query("SELECT * FROM movements WHERE account_id = :cuentaId AND id = :id")
     suspend fun buscarMovimiento(cuentaId: String, id: String): MovimientoE?
 
+    /**
+     * Cambio hecho por una persona: sella la categoría aparte (`categoria_en`, `categoria_origen`) y no la fila, que es
+     * lo del banco. Al juntar los móviles gana a lo automático del otro (ver `Union.APARTE`); igual [quitarManual].
+     */
     @Query(
         "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId, " +
-            "actualizado_en = :ahora, origen = :origen WHERE account_id = :cuentaId AND id = :id",
+            "categoria_en = :ahora, categoria_origen = :origen WHERE account_id = :cuentaId AND id = :id",
     )
     suspend fun ponerCategoria(
         cuentaId: String,
@@ -76,8 +80,8 @@ interface MovimientosDao {
     ): Int
 
     @Query(
-        "UPDATE movements SET category = NULL, category_source = NULL, pair_id = NULL, actualizado_en = :ahora, " +
-            "origen = :origen WHERE account_id = :cuentaId AND id = :id AND category_source = 'manual'",
+        "UPDATE movements SET category = NULL, category_source = NULL, pair_id = NULL, categoria_en = :ahora, " +
+            "categoria_origen = :origen WHERE account_id = :cuentaId AND id = :id AND category_source = 'manual'",
     )
     suspend fun quitarManual(cuentaId: String, id: String, ahora: Long, origen: String): Int
 

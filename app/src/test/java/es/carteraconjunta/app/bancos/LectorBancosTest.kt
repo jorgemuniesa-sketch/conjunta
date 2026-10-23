@@ -2,6 +2,8 @@ package es.carteraconjunta.app.bancos
 
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CabecerasPsu
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -195,7 +197,8 @@ class LectorBancosTest {
         e.responder(Respuestas.SALDOS)
         e.responder(Respuestas.movimientosConFerreteria("2026-09-30"))
         e.responder(Respuestas.MOVIMIENTOS_P2)
-        assertFalse(e.lector.leerTodas(null, maxPeticiones = 3)!!.ok)
+        // No es un fallo (la siguiente sigue donde se quedó), pero no cuenta como leída.
+        assertEquals(0, e.lector.leerTodas(null, maxPeticiones = 3)!!.leidas)
         // La compra corregida ya ha llegado, pero sin la ventana entera no se sabe qué sobra: de momento hay dos.
         assertEquals(2, ferreterias().size)
         assertTrue(ferreterias().none { it.borrado })
@@ -223,7 +226,8 @@ class LectorBancosTest {
         val cortada = e.lector.leerTodas(null, maxPeticiones = 3)!!
         assertEquals(0, cortada.leidas)
         assertEquals(1, cortada.total)
-        assertFalse(cortada.ok)
+        // No es un fallo: la siguiente pasada sigue donde se quedó (y no cuenta para el aviso de lecturas fallidas).
+        assertTrue(cortada.ok)
         assertEquals(3, e.servidor.requestCount - peticiones)
         e.recibida()
         assertEquals("2026-09-11", e.recibida().url.queryParameter("date_from"))
@@ -234,7 +238,7 @@ class LectorBancosTest {
             assertEquals("activa", status)
         }
         with(dao.ultimaEjecucion()!!) {
-            assertFalse(ok)
+            assertTrue(ok)
             assertTrue(note!!.contains("quedaron páginas sin leer"))
         }
         assertTrue(dao.movimientosDeCuenta(id).none { it.id == "er:ER-0002" })
@@ -295,7 +299,10 @@ class LectorBancosTest {
     fun permisoVencidoPorFechaSeMarcaSinPreguntarAlBanco() = runTest {
         conectada()
         val s = e.sesiones.leer(id)!!
-        e.sesiones.guardar(id, SesionCuenta(s.sessionId, Instant.parse("2026-10-01T00:00:00Z"), s.conectadaPor, s.uid, s.banco, s.pais))
+        val vencido = Instant.parse("2026-10-01T00:00:00Z")
+        e.sesiones.guardar(id, SesionCuenta(s.sessionId, vencido, s.conectadaPor, s.uid, s.banco, s.pais))
+        // La fila dice el permiso de esa misma sesión: no se renovó en ningún otro sitio.
+        dao.guardarCuenta(dao.cuenta(id)!!.copy(consentUntil = vencido.toEpochMilli()))
         val peticiones = e.servidor.requestCount
         e.lector.leerTodas(null)
         assertEquals(peticiones, e.servidor.requestCount)
@@ -337,10 +344,11 @@ class LectorBancosTest {
         assertFalse(delQueConecto.leerTodas(null)!!.ok)
         assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil"))
 
-        // En el de la otra persona, también: sus movimientos no llegan hasta que los móviles se junten o coincidan en casa.
+        // En el de la otra persona se dice (sus movimientos no llegan hasta que los móviles se junten o coincidan en casa),
+        // pero no es un fallo de este móvil: la lee el suyo.
         val delOtro = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P2 })
-        assertFalse(delOtro.leerTodas(null)!!.ok)
-        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil"))
+        assertTrue(delOtro.leerTodas(null)!!.ok)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("no hay sesión en este móvil; la lee el otro móvil"))
     }
 
     @Test
@@ -393,7 +401,8 @@ class LectorBancosTest {
         val r = e.lector.leerTodas(null, maxPeticiones = 3)!!
         assertEquals(1, r.leidas)
         assertEquals(2, r.total)
-        assertFalse(r.ok)
+        // El tope no es un fallo: lo que falta queda para la siguiente.
+        assertTrue(r.ok)
         assertEquals(2, e.servidor.requestCount - antes)
         assertTrue(dao.ultimaEjecucion()!!.note!!.contains("quedan para la siguiente pasada"))
 
@@ -443,6 +452,113 @@ class LectorBancosTest {
         assertEquals(LectorBancos.DIAS_MAXIMOS, e.lector.diasALeer(ultima - 400 * dia))
     }
 
+    /** La sesión de este móvil, con otro permiso: [hasta] y quién la conectó. */
+    private fun sesionHasta(hasta: String, quien: Persona = Persona.P1) {
+        val s = e.sesiones.leer(id)!!
+        e.sesiones.guardar(id, SesionCuenta(s.sessionId, Instant.parse(hasta), quien, s.uid, s.banco, s.pais))
+    }
+
+    @Test
+    fun conElPermisoRenovadoEnElOtroMovilNoSeDaPorCaducadaConLaSesionVieja() = runTest {
+        conectada()
+        // La fila (que viaja) ya dice el permiso renovado en el otro móvil; aquí sigue la sesión vieja, vencida.
+        sesionHasta("2026-10-01T00:00:00Z")
+        e.repo.marcarEstado(id, es.carteraconjunta.core.modelo.EstadoCuenta.ACTIVA)
+        val renovado = Instant.parse("2027-06-30T00:00:00Z").toEpochMilli()
+        dao.guardarCuenta(dao.cuenta(id)!!.copy(consentUntil = renovado))
+        val peticiones = e.servidor.requestCount
+        val r = e.lector.leerTodas(null)!!
+        assertTrue(r.ok)
+        assertEquals(peticiones, e.servidor.requestCount)
+        assertEquals("activa", dao.cuenta(id)!!.status)
+        assertTrue(dao.ultimaEjecucion()!!.note!!.contains("se renovó en el otro móvil"))
+
+        // Y lo mismo si el banco rechaza la sesión vieja antes de que venza por fecha.
+        sesionHasta("2027-01-15T00:00:00Z")
+        e.responder(Respuestas.ERROR_CADUCADA, 401)
+        assertTrue(e.lector.leerTodas(null)!!.ok)
+        assertEquals("activa", dao.cuenta(id)!!.status)
+    }
+
+    /**
+     * El caso entero del arreglo: la cuenta, conectada por P1, se marcó caducada en este móvil con su sesión vieja y la
+     * marca ganó al sincronizar; ninguno volvía a leerla. Cuando llega del otro móvil una sesión vigente más nueva que
+     * el permiso marcado (P2 la renovó), se vuelve a leer, queda activa y la fila dice el permiso y quién la conectó.
+     */
+    @Test
+    fun unaCuentaCaducadaSeVuelveALeerCuandoLlegaUnaSesionRenovada() = runTest {
+        conectada()
+        e.conClave(Persona.P2)
+        // El banco ya no acepta la sesión de este móvil: se marca caducada con el permiso que tenía.
+        e.responder(Respuestas.ERROR_CADUCADA, 401)
+        e.lector.leerTodas(null)
+        with(dao.cuenta(id)!!) {
+            assertEquals("caducada", status)
+            assertEquals(Instant.parse("2027-03-31T10:00:00Z").toEpochMilli(), consentUntil)
+        }
+        // Sin sesión nueva no se pide nada, tampoco con «Leer ahora».
+        val peticiones = e.servidor.requestCount
+        assertNull(e.lector.leerTodas(null))
+        assertFalse(e.lector.leerCuenta(id, null)!!.ok)
+        assertEquals(peticiones, e.servidor.requestCount)
+
+        // La sesión que tiene sigue vigente por fecha, pero no es más nueva que el permiso marcado (el banco la revocó):
+        // tampoco se vuelve a pedir.
+        assertEquals(Instant.parse("2027-03-31T10:00:00Z"), e.sesiones.leer(id)!!.validaHasta)
+
+        // Llega del otro móvil la sesión renovada por P2: se lee y la cuenta vuelve a estar activa, con su permiso.
+        sesionHasta("2027-07-01T00:00:00Z", Persona.P2)
+        val delQueNoRenovo = LectorBancos(e.repo, e.sesiones, e.clientes, e.ahora, e.reloj, yo = { Persona.P1 })
+        encolarLectura()
+        val r = delQueNoRenovo.leerTodas(null)!!
+        assertEquals(1, r.leidas)
+        assertTrue(r.ok)
+        with(dao.cuenta(id)!!) {
+            assertEquals("activa", status)
+            assertEquals(Instant.parse("2027-07-01T00:00:00Z").toEpochMilli(), consentUntil)
+            assertEquals("p2", connectedBy)
+        }
+    }
+
+    @Test
+    fun alAbrirSoloSeLeenLasCuentasQueNadieHaLeidoEnSeisHoras() = runTest {
+        conectada()
+        val leida = dao.cuenta(id)!!.lastSync!!
+        // El otro móvil la leyó hace una hora (`last_sync` viaja): al abrir no se pide nada al banco.
+        e.t = leida + Duration.ofHours(1).toMillis()
+        val peticiones = e.servidor.requestCount
+        assertNull(e.lector.leerTodas(null, antiguedad = TrabajoBancos.ANTIGUEDAD_AL_ABRIR))
+        assertEquals(peticiones, e.servidor.requestCount)
+        assertFalse(TrabajoBancos.hayQueLeer(dao.leerCuentas(), null, e.t))
+        // Pasadas las seis horas, sí.
+        e.t = leida + Duration.ofHours(7).toMillis()
+        assertTrue(TrabajoBancos.hayQueLeer(dao.leerCuentas(), null, e.t))
+        // Salvo si este móvil lo intentó hace menos de una hora (el banco no le dejaba, por ejemplo).
+        assertFalse(TrabajoBancos.hayQueLeer(dao.leerCuentas(), e.t - Duration.ofMinutes(30).toMillis(), e.t))
+        encolarLectura()
+        assertEquals(1, e.lector.leerTodas(null, antiguedad = TrabajoBancos.ANTIGUEDAD_AL_ABRIR)!!.leidas)
+        // El botón *Actualizar* lee todas aunque sean recientes.
+        encolarLectura()
+        assertEquals(1, e.lector.leerTodas(null)!!.leidas)
+    }
+
+    @Test
+    fun unaPasadaCortadaPorAndroidQuedaApuntada() = runBlocking {
+        conectada()
+        val antes = dao.ultimaEjecucion()?.id
+        // El banco tarda: Android para la tarea mientras espera la respuesta.
+        e.servidor.enqueue(mockwebserver3.MockResponse.Builder().body(Respuestas.SALDOS).headersDelay(2, java.util.concurrent.TimeUnit.SECONDS).build())
+        listOf(Respuestas.MOVIMIENTOS_P1, Respuestas.MOVIMIENTOS_P2, Respuestas.MOVIMIENTOS_P3).forEach { e.responder(it) }
+        val pasada = launch(kotlinx.coroutines.Dispatchers.Default) { e.lector.leerTodas(null) }
+        e.recibida()
+        pasada.cancelAndJoin()
+        val ejecucion = dao.ultimaEjecucion()!!
+        assertTrue(ejecucion.id != antes)
+        assertTrue(ejecucion.note!!.contains("La pasada se cortó porque Android paró la tarea"))
+        // No es un fallo del banco: la siguiente pasada sigue donde se quedó.
+        assertTrue(ejecucion.ok)
+    }
+
     @Test
     fun laLecturaDiariaVaALaHoraDeCadaMovil() {
         val madrid = es.carteraconjunta.app.AppConjunta.MADRID
@@ -451,5 +567,11 @@ class LectorBancosTest {
         val despues = ZonedDateTime.of(2026, 10, 2, 9, 0, 0, 0, madrid)
         assertEquals(Duration.ofHours(23), TrabajoBancos.esperaHasta(LocalTime.of(8, 0), despues))
         assertEquals(Duration.ofHours(10), TrabajoBancos.esperaHasta(TrabajoBancos.HORA_P2, despues))
+        // La hora fija de la siguiente, para `setNextScheduleTimeOverride`: siempre a las 8:00 de Madrid, también al
+        // cambiar la hora (el 25 de octubre de 2026 acaba el horario de verano).
+        assertEquals(ZonedDateTime.of(2026, 10, 3, 8, 0, 0, 0, madrid), TrabajoBancos.proximaVez(LocalTime.of(8, 0), despues))
+        val sabado = ZonedDateTime.of(2026, 10, 24, 9, 0, 0, 0, madrid)
+        assertEquals(ZonedDateTime.of(2026, 10, 25, 8, 0, 0, 0, madrid), TrabajoBancos.proximaVez(LocalTime.of(8, 0), sabado))
+        assertEquals(Duration.ofHours(24), TrabajoBancos.esperaHasta(LocalTime.of(8, 0), sabado))
     }
 }

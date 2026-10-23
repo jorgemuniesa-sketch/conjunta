@@ -48,6 +48,9 @@ enum class MotivoFallo {
     /** Otra app está usando la conexión con móviles cercanos (8050). */
     OTRA_APP,
     NO_COINCIDE, CANCELADO_OTRO, NO_EMPAREJADO, VERSION, OCUPADO, CONEXION,
+
+    /** Lo que llega del otro móvil viene con horas de más de un día en el futuro: la hora de uno de los dos está mal. */
+    RELOJ,
 }
 
 /** Estado de la sección de Ajustes mientras se empareja o sincroniza por Nearby. */
@@ -311,6 +314,7 @@ class ControladorNearby(
             is ErrorSincronizacion.Cancelado -> if (dijoQueNo) MotivoFallo.NO_COINCIDE else MotivoFallo.CANCELADO_OTRO
             is ErrorSincronizacion.OtroMovilDesconocido, is ErrorSincronizacion.AutenticacionFallida -> MotivoFallo.NO_EMPAREJADO
             is ErrorSincronizacion.VersionDistinta, is EsquemaDistinto -> MotivoFallo.VERSION
+            is RelojAdelantado -> MotivoFallo.RELOJ
             is SincronizacionOcupada -> MotivoFallo.OCUPADO
             is java.io.IOException -> if (dijoQueNo) MotivoFallo.NO_COINCIDE else MotivoFallo.CONEXION
             else -> MotivoFallo.CONEXION

@@ -24,6 +24,7 @@ import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
@@ -122,24 +123,35 @@ class RepositorioBancos(
      * Una lectura que se cortó antes de terminar (`completa` = false) guarda lo que llegó, pero no cuenta como hecha:
      * `last_sync` se queda como estaba, así que la siguiente pasada vuelve a pedir la misma ventana, y no se da de
      * baja nada.
+     *
+     * Con [sesion] (la que ha servido para leer), la fila dice el permiso de esa sesión y quién la conectó si es la más
+     * nueva que se conoce: si la cuenta se marcó caducada con una sesión vieja y la renovada llegó del otro móvil, la
+     * lectura la deja activa y con su permiso de verdad.
      */
-    suspend fun guardarLectura(cuentaId: String, lectura: LectorCuenta.Lectura): Int {
-        val (cambiados, leido) = guardarLecturaEnBase(cuentaId, lectura)
+    suspend fun guardarLectura(cuentaId: String, lectura: LectorCuenta.Lectura, sesion: SesionCuenta? = null): Int {
+        val (cambiados, leido) = guardarLecturaEnBase(cuentaId, lectura, sesion)
         if (leido != null) apuntarSaldo(cuentaId, leido)
         return cambiados
     }
 
-    private suspend fun guardarLecturaEnBase(cuentaId: String, lectura: LectorCuenta.Lectura): Pair<Int, SaldoLeido?> = db.withTransaction {
+    private suspend fun guardarLecturaEnBase(
+        cuentaId: String,
+        lectura: LectorCuenta.Lectura,
+        sesion: SesionCuenta?,
+    ): Pair<Int, SaldoLeido?> = db.withTransaction {
         val cambiados = guardarMovimientos(cuentaId, lectura.movimientos, lectura.bajas)
         val previa = dao.cuenta(cuentaId)
         if (previa != null) {
             val saldo = lectura.saldo
+            val permiso = sesion?.validaHasta?.toEpochMilli()?.takeIf { previa.consentUntil == null || it >= previa.consentUntil }
             dao.guardarCuenta(
                 previa.copy(
                     balanceCents = saldo?.importe?.centimos ?: previa.balanceCents,
                     balanceDate = if (saldo != null) (saldo.fecha?.toString() ?: hoy()) else previa.balanceDate,
                     status = EstadoCuenta.ACTIVA.id,
                     lastSync = if (lectura.completa) ahora() else previa.lastSync,
+                    consentUntil = permiso ?: previa.consentUntil,
+                    connectedBy = sesion?.takeIf { permiso != null }?.conectadaPor?.id ?: previa.connectedBy,
                     actualizadoEn = ahora(),
                     origen = origen(),
                 ),
@@ -155,20 +167,26 @@ class RepositorioBancos(
     }
 
     /**
-     * Apunta [leido] entre los saldos leídos de la cuenta (`shared_settings`, id [ID_SALDOS] + cuenta): viajan al otro
-     * móvil, y así el aviso de que no cuadra sale en los dos. Si el otro móvil también lee la cuenta, cada uno añade lo
-     * suyo a lo que haya.
+     * Apunta [leido] entre los saldos leídos de la cuenta (`shared_settings`): viajan al otro móvil, y así el aviso de
+     * que no cuadra sale en los dos. Cada móvil apunta los suyos en su propia lista ([idSaldos], con su origen): si los
+     * dos leen la cuenta antes de sincronizarse, una lista no pisa a la otra, y se cuenta la unión de las dos
+     * ([saldosLeidos]). La lista de antes, común a los dos ([ID_SALDOS] + cuenta), pasa a la de este móvil.
      */
     private suspend fun apuntarSaldo(cuentaId: String, leido: SaldoLeido) {
         val ajustes = ajustes ?: return
-        val id = ID_SALDOS + cuentaId
-        val antes = CuadreSaldo.deTexto(ajustes.esperar()[id])
-        ajustes.guardar(id, CuadreSaldo.aTexto(CuadreSaldo.anotar(antes, leido)))
+        val id = idSaldos(cuentaId, origen())
+        val todos = ajustes.esperar()
+        val comun = ID_SALDOS + cuentaId
+        val antes = CuadreSaldo.unir(listOf(CuadreSaldo.deTexto(todos[id]), CuadreSaldo.deTexto(todos[comun])))
+        ajustes.guardar(id, CuadreSaldo.aTexto(CuadreSaldo.anotar(antes, leido.copy(hora = leido.hora ?: ahora()))))
+        if (comun in todos) ajustes.quitar(comun)
     }
 
-    /** Los saldos leídos de la cuenta, y cada vez que cambian; vacío si no hay ninguno. */
+    /** Los saldos leídos de la cuenta por los dos móviles, juntos, y cada vez que cambian; vacío si no hay ninguno. */
     fun saldosLeidos(cuentaId: String): Flow<List<SaldoLeido>> =
-        ajustes?.valor(ID_SALDOS + cuentaId)?.map(CuadreSaldo::deTexto) ?: flowOf(emptyList())
+        ajustes?.conPrefijo(ID_SALDOS)?.map { porId ->
+            CuadreSaldo.unir(porId.filterKeys { it == cuentaId || it.startsWith("$cuentaId@") }.values.map(CuadreSaldo::deTexto))
+        }?.distinctUntilChanged() ?: flowOf(emptyList())
 
     /**
      * Inserta los movimientos nuevos y actualiza los que cambiaron (fecha, importe, descripción, contraparte, código
@@ -221,6 +239,8 @@ class RepositorioBancos(
                     // le puso a mano y, si llega sin texto, el concepto que completó el CSV.
                     val anterior = conciliacion.herederos[m.id]?.let { enVentana[it] }
                     val manual = anterior?.takeIf { it.categorySource == OrigenCategoria.MANUAL.id }
+                    // Con el sello de quien la puso, para que al juntar los móviles siga ganando a lo automático.
+                    val sellada = manual?.takeIf { it.categoriaEn > 0 }
                     return@mapNotNull MovimientoE(
                         accountId = cuentaId, id = m.id, date = m.fecha.toString(), amountCents = m.importe.centimos,
                         description = m.descripcion.ifBlank { anterior?.description.orEmpty() },
@@ -230,6 +250,8 @@ class RepositorioBancos(
                         actualizadoEn = t, origen = o,
                         bankCode = m.codigoBanco ?: anterior?.bankCode, mcc = m.mcc ?: anterior?.mcc,
                         counterpartyAccount = m.cuentaOtraParte ?: anterior?.counterpartyAccount,
+                        categoriaEn = if (manual == null) 0 else sellada?.categoriaEn ?: t,
+                        categoriaOrigen = if (manual == null) "" else sellada?.categoriaOrigen ?: o,
                     )
                 }
                 if (previo.borrado && !previo.id.startsWith(ConciliarLectura.PREFIJO_HASH)) return@mapNotNull null
@@ -336,6 +358,9 @@ class RepositorioBancos(
 
         /** Prefijo de los saldos leídos de cada cuenta en `shared_settings`. */
         const val ID_SALDOS = "bancos.saldos:"
+
+        /** Los saldos leídos de una cuenta que apunta el móvil [origen]: `bancos.saldos:<cuenta>@<origen>`. */
+        fun idSaldos(cuentaId: String, origen: String) = "$ID_SALDOS$cuentaId@$origen"
 
         /**
          * Id de la app para una cuenta: sale del `identification_hash`, así los dos móviles dan el mismo id a la misma

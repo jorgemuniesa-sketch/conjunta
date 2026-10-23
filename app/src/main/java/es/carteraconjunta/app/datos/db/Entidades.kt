@@ -210,6 +210,14 @@ data class MovimientoE(
      * transferencia es un traspaso entre vuestras cuentas o va fuera de la app.
      */
     @ColumnInfo(name = "counterparty_account") val counterpartyAccount: String? = null,
+    /**
+     * Desde la versión 10: hora (ms) del último cambio de `category`, `category_source` o `pair_id` hecho por una persona
+     * (ponerla o quitarla a mano); 0 si nadie la ha tocado. La lectura del banco, el concepto de una notificación y el
+     * recálculo automático no lo tocan: al juntar los dos móviles, lo puesto a mano gana siempre (ver `Union.APARTE`).
+     */
+    @ColumnInfo(name = "categoria_en", defaultValue = "0") val categoriaEn: Long = 0,
+    /** Móvil que hizo ese cambio; vacío si nadie la ha tocado. */
+    @ColumnInfo(name = "categoria_origen", defaultValue = "''") val categoriaOrigen: String = "",
 )
 
 /** Planes detectados que alguien descartó, para no volver a proponerlos (mismo id determinista). */

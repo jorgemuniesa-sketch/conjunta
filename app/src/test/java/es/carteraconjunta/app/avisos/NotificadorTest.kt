@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.banco.MotivoLectura
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -207,5 +208,32 @@ class NotificadorTest {
         // La app habla de tú, también en el aviso que es cosa de los dos.
         assertTrue(r[3].contains("Abre la app en los dos"))
         assertFalse(r[3].contains("Conectad") || r[3].contains("usad"))
+    }
+
+    @Test
+    fun enElMovilDeQuienNoConectoLaCuentaDiceQuienTieneQueRenovarla() {
+        assertEquals(
+            "El permiso de Casa caduca en 3 días. Luis tiene que renovarlo en su móvil.",
+            notificador.texto(Aviso.PermisoCaduca("k", "Casa", 3, renueva = "Luis")),
+        )
+        assertEquals(
+            "El permiso de Casa ha caducado. Luis tiene que renovarlo en su móvil.",
+            notificador.texto(Aviso.CuentaCaducada("k", "Casa", renueva = "Luis")),
+        )
+    }
+
+    @Test
+    fun lasLecturasFallidasDicenPorQueEnPalabras() {
+        assertEquals(
+            "La lectura de los bancos ha fallado 2 veces seguidas. Casa ···9999: El banco no dejaba leer más por ahora. " +
+                "Se vuelve a intentar en la lectura siguiente.",
+            notificador.texto(Aviso.LecturasFallidas("k", 2, MotivoLectura.LIMITE_BANCO, "Casa ···9999")),
+        )
+        assertEquals(
+            "La lectura de los bancos ha fallado 3 veces seguidas. Falta en Ajustes la clave de Enable Banking de quien conectó la cuenta.",
+            notificador.texto(Aviso.LecturasFallidas("k", 3, MotivoLectura.FALTA_CLAVE)),
+        )
+        // Un motivo que esta versión no sabe decir: lo de siempre.
+        assertTrue(notificador.texto(Aviso.LecturasFallidas("k", 2, MotivoLectura.OTRO)).endsWith("Abre la app para reintentarlo."))
     }
 }

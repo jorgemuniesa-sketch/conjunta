@@ -17,8 +17,14 @@ enum class MotivoLectura {
     /** La copia del permiso que tiene este móvil ya no vale, pero la cuenta la lee el otro móvil. No es un fallo. */
     COPIA_DEL_OTRO,
 
-    /** Este móvil no tiene la sesión de la cuenta. */
+    /** El permiso se renovó en el otro móvil y la sesión nueva aún no ha llegado a este. No es un fallo. */
+    PERMISO_RENOVADO,
+
+    /** Este móvil no tiene la sesión de una cuenta suya. */
     SIN_SESION,
+
+    /** Este móvil no tiene la sesión de la cuenta de la otra persona: la lee su móvil. No es un fallo. */
+    SIN_SESION_AJENA,
 
     /** Falta en Ajustes la clave de Enable Banking de quien conectó la cuenta. */
     FALTA_CLAVE,
@@ -38,6 +44,9 @@ enum class MotivoLectura {
     /** Se llegó al máximo de peticiones de la pasada: alguna cuenta quedó para la siguiente. */
     TOPE_PETICIONES,
 
+    /** La pasada se cortó (Android paró la tarea o pasó de su tiempo): lo que faltaba se lee en la siguiente. */
+    CORTADA,
+
     /** La respuesta de Enable Banking no tenía el formato esperado. */
     RESPUESTA_NO_VALIDA,
 
@@ -47,6 +56,13 @@ enum class MotivoLectura {
     /** Un texto que esta versión no reconoce: se enseña tal cual. */
     OTRO,
 }
+
+/** Lo que se dice de una pasada sin ser un fallo suyo: la pasada siguiente sigue donde se quedó, o la cuenta la lee el otro móvil. */
+val MotivoLectura.noEsFallo: Boolean
+    get() = this in setOf(
+        MotivoLectura.COPIA_DEL_OTRO, MotivoLectura.PERMISO_RENOVADO, MotivoLectura.SIN_SESION_AJENA,
+        MotivoLectura.PAGINAS_PENDIENTES, MotivoLectura.TOPE_PETICIONES, MotivoLectura.CORTADA,
+    )
 
 /** Un problema de una pasada: de qué cuenta (null si es de la pasada entera), por qué y el texto que quedó apuntado. */
 data class ProblemaLectura(val cuenta: String?, val motivo: MotivoLectura, val texto: String)
@@ -125,10 +141,17 @@ object HistorialLecturas {
 
     /** Cuántas pasadas fallaron por la cuenta que las notas llaman [nombre]. */
     fun fallosDe(nombre: String, lecturas: Iterable<LecturaDelHistorial>): Int =
-        lecturas.count { l -> !l.ok && l.problemas.any { it.cuenta == nombre && it.motivo != MotivoLectura.COPIA_DEL_OTRO } }
+        lecturas.count { l -> !l.ok && l.problemas.any { it.cuenta == nombre && !it.motivo.noEsFallo } }
 
     /** Cuántas pasadas fallaron. */
     fun fallos(lecturas: Iterable<LecturaDelHistorial>): Int = lecturas.count { !it.ok }
+
+    /**
+     * Cuántas veces el banco no dejó leer la cuenta que las notas llaman [nombre] (su límite de lecturas al día). Con
+     * pocas lecturas al día por cuenta, es lo que dice si se lee demasiado.
+     */
+    fun limitesDe(nombre: String, lecturas: Iterable<LecturaDelHistorial>): Int =
+        lecturas.count { l -> l.problemas.any { it.cuenta == nombre && it.motivo == MotivoLectura.LIMITE_BANCO } }
 
     /** `9:05`, `21:40`: la hora de Madrid de una pasada. */
     fun hora(momento: Instant, zona: ZoneId = Fechas.MADRID): String {
@@ -141,7 +164,9 @@ object HistorialLecturas {
         val t = texto.lowercase()
         return when {
             "la copia del permiso" in t -> MotivoLectura.COPIA_DEL_OTRO
+            "se renovó en el otro móvil" in t -> MotivoLectura.PERMISO_RENOVADO
             "permiso ha caducado" in t || "permiso del banco ha caducado" in t -> MotivoLectura.PERMISO_CADUCADO
+            "no hay sesión" in t && "la lee el otro móvil" in t -> MotivoLectura.SIN_SESION_AJENA
             "no hay sesión" in t -> MotivoLectura.SIN_SESION
             "falta en ajustes la clave" in t -> MotivoLectura.FALTA_CLAVE
             "no permite más lecturas" in t -> MotivoLectura.LIMITE_BANCO
@@ -149,6 +174,7 @@ object HistorialLecturas {
             "no se pudo conectar" in t -> MotivoLectura.SIN_RED
             "páginas sin leer" in t -> MotivoLectura.PAGINAS_PENDIENTES
             "llegó al máximo" in t -> MotivoLectura.TOPE_PETICIONES
+            "la pasada se cortó" in t -> MotivoLectura.CORTADA
             "no válida" in t -> MotivoLectura.RESPUESTA_NO_VALIDA
             "error de enable banking" in t -> MotivoLectura.ERROR_BANCO
             else -> MotivoLectura.OTRO

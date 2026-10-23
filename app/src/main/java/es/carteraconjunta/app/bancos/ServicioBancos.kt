@@ -65,9 +65,9 @@ class ServicioBancos(private val app: AppConjunta) {
     private val _estadoConexion = MutableStateFlow<EstadoConexion>(EstadoConexion.Inactiva)
     val estadoConexion: StateFlow<EstadoConexion> = _estadoConexion
 
-    suspend fun leerTodas(presencia: CabecerasPsu?): LectorBancos.Resultado? = turno.withLock {
+    suspend fun leerTodas(presencia: CabecerasPsu?, antiguedad: java.time.Duration? = null): LectorBancos.Resultado? = turno.withLock {
         try {
-            lector.leerTodas(presencia)
+            lector.leerTodas(presencia, antiguedad = antiguedad)
         } catch (e: SecretosIlegibles) {
             repo.registrar(app.ahora(), false, e.message.orEmpty())
             null

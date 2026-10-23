@@ -122,6 +122,34 @@ class HistorialLecturasTest {
     }
 
     @Test
+    fun loQueNoEsUnFalloDeLaPasadaSeDiceConSuMotivoYNoCuentaComoFallo() {
+        val nota = "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n" +
+            "$casa: no hay sesión en este móvil; la lee el otro móvil y sus movimientos llegan al sincronizar\n" +
+            "$broker: el permiso se renovó en el otro móvil; la sesión nueva llega al sincronizar\n" +
+            "La pasada se cortó porque Android paró la tarea; lo que faltaba se lee en la siguiente"
+        val l = HistorialLecturas.leer(pasada("2026-10-16T07:14:00Z", true, nota), nombres)
+        assertEquals(
+            listOf(MotivoLectura.SIN_SESION_AJENA, MotivoLectura.PERMISO_RENOVADO, MotivoLectura.CORTADA),
+            l.problemas.map { it.motivo },
+        )
+        assertTrue(l.problemas.all { it.motivo.noEsFallo })
+        assertEquals(listOf(casa, broker, null), l.problemas.map { it.cuenta })
+        assertEquals(0, HistorialLecturas.fallosDe(casa, listOf(l)))
+    }
+
+    @Test
+    fun cuentaLasVecesQueElBancoNoDejoLeerCadaCuenta() {
+        val limite = "El banco no permite más lecturas por ahora; se reintentará más tarde"
+        val lecturas = listOf(
+            pasada("2026-10-14T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: $limite"),
+            pasada("2026-10-15T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: $limite"),
+            pasada("2026-10-16T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$broker: No se pudo conectar con Enable Banking (sin red)"),
+        ).map { HistorialLecturas.leer(it, nombres) }
+        assertEquals(2, HistorialLecturas.limitesDe(casa, lecturas))
+        assertEquals(0, HistorialLecturas.limitesDe(broker, lecturas))
+    }
+
+    @Test
     fun laPodaEsDeUnAnoYElHistorialDe90Dias() {
         val ahora = Instant.parse("2026-10-16T10:00:00Z")
         assertEquals(Instant.parse("2025-10-16T10:00:00Z"), HistorialLecturas.limitePoda(ahora))

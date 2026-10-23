@@ -110,7 +110,7 @@ const val TIPO_EJECUCION_CUENTA = "bancos.cuenta"
 object ProgramacionBancos {
     fun programar(app: AppConjunta) = TrabajoBancos.programar(app)
 
-    /** Al abrir la app ya desbloqueada: lectura si la última tiene más de 3 horas, y la diaria por si faltaba. */
+    /** Al abrir la app ya desbloqueada: lectura de las cuentas que nadie ha leído en 6 horas, y la diaria por si faltaba. */
     fun alAbrir(app: AppConjunta) {
         TrabajoBancos.leerSiHaceFalta(app)
         TrabajoBancos.programarDiaria(app)

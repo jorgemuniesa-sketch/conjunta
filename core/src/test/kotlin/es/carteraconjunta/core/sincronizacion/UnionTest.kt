@@ -303,7 +303,125 @@ class UnionTest {
             assertEquals(todas.maxOf { it.entero("ajustes_en")!! }, unida.entero("ajustes_en"))
         }
     }
+
+    /**
+     * Caso del arreglo de la versión 10: Ana pone «Viajes» a mano en su móvil; el de Luis, antes de sincronizar, relee
+     * ese movimiento del banco con un dato nuevo (y su recálculo le pone la categoría automática). Al juntarse, los dos
+     * se quedan con lo del banco de Luis y con «Viajes».
+     */
+    @Test
+    fun laCategoriaPuestaAManoNoSePierdeAunqueElOtroLeaElBancoDespues() {
+        val inicial = movimientoInventado(t = 100, origen = "a", descripcion = "COMPRA", categoria = "otros_gastos", origenCategoria = "auto")
+        val deAna = inicial.aMano("viajes", en = 200, origen = "a")
+        val leido = inicial.leidoDelBanco(t = 300, origen = "b", descripcion = "COMPRA CORREGIDA")
+        // El recálculo automático del móvil de Luis cambia la categoría sin sello.
+        val deLuis = leido.copy(datos = JsonObject(leido.datos + ("category" to JsonPrimitive("compras"))))
+        for ((local, recibido) in listOf(deAna to deLuis, deLuis to deAna)) {
+            val unida = Union.unir(local, recibido)
+            assertEquals("COMPRA CORREGIDA", unida.texto("description"))
+            assertEquals(300L, unida.actualizadoEn)
+            assertEquals("viajes", unida.texto("category"))
+            assertEquals("manual", unida.texto("category_source"))
+            assertEquals(200L, unida.entero("categoria_en"))
+        }
+        // Lo puesto a mano gana aunque sea más viejo que todo lo del otro móvil, y la fila viaja por ello.
+        assertEquals(listOf(deAna), Union.paraEnviar(sequenceOf(deAna), MarcaDeAgua(mapOf("a" to 150L, "b" to 999L)), idOtro = "b"))
+    }
+
+    @Test
+    fun quitarLoPuestoAManoTambienViajaYGanaAlManualAnterior() {
+        val inicial = movimientoInventado(t = 100, origen = "a", descripcion = "COMPRA", categoria = null, origenCategoria = null)
+        val manual = inicial.aMano("viajes", en = 200, origen = "a")
+        val quitado = manual.aMano(null, en = 250, origen = "b", origenCategoria = null)
+        // Después, el recálculo del móvil de Luis pone la automática sin tocar el sello.
+        val recalculado = quitado.copy(
+            actualizadoEn = 260, origen = "b",
+            datos = JsonObject(quitado.datos + mapOf("category" to JsonPrimitive("compras"), "category_source" to JsonPrimitive("auto"))),
+        )
+        for ((local, recibido) in listOf(manual to recalculado, recalculado to manual)) {
+            val unida = Union.unir(local, recibido)
+            assertEquals("compras", unida.texto("category"))
+            assertEquals(250L, unida.entero("categoria_en"))
+        }
+    }
+
+    @Test
+    fun laUnionDeMovimientosEsConmutativaAsociativaEIdempotente() {
+        val aleatorio = Random(17)
+        val origenes = listOf("a", "b", "c")
+        fun lote() = List(40) {
+            val en = aleatorio.nextLong(4)
+            movimientoInventado(
+                t = aleatorio.nextLong(5),
+                origen = origenes[aleatorio.nextInt(3)],
+                descripcion = listOf("", "COMPRA", "COMPRA CORREGIDA")[aleatorio.nextInt(3)],
+                categoria = listOf(null, "viajes", "compras")[aleatorio.nextInt(3)],
+                origenCategoria = listOf(null, "auto", "manual")[aleatorio.nextInt(3)],
+                categoriaEn = en,
+                categoriaOrigen = if (en == 0L) "" else origenes[aleatorio.nextInt(3)],
+                clave = "[\"cta\",\"m-" + aleatorio.nextInt(6) + "\"]",
+            )
+        }
+        val lotes = List(5) { lote() }
+        fun unir(orden: List<List<Registro>>): Map<String, Registro> {
+            val estado = mutableMapOf<String, Registro>()
+            for (l in orden) Union.aplicar(l) { _, c -> estado[c] }.forEach { estado[it.clave] = it }
+            return estado
+        }
+        val referencia = unir(lotes)
+        assertEquals(referencia, unir(lotes.reversed()))
+        assertEquals(referencia, unir(lotes + lotes.reversed()))
+        assertEquals(referencia, unir(lotes.flatten().shuffled(Random(5)).map { listOf(it) }))
+        for ((clave, unida) in referencia) {
+            val todas = lotes.flatten().filter { it.clave == clave }
+            assertEquals(todas.maxOf { it.entero("categoria_en")!! }, unida.entero("categoria_en"))
+        }
+    }
 }
+
+/** Una fila inventada de `movements`: lo que viene del banco y la categoría, con su sello aparte. */
+fun movimientoInventado(
+    t: Long,
+    origen: String,
+    descripcion: String,
+    categoria: String?,
+    origenCategoria: String?,
+    categoriaEn: Long = 0,
+    categoriaOrigen: String = "",
+    clave: String = "[\"cta-inventada\",\"er:1\"]",
+) = Registro(
+    "movements", clave, t, origen, false,
+    buildJsonObject {
+        put("date", "2026-10-01")
+        put("amount_cents", -1234)
+        put("description", descripcion)
+        put("category", categoria)
+        put("category_source", origenCategoria)
+        put("pair_id", null as String?)
+        put("categoria_en", categoriaEn)
+        put("categoria_origen", categoriaOrigen)
+    },
+)
+
+/** La misma fila con la categoría puesta (o quitada) a mano en [origen] a la hora [en], sin tocar lo del banco. */
+fun Registro.aMano(categoria: String?, en: Long, origen: String, origenCategoria: String? = "manual") = copy(
+    datos = JsonObject(
+        datos + mapOf(
+            "category" to JsonPrimitive(categoria),
+            "category_source" to JsonPrimitive(origenCategoria),
+            "pair_id" to JsonPrimitive(null as String?),
+            "categoria_en" to JsonPrimitive(en),
+            "categoria_origen" to JsonPrimitive(origen),
+        ),
+    ),
+)
+
+/** Como la lectura del banco en la app: texto y hora nuevos; la categoría y su sello, como estaban. */
+fun Registro.leidoDelBanco(t: Long, origen: String, descripcion: String) = copy(
+    actualizadoEn = t,
+    origen = origen,
+    datos = JsonObject(datos + ("description" to JsonPrimitive(descripcion))),
+)
 
 /** Una fila inventada de `accounts`: lo que viene del banco (saldo, última lectura) y lo que elige la persona. */
 fun cuentaInventada(

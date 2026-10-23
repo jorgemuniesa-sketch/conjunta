@@ -54,6 +54,16 @@ internal sealed class MensajeSesion {
     @SerialName("inicio")
     data class Inicio(val marca: MarcaDeAgua, val esquema: Int = 0) : MensajeSesion()
 
+    /**
+     * Solo si las versiones de la base de datos no coinciden, antes de cortar: el nombre de la versión de la app de quien
+     * lo envía ([app], por ejemplo `1.0.120`), para decir en pantalla cuál tiene el otro móvil. Va aparte de [Inicio]
+     * para que una app anterior, que no conoce este campo, siga entendiendo el inicio y diga que las versiones no son
+     * la misma.
+     */
+    @Serializable
+    @SerialName("version")
+    data class Version(val app: String) : MensajeSesion()
+
     @Serializable
     @SerialName("lote")
     data class Lote(val registros: List<Registro>) : MensajeSesion()
@@ -95,6 +105,8 @@ class Sincronizacion(
     private val alAutenticar: () -> Unit = {},
     /** La versión de la base de datos de este móvil; la del otro tiene que ser la misma. */
     private val esquema: Int = 0,
+    /** El nombre de la versión de la app de este móvil, que se dice al otro si las bases de datos no coinciden. */
+    private val app: String = "",
 ) {
     init {
         require(IdMovil.valido(idPropio)) { "Identificador de móvil no válido" }
@@ -115,13 +127,13 @@ class Sincronizacion(
         val suMarca: MarcaDeAgua
         if (rol == Rol.INICIADOR) {
             enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
-            suMarca = mismoEsquema(recibir(sesion))
+            suMarca = mismoEsquema(sesion, recibir(sesion))
         } else {
             // Primero se contesta con la versión propia y después se comprueba la del otro: así el que empezó también
             // sabe que es cosa de la versión y lo dice, en vez de quedarse con que se cortó la conexión.
             val suInicio = recibir<MensajeSesion.Inicio>(sesion)
             enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
-            suMarca = mismoEsquema(suInicio)
+            suMarca = mismoEsquema(sesion, suInicio)
         }
 
         val enviados: Int
@@ -147,10 +159,25 @@ class Sincronizacion(
         return ResultadoSincronizacion(otro, enviados, aplicado.recibidos, aplicado.cambiados, aplicado.secretosCambiados)
     }
 
-    /** La marca del otro, si su base de datos es de la misma versión que la nuestra. */
-    private fun mismoEsquema(inicio: MensajeSesion.Inicio): MarcaDeAgua {
-        if (inicio.esquema != esquema) throw ErrorSincronizacion.VersionDistinta(esquema, inicio.esquema)
-        return inicio.marca
+    /**
+     * La marca del otro, si su base de datos es de la misma versión que la nuestra. Si no, antes de cortar cada uno dice
+     * el nombre de la versión de su app ([MensajeSesion.Version]), para decirlo en pantalla. Una app anterior a la versión
+     * 10 de la base de datos no lo manda: corta en cuanto ve la otra versión, y aquí se sigue sin saber cuál es.
+     */
+    private fun mismoEsquema(sesion: SesionCifrada, inicio: MensajeSesion.Inicio): MarcaDeAgua {
+        if (inicio.esquema == esquema) return inicio.marca
+        val suApp = if (inicio.esquema < ESQUEMA_CON_VERSION_APP) {
+            null
+        } else {
+            try {
+                enviar(sesion, MensajeSesion.Version(app.take(MAXIMO_VERSION_APP)))
+                recibir<MensajeSesion.Version>(sesion).app.take(MAXIMO_VERSION_APP).takeIf { it.isNotBlank() }
+            } catch (e: Exception) {
+                // El otro cortó antes de decirla: la versión distinta es lo que importa.
+                null
+            }
+        }
+        throw ErrorSincronizacion.VersionDistinta(esquema, inicio.esquema, suApp)
     }
 
     private class Recibido(val registros: List<Registro>, val secretos: Map<String, Secreto>)
@@ -238,6 +265,12 @@ class Sincronizacion(
 
     private companion object {
         const val MAXIMO_SECRETOS = 1000
+
+        /** Desde esta versión de la base de datos, con versiones distintas cada móvil dice la de su app. */
+        const val ESQUEMA_CON_VERSION_APP = 10
+
+        /** Largo máximo del nombre de una versión de la app (`1.0.120`): lo que llegue de más no se enseña. */
+        const val MAXIMO_VERSION_APP = 32
         val json = Json { classDiscriminator = "tipo" }
     }
 }

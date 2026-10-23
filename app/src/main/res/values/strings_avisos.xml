@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Avisos -->
-    <string name="avisos_explicacion">Te avisa de lo que importa y de lo que hay que arreglar: un permiso de banco que caduca, una lectura que falla o los móviles sin sincronizar. Y cada domingo, el resumen de la semana.</string>
+    <string name="avisos_explicacion">Te avisa de lo que importa y de lo que hay que arreglar: un permiso de banco que caduca, una lectura que falla o los móviles sin sincronizar. Y cada lunes por la mañana, el resumen de la semana anterior.</string>
     <string name="avisos_detalle_bloqueado">Mostrar el detalle con el móvil bloqueado</string>
     <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Tienes un aviso»: el banco, la cuenta y los importes salen al desbloquear.</string>
     <string name="avisos_activados">Avisos activados</string>
@@ -36,13 +36,25 @@
         <item quantity="many">El permiso de %1$s caduca en %2$d días. Toca la cuenta en Inicio y pulsa Reconectar.</item>
         <item quantity="other">El permiso de %1$s caduca en %2$d días. Toca la cuenta en Inicio y pulsa Reconectar.</item>
     </plurals>
+    <plurals name="avisos_permiso_otro">
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. %3$s tiene que renovarlo en su móvil.</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
+    </plurals>
     <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Toca la cuenta en Inicio y pulsa Reconectar.</string>
+    <string name="avisos_cuenta_caducada_otro">El permiso de %1$s ha caducado. %2$s tiene que renovarlo en su móvil.</string>
     <string name="avisos_cuenta_error">%1$s da error al leerse. Toca la cuenta en Inicio para ver por qué y reconectarla.</string>
     <plurals name="avisos_lecturas">
         <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abre la app para reintentarlo.</item>
         <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
         <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
     </plurals>
+    <plurals name="avisos_lecturas_motivo">
+        <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. %2$s</item>
+        <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. %2$s</item>
+        <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. %2$s</item>
+    </plurals>
+    <string name="avisos_lecturas_cuenta">%1$s: %2$s</string>
     <plurals name="avisos_sin_sincronizar">
         <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
         <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>

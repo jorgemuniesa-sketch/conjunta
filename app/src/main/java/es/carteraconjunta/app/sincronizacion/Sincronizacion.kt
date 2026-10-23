@@ -33,7 +33,9 @@ val AppConjunta.sincronizador: Sincronizador
             Reparaciones.pedirRecalculo(this)
             ambito.launch { alCambiarMovimientos() }
         }
-        Sincronizador(datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar)
+        // El nombre de la versión de la app, para decírselo al otro móvil si sus bases de datos no coinciden.
+        val version = runCatching { es.carteraconjunta.app.BuildInfo.versionName(this) }.getOrDefault("")
+        Sincronizador(datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar, version)
     }
 
 /**
