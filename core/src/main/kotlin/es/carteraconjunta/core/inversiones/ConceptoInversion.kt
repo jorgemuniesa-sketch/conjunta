@@ -165,9 +165,13 @@ object ConceptoInversion {
      * El ETF de la salida [m] según su concepto: primero por un ISIN válido (aunque el ETF aún no esté dado de alta),
      * luego por el ticker o por el nombre de un ETF de [fondos]. null si no dice ninguno o si dice varios.
      */
-    fun etf(m: Movimiento, fondos: Collection<Fondo>): EtfDelConcepto? = etf(leer(m), m, fondos)
+    fun etf(m: Movimiento, fondos: Collection<Fondo>, suyos: Collection<Fondo>? = null): EtfDelConcepto? = etf(leer(m), m, fondos, suyos)
 
-    fun etf(leido: Leido, m: Movimiento, fondos: Collection<Fondo>): EtfDelConcepto? {
+    /**
+     * [suyos] son los ETF de la persona de la salida (con partida, cuadre, compras o planes); null si no se saben, y entonces
+     * cuentan todos. Solo sirven para la última regla: el nombre de Trade Republic dentro del de un ETF de Cartera.
+     */
+    fun etf(leido: Leido, m: Movimiento, fondos: Collection<Fondo>, suyos: Collection<Fondo>? = null): EtfDelConcepto? {
         val dados = fondos.mapTo(HashSet()) { it.isin }
         when (leido.isins.size) {
             0 -> Unit
@@ -179,6 +183,7 @@ object ConceptoInversion {
         if (original.isBlank()) return null
         porTicker(original, fondos)?.let { return EtfDelConcepto(it, Via.TICKER, true) }
         porNombre(original, fondos)?.let { return EtfDelConcepto(it, Via.NOMBRE, true) }
+        nombreDeTradeRepublic(original, suyos ?: fondos)?.let { return EtfDelConcepto(it, Via.NOMBRE, true) }
         return null
     }
 
@@ -198,6 +203,40 @@ object ConceptoInversion {
         val largo = encajan.maxOfOrNull { it.second } ?: return null
         return encajan.filter { it.second == largo }.map { it.first }.distinct().singleOrNull()
     }
+
+    /**
+     * Al revés que [porNombre]: el nombre que pone Trade Republic («Core S&P 500 USD (Acc)») dentro del nombre de un ETF
+     * de Cartera («iShares Core S&P 500 UCITS ETF USD (Acc)»), con sus palabras en el mismo orden aunque haya otras en
+     * medio. El nombre de Trade Republic es un trozo del texto (entre « · », comas o rayas) sin las palabras de la
+     * operación de delante («Plan de inversión», «Savings plan execution»), y con dos palabras como mínimo. Vale solo si
+     * encaja con un único ETF de [suyos], los de la persona: «MSCI World» puede ser el de una y el SRI de la otra.
+     */
+    private fun nombreDeTradeRepublic(texto: String, suyos: Collection<Fondo>): String? {
+        val candidatos = texto.split(SEPARADORES).map { trozo ->
+            soloPalabras(trozo).split(' ').filter { it.isNotEmpty() }.dropWhile { it in PALABRAS_OPERACION }
+        }.filter { palabras -> palabras.size >= 2 && palabras.sumOf { it.length } >= 5 }
+        if (candidatos.isEmpty()) return null
+        return suyos.filter { f ->
+            val nombre = soloPalabras(f.nombre).split(' ').filter { it.isNotEmpty() }
+            candidatos.any { enOrden(it, nombre) }
+        }.map { it.isin }.distinct().singleOrNull()
+    }
+
+    /** Si todas las [palabras] están en [nombre], en el mismo orden. */
+    private fun enOrden(palabras: List<String>, nombre: List<String>): Boolean {
+        var i = 0
+        for (palabra in nombre) if (i < palabras.size && palabras[i] == palabra) i++
+        return i == palabras.size
+    }
+
+    private val SEPARADORES = Regex("[·,;|\\n]| - ")
+
+    /** Las palabras de una operación que van delante del nombre del valor en los textos de Trade Republic. */
+    private val PALABRAS_OPERACION = setOf(
+        "plan", "planes", "de", "del", "la", "el", "inversion", "ahorro", "ejecucion", "ejecutado", "ejecutada",
+        "savings", "execution", "sparplan", "sparplanausfuhrung", "ausfuhrung", "compra", "venta", "valores", "kauf",
+        "verkauf", "wertpapierkauf", "buy", "sell", "trade", "order", "orden", "redondeo", "round", "up", "saveback",
+    )
 
     private fun soloPalabras(texto: String) = Texto.normalizar(texto).replace(Regex("[^a-z0-9&]+"), " ").trim()
 

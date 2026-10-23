@@ -28,7 +28,10 @@ object ComprasAutomaticas {
     const val DECIMALES_PARTICIPACIONES = 6
     val REDONDEO_PARTICIPACIONES: RoundingMode = RoundingMode.HALF_UP
 
-    /** Días anteriores a la fecha del movimiento en los que puede caer la ejecución del plan (festivos, contabilización). */
+    /**
+     * Días anteriores a la fecha del movimiento en los que puede caer la ejecución del plan (festivos, contabilización).
+     * Con festivos de Xetra de por medio la ventana se alarga ([ultimoApunte]).
+     */
     const val DIAS_DESPLAZAMIENTO = 3L
 
     /**
@@ -92,6 +95,9 @@ object ComprasAutomaticas {
         // Qué salidas son la ejecución de un plan, contando también las asignadas a mano: esas no llevan comisión.
         val ejecuciones = if (manuales.isEmpty()) reparto else repartir(salidas, suyos) { it.id }
         val desde = HashMap<String?, LocalDate?>()
+        // Los ETF de la persona, para reconocer el nombre que pone Trade Republic dentro del de uno suyo.
+        val isinsSuyos = EtfDeLosPlanes.etfsDe(persona, partida.toList(), emptyList(), existentes.toList(), suyos)
+        val fondosSuyos = fondos.filter { it.isin in isinsSuyos }
 
         return salidas.mapNotNull { mov ->
             val manual = manuales[mov.id]
@@ -100,7 +106,7 @@ object ComprasAutomaticas {
             val delConcepto = if (leido.isins.isEmpty() && mov.descripcion.isBlank() && mov.contraparte.isNullOrBlank()) {
                 null
             } else {
-                ConceptoInversion.etf(leido, mov, fondos)
+                ConceptoInversion.etf(leido, mov, fondos, fondosSuyos)
             }
             val isin = when {
                 manual != null -> manual.isin
@@ -151,16 +157,27 @@ object ComprasAutomaticas {
     }
 
     /**
-     * Día en que tocaba ejecutar el plan si el movimiento es una ejecución suya: el de su día de la semana
-     * entre la fecha del movimiento y los 3 días anteriores, siempre que el plan estuviera activo ese día.
+     * Día en que tocaba ejecutar el plan si el movimiento es una ejecución suya: el último de su día de la semana hasta
+     * la fecha del movimiento, si el movimiento cae en su [ventana], y siempre que el plan estuviera activo ese día.
      * Para un plan sin día fijo, el lunes de la semana ISO del movimiento si el plan estaba activo en su fecha.
      */
     fun fechaEjecucion(plan: Plan, fechaMovimiento: LocalDate): LocalDate? {
         if (!plan.diaFijo) return lunesDe(fechaMovimiento).takeIf { plan.activoEn(fechaMovimiento) }
-        return (0..DIAS_DESPLAZAMIENTO)
-            .map { fechaMovimiento.minusDays(it) }
-            .firstOrNull { it.dayOfWeek.value == plan.diaSemana }
-            ?.takeIf { plan.activoEn(it) }
+        val atras = Math.floorMod(fechaMovimiento.dayOfWeek.value - plan.diaSemana, 7).toLong()
+        val dia = fechaMovimiento.minusDays(atras)
+        return dia.takeIf { !fechaMovimiento.isAfter(ultimoApunte(it)) && plan.activoEn(it) }
+    }
+
+    /**
+     * El último día en que el banco puede apuntar la ejecución de un plan de día fijo que tocaba el [dia]: hasta 3 días
+     * naturales después o, si hay festivos de Xetra de por medio, hasta el día de negociación siguiente al de la compra
+     * (el primero en que Xetra abre desde ese día). Así el Viernes Santo de 2027 (26 de marzo) y el lunes de Pascua
+     * llevan la compra al martes 30, y el banco puede apuntarla ese martes o el miércoles 31.
+     */
+    fun ultimoApunte(dia: LocalDate): LocalDate {
+        val porDias = dia.plusDays(DIAS_DESPLAZAMIENTO)
+        val porNegociacion = CalendarioXetra.siguiente(CalendarioXetra.siguienteOIgual(dia))
+        return if (porNegociacion.isAfter(porDias)) porNegociacion else porDias
     }
 
     /**

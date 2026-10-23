@@ -120,4 +120,14 @@ class ComprasPorConceptoTest {
         val primera = deducir(movimientos)
         assertEquals(primera, deducir(movimientos, existentes = primera))
     }
+
+    @Test
+    fun elNombreDeTradeRepublicVaAlEtfDeLaPersona() {
+        // Luis tiene el World y Ana el World SRI; Trade Republic solo dice «MSCI World».
+        val sri = Fondo("IE00BYX2JD69", "SUSW", "iShares MSCI World SRI", Indice.WORLD, null)
+        val partida = listOf(Datos.partida(WORLD, "1", "90", "2026-01-02"), Datos.partida(sri.isin, "1", "9", "2026-01-02", persona = Persona.P2))
+        val salida = mov("m1", "2026-01-07", "-30.00", descripcion = "Plan de inversión · MSCI World")
+        val c = ComprasAutomaticas.deducir(Persona.P1, CUENTAS, listOf(salida), partida, emptyList(), historico, emptyList(), listOf(world, sp500, sri)).single()
+        assertEquals(WORLD, c.isin)
+    }
 }
