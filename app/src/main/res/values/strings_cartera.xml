@@ -18,12 +18,12 @@
     <string name="cartera_coste_titulo">Lo que cuesta al año</string>
     <string name="cartera_coste_al_ano">Coste al año</string>
     <string name="cartera_coste_al_ano_minuscula">al año</string>
-    <string name="cartera_coste_ter_medio">TER medio del %1$s sobre lo que valen los ETF</string>
-    <string name="cartera_coste_sin_ter">Sin el TER de %1$s, que aún no está puesto.</string>
-    <string name="cartera_coste_explicacion">El TER ya va descontado del precio de cada ETF, un poco cada día: no es un cargo aparte ni sale de vuestras cuentas.</string>
-    <string name="cartera_coste_etf_sin_ter">Este ETF no tiene el TER puesto. Añádelo en «Editar» para ver lo que cuesta al año.</string>
-    <string name="cartera_coste_etf_detalle">Un TER del %1$s sobre los %2$s que vale la posición</string>
-    <string name="cartera_coste_etf_por_mil">TER del %1$s: %2$s al año por cada 1.000\u00A0€ que valga la posición.</string>
+    <string name="cartera_coste_ter_medio">Comisión anual media de los fondos (TER) del %1$s sobre lo que valen los ETF</string>
+    <string name="cartera_coste_sin_ter">Sin la comisión anual del fondo (TER) de %1$s, que aún no está puesta.</string>
+    <string name="cartera_coste_explicacion">La comisión anual del fondo (TER) ya va descontada del precio de cada ETF, un poco cada día: no es un cargo aparte ni sale de vuestras cuentas.</string>
+    <string name="cartera_coste_etf_sin_ter">Este ETF no tiene puesta la comisión anual del fondo (TER). Añádela en «Editar» para ver lo que cuesta al año.</string>
+    <string name="cartera_coste_etf_detalle">Una comisión anual del fondo (TER) del %1$s sobre los %2$s que vale la posición</string>
+    <string name="cartera_coste_etf_por_mil">Comisión anual del fondo (TER) del %1$s: %2$s al año por cada 1.000\u00A0€ que valga la posición.</string>
 
     <!-- «¿Y si sigo así?»: una cuenta con un supuesto, no una previsión -->
     <string name="cartera_proyeccion_titulo">¿Y si sigo así?</string>
@@ -51,8 +51,8 @@
     <string name="cartera_proyeccion_aviso">Es una cuenta, no una previsión: nadie sabe lo que rendirá el mercado. Puede dar más, puede dar menos y puede haber pérdidas. No es una recomendación.</string>
 
     <!-- La pantalla de un ETF -->
-    <string name="cartera_etf_ter">TER %1$s</string>
-    <string name="cartera_etf_sin_ter">TER sin poner</string>
+    <string name="cartera_etf_ter">Comisión anual %1$s</string>
+    <string name="cartera_etf_sin_ter">Comisión anual sin poner</string>
     <string name="cartera_etf_posicion_de">Posición · %1$s</string>
     <string name="cartera_etf_precio_medio">Precio medio</string>
     <string name="cartera_etf_a_coste">Aún no hay precio: la posición cuenta por lo que costó.</string>
@@ -63,14 +63,14 @@
     <string name="cartera_etf_sin_posicion_titulo">Sin participaciones</string>
     <string name="cartera_etf_sin_posicion_texto">Nadie tiene participaciones de este ETF todavía. Aparecerán con las de partida o con la primera compra de un plan.</string>
     <string name="cartera_precio_grafico">Precio</string>
-    <string name="cartera_precio_grafico_ayuda">Cierre de cada día en Xetra</string>
+    <string name="cartera_precio_grafico_ayuda">Precio de cierre de la bolsa de cada día</string>
     <string name="cartera_ultimo_cierre">Último cierre · %1$s</string>
     <string name="cartera_precio_puesto_a_mano">puesto a mano</string>
     <string name="cartera_precio_pocos_datos">El gráfico aparece cuando hay cierres de al menos dos días en el periodo elegido. Prueba con «Todo».</string>
     <string name="cartera_precio_grafico_resumen">Precio de %1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Toca el gráfico para ver el cierre de un día.</string>
     <string name="cartera_sin_precio_texto">Los cierres llegan solos cada día con el token de EODHD de Ajustes. Mientras, puedes poner uno a mano.</string>
     <string name="cartera_etf_compras">Compras</string>
-    <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del cierre de Xetra de ese día.</string>
+    <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del precio de cierre de la bolsa de ese día.</string>
     <string name="cartera_etf_sin_compras">Aún no hay compras deducidas de este ETF.</string>
     <string name="cartera_etf_planes">Planes que lo compran</string>
     <string name="cartera_etf_sin_planes">Ningún plan semanal compra este ETF.</string>
@@ -122,7 +122,7 @@
         <item quantity="many">%1$d ETF sin precio reciente</item>
         <item quantity="other">%1$d ETF sin precio reciente</item>
     </plurals>
-    <string name="cartera_precios_ayuda">Los cierres de Xetra llegan solos cada día. Si falta alguno, toca el ETF para poner su precio a mano.</string>
+    <string name="cartera_precios_ayuda">Los precios de cierre de la bolsa llegan solos cada día. Si falta alguno, toca el ETF para poner su precio a mano.</string>
     <string name="cartera_precio_cierre">%1$s · cierre del %2$s</string>
 
     <!-- ETF, planes y participaciones de partida -->
@@ -149,7 +149,7 @@
     <string name="cartera_ticker">Ticker de Xetra (p. ej. EUNL)</string>
     <string name="cartera_nombre">Nombre</string>
     <string name="cartera_indice">Índice</string>
-    <string name="cartera_ter" formatted="false">TER en % (opcional)</string>
+    <string name="cartera_ter" formatted="false">Comisión anual del fondo (TER), en % (opcional)</string>
     <string name="cartera_nuevo_plan">Nuevo plan</string>
     <string name="cartera_editar_plan">Editar plan</string>
     <string name="cartera_etf">ETF</string>
@@ -165,7 +165,7 @@
     <!-- Precios (fase 4) -->
     <string name="cartera_ultimo_precio">Último precio: %1$s del %2$s</string>
     <string name="cartera_sin_precio">Aún sin precio</string>
-    <string name="cartera_precio_antiguo">Precio antiguo: faltan cierres de Xetra</string>
+    <string name="cartera_precio_antiguo">Precio antiguo: faltan precios de cierre de la bolsa</string>
     <string name="cartera_precio_a_mano">Precio a mano</string>
     <string name="cartera_precio_titulo">Precio a mano de %1$s</string>
     <string name="cartera_precio">Precio de cierre en €</string>
@@ -180,12 +180,15 @@
     <string name="cartera_descartar">Descartar</string>
     <string name="cartera_elegir_etf_titulo">¿Qué ETF compra este plan?</string>
     <string name="cartera_compras">Compras deducidas</string>
-    <string name="cartera_compras_ayuda">Salidas de inversión de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del cierre de Xetra de ese día.</string>
+    <string name="cartera_compras_ayuda">Salidas de inversión de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del precio de cierre de la bolsa de ese día.</string>
     <string name="cartera_sin_compras">Aún no hay compras deducidas de Trade Republic.</string>
     <string name="cartera_sin_asignar">Sin asignar</string>
     <string name="cartera_compra_con_precio">%1$s part. a %2$s (cierre del %3$s)</string>
     <string name="cartera_compra_con_precio_del_dia">%1$s part. a %2$s, al cierre del día</string>
     <string name="cartera_compra_sin_precio">A coste: aún no hay precio</string>
+    <string name="cartera_compra_venta">Venta de %1$s part. a %2$s</string>
+    <string name="cartera_etf_isin">ISIN %1$s</string>
+    <string name="cartera_etf_rentabilidad_explicacion" formatted="false">El % es lo que ganan las participaciones sobre lo que costaron, a su precio medio. La rentabilidad anual de Inicio es otra cuenta: tiene en cuenta cuánto tiempo lleva invertido cada euro.</string>
     <string name="cartera_compra_precio_concepto">%1$s part. a %2$s, según el concepto</string>
     <string name="cartera_pendientes_compras">Compras sin asignar</string>
     <string name="cartera_pendientes_compras_ayuda">Salidas de Trade Republic sin plan ni ETF en el concepto. Cuentan por lo que costaron hasta que digas de qué ETF son.</string>
@@ -269,7 +272,10 @@
     <!-- Cuadrar con Trade Republic -->
     <string name="cartera_cuadrar">Cuadrar</string>
     <string name="cartera_cuadre_con_compras">Participaciones por cuadrar</string>
-    <string name="cartera_cuadre_con_compras_ayuda">Las compras de los planes cuentan con el cierre de Xetra de su día. Copia lo que pone Trade Republic y quedarán exactas.</string>
+    <string name="cartera_cuadre_con_compras_ayuda">Hace más de cuatro semanas que no las cuadráis, y las compras de los planes cuentan con el precio de cierre de la bolsa de su día. Copia lo que pone Trade Republic y quedarán exactas.</string>
+    <string name="cartera_cuadre_split_ayuda">El precio de un ETF ha cambiado tanto de un día para otro que parece un split. Copia lo que pone Trade Republic para que el valor sea el de verdad.</string>
+    <string name="cartera_cuadre_al_dia">Participaciones al día</string>
+    <string name="cartera_cuadre_al_dia_ayuda">Desde el %1$s, las compras de los planes cuentan con el precio de cierre de la bolsa de su día. Cuadrad con Trade Republic una vez al mes, más o menos.</string>
     <string name="cartera_cuadre_exactas">Participaciones exactas</string>
     <string name="cartera_cuadre_exactas_desde">Cuadradas con Trade Republic el %1$s, sin compras después.</string>
     <string name="cartera_cuadre_exactas_partida">Son las de partida o las del último cuadre, sin compras después.</string>
@@ -297,7 +303,13 @@
     <string name="cartera_cuadre_borrar">Borrar el cuadre del %1$s de %2$s</string>
     <string name="cartera_cuadre_hecho">Cuadre guardado. Las participaciones de %1$s ya son las de Trade Republic.</string>
     <string name="cartera_etf_cuadrado">Cuadrado con Trade Republic el %1$s.</string>
-    <string name="cartera_etf_con_compras">Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.</string>
+    <string name="cartera_etf_con_compras">Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuádralas con lo que pone Trade Republic.</string>
+    <string name="cartera_etf_al_dia">Desde el %1$s, las compras cuentan con el precio de cierre de la bolsa de su día. Cuadrad una vez al mes, más o menos.</string>
+
+    <!-- Posible split -->
+    <string name="cartera_split_titulo">Hay que cuadrar: posible split</string>
+    <string name="cartera_split_ayuda">El precio de cierre de la bolsa ha cambiado más de un 30 % de un día para otro. Si la gestora ha dividido las participaciones, Trade Republic os habrá dado más; hasta que las cuadréis, la app cuenta las de antes con el precio nuevo. Ese día no cuenta en «Cómo va la bolsa».</string>
+    <string name="cartera_split_detalle">De %1$s a %2$s el %3$s</string>
 
     <!-- Planes que ya no se ejecutan -->
     <string name="cartera_parados">Planes que ya no se ejecutan</string>
@@ -314,4 +326,11 @@
     <string name="cartera_csv_linea_partida">Nuevas participaciones de partida a %1$s</string>
     <string name="cartera_csv_linea_cuadre">Cuadre del %1$s: el CSV empieza después de vuestros datos de partida, que se quedan</string>
     <string name="cartera_csv_linea_se_queda">Se queda: los datos de partida del %1$s son más recientes que el CSV</string>
+
+    <!-- Cuadre o partida el día de un plan -->
+    <string name="cartera_hoy_pregunta">¿Trade Republic ya muestra la compra de hoy?</string>
+    <string name="cartera_hoy_texto">Hoy toca %1$s y la app aún no ha visto su compra. Si Trade Republic todavía no la enseña, se guarda con fecha de ayer y la compra de hoy se sumará cuando llegue.</string>
+    <string name="cartera_hoy_plan">el plan de %1$s de %2$s</string>
+    <string name="cartera_hoy_si">Sí, ya sale</string>
+    <string name="cartera_hoy_no">Todavía no</string>
 </resources>

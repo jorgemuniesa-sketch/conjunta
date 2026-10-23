@@ -69,6 +69,12 @@ internal data class CarteraDeVista(
     val evolucion: List<PuntoEvolucion>,
     /** Cómo le ha ido la bolsa a esta cartera en cada periodo que se puede contar; vacío si no hay nada que contar. */
     val mercado: Map<PeriodoMercado, MercadoDePeriodo> = emptyMap(),
+    /** El último dato real más antiguo de las posiciones de la vista (la partida o el último cuadre); null sin posiciones. */
+    val datoReal: LocalDate? = null,
+    /** Hay que cuadrar con Trade Republic ([hayQueCuadrar]). */
+    val porCuadrar: Boolean = false,
+    /** Lo que hay que cuadrar es un posible split. */
+    val porSplit: Boolean = false,
 ) {
     /** Si hay algo que enseñar: alguna posición o alguna compra a coste. */
     val conPosiciones: Boolean get() = filas.isNotEmpty() || cifras.sinAsignar != Dinero.CERO
@@ -89,6 +95,10 @@ internal data class PosicionDeEtf(
     val cuadre: LocalDate? = null,
     /** Hay compras deducidas desde el último dato real: cuadrar con Trade Republic las deja exactas. */
     val conCompras: Boolean = false,
+    /** El último dato real más antiguo de la posición (la partida o el último cuadre). */
+    val datoReal: LocalDate? = null,
+    /** Hay que cuadrar con Trade Republic ([hayQueCuadrar]). */
+    val porCuadrar: Boolean = false,
 )
 
 /** Todo lo de un ETF para su pantalla. */
@@ -123,6 +133,33 @@ internal data class PosicionACuadrar(
     val conCompras: Boolean get() = deCompras.signum() != 0
 }
 
+/** Cada cuánto se propone cuadrar con Trade Republic si hay compras de los planes: unas cuatro semanas. */
+internal const val DIAS_PARA_CUADRAR = 28L
+
+/**
+ * Si se pide cuadrar con Trade Republic («Participaciones por cuadrar»): con un posible split sin cuadrar, siempre; si no,
+ * cuando hay compras deducidas desde el último dato real y ese dato tiene ya [DIAS_PARA_CUADRAR] días. Con un plan semanal
+ * siempre hay compras: pedirlo cada semana era ruido.
+ */
+internal fun hayQueCuadrar(conCompras: Boolean, datoReal: LocalDate?, hoy: LocalDate, split: Boolean): Boolean =
+    split || (conCompras && (datoReal == null || !datoReal.plusDays(DIAS_PARA_CUADRAR).isAfter(hoy)))
+
+/**
+ * El último dato real más antiguo (la partida o el último cuadre) de las posiciones de [personas] que hoy tienen
+ * participaciones, de todos los ETF o solo del [isin].
+ */
+internal fun datoReal(datos: DatosPanel, personas: Set<Persona>, hoy: LocalDate, isin: String? = null): LocalDate? =
+    Tenencia.todas(datos.partida, datos.compras, datos.cuadres)
+        .filter { it.persona in personas && (isin == null || it.isin == isin) }
+        .mapNotNull { t ->
+            val estado = t.estado(hoy)
+            if (estado.participaciones.signum() > 0) estado.cuadre ?: t.desde else null
+        }
+        .minOrNull()
+
+/** Un posible split de [fondo] que alguna de [personas] aún no ha cuadrado. */
+internal data class AvisoSplit(val fondo: Fondo, val salto: HistoricoPrecios.Salto, val personas: Set<Persona>)
+
 internal data class EstadoCartera(
     val hoy: LocalDate,
     val fondos: List<Fondo>,
@@ -150,6 +187,8 @@ internal data class EstadoCartera(
      * terminado y el que sigue. Se dice cuál sigue por si el que se paró en Trade Republic fue el otro.
      */
     val gemelos: List<Pair<Plan, Plan>> = emptyList(),
+    /** Los ETF con un posible split después del último dato real de alguien que los tiene: hay que cuadrar. */
+    val splits: List<AvisoSplit> = emptyList(),
 ) {
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
@@ -188,6 +227,7 @@ internal data class EstadoCartera(
             val preciosPorIsin = datos.precios.groupBy { it.isin }.mapValues { (_, lista) -> lista.sortedBy { it.fecha } }
             val estadoPrecios = EstadoPrecios.de(fondos.map { it.isin }, datos.precios, ahora)
             val compras = datos.compras.sortedWith(compareByDescending<Compra> { it.fecha }.thenBy { it.movimientoId })
+            val splits = splits(fondos, datos, historico, hoy)
             return EstadoCartera(
                 hoy = hoy,
                 fondos = fondos,
@@ -197,12 +237,12 @@ internal data class EstadoCartera(
                 compras = compras,
                 precios = estadoPrecios,
                 vistas = Vista.entries.associateWith { vista ->
-                    carteraDe(vista, valoracion, datos, fondos, nombres, planes, fotos, hoy, historico)
+                    carteraDe(vista, valoracion, datos, fondos, nombres, planes, fotos, hoy, historico, splits)
                 },
                 fichas = fondos.associate { fondo ->
                     fondo.isin to ficha(
                         fondo, valoracion, datos, compras, planes, preciosPorIsin[fondo.isin].orEmpty(),
-                        estadoPrecios.getValue(fondo.isin),
+                        estadoPrecios.getValue(fondo.isin), hoy, splits,
                     )
                 },
                 cuadres = datos.cuadres.sortedWith(compareByDescending<Cuadre> { it.fecha }.thenBy { it.persona }.thenBy { it.isin }),
@@ -211,8 +251,28 @@ internal data class EstadoCartera(
                 parados = PlanesParados.buscar(datos.cuentas, movimientos, todosLosPlanes, datos.compras)
                     .filter { it.plan.origen == OrigenPlan.MANUAL },
                 gemelos = gemelos(todosLosPlanes, hoy),
+                splits = splits,
             )
         }
+
+        /**
+         * Los posibles splits ([HistoricoPrecios.saltos]) que aún no se han cuadrado: el último salto de cada ETF, si es
+         * posterior al último dato real (la partida o el último cuadre) de alguien que tiene participaciones de él hoy.
+         * Hasta que se cuadre, la app cuenta las participaciones de antes con el precio de después y el valor se hunde.
+         */
+        private fun splits(fondos: List<Fondo>, datos: DatosPanel, historico: HistoricoPrecios, hoy: LocalDate): List<AvisoSplit> =
+            Tenencia.todas(datos.partida, datos.compras, datos.cuadres)
+                .mapNotNull { t ->
+                    val salto = historico.saltos(t.isin).lastOrNull { !it.fecha.isAfter(hoy) } ?: return@mapNotNull null
+                    val estado = t.estado(hoy)
+                    val real = estado.cuadre ?: t.desde ?: return@mapNotNull null
+                    if (estado.participaciones.signum() > 0 && salto.fecha.isAfter(real)) Triple(t.isin, salto, t.persona) else null
+                }
+                .groupBy { it.first }
+                .mapNotNull { (isin, lista) ->
+                    val fondo = fondos.firstOrNull { it.isin == isin } ?: return@mapNotNull null
+                    AvisoSplit(fondo, lista.first().second, lista.map { it.third }.toSortedSet())
+                }
 
         /** Cuánto tiempo se dice cuál de dos planes iguales sigue, desde el fin del que se dio por parado. */
         private const val DIAS_AVISO_GEMELO = 35L
@@ -260,6 +320,7 @@ internal data class EstadoCartera(
             fotos: List<Foto>,
             hoy: LocalDate,
             historico: HistoricoPrecios,
+            splits: List<AvisoSplit>,
         ): CarteraDeVista {
             // Sin cuentas: aquí solo interesa la cartera, no el patrimonio.
             val cifras = Panel.cifras(valoracion, emptyList(), vista, nombres)
@@ -280,6 +341,8 @@ internal data class EstadoCartera(
             }
             val conPosicion = cifras.etfs.mapTo(HashSet()) { it.isin }
             val activos = planes.filter { it.isin != null && it.persona in personas && it.activoEn(hoy) }
+            val real = datoReal(datos, personas, hoy)
+            val porSplit = splits.any { s -> s.personas.any { it in personas } }
             return CarteraDeVista(
                 cifras = cifras,
                 filas = filas,
@@ -289,6 +352,9 @@ internal data class EstadoCartera(
                 planesActivos = activos.size,
                 evolucion = evolucion(vista, fotos, datos),
                 mercado = Panel.mercado(datos, valoracion, vista, historico),
+                datoReal = real,
+                porCuadrar = hayQueCuadrar(cifras.etfs.any { it.conCompras }, real, hoy, porSplit),
+                porSplit = porSplit,
             )
         }
 
@@ -325,12 +391,16 @@ internal data class EstadoCartera(
             planes: List<Plan>,
             precios: List<Precio>,
             estadoPrecio: EstadoPrecio,
+            hoy: LocalDate,
+            splits: List<AvisoSplit>,
         ): FichaEtf {
             val suPartida = datos.partida.filter { it.isin == fondo.isin }
             val susCompras = compras.filter { it.isin == fondo.isin }
             val susCuadres = datos.cuadres.filter { it.isin == fondo.isin }
             fun posicion(etf: ValoracionEtf?, personas: Set<Persona>): PosicionDeEtf? {
                 if (etf == null || (etf.participaciones.signum() == 0 && etf.invertido == Dinero.CERO)) return null
+                val real = datoReal(datos, personas, hoy, fondo.isin)
+                val split = splits.any { s -> s.fondo.isin == fondo.isin && s.personas.any { it in personas } }
                 return PosicionDeEtf(
                     participaciones = etf.participaciones,
                     valor = etf.valor,
@@ -345,6 +415,8 @@ internal data class EstadoCartera(
                     sinPrecio = etf.sinPrecio,
                     cuadre = etf.cuadre,
                     conCompras = etf.estimada,
+                    datoReal = real,
+                    porCuadrar = hayQueCuadrar(etf.estimada, real, hoy, split),
                 )
             }
             val total = posicion(valoracion.etfs.firstOrNull { it.isin == fondo.isin }, Persona.entries.toSet())

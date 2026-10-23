@@ -48,7 +48,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Compra
@@ -163,7 +162,7 @@ private fun Partida(estado: EstadoCartera, nombre: (Persona) -> String, acciones
                 titulo = "${nombre(h.persona)} · ${estado.nombreFondo(h.isin)}",
                 detalle = stringResource(
                     R.string.cartera_partida_fila,
-                    Decimales.formatear(h.participaciones), precioEnEuros(h.precioMedio), Fechas.corta(h.aFecha),
+                    participacionesEnLista(h.participaciones), precioEnEuros(h.precioMedio), Fechas.corta(h.aFecha),
                 ),
                 alTocar = { acciones.editarPartida(h) },
             )

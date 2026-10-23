@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.ImportacionE
+import es.carteraconjunta.app.notificaciones.notificaciones
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.recordarDisposicion
@@ -53,11 +54,14 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.DatosDePartida
+import es.carteraconjunta.core.inversiones.CompraDeHoy
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.notificaciones.TipoNotificacion
 import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.pantallas.SeccionCartera
@@ -130,6 +134,28 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var eligiendoPersonaCsv by rememberSaveable { mutableStateOf(false) }
     var personaCsv by rememberSaveable { mutableStateOf<Persona?>(null) }
     var pegandoPartida by rememberSaveable { mutableStateOf(false) }
+    // La pregunta de si Trade Republic ya muestra la compra de hoy, antes de guardar un cuadre o una partida de hoy.
+    var preguntaDeHoy by remember { mutableStateOf<PreguntaDeHoy?>(null) }
+    // Si la persona cuadra o mete su partida el día de un plan cuya compra aún no ha llegado (ni su notificación), se
+    // pregunta; si Trade Republic aún no la muestra, el dato va con fecha de ayer y la compra de hoy se suma al llegar.
+    val conCompraDeHoy = { persona: Persona, fecha: java.time.LocalDate, seguir: (Boolean) -> Unit ->
+        val listo = estado
+        val planes = if (listo == null || fecha != hoy) {
+            emptyList()
+        } else {
+            // Las notificaciones solo se miran si falta alguna compra.
+            CompraDeHoy.sinLlegar(persona, hoy, listo.planes, listo.compras)
+                .let { faltan -> if (faltan.isEmpty()) faltan else faltan.drop(avisosDePlanDeHoy(app, persona, hoy)) }
+        }
+        if (planes.isEmpty()) {
+            seguir(true)
+        } else {
+            preguntaDeHoy = PreguntaDeHoy(
+                planes.map { app.getString(R.string.cartera_hoy_plan, it.importe.formatear(), listo?.nombreFondo(it.isin).orEmpty()) },
+                seguir,
+            )
+        }
+    }
     // El CSV leído que espera a que se confirme lo que hará con las participaciones.
     var csvPorConfirmar by remember { mutableStateOf<ImportadorCsv.Preparada?>(null) }
     val contexto = LocalContext.current
@@ -275,12 +301,21 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                         nombre = nombre,
                         alGuardar = { cuadres ->
                             val persona = cuadres.firstOrNull()?.persona
-                            cuadrando = null
-                            app.ambito.launch {
-                                repo.guardarCuadres(cuadres)
-                                app.alCambiarMovimientos()
+                            val guardar = { aGuardar: List<Cuadre> ->
+                                cuadrando = null
+                                app.ambito.launch {
+                                    repo.guardarCuadres(aGuardar)
+                                    app.alCambiarMovimientos()
+                                }
+                                if (persona != null) aviso = app.getString(R.string.cartera_cuadre_hecho, nombre(persona))
                             }
-                            if (persona != null) aviso = app.getString(R.string.cartera_cuadre_hecho, nombre(persona))
+                            if (persona == null) {
+                                guardar(cuadres)
+                            } else {
+                                conCompraDeHoy(persona, cuadres.first().fecha) { yaLaMuestra ->
+                                    guardar(if (yaLaMuestra) cuadres else cuadres.map { it.copy(fecha = it.fecha.minusDays(1)) })
+                                }
+                            }
                         },
                         alBorrar = { cuadre ->
                             app.ambito.launch {
@@ -437,7 +472,14 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             fondos = fondos,
             nombre = nombre,
             alCerrar = { nuevaPartida = false; editandoPartida = null },
-            alGuardar = { h -> app.ambito.launch { repo.guardarParticipaciones(h); app.alCambiarMovimientos() }; nuevaPartida = false; editandoPartida = null },
+            alGuardar = { h ->
+                nuevaPartida = false
+                editandoPartida = null
+                conCompraDeHoy(h.persona, h.aFecha) { yaLaMuestra ->
+                    val aGuardar = if (yaLaMuestra) h else h.copy(aFecha = h.aFecha.minusDays(1))
+                    app.ambito.launch { repo.guardarParticipaciones(aGuardar); app.alCambiarMovimientos() }
+                }
+            },
             alBorrar = editandoPartida?.let { h ->
                 { app.ambito.launch { repo.borrarParticipaciones(h.persona, h.isin); app.alCambiarMovimientos() }; editandoPartida = null }
             },
@@ -456,7 +498,30 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         }
     }
 
+    preguntaDeHoy?.let { pregunta ->
+        DialogoCompraDeHoy(pregunta.planes, alCerrar = { preguntaDeHoy = null }) { yaLaMuestra ->
+            preguntaDeHoy = null
+            pregunta.seguir(yaLaMuestra)
+        }
+    }
+
     aviso?.takeIf { it.contains('\n') }?.let { DialogoResultado(it) { aviso = null } }
+}
+
+/** Lo que se pregunta antes de guardar un dato de hoy: los planes cuya compra no ha llegado y qué hacer con la respuesta. */
+private class PreguntaDeHoy(val planes: List<String>, val seguir: (yaLaMuestra: Boolean) -> Unit)
+
+/**
+ * Las notificaciones de un plan ejecutado que han llegado hoy a este móvil y aún esperan su movimiento. Solo las de quien
+ * usa el móvil: cada uno lee las de su Trade Republic.
+ */
+private fun avisosDePlanDeHoy(app: AppConjunta, persona: Persona, hoy: java.time.LocalDate): Int {
+    if (app.preferencias.yo != persona) return 0
+    return runCatching {
+        app.notificaciones.capturas.value.entendidas.count {
+            it.tipo == TipoNotificacion.PLAN.id && Fechas.deMadrid(Instant.ofEpochMilli(it.hora)) == hoy
+        }
+    }.getOrDefault(0)
 }
 
 /** Las pantallas interiores de la pestaña Cartera, que entran y salen con [ConInterior]. */
@@ -519,6 +584,7 @@ private fun ContenidoCartera(
                 // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea.
                 SeccionCartera.PENDIENTE -> {
                     EtfsPorDarDeAlta(estado.asignaciones.nuevos, nombre, acciones.darDeAlta)
+                    AvisosDeSplit(estado.splits, nombre, acciones.cuadrar)
                     PlanesQueYaNoSeEjecutan(
                         estado.parados, estado.gemelos, nombre, estado::nombreFondo,
                         alTerminar = acciones.terminarPlan,

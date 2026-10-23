@@ -36,8 +36,11 @@ class RepositorioPrecios(private val db: BaseDatos, private val origen: () -> St
      *
      * @return número de precios nuevos o cambiados.
      */
-    suspend fun guardar(precios: List<Precio>): Int = db.withTransaction {
-        var cambiados = 0
+    suspend fun guardar(precios: List<Precio>): Int = guardarCambiados(precios).size
+
+    /** Como [guardar], y devuelve los precios nuevos o cambiados. */
+    suspend fun guardarCambiados(precios: List<Precio>): List<Precio> = db.withTransaction {
+        val cambiados = mutableListOf<Precio>()
         precios.groupBy { it.isin }.forEach { (isin, lista) ->
             val previos = lista.map { it.fecha.toString() }.chunked(LOTE).flatMap { dao.preciosDe(isin, it) }
                 .associateBy { it.date }
@@ -51,7 +54,7 @@ class RepositorioPrecios(private val db: BaseDatos, private val origen: () -> St
                 val t = ahora()
                 val o = origen()
                 dao.guardarPrecios(nuevos.map { it.aFila(t, o) })
-                cambiados += nuevos.size
+                cambiados += nuevos
             }
         }
         cambiados
@@ -85,6 +88,44 @@ class ContadorPreferencias(context: Context) : ContadorLlamadas {
     }
 }
 
+/**
+ * Los fondos que se pidieron a EODHD sin que llegara su último cierre, y cuándo: no se vuelven a pedir hasta pasadas
+ * [PlanificadorPrecios.ESPERA_SIN_CIERRE]. No viaja al otro móvil: cada uno gasta su cupo.
+ */
+interface MemoriaSinCierre {
+    fun pedidos(): Map<String, Instant>
+    fun anotar(isin: String, cuando: Instant)
+    fun quitar(isin: String)
+
+    companion object {
+        /** No recuerda nada: cada pasada pide todo lo que falta. */
+        val NINGUNA = object : MemoriaSinCierre {
+            override fun pedidos(): Map<String, Instant> = emptyMap()
+            override fun anotar(isin: String, cuando: Instant) = Unit
+            override fun quitar(isin: String) = Unit
+        }
+    }
+}
+
+/** [MemoriaSinCierre] en las preferencias privadas del módulo, junto al contador de llamadas. */
+class MemoriaSinCierrePreferencias(context: Context) : MemoriaSinCierre {
+    private val prefs = context.getSharedPreferences("cartera_precios", Context.MODE_PRIVATE)
+
+    override fun pedidos(): Map<String, Instant> = prefs.all.mapNotNull { (clave, valor) ->
+        if (!clave.startsWith(PREFIJO) || valor !is Long) null else clave.removePrefix(PREFIJO) to Instant.ofEpochMilli(valor)
+    }.toMap()
+
+    override fun anotar(isin: String, cuando: Instant) = prefs.edit(commit = true) { putLong(PREFIJO + isin, cuando.toEpochMilli()) }
+
+    override fun quitar(isin: String) {
+        if (prefs.contains(PREFIJO + isin)) prefs.edit(commit = true) { remove(PREFIJO + isin) }
+    }
+
+    private companion object {
+        const val PREFIJO = "sin_cierre."
+    }
+}
+
 /** Lo que pasó en una pasada de precios. [error] es un mensaje de [ErrorEodhd], que nunca lleva la clave. */
 data class ResultadoPasada(
     val llamadas: Int,
@@ -94,6 +135,8 @@ data class ResultadoPasada(
     val sinClave: Boolean = false,
     /** El error es de red o de límite: tiene sentido reintentar más tarde. */
     val reintentar: Boolean = false,
+    /** Los días de los cierres nuevos o cambiados: la foto de un día pasado se rehace con ellos. */
+    val dias: Set<LocalDate> = emptySet(),
 )
 
 /**
@@ -106,6 +149,7 @@ class PasadaPrecios(
     private val repo: RepositorioPrecios,
     private val contador: ContadorLlamadas,
     private val token: () -> String?,
+    private val memoria: MemoriaSinCierre = MemoriaSinCierre.NINGUNA,
     private val cierres: (token: String, fondo: Fondo, desde: LocalDate, hasta: LocalDate) -> List<Precio>,
 ) {
     /** Una sola pasada a la vez en el proceso, para que el contador no se quede corto. */
@@ -120,24 +164,30 @@ class PasadaPrecios(
         val plan = PlanificadorPrecios.planificar(
             repo.fondos(), repo.ultimasFechas(), ahora,
             PlanificadorPrecios.presupuestoRestante(contador.hechas(dia)),
+            memoria.pedidos(),
         )
         var llamadas = 0
         var guardados = 0
+        val dias = sortedSetOf<LocalDate>()
         var error: ErrorEodhd? = null
         for (peticion in plan.peticiones) {
             // Se cuenta antes de llamar: EODHD cobra también las peticiones que fallan.
             contador.sumar(dia)
             llamadas++
             try {
-                val precios = cierres(clave, peticion.fondo, peticion.desde, peticion.hasta)
-                guardados += repo.guardar(precios.filter { it.fuente == FuentePrecio.EODHD })
+                val precios = cierres(clave, peticion.fondo, peticion.desde, peticion.hasta).filter { it.fuente == FuentePrecio.EODHD }
+                val cambiados = repo.guardarCambiados(precios)
+                guardados += cambiados.size
+                cambiados.mapTo(dias) { it.fecha }
+                // Sin el cierre que se buscaba (EODHD aún no lo ha publicado), no se vuelve a pedir en un rato.
+                if (precios.none { it.fecha == peticion.hasta }) memoria.anotar(peticion.fondo.isin, ahora) else memoria.quitar(peticion.fondo.isin)
             } catch (e: ErrorEodhd) {
                 error = e
                 if (e.detieneLaPasada) break
             }
         }
         val reintentar = error is ErrorEodhd.ErrorRed
-        ResultadoPasada(llamadas, guardados, plan.aplazados.size, error?.message, reintentar = reintentar)
+        ResultadoPasada(llamadas, guardados, plan.aplazados.size, error?.message, reintentar = reintentar, dias = dias)
             .also { registrar(ahora, it) }
     }
 

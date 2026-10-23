@@ -225,12 +225,12 @@ class PantallaCuadreTest {
         abrir()
         esperar("ETF de Ana")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performScrollTo().performClick()
-        esperar("Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.")
+        esperar("Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuádralas con lo que pone Trade Republic.")
         pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadrar con Trade Republic")
         pantalla.onNodeWithText("La app calcula 10,5").assertExists()
         pantalla.onNodeWithText("Cartera").performClick()
         // Se vuelve al ETF, que es donde se estaba.
-        esperar("Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.")
+        esperar("Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuádralas con lo que pone Trade Republic.")
     }
 }

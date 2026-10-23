@@ -1,6 +1,8 @@
 package es.carteraconjunta.core.inversiones
 
 import es.carteraconjunta.core.modelo.Precio
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.util.TreeMap
 
@@ -34,7 +36,35 @@ class HistoricoPrecios(precios: Iterable<Precio>) {
     fun ultimoDiaHasta(isins: Collection<String>, fecha: LocalDate): LocalDate? =
         isins.mapNotNull { porIsin[it]?.floorKey(fecha) }.maxOrNull()
 
+    private val saltosPorIsin = java.util.concurrent.ConcurrentHashMap<String, List<Salto>>()
+
+    /**
+     * Los posibles splits del ETF: cada cierre que se aparta del anterior más de [SALTO] (un 30 %, arriba o abajo). Un
+     * ETF no se mueve tanto en un día; si su cierre lo hace, lo normal es que la gestora haya dividido (o agrupado) sus
+     * participaciones y Trade Republic las haya multiplicado: las de la app se quedan como estaban hasta que se cuadren.
+     */
+    fun saltos(isin: String): List<Salto> = saltosPorIsin.getOrPut(isin) {
+        val cierres = porIsin[isin]?.values?.filter { it.precio.signum() > 0 }.orEmpty()
+        cierres.zipWithNext().mapNotNull { (antes, despues) ->
+            val cambio = (despues.precio - antes.precio).abs()
+            if (cambio > antes.precio * SALTO) Salto(isin, despues.fecha, antes, despues) else null
+        }
+    }
+
+    /** Si el cierre del ETF de ese día es un posible split ([saltos]). */
+    fun esSalto(isin: String, fecha: LocalDate): Boolean = saltos(isin).any { it.fecha == fecha }
+
+    /** Un cierre que se aparta mucho del anterior del mismo ETF: un posible split. */
+    data class Salto(val isin: String, val fecha: LocalDate, val antes: Precio, val despues: Precio) {
+        /** Lo que ha cambiado el precio, en tanto por ciento con 1 decimal. */
+        val porcentaje: BigDecimal get() =
+            (despues.precio - antes.precio).multiply(BigDecimal(100)).divide(antes.precio, 1, RoundingMode.HALF_UP)
+    }
+
     companion object {
         val VACIO = HistoricoPrecios(emptyList())
+
+        /** Lo que tiene que cambiar un cierre respecto al anterior para tomarlo por un split: un 30 %. */
+        val SALTO: BigDecimal = BigDecimal("0.30")
     }
 }

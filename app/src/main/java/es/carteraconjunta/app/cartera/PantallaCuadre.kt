@@ -77,10 +77,19 @@ internal fun EstadoDelCuadre(cartera: CarteraDeVista, alCuadrar: () -> Unit) {
     if (cartera.filas.isEmpty()) return
     val conCompras = cartera.filas.any { it.etf.conCompras }
     val cuadres = cartera.filas.map { it.etf.cuadre }
+    val desde = cartera.datoReal
+    val estado = when {
+        cartera.porCuadrar -> EstadoCuadre.POR_CUADRAR
+        conCompras -> EstadoCuadre.AL_DIA
+        else -> EstadoCuadre.EXACTAS
+    }
     TarjetaCuadre(
-        conCompras = conCompras,
+        estado = estado,
         detalle = when {
-            conCompras -> stringResource(R.string.cartera_cuadre_con_compras_ayuda)
+            cartera.porSplit -> stringResource(R.string.cartera_cuadre_split_ayuda)
+            estado == EstadoCuadre.POR_CUADRAR -> stringResource(R.string.cartera_cuadre_con_compras_ayuda)
+            estado == EstadoCuadre.AL_DIA && desde != null -> stringResource(R.string.cartera_cuadre_al_dia_ayuda, Fechas.corta(desde))
+            estado == EstadoCuadre.AL_DIA -> stringResource(R.string.cartera_cuadre_con_compras_ayuda)
             cuadres.all { it != null } -> stringResource(R.string.cartera_cuadre_exactas_desde, Fechas.corta(cuadres.minOf { it!! }))
             else -> stringResource(R.string.cartera_cuadre_exactas_partida)
         },
@@ -89,20 +98,32 @@ internal fun EstadoDelCuadre(cartera: CarteraDeVista, alCuadrar: () -> Unit) {
 }
 
 /**
+ * De dónde salen las participaciones: hay que cuadrarlas (hace semanas del último cuadre, o un posible split), van al día
+ * con las compras de los planes, o son ya las de Trade Republic.
+ */
+internal enum class EstadoCuadre { POR_CUADRAR, AL_DIA, EXACTAS }
+
+/**
  * La tarjeta que dice de dónde salen las participaciones (de la pestaña o de un ETF) y lleva a cuadrarlas. Es algo que se
  * hace de vez en cuando, no cada día: una tarjeta tranquila, toda ella se toca, con un «Cuadrar ›» en el verde de lo que
- * se toca alineado con su texto. Con [conCompras] hay compras contadas con el cierre de su día (el icono de sincronizar);
- * si no, ya son las de Trade Republic (la marca de hecho, en verde).
+ * se toca alineado con su texto. Por cuadrar lleva el icono de sincronizar; al día, el calendario; exactas (ya son las de
+ * Trade Republic), la marca de hecho, en verde.
  */
 @Composable
-internal fun TarjetaCuadre(conCompras: Boolean, detalle: String, alCuadrar: () -> Unit) {
-    val titulo = stringResource(if (conCompras) R.string.cartera_cuadre_con_compras else R.string.cartera_cuadre_exactas)
+internal fun TarjetaCuadre(estado: EstadoCuadre, detalle: String, alCuadrar: () -> Unit) {
+    val titulo = stringResource(
+        when (estado) {
+            EstadoCuadre.POR_CUADRAR -> R.string.cartera_cuadre_con_compras
+            EstadoCuadre.AL_DIA -> R.string.cartera_cuadre_al_dia
+            EstadoCuadre.EXACTAS -> R.string.cartera_cuadre_exactas
+        },
+    )
     Tarjeta(alTocar = alCuadrar) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            if (conCompras) {
-                IconoCirculo(R.drawable.ic_sincronizar, MaterialTheme.colorScheme.primary)
-            } else {
-                IconoCirculo(R.drawable.ic_check_circulo, Conjunta.colores.positivo)
+            when (estado) {
+                EstadoCuadre.POR_CUADRAR -> IconoCirculo(R.drawable.ic_sincronizar, MaterialTheme.colorScheme.primary)
+                EstadoCuadre.AL_DIA -> IconoCirculo(R.drawable.ic_calendario, MaterialTheme.colorScheme.primary)
+                EstadoCuadre.EXACTAS -> IconoCirculo(R.drawable.ic_check_circulo, Conjunta.colores.positivo)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

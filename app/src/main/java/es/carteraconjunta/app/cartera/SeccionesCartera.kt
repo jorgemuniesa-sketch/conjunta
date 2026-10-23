@@ -130,14 +130,16 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
             val fechaPrecio = c.fechaPrecio
             val detalle = when {
                 partes == null || precio == null || fechaPrecio == null -> stringResource(R.string.cartera_compra_sin_precio)
+                // Una venta (por su notificación) es una compra en negativo: se dice lo vendido.
+                c.importe.esNegativo -> stringResource(R.string.cartera_compra_venta, participacionesEnLista(partes.abs()), precioEnEuros(precio))
                 porQue is MotivoEtf.PorConcepto && porQue.conSusCifras ->
-                    stringResource(R.string.cartera_compra_precio_concepto, Decimales.formatear(partes), precioEnEuros(precio))
+                    stringResource(R.string.cartera_compra_precio_concepto, participacionesEnLista(partes), precioEnEuros(precio))
                 // Con el cierre del mismo día de la compra (lo normal), la fecha ya la dice su baldosa: no se repite.
                 fechaPrecio == c.fecha ->
-                    stringResource(R.string.cartera_compra_con_precio_del_dia, Decimales.formatear(partes), precioEnEuros(precio))
+                    stringResource(R.string.cartera_compra_con_precio_del_dia, participacionesEnLista(partes), precioEnEuros(precio))
                 else -> stringResource(
                     R.string.cartera_compra_con_precio,
-                    Decimales.formatear(partes), precioEnEuros(precio), Fechas.corta(fechaPrecio),
+                    participacionesEnLista(partes), precioEnEuros(precio), Fechas.corta(fechaPrecio),
                 )
             }
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

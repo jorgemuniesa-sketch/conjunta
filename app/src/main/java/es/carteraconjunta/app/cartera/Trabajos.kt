@@ -28,7 +28,10 @@ class TrabajoPrecios(context: Context, parametros: WorkerParameters) : Coroutine
         if (r.guardados > 0) {
             // Las compras sin precio se recalculan cuando llega el cierre de su día, y la foto de hoy pasa a llevarlo:
             // así el día tiene su cierre aunque la tarea de la noche se retrase hasta el día siguiente.
+            // La de un día pasado que se hizo sin su cierre (EODHD lo publicó tarde y la de las 22:00 se quedó con el de la
+            // víspera) se rehace con él.
             Inversiones.recalcular(app)
+            app.panel.rehacerFotos(r.dias)
             app.panel.hacerFoto()
         }
         return if (r.reintentar && runAttemptCount < MAX_REINTENTOS) Result.retry() else Result.success()
@@ -122,6 +125,7 @@ internal object Tareas {
             val hechas = ContadorPreferencias(app).hechas(PlanificadorPrecios.diaDelContador(ahora))
             val plan = PlanificadorPrecios.planificar(
                 repo.fondos(), repo.ultimasFechas(), ahora, PlanificadorPrecios.presupuestoRestante(hechas),
+                MemoriaSinCierrePreferencias(app).pedidos(),
             )
             if (plan.peticiones.isNotEmpty()) {
                 gestor(app)?.enqueueUniqueWork(

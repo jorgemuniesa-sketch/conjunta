@@ -113,9 +113,9 @@ internal fun PantallaEtf(
                 MarcaEtf(fondo.ticker, color, tamano = 48.dp)
                 Text(fondo.nombre, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             }
+            // El ISIN va abajo del todo: es un dato para buscarlo, no para leerlo cada vez.
             Text(
                 trozos(
-                    fondo.isin,
                     fondo.ticker,
                     indiceDelEtf(fondo.indice),
                     fondo.ter?.let { stringResource(R.string.cartera_etf_ter, porcentajeCorto(it)) }
@@ -137,6 +137,12 @@ internal fun PantallaEtf(
             }
         }
         AccionesDelEtf(fondo, acciones)
+        Text(
+            stringResource(R.string.cartera_etf_isin, fondo.isin),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Espacio.xs),
+        )
         personalizar()
     }
 }
@@ -199,6 +205,9 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
         }
         if (total.sinPrecio) {
             Text(stringResource(R.string.cartera_etf_a_coste), style = MaterialTheme.typography.bodySmall, color = suave)
+        } else {
+            // El tanto por ciento de arriba no es la rentabilidad anual de Inicio: se dice en qué se diferencian.
+            Text(stringResource(R.string.cartera_etf_rentabilidad_explicacion), style = MaterialTheme.typography.bodySmall, color = suave)
         }
     }
     if (unica == null) {
@@ -230,7 +239,7 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                stringResource(R.string.cartera_etf_posicion_partes, textoParticipaciones(posicion)),
+                                stringResource(R.string.cartera_etf_posicion_partes, participacionesEnLista(posicion.participaciones)),
                                 Modifier.padding(end = Espacio.s),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = gris,
@@ -256,13 +265,18 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
     }
     val cuadre = total.cuadre
     if (total.conCompras || cuadre != null) {
-        val conCompras = total.conCompras || cuadre == null
+        val desde = total.datoReal
+        val estado = when {
+            total.porCuadrar -> EstadoCuadre.POR_CUADRAR
+            total.conCompras || cuadre == null -> EstadoCuadre.AL_DIA
+            else -> EstadoCuadre.EXACTAS
+        }
         TarjetaCuadre(
-            conCompras = conCompras,
-            detalle = if (conCompras) {
-                stringResource(R.string.cartera_etf_con_compras)
-            } else {
-                stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre!!))
+            estado = estado,
+            detalle = when {
+                estado == EstadoCuadre.EXACTAS && cuadre != null -> stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre))
+                estado == EstadoCuadre.AL_DIA && desde != null -> stringResource(R.string.cartera_etf_al_dia, Fechas.corta(desde))
+                else -> stringResource(R.string.cartera_etf_con_compras)
             },
             alCuadrar = { alCuadrar(unica) },
         )

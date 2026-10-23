@@ -41,7 +41,7 @@ private val AppConjunta.httpPrecios: OkHttpClient
 
 internal val AppConjunta.pasadaPrecios: PasadaPrecios
     get() = servicio("cartera.pasada") {
-        PasadaPrecios(db, precios, ContadorPreferencias(this), { secretos.tokenEodhd() }) { token, fondo, desde, hasta ->
+        PasadaPrecios(db, precios, ContadorPreferencias(this), { secretos.tokenEodhd() }, MemoriaSinCierrePreferencias(this)) { token, fondo, desde, hasta ->
             ClienteEodhd(httpPrecios, token).cierres(fondo, desde, hasta)
         }
     }

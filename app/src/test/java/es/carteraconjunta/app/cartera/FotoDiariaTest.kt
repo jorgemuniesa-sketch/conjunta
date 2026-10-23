@@ -163,4 +163,22 @@ class FotoDiariaTest {
         assertEquals(1, base.contar("snapshots"))
         assertEquals("2026-10-02", base.db.cartera().fotos().first().single().date)
     }
+
+    @Test
+    fun elCierreQueLlegaTardeRehaceLaFotoDeAyer() = runTest {
+        conCarteraYCuenta()
+        // La foto de las 22:00 del jueves 1 se hace sin su cierre (EODHD no lo ha publicado): vale con el del 30.
+        assertEquals(Dinero(20000), panel.hacerFoto()!!.valorCartera)
+        // El viernes llega el cierre del jueves.
+        instante = Instant.parse("2026-10-02T17:00:00Z")
+        precios.guardar(listOf(Precio(WORLD.isin, hoy, BigDecimal("110"), FuentePrecio.EODHD)))
+        panel.rehacerFotos(setOf(hoy))
+        val ayer = base.db.cartera().foto(hoy.toString())!!
+        assertEquals(22000L, ayer.portfolioValueCents)
+        // El efectivo es el de aquel día: no cambia.
+        assertEquals(150000L, ayer.cashCents)
+        // Un día sin foto no se crea, y uno de hace más de una semana no se toca.
+        panel.rehacerFotos(setOf(LocalDate.parse("2026-09-30"), LocalDate.parse("2026-09-20")))
+        assertEquals(1, base.contar("snapshots"))
+    }
 }

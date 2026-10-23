@@ -121,6 +121,40 @@ internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> Strin
 }
 
 /**
+ * Los ETF cuyo precio de cierre ha saltado más de un 30 % de un día para otro: lo normal es un split, y Trade Republic
+ * habrá cambiado las participaciones. Hasta que se cuadran, la app cuenta las de antes con el precio nuevo. Ese día no
+ * cuenta en «Cómo va la bolsa».
+ */
+@Composable
+internal fun AvisosDeSplit(avisos: List<AvisoSplit>, nombre: (Persona) -> String, alCuadrar: (Persona?) -> Unit) {
+    if (avisos.isEmpty()) return
+    Tarjeta(separacion = Espacio.m) {
+        CabeceraPendiente(R.drawable.ic_info, stringResource(R.string.cartera_split_titulo), stringResource(R.string.cartera_split_ayuda))
+        avisos.forEach { a ->
+            Separador()
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${a.fondo.nombre} · ${a.personas.joinToString(" y ") { nombre(it) }}", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(
+                            R.string.cartera_split_detalle,
+                            precioEnEuros(a.salto.antes.precio),
+                            precioEnEuros(a.salto.despues.precio),
+                            Fechas.corta(a.salto.fecha),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Button(onClick = { alCuadrar(a.personas.singleOrNull()) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_cuadrar))
+                }
+            }
+        }
+    }
+}
+
+/**
  * Planes que han dejado de ejecutarse ([PlanesParados]). Uno dado de alta a mano lleva la propuesta de terminarlo el día
  * de su última ejecución, para que deje de contar en la proyección. Con dos planes iguales de los que solo sigue uno, la
  * app ya ha terminado uno (el que no se lleva las salidas, que van al más antiguo): se dice cuál sigue y, si en Trade

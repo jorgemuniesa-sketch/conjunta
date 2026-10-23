@@ -276,6 +276,43 @@ class CapturasCarteraTest : CapturasBase() {
         }
     }
 
+    /**
+     * Lo que pide atención arriba de Cartera tras los arreglos de octubre: un posible split del World (su último cierre es
+     * la décima parte del anterior) y un plan dado de alta a mano que lleva semanas sin ejecutarse.
+     */
+    @Test
+    fun splitYPlanParado() {
+        configurar()
+        sembrar()
+        runBlocking { conSplitYPlanParado() }
+        escena {
+            pestana("Cartera")
+            esperar("Hay que cuadrar: posible split")
+            esperar("Planes que ya no se ejecutan")
+            foto("cartera-split-y-plan-parado", alta = true)
+        }
+    }
+
+    private suspend fun conSplitYPlanParado() {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        val ultimo = app.db.cartera().leerPrecios().filter { it.isin == "IE00B4L5Y983" }.maxBy { it.date }
+        app.db.cartera().guardarPrecios(
+            listOf(ultimo.copy(price = java.math.BigDecimal(ultimo.price).divide(java.math.BigDecimal(10)).toPlainString(), actualizadoEn = ahora)),
+        )
+        // Un plan de 30 € los viernes que se ejecutó cinco semanas y lleva otras cinco parado.
+        val ultimoViernes = hoy.minusDays(35).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.FRIDAY))
+        val viernes = (0L..4L).map { ultimoViernes.minusWeeks(it) }
+        app.db.planes().guardar(
+            es.carteraconjunta.app.datos.db.PlanE(
+                "cap-plan-parado", "p2", "IE00B5BMR087", 3_000, 5, viernes.last().toString(), null, "manual", ahora, "movil-capturas",
+            ),
+        )
+        app.db.bancos().guardarMovimientos(
+            viernes.map { MovimientoE(DatosCapturas.BROKER, "cap-parado-$it", it.toString(), -3_000L, "", null, "banco", "inversion", "auto", null, ahora, "movil-capturas") },
+        )
+    }
+
     private suspend fun conComprasPorConcepto() {
         val hoy = AppConjunta.hoyMadridFecha()
         val ahora = System.currentTimeMillis()
