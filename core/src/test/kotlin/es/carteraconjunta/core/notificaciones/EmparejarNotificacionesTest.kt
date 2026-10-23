@@ -151,6 +151,30 @@ class EmparejarNotificacionesTest {
         assertEquals(mapOf("n1" to "m"), parejas(listOf(pago, otraIgual), libres))
     }
 
+    // ---- Poner una a mano (mejoras de octubre) ----
+
+    @Test
+    fun aManoValenLasDelImporteADosSemanasLaMasCercanaPrimero() {
+        val m = libre("m", "2026-10-10", -1_250)
+        val cerca = capturada("cerca", "2026-10-03T10:00", TipoNotificacion.PAGO, 1_250)
+        val lejos = capturada("lejos", "2026-10-22T10:00", TipoNotificacion.PAGO, 1_250)
+        val fuera = capturada("fuera", "2026-10-25T10:00", TipoNotificacion.PAGO, 1_250)
+        val otroImporte = capturada("otro", "2026-10-10T10:00", TipoNotificacion.PAGO, 1_251)
+        val entra = capturada("entra", "2026-10-10T10:00", TipoNotificacion.INGRESO, 1_250)
+        // Ni el aviso de una semana antes del movimiento ni el de doce días después se emparejarían solos: a mano, sí.
+        assertEquals(listOf("cerca", "lejos"), EmparejarNotificaciones.candidatas(listOf(lejos, fuera, otroImporte, entra, cerca), m).map { it.id })
+        assertEquals(listOf("cerca"), EmparejarNotificaciones.candidatas(listOf(lejos, cerca), m, cuantas = 1).map { it.id })
+    }
+
+    @Test
+    fun aManoUnaCompraDeValoresTambienConElEuroDeComision() {
+        val compra = capturada("c", "2026-10-10T10:00", TipoNotificacion.COMPRA, 10_000)
+        val exacta = capturada("e", "2026-10-12T10:00", TipoNotificacion.PAGO, 10_100)
+        val conComision = libre("m", "2026-10-10", -10_100)
+        // Primero la del importe exacto, aunque esté más lejos.
+        assertEquals(listOf("e", "c"), EmparejarNotificaciones.candidatas(listOf(compra, exacta), conComision).map { it.id })
+    }
+
     private companion object {
         const val TR = "cta-tr-ana"
     }
