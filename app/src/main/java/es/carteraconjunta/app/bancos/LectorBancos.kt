@@ -228,8 +228,10 @@ class LectorBancos(
         } finally {
             withContext(NonCancellable) {
                 // También si la pasada se corta a medias (se cancela o falla algo inesperado): lo ya guardado no se
-                // queda sin categoría ni sin sus compras hasta la siguiente lectura.
-                if (cambiados > 0) {
+                // queda sin categoría ni sin sus compras hasta la siguiente lectura. Cortada, se recalcula aunque no se
+                // haya contado nada: el corte puede llegar justo después de guardar una cuenta y antes de sumarla, y la
+                // siguiente pasada, sin nada nuevo que guardar, ya no recalcularía.
+                if (cambiados > 0 || cortada != null) {
                     alCambiarMovimientos()
                 } else if (pedido != null) {
                     apunte.hecho(pedido)

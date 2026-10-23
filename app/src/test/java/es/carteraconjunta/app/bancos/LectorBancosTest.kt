@@ -557,6 +557,8 @@ class LectorBancosTest {
         assertTrue(ejecucion.note!!.contains("La pasada se cortó porque Android paró la tarea"))
         // No es un fallo del banco: la siguiente pasada sigue donde se quedó.
         assertTrue(ejecucion.ok)
+        // Y se recalcula: el corte pudo llegar con una cuenta ya guardada y sin contar.
+        assertEquals(1, e.avisosDeCambio)
     }
 
     @Test

@@ -644,6 +644,10 @@ class MigracionesTest {
             // Lo puesto a mano no se toca; la palabra vuestra sigue llevando a hogar.
             assertEquals("salud", categorias["a-mano"])
             assertEquals("hogar", categorias["pepe"])
+            // Al pasar por la versión 10, lo puesto a mano queda sellado con su fila; el recálculo no sella nada.
+            val sellos = db.movimientos().movimientos().associate { it.id to (it.categoriaEn to it.categoriaOrigen) }
+            assertEquals(10L to "movil-a", sellos["a-mano"])
+            assertEquals(sellos.keys - "a-mano", sellos.filterValues { it == (0L to "") }.keys)
 
             val reglas = db.movimientos().todasLasReglas().associateBy { it.id }
             // Las de fábrica que cambiaron de categoría se retiran, sin cambiar su sello; las nuevas se siembran.

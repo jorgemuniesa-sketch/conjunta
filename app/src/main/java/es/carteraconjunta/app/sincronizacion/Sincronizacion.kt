@@ -27,7 +27,7 @@ interface SincronizacionDao {
 val AppConjunta.sincronizador: Sincronizador
     get() = servicio("sincronizacion.sincronizador") {
         val emparejados = Emparejados(secretos)
-        val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }, ::alRecibirCambios) {
+        val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }, ::alRecibirCambios, ::ahora) {
             // Lo recibido puede traer movimientos, reglas o planes: se recalcula fuera del hilo de la sincronización. Se
             // apunta ya, antes de soltar este hilo: si Android cierra la app antes de recalcular, lo hace el arranque.
             Reparaciones.pedirRecalculo(this)

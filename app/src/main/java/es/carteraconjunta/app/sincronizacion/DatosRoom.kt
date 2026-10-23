@@ -20,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap
  * genérica con SQL, a partir de la forma real de cada tabla, y aplica lo recibido en una sola transacción.
  *
  * [alCambiar] se llama tras aplicar algún cambio (en la app, `alCambiarMovimientos`) y [alRecibir], con la hora más
- * alta de lo aplicado, para que lo que se cambie aquí después quede por encima.
+ * alta de lo aplicado, para que lo que se cambie aquí después quede por encima. [horaDeCambios] es la hora con la que
+ * este móvil sella sus cambios (`AppConjunta.ahora`), para el corte de lo que se envía ([corteDeEnvio]).
  */
 class DatosRoom(
     private val db: RoomDatabase,
@@ -28,6 +29,7 @@ class DatosRoom(
     private val emparejados: Emparejados,
     private val idPropio: () -> String,
     private val alRecibir: (Long) -> Unit = {},
+    private val horaDeCambios: (() -> Long)? = null,
     private val alCambiar: () -> Unit = {},
 ) : DatosSincronizacion {
 
@@ -42,6 +44,15 @@ class DatosRoom(
         if (tabla !in TABLAS_SINCRONIZADAS) return null
         return descripciones.getOrPut(tabla) { DescripcionTabla.leer(sql, tabla) }
     }
+
+    /**
+     * Lo que se envía se lee tabla a tabla, sin una foto de toda la base de datos, y la lectura de un banco, el recálculo
+     * o una categoría puesta a mano pueden guardar a la vez. Además, un cambio se sella antes de esperar su turno para
+     * guardarse: uno sellado antes puede guardarse después de otro. El otro móvil solo avanza su marca de este hasta la
+     * hora de ahora menos [MARGEN_ENVIO_MS]; lo de después le vuelve a llegar la siguiente vez (unirlo otra vez no cambia
+     * nada) y no se pierde.
+     */
+    override fun corteDeEnvio(): Long? = horaDeCambios?.invoke()?.let { it - MARGEN_ENVIO_MS }
 
     override fun registrosDesde(marca: MarcaDeAgua): Sequence<Registro> = sequence {
         val id = idPropio()
@@ -186,8 +197,14 @@ class DatosRoom(
         return true
     }
 
-    private companion object {
-        const val CONFLICTO_ABORTAR = SQLiteDatabase.CONFLICT_ABORT
+    companion object {
+        private const val CONFLICTO_ABORTAR = SQLiteDatabase.CONFLICT_ABORT
+
+        /**
+         * Lo más que puede pasar entre que un cambio se sella y se guarda: lo que tarda la transacción más larga que
+         * le haga esperar (aplicar una sincronización grande, un recálculo de todos los movimientos). Con holgura.
+         */
+        const val MARGEN_ENVIO_MS = 5 * 60_000L
     }
 }
 

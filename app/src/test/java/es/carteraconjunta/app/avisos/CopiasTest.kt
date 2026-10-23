@@ -376,6 +376,35 @@ class CopiasTest {
         }
     }
 
+    /**
+     * Una copia de la versión 9, sin el sello aparte de la categoría: lo puesto a mano se sella con su fila al restaurar,
+     * como al actualizar, para que al sincronizar siga ganando a lo automático del otro móvil. Una de la versión 10 se
+     * restaura tal cual, con sus sellos.
+     */
+    @Test
+    fun unaCopiaDeLaVersion9SellaLaCategoriaPuestaAMano() {
+        sembrar(origen)
+        // m1 y m2 llevan categoría puesta a mano (hora 1.000); m4, una automática, sin sello.
+        origen.sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, source, category, category_source, " +
+                "actualizado_en, origen, borrado) VALUES ('c1', 'm4', '2026-10-04', -900, 'COMPRA INVENTADA', 'banco', " +
+                "'ocio', 'regla', 2000, '${DatosDePrueba.ORIGEN}', 0)",
+        )
+        val esquema = origen.db.openHelper.writableDatabase.version
+        val json = entradas(exportar(origen)).getValue(Copias.DATOS)
+        val sello = setOf("categoria_en", "categoria_origen")
+        val anterior = sinColumnas(json, "movements", sello).toString().replace("\"esquema\":$esquema", "\"esquema\":${esquema - 1}")
+
+        Copias(destino.db).restaurar(leer(anterior.toByteArray()))
+        assertEquals(4, destino.contar("movements"))
+        assertEquals(2, destino.contar("movements", "category_source = 'manual' AND categoria_en = 1000 AND categoria_origen = '${DatosDePrueba.ORIGEN}'"))
+        assertEquals(1, destino.contar("movements", "id = 'm4' AND categoria_en = 0 AND categoria_origen = ''"))
+
+        // De la versión 10, el sello que trae (aquí, ninguno) se respeta: no se vuelve a sellar.
+        Copias(destino.db).restaurar(leer(json.toByteArray()))
+        assertEquals(0, destino.contar("movements", "categoria_en != 0"))
+    }
+
     @Test
     fun rechazaUnCambioDeAliasConFechaDelFuturo() {
         sembrar(origen)

@@ -103,11 +103,18 @@ data class MarcaDeAgua(val porOrigen: Map<String, Long> = emptyMap()) {
 
     internal fun necesita(sello: Sello): Boolean = porOrigen[sello.origen]?.let { sello.hora >= it } ?: true
 
-    /** Marca tras recibir [recibidos]: avanza con cada cambio que traen, el de la fila y el de sus campos aparte. Nunca retrocede. */
-    fun avanzar(recibidos: Iterable<Registro>): MarcaDeAgua {
+    /**
+     * Marca tras recibir [recibidos]: avanza con cada cambio que traen, el de la fila y el de sus campos aparte. Nunca
+     * retrocede. Los cambios de [origenTope] (quien los envía) la avanzan como mucho hasta [tope], su corte
+     * ([DatosSincronizacion.corteDeEnvio]): lo suyo de después del corte vuelve a llegar la siguiente vez.
+     */
+    fun avanzar(recibidos: Iterable<Registro>, origenTope: String? = null, tope: Long? = null): MarcaDeAgua {
         val nueva = porOrigen.toMutableMap()
         for (r in recibidos) {
-            for (s in r.sellos()) nueva[s.origen] = maxOf(nueva[s.origen] ?: Long.MIN_VALUE, s.hora)
+            for (s in r.sellos()) {
+                val hora = if (tope != null && s.origen == origenTope) minOf(s.hora, tope) else s.hora
+                nueva[s.origen] = maxOf(nueva[s.origen] ?: Long.MIN_VALUE, hora)
+            }
         }
         return MarcaDeAgua(nueva)
     }

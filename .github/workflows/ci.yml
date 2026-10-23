@@ -5,7 +5,7 @@ name: CI
 #   documentación o herramientas no lo lanza: no cambia la APK.
 # - Al fusionar a main, `publicar` mira si lo fusionado es justo lo que el PR probó en verde
 #   (.github/scripts/ya_probado.sh). Si lo es, solo compila y publica la APK firmada; si no lo es o no se puede saber,
-#   pasa antes las pruebas como en el PR (lo seguro). Nada se publica sin probar.
+#   pasa antes las mismas pruebas que el PR, también la de estabilidad si toca (lo seguro). Nada se publica sin probar.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -51,16 +51,12 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.clave }}
-      # Si el PR toca el código de la app, también pasa la prueba de estabilidad (todas las pantallas). Si no se puede
-      # saber, también: lo seguro.
-      - name: ¿Cambia el código de la app?
+      # Si el PR cambia algo de lo que pintan las pantallas (el código de la app o de core, las versiones o la
+      # configuración de Gradle, la propia prueba), también pasa la prueba de estabilidad. Si no se puede saber, también:
+      # lo seguro. HEAD^1 es main en el commit de prueba de la fusión.
+      - name: ¿Cambia lo que pintan las pantallas?
         id: cambios
-        run: |
-          if git diff --quiet HEAD^1 HEAD -- app/src/main 2>/dev/null; then
-            echo "app=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "app=si" >> "$GITHUB_OUTPUT"
-          fi
+        run: bash .github/scripts/cambia_la_app.sh HEAD^1 >> "$GITHUB_OUTPUT"
       # Los mismos pasos que `herramientas/ci-local.sh`, separados para ver cuál falla.
       # La salida se guarda también en un archivo para resumir el fallo al final.
       - name: Pruebas de core (Kotlin puro)
@@ -106,6 +102,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # El commit de main y el anterior: para saber, si no lo probó el PR, si toca la prueba de estabilidad.
+          fetch-depth: 2
       - name: ¿Lo probó ya el PR?
         id: probado
         env:
@@ -119,8 +117,9 @@ jobs:
         with:
           # Sin pruebas, la limpieza quitaría de la caché lo que solo usan pruebas y lint, y los PR lo volverían a bajar.
           cache-cleanup: ${{ steps.probado.outputs.probado == 'si' && 'never' || 'on-success' }}
-      # Solo si el PR no lo probó: los mismos pasos que `check`, salvo la prueba de estabilidad (nunca en main) y la
-      # versión sin firmar (la firmada de abajo ya pasa por R8).
+      # Solo si el PR no lo probó: los mismos pasos que `check`, salvo la versión sin firmar (la firmada de abajo ya pasa
+      # por R8). Lo fusionado nunca se ha probado entero, así que la de estabilidad va si cambia lo que pintan las
+      # pantallas respecto al main de antes (HEAD^1).
       - name: Clave de la caché de Robolectric
         id: robolectric
         if: steps.probado.outputs.probado != 'si'
@@ -143,6 +142,16 @@ jobs:
       - name: Compilación de la APK
         if: steps.probado.outputs.probado != 'si'
         run: ./gradlew :app:assembleDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      - name: ¿Cambia lo que pintan las pantallas?
+        id: cambios
+        if: steps.probado.outputs.probado != 'si'
+        run: bash .github/scripts/cambia_la_app.sh HEAD^1 >> "$GITHUB_OUTPUT"
+      - name: Prueba de estabilidad (todas las pantallas)
+        if: steps.probado.outputs.probado != 'si' && steps.cambios.outputs.app != 'no'
+        timeout-minutes: 8
+        env:
+          ESTABILIDAD: '1'
+        run: ./gradlew :app:testDebugUnitTest --tests 'es.carteraconjunta.app.estabilidad.EstabilidadTest' --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       - name: Clave de firma
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}

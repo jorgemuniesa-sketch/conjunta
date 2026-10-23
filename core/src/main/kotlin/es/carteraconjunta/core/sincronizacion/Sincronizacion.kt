@@ -32,6 +32,17 @@ interface DatosSincronizacion {
      * la siguiente sincronización lo repite.
      */
     fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua)
+
+    /**
+     * Hasta dónde puede avanzar el otro su marca de este móvil con lo que se le envía ahora: la hora con la que este móvil
+     * sella sus cambios al empezar a enviar, menos lo que puede tardar en guardarse un cambio ya sellado. Se lee una vez,
+     * antes de [registrosDesde]. null: sin tope, la marca llega a lo más reciente recibido.
+     *
+     * Hace falta porque [registrosDesde] lee tabla a tabla mientras envía y otra parte de la app puede guardar a la vez:
+     * un cambio sellado antes que otro puede quedar en una tabla ya leída mientras el otro llega en una posterior. Con
+     * la marca del otro en el más reciente, el primero no le llegaría nunca; con el tope, va en la siguiente.
+     */
+    fun corteDeEnvio(): Long? = null
 }
 
 /** Resumen de una sincronización, para `sync_runs` y la pantalla. No incluye contenido. */
@@ -68,10 +79,14 @@ internal sealed class MensajeSesion {
     @SerialName("lote")
     data class Lote(val registros: List<Registro>) : MensajeSesion()
 
-    /** Cierra el envío de cambios. Los secretos van en este apartado aparte, nunca mezclados con los registros. */
+    /**
+     * Cierra el envío de cambios. Los secretos van en este apartado aparte, nunca mezclados con los registros. [hasta]
+     * es hasta dónde puede avanzar quien lo recibe su marca de quien lo envía ([DatosSincronizacion.corteDeEnvio]); null,
+     * sin tope.
+     */
     @Serializable
     @SerialName("fin")
-    data class Fin(val total: Int, val secretos: Map<String, Secreto>) : MensajeSesion() {
+    data class Fin(val total: Int, val secretos: Map<String, Secreto>, val hasta: Long? = null) : MensajeSesion() {
         override fun toString() = "Fin(total=$total, secretos=${secretos.size})"
     }
 
@@ -180,13 +195,15 @@ class Sincronizacion(
         throw ErrorSincronizacion.VersionDistinta(esquema, inicio.esquema, suApp)
     }
 
-    private class Recibido(val registros: List<Registro>, val secretos: Map<String, Secreto>)
+    private class Recibido(val registros: List<Registro>, val secretos: Map<String, Secreto>, val hasta: Long?)
 
     private class Aplicado(val recibidos: Int, val cambiados: Int, val secretosCambiados: Int)
 
     private fun enviarCambios(sesion: SesionCifrada, suMarca: MarcaDeAgua, otro: String): Int {
         // Margen para el envoltorio del lote: {"tipo":"lote","registros":[...]} y las comas.
         val limite = maximoMensaje - 64
+        // Antes de leer nada: lo que se guarde mientras se lee y se envía queda por encima del corte.
+        val corte = datos.corteDeEnvio()
         val lote = ArrayList<Registro>()
         var tamano = 0
         var total = 0
@@ -203,7 +220,7 @@ class Sincronizacion(
             total++
         }
         if (lote.isNotEmpty()) enviar(sesion, MensajeSesion.Lote(lote))
-        enviar(sesion, MensajeSesion.Fin(total, datos.secretos()))
+        enviar(sesion, MensajeSesion.Fin(total, datos.secretos(), corte))
         return total
     }
 
@@ -221,7 +238,7 @@ class Sincronizacion(
                 is MensajeSesion.Fin -> {
                     if (m.total != registros.size) throw ErrorSincronizacion.ProtocoloInvalido("faltan registros")
                     validarSecretos(m.secretos)
-                    return Recibido(registros, m.secretos)
+                    return Recibido(registros, m.secretos, m.hasta)
                 }
                 else -> throw ErrorSincronizacion.ProtocoloInvalido("se esperaban cambios")
             }
@@ -231,7 +248,7 @@ class Sincronizacion(
     private fun aplicar(otro: String, miMarca: MarcaDeAgua, recibido: Recibido): Aplicado {
         val cambios = Union.aplicar(recibido.registros, datos::leer)
         val secretos = Union.unirSecretos(datos.secretos(), recibido.secretos)
-        datos.aplicar(otro, cambios, secretos, miMarca.avanzar(recibido.registros))
+        datos.aplicar(otro, cambios, secretos, miMarca.avanzar(recibido.registros, otro, recibido.hasta))
         return Aplicado(recibido.registros.size, cambios.size, secretos.size)
     }
 
