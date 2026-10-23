@@ -12,6 +12,12 @@ import java.math.BigDecimal
 /** Un precio en euros con dos decimales como poco y los que tenga de más: `110,50 €`, `112,4567 €`, `1.204,00 €`. */
 internal fun precioEnEuros(valor: BigDecimal): String = conDecimales(valor, 2) + "\u00A0€"
 
+/**
+ * Unas participaciones en una lista: con tres decimales como mucho (`4,596`, `142,5`), que se leen de un vistazo. Las
+ * exactas, con todos sus decimales, van en el detalle (la posición del ETF) y al cuadrar.
+ */
+internal fun participacionesEnLista(valor: BigDecimal): String = conDecimales(valor.setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros(), 0)
+
 /** Un tanto por ciento con dos decimales como poco: `0,20 %`, `0,07 %`, `0,125 %`. */
 internal fun porcentajeCorto(valor: BigDecimal): String = conDecimales(valor, 2) + "\u00A0%"
 

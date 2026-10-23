@@ -107,11 +107,11 @@ class PantallaCarteraTest {
         assertEquals(2, pantalla.onAllNodesWithText("1.326,00\u00A0€").fetchSemanticsNodes().size)
         // El 0,20 % de 1.326 € son 2,652 €: en el resumen, en la tarjeta del coste y en su fila.
         assertEquals(3, pantalla.onAllNodesWithText("2,65\u00A0€").fetchSemanticsNodes().size)
-        pantalla.onNodeWithText("TER medio del 0,20\u00A0% sobre lo que valen los ETF").assertExists()
-        // Cómo se paga el TER es la misma explicación siempre: plegada detrás de su (i), sale al tocarla.
-        assertEquals(0, pantalla.onAllNodesWithText("El TER ya va descontado del precio", substring = true).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Comisión anual media de los fondos (TER) del 0,20\u00A0% sobre lo que valen los ETF").assertExists()
+        // Cómo se paga la comisión es la misma explicación siempre: plegada detrás de su (i), sale al tocarla.
+        assertEquals(0, pantalla.onAllNodesWithText("La comisión anual del fondo (TER) ya va descontada del precio", substring = true).fetchSemanticsNodes().size)
         pantalla.onNodeWithText("¿Cuándo se paga el TER?").performScrollTo().performClick()
-        pantalla.onNodeWithText("El TER ya va descontado del precio", substring = true).assertExists()
+        pantalla.onNodeWithText("La comisión anual del fondo (TER) ya va descontada del precio", substring = true).assertExists()
         // El único ETF con posición pesa el 100 % (su ticker va en su marca, al lado).
         pantalla.onNodeWithText("100,0\u00A0% de la cartera").assertExists()
     }
@@ -147,8 +147,10 @@ class PantallaCarteraTest {
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
 
         esperar("Posición · Total")
-        // Cada trozo va con espacios que no se parten («MSCI World», «TER 0,20 %»): la línea solo se corta entre ellos.
-        pantalla.onNodeWithText("IE00B4L5Y983 · EUNL · MSCI\u00A0World · TER\u00A00,20\u00A0%").assertExists()
+        // Cada trozo va con espacios que no se parten («MSCI World», «Comisión anual 0,20 %»): la línea solo se corta entre
+        // ellos. El ISIN va abajo del todo.
+        pantalla.onNodeWithText("EUNL · MSCI\u00A0World · Comisión\u00A0anual\u00A00,20\u00A0%").assertExists()
+        pantalla.onNodeWithText("ISIN IE00B4L5Y983").assertExists()
         // La posición de las dos personas juntas y la de cada una.
         pantalla.onNodeWithText("De cada uno").assertExists()
         pantalla.onNodeWithText("10 part.").assertExists()
@@ -159,7 +161,7 @@ class PantallaCarteraTest {
         pantalla.onNodeWithText("110,50\u00A0€").assertExists()
         pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
         pantalla.onNodeWithText("Ana · activo").assertExists()
-        pantalla.onNodeWithText("Un TER del 0,20\u00A0% sobre los 1.326,00\u00A0€ que vale la posición").assertExists()
+        pantalla.onNodeWithText("Una comisión anual del fondo (TER) del 0,20\u00A0% sobre los 1.326,00\u00A0€ que vale la posición").assertExists()
         assertEquals(0, pantalla.onAllNodesWithText("Vuestros ETF").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Cartera").performClick()
@@ -171,7 +173,7 @@ class PantallaCarteraTest {
         abrir()
         esperar("Sin participaciones")
         pantalla.onNode(hasText("S&P 500 inventado") and hasClickAction()).performClick()
-        esperar("IE00B5BMR087 · SXR8 · S&P\u00A0500 · TER\u00A0sin\u00A0poner")
+        esperar("SXR8 · S&P\u00A0500 · Comisión\u00A0anual\u00A0sin\u00A0poner")
 
         // Sin precio, la tarjeta del precio ofrece ponerlo a mano; y abajo están precio a mano, editar y borrar.
         assertEquals(2, pantalla.onAllNodes(hasText("Precio a mano") and hasClickAction()).fetchSemanticsNodes().size)

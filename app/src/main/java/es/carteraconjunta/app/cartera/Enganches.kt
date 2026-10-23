@@ -41,7 +41,7 @@ private val AppConjunta.httpPrecios: OkHttpClient
 
 internal val AppConjunta.pasadaPrecios: PasadaPrecios
     get() = servicio("cartera.pasada") {
-        PasadaPrecios(db, precios, ContadorPreferencias(this), { secretos.tokenEodhd() }) { token, fondo, desde, hasta ->
+        PasadaPrecios(db, precios, ContadorPreferencias(this), { secretos.tokenEodhd() }, MemoriaSinCierrePreferencias(this)) { token, fondo, desde, hasta ->
             ClienteEodhd(httpPrecios, token).cierres(fondo, desde, hasta)
         }
     }
@@ -60,7 +60,8 @@ object Inversiones {
         val cambios = app.inversiones.recalcular()
         // Con un plan detectado nuevo, sus salidas pasan a ser inversión (ver *Categorías* en docs/PLAN.md):
         // se recategoriza y se vuelven a deducir las compras una sola vez más.
-        if (cambios.planesPropuestos > 0) {
+        // Igual con un plan que se ha dado por terminado: sus salidas posteriores dejan de ser suyas.
+        if (cambios.planesPropuestos > 0 || cambios.planesTerminados > 0) {
             Categorizacion.recalcular(app)
             app.inversiones.recalcular()
         }

@@ -39,8 +39,17 @@ data class OperacionCsv(
 ) {
     /** Lo que entra o sale de la cuenta de efectivo: importe + comisión + impuesto (estos dos, negativos si se cobran). */
     val efectivo: Dinero get() = importe + comision + impuesto
-    val esCompra: Boolean get() = categoria == "TRADING" && tipo == "BUY"
-    val esVenta: Boolean get() = categoria == "TRADING" && tipo == "SELL"
+    /**
+     * Una operación que compra participaciones: una compra (`TRADING`/`BUY`) y también, aunque Trade Republic las apunte
+     * con otro tipo, la ejecución de un plan, un redondeo o un Saveback que traen participaciones de un ISIN. Antes solo
+     * contaban `TRADING`/`BUY`, y un CSV con los planes apuntados como `SAVINGS_PLAN` se quedaba sin ellos.
+     */
+    val esCompra: Boolean get() = !esVenta && (tipo == "BUY" || TIPOS_COMPRA.any { tipo.contains(it) })
+    val esVenta: Boolean get() = tipo == "SELL" || tipo.contains("SELL")
+
+    private companion object {
+        val TIPOS_COMPRA = listOf("BUY", "SAVINGS", "SAVING_PLAN", "SPARPLAN", "ROUND_UP", "ROUNDUP", "SAVEBACK")
+    }
 }
 
 /** Concepto y contraparte de una fila del CSV, para completar el movimiento de Trade Republic de igual fecha e importe. */
@@ -65,6 +74,8 @@ data class ImportacionCsv(
     val participaciones: List<Participaciones>,
     /** Fecha de la última operación: las compras deducidas hasta ese día dejan de contar. */
     val asOf: LocalDate?,
+    /** Todas las operaciones de la persona, las de antes y las nuevas. */
+    val todas: List<OperacionCsv> = emptyList(),
     val efectivo: List<FilaEfectivo>,
     val primeraFecha: LocalDate?,
     val ultimaFecha: LocalDate?,
@@ -165,6 +176,7 @@ object CsvTradeRepublic {
             ignoradas = lectura.ignoradas,
             participaciones = participaciones(persona, todas),
             asOf = todas.maxOfOrNull { it.fecha },
+            todas = todas,
             efectivo = filasEfectivo(lectura.operaciones),
             primeraFecha = lectura.operaciones.minOfOrNull { it.fecha },
             ultimaFecha = lectura.operaciones.maxOfOrNull { it.fecha },
@@ -207,6 +219,17 @@ object CsvTradeRepublic {
             Participaciones(persona, isin, cantidad.stripTrailingZeros(), precioMedio, asOf, OrigenParticipaciones.CSV)
         }
     }
+
+    /**
+     * Lo que cambian las participaciones de cada ETF con las operaciones: compras menos ventas, sin más. Sirve cuando el
+     * CSV no empieza en la primera compra (ver [PropuestaCsv]): entonces no son todas las que hay, solo lo que cambió.
+     */
+    fun cambioDeParticipaciones(persona: Persona, operaciones: Iterable<OperacionCsv>): Map<String, BigDecimal> =
+        operaciones.filter { it.persona == persona && (it.esCompra || it.esVenta) && it.isin != null && it.participaciones != null }
+            .distinctBy { it.transactionId }
+            .groupBy { it.isin!! }
+            .mapValues { (_, ops) -> ops.fold(BigDecimal.ZERO) { s, op -> if (op.esCompra) s + op.participaciones!!.abs() else s - op.participaciones!!.abs() } }
+            .toSortedMap()
 
     /** Una fila por operación que mueve efectivo. Concepto: la descripción o, si no hay, la contraparte, el nombre o el tipo. */
     fun filasEfectivo(operaciones: Iterable<OperacionCsv>): List<FilaEfectivo> =

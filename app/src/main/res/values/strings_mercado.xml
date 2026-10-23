@@ -27,7 +27,7 @@
     <string name="mercado_etf_precio_periodo">Su precio en el periodo entero: %1$s</string>
 
     <string name="mercado_nota">El porcentaje de cada ETF es lo que ha cambiado su precio en el mercado. El de arriba es lo que ha rendido la cartera entera esos días, se aporte más o menos.</string>
-    <string name="mercado_cierres">Con los cierres de Xetra hasta el %1$s.</string>
+    <string name="mercado_cierres">Con los precios de cierre de la bolsa hasta el %1$s.</string>
 
     <!-- La tarjeta de Inicio -->
     <string name="mercado_inicio_dia">Último día</string>

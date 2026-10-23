@@ -137,7 +137,7 @@ class MercadoPantallaTest {
         pantalla.onNodeWithText("S&P 500 inventado").assertExists()
         pantalla.onNodeWithText("+102,18\u00A0€").assertExists()
         pantalla.onNodeWithText("Su precio: +1,90\u00A0%").assertExists()
-        pantalla.onNodeWithText("Con los cierres de Xetra hasta el 2 oct.", substring = true).assertExists()
+        pantalla.onNodeWithText("Con los precios de cierre de la bolsa hasta el 2 oct.", substring = true).assertExists()
         // Solo salen los periodos que se pueden contar.
         assertEquals(0, hay("Semana"))
         assertEquals(0, hay("12 meses"))

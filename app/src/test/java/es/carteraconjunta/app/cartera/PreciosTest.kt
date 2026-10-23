@@ -197,4 +197,48 @@ class PreciosTest {
         assertTrue(r.sinClave)
         assertEquals(0, r.llamadas)
     }
+
+    /** Memoria de «pedido sin cierre nuevo» en memoria, como la de las preferencias. */
+    private class MemoriaEnMemoria : MemoriaSinCierre {
+        val pedidos = mutableMapOf<String, Instant>()
+        override fun pedidos(): Map<String, Instant> = pedidos.toMap()
+        override fun anotar(isin: String, cuando: Instant) {
+            pedidos[isin] = cuando
+        }
+        override fun quitar(isin: String) {
+            pedidos.remove(isin)
+        }
+    }
+
+    @Test
+    fun sinElCierreDeHoyNoSeVuelveAPedirEnDosHoras() = runTest {
+        cartera.guardarFondo(WORLD)
+        repo.guardar(listOf(precio(WORLD.isin, "2026-09-30", "90")))
+        val memoria = MemoriaEnMemoria()
+        // EODHD aún no tiene el cierre del jueves 1 de octubre: responde sin él.
+        val sinHoy = PasadaPrecios(base.db, repo, contador, { "token-de-prueba" }, memoria) { _, fondo, desde, hasta ->
+            pedidas += fondo.isin
+            CalendarioXetra.diasDeNegociacion(desde, hasta.minusDays(1)).map { Precio(fondo.isin, it, BigDecimal("100.5"), FuentePrecio.EODHD) }
+        }
+        assertEquals(1, sinHoy.ejecutar(ahora).llamadas)
+        // Al abrir la app media hora después no se gasta otra llamada.
+        assertEquals(0, sinHoy.ejecutar(ahora.plusSeconds(30 * 60)).llamadas)
+        // Pasadas dos horas, sí.
+        assertEquals(1, sinHoy.ejecutar(ahora.plusSeconds(2 * 3600 + 60)).llamadas)
+        // Cuando por fin llega el cierre, se guarda y se olvida que faltaba.
+        val conHoy = PasadaPrecios(base.db, repo, contador, { "token-de-prueba" }, memoria) { _, fondo, desde, hasta ->
+            CalendarioXetra.diasDeNegociacion(desde, hasta).map { Precio(fondo.isin, it, BigDecimal("100.5"), FuentePrecio.EODHD) }
+        }
+        assertEquals(1, conHoy.ejecutar(ahora.plusSeconds(4 * 3600 + 120)).llamadas)
+        assertEquals(LocalDate.parse("2026-10-01"), repo.ultimasFechas()[WORLD.isin])
+        assertTrue(memoria.pedidos.isEmpty())
+    }
+
+    @Test
+    fun dicenLosDiasDeLosCierresNuevos() = runTest {
+        cartera.guardarFondo(WORLD)
+        repo.guardar(listOf(precio(WORLD.isin, "2026-09-29", "90")))
+        val r = pasada.ejecutar(ahora)
+        assertEquals(setOf(LocalDate.parse("2026-09-30"), LocalDate.parse("2026-10-01")), r.dias)
+    }
 }

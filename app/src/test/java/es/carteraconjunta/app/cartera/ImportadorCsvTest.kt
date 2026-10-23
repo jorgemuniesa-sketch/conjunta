@@ -57,7 +57,8 @@ class ImportadorCsvTest {
     }
 
     @Test
-    fun sustituyeLasParticipacionesDePartidaDeEsaPersona() = runTest {
+    fun noBorraLosEtfQueElCsvNoMenciona() = runTest {
+        // Antes, importar el CSV borraba la partida del S&P 500, que el CSV no menciona.
         val manual = Participaciones(Persona.P1, "IE00B5BMR087", BigDecimal("2"), BigDecimal("400"), LocalDate.parse("2026-01-01"), OrigenParticipaciones.MANUAL)
         val deP2 = manual.copy(persona = Persona.P2)
         cartera.guardarParticipaciones(manual)
@@ -66,13 +67,35 @@ class ImportadorCsvTest {
         importador.importar(csv, Persona.P1, "export.csv")
 
         val vivas = base.db.cartera().participaciones().mapNotNull { it.aModelo() }
-        val world = vivas.single { it.persona == Persona.P1 }
-        assertEquals(WORLD.isin, world.isin)
+        val world = vivas.single { it.persona == Persona.P1 && it.isin == WORLD.isin }
         assertEquals(0, BigDecimal("0.9").compareTo(world.participaciones))
         assertEquals(LocalDate.parse("2026-09-15"), world.aFecha)
         assertEquals(OrigenParticipaciones.CSV, world.origen)
+        assertEquals(manual, vivas.single { it.persona == Persona.P1 && it.isin == "IE00B5BMR087" })
         // Las de la otra persona no se tocan.
         assertTrue(vivas.any { it.persona == Persona.P2 })
+    }
+
+    @Test
+    fun unCsvQueEmpiezaDespuesDeLaPartidaEsUnCuadre() = runTest {
+        // Ana apuntó el 1 de agosto que tenía 10 participaciones del World; el CSV empieza el 1 de septiembre.
+        val partida = Participaciones(Persona.P1, WORLD.isin, BigDecimal("10"), BigDecimal("80"), LocalDate.parse("2026-08-01"), OrigenParticipaciones.MANUAL)
+        cartera.guardarParticipaciones(partida)
+
+        val preparada = importador.preparar(csv, Persona.P1, "export.csv")
+        // Preparar no escribe nada: antes de guardar se enseña «antes → después».
+        assertEquals(0, base.contar("tr_trades"))
+        assertEquals(0, base.contar("share_checks"))
+        val linea = preparada.propuesta.lineas.single()
+        assertEquals(0, BigDecimal("10").compareTo(linea.antes))
+        assertEquals(0, BigDecimal("10.9").compareTo(linea.despues))
+
+        importador.guardar(preparada)
+        // La partida se queda y el CSV deja un cuadre del día de su última fila.
+        assertEquals(listOf(partida), base.db.cartera().participaciones().mapNotNull { it.aModelo() })
+        val cuadre = base.db.cartera().leerCuadres().mapNotNull { it.aModelo() }.single()
+        assertEquals(LocalDate.parse("2026-09-15"), cuadre.fecha)
+        assertEquals(0, BigDecimal("10.9").compareTo(cuadre.participaciones))
     }
 
     @Test

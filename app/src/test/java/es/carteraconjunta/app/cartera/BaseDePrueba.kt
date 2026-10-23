@@ -23,6 +23,10 @@ class BaseDePrueba : AutoCloseable {
 
     private val sql get() = db.openHelper.writableDatabase
 
+    /** Apunta que la cuenta se leyó entera del banco en ese momento (`last_sync`). */
+    fun leida(cuenta: String, cuando: java.time.Instant) =
+        sql.execSQL("UPDATE accounts SET last_sync = ? WHERE id = ?", arrayOf<Any?>(cuando.toEpochMilli(), cuenta))
+
     /** Cuenta de efectivo de Trade Republic (o de otro banco) sin pasar por el módulo de bancos. */
     fun cuenta(id: String, titular: String, banco: String = "Trade Republic", saldoCentimos: Long? = null) {
         sql.execSQL(

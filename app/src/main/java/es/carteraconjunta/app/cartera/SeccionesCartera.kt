@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Separador
@@ -50,10 +51,13 @@ import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.MotivoEtf
+import es.carteraconjunta.core.inversiones.PropuestaCsv
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Precio
 import es.carteraconjunta.core.precios.PrecioManual
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -126,14 +130,16 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
             val fechaPrecio = c.fechaPrecio
             val detalle = when {
                 partes == null || precio == null || fechaPrecio == null -> stringResource(R.string.cartera_compra_sin_precio)
+                // Una venta (por su notificación) es una compra en negativo: se dice lo vendido.
+                c.importe.esNegativo -> stringResource(R.string.cartera_compra_venta, participacionesEnLista(partes.abs()), precioEnEuros(precio))
                 porQue is MotivoEtf.PorConcepto && porQue.conSusCifras ->
-                    stringResource(R.string.cartera_compra_precio_concepto, Decimales.formatear(partes), precioEnEuros(precio))
+                    stringResource(R.string.cartera_compra_precio_concepto, participacionesEnLista(partes), precioEnEuros(precio))
                 // Con el cierre del mismo día de la compra (lo normal), la fecha ya la dice su baldosa: no se repite.
                 fechaPrecio == c.fecha ->
-                    stringResource(R.string.cartera_compra_con_precio_del_dia, Decimales.formatear(partes), precioEnEuros(precio))
+                    stringResource(R.string.cartera_compra_con_precio_del_dia, participacionesEnLista(partes), precioEnEuros(precio))
                 else -> stringResource(
                     R.string.cartera_compra_con_precio,
-                    Decimales.formatear(partes), precioEnEuros(precio), Fechas.corta(fechaPrecio),
+                    participacionesEnLista(partes), precioEnEuros(precio), Fechas.corta(fechaPrecio),
                 )
             }
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -272,6 +278,41 @@ internal fun DialogoPersonaCsv(nombre: (Persona) -> String, alCerrar: () -> Unit
         TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
     }
 }
+
+/**
+ * Lo que hará el CSV con las participaciones de cada ETF que menciona, antes de guardarlo: «antes → después» y si es una
+ * partida nueva, un cuadre o nada. Lo que no menciona no se toca. Solo se guarda al confirmarlo.
+ */
+@Composable
+internal fun DialogoConfirmarCsv(
+    propuesta: PropuestaCsv,
+    nombre: (Persona) -> String,
+    nombreFondo: (String?) -> String,
+    alCerrar: () -> Unit,
+    alConfirmar: () -> Unit,
+) {
+    val lineas = propuesta.lineas.map { l ->
+        val cifras = "${nombreFondo(l.isin)}: ${participacionesExactas(l.antes)} → ${participacionesExactas(l.despues)}"
+        val como = when (l.modo) {
+            PropuestaCsv.Modo.PARTIDA -> stringResource(R.string.cartera_csv_linea_partida, Fechas.corta(l.fecha))
+            PropuestaCsv.Modo.CUADRE -> stringResource(R.string.cartera_csv_linea_cuadre, Fechas.corta(l.fecha))
+            PropuestaCsv.Modo.SE_QUEDA -> stringResource(R.string.cartera_csv_linea_se_queda, Fechas.corta(l.fecha))
+        }
+        "$cifras\n$como"
+    }
+    DialogoConfirmar(
+        titulo = stringResource(R.string.cartera_csv_confirmar_titulo, nombre(propuesta.persona)),
+        texto = (lineas + stringResource(R.string.cartera_csv_confirmar_resto)).joinToString("\n\n"),
+        confirmar = stringResource(R.string.cartera_csv_confirmar),
+        alConfirmar = alConfirmar,
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCerrar,
+    )
+}
+
+/** Unas participaciones con todos sus decimales (seis como mucho), a la española: las del detalle y los cuadres. */
+internal fun participacionesExactas(participaciones: BigDecimal): String =
+    Decimales.formatear(participaciones.setScale(6, RoundingMode.HALF_UP))
 
 /** Lee el archivo elegido sin pasar de [ImportadorCsv.TAMANO_MAXIMO]. null si no se puede leer o es mayor. */
 internal fun leerArchivo(context: Context, uri: Uri): Pair<String, String>? = runCatching {

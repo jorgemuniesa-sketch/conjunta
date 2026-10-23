@@ -68,8 +68,11 @@ object EtfDeLosPlanes {
             // 1. Por el concepto de sus ejecuciones.
             val ejecuciones = ejecuciones(persona, cuentas, movimientos, suyos, compras)
             val porConcepto = mutableMapOf<String, String>()
+            // Sin los cuadres, como en las compras (ComprasAutomaticas.deducir): las dos llegan al mismo ETF.
+            val isinsSuyos = etfsDe(persona, partida, emptyList(), compras, planes)
+            val fondosSuyos = fondos.filter { it.isin in isinsSuyos }
             for (plan in pendientes) {
-                val dichos = ejecuciones[plan.id].orEmpty().mapNotNull { ConceptoInversion.etf(it, fondos) }.distinctBy { it.isin }
+                val dichos = ejecuciones[plan.id].orEmpty().mapNotNull { ConceptoInversion.etf(it, fondos, fondosSuyos) }.distinctBy { it.isin }
                 val etf = dichos.singleOrNull() ?: continue
                 if (etf.dadoDeAlta) porConcepto[plan.id] = etf.isin else esperan[plan.id] = etf.isin
             }
@@ -117,10 +120,23 @@ object EtfDeLosPlanes {
         val validos = permutaciones(libres).map { orden -> ids.zip(orden).toMap() }
             .map { it to evaluar(it) }
             .filter { it.second.encaja }
-        val (reparto, evaluacion) = validos.singleOrNull() ?: return emptyList()
+        // Dos planes iguales (mismo importe y día) se llevan cada semana una salida igual cada uno: los repartos que solo
+        // los intercambian dicen lo mismo y encajan igual. Cuentan como uno, y de ellos vale el primero (los ETF por orden
+        // de ISIN, en el orden de los planes por inicio e id): así los dos móviles eligen el mismo.
+        val porPlan = sinDecidir.associateBy { it.id }
+        val distintos = validos.groupBy { (reparto, _) -> forma(reparto, porPlan) }
+        val (reparto, evaluacion) = distintos.values.singleOrNull()?.first() ?: return emptyList()
         if (!evaluacion.confirmados.containsAll(ids)) return emptyList()
         return ids.map { Decision(it, reparto.getValue(it), Por.CUADRES) }
     }
+
+    /**
+     * Lo que dice un reparto sin mirar cuál de dos planes iguales (mismo importe y día de la semana) lleva cada ETF: para
+     * cada grupo de planes iguales, sus ETF, ordenados.
+     */
+    private fun forma(reparto: Map<String, String>, planes: Map<String, Plan>): Map<Pair<Long, Int>, List<String>> =
+        reparto.entries.groupBy({ planes.getValue(it.key).let { p -> p.importe.centimos to p.diaSemana } }, { it.value })
+            .mapValues { (_, etfs) -> etfs.sorted() }
 
     /** Un plan detectado que aún espera su ETF. */
     fun esPendiente(plan: Plan): Boolean = plan.origen == OrigenPlan.DETECTADO && plan.isin == null

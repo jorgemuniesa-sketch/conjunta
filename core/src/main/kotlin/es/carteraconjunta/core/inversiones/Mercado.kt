@@ -169,7 +169,8 @@ object Mercado {
                 // semana), que va a ese mismo cierre: todo eso se mueve con lo que cambia el precio hasta [dia].
                 alCierre += (t.participacionesEn(ayer)?.takeIf { it.signum() > 0 } ?: BigDecimal.ZERO) * antes
                 val participaciones = t.participacionesEn(dia.minusDays(1))?.takeIf { it.signum() > 0 } ?: continue
-                val cambio = participaciones * (ahora - antes)
+                // Un posible split no es el mercado: ese día el ETF no se mueve, como un día sin su cierre.
+                val cambio = if (precios.esSalto(t.isin, dia)) BigDecimal.ZERO else participaciones * (ahora - antes)
                 base += participaciones * antes
                 movido += cambio
                 porEtf.merge(t.isin, cambio, BigDecimal::add)
@@ -213,7 +214,10 @@ object Mercado {
             else -> precios.ultimoDiaHasta(uno, inicio) ?: precios.primerDia(uno)?.takeIf { !it.isAfter(objetivo.plusDays(MARGEN_DIAS)) }
         } ?: return null
         val antes = precios.cierreEn(isin, primero)?.precio?.takeIf { it.signum() > 0 } ?: return null
-        val ahora = precios.cierreEnOAntes(isin, hasta)?.takeIf { it.fecha.isAfter(primero) }?.precio ?: return null
+        val ultimo = precios.cierreEnOAntes(isin, hasta)?.takeIf { it.fecha.isAfter(primero) } ?: return null
+        // Sin los posibles splits de en medio: se deshace cada salto con lo que valía la víspera.
+        val ahora = precios.saltos(isin).filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(ultimo.fecha) }
+            .fold(ultimo.precio) { p, s -> p.multiply(s.antes.precio).divide(s.despues.precio, PRECISION) }
         return ahora.subtract(antes).multiply(CIEN).divide(antes, 2, RoundingMode.HALF_UP)
     }
 }

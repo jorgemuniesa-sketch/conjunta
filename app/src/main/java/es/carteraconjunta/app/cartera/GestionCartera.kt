@@ -48,7 +48,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Compra
@@ -89,6 +88,10 @@ internal class AccionesCartera(
     val darEtfACompra: (Compra, String) -> Unit = { _, _ -> },
     /** Abre el alta de un ETF que dicen los conceptos, con lo que se sabe ya escrito. */
     val darDeAlta: (EtfNuevo) -> Unit = {},
+    /** Termina un plan que ha dejado de ejecutarse, con el fin que le corresponde ([es.carteraconjunta.core.inversiones.PlanesParados]). */
+    val terminarPlan: (Plan, java.time.LocalDate) -> Unit = { _, _ -> },
+    /** Con dos planes iguales, el que se paró es el otro: termina el que seguía y reabre el que se dio por parado. */
+    val cambiarPlanParado: (parado: Plan, sigue: Plan) -> Unit = { _, _ -> },
 )
 
 /** Las cinco secciones de gestión en una tarjeta. [importando] es que se está leyendo un CSV. */
@@ -159,7 +162,7 @@ private fun Partida(estado: EstadoCartera, nombre: (Persona) -> String, acciones
                 titulo = "${nombre(h.persona)} · ${estado.nombreFondo(h.isin)}",
                 detalle = stringResource(
                     R.string.cartera_partida_fila,
-                    Decimales.formatear(h.participaciones), precioEnEuros(h.precioMedio), Fechas.corta(h.aFecha),
+                    participacionesEnLista(h.participaciones), precioEnEuros(h.precioMedio), Fechas.corta(h.aFecha),
                 ),
                 alTocar = { acciones.editarPartida(h) },
             )

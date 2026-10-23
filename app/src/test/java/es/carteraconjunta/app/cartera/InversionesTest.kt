@@ -187,6 +187,27 @@ class InversionesTest {
     }
 
     @Test
+    fun unPlanDetectadoQueDejaDeEjecutarseTermina() = runTest {
+        // p2 tiene un plan detectado de 25 € los jueves; sus salidas paran tras el 17 de septiembre y el banco se lee el
+        // 23 de octubre. El plan de los martes de p1, dado de alta a mano, también lleva semanas sin salida: ese no se toca.
+        dao.guardarPlanes(listOf(PlanE("detectado-p2", "p2", WORLD.isin, 2500, 4, "2026-09-03", null, "detectado", 1, "pruebas")))
+        listOf("2026-09-03", "2026-09-10", "2026-09-17").forEachIndexed { i, fecha -> base.movimiento("tr-p2", "s$i", fecha, -2500) }
+        base.leida("tr-p1", java.time.Instant.parse("2026-10-23T08:00:00Z"))
+        base.leida("tr-p2", java.time.Instant.parse("2026-10-23T08:00:00Z"))
+
+        assertEquals(1, repo.recalcular().planesTerminados)
+        val planes = dao.planesConBorrados().associateBy { it.id }
+        assertEquals("2026-09-17", planes.getValue("detectado-p2").end)
+        assertNull(planes.getValue("plan-world").end)
+        // Repetir no cambia nada.
+        assertEquals(0, repo.recalcular().planesTerminados)
+
+        // Terminar a mano el de p1, como hace «Terminarlo» en Cartera.
+        repo.terminarPlan("plan-world", LocalDate.parse("2026-09-15"))
+        assertEquals("2026-09-15", dao.planesConBorrados().single { it.id == "plan-world" }.end)
+    }
+
+    @Test
     fun unPlanConUnOrigenQueNoSeConoceSigueDandoSusCompras() = runTest {
         // Las categorías cuentan ese plan (RepositorioMovimientos lo lee igual): las compras también.
         dao.guardarPlanes(listOf(PlanE("plan-raro", "p1", SP500.isin, 2000, 3, "2026-09-01", null, "de-otra-version", 1, "pruebas")))

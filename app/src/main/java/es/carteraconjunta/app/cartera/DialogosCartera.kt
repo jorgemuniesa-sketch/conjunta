@@ -346,6 +346,34 @@ fun DialogoBorrarFondo(fondo: Fondo, alCerrar: () -> Unit, alBorrar: () -> Unit)
     )
 }
 
+/**
+ * La pregunta antes de guardar un cuadre o una partida de hoy, si hoy toca un plan y su compra aún no ha llegado: si
+ * Trade Republic ya la muestra, el dato de hoy la lleva dentro; si no, se fecha ayer y la compra se sumará al llegar.
+ * Cerrar el diálogo no guarda nada.
+ */
+@Composable
+fun DialogoCompraDeHoy(planes: List<String>, alCerrar: () -> Unit, alResponder: (yaLaMuestra: Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.cartera_hoy_pregunta), style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Text(
+                stringResource(R.string.cartera_hoy_texto, planes.joinToString(", ")),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            Button(onClick = { alResponder(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_si)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { alResponder(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_no)) }
+        },
+    )
+}
+
 private const val MAXIMO_TEXTO_PARTIDA = 20_000
 private const val MAXIMO_ERRORES_PARTIDA = 6
 
