@@ -67,6 +67,17 @@ class PiezasSincronizacionTest {
         assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-b", clave, 100))
         assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-a", clave, 101))
         assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-a", otra, 100))
+        // La app que se publica sigue con el nombre de siempre; la de pruebas (otro paquete) tiene otro y no la encuentra.
+        assertEquals(nombre, SincronizacionWifi.nombreServicio("movil-a", clave, 100, ConexionNearby.PAQUETE_PUBLICADO))
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(ByteArray(32) { it.toByte() }, "HmacSHA256"))
+        val deSiempre = "cc-" + mac.doFinal("cartera-conjunta nsd v2|movil-a|100".toByteArray()).take(8).joinToString("") { "%02x".format(it) }
+        assertEquals(deSiempre, nombre)
+        assertNotEquals(nombre, SincronizacionWifi.nombreServicio("movil-a", clave, 100, "${ConexionNearby.PAQUETE_PUBLICADO}.prueba"))
+        assertNotEquals(
+            SincronizacionWifi.nombrePresencia("movil-a", clave, 100),
+            SincronizacionWifi.nombrePresencia("movil-a", clave, 100, "${ConexionNearby.PAQUETE_PUBLICADO}.prueba"),
+        )
         assertFalse(nombre.contains("movil"))
         assertTrue(nombre.length <= 63)
     }

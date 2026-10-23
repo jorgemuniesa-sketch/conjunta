@@ -47,6 +47,9 @@ enum class MotivoLectura {
     /** La pasada se cortó (Android paró la tarea o pasó de su tiempo): lo que faltaba se lee en la siguiente. */
     CORTADA,
 
+    /** La pasada se cortó por un error inesperado de la app. Es un fallo: cuenta en las lecturas fallidas. */
+    ERROR_INESPERADO,
+
     /** La respuesta de Enable Banking no tenía el formato esperado. */
     RESPUESTA_NO_VALIDA,
 
@@ -174,6 +177,7 @@ object HistorialLecturas {
             "no se pudo conectar" in t -> MotivoLectura.SIN_RED
             "páginas sin leer" in t -> MotivoLectura.PAGINAS_PENDIENTES
             "llegó al máximo" in t -> MotivoLectura.TOPE_PETICIONES
+            "la pasada se cortó por un error inesperado" in t -> MotivoLectura.ERROR_INESPERADO
             "la pasada se cortó" in t -> MotivoLectura.CORTADA
             "no válida" in t -> MotivoLectura.RESPUESTA_NO_VALIDA
             "error de enable banking" in t -> MotivoLectura.ERROR_BANCO

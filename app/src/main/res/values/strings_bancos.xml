@@ -209,6 +209,7 @@
     <string name="bancos_motivo_permiso_renovado">El permiso se renovó en el otro móvil. La sesión nueva llega a este al sincronizar.</string>
     <string name="bancos_motivo_sin_sesion_ajena">Este móvil no tiene el permiso de esta cuenta: la lee el otro móvil y sus movimientos llegan al sincronizar.</string>
     <string name="bancos_motivo_cortada">La lectura se cortó antes de terminar. Las cuentas que faltaban se leen en la siguiente.</string>
+    <string name="bancos_motivo_error_inesperado">La lectura se cortó por un error de la app. Se vuelve a intentar en la siguiente.</string>
     <plurals name="bancos_historial_limites">
         <item quantity="one">El banco no dejó leerla %1$d vez: había llegado a su límite de lecturas</item>
         <item quantity="many">El banco no dejó leerla %1$d veces: había llegado a su límite de lecturas</item>

@@ -19,8 +19,10 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.EstadoCuenta
 import kotlinx.coroutines.launch
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -170,17 +172,30 @@ object TrabajoBancos {
         app.ambito.launch {
             val repo = app.bancos.repo
             val ultimoIntento = repo.ultimaEjecucionAhora()?.startedAt
-            if (hayQueLeer(repo.leerCuentas(), ultimoIntento, app.ahora())) encolarAhora(app, soloAntiguas = true)
+            val ahora = app.ahora()
+            // Si el almacén de secretos no se puede leer, como si no hubiera sesión renovada: la lectura la saltaría igual.
+            val renovada = { c: CuentaE ->
+                runCatching { LectorBancos.sesionRenovada(c, app.bancos.sesiones.leer(c.id), Instant.ofEpochMilli(ahora)) }.getOrDefault(false)
+            }
+            if (hayQueLeer(repo.leerCuentas(), ultimoIntento, ahora, renovada)) encolarAhora(app, soloAntiguas = true)
         }
     }
 
     /**
      * Si al abrir la app hay que leer: alguna cuenta que nadie ha leído entera en [ANTIGUEDAD_AL_ABRIR] (o nunca), y este
      * móvil no lo ha intentado en [ENTRE_INTENTOS_AL_ABRIR] ([ultimoIntento], su última pasada de todas las cuentas). Una
-     * caducada también cuenta: si ya ha llegado su sesión renovada se lee, y si no la lectura la salta sin pedir nada.
+     * caducada solo cuenta si ya tiene aquí su sesión renovada ([renovada], ver `LectorBancos.sesionRenovada`): sin ella la
+     * lectura la saltaría, y como su `last_sync` no avanza, cada vez que se abre la app se encolaría una tarea para nada.
      */
-    internal fun hayQueLeer(cuentas: List<CuentaE>, ultimoIntento: Long?, ahora: Long): Boolean {
-        val antiguas = cuentas.any { c -> c.lastSync.let { it == null || ahora - it > ANTIGUEDAD_AL_ABRIR.toMillis() } }
+    internal fun hayQueLeer(
+        cuentas: List<CuentaE>,
+        ultimoIntento: Long?,
+        ahora: Long,
+        renovada: (CuentaE) -> Boolean = { false },
+    ): Boolean {
+        val antiguas = cuentas
+            .filter { it.status != EstadoCuenta.CADUCADA.id || renovada(it) }
+            .any { c -> c.lastSync.let { it == null || ahora - it > ANTIGUEDAD_AL_ABRIR.toMillis() } }
         return antiguas && (ultimoIntento == null || ahora - ultimoIntento > ENTRE_INTENTOS_AL_ABRIR.toMillis())
     }
 

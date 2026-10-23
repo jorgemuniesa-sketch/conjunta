@@ -102,7 +102,7 @@ class ControladorNearbyTest {
 
         nearby.empezar(Modo.EMPAREJAR)
         hasta { nearby.estado.value is EstadoNearby.Buscando }
-        val resultadoPareja = otroMovilToca(ConexionNearby.SERVICIO_EMPAREJAR, emparejar = true)
+        val resultadoPareja = otroMovilToca(ConexionNearby.servicio(app.packageName, emparejar = true), emparejar = true)
 
         hasta { nearby.estado.value is EstadoNearby.Codigo }
         nearby.responder(true)
@@ -146,11 +146,30 @@ class ControladorNearbyTest {
         val nearby = controlador(busquedaMs = 4_000)
         nearby.empezar(Modo.SINCRONIZAR)
         hasta { nearby.estado.value is EstadoNearby.Buscando }
-        otroMovilToca(ConexionNearby.SERVICIO_SINCRONIZAR, emparejar = false)
+        otroMovilToca(ConexionNearby.servicio(app.packageName, emparejar = false), emparejar = false)
         hasta { nearby.estado.value is EstadoNearby.Fallo }
         val fallo = nearby.estado.value as EstadoNearby.Fallo
         assertEquals(MotivoFallo.NO_CONECTA, fallo.motivo)
         assertEquals(ConnectionsStatusCodes.STATUS_ENDPOINT_IO_ERROR, fallo.codigo)
+    }
+
+    /**
+     * La versión de pruebas (otro paquete) y la de verdad no se encuentran: aunque las dos busquen a la vez, una no
+     * empareja con la otra ni le pasa sus datos inventados. Y la que se publica sigue con los servicios de siempre.
+     */
+    @Test
+    fun laVersionDePruebasNoEncuentraALaDeVerdad() {
+        val otroPaquete = if (app.packageName == ConexionNearby.PAQUETE_PUBLICADO) "${ConexionNearby.PAQUETE_PUBLICADO}.prueba" else ConexionNearby.PAQUETE_PUBLICADO
+        val nearby = controlador(busquedaMs = 1_500)
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { nearby.estado.value is EstadoNearby.Buscando }
+        otroMovilToca(ConexionNearby.servicio(otroPaquete, emparejar = true), emparejar = true)
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        assertEquals(MotivoFallo.NO_ENCONTRADO, (nearby.estado.value as EstadoNearby.Fallo).motivo)
+        assertTrue(!app.emparejado())
+
+        assertEquals("es.carteraconjunta.app.emparejar", ConexionNearby.servicio(ConexionNearby.PAQUETE_PUBLICADO, emparejar = true))
+        assertEquals("es.carteraconjunta.app.sincronizar", ConexionNearby.servicio(ConexionNearby.PAQUETE_PUBLICADO, emparejar = false))
     }
 
     @Test

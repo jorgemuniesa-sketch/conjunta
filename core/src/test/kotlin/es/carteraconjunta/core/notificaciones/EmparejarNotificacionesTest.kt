@@ -26,12 +26,12 @@ class EmparejarNotificacionesTest {
     }
 
     @Test
-    fun mismoImporteDelDiaAnteriorALaNotificacionACincoDiasDespues() {
+    fun mismoImporteDelDiaDeLaNotificacionACincoDiasDespues() {
         val pago = capturada("n1", "2026-10-10T13:42", TipoNotificacion.PAGO, 1_250)
         assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-10", -1_250))))
         assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-15", -1_250))))
-        assertEquals(mapOf("n1" to "m"), parejas(listOf(pago), listOf(libre("m", "2026-10-09", -1_250))))
-        // Dos días antes de la notificación, más de cinco días después, otro importe u otro signo: no.
+        // El día anterior (avisado a mediodía, no de madrugada), más de cinco días después, otro importe u otro signo: no.
+        assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-09", -1_250))))
         assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-08", -1_250))))
         assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-16", -1_250))))
         assertEquals(emptyMap<String, String>(), parejas(listOf(pago), listOf(libre("m", "2026-10-11", -1_251))))
@@ -48,11 +48,32 @@ class EmparejarNotificacionesTest {
         assertEquals(mapOf("n1" to "m"), parejas(listOf(madrugada), listOf(libre("m", "2026-10-10", -1_250))))
         // El día es el de Madrid: el 9 ya queda fuera.
         assertEquals(emptyMap<String, String>(), parejas(listOf(madrugada), listOf(libre("m", "2026-10-09", -1_250))))
+        // Hasta las 2:00 de Madrid; desde entonces, solo desde el mismo día.
+        val tarde = capturada("n1", "2026-10-11T01:59", TipoNotificacion.PAGO, 1_250)
+        assertEquals(mapOf("n1" to "m"), parejas(listOf(tarde), listOf(libre("m", "2026-10-10", -1_250))))
+        val dos = capturada("n1", "2026-10-11T02:00", TipoNotificacion.PAGO, 1_250)
+        assertEquals(emptyMap<String, String>(), parejas(listOf(dos), listOf(libre("m", "2026-10-10", -1_250))))
+    }
+
+    /**
+     * Dos cafés iguales, el lunes y el martes, y solo el del martes avisado (el lunes el móvil estaba apagado): el aviso
+     * del martes por la mañana no se queda con el movimiento del lunes, que también llega sin concepto de Trade
+     * Republic, sino que espera al suyo.
+     */
+    @Test
+    fun unAvisoDeDiaNoSeQuedaConElMovimientoIgualDelDiaAnterior() {
+        val cafe = capturada("n1", "2026-10-13T10:00", TipoNotificacion.PAGO, 150)
+        assertEquals(emptyMap<String, String>(), parejas(listOf(cafe), listOf(libre("lunes", "2026-10-12", -150))))
+        assertEquals(
+            mapOf("n1" to "martes"),
+            parejas(listOf(cafe), listOf(libre("lunes", "2026-10-12", -150), libre("martes", "2026-10-14", -150))),
+        )
     }
 
     @Test
     fun aIgualDistanciaGanaElDeDespues() {
-        val pago = capturada("n1", "2026-10-10T13:42", TipoNotificacion.PAGO, 1_250)
+        // De madrugada, cuando también cuenta el día anterior.
+        val pago = capturada("n1", "2026-10-10T01:00", TipoNotificacion.PAGO, 1_250)
         val libres = listOf(libre("antes", "2026-10-09", -1_250), libre("despues", "2026-10-11", -1_250))
         assertEquals(mapOf("n1" to "despues"), parejas(listOf(pago), libres))
         // El del mismo día, antes que los dos.
