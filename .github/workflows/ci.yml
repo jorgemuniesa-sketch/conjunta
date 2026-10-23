@@ -102,7 +102,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # El commit de main y el anterior: para saber, si no lo probó el PR, si toca la prueba de estabilidad.
+          # El commit de main y el anterior (el de antes de una fusión): para saber, si no lo probó el PR, si toca la
+          # prueba de estabilidad.
           fetch-depth: 2
       - name: ¿Lo probó ya el PR?
         id: probado
@@ -119,7 +120,7 @@ jobs:
           cache-cleanup: ${{ steps.probado.outputs.probado == 'si' && 'never' || 'on-success' }}
       # Solo si el PR no lo probó: los mismos pasos que `check`, salvo la versión sin firmar (la firmada de abajo ya pasa
       # por R8). Lo fusionado nunca se ha probado entero, así que la de estabilidad va si cambia lo que pintan las
-      # pantallas respecto al main de antes (HEAD^1).
+      # pantallas respecto al main de antes.
       - name: Clave de la caché de Robolectric
         id: robolectric
         if: steps.probado.outputs.probado != 'si'
@@ -142,10 +143,14 @@ jobs:
       - name: Compilación de la APK
         if: steps.probado.outputs.probado != 'si'
         run: ./gradlew :app:assembleDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      # Comparado con el main de antes del push (`before`): si el push trae varios commits y ese no se ha descargado, el
+      # script no lo encuentra y dice que sí (lo seguro).
       - name: ¿Cambia lo que pintan las pantallas?
         id: cambios
         if: steps.probado.outputs.probado != 'si'
-        run: bash .github/scripts/cambia_la_app.sh HEAD^1 >> "$GITHUB_OUTPUT"
+        env:
+          ANTES: ${{ github.event.before }}
+        run: bash .github/scripts/cambia_la_app.sh "$ANTES" >> "$GITHUB_OUTPUT"
       - name: Prueba de estabilidad (todas las pantallas)
         if: steps.probado.outputs.probado != 'si' && steps.cambios.outputs.app != 'no'
         timeout-minutes: 8
