@@ -63,8 +63,9 @@ data class ResumenAnual(
 
         /**
          * El resumen de [ano] en [vista]. [movimientos] trae al menos los de ese año; lo que sobre se ignora.
-         * [primerMes] es el mes más antiguo con movimientos de la vista: los meses anteriores no entran en las medias,
-         * porque un mes de antes de usar la app no es un mes sin gastos. Si no se da, sale de [movimientos].
+         * [primerMes] es el primer mes completo de la vista ([Analisis.primerMes]): los meses anteriores no entran en las
+         * medias, porque un mes de antes de usar la app, o del que solo se tienen los últimos días, no es un mes con menos
+         * gastos. Si no se da, sale de [movimientos].
          */
         fun calcular(
             movimientos: List<Movimiento>,
@@ -115,12 +116,14 @@ data class ResumenAnual(
         /**
          * Los meses de [ano] que entran en las medias. Empiezan en [primerMes] (o en enero si es anterior al año) y, en
          * el año de [mesEnCurso], acaban en el mes anterior a él: el mes en curso está a medias y bajaría la media. Si
-         * así no queda ninguno (el año o los datos acaban de empezar), cuenta el mes en curso solo. Vacía si el año es
-         * futuro, si no hay movimientos o si empiezan después de ese año.
+         * así no queda ninguno (el año o los datos acaban de empezar), cuenta el mes en curso solo, también si los datos
+         * empiezan a mitad de él (el primer mes completo, [primerMes], sería el siguiente). Vacía si el año es futuro, si
+         * no hay movimientos o si empiezan después de ese año.
          */
         fun mesesContados(ano: Int, mesEnCurso: YearMonth, primerMes: YearMonth?): List<YearMonth> {
-            if (primerMes == null || primerMes.year > ano || ano > mesEnCurso.year) return emptyList()
-            val desde = if (primerMes.year == ano) primerMes else YearMonth.of(ano, 1)
+            val inicio = primerMes?.let { if (it > mesEnCurso) mesEnCurso else it }
+            if (inicio == null || inicio.year > ano || ano > mesEnCurso.year) return emptyList()
+            val desde = if (inicio.year == ano) inicio else YearMonth.of(ano, 1)
             val diciembre = YearMonth.of(ano, 12)
             val ultimo = if (ano == mesEnCurso.year && mesEnCurso < diciembre) mesEnCurso else diciembre
             val todos = generateSequence(desde) { it.plusMonths(1) }.takeWhile { it <= ultimo }.toList()

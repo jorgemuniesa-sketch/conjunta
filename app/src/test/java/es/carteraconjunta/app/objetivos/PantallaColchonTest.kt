@@ -42,7 +42,7 @@ class PantallaColchonTest {
         cuenta("casa", "Cuenta de casa", "conjunta", 300_000)
         cuenta("nomina", "Cuenta de Ana", "p1", 500_000)
         listOf("FRUTERIA ALAMO" to 3L, "MERCADO BREZO" to 2L, "TIENDA CEDRO" to 1L).forEach { (texto, hace) ->
-            gasto("casa", texto, mes.minusMonths(hace).atDay(10).toString(), -100_000)
+            gasto("casa", texto, mes.minusMonths(hace).atDay(3).toString(), -100_000)
         }
     }
 

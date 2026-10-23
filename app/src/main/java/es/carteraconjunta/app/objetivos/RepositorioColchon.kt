@@ -43,11 +43,12 @@ class RepositorioColchon(
 
     /**
      * El colchón de las cuatro vistas a la vez, para que cambiar de vista no espere a nada. Lee los [Colchones.MESES]
-     * meses completos anteriores y el mes en curso.
+     * meses completos anteriores y el mes en curso, y uno más antes: así el primero que cuenta no parece empezado a medias
+     * en una cuenta con pocos movimientos ([es.carteraconjunta.core.analisis.Analisis.primerMes]).
      */
     fun estado(): Flow<Map<Vista, Colchon>> {
         val dia = hoy()
-        val desde = YearMonth.from(dia).minusMonths(Colchones.MESES.toLong()).atDay(1)
+        val desde = YearMonth.from(dia).minusMonths(Colchones.MESES + 1L).atDay(1)
         return combine(movimientos.movimientosEntre(desde, dia), movimientos.cuentas, recibos, meta) { movs, cuentas, porVista, meses ->
             Vista.entries.associateWith { vista ->
                 val r = porVista[vista] ?: RecibosDeLaVista(emptyList(), emptySet())

@@ -331,11 +331,12 @@ class RepositorioMovimientos(
      * viaja al otro móvil, se ve y se borra en *Palabras clave*, y lo puesto a mano en un movimiento le sigue ganando.
      *
      * No aprende nada (null) de un movimiento sin comercio, de un Bizum (cada uno es de una cosa distinta), si la
-     * categoría es otros gastos u otros ingresos (no dicen nada) o si las palabras clave ya lo llevan a esa categoría.
-     * Llamarla dos veces seguidas da null la segunda.
+     * categoría es otros gastos u otros ingresos (no dicen nada), traspaso o inversión (lo es ese movimiento, no todo lo
+     * que lleve su texto: «Transferencia Interna» va igual a Trade Republic que a la hipoteca) o si las palabras clave ya
+     * lo llevan a esa categoría. Llamarla dos veces seguidas da null la segunda.
      */
     suspend fun aprender(cuentaId: String, id: String, categoria: Categoria): ReglaAprendida? = db.withTransaction {
-        if (categoria !in CATEGORIAS_DE_REGLA) return@withTransaction null
+        if (categoria !in CATEGORIAS_QUE_SE_APRENDEN) return@withTransaction null
         val m = dao.buscarMovimiento(cuentaId, id)?.takeIf { !it.borrado }?.let(::aMovimiento) ?: return@withTransaction null
         if (BizumRecibido.esBizum(m)) return@withTransaction null
         val reconocido = NombreComercio.de(m) ?: return@withTransaction null
@@ -489,6 +490,13 @@ class RepositorioMovimientos(
          */
         val CATEGORIAS_DE_REGLA: List<Categoria> =
             Categoria.entries.filter { it != Categoria.OTROS_INGRESOS && it != Categoria.OTROS_GASTOS }
+
+        /**
+         * Categorías de las que se aprende al cambiar a mano un movimiento ([aprender]): las de [CATEGORIAS_DE_REGLA] sin
+         * traspaso ni inversión, que se eligen solo con «Crear una regla con este comercio».
+         */
+        val CATEGORIAS_QUE_SE_APRENDEN: List<Categoria> =
+            CATEGORIAS_DE_REGLA.filter { it != Categoria.TRASPASO && it != Categoria.INVERSION }
 
         /**
          * Las palabras añadidas desde la app van en el bloque de prioridad de su categoría, como las

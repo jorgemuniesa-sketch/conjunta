@@ -26,7 +26,7 @@ class ColchonTest {
 
     /** El súper, un gasto por mes que varía: 300, 350, 400, 320, 380 y 360 €. Mediana: (350 + 360) / 2 = 355 €. */
     private val compra = seisMeses.zip(listOf(30_000L, 35_000L, 40_000L, 32_000L, 38_000L, 36_000L)).mapIndexed { i, (mes, centimos) ->
-        Casa.mov(Casa.ANA, "$mes-${(10 + i).toString().padStart(2, '0')}", -centimos, "SUPER INVENTADO", Categoria.SUPERMERCADO)
+        Casa.mov(Casa.ANA, "$mes-${(2 + i).toString().padStart(2, '0')}", -centimos, "SUPER INVENTADO", Categoria.SUPERMERCADO)
     }
 
     /** El IBI y el seguro de la casa, una vez al año. */
@@ -100,11 +100,28 @@ class ColchonTest {
         assertEquals(2, c.mesesConDatos)
         assertEquals(1, c.mesesQueFaltan)
         // Con tres ya se sabe: julio, agosto y septiembre.
-        val tres = colchon(movs + compra.filter { YearMonth.from(it.fecha) == YearMonth.of(2026, 7) })
+        val julio = { m: Movimiento -> YearMonth.from(m.fecha) == YearMonth.of(2026, 7) }
+        val tres = colchon(movs + compra.filter(julio) + alquiler.filter(julio))
         assertEquals(3, tres.mesesConDatos)
         assertEquals(0, tres.mesesQueFaltan)
         // Mediana de 320, 380 y 360: 360 €.
         assertEquals(Dinero(36_000), tres.coste!!.variable)
+    }
+
+    @Test
+    fun elPrimerMesSoloCuentaSiCadaCuentaTieneSusMovimientosDesdeLosPrimerosDias() {
+        // El banco dio los movimientos de Ana desde el 18 de julio: julio está a medias y no cuenta como un mes con
+        // menos gasto. Con agosto y septiembre aún no se sabe lo que cuesta vivir.
+        val desdeJulio = LocalDate.parse("2026-07-01")
+        val movs = alquiler.filter { it.fecha >= desdeJulio } + compra.filter { it.fecha >= desdeJulio } +
+            Casa.mov(Casa.ANA, "2026-07-18", -5_000, "SUPER INVENTADO", Categoria.SUPERMERCADO)
+        val aMedias = movs.map { if (it.cuentaId == Casa.ANA.id && it.fecha.monthValue == 7) it.copy(fecha = LocalDate.parse("2026-07-20")) else it }
+        assertEquals(listOf(YearMonth.of(2026, 8), YearMonth.of(2026, 9)), Colchones.mesesQueCuentan(aMedias, Casa.CUENTAS, Vista.TOTAL, hoy))
+        assertNull(colchon(aMedias).coste)
+        // En la conjunta, que tiene julio desde el día 1, julio sí cuenta.
+        assertEquals((7..9).map { YearMonth.of(2026, it) }, Colchones.mesesQueCuentan(aMedias, Casa.CUENTAS, Vista.CONJUNTA, hoy))
+        // Con los movimientos de Ana desde el día 5, julio cuenta también en la vista de todo.
+        assertEquals((7..9).map { YearMonth.of(2026, it) }, Colchones.mesesQueCuentan(movs, Casa.CUENTAS, Vista.TOTAL, hoy))
     }
 
     @Test

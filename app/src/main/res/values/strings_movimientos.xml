@@ -215,6 +215,7 @@
     <string name="movimientos_filtrados_periodo">%1$s · %2$s</string>
     <string name="movimientos_filtrados_ano">Año %1$d</string>
     <string name="movimientos_filtrados_entradas">Además, entradas por %1$s</string>
+    <string name="movimientos_filtrados_devuelto">%1$s gastado − %2$s devuelto</string>
     <string name="movimientos_filtrados_vacio_titulo">Nada por aquí</string>
     <string name="movimientos_filtrados_vacio">Ya no hay movimientos aquí: puede que hayan cambiado de categoría.</string>
 

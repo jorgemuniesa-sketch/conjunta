@@ -24,7 +24,7 @@ internal data class FiltroLista(
     val hasta: LocalDate,
     /** La categoría, o null si se pide un comercio. */
     val categoria: Categoria?,
-    /** La clave del comercio ([Comercios.clave]), o null si se pide una categoría. */
+    /** La clave del comercio ([Comercios.claveDeGrupo]), o null si se pide una categoría. */
     val comercio: String?,
     /** El nombre del comercio como se enseña; vacío si se pide una categoría. */
     val nombre: String,
@@ -47,10 +47,18 @@ internal class Filtrados(
     val vista: Vista,
     val cuentasPorId: Map<String, Cuenta>,
     val cantidad: Int,
-    /** Lo que suman los gastos, en positivo: la misma cifra que da el análisis para esa categoría o ese comercio. */
+    /**
+     * Lo gastado, en positivo: la misma cifra que da el análisis para esa categoría o ese comercio. De una categoría, la
+     * de *Totales* ([es.carteraconjunta.core.categorias.TotalesMes.gastosPorCategoria], mes a mes): lo que salió menos
+     * lo que se devolvió ([devuelto]). De un comercio, lo que salió.
+     */
     val gastos: Dinero,
-    /** Lo que suman las entradas (una devolución, por ejemplo); cero si no hay. */
+    /** Lo que entró y no resta de lo gastado (un ingreso, o lo devuelto que sobra); cero si no hay. */
     val entradas: Dinero,
+    /** Lo que salió, sin restar nada: [gastos] más [devuelto]. */
+    val gastado: Dinero = gastos,
+    /** Lo devuelto que resta de lo gastado en el periodo; cero si no hay. */
+    val devuelto: Dinero = Dinero.CERO,
     /** Los movimientos por día, del más reciente al más antiguo. */
     val porDia: List<Pair<LocalDate, List<Movimiento>>>,
     /** La categoría más repetida, para el icono de un comercio. */
@@ -62,8 +70,9 @@ internal class Filtrados(
 /**
  * Los movimientos de la [vista] que cumplen el [filtro], con las reglas de *Totales*. De una categoría entran sus
  * movimientos de los dos signos (un movimiento sin categoría cuenta como otros gastos u otros ingresos, igual que en
- * los totales); de un comercio, sus gastos, que es lo que cuenta «Dónde más gastáis». [movimientos] son al menos los
- * del periodo; lo que sobre se ignora. [anotaciones] solo se llevan para pintarlas.
+ * los totales) y lo gastado es lo de *Totales* mes a mes, con lo devuelto ya restado, como en el análisis; de un
+ * comercio, sus gastos, que es lo que cuenta «Dónde más gastáis». [movimientos] son al menos los del periodo; lo que
+ * sobre se ignora. [anotaciones] solo se llevan para pintarlas.
  */
 internal fun filtrar(
     movimientos: List<Movimiento>,
@@ -76,15 +85,25 @@ internal fun filtrar(
         .filter { !it.fecha.isBefore(filtro.desde) && !it.fecha.isAfter(filtro.hasta) }
     val elegidos = when {
         filtro.categoria != null -> delPeriodo.filter { categoriaEnTotales(it) == filtro.categoria }
-        else -> delPeriodo.filter { Analisis.esGasto(it) && Comercios.clave(Comercios.texto(it)) == filtro.comercio }
+        else -> delPeriodo.filter { Analisis.esGasto(it) && Comercios.claveDeGrupo(it) == filtro.comercio }
     }
+    val salio = elegidos.filter { it.importe.esNegativo }.map { -it.importe }.suma()
+    val entro = elegidos.filter { it.importe.centimos > 0 }.map { it.importe }.suma()
+    // De una categoría, lo de *Totales* mes a mes: lo devuelto resta de lo gastado en su mes hasta dejarlo en cero. Un
+    // traspaso o una inversión no son gasto en *Totales*: de ellos se enseña lo que salió.
+    val neto = filtro.categoria?.takeIf { it.esGasto || it.esIngreso }?.let { categoria ->
+        Totales.porMes(elegidos, cuentas, vista).map { it.gastosPorCategoria[categoria] ?: Dinero.CERO }.suma()
+    } ?: salio
+    val devuelto = salio - neto
     return Filtrados(
         filtro = filtro,
         vista = vista,
         cuentasPorId = cuentas.associateBy { it.id },
         cantidad = elegidos.size,
-        gastos = elegidos.filter { it.importe.esNegativo }.map { -it.importe }.suma(),
-        entradas = elegidos.filter { it.importe.centimos > 0 }.map { it.importe }.suma(),
+        gastos = neto,
+        entradas = entro - devuelto,
+        gastado = salio,
+        devuelto = devuelto,
         porDia = elegidos.groupBy { it.fecha }.toSortedMap(compareByDescending { it })
             .map { (fecha, delDia) -> fecha to delDia.sortedWith(compareBy({ it.cuentaId }, { it.id })) },
         categoria = filtro.categoria ?: elegidos.mapNotNull { it.categoria }.groupingBy { it }.eachCount().entries

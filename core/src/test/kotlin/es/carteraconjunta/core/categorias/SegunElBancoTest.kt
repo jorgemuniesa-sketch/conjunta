@@ -1,5 +1,6 @@
 package es.carteraconjunta.core.categorias
 
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.PorRevisar
 import es.carteraconjunta.core.banco.CodigoBanco
@@ -39,6 +40,9 @@ class SegunElBancoTest {
         reglas: List<ReglaCategoria> = ReglasIniciales.reglas,
         cuentas: List<Cuenta> = CUENTAS,
     ) = Categorizador.aplicar(movimientos.toList(), cuentas, planes, reglas).associateBy { it.id }
+
+    private fun categorizarLista(vararg movimientos: Movimiento) =
+        Categorizador.aplicar(movimientos.toList(), CUENTAS, emptyList(), ReglasIniciales.reglas)
 
     private fun operacion(codigo: String) = SegunElBanco.operacion(CodigoBanco.deTexto(codigo))
 
@@ -204,10 +208,33 @@ class SegunElBancoTest {
 
     @Test
     fun `la palabra clave gana al tipo de comercio`() {
-        // Mercadona con el tipo de comercio de un restaurante (su cafetería): manda la palabra.
-        val r = categorizar(mov("m", IBERCAJA, "2026-09-10", -1_250, "COMPRA TARJ. MERCADONA").con(mcc = "5812"))
-        assertEquals(Categoria.SUPERMERCADO, r.getValue("m").categoria)
+        // Una farmacia con el tipo de comercio de un restaurante: manda la palabra.
+        val r = categorizar(mov("m", IBERCAJA, "2026-09-10", -1_250, "COMPRA TARJ. FARMACIA DEL PARQUE").con(mcc = "5812"))
+        assertEquals(Categoria.SALUD, r.getValue("m").categoria)
         assertEquals(OrigenCategoria.REGLA, r.getValue("m").origenCategoria)
+    }
+
+    @Test
+    fun `el tipo de comercio gana a la palabra de una cadena que vende de todo`() {
+        // Mercadona con el tipo de comercio de un restaurante (su cafetería), la gasolinera de Carrefour y El Corte Inglés
+        // como agencia de viajes: la cadena no dice de qué es el gasto, y el banco sí.
+        val r = categorizar(
+            mov("cafe", IBERCAJA, "2026-09-10", -1_250, "COMPRA TARJ. MERCADONA").con(mcc = "5812"),
+            mov("gasolina", IBERCAJA, "2026-09-11", -4_000, "COMPRA TARJ. 5402XXXX CARREFOUR ZARAGOZA").con(mcc = "5541"),
+            mov("viaje", IBERCAJA, "2026-09-12", -40_000, "COMPRA TARJ. 5402XXXX EL CORTE INGLES ZARAGOZA").con(mcc = "4722"),
+            mov("super", IBERCAJA, "2026-09-13", -3_000, "COMPRA TARJ. 5402XXXX CARREFOUR ZARAGOZA").con(mcc = "5411"),
+        )
+        assertEquals(Categoria.RESTAURANTES, r.getValue("cafe").categoria)
+        assertEquals(OrigenCategoria.AUTO, r.getValue("cafe").origenCategoria)
+        assertEquals(Categoria.COCHE, r.getValue("gasolina").categoria)
+        assertEquals(Categoria.VIAJES, r.getValue("viaje").categoria)
+        // Con el tipo de comercio de un supermercado sigue siendo la palabra.
+        assertEquals(Categoria.SUPERMERCADO, r.getValue("super").categoria)
+        assertEquals(OrigenCategoria.REGLA, r.getValue("super").origenCategoria)
+        // Una palabra vuestra de la cadena sí gana: lo habéis decidido vosotros.
+        val propia = ReglaCategoria("propia-supermercado-mercadona", "mercadona", Categoria.SUPERMERCADO, ReglasIniciales.prioridadDe(Categoria.SUPERMERCADO))
+        val conPropia = categorizar(mov("cafe", IBERCAJA, "2026-09-10", -1_250, "COMPRA TARJ. MERCADONA").con(mcc = "5812"), reglas = ReglasIniciales.reglas + propia)
+        assertEquals(Categoria.SUPERMERCADO, conPropia.getValue("cafe").categoria)
     }
 
     @Test
@@ -233,10 +260,15 @@ class SegunElBancoTest {
     }
 
     @Test
-    fun `una venta de valores no es inversion por su codigo`() {
-        // Lo que entra no se reconoce solo: sigue siendo un ingreso (se puede marcar como inversión a mano).
-        val r = categorizar(mov("venta", TR_P1, "2026-09-10", 50_000).con(codigo = "SECU"))
-        assertEquals(Categoria.OTROS_INGRESOS, r.getValue("venta").categoria)
+    fun `una venta de valores por su codigo es dinero que vuelve de la cartera`() {
+        // Lo que entra y el banco dice que es de valores vuelve de la cartera: inversión, no un ingreso.
+        val todos = categorizarLista(mov("venta", TR_P1, "2026-09-10", 50_000).con(codigo = "SECU"))
+        val venta = todos.single()
+        assertEquals(Categoria.INVERSION, venta.categoria)
+        assertEquals(Motivo.PorCodigoDelBanco(TipoOperacion.VALORES), Motivos.de(venta, todos, CUENTAS, emptyList(), ReglasIniciales.reglas))
+        val totales = Totales.sumar(todos)
+        assertEquals(Dinero.CERO, totales.ingresos)
+        assertEquals(Dinero.CERO, totales.invertido)
     }
 
     @Test
@@ -329,7 +361,8 @@ class SegunElBancoTest {
                 mov("cajero", TR_P1, "2026-09-10", -6_000).con(codigo = "PMNT-CCRD-CWDL"),
                 mov("intereses", TR_P1, "2026-09-30", 312).con(codigo = "INTR"),
                 mov("valores", TR_P1, "2026-09-11", -15_000).con(codigo = "SECU"),
-                mov("palabra", IBERCAJA, "2026-09-10", -1_250, "MERCADONA").con(mcc = "5812"),
+                mov("palabra", IBERCAJA, "2026-09-10", -1_250, "FARMACIA DEL PARQUE").con(mcc = "5812"),
+                mov("cadena", IBERCAJA, "2026-09-10", -1_250, "MERCADONA").con(mcc = "5812"),
                 mov("hotel", TR_P1, "2026-09-12", -12_000).con(mcc = "6012"),
             ),
             CUENTAS, emptyList(), ReglasIniciales.reglas,
@@ -341,7 +374,8 @@ class SegunElBancoTest {
         assertEquals(Motivo.PorCodigoDelBanco(TipoOperacion.RETIRADA_EFECTIVO), motivo("cajero"))
         assertEquals(Motivo.PorCodigoDelBanco(TipoOperacion.INTERESES), motivo("intereses"))
         assertEquals(Motivo.PorCodigoDelBanco(TipoOperacion.VALORES), motivo("valores"))
-        assertEquals("mercadona", (motivo("palabra") as Motivo.PorPalabra).regla.palabra)
+        assertEquals("farmacia", (motivo("palabra") as Motivo.PorPalabra).regla.palabra)
+        assertEquals("5812", (motivo("cadena") as Motivo.PorTipoDeComercio).mcc)
         assertEquals(Motivo.SinRegla, motivo("hotel"))
     }
 

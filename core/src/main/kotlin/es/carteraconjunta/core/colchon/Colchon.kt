@@ -166,7 +166,10 @@ object Colchones {
         )
     }
 
-    /** Los meses completos que cuentan, del más antiguo al más reciente. */
+    /**
+     * Los meses completos que cuentan, del más antiguo al más reciente: los [MESES] anteriores al de [hoy] desde el primer
+     * mes completo de la vista ([Analisis.primerMes]): el primero con datos no cuenta si alguna cuenta empieza a medias.
+     */
     fun mesesQueCuentan(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, hoy: LocalDate): List<YearMonth> {
         val primero = Analisis.primerMes(Totales.deLaVista(movimientos, cuentas, vista)) ?: return emptyList()
         val actual = YearMonth.from(hoy)
