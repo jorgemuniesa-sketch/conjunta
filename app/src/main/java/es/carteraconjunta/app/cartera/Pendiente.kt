@@ -34,10 +34,12 @@ import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.FormularioPlan
+import es.carteraconjunta.core.inversiones.PlanesParados
 import es.carteraconjunta.core.inversiones.PropuestaEtf
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Plan
+import java.time.LocalDate
 
 /*
  * Lo pendiente de la pestaña Cartera, arriba del todo y en todas las vistas: los ETF que dicen los conceptos y aún no
@@ -113,6 +115,69 @@ internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> Strin
                     }
                 }
                 Button(onClick = { alDarDeAlta(n) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_dar_de_alta)) }
+            }
+        }
+    }
+}
+
+/**
+ * Planes que han dejado de ejecutarse ([PlanesParados]). Uno dado de alta a mano lleva la propuesta de terminarlo el día
+ * de su última ejecución, para que deje de contar en la proyección. Con dos planes iguales de los que solo sigue uno, la
+ * app ya ha terminado uno (el que no se lleva las salidas, que van al más antiguo): se dice cuál sigue y, si en Trade
+ * Republic se paró el otro, un toque lo cambia.
+ */
+@Composable
+internal fun PlanesQueYaNoSeEjecutan(
+    parados: List<PlanesParados.Parado>,
+    gemelos: List<Pair<Plan, Plan>>,
+    nombre: (Persona) -> String,
+    nombreFondo: (String?) -> String,
+    alTerminar: (Plan, LocalDate) -> Unit,
+    alCambiar: (parado: Plan, sigue: Plan) -> Unit,
+) {
+    if (parados.isEmpty() && gemelos.isEmpty()) return
+    Tarjeta(separacion = Espacio.m) {
+        CabeceraPendiente(R.drawable.ic_calendario, stringResource(R.string.cartera_parados), stringResource(R.string.cartera_parados_ayuda))
+        val gris = MaterialTheme.colorScheme.onSurfaceVariant
+        parados.forEach { p ->
+            Separador()
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${nombre(p.plan.persona)} · ${nombreFondo(p.plan.isin)}", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.cartera_parado_detalle, cuandoPlan(p.plan), Fechas.corta(p.fin)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = gris,
+                    )
+                }
+                Button(onClick = { alTerminar(p.plan, p.fin) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_parado_terminar, Fechas.corta(p.fin)))
+                }
+            }
+        }
+        gemelos.forEach { (parado, sigue) ->
+            val fin = parado.fin ?: return@forEach
+            Separador()
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "${nombre(parado.persona)} · ${parado.importe.formatear()} ${FormularioPlan.cuando(parado.diaSemana)}",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.cartera_gemelo_detalle,
+                            Fechas.corta(fin),
+                            nombreFondo(sigue.isin),
+                            nombreFondo(parado.isin),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = gris,
+                    )
+                }
+                TextButton(onClick = { alCambiar(parado, sigue) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_gemelo_cambiar, nombreFondo(sigue.isin)))
+                }
             }
         }
     }

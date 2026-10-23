@@ -13,6 +13,7 @@ import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.core.inversiones.PeriodoMercado
+import es.carteraconjunta.core.inversiones.PlanesParados
 import es.carteraconjunta.core.inversiones.Posicion
 import es.carteraconjunta.core.inversiones.Tenencia
 import es.carteraconjunta.core.inversiones.ValoracionEtf
@@ -142,6 +143,13 @@ internal data class EstadoCartera(
     val paraCuadrar: Map<Persona, List<PosicionACuadrar>> = emptyMap(),
     /** Por qué cada compra va a su ETF, lo que se propone para lo que no tiene y los ETF que dicen los conceptos y faltan. */
     val asignaciones: Asignaciones = Asignaciones(),
+    /** Planes dados de alta a mano que han dejado de ejecutarse: se propone terminarlos ([PlanesParados]). */
+    val parados: List<PlanesParados.Parado> = emptyList(),
+    /**
+     * Planes detectados que la app ha dado por terminados hace poco porque otro igual se lleva las salidas que quedan: el
+     * terminado y el que sigue. Se dice cuál sigue por si el que se paró en Trade Republic fue el otro.
+     */
+    val gemelos: List<Pair<Plan, Plan>> = emptyList(),
 ) {
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
@@ -200,8 +208,28 @@ internal data class EstadoCartera(
                 cuadres = datos.cuadres.sortedWith(compareByDescending<Cuadre> { it.fecha }.thenBy { it.persona }.thenBy { it.isin }),
                 paraCuadrar = Persona.entries.associateWith { paraCuadrar(it, fondos, datos, valoracion, hoy) },
                 asignaciones = asignaciones,
+                parados = PlanesParados.buscar(datos.cuentas, movimientos, todosLosPlanes, datos.compras)
+                    .filter { it.plan.origen == OrigenPlan.MANUAL },
+                gemelos = gemelos(todosLosPlanes, hoy),
             )
         }
+
+        /** Cuánto tiempo se dice cuál de dos planes iguales sigue, desde el fin del que se dio por parado. */
+        private const val DIAS_AVISO_GEMELO = 35L
+
+        /**
+         * Los planes detectados terminados en las últimas semanas que tienen un plan igual (persona, importe y día) de otro
+         * ETF que empezó antes de ese fin y sigue sin fin: el que [PlanesParados] dio por parado y el que sigue.
+         */
+        private fun gemelos(planes: List<Plan>, hoy: LocalDate): List<Pair<Plan, Plan>> =
+            planes.filter { it.origen == OrigenPlan.DETECTADO && it.isin != null }.mapNotNull { parado ->
+                val fin = parado.fin?.takeIf { it.isBefore(hoy) && !hoy.isAfter(it.plusDays(DIAS_AVISO_GEMELO)) } ?: return@mapNotNull null
+                planes.filter {
+                    it.id != parado.id && it.persona == parado.persona && it.importe == parado.importe &&
+                        it.diaSemana == parado.diaSemana && it.fin == null && it.isin != null && it.isin != parado.isin &&
+                        !it.inicio.isAfter(fin)
+                }.minWithOrNull(compareBy<Plan>({ it.inicio }, { it.id }))?.let { parado to it }
+            }
 
         /** Todos los ETF dados de alta, con lo que la app calcula hoy para [persona]: delante, los que tiene. */
         private fun paraCuadrar(

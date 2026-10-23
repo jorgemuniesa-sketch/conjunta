@@ -89,6 +89,10 @@ internal class AccionesCartera(
     val darEtfACompra: (Compra, String) -> Unit = { _, _ -> },
     /** Abre el alta de un ETF que dicen los conceptos, con lo que se sabe ya escrito. */
     val darDeAlta: (EtfNuevo) -> Unit = {},
+    /** Termina un plan que ha dejado de ejecutarse, con el fin que le corresponde ([es.carteraconjunta.core.inversiones.PlanesParados]). */
+    val terminarPlan: (Plan, java.time.LocalDate) -> Unit = { _, _ -> },
+    /** Con dos planes iguales, el que se paró es el otro: termina el que seguía y reabre el que se dio por parado. */
+    val cambiarPlanParado: (parado: Plan, sigue: Plan) -> Unit = { _, _ -> },
 )
 
 /** Las cinco secciones de gestión en una tarjeta. [importando] es que se está leyendo un CSV. */

@@ -230,12 +230,12 @@
 
     <!-- CSV de Trade Republic (fase 9, opcional) -->
     <string name="cartera_csv">CSV de Trade Republic</string>
-    <string name="cartera_csv_ayuda">Opcional. Pone las participaciones reales hasta la fecha del CSV y completa el concepto de los movimientos. También vale aquí el archivo de datos de partida.</string>
+    <string name="cartera_csv_ayuda">Opcional. Antes de guardar dice qué cambia en cada ETF: las participaciones reales hasta la fecha del CSV o, si empieza después de vuestros datos de partida, un cuadre. Completa el concepto de los movimientos. También vale aquí el archivo de datos de partida.</string>
     <string name="cartera_csv_importar">Importar CSV</string>
     <string name="cartera_csv_de_quien">¿De quién es el CSV?</string>
     <string name="cartera_csv_importando">Importando…</string>
     <string name="cartera_csv_hecho">CSV importado</string>
-    <string name="cartera_csv_resumen">Filas nuevas: %1$d\nYa importadas: %2$d\nNo legibles: %3$d\nETF con participaciones: %4$d\nPunto de partida: %5$s\nMovimientos completados: %6$d</string>
+    <string name="cartera_csv_resumen">Filas nuevas: %1$d\nYa importadas: %2$d\nNo legibles: %3$d\nETF con participaciones nuevas: %4$d\nÚltima operación: %5$s\nMovimientos completados: %6$d</string>
     <string name="cartera_csv_sin_fecha">sin cambios</string>
     <string name="cartera_csv_error">No se pudo importar: %1$s</string>
     <string name="cartera_csv_ilegible">No se puede leer el archivo o es demasiado grande para ser un CSV de Trade Republic.</string>
@@ -298,4 +298,20 @@
     <string name="cartera_cuadre_hecho">Cuadre guardado. Las participaciones de %1$s ya son las de Trade Republic.</string>
     <string name="cartera_etf_cuadrado">Cuadrado con Trade Republic el %1$s.</string>
     <string name="cartera_etf_con_compras">Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.</string>
+
+    <!-- Planes que ya no se ejecutan -->
+    <string name="cartera_parados">Planes que ya no se ejecutan</string>
+    <string name="cartera_parados_ayuda">Llevan tres semanas sin su salida en Trade Republic. Si los habéis pausado, terminarlos hace que dejen de contar en la proyección.</string>
+    <string name="cartera_parado_detalle">%1$s · el último, el %2$s</string>
+    <string name="cartera_parado_terminar">Terminarlo el %1$s</string>
+    <string name="cartera_gemelo_detalle">Después del %1$s solo se ejecuta uno de los dos. La app sigue con el de %2$s y da por terminado el de %3$s.</string>
+    <string name="cartera_gemelo_cambiar">Paré el de %1$s</string>
+
+    <!-- Confirmar el CSV de Trade Republic -->
+    <string name="cartera_csv_confirmar_titulo">¿Importar el CSV de %1$s?</string>
+    <string name="cartera_csv_confirmar">Importar</string>
+    <string name="cartera_csv_confirmar_resto">Los ETF que el CSV no menciona se quedan como están.</string>
+    <string name="cartera_csv_linea_partida">Nuevas participaciones de partida a %1$s</string>
+    <string name="cartera_csv_linea_cuadre">Cuadre del %1$s: el CSV empieza después de vuestros datos de partida, que se quedan</string>
+    <string name="cartera_csv_linea_se_queda">Se queda: los datos de partida del %1$s son más recientes que el CSV</string>
 </resources>
