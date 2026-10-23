@@ -63,8 +63,9 @@ data class ResumenAnual(
 
         /**
          * El resumen de [ano] en [vista]. [movimientos] trae al menos los de ese año; lo que sobre se ignora.
-         * [primerMes] es el mes más antiguo con movimientos de la vista: los meses anteriores no entran en las medias,
-         * porque un mes de antes de usar la app no es un mes sin gastos. Si no se da, sale de [movimientos].
+         * [primerMes] es el primer mes completo de la vista ([Analisis.primerMes]): los meses anteriores no entran en las
+         * medias, porque un mes de antes de usar la app, o del que solo se tienen los últimos días, no es un mes con menos
+         * gastos. Si no se da, sale de [movimientos].
          */
         fun calcular(
             movimientos: List<Movimiento>,

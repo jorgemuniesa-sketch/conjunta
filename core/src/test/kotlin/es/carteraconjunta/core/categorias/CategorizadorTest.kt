@@ -333,7 +333,9 @@ class CategorizadorTest {
             mov("f", trNerea, "2026-10-01", 100_000),
             cuentas = sinIban,
         )
-        assertNull(t.parId)
+        // La salida va a la de Jorge: es un traspaso, aunque su otra pata aún no esté; la entrada de Nerea no es su pata.
+        assertEquals(Categoria.TRASPASO, t.categoria)
+        assertEquals(Traspasos.parIdSinPareja(t), t.parId)
         assertNull(f.parId)
         assertFalse(Categorizador.esDeFuera(t, sinIban))
     }

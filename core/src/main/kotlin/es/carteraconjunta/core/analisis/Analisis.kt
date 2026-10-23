@@ -138,13 +138,34 @@ object Analisis {
     private fun porMes(deLaVista: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista): Map<YearMonth, TotalesMes> =
         Totales.porMes(deLaVista, cuentas, vista).associateBy { it.mes }
 
-    /** Mes más antiguo con movimientos, o null si no hay. */
-    fun primerMes(movimientos: List<Movimiento>): YearMonth? = movimientos.minOfOrNull { it.fecha }?.let(YearMonth::from)
+    /**
+     * Hasta qué día del mes puede llegar el primer movimiento de una cuenta para que ese mes cuente como completo: el
+     * banco da los movimientos desde un día cualquiera (90 días antes de conectar), y un mes empezado a medias no es un
+     * mes en que se gastó menos.
+     */
+    const val DIAS_PRIMEROS = 7
+
+    /**
+     * El primer mes completo de unos movimientos de una vista (ver [primerMesCompleto]), o null si no hay ninguno. Es
+     * desde donde cuentan las medias, la previsión, los presupuestos, los destacados y el colchón.
+     */
+    fun primerMes(movimientos: List<Movimiento>): YearMonth? =
+        primerMesCompleto(movimientos.groupBy { it.cuentaId }.mapValues { (_, delaCuenta) -> delaCuenta.minOf { it.fecha } })
+
+    /**
+     * El primer mes en que todas las cuentas tienen sus movimientos desde los primeros días ([DIAS_PRIMEROS]): el de
+     * cada cuenta es el de su primer movimiento si llega en esos días y, si no, el siguiente; y el de todas, el más
+     * reciente de esos. [primeras] es la fecha del primer movimiento de cada cuenta (de la vista); null si no hay.
+     */
+    fun primerMesCompleto(primeras: Map<String, LocalDate>): YearMonth? =
+        primeras.values.maxOfOrNull { fecha ->
+            YearMonth.from(fecha).let { if (fecha.dayOfMonth <= DIAS_PRIMEROS) it else it.plusMonths(1) }
+        }
 
     /**
      * Resumen de [mes] con los totales [porMes] (los meses sin movimientos pueden faltar). La media usa los
      * [MESES_MEDIA] meses anteriores a [mes] que no son anteriores a [primerMes]: un mes previo a la instalación
-     * de la app no cuenta como un mes sin gastos.
+     * de la app no cuenta como un mes sin gastos, ni uno del que solo se tienen los últimos días.
      */
     fun resumen(porMes: Map<YearMonth, TotalesMes>, mes: YearMonth, primerMes: YearMonth?): ResumenMes {
         val actual = porMes[mes] ?: vacio(mes)

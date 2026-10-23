@@ -54,11 +54,7 @@ object PorRevisar {
     private const val MINIMO_SIN_PALABRAS = 4
 
     /** Palabras de los bancos y de enlace que no dicen quién cobra. Las mismas que quita [Comercios.clave]. */
-    private val RUIDO = setOf(
-        "compra", "compras", "tarj", "tarjeta", "pago", "pagos", "recibo", "adeudo", "cargo", "card", "transaccion",
-        "transferencia", "de", "del", "el", "la", "los", "las", "en", "con", "a", "y", "sa", "sl", "slu", "s", "l", "u",
-        "www", "com", "es", "eu", "ref", "num", "n", "mensual", "domiciliacion",
-    )
+    private val RUIDO: Set<String> = Comercios.RUIDO
 
     /** Lo único que puede ir entre las dos palabras de una palabra clave: espacios, artículos y preposiciones. */
     private val ENLACES = setOf("de", "del", "el", "la", "los", "las", "y", "e", "en", "a")
@@ -110,8 +106,11 @@ object PorRevisar {
             nombre = nombre(ordenados.map { Comercios.texto(it).ifBlank { textoCompleto(it).trim() } }),
             movimientos = ordenados,
             total = total,
-            // Un texto sin palabras (solo un número) se propone entero: es lo que tienen en común los del grupo.
-            palabra = palabraPara(ordenados).ifEmpty { clave.take(LARGO_MAXIMO).trim().takeIf { it.length >= MINIMO_SIN_PALABRAS }.orEmpty() },
+            // Un texto sin palabras (solo un número) se propone entero: es lo que tienen en común los del grupo. Uno que solo
+            // dice qué operación es («Transferencia Interna») no: esa palabra encajaría con cualquier transferencia.
+            palabra = palabraPara(ordenados).ifEmpty {
+                clave.take(LARGO_MAXIMO).trim().takeIf { it.length >= MINIMO_SIN_PALABRAS && !LETRAS.containsMatchIn(it) }.orEmpty()
+            },
         )
     }
 

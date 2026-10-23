@@ -91,7 +91,7 @@ object Motivos {
         m.origenCategoria == OrigenCategoria.AUTO && Devoluciones.esDevolucion(m) ->
             Motivo.PorDevolucion(Categorizador.gastoDevueltoPor(m, movimientos))
         m.origenCategoria == OrigenCategoria.REGLA ->
-            Categorizador.porPalabras(m, reglas)?.takeIf { Categorizador.categoriaPorPalabra(m, it) == m.categoria }
+            Categorizador.porPalabras(m, reglas, cuentas)?.takeIf { Categorizador.categoriaPorPalabra(m, it) == m.categoria }
                 ?.let(Motivo::PorPalabra) ?: Motivo.Automatica
         m.categoria == Categoria.INVERSION -> when {
             Categorizador.esInversionPorTexto(m) -> Motivo.PorTextoDeInversion

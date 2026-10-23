@@ -96,7 +96,7 @@ class ResumenAnualTest {
     @Test
     fun lasMediasDelAnoEnCursoSoloCuentanLosMesesCerrados() {
         val movs = listOf(
-            D.mov("2026-07-10", -60_000, Categoria.HOGAR),
+            D.mov("2026-07-03", -60_000, Categoria.HOGAR),
             D.mov("2026-07-28", 150_000, Categoria.NOMINA),
             D.mov("2026-08-10", -90_000, Categoria.HOGAR),
             D.mov("2026-08-28", 150_000, Categoria.NOMINA),
@@ -121,7 +121,7 @@ class ResumenAnualTest {
     @Test
     fun enUnAnoPasadoCuentanTodosSusMesesDesdeElPrimeroConDatos() {
         val movs = listOf(
-            D.mov("2024-11-10", -10_000, Categoria.HOGAR),
+            D.mov("2024-11-04", -10_000, Categoria.HOGAR),
             D.mov("2025-03-10", -120_000, Categoria.HOGAR),
             D.mov("2025-06-10", -60_000, Categoria.HOGAR),
         )
@@ -140,9 +140,12 @@ class ResumenAnualTest {
 
     @Test
     fun elPrimerMesSePuedeDarDesdeFueraCuandoSoloSeLeenLosMovimientosDelAno() {
-        val delAno = listOf(D.mov("2026-03-10", -90_000, Categoria.HOGAR))
+        val delAno = listOf(D.mov("2026-03-02", -90_000, Categoria.HOGAR))
         val soloConLoLeido = ResumenAnual.calcular(delAno, D.CUENTAS, Vista.TOTAL, 2026, hoy)
         assertEquals((3..9).map { mes(it) }, soloConLoLeido.mesesContados)
+        // Si el primer movimiento llega a mitad de mes, ese mes está a medias: se empieza en el siguiente.
+        val aMedias = ResumenAnual.calcular(listOf(D.mov("2026-03-18", -90_000, Categoria.HOGAR)), D.CUENTAS, Vista.TOTAL, 2026, hoy)
+        assertEquals((4..9).map { mes(it) }, aMedias.mesesContados)
         val conHistoria = ResumenAnual.calcular(delAno, D.CUENTAS, Vista.TOTAL, 2026, hoy, primerMes = mes(5, 2025))
         assertEquals((1..9).map { mes(it) }, conHistoria.mesesContados)
         assertEquals(Dinero(10_000), conHistoria.mediaGastos)
@@ -165,7 +168,7 @@ class ResumenAnualTest {
     @Test
     fun elMesDeMenosGastoNoRepiteElDeMasNiSaleSinGastos() {
         val iguales = ResumenAnual.calcular(
-            listOf(D.mov("2026-08-10", -30_000, Categoria.HOGAR), D.mov("2026-09-10", -30_000, Categoria.HOGAR)),
+            listOf(D.mov("2026-08-03", -30_000, Categoria.HOGAR), D.mov("2026-09-10", -30_000, Categoria.HOGAR)),
             D.CUENTAS, Vista.TOTAL, 2026, hoy,
         )
         // A igual gasto, el primero es el de más y el siguiente el de menos: nunca el mismo mes dos veces.
