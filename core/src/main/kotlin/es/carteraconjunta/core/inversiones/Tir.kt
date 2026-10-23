@@ -85,7 +85,8 @@ object Tir {
         // Céntimos aportados por antigüedad en días: varias del mismo día se suman.
         val porDias = TreeMap<Int, Long>()
         for (a in aportaciones) {
-            if (a.importe.centimos <= 0 || a.fecha.isAfter(hoy)) continue
+            // Una venta (una compra en negativo) es dinero que vuelve de la cartera: cuenta, en negativo.
+            if (a.importe.centimos == 0L || a.fecha.isAfter(hoy)) continue
             val dias = ChronoUnit.DAYS.between(a.fecha, hoy)
             if (dias > MAXIMO_DIAS) return null
             porDias[dias.toInt()] = Math.addExact(porDias[dias.toInt()] ?: 0L, a.importe.centimos)

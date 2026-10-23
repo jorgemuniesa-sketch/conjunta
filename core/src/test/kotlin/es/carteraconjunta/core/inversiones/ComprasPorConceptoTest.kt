@@ -10,7 +10,10 @@ import es.carteraconjunta.core.inversiones.Datos.mov
 import es.carteraconjunta.core.inversiones.Datos.plan
 import es.carteraconjunta.core.inversiones.Datos.precio
 import es.carteraconjunta.core.inversiones.Datos.precios
+import es.carteraconjunta.core.inversiones.Datos.euros
 import es.carteraconjunta.core.modelo.AsignacionCompra
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Indice
@@ -129,5 +132,33 @@ class ComprasPorConceptoTest {
         val salida = mov("m1", "2026-01-07", "-30.00", descripcion = "Plan de inversión · MSCI World")
         val c = ComprasAutomaticas.deducir(Persona.P1, CUENTAS, listOf(salida), partida, emptyList(), historico, emptyList(), listOf(world, sp500, sri)).single()
         assertEquals(WORLD, c.isin)
+    }
+
+    @Test
+    fun unaVentaPorNotificacionRestaParticipaciones() {
+        // Luis vende 1,5 participaciones del World a 100 €: entran 149 € (150 € menos el euro de comisión).
+        val partida = listOf(Datos.partida(WORLD, "10", "80", "2026-01-02"))
+        val venta = mov(
+            "v1", "2026-01-20", "149.00",
+            descripcion = "Venta de valores · IE00B4L5Y983 iShares Core MSCI World, 1,5 participaciones a 100 €",
+        )
+        val compras = ComprasAutomaticas.deducir(Persona.P1, CUENTAS, listOf(venta), partida, emptyList(), historico, emptyList(), listOf(world, sp500))
+        val c = compras.single()
+        assertEquals(WORLD, c.isin)
+        assertEquals(euros("-149.00"), c.importe)
+        assertEquals(BigDecimal("-1.500000"), c.participaciones)
+        assertEquals(BigDecimal("100"), c.precio)
+        val estado = Tenencia(Persona.P1, WORLD, partida, compras, emptyList()).estado(d("2026-01-21"))
+        assertEquals(BigDecimal("8.500000"), estado.participaciones)
+        // Lo invertido es el dinero que salió menos el que ha vuelto.
+        assertEquals(euros("651.00"), estado.invertido)
+
+        // Sin las participaciones, o puesta a mano como ingreso, no es una venta que se pueda contar.
+        val sinPartes = venta.copy(descripcion = "Venta de valores · IE00B4L5Y983 iShares Core MSCI World")
+        assertEquals(emptyList<Compra>(), deducir(listOf(sinPartes)))
+        val aMano = venta.copy(categoria = Categoria.OTROS_INGRESOS, origenCategoria = OrigenCategoria.MANUAL)
+        assertEquals(emptyList<Compra>(), deducir(listOf(aMano)))
+        // Antes de la partida ya va en ella.
+        assertEquals(emptyList<Compra>(), ComprasAutomaticas.deducir(Persona.P1, CUENTAS, listOf(venta), listOf(Datos.partida(WORLD, "10", "80", "2026-01-20")), emptyList(), historico, emptyList(), listOf(world)))
     }
 }
