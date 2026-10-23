@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en la versión de pruebas (debug), que se instala aparte de la de verdad: el nombre bajo el icono las distingue.
+     Dentro de la app sigue diciendo «Cartera conjunta», como en las pruebas y las capturas. -->
+<resources>
+    <string name="app_name_pruebas">Cartera (pruebas)</string>
+</resources>
