@@ -90,11 +90,13 @@ class RepositorioAnalisisTest {
         val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
         val resumen = repo.resumen(Vista.CONJUNTA, sep, hoy)
         assertEquals(repo.calcular(Vista.CONJUNTA, sep).resumen, resumen)
-        // Meses previos con datos: junio, julio y agosto. (12,99 + 12,99 + 412,99) / 3 = 146,32 €.
-        assertEquals(3, resumen.mesesMedia)
-        assertEquals(Dinero(14_632), resumen.mediaDeGasto(null))
-        assertEquals(Dinero(13_333), resumen.mediaDeGasto(Categoria.SUPERMERCADO))
-        assertEquals(Dinero(1_299), resumen.mediaDeGasto(Categoria.SUSCRIPCIONES))
+        // La conjunta tiene datos desde enero de 2025 (su primer movimiento guardado, aunque el análisis solo lea los
+        // últimos doce meses): los seis meses previos cuentan, también marzo, abril y mayo, sin gastos.
+        // (12,99 + 12,99 + 412,99) / 6 = 73,16 €.
+        assertEquals(6, resumen.mesesMedia)
+        assertEquals(Dinero(7_316), resumen.mediaDeGasto(null))
+        assertEquals(Dinero(6_667), resumen.mediaDeGasto(Categoria.SUPERMERCADO))
+        assertEquals(Dinero(650), resumen.mediaDeGasto(Categoria.SUSCRIPCIONES))
         assertEquals(Dinero.CERO, resumen.mediaDeGasto(Categoria.SALUD))
     }
 

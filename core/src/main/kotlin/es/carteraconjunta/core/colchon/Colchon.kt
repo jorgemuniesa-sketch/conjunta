@@ -136,11 +136,12 @@ object Colchones {
         recibos: List<Recibo>,
         ocultos: Set<String>,
         meta: Int,
+        primeras: Map<String, LocalDate>? = null,
     ): Colchon {
         val grupos = Recibos.agrupar(recibos, ocultos)
         val deLaVista = cuentas.filter { vista.incluye(it.titular) }
         val conSaldo = deLaVista.filter { it.saldo != null }
-        val meses = mesesQueCuentan(movimientos, cuentas, vista, hoy)
+        val meses = mesesQueCuentan(movimientos, cuentas, vista, hoy, primeras)
         val excluir = cargosDeRecibos(grupos.activos + grupos.cancelados)
         val delMes = meses.map { mes -> mesDeGasto(movimientos, cuentas, vista, mes, excluir) }
         val coste = if (delMes.size < MESES_MINIMOS) {
@@ -168,10 +169,17 @@ object Colchones {
 
     /**
      * Los meses completos que cuentan, del más antiguo al más reciente: los [MESES] anteriores al de [hoy] desde el primer
-     * mes completo de la vista ([Analisis.primerMes]): el primero con datos no cuenta si alguna cuenta empieza a medias.
+     * mes completo de la vista ([Analisis.primerMes], con [primeras], la fecha del primer movimiento guardado de cada
+     * cuenta, si se dan): un mes no cuenta si alguna cuenta de la vista lo empieza a medias o empieza después.
      */
-    fun mesesQueCuentan(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, hoy: LocalDate): List<YearMonth> {
-        val primero = Analisis.primerMes(Totales.deLaVista(movimientos, cuentas, vista)) ?: return emptyList()
+    fun mesesQueCuentan(
+        movimientos: List<Movimiento>,
+        cuentas: List<Cuenta>,
+        vista: Vista,
+        hoy: LocalDate,
+        primeras: Map<String, LocalDate>? = null,
+    ): List<YearMonth> {
+        val primero = Analisis.primerMes(Totales.deLaVista(movimientos, cuentas, vista), cuentas, vista, primeras) ?: return emptyList()
         val actual = YearMonth.from(hoy)
         return (MESES downTo 1).map { actual.minusMonths(it.toLong()) }.filter { !it.isBefore(primero) }
     }

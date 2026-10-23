@@ -57,17 +57,17 @@ class RepositorioDiaADia(
 
     /** El gasto del día a día de [mes] en [vista]. */
     fun gasto(vista: Vista, mes: YearMonth): Flow<GastoDelDiaADia> =
-        combine(leidos(mes), movimientos.cuentas, presupuestos, recibos) { movs, cuentas, lista, porVista ->
+        combine(leidos(mes), movimientos.cuentas, presupuestos, recibos, movimientos.primerasFechas) { movs, cuentas, lista, porVista, primeras ->
             val r = porVista[vista] ?: RecibosDeLaVista(emptyList(), emptySet())
-            DiaADia.calcular(movs, cuentas, vista, mes, hoy(), r.recibos, r.ocultos, lista)
+            DiaADia.calcular(movs, cuentas, vista, mes, hoy(), r.recibos, r.ocultos, lista, primeras)
         }
 
     /** La cifra de [mes] en [vista] y los movimientos que la componen. */
     fun desglose(vista: Vista, mes: YearMonth): Flow<DesgloseDiaADia> =
-        combine(leidos(mes), movimientos.cuentas, presupuestos, recibos) { movs, cuentas, lista, porVista ->
+        combine(leidos(mes), movimientos.cuentas, presupuestos, recibos, movimientos.primerasFechas) { movs, cuentas, lista, porVista, primeras ->
             val r = porVista[vista] ?: RecibosDeLaVista(emptyList(), emptySet())
             DesgloseDiaADia(
-                DiaADia.calcular(movs, cuentas, vista, mes, hoy(), r.recibos, r.ocultos, lista),
+                DiaADia.calcular(movs, cuentas, vista, mes, hoy(), r.recibos, r.ocultos, lista, primeras),
                 DiaADia.desglose(movs, cuentas, vista, mes, r.recibos, r.ocultos),
                 cuentas,
             )

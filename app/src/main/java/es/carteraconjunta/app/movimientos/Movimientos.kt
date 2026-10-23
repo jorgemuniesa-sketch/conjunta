@@ -2,6 +2,7 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -41,6 +42,13 @@ interface MovimientosDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM movements WHERE borrado = 0)")
     fun hayMovimientos(): Flow<Boolean>
+
+    /** La fecha del primer movimiento vivo de cada cuenta viva: desde ella hay datos de esa cuenta. */
+    @Query(
+        "SELECT account_id AS cuenta, MIN(date) AS fecha FROM movements WHERE borrado = 0 " +
+            "AND account_id IN (SELECT id FROM accounts WHERE borrado = 0) GROUP BY account_id",
+    )
+    fun primerosMovimientos(): Flow<List<PrimerMovimiento>>
 
     @Query("SELECT * FROM movements WHERE account_id = :cuentaId AND id = :id")
     suspend fun buscarMovimiento(cuentaId: String, id: String): MovimientoE?
@@ -155,6 +163,12 @@ interface MovimientosDao {
         return insertarSiFaltan(faltan).count { it != -1L }
     }
 }
+
+/** El primer movimiento de una cuenta ([MovimientosDao.primerosMovimientos]). */
+data class PrimerMovimiento(
+    @ColumnInfo(name = "cuenta") val cuenta: String,
+    @ColumnInfo(name = "fecha") val fecha: String,
+)
 
 /** Recategoriza todos los movimientos con core.categorias. Lo llama AppConjunta.alCambiarMovimientos. */
 object Categorizacion {

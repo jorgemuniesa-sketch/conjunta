@@ -5,6 +5,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Compra
+import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Movimiento
@@ -14,6 +15,7 @@ import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.precios.CalendarioXetra
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import java.time.LocalDate
 
@@ -76,6 +78,7 @@ object ComprasAutomaticas {
      *
      * @param existentes compras guardadas: las asignadas a mano (`MANUAL`) ganan a los planes y al concepto.
      * @param fondos los ETF dados de alta, para reconocer su ticker o su nombre en el concepto.
+     * @param cuadres los cuadres con Trade Republic: una venta no resta más participaciones de las que se conocen.
      */
     fun deducir(
         persona: Persona,
@@ -86,6 +89,7 @@ object ComprasAutomaticas {
         precios: HistoricoPrecios,
         existentes: Iterable<Compra> = emptyList(),
         fondos: Collection<Fondo> = emptyList(),
+        cuadres: Iterable<Cuadre> = emptyList(),
     ): List<Compra> {
         val manuales = existentes
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
@@ -131,16 +135,54 @@ object ComprasAutomaticas {
             val asOf = desde.getOrPut(v.isin) { puntoDePartida(persona, v.isin, partida) }
             asOf == null || v.fecha.isAfter(asOf)
         }
-        return compras + ventas
+        return compras + hastaLoQueSeTiene(persona, ventas, compras, partida, cuadres)
+    }
+
+    /**
+     * Las [ventas] de la persona, cada una como mucho de las participaciones que se conocen de su ETF antes de ella: las
+     * del último dato real hasta la víspera ([Tenencia], con la partida, los [cuadres], las [compras] y las ventas
+     * anteriores) más las compras y ventas de su mismo día. Nunca se vende lo que la app no sabe que se tiene: de una
+     * venta mayor solo resta lo conocido, con la parte de lo que entró que le toca, y el resto sigue siendo dinero que
+     * vuelve de la cartera, que se recoge al cuadrar. Una venta de un valor del que no se conoce nada no resta nada. Un
+     * cuadre del mismo día no cuenta: puede ser de después de vender.
+     */
+    private fun hastaLoQueSeTiene(
+        persona: Persona,
+        ventas: List<Compra>,
+        compras: List<Compra>,
+        partida: Iterable<Participaciones>,
+        cuadres: Iterable<Cuadre>,
+    ): List<Compra> {
+        val aceptadas = ArrayList<Compra>()
+        for (venta in ventas.sortedWith(compareBy({ it.fecha }, { it.movimientoId }))) {
+            val isin = venta.isin ?: continue
+            val vendidas = venta.participaciones?.negate() ?: continue
+            val hasta = compras + aceptadas
+            val antes = Tenencia(persona, isin, partida, hasta, cuadres).estado(venta.fecha.minusDays(1)).participaciones
+            val delDia = hasta.filter { it.persona == persona && it.isin == isin && it.fecha == venta.fecha }
+                .fold(BigDecimal.ZERO) { suma, c -> suma + (c.participaciones ?: BigDecimal.ZERO) }
+            val conocidas = (antes + delDia).setScale(DECIMALES_PARTICIPACIONES, REDONDEO_PARTICIPACIONES)
+            when {
+                conocidas.signum() <= 0 -> Unit
+                vendidas <= conocidas -> aceptadas += venta
+                else -> aceptadas += venta.copy(
+                    participaciones = conocidas.negate(),
+                    importe = Dinero.deEuros(venta.importe.aEuros() * conocidas.divide(vendidas, MathContext.DECIMAL64)),
+                )
+            }
+        }
+        return aceptadas
     }
 
     /**
      * Las ventas que dice el concepto de una entrada de la cuenta de Trade Republic de la persona («Venta de valores ·
      * IE00B4L5Y983 …, 1,5 participaciones a 100 €», de su notificación), como compras en negativo: restan esas
-     * participaciones y lo que entró de lo invertido, el día del apunte. Hace falta que el concepto diga que es una venta,
-     * de qué ETF (como en las compras: [ConceptoInversion.etf]) y cuántas participaciones, y que esas participaciones por
-     * su precio sean lo que entró con o sin el euro de comisión ([ConceptoInversion.cifrasDeLaCompra]). Una entrada que
-     * alguien puso a mano en otra categoría que no es inversión, o un traspaso, no es una venta.
+     * participaciones y lo que entró de lo invertido, el día del apunte. Hace falta que el concepto diga que es una venta
+     * y de qué ETF (como en las compras: [ConceptoInversion.etf]). Las participaciones y el precio son los del concepto si
+     * se pueden creer ([ConceptoInversion.cifrasDeLaCompra]: lo que entró con o sin el euro de comisión); si no los dice,
+     * o no cuadran, se estiman como en las compras: lo vendido (lo que entró más el euro de comisión) entre el cierre de
+     * Xetra de ese día o el último anterior. Sin ningún cierre aún no resta nada: se recalcula cuando llega uno. Una
+     * entrada que alguien puso a mano en otra categoría que no es inversión, o un traspaso, no es una venta.
      */
     private fun ventasDeValores(
         persona: Persona,
@@ -157,12 +199,15 @@ object ComprasAutomaticas {
             .sortedWith(compareBy({ it.fecha }, { it.id }))
             .mapNotNull { mov ->
                 val leido = ConceptoInversion.leer(mov)
-                if (leido.tipo != ConceptoInversion.Tipo.VENTA || leido.participaciones == null) return@mapNotNull null
+                if (leido.tipo != ConceptoInversion.Tipo.VENTA) return@mapNotNull null
                 val isin = ConceptoInversion.etf(leido, mov, fondos, suyos)?.isin ?: return@mapNotNull null
                 val recibido = mov.importe
-                val cierre = precios.cierreEnOAntes(isin, mov.fecha)?.precio?.takeIf { it.signum() > 0 }
                 // Lo vendido es lo que entró más el euro de comisión que se quedó Trade Republic.
-                val (partes, precio) = ConceptoInversion.cifrasDeLaCompra(leido, recibido + COMISION_COMPRA_SUELTA, recibido, cierre)
+                val vendido = recibido + COMISION_COMPRA_SUELTA
+                val cierre = precios.cierreEnOAntes(isin, mov.fecha)?.takeIf { it.precio.signum() > 0 }
+                val delConcepto = ConceptoInversion.cifrasDeLaCompra(leido, vendido, recibido, cierre?.precio)
+                val (partes, precio) = delConcepto
+                    ?: cierre?.let { participaciones(vendido.aEuros(), it.precio) to it.precio }
                     ?: return@mapNotNull null
                 Compra(
                     movimientoId = mov.id,
@@ -172,7 +217,7 @@ object ComprasAutomaticas {
                     fecha = mov.fecha,
                     importe = -recibido,
                     precio = precio,
-                    fechaPrecio = mov.fecha,
+                    fechaPrecio = if (delConcepto != null) mov.fecha else cierre?.fecha,
                     participaciones = partes.negate(),
                     asignadaPor = AsignacionCompra.PLAN,
                 )

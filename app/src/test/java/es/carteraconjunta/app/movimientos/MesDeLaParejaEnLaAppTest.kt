@@ -259,6 +259,36 @@ class MesDeLaParejaEnLaAppTest {
         assertEquals(Dinero(1_250_000 + 310_000 + 190_000 + 214_000 + 50_000), patrimonio.getValue(Vista.TOTAL).hoy.total)
     }
 
+    @Test
+    fun unaCuentaConectadaDespuesNoDejaContarLosMesesDeAntes() = runBlocking(Dispatchers.IO) {
+        // Luis conecta otra cuenta el 15 de septiembre: en su vista y en el total, agosto y septiembre ya no están
+        // completos. El análisis, el colchón y el gasto del día a día lo saben por el primer movimiento guardado de cada
+        // cuenta, aunque solo lean unos meses.
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, balance_cents, " +
+                "balance_date, consent_until, status, last_sync, identification_hash, psu_headers, actualizado_en, origen, " +
+                "borrado, ajustes_en, ajustes_origen, invest_only) VALUES ('ahorro-luis', 'Banco Inventado', 'ES', 'Ahorro', " +
+                "'4444', 'EUR', 'p2', 'p2', NULL, 50000, ?, NULL, 'activa', NULL, 'hash-ahorro', NULL, 1, 'movil-a', 0, 0, '', NULL)",
+            arrayOf<Any?>(hoy.toString()),
+        )
+        sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
+                "category_source, pair_id, actualizado_en, origen, borrado, counterparty_account, categoria_en, categoria_origen) " +
+                "VALUES ('ahorro-luis', 'a1', '2026-09-15', -2000, 'COMPRA TARJ. 5402XXXXXXXX9999 MERCADONA ZARAGOZA', NULL, " +
+                "'banco', NULL, NULL, NULL, 1, 'movil-a', 0, NULL, 0, '')",
+        )
+        app.alCambiarMovimientos()
+        val analisis = RepositorioAnalisis(db, ambito) { hoy }
+        val colchon = RepositorioColchon(app.movimientos, flowOf(emptyMap()), app.ajustesCompartidos) { hoy }.estado().first()
+        for (vista in listOf(Vista.P2, Vista.TOTAL)) {
+            assertEquals("$vista", 0, analisis.calcular(vista, septiembre).resumen.mesesMedia)
+            assertEquals("$vista", 0, colchon.getValue(vista).mesesConDatos)
+        }
+        assertEquals(1, analisis.calcular(Vista.CONJUNTA, septiembre).resumen.mesesMedia)
+        assertEquals(2, colchon.getValue(Vista.CONJUNTA).mesesConDatos)
+    }
+
     private companion object {
         const val CONJUNTA = "ibercaja"
         const val TR_ANA = "tr-ana"

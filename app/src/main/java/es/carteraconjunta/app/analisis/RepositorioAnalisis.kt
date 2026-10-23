@@ -69,7 +69,8 @@ class RepositorioAnalisis(
     /** Lee lo necesario (los 12 meses hasta [mes] y los 12 hasta hoy) y lo analiza. */
     suspend fun calcular(vista: Vista, mes: YearMonth): AnalisisMes = withContext(Dispatchers.IO) {
         val hoy = hoy()
-        Analisis.calcular(movimientosDeLaVentana(mes, hoy), cuentas(), vista, mes, hoy)
+        // El primer mes completo, con el primer movimiento guardado de cada cuenta, no con el primero de la ventana.
+        Analisis.calcular(movimientosDeLaVentana(mes, hoy), cuentas(), vista, mes, hoy, primerasFechas())
     }
 
     /**
@@ -78,7 +79,7 @@ class RepositorioAnalisis(
      * previsión de fin de mes sea la de esa pantalla.
      */
     suspend fun resumen(vista: Vista, mes: YearMonth, dia: LocalDate): ResumenMes = withContext(Dispatchers.IO) {
-        Analisis.resumen(movimientosDeLaVentana(mes, dia), cuentas(), vista, mes)
+        Analisis.resumen(movimientosDeLaVentana(mes, dia), cuentas(), vista, mes, primerasFechas())
     }
 
     /**

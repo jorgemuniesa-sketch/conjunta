@@ -131,7 +131,8 @@ internal fun PantallaFiltrados(
 
 /**
  * El total, grande y solo, con cuántos movimientos son: lo gastado con lo devuelto ya restado, la cifra del análisis.
- * Debajo, si se devolvió algo, de dónde sale («120 € gastado − 30 € devuelto»); y si además entró otra cosa, aparte.
+ * Debajo, si se devolvió algo, de dónde sale («120 € gastado − 30 € devuelto»); si además entró otra cosa, aparte; y de
+ * Bizum, lo recibido que sobra, que resta del mes y no es una entrada.
  */
 @Composable
 private fun TotalFiltrados(f: Filtrados) {
@@ -146,6 +147,11 @@ private fun TotalFiltrados(f: Filtrados) {
         }
         if (!soloEntradas && f.entradas != Dinero.CERO) {
             TextoSuave(stringResource(R.string.movimientos_filtrados_entradas, "+" + f.entradas.formatear()))
+        }
+        // El Bizum recibido que sobra no es una entrada: resta de los gastos del mes, como dice el análisis.
+        if (f.bizumQueResta != Dinero.CERO) {
+            val texto = if (f.filtro.mes != null) R.string.movimientos_filtrados_bizum_mes else R.string.movimientos_filtrados_bizum_ano
+            TextoSuave(stringResource(texto, f.bizumQueResta.formatear()))
         }
     }
 }

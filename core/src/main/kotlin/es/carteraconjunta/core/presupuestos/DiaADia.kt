@@ -87,7 +87,8 @@ object DiaADia {
     /**
      * El gasto del día a día de [mes] en [vista]. [movimientos] tiene que traer [mes] y los [MESES] anteriores;
      * [recibos] son los de la vista ([es.carteraconjunta.core.analisis.PrevisionDelMes.recibos]) y [ocultos], lo que
-     * alguien ha dicho que no es un recibo.
+     * alguien ha dicho que no es un recibo. [primeras], la fecha del primer movimiento guardado de cada cuenta, para el
+     * primer mes completo ([Analisis.primerMes]); sin darla, sale de [movimientos].
      */
     fun calcular(
         movimientos: List<Movimiento>,
@@ -98,6 +99,7 @@ object DiaADia {
         recibos: List<Recibo>,
         ocultos: Set<String>,
         presupuestos: List<Presupuesto>,
+        primeras: Map<String, LocalDate>? = null,
     ): GastoDelDiaADia {
         val excluir = excluidos(recibos, ocultos)
         val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
@@ -106,7 +108,7 @@ object DiaADia {
         val actual = YearMonth.from(hoy)
         // A estas alturas: hasta hoy en el mes en curso; en uno cerrado, o el último día, el mes entero.
         val hasta = if (mes == actual && hoy != mes.atEndOfMonth()) hoy.dayOfMonth else ULTIMO_DIA
-        val primero = Analisis.primerMes(deLaVista)
+        val primero = Analisis.primerMes(deLaVista, cuentas, vista, primeras)
         val previos = (1..MESES).map { mes.minusMonths(it.toLong()) }.filter { primero != null && !it.isBefore(primero) }
         val conHabitual = previos.size >= MESES_MINIMOS
         fun variable(lista: List<Movimiento>, m: YearMonth) = Totales.delMes(Colchones.sinRecibos(lista, excluir), cuentas, vista, m).gastos

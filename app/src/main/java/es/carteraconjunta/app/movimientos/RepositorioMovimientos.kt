@@ -135,6 +135,14 @@ class RepositorioMovimientos(
 
     val cuentas: Flow<List<Cuenta>> = dao.cuentasVivas().map { filas -> filas.mapNotNull(::aCuenta) }
 
+    /**
+     * La fecha del primer movimiento guardado de cada cuenta viva: de ella sale el primer mes completo de cada vista
+     * (`Analisis.primerMes`), aunque se lean solo unos meses de movimientos.
+     */
+    val primerasFechas: Flow<Map<String, LocalDate>> = dao.primerosMovimientos().map { filas ->
+        filas.mapNotNull { f -> fecha(f.fecha)?.let { f.cuenta to it } }.toMap()
+    }
+
     fun movimientosDelMes(mes: YearMonth): Flow<List<Movimiento>> =
         dao.delPeriodo(mes.atDay(1).toString(), mes.atEndOfMonth().toString())
             .map { filas -> filas.mapNotNull(::aMovimiento) }
