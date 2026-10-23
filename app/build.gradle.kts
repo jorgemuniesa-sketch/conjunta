@@ -34,6 +34,12 @@ android {
     }
 
     buildTypes {
+        // La versión de pruebas se instala aparte de la de verdad (otro paquete, otro nombre y otra firma): sirve para
+        // probar en el móvil con datos inventados (`herramientas/probar-movil.md`) sin tocar la app ni sus datos.
+        debug {
+            applicationIdSuffix = ".prueba"
+            versionNameSuffix = "-prueba"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
