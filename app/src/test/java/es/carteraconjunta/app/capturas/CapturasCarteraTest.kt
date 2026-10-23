@@ -287,7 +287,7 @@ class CapturasCarteraTest : CapturasBase() {
         runBlocking { conSplitYPlanParado() }
         escena {
             pestana("Cartera")
-            esperar("Hay que cuadrar: posible split")
+            esperar("Hay que cuadrar: el precio ha dado un salto")
             esperar("Planes que ya no se ejecutan")
             foto("cartera-split-y-plan-parado", alta = true)
         }

@@ -566,6 +566,8 @@ private fun ContenidoCartera(
     // El aviso de la vista sin nada que enseñar va donde la primera de sus secciones que se vea (o, si se han ocultado
     // todas, donde está la primera de ellas): así no queda un hueco ni se pierde lo que hay que hacer.
     val sitioDelAviso = disposicion.visibles.firstOrNull { it in DE_LA_VISTA } ?: disposicion.orden.first { it in DE_LA_VISTA }
+    // Un posible split ya se avisa arriba, en lo pendiente, con su botón de cuadrar: la tarjeta del cuadre no lo repite.
+    val splitAvisado = estado.splits.isNotEmpty() && disposicion.estaVisible(SeccionCartera.PENDIENTE)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -603,7 +605,7 @@ private fun ContenidoCartera(
                     )
                 }
                 SeccionCartera.GESTION -> GestionCartera(estado, importaciones, lecturaPrecios, importando, nombre, acciones)
-                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, acciones)
+                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, acciones, splitAvisado)
             }
         }
 
@@ -655,10 +657,11 @@ private fun SeccionDeLaVista(
     nombreVista: String,
     cartera: CarteraDeVista,
     acciones: AccionesCartera,
+    splitAvisado: Boolean,
 ) {
     when (seccion) {
         SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, nombreVista)
-        SeccionCartera.CUADRE -> if (cartera.conPosiciones) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
+        SeccionCartera.CUADRE -> if (cartera.conPosiciones && !(splitAvisado && cartera.porSplit)) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
         SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo) { isin ->
             acciones.darDeAlta(estado.asignaciones.nuevos.firstOrNull { it.isin == isin } ?: EtfNuevo(isin, null, 0, Dinero.CERO, emptySet(), 0))
         }

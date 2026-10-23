@@ -339,7 +339,10 @@ class PantallaCuentasTest {
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodes(hasContentDescription(resumen)).fetchSemanticsNodes().isNotEmpty() }
         val grafico = pantalla.onNode(hasContentDescription(resumen))
         grafico.assertExists()
-        esperar("desde el ${Formato.fecha(primero)}")
+        // Lo que ha cambiado el saldo va en una frase, sin tanto por ciento: la nómina de ayer no es una ganancia
+        // (DISENO.md, «Ganancias y cambios»). Antes era un ChipVariacion con su porcentaje.
+        esperar("Ha subido 750,00\u00A0€ desde el ${Formato.fecha(primero)}.")
+        assertEquals(0, cuantos("%", subcadena = true))
         assertEquals(0, cuantos("2.732,15\u00A0€"))
 
         // Tocar el principio del gráfico enseña el saldo de ese día, con su fecha.
@@ -561,7 +564,8 @@ class PantallaCuentasTest {
         pantalla.setContent { TemaConjunta { PantallaCuentasInterior(app, "Inicio", alVolver, cuentaInicial = cuentaInicial) } }
     }
 
-    private fun cuantos(texto: String) = pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().size
+    private fun cuantos(texto: String, subcadena: Boolean = false) =
+        pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().size
 
     private fun arribaDe(texto: String): Float = pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().first().positionInRoot.y
 

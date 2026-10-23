@@ -28,7 +28,7 @@
 
     <!-- «¿Y si seguimos así?»: una cuenta con un supuesto, no una previsión -->
     <string name="cartera_proyeccion_titulo">¿Y si seguimos así?</string>
-    <string name="cartera_proyeccion_subtitulo">Una cuenta con un supuesto, no una previsión</string>
+    <string name="cartera_proyeccion_subtitulo">Lo que valdría la cartera con una rentabilidad supuesta</string>
     <string name="cartera_proyeccion_base">Con los %1$s que vale hoy la cartera y los %2$s a la semana de los planes activos.</string>
     <string name="cartera_proyeccion_base_sin_planes">Con los %1$s que vale hoy la cartera. No hay planes semanales activos, así que la cuenta no suma aportaciones.</string>
     <string name="cartera_proyeccion_base_sin_valor">Con los %1$s a la semana de los planes activos, empezando de cero.</string>
@@ -71,6 +71,7 @@
     <string name="cartera_precio_grafico_resumen">Precio de %1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Toca el gráfico para ver el cierre de un día.</string>
     <string name="cartera_sin_precio_texto">Los cierres llegan solos cada día con el token de EODHD de Ajustes. Mientras, puedes poner uno a mano.</string>
     <string name="cartera_etf_compras">Compras</string>
+    <string name="cartera_etf_compras_ayuda_etiqueta">¿De dónde salen las compras?</string>
     <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del precio de cierre de la bolsa de ese día.</string>
     <string name="cartera_etf_sin_compras">Aún no hay compras deducidas de este ETF.</string>
     <string name="cartera_etf_planes">Planes que lo compran</string>
@@ -273,7 +274,7 @@
     <string name="cartera_cuadrar">Cuadrar</string>
     <string name="cartera_cuadre_con_compras">Participaciones por cuadrar</string>
     <string name="cartera_cuadre_con_compras_ayuda">Hace más de cuatro semanas que no las cuadráis, y las compras de los planes cuentan con el precio de cierre de la bolsa de su día. Copia lo que pone Trade Republic y quedarán exactas.</string>
-    <string name="cartera_cuadre_split_ayuda">El precio de un ETF ha cambiado tanto de un día para otro que parece un split. Copia lo que pone Trade Republic para que el valor sea el de verdad.</string>
+    <string name="cartera_cuadre_split_ayuda">El precio de un ETF ha cambiado tanto de un día para otro que puede que la gestora haya dividido las participaciones. Copia lo que pone Trade Republic para que el valor sea el de verdad.</string>
     <string name="cartera_cuadre_al_dia">Participaciones al día</string>
     <string name="cartera_cuadre_al_dia_ayuda">Desde el %1$s, las compras de los planes cuentan con el precio de cierre de la bolsa de su día. Cuadrad con Trade Republic una vez al mes, más o menos.</string>
     <string name="cartera_cuadre_exactas">Participaciones exactas</string>
@@ -307,8 +308,8 @@
     <string name="cartera_etf_al_dia">Desde el %1$s, las compras cuentan con el precio de cierre de la bolsa de su día. Cuadrad una vez al mes, más o menos.</string>
 
     <!-- Posible split -->
-    <string name="cartera_split_titulo">Hay que cuadrar: posible split</string>
-    <string name="cartera_split_ayuda">El precio de cierre de la bolsa ha cambiado más de un 30 % de un día para otro. Si la gestora ha dividido las participaciones, Trade Republic os habrá dado más; hasta que las cuadréis, la app cuenta las de antes con el precio nuevo. Ese día no cuenta en «Cómo va la bolsa».</string>
+    <string name="cartera_split_titulo">Hay que cuadrar: el precio ha dado un salto</string>
+    <string name="cartera_split_ayuda">El precio de cierre de la bolsa ha cambiado más de un 30\u00A0% de un día para otro. Si la gestora ha dividido las participaciones, Trade Republic os habrá dado más; hasta que las cuadréis, la app cuenta las de antes con el precio nuevo. Ese día no cuenta en «Cómo va la bolsa».</string>
     <string name="cartera_split_detalle">De %1$s a %2$s el %3$s</string>
 
     <!-- Planes que ya no se ejecutan -->

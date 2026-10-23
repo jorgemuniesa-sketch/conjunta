@@ -28,7 +28,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,6 +60,7 @@ import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
@@ -495,7 +495,7 @@ private fun BotonDeLista(texto: String, @DrawableRes icono: Int, principal: Bool
     if (principal) {
         Button(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
     } else {
-        OutlinedButton(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
+        BotonContorno(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
     }
 }
 
@@ -623,7 +623,7 @@ internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: ()
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            OutlinedButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
+            BotonContorno(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
             TextButton(onClick = alDescartar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
         }
     }
