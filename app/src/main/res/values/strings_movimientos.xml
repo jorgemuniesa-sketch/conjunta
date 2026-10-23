@@ -38,7 +38,8 @@
 
     <!-- El detalle de un movimiento -->
     <string name="movimientos_detalle_cuenta">Cuenta</string>
-    <string name="movimientos_detalle_contraparte">Contraparte</string>
+    <string name="movimientos_detalle_de_quien">Quién lo manda</string>
+    <string name="movimientos_detalle_a_quien">A quién va</string>
     <string name="movimientos_detalle_cuenta_destino">Cuenta de destino</string>
     <string name="movimientos_detalle_cuenta_origen">Cuenta de origen</string>
     <string name="movimientos_detalle_fuera_gasto">Fuera de la app: cuenta como gasto</string>
@@ -49,10 +50,10 @@
     <!-- Cómo cuenta un movimiento en las cifras del mes, debajo de su categoría en el detalle. %1$s: «Total y Conjunta». -->
     <string name="movimientos_cuenta_gasto">Cuenta como gasto en %1$s.</string>
     <string name="movimientos_cuenta_ingreso">Cuenta como ingreso en %1$s.</string>
-    <string name="movimientos_cuenta_devolucion">Devolución: no es un ingreso, resta de los gastos en %1$s.</string>
-    <string name="movimientos_cuenta_inversion">Inversión: no es un gasto, cuenta como invertido en %1$s.</string>
-    <string name="movimientos_cuenta_inversion_vuelve">Vuelve de la cartera: no cuenta como ingreso.</string>
-    <string name="movimientos_cuenta_traspaso">Traspaso: no cuenta como gasto ni ingreso.</string>
+    <string name="movimientos_cuenta_devolucion">No es un ingreso: resta de los gastos en %1$s.</string>
+    <string name="movimientos_cuenta_inversion">No es un gasto: cuenta como invertido en %1$s.</string>
+    <string name="movimientos_cuenta_inversion_vuelve">No es un ingreso ni resta de lo invertido.</string>
+    <string name="movimientos_cuenta_traspaso">No cuenta como gasto ni ingreso: el dinero pasa de una cuenta vuestra a otra.</string>
     <string name="movimientos_vistas_y">%1$s y %2$s</string>
     <string name="movimientos_detalle_texto_banco">Texto del banco</string>
     <string name="movimientos_detalle_volver">Volver al detalle</string>
@@ -72,7 +73,7 @@
     <string name="movimientos_motivo_plan">Por el plan de %1$s de los %2$s</string>
     <string name="movimientos_motivo_plan_cualquier_dia">Por el plan semanal de %1$s</string>
     <string name="movimientos_motivo_texto_inversion">Su texto dice que es una inversión</string>
-    <string name="movimientos_motivo_bizum">Es un Bizum: va a Bizum y, si entra, resta de lo gastado</string>
+    <string name="movimientos_motivo_bizum">Es un Bizum: todos van a Bizum</string>
     <string name="movimientos_motivo_cuenta_inversion">Sale de una cuenta solo para invertir</string>
     <string name="movimientos_motivo_sin_regla">Automática: ninguna palabra clave la reconoce</string>
     <string name="movimientos_motivo_automatica">Automática</string>

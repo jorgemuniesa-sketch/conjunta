@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.cartera
 
+import es.carteraconjunta.app.ui.componentes.TextoImporte
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
@@ -137,13 +137,11 @@ internal fun GananciaDeFila(ganancia: Dinero, rentabilidad: BigDecimal?, modifie
             )
             Spacer(Modifier.width(3.dp))
         }
-        Text(
+        TextoImporte(
             es.carteraconjunta.app.ui.componentes.textoVariacion(ganancia, rentabilidad),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
+            estilo = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            proporcion = 1f,
         )
     }
 }

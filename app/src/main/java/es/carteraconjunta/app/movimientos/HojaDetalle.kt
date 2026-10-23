@@ -309,7 +309,6 @@ private fun ContenidoDetalle(
     conceptoPuesto: es.carteraconjunta.core.notificaciones.ConceptoPuesto? = null,
 ) {
     val m = detalle.movimiento
-    val esTraspaso = m.categoria == Categoria.TRASPASO
     Column(
         Modifier
             .fillMaxWidth()
@@ -351,11 +350,10 @@ private fun ContenidoDetalle(
         // cómo cuenta en las cifras del mes, y lo que se puede hacer además, en enlaces discretos.
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             BloqueHoja {
+                // Un traspaso se llama «Traspaso», sin más: que no cuenta lo dice la línea de debajo (antes, «Traspaso, no
+                // cuenta» y debajo «Traspaso: no cuenta como gasto ni ingreso»).
                 DatoCategoria(
-                    valor = when {
-                        esTraspaso -> stringResource(R.string.movimientos_traspaso)
-                        else -> m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria)
-                    },
+                    valor = m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria),
                     motivo = textoMotivo(detalle),
                     alCambiar = alCambiar,
                 ) { IconoCategoria(m.categoria) }
@@ -428,7 +426,9 @@ private fun ContenidoDetalle(
             // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
             m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
                 separar()
-                Dato(stringResource(R.string.movimientos_detalle_contraparte), contraparte, null) { IconoDato(R.drawable.ic_persona) }
+                // «Contraparte» es palabra de banco: se dice quién lo manda o a quién va.
+                val etiqueta = if (m.importe.centimos > 0) R.string.movimientos_detalle_de_quien else R.string.movimientos_detalle_a_quien
+                Dato(stringResource(etiqueta), contraparte, null) { IconoDato(R.drawable.ic_persona) }
             }
         }
 

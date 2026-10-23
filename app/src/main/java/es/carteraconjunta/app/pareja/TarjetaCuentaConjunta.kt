@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.pareja
 
+import es.carteraconjunta.app.ui.componentes.TextoImporte
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -122,6 +122,7 @@ private fun Cifra(etiqueta: String, valor: String, color: Color, modifier: Modif
     val descripcion = stringResource(R.string.pareja_cifra_de, etiqueta, valor)
     Column(modifier.clearAndSetSemantics { contentDescription = descripcion }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Tres en una fila: con la letra grande no caben enteras y se encogen (TextoImporte), nunca se cortan con «…».
+        TextoImporte(valor, estilo = MaterialTheme.typography.titleMedium, color = color, proporcion = 1f)
     }
 }

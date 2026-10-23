@@ -151,7 +151,7 @@
     <string name="cartera_ticker">Ticker de Xetra (p. ej. EUNL)</string>
     <string name="cartera_nombre">Nombre</string>
     <string name="cartera_indice">Índice</string>
-    <string name="cartera_ter" formatted="false">Comisión anual del fondo (TER), en % (opcional)</string>
+    <string name="cartera_ter" formatted="false">Comisión anual en % (opcional)</string>
     <string name="cartera_nuevo_plan">Nuevo plan</string>
     <string name="cartera_editar_plan">Editar plan</string>
     <string name="cartera_etf">ETF</string>

@@ -288,8 +288,15 @@ class PantallaCuentasTest {
         esperar("El permiso del banco ha caducado. Hay que volver a conectar la cuenta.", enLista = true)
         assertTrue(cuantos("Cuenta de casa") >= 2)
         assertEquals(0, pantalla.onAllNodesWithText("EXPIRED_SESSION", substring = true).fetchSemanticsNodes().size)
-        // La de ayer que fue bien y la de hoy, cada una en su día y sin más.
-        assertEquals(2, cuantos("1 lectura sin problemas"))
+        // La de ayer que fue bien y la de hace 35 minutos, cada una en su día y sin más. Entre las 00:00 y las 00:35 de
+        // Madrid las dos son de ayer y van juntas: la prueba fallaba a esas horas.
+        val madrid = java.time.ZoneId.of("Europe/Madrid")
+        fun dia(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(madrid).toLocalDate()
+        if (dia(ahora - 35 * MINUTO) == dia(ahora - DIA)) {
+            assertEquals(1, cuantos("2 lecturas sin problemas"))
+        } else {
+            assertEquals(2, cuantos("1 lectura sin problemas"))
+        }
         assertEquals(0, pantalla.onAllNodesWithText("no sale", substring = true).fetchSemanticsNodes().size)
 
         // Se vuelve a la lista.

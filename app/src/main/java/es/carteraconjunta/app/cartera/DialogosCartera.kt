@@ -392,6 +392,9 @@ internal fun Formulario(
 ) {
     AlertDialog(
         onDismissRequest = alCerrar,
+        // Ancho propio (la pantalla menos 24 dp a cada lado) en vez del de diálogo del sistema: con el del sistema, Android
+        // mide la ventana a dos anchos y un campo cuya etiqueta se parte en uno y no en el otro la hacía medirse sin
+        // parar (FormularioSinBucleTest).
         modifier = Modifier.padding(horizontal = Espacio.xl),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         containerColor = colorTarjeta(),
