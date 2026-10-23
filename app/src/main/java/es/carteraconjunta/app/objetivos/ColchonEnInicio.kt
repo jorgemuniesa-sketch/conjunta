@@ -61,9 +61,10 @@ internal fun ColchonEnInicio(app: AppConjunta, vista: Vista, modifier: Modifier,
     val estado = recordarColchon(app).value
     val colchon = estado?.get(vista)
     Tarjeta(modifier, alTocar = alAbrir, separacion = Espacio.m) {
-        // Sin icono, como las demás tarjetas de Inicio; el chevron dice que la tarjeta entera abre su pantalla.
+        // Con su icono, como todas las tarjetas; el chevron dice que la tarjeta entera abre su pantalla.
         CabeceraSeccion(
             stringResource(R.string.inicio_tarjeta_colchon),
+            icono = R.drawable.ic_objetivo_colchon,
             accion = {
                 Icon(
                     painterResource(R.drawable.ic_chevron_derecha),

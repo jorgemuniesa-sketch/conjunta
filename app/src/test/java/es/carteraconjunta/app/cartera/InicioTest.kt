@@ -174,8 +174,12 @@ class InicioTest {
         assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Gastos").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Banco Inventado").fetchSemanticsNodes().size)
-        // La vista conjunta no tiene cartera: se dice eso, y no que aún no hay ETF.
-        assertEquals(1, pantalla.onAllNodesWithText("La cuenta conjunta no tiene ETF.").fetchSemanticsNodes().size)
+        // La vista conjunta no puede tener cartera: Inicio no pinta nada de ella, ni sus tarjetas ni un aviso de que no la tiene.
+        assertEquals(0, pantalla.onAllNodesWithText("La cuenta conjunta no tiene ETF.").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Aún no hay ETF").fetchSemanticsNodes().size)
+        listOf("Reparto de la cartera", "Ganancia o pérdida por ETF", "Por ETF").forEach { tarjeta ->
+            assertEquals(tarjeta, 0, pantalla.onAllNodesWithText(tarjeta).fetchSemanticsNodes().size)
+        }
     }
 
     @Test

@@ -20,13 +20,14 @@
     <string name="cartera_coste_al_ano_minuscula">al año</string>
     <string name="cartera_coste_ter_medio">TER medio del %1$s sobre lo que valen los ETF</string>
     <string name="cartera_coste_sin_ter">Sin el TER de %1$s, que aún no está puesto.</string>
+    <string name="cartera_coste_ayuda">¿Cuándo se paga el TER?</string>
     <string name="cartera_coste_explicacion">El TER ya va descontado del precio de cada ETF, un poco cada día: no es un cargo aparte ni sale de vuestras cuentas.</string>
     <string name="cartera_coste_etf_sin_ter">Este ETF no tiene el TER puesto. Añádelo en «Editar» para ver lo que cuesta al año.</string>
     <string name="cartera_coste_etf_detalle">Un TER del %1$s sobre los %2$s que vale la posición</string>
     <string name="cartera_coste_etf_por_mil">TER del %1$s: %2$s al año por cada 1.000\u00A0€ que valga la posición.</string>
 
-    <!-- «¿Y si sigo así?»: una cuenta con un supuesto, no una previsión -->
-    <string name="cartera_proyeccion_titulo">¿Y si sigo así?</string>
+    <!-- «¿Y si seguimos así?»: una cuenta con un supuesto, no una previsión -->
+    <string name="cartera_proyeccion_titulo">¿Y si seguimos así?</string>
     <string name="cartera_proyeccion_subtitulo">Una cuenta con un supuesto, no una previsión</string>
     <string name="cartera_proyeccion_base">Con los %1$s que vale hoy la cartera y los %2$s a la semana de los planes activos.</string>
     <string name="cartera_proyeccion_base_sin_planes">Con los %1$s que vale hoy la cartera. No hay planes semanales activos, así que la cuenta no suma aportaciones.</string>
@@ -244,7 +245,6 @@
     <!-- Pestaña Inicio: panel (fase 10) -->
     <string name="panel_patrimonio">Patrimonio</string>
     <string name="panel_cartera">Cartera</string>
-    <string name="panel_cuentas">Cuentas</string>
     <string name="panel_invertido">Invertido</string>
     <string name="panel_por_etf">Por ETF</string>
     <string name="panel_sin_cartera">La cuenta conjunta no tiene ETF.</string>

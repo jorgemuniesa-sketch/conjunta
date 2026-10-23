@@ -97,17 +97,17 @@ class PersonalizarTest {
     fun enCarteraUnaSeccionOcultaNoSaleYSeRecuerdaEnElMovil() {
         conCartera()
         pantalla.setContent { TemaConjunta { PantallaCartera(app) } }
-        esperar("¿Y si sigo así?")
+        esperar("¿Y si seguimos así?")
 
         pantalla.onNodeWithText("Personalizar Cartera").performScrollTo().performClick()
         esperar("Volver a lo de fábrica")
         // Lo pendiente se mueve pero no se oculta: Inicio manda aquí a resolverlo.
         esperar("Pendiente de decidir")
         assertTrue(pantalla.onAllNodes(hasContentDescription("Pendiente de decidir") and isToggleable()).fetchSemanticsNodes().isEmpty())
-        pantalla.onNode(hasContentDescription("¿Y si sigo así?") and isToggleable()).performClick()
+        pantalla.onNode(hasContentDescription("¿Y si seguimos así?") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("¿Y si sigo así?").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("¿Y si seguimos así?").fetchSemanticsNodes().isEmpty() }
         // Las demás siguen ahí, sin hueco.
         esperar("Lo que cuesta al año")
         val guardado = Preferencias(app).disposicion("cartera").value

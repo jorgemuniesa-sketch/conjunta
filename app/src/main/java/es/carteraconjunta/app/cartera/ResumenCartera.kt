@@ -38,6 +38,7 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BarraComposicion
 import es.carteraconjunta.app.ui.componentes.BarraProgreso
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -382,10 +383,7 @@ internal fun CosteDeLaCartera(coste: CosteCartera, nombreFondo: (String) -> Stri
                 color = Conjunta.colores.atencion,
             )
         }
-        Text(
-            stringResource(R.string.cartera_coste_explicacion),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // La misma explicación siempre: plegada detrás de su (i).
+        AyudaPlegada(stringResource(R.string.cartera_coste_explicacion), etiqueta = stringResource(R.string.cartera_coste_ayuda))
     }
 }

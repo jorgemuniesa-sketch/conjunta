@@ -84,11 +84,12 @@ internal object PintorEscritorio {
         val alto = tamano.height
         val v = RemoteViews(context.packageName, R.layout.escritorio_este_mes)
         val ocultos = aspecto.ocultos
-        fun importe(d: Dinero) = if (ocultos) IMPORTE_TAPADO else d.formatear()
 
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_este_mes))
         v.cabecera(context.getString(R.string.escritorio_mes_y_vista, Escritorio.nombreMes(c.mes), aspecto.nombreVista), ancho, alto)
-        v.setTextViewText(R.id.escritorio_cifra, importe(c.gastado))
+        // Con su signo y su color, como «Gastos» e «Ingresos» en la tarjeta «Este mes» de Inicio: la misma cifra se ve igual.
+        v.setTextViewText(R.id.escritorio_cifra, if (ocultos) IMPORTE_TAPADO else Escritorio.gasto(c.gastado))
+        v.colorDeTexto(context, R.id.escritorio_cifra, if (c.gastado.centimos > 0) R.color.escritorio_negativo else R.color.escritorio_texto)
 
         // Frente al mes pasado a estas alturas.
         val frente = c.frenteAlPasado
@@ -130,7 +131,8 @@ internal object PintorEscritorio {
 
         // A lo ancho, también lo que ha entrado y lo que queda.
         v.visible(R.id.escritorio_columna_derecha, ancho)
-        v.setTextViewText(R.id.escritorio_ingresado, importe(c.ingresado))
+        v.setTextViewText(R.id.escritorio_ingresado, if (ocultos) IMPORTE_TAPADO else Escritorio.conSigno(c.ingresado))
+        v.colorDeTexto(context, R.id.escritorio_ingresado, colorDeSigno(c.ingresado.centimos))
         v.setTextViewText(R.id.escritorio_ahorro, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(c.ahorro)))
         v.colorDeTexto(context, R.id.escritorio_ahorro, colorDeSigno(c.ahorro.centimos))
 

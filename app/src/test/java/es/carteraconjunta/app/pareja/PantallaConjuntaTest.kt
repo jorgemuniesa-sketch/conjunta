@@ -61,11 +61,18 @@ class PantallaConjuntaTest {
         // Las tres cifras del mes, cada una con su nombre para quien no ve la pantalla.
         unaConDescripcion("Entra: 1.952,00\u00A0€")
         unaConDescripcion("Sale: 12,50\u00A0€")
-        unaConDescripcion("Queda: +1.939,50\u00A0€")
+        unaConDescripcion("Diferencia: +1.939,50\u00A0€")
         esperar("Ha salido el 0,6\u00A0% de lo que ha entrado.")
-        esperar("Queda en ${hoy.year}")
+        // De lo que entra, lo que llega de vuestras cuentas (el traspaso de Ana) y lo de fuera: por eso no es lo de «Este mes».
+        esperar(
+            "De lo que entra, 850,00\u00A0€ son traspasos de vuestras cuentas y 1.102,00\u00A0€ llega de fuera: " +
+                "los traspasos no cuentan como ingresos en las cifras del mes.",
+        )
+        esperar("Diferencia en ${hoy.year}")
         esperar("+1.939,50\u00A0€")
         esperar("Saldo hoy")
+        // «Queda» parecía lo que hay en la cuenta, justo encima de «Saldo hoy».
+        assertEquals(0, pantalla.onAllNodesWithText("Queda en ${hoy.year}").fetchSemanticsNodes().size)
         nadaDeReparto()
 
         pantalla.onNodeWithText("Conjunta").performClick()
@@ -99,9 +106,9 @@ class PantallaConjuntaTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
         esperar("Este mes aún no ha entrado nada.")
-        unaConDescripcion("Queda: -12,50\u00A0€")
+        unaConDescripcion("Diferencia: -12,50\u00A0€")
         // En el año, lo que ha quedado: con su signo, al pie de la tarjeta.
-        esperar("Queda en ${hoy.year}")
+        esperar("Diferencia en ${hoy.year}")
         esperar("-12,50\u00A0€")
     }
 
@@ -111,7 +118,7 @@ class PantallaConjuntaTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Cuenta conjunta")
         esperar("Este mes aún no ha entrado ni salido nada.")
-        assertEquals(0, pantalla.onAllNodesWithText("Queda en ${hoy.year}").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Diferencia en ${hoy.year}").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -123,8 +130,8 @@ class PantallaConjuntaTest {
         }
         esperar("Cuenta conjunta")
         unaConDescripcion("Entra: $IMPORTE_OCULTO")
-        unaConDescripcion("Queda: $IMPORTE_OCULTO")
-        esperar("Queda en ${hoy.year}")
+        unaConDescripcion("Diferencia: $IMPORTE_OCULTO")
+        esperar("Diferencia en ${hoy.year}")
         // La parte que ha salido es un tanto por ciento: no delata ninguna cifra.
         esperar("Ha salido el 0,6\u00A0% de lo que ha entrado.")
         listOf("1.952,00", "12,50", "1.939,50", "1.500,00").forEach { cifra ->
@@ -148,7 +155,7 @@ class PantallaConjuntaTest {
     @Test
     fun elMesDiceLoQueQuedaEntraYSaleConElSaldoYPorCategoria() {
         abrir()
-        esperar("Queda en $mesLargo")
+        esperar("Diferencia en $mesLargo")
         esperar("+1.939,50\u00A0€")
         esperar("1.952,00\u00A0€")
         esperar("Saldo hoy")
@@ -190,7 +197,7 @@ class PantallaConjuntaTest {
         esperar("Mes a mes")
         // En «Este mes» el mes en curso sale elegido, con sus cifras debajo.
         val mayuscula = mesLargo.replaceFirstChar { it.uppercaseChar() }
-        esperar("$mayuscula: entra 1.952,00\u00A0€, sale 12,50\u00A0€, queda +1.939,50\u00A0€")
+        esperar("$mayuscula: entra 1.952,00\u00A0€, sale 12,50\u00A0€, diferencia +1.939,50\u00A0€")
     }
 
     @Test
@@ -213,13 +220,13 @@ class PantallaConjuntaTest {
         abrir()
         esperar("+1.939,50\u00A0€")
         pantalla.onNodeWithText("12 meses").performClick()
-        esperar("Queda en los últimos 12 meses")
+        esperar("Diferencia en los últimos 12 meses")
         esperar("+2.339,50\u00A0€")
         esperar("2.352,00\u00A0€")
         esperar("1.250,00\u00A0€")
         esperar("6 movimientos en el periodo")
         pantalla.onNodeWithText("Este año").performClick()
-        esperar("Queda en ${hoy.year}")
+        esperar("Diferencia en ${hoy.year}")
         pantalla.onNodeWithText("Este mes").performClick()
         esperar("+1.939,50\u00A0€")
     }

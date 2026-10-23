@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.patrimonio
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -62,7 +64,9 @@ class PantallaPatrimonioTest {
         esperar("Patrimonio · Total")
         esperar(deInicio(Vista.TOTAL))
         esperar("Hoy, por tipo")
-        esperar("Efectivo")
+        // El mismo nombre que en Inicio: «Cuentas», no «Efectivo» (que es la categoría del dinero sacado del cajero).
+        esperar("Cuentas")
+        assertEquals(0, pantalla.onAllNodesWithText("Efectivo").fetchSemanticsNodes().size)
         esperar("Evolución")
 
         pantalla.onNode(hasText("Por cuenta") and hasClickAction()).performClick()
@@ -105,6 +109,21 @@ class PantallaPatrimonioTest {
         assertEquals(true, total.conHistoria)
         assertEquals(hoy, total.evolucion.last().fecha)
         esperar("desde el ", subcadena = true)
+    }
+
+    @Test
+    fun loQueHaCambiadoElPatrimonioSeDiceEnTintaYNoComoUnaGanancia() {
+        app.preferencias.elegirVista(Vista.TOTAL)
+        abrir()
+        pantalla.waitUntil(timeoutMillis = 15_000) { app.patrimonio.estado.value != null }
+        // Lleva dentro las nóminas y los gastos: una frase, no la pastilla verde o roja de la ganancia de la cartera.
+        esperar("con lo que ha entrado y salido de las cuentas.", subcadena = true)
+        val pastillas = pantalla.onAllNodes(
+            SemanticsMatcher("una variación") { n ->
+                n.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.any { it.startsWith("Sube ") || it.startsWith("Baja ") }
+            },
+        ).fetchSemanticsNodes()
+        assertEquals(0, pastillas.size)
     }
 
     @Test

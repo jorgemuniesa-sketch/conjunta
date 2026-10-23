@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -70,7 +71,7 @@ import java.time.YearMonth
 /**
  * Ingresos, gastos, ahorro e invertido del mes, en cuatro baldosas, para ir dentro de una tarjeta. El ahorro dice en
  * una línea qué quiere decir (lo que queda de lo que entra, o que sale más de lo que entra) y, si hay inversión, debajo
- * se aclara que no es un gasto ni baja el ahorro, también cuando es más de lo ahorrado.
+ * se puede desplegar ([AyudaPlegada]) que no es un gasto ni baja el ahorro, también cuando es más de lo ahorrado.
  *
  * Con [alAbrir], cada baldosa es un botón (con su chevron) que lleva a los movimientos de esa cifra. Con [ocultos] los
  * importes van tapados y se quedan las frases, que no llevan cifras.
@@ -112,11 +113,10 @@ internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((Cifr
             )
         }
         if (t.invertido.centimos > 0) {
-            Text(
+            // Es la misma explicación cada mes: plegada detrás de su (i), a un toque.
+            AyudaPlegada(
                 stringResource(if (t.ahorro >= t.invertido) R.string.movimientos_invertido_no_resta else R.string.movimientos_invertido_mas_que_ahorro),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = Espacio.xs),
+                etiqueta = stringResource(R.string.movimientos_invertido_ayuda),
             )
         }
     }

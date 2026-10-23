@@ -93,7 +93,8 @@ class CapturasRedisenoTest : CapturasBase() {
             esperar("Patrimonio · Ana")
             foto("dis-inicio-ana", alta = true)
             pulsar("Conjunta")
-            esperar("La cuenta conjunta no tiene ETF.")
+            // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
+            esperar("Patrimonio · Conjunta")
             foto("dis-inicio-conjunta", alta = true)
             pulsar("Total")
             esperar("Patrimonio · Total")

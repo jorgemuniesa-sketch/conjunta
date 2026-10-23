@@ -243,6 +243,8 @@ private fun CabeceraCuenta(cuenta: CuentaE, nombre: (Persona) -> String) {
             Text(
                 FormatoCuentas.nombre(cuenta),
                 style = MaterialTheme.typography.titleLarge,
+                // En tinta, como todo título: sin color propio heredaría el de lo que la envuelve (negro sobre el lienzo oscuro).
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },

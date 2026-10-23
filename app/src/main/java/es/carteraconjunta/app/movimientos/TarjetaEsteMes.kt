@@ -102,7 +102,7 @@ fun TarjetaEsteMes(
         { AccionCabecera(stringResource(R.string.inicio_ver_movimientos), alPulsar = alAbrir) }
     }
     Tarjeta(modifier, separacion = Espacio.l) {
-        CabeceraSeccion(stringResource(R.string.inicio_este_mes), subtitulo = nombreMes(mes), accion = accion)
+        CabeceraSeccion(stringResource(R.string.inicio_este_mes), icono = R.drawable.ic_movimientos, subtitulo = nombreMes(mes), accion = accion)
         // Mientras llegan las cifras no se pintan ceros, que parecerían un mes sin movimientos.
         if (totales == null) {
             Cargando(compacto = true)

@@ -54,7 +54,7 @@ class CapturasPersonalizarTest : CapturasBase() {
             pulsar("Personalizar Cartera")
             esperar("Volver a lo de fábrica")
             foto("personalizar-editor-cartera")
-            pulsar("¿Y si sigo así?")
+            pulsar("¿Y si seguimos así?")
             pulsar("Subir Lista de ETF")
             pulsar("Subir Lista de ETF")
             foto("personalizar-editor-cartera-cambiado")

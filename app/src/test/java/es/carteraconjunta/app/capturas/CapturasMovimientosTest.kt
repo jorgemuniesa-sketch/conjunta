@@ -50,9 +50,9 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("sin saber de qué", subcadena = true)
             foto("movimientos-con-por-revisar")
             pulsar("Restaurante Casa Pascual", enLista = true)
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             foto("movimientos-detalle")
-            pulsar("Cambiar la categoría")
+            pulsar("Categoría")
             esperar("Bizum")
             foto("movimientos-detalle-categorias")
         }
@@ -108,14 +108,14 @@ class CapturasMovimientosTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Transferencia enviada · ES91 2100 0418 4502 0005 1332", enLista = true)
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             foto("movimientos-detalle-sin-concepto")
         }
         escena {
             // Poner a mano la categoría de un comercio que la app no conocía: lo aprende para los siguientes.
             pestana("Movimientos")
             pulsar("Artesania el Torno", enLista = true)
-            pulsar("Cambiar la categoría")
+            pulsar("Categoría")
             esperar("Bizum")
             pulsar("Regalos y donaciones")
             esperar("A partir de ahora", subcadena = true)

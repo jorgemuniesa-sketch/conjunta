@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
@@ -75,8 +76,6 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
     // El periodo elegido se recuerda en este móvil. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
     val (periodo, elegir) = recordarPeriodo(Graficas.MERCADO, PeriodoMercado.entries.filter { it in mercado }, deFabrica) { it.name }
     val datos = mercado.getValue(periodo)
-    // De quién se habla lo dice el nombre de la vista: en el total son los dos.
-    val deLosDos = nombreVista == stringResource(R.string.diseno_vista_total)
     val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta)
 
     Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
@@ -84,11 +83,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             stringResource(R.string.mercado_titulo),
             Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno),
             icono = R.drawable.ic_cat_intereses,
-            subtitulo = if (deLosDos) {
-                stringResource(R.string.mercado_subtitulo_vuestros)
-            } else {
-                stringResource(R.string.mercado_subtitulo_de, nombreVista)
-            },
+            subtitulo = subtituloMercado(nombreVista),
         )
         // Los periodos llegan hasta el borde de la tarjeta: así se ve que la fila sigue y se desplaza.
         Row(
@@ -130,8 +125,9 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             }
             Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Detalle(stringResource(R.string.mercado_nota))
                 Detalle(stringResource(R.string.mercado_cierres, hasta))
+                // Cómo se cuentan los porcentajes: la misma explicación siempre, plegada detrás de su (i).
+                AyudaPlegada(stringResource(R.string.mercado_nota))
             }
         }
     }
@@ -142,7 +138,12 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
  * que contar no pinta nada.
  */
 @Composable
-internal fun TarjetaMercado(mercado: Map<PeriodoMercado, MercadoDePeriodo>, modifier: Modifier = Modifier, alAbrir: (() -> Unit)? = null) {
+internal fun TarjetaMercado(
+    mercado: Map<PeriodoMercado, MercadoDePeriodo>,
+    nombreVista: String,
+    modifier: Modifier = Modifier,
+    alAbrir: (() -> Unit)? = null,
+) {
     val celdas = PERIODOS_DE_INICIO.mapNotNull { mercado[it] }
     if (celdas.isEmpty()) return
     val flecha: (@Composable () -> Unit)? = if (alAbrir == null) {
@@ -158,13 +159,28 @@ internal fun TarjetaMercado(mercado: Map<PeriodoMercado, MercadoDePeriodo>, modi
         }
     }
     Tarjeta(modifier, alTocar = alAbrir) {
-        CabeceraSeccion(stringResource(R.string.mercado_titulo), subtitulo = stringResource(R.string.mercado_inicio_subtitulo), accion = flecha)
+        // La misma cabecera que en Cartera: su icono y de quién son los ETF.
+        CabeceraSeccion(
+            stringResource(R.string.mercado_titulo),
+            icono = R.drawable.ic_cat_intereses,
+            subtitulo = subtituloMercado(nombreVista),
+            accion = flecha,
+        )
         // Con una o dos celdas, cada una se queda con su parte del ancho; todas miden lo mismo de alto.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             celdas.forEach { CeldaDeMercado(it, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
 }
+
+/** De quién son los ETF de los que se habla, lo mismo en Inicio y en Cartera: en el total son los dos. */
+@Composable
+private fun subtituloMercado(nombreVista: String): String =
+    if (nombreVista == stringResource(R.string.diseno_vista_total)) {
+        stringResource(R.string.mercado_subtitulo_vuestros)
+    } else {
+        stringResource(R.string.mercado_subtitulo_de, nombreVista)
+    }
 
 /** Lo que Inicio enseña de un vistazo, por su orden. */
 private val PERIODOS_DE_INICIO = listOf(PeriodoMercado.DIA, PeriodoMercado.MES, PeriodoMercado.ANO_EN_CURSO)

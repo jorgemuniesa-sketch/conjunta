@@ -226,7 +226,7 @@ class MercadoPantallaTest {
     fun enElTotalSeHablaDeLosDos() {
         enCartera(cartera(mes), nombreVista = "Total")
 
-        pantalla.onNodeWithText("Vuestros ETF, sin contar lo que aportáis").assertExists()
+        pantalla.onNodeWithText("Vuestros ETF, sin contar lo aportado").assertExists()
     }
 
     @Test
@@ -287,13 +287,15 @@ class MercadoPantallaTest {
     // ---- La tarjeta de Inicio ----
 
     private fun enInicio(mercado: Map<PeriodoMercado, MercadoDePeriodo>, alAbrir: (() -> Unit)? = null) =
-        pantalla.setContent { TemaConjunta { TarjetaMercado(mercado, alAbrir = alAbrir) } }
+        pantalla.setContent { TemaConjunta { TarjetaMercado(mercado, "Total", alAbrir = alAbrir) } }
 
     @Test
     fun inicioEnsenaElUltimoDiaElMesYElAno() {
         enInicio(listOf(dia, mes, ano, ano.copy(periodo = PeriodoMercado.TODO, rentabilidad = BigDecimal("31.00"))).associateBy { it.periodo })
 
         pantalla.onNodeWithText("Cómo va la bolsa").assertExists()
+        // El mismo subtítulo que la tarjeta de Cartera: es la misma cosa.
+        pantalla.onNodeWithText("Vuestros ETF, sin contar lo aportado").assertExists()
         pantalla.onNodeWithText("Último día").assertExists()
         pantalla.onNodeWithText("vie 2 oct").assertExists()
         pantalla.onNodeWithText("-0,31\u00A0%").assertExists()
@@ -326,7 +328,7 @@ class MercadoPantallaTest {
         var ocultos by mutableStateOf(false)
         pantalla.setContent {
             TemaConjunta {
-                CompositionLocalProvider(LocalImportesOcultos provides ocultos) { TarjetaMercado(listOf(dia, mes, ano).associateBy { it.periodo }) }
+                CompositionLocalProvider(LocalImportesOcultos provides ocultos) { TarjetaMercado(listOf(dia, mes, ano).associateBy { it.periodo }, "Total") }
             }
         }
         pantalla.onNodeWithText("+412,30\u00A0€").assertExists()

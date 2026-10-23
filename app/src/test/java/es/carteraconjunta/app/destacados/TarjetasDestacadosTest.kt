@@ -330,10 +330,11 @@ class TarjetasDestacadosTest {
                 }
             }
         }
-        hay("Cuenta inventada está en negativo")
         hay("Queda 1 cargo")
         hay("Telefono Inventado")
         hay(frase("Cuenta inventada está en negativo: -25,00\u00A0€"))
+        // Lo dice el pie de «Próximos cargos», que está a la vista: «Destacado» no lo repite.
+        noHay("Cuenta inventada está en negativo")
 
         vista = Vista.P1
         noHay("Destacado")

@@ -46,6 +46,14 @@
     <string name="movimientos_detalle_etf">ETF comprado</string>
     <string name="movimientos_detalle_cambiar">Cambiar la categoría</string>
     <string name="movimientos_detalle_regla">Crear una regla con este comercio</string>
+    <!-- Cómo cuenta un movimiento en las cifras del mes, debajo de su categoría en el detalle. %1$s: «Total y Conjunta». -->
+    <string name="movimientos_cuenta_gasto">Cuenta como gasto en %1$s.</string>
+    <string name="movimientos_cuenta_ingreso">Cuenta como ingreso en %1$s.</string>
+    <string name="movimientos_cuenta_devolucion">Devolución: no es un ingreso, resta de los gastos en %1$s.</string>
+    <string name="movimientos_cuenta_inversion">Inversión: no es un gasto, cuenta como invertido en %1$s.</string>
+    <string name="movimientos_cuenta_inversion_vuelve">Vuelve de la cartera: no cuenta como ingreso.</string>
+    <string name="movimientos_cuenta_traspaso">Traspaso: no cuenta como gasto ni ingreso.</string>
+    <string name="movimientos_vistas_y">%1$s y %2$s</string>
     <string name="movimientos_detalle_texto_banco">Texto del banco</string>
     <string name="movimientos_detalle_volver">Volver al detalle</string>
     <string name="movimientos_categoria_cambiada">Categoría cambiada</string>
@@ -269,5 +277,7 @@
     <string name="movimientos_ahorro_queda">Queda el %1$s de lo que entra</string>
     <string name="movimientos_ahorro_negativo">Sale más de lo que entra</string>
     <string name="movimientos_invertido_no_resta">Lo invertido no es un gasto: pasa a la cartera y no baja el ahorro.</string>
+    <!-- La etiqueta de la (i) que despliega la explicación de lo invertido en «Este mes». -->
+    <string name="movimientos_invertido_ayuda">¿Lo invertido es un gasto?</string>
     <string name="movimientos_invertido_mas_que_ahorro">Lo invertido no es un gasto ni baja el ahorro. Este mes es más de lo ahorrado: sale del saldo de las cuentas.</string>
 </resources>

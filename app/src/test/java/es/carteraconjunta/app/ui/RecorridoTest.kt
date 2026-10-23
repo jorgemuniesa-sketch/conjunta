@@ -118,10 +118,10 @@ class RecorridoTest {
             runCatching { pantalla.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(concepto)) }.isSuccess
         }
         pantalla.onNode(hasText(concepto) and hasClickAction()).performClick()
-        esperar("Cambiar la categoría")
+        esperar("Categoría")
         esperar("Cuenta de casa", subcadena = true)
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isEmpty() }
 
         pestana("Cartera")
         esperar("Vuestros ETF")
