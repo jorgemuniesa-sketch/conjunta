@@ -32,11 +32,10 @@ internal data class EstadoInicio(
      * aún no está aquí se está calculando.
      */
     val rentabilidad: Map<Vista, RentabilidadCartera?>,
-    /** Los puntos de la evolución del patrimonio total, del día más antiguo al más reciente. */
-    val evolucionPatrimonio: List<PuntoEvolucion>,
     /**
-     * Los de la cartera de cada vista: en el total, valor e invertido; en cada persona, su valor; en la conjunta, nada.
-     * Cada punto lleva lo aportado ese día por las personas de la vista ([Aportaciones]).
+     * Los puntos de la evolución de la cartera de cada vista, del día más antiguo al más reciente (la del patrimonio es
+     * la de su pantalla, `RepositorioPatrimonio`): en el total, valor e invertido; en cada persona, su valor; en la
+     * conjunta, nada. Cada punto lleva lo aportado ese día por las personas de la vista ([Aportaciones]).
      */
     val evolucionCartera: Map<Vista, List<PuntoEvolucion>>,
     /** Cómo le ha ido la bolsa a la cartera de cada vista en cada periodo que se puede contar ([Panel.mercado]). */
@@ -67,7 +66,6 @@ internal fun estadosDeInicio(
         val estado = EstadoInicio(
             cifras = Vista.entries.associateWith { Panel.cifras(valoracion, leidos.cuentas, it, leidos.nombres) },
             rentabilidad = rentabilidad,
-            evolucionPatrimonio = ordenadas.map { PuntoEvolucion(it.fecha, listOf(it.valorCartera + it.efectivo)) },
             evolucionCartera = Vista.entries.associateWith { puntosDeCartera(ordenadas, it, leidos.compras) },
             mercado = Vista.entries.associateWith { Panel.mercado(leidos, valoracion, it, historico) },
         )

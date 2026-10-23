@@ -70,6 +70,7 @@ fun TarjetaCuentasInicio(
         CabeceraSeccion(
             stringResource(R.string.cuentas),
             Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.xs),
+            icono = R.drawable.ic_cuentas,
             accion = { TextButton(onClick = alGestionar, Modifier.accionDeCabecera()) { Text(stringResource(R.string.bancos_gestionar)) } },
         )
         // Mientras se leen las cuentas no se dice que no hay: todavía no se sabe.

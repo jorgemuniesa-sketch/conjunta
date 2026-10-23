@@ -37,7 +37,7 @@ import java.time.LocalDate
 
 /**
  * La pestaña Cartera: lo pendiente arriba, el resumen de la vista, los ETF como filas que abren su pantalla, lo que
- * cuesta al año, la cuenta de «¿Y si sigo así?» y la gestión plegada debajo, sin perder ninguna acción. Datos inventados.
+ * cuesta al año, la cuenta de «¿Y si seguimos así?» y la gestión plegada debajo, sin perder ninguna acción. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -108,6 +108,9 @@ class PantallaCarteraTest {
         // El 0,20 % de 1.326 € son 2,652 €: en el resumen, en la tarjeta del coste y en su fila.
         assertEquals(3, pantalla.onAllNodesWithText("2,65\u00A0€").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("TER medio del 0,20\u00A0% sobre lo que valen los ETF").assertExists()
+        // Cómo se paga el TER es la misma explicación siempre: plegada detrás de su (i), sale al tocarla.
+        assertEquals(0, pantalla.onAllNodesWithText("El TER ya va descontado del precio", substring = true).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("¿Cuándo se paga el TER?").performScrollTo().performClick()
         pantalla.onNodeWithText("El TER ya va descontado del precio", substring = true).assertExists()
         // El único ETF con posición pesa el 100 % (su ticker va en su marca, al lado).
         pantalla.onNodeWithText("100,0\u00A0% de la cartera").assertExists()
@@ -122,7 +125,7 @@ class PantallaCarteraTest {
         pantalla.onNode(hasText("Benito") and hasClickAction()).performClick()
         esperar("ETF de Benito")
         // 2 participaciones a 110,50 €: en el resumen, en la fila del ETF y, como Benito no tiene planes, también como
-        // lo aportado de la cuenta de «¿Y si sigo así?», que no suma aportaciones.
+        // lo aportado de la cuenta de «¿Y si seguimos así?», que no suma aportaciones.
         esperar("Cartera · Benito")
         assertEquals(3, pantalla.onAllNodesWithText("221,00\u00A0€").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("No hay planes semanales activos", substring = true).assertExists()
@@ -130,7 +133,7 @@ class PantallaCarteraTest {
 
         pantalla.onNode(hasText("Conjunta") and hasClickAction()).performClick()
         esperar("La cuenta conjunta no tiene ETF.")
-        assertEquals(0, pantalla.onAllNodesWithText("¿Y si sigo así?").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("¿Y si seguimos así?").fetchSemanticsNodes().size)
         // La gestión sigue ahí en todas las vistas.
         pantalla.onNodeWithText("Planes semanales").assertExists()
     }
@@ -245,7 +248,7 @@ class PantallaCarteraTest {
     fun laCuentaDeSiSigoAsiCambiaConElPlazoYLaRentabilidad() {
         conPosiciones()
         abrir()
-        esperar("¿Y si sigo así?")
+        esperar("¿Y si seguimos así?")
 
         pantalla.onNodeWithText("Con los 1.326,00\u00A0€ que vale hoy la cartera y los 50,00\u00A0€ a la semana de los planes activos.").assertExists()
         pantalla.onNodeWithText("Dentro de 10 años, con un 5\u00A0% al año").assertExists()

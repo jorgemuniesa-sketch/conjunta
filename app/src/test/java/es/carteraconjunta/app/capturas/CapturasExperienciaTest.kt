@@ -164,7 +164,8 @@ class CapturasExperienciaTest : CapturasBase() {
             app.preferencias.ocultarImportes(false)
             esperar("MSCI World Acc")
             pulsar("Conjunta")
-            esperar("La cuenta conjunta no tiene ETF.")
+            // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
+            esperar("Patrimonio · Conjunta")
             foto("exp-inicio-conjunta", alta = true)
             pulsar("Luis")
             esperar("Patrimonio · Luis")

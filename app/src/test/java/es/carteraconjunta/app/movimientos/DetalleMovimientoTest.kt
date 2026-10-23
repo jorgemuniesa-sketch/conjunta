@@ -79,8 +79,12 @@ class DetalleMovimientoTest {
         // El concepto entero (en la lista se corta), la fecha, la cuenta y las acciones.
         esperar(fechaLarga(hoy))
         esperar("Banco Inventado")
-        esperar("Cambiar la categoría")
+        esperar("Categoría")
         esperar("Crear una regla con este comercio")
+        // La fila de la categoría ya se toca para cambiarla: no hay además un botón que diga lo mismo.
+        assertEquals(0, pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().size)
+        // Y dice en qué vistas cuenta, y cómo: es de la cuenta conjunta.
+        esperar("Cuenta como gasto en Total y Conjunta.")
         // No se cambió a mano: no hay nada que devolver a la automática.
         assertEquals(0, pantalla.onAllNodesWithText("Volver a automática").fetchSemanticsNodes().size)
     }
@@ -90,12 +94,14 @@ class DetalleMovimientoTest {
         abrir()
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
         esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        esperar("Traspaso: no cuenta como gasto ni ingreso.")
         cerrarLaHoja()
 
         pantalla.onNodeWithText("Sin concepto").performClick()
         esperar("Por el plan de 50\u00A0€ de los ${diasEnPlural(hoy.dayOfWeek.value)}")
         esperar("ETF Inventado (INVE)")
         esperar("0,5 participaciones a 100\u00A0€ (cierre del ${Fechas.corta(hoy)})")
+        esperar("Inversión: no es un gasto, cuenta como invertido en Total y Benito.")
         // Sin texto del banco no hay comercio con el que hacer una regla.
         assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
     }
@@ -106,7 +112,7 @@ class DetalleMovimientoTest {
         pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
         esperar("Automática: ninguna palabra clave la reconoce")
 
-        pantalla.onNodeWithText("Cambiar la categoría").performClick()
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Bizum")
         pantalla.onNodeWithText("Salud").performClick()
         // De vuelta en el detalle, ya con la categoría nueva y su motivo.
@@ -186,7 +192,7 @@ class DetalleMovimientoTest {
     /** Cierra la hoja como al deslizarla hacia abajo. */
     private fun cerrarLaHoja() {
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun categoriaDe(id: String): Pair<String?, String?> =

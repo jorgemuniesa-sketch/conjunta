@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +54,7 @@ import es.carteraconjunta.app.movimientos.ConDetalle
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Esqueleto
@@ -89,7 +89,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * La pantalla de la cuenta conjunta, dentro de Inicio, en bruto: el periodo; lo que entra, lo que sale, lo que queda y el
+ * La pantalla de la cuenta conjunta, dentro de Inicio, en bruto: el periodo; lo que entra, lo que sale, la diferencia y el
  * saldo de hoy; las barras de cada mes; de dónde viene lo que entra y en qué se va lo que sale, por categoría; y todos
  * los movimientos del periodo, que se tocan para ver su detalle. Son las cifras del banco, sumadas: no dice de quién es
  * el dinero ni compara a las dos personas.
@@ -208,8 +208,9 @@ private fun SelectorPeriodo(actual: Periodo, alElegir: (Periodo) -> Unit) {
 }
 
 /**
- * Lo que queda del periodo (lo que ha cambiado el saldo), grande y al aire, con su signo y su color; debajo, en una
- * tarjeta, lo que ha entrado y lo que ha salido en dos baldosas y el saldo de hoy de las cuentas conjuntas.
+ * La diferencia del periodo (lo que ha cambiado el saldo), grande y al aire, con su signo y en tinta: un cambio de saldo
+ * no es una ganancia ni una pérdida. Debajo, en una tarjeta, lo que ha entrado y lo que ha salido en dos baldosas, de
+ * dónde viene lo que entra y el saldo de hoy de las cuentas conjuntas.
  */
 @Composable
 private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
@@ -232,13 +233,14 @@ private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
                     SizeTransform(clip = false)
             },
             label = "queda",
-        ) { texto -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = colorDeSigno(queda)) }
+        ) { texto -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface) }
     }
     Tarjeta {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Baldosa(stringResource(R.string.pareja_entra), cifras.entra.enPantalla(), c.positivo, R.drawable.ic_flecha_subida, Modifier.weight(1f).fillMaxHeight())
             Baldosa(stringResource(R.string.pareja_sale), cifras.sale.enPantalla(), c.negativo, R.drawable.ic_flecha_bajada, Modifier.weight(1f).fillMaxHeight())
         }
+        DesgloseEntra(cifras)
         resumen.saldo?.let { FilaDato(stringResource(R.string.pareja_saldo_hoy), it.enPantalla(), destacada = true) }
     }
 }
@@ -278,7 +280,7 @@ private fun MesAMes(resumen: ResumenConjunta, periodo: Periodo) {
     }
 }
 
-/** `Septiembre de 2026: entra 1.650,00 €, sale 1.360,20 €, queda +289,80 €`. */
+/** `Septiembre de 2026: entra 1.650,00 €, sale 1.360,20 €, diferencia +289,80 €`. */
 @Composable
 private fun textoDelMes(cifras: CifrasMes): String = stringResource(
     R.string.pareja_grafico_mes,
@@ -394,7 +396,7 @@ private fun MovimientosDelPeriodo(cifras: CifrasPeriodo, mes: YearMonth, alTocar
         todos.take(cuantos).groupBy { it.fecha }.forEach { (fecha, delDia) -> DiaDeMovimientos(fecha, delDia, hoy, alTocar) }
         val quedan = todos.size - cuantos
         if (quedan > 0) {
-            OutlinedButton(onClick = { cuantos += MOVIMIENTOS_POR_TANDA }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            BotonContorno(onClick = { cuantos += MOVIMIENTOS_POR_TANDA }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(pluralStringResource(R.plurals.pareja_ver_mas, minOf(quedan, MOVIMIENTOS_POR_TANDA), minOf(quedan, MOVIMIENTOS_POR_TANDA)))
             }
         }

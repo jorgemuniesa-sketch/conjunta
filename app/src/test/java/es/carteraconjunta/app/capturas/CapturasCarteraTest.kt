@@ -44,11 +44,11 @@ class CapturasCarteraTest : CapturasBase() {
             foto("cartera-etf")
             arriba("Lo que cuesta al año")
             foto("cartera-coste")
-            arriba("¿Y si sigo así?")
+            arriba("¿Y si seguimos así?")
             foto("cartera-proyeccion")
             pulsar("30 años")
             pulsar("7\u00A0%")
-            arriba("¿Y si sigo así?")
+            arriba("¿Y si seguimos así?")
             foto("cartera-proyeccion-30-anos")
         }
     }

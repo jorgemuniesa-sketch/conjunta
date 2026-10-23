@@ -123,7 +123,8 @@ class WidgetsTest {
         desbloquear()
         pintar()
 
-        assertEquals("150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        // Lo gastado con su signo, como «Gastos» en la tarjeta «Este mes» de Inicio.
+        assertEquals("\u2212150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("50\u00A0% más que en septiembre", texto(mes, R.id.escritorio_comparacion_texto))
         assertEquals("Octubre · Total", texto(mes, R.id.escritorio_subtitulo))
 
@@ -156,7 +157,7 @@ class WidgetsTest {
         servicio.ventana.alSalir(reloj, desbloqueada = true)
         reloj += 4 * 60_000L
         pintar()
-        assertEquals("150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("\u2212150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
 
         reloj += 2 * 60_000L
         pintar()
@@ -188,13 +189,13 @@ class WidgetsTest {
         desbloquear()
         app.preferencias.elegirVista(Vista.P1)
         pintar()
-        assertEquals("50,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("\u221250,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("Octubre · Ana", texto(mes, R.id.escritorio_subtitulo))
 
         // La conjunta no tiene cartera: el widget enseña la total y lo dice.
         app.preferencias.elegirVista(Vista.CONJUNTA)
         pintar()
-        assertEquals("100,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("\u2212100,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("1.010,00\u00A0€", texto(cartera, R.id.escritorio_cifra))
         assertEquals("Total", texto(cartera, R.id.escritorio_subtitulo_derecha))
     }
@@ -218,7 +219,7 @@ class WidgetsTest {
             PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(ancho, alto)).apply(app, FrameLayout(app))
 
         val pequeno = montar(110f, 110f)
-        assertEquals("150,00\u00A0€", pequeno.findViewById<TextView>(R.id.escritorio_cifra).text.toString())
+        assertEquals("\u2212150,00\u00A0€", pequeno.findViewById<TextView>(R.id.escritorio_cifra).text.toString())
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_pie).visibility)
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_cifra_etiqueta).visibility)
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_columna_derecha).visibility)

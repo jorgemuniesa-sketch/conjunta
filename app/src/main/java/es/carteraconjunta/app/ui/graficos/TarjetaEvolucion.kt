@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Segmentado
@@ -62,6 +61,11 @@ data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>, val a
  *
  * El periodo elegido se recuerda en este móvil si la tarjeta tiene [clavePeriodo] (ver [Graficas]). Los días con
  * aportación ([PuntoEvolucion.aportado]) llevan su punto en la línea y su leyenda debajo del gráfico.
+ *
+ * Lo que ha cambiado en el periodo va en una frase en tinta ([textoCambio]), nunca en `ChipVariacion`: un saldo, un
+ * patrimonio o el valor de la cartera cambian también con lo que entra, sale o se aporta, y eso no es ganar ni perder.
+ * [detalleCambio] dice qué lleva dentro (las cuentas); si no se dice y hubo aportaciones, la frase dice cuánto se aportó.
+ * Con [cifraGrande] a false (cuando la cifra del último día ya está grande encima, en la portada), el valor va pequeño.
  */
 @Composable
 fun TarjetaEvolucion(
@@ -73,6 +77,8 @@ fun TarjetaEvolucion(
     subtitulo: String? = null,
     extra: (@Composable () -> Unit)? = null,
     clavePeriodo: String? = null,
+    cifraGrande: Boolean = true,
+    detalleCambio: String? = null,
 ) {
     val (periodo, elegirPeriodo) = recordarPeriodo(clavePeriodo, Periodo.entries, Periodo.TRIMESTRE) { it.name }
     val visibles = remember(puntos, periodo, hoy) { periodo.recortar(puntos, hoy) { it.fecha } }
@@ -116,20 +122,23 @@ fun TarjetaEvolucion(
                                 MarcaAportacion(stringResource(R.string.diseno_aportado_dia, punto.aportado.enPantalla()), series[0].color)
                             }
                         }
-                        TextoImporte(punto.valores[0].enPantalla(), estilo = MaterialTheme.typography.headlineMedium)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val v = Variacion.de(inicio.valores[0], punto.valores[0])
-                            ChipVariacion(v.importe, v.porcentaje)
-                            Text(
-                                stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        when {
+                            cifraGrande -> TextoImporte(punto.valores[0].enPantalla(), estilo = MaterialTheme.typography.headlineMedium)
+                            // Pequeña: la grande ya está en la portada. Con varias series la dice la leyenda.
+                            series.size == 1 -> Text(punto.valores[0].enPantalla(), style = MaterialTheme.typography.titleMedium)
                         }
+                        // Lo aportado entre el primer día del periodo y el elegido, que va dentro de lo que ha cambiado.
+                        val aportado = visibles.subList(1, i + 1).map { it.aportado }.suma()
+                        Text(
+                            textoCambio(
+                                inicio.valores[0],
+                                punto.valores[0],
+                                inicio.fecha,
+                                detalleCambio ?: if (aportado.centimos > 0) stringResource(R.string.diseno_cambio_con_aportado, aportado.enPantalla()) else null,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     if (series.size > 1) Leyenda(series, punto)
                 }

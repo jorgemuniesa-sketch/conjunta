@@ -219,6 +219,9 @@ internal object Escritorio {
         return signo + redondeado.abs().toPlainString().replace('.', ',') + Formato.POR_CIENTO
     }
 
+    /** Lo gastado como en la tarjeta «Este mes» de Inicio, con su signo: `−2.416,47 €` (y `0,00 €` sin gastos). */
+    fun gasto(gastado: Dinero): String = conMenos(if (gastado.centimos > 0) "-" + gastado.formatear() else gastado.formatear())
+
     /**
      * Para pintar en un widget: el guion de delante de una cifra (`-97,12 €`, `· -1,20 %`) pasa a ser el signo menos de
      * verdad (U+2212), del ancho y a la altura del `+`. En la app lo hace la letra (Inter); en un widget, con la letra

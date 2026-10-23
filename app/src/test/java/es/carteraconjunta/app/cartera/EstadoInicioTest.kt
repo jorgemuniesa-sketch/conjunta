@@ -112,10 +112,8 @@ class EstadoInicioTest {
 
         assertEquals(
             listOf(LocalDate.parse("2026-09-29"), LocalDate.parse("2026-09-30")),
-            estado.evolucionPatrimonio.map { it.fecha },
+            estado.evolucionCartera.getValue(Vista.TOTAL).map { it.fecha },
         )
-        // El patrimonio es la cartera más el efectivo.
-        assertEquals(listOf(listOf(Dinero(5100)), listOf(Dinero(5300))), estado.evolucionPatrimonio.map { it.valores })
         // En el total, valor e invertido; en cada persona, su valor; la conjunta no tiene cartera.
         assertEquals(listOf(Dinero(100), Dinero(90)), estado.evolucionCartera.getValue(Vista.TOTAL).first().valores)
         assertEquals(listOf(Dinero(60)), estado.evolucionCartera.getValue(Vista.P1).first().valores)
@@ -136,8 +134,6 @@ class EstadoInicioTest {
         assertEquals(listOf(Dinero.CERO, Dinero(5_000)), estado.evolucionCartera.getValue(Vista.TOTAL).map { it.aportado })
         assertEquals(listOf(Dinero.CERO, Dinero(5_000)), estado.evolucionCartera.getValue(Vista.P1).map { it.aportado })
         assertEquals(listOf(Dinero.CERO, Dinero.CERO), estado.evolucionCartera.getValue(Vista.P2).map { it.aportado })
-        // El patrimonio no se marca: comprar ETF mueve dinero de la cuenta a la cartera, no lo hace crecer.
-        assertTrue(estado.evolucionPatrimonio.all { it.aportado == Dinero.CERO })
     }
 
     @Test

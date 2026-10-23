@@ -22,16 +22,21 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.pareja.CifrasPeriodo
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -79,6 +84,26 @@ internal fun Baldosa(etiqueta: String, valor: String, color: Color, @DrawableRes
         }
         TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall, color = color)
     }
+}
+
+/** Lo que ha entrado en [cifras] desde vuestras cuentas: los traspasos. El resto de lo que entra llega de fuera. */
+internal fun entraDeVuestrasCuentas(cifras: CifrasPeriodo): Dinero = cifras.entradasPorCategoria[Categoria.TRASPASO] ?: Dinero.CERO
+
+/**
+ * De lo que entra, cuánto son traspasos de vuestras cuentas y cuánto llega de fuera, en una frase en tinta secundaria.
+ * Es lo que explica que la conjunta no dé lo mismo que «Este mes», que no cuenta los traspasos. Sin traspasos no dice
+ * nada: todo llega de fuera.
+ */
+@Composable
+internal fun DesgloseEntra(cifras: CifrasPeriodo, modifier: Modifier = Modifier) {
+    val traspasos = entraDeVuestrasCuentas(cifras)
+    if (traspasos.centimos <= 0) return
+    Text(
+        stringResource(R.string.pareja_entra_desglose, traspasos.enPantalla(), (cifras.entra - traspasos).enPantalla()),
+        modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Con el signo delante si es positivo: `+406,83 €`, `-12,00 €`, `0,00 €`. */

@@ -5,14 +5,17 @@ import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.app.cartera.textoMotivoEtf
 import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.clickable
 import es.carteraconjunta.core.categorias.Concepto
+import es.carteraconjunta.core.categorias.NombreComercio
+import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.app.ui.componentes.nombresVista
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.font.FontWeight
 import es.carteraconjunta.app.ui.componentes.Esqueleto
@@ -37,7 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -239,6 +241,7 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             )
             else -> ContenidoDetalle(
                 detalle = detalle,
+                nombres = nombresVista { app.preferencias.nombre(it) },
                 motivoEtf = motivoEtf,
                 conceptoPuesto = conceptoPuesto,
                 aprendida = aprendida,
@@ -290,6 +293,7 @@ internal fun textoDelBanco(m: Movimiento): String =
 @Composable
 private fun ContenidoDetalle(
     detalle: DetalleMovimiento,
+    nombres: Map<Vista, String>,
     aprendida: ReglaAprendida?,
     alDeshacer: (ReglaAprendida) -> Unit,
     anotacion: Anotacion?,
@@ -342,38 +346,35 @@ private fun ContenidoDetalle(
         // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
         aprendida?.let { AvisoAprendida(it, alDeshacer = { alDeshacer(it) }) }
 
-        // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla, y debajo los botones.
-        BloqueHoja {
-            DatoCategoria(
-                valor = when {
-                    esTraspaso -> stringResource(R.string.movimientos_traspaso)
-                    else -> m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria)
-                },
-                motivo = textoMotivo(detalle),
-                alCambiar = alCambiar,
-            ) { IconoCategoria(m.categoria) }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Button(onClick = alCambiar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.movimientos_detalle_cambiar), Modifier.padding(start = Espacio.s))
+        // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla (con su flecha, como
+        // toda fila que abre algo; un botón «Cambiar la categoría» debajo decía lo mismo otra vez). Debajo, en una línea,
+        // cómo cuenta en las cifras del mes, y lo que se puede hacer además, en enlaces discretos.
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            BloqueHoja {
+                DatoCategoria(
+                    valor = when {
+                        esTraspaso -> stringResource(R.string.movimientos_traspaso)
+                        else -> m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria)
+                    },
+                    motivo = textoMotivo(detalle),
+                    alCambiar = alCambiar,
+                ) { IconoCategoria(m.categoria) }
             }
-            // Sin texto del banco (Trade Republic no lo da) no hay comercio con el que hacer una regla.
-            if (textoDelBanco(m).isNotEmpty()) {
-                OutlinedButton(
-                    onClick = alCrearRegla,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.movimientos_detalle_regla), Modifier.padding(start = Espacio.s))
-                }
+            textoComoCuenta(m, detalle.cuenta?.titular, nombres)?.let { como ->
+                Text(
+                    como,
+                    Modifier.padding(horizontal = Espacio.l, vertical = Espacio.xs),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Una regla solo tiene sentido con un comercio: sin texto del banco (Trade Republic no lo da) o si lo que hay
+            // es un número de cuenta, no se ofrece.
+            if (NombreComercio.de(m) != null) {
+                EnlaceHoja(stringResource(R.string.movimientos_detalle_regla), R.drawable.ic_etiqueta, alCrearRegla)
             }
             if (m.origenCategoria == OrigenCategoria.MANUAL) {
-                TextButton(onClick = alVolverAAutomatica, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.movimientos_volver_automatica), Modifier.padding(start = Espacio.s))
-                }
+                EnlaceHoja(stringResource(R.string.movimientos_volver_automatica), R.drawable.ic_refrescar, alVolverAAutomatica)
             }
         }
 
@@ -437,8 +438,51 @@ private fun ContenidoDetalle(
 }
 
 /**
+ * Lo que se puede hacer con el movimiento además de cambiar su categoría (crear una regla, volver a la automática): un
+ * enlace en el verde de la marca, con su icono, alineado con el texto de los bloques. Secundario: no compite con la fila
+ * de la categoría, que es lo que más se toca. 48 dp de alto.
+ */
+@Composable
+private fun EnlaceHoja(texto: String, @DrawableRes icono: Int, alPulsar: () -> Unit) {
+    TextButton(
+        onClick = alPulsar,
+        modifier = Modifier.heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = Espacio.l),
+    ) {
+        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(texto, Modifier.padding(start = Espacio.s))
+    }
+}
+
+/**
+ * Cómo cuenta [m] en las cifras del mes, en una línea: «Cuenta como gasto en Total y Conjunta», «Traspaso: no cuenta
+ * como gasto ni ingreso» ([ComoCuenta]). Las vistas son las de su cuenta ([titular]); sin cuenta conocida, la línea que
+ * las necesita no sale. Un importe a cero no dice nada.
+ */
+@Composable
+private fun textoComoCuenta(m: Movimiento, titular: Titular?, nombres: Map<Vista, String>): String? {
+    val vistas = titular?.let { ComoCuenta.vistas(it).joinToVistas(nombres) }
+    return when (ComoCuenta.de(m)) {
+        ComoCuenta.NADA -> null
+        ComoCuenta.TRASPASO -> stringResource(R.string.movimientos_cuenta_traspaso)
+        ComoCuenta.INVERSION_VUELVE -> stringResource(R.string.movimientos_cuenta_inversion_vuelve)
+        ComoCuenta.GASTO -> vistas?.let { stringResource(R.string.movimientos_cuenta_gasto, it) }
+        ComoCuenta.INGRESO -> vistas?.let { stringResource(R.string.movimientos_cuenta_ingreso, it) }
+        ComoCuenta.DEVOLUCION -> vistas?.let { stringResource(R.string.movimientos_cuenta_devolucion, it) }
+        ComoCuenta.INVERSION -> vistas?.let { stringResource(R.string.movimientos_cuenta_inversion, it) }
+    }
+}
+
+/** «Total y Conjunta»: los nombres de las vistas, como se dicen. */
+@Composable
+private fun List<Vista>.joinToVistas(nombres: Map<Vista, String>): String {
+    val dichos = map { nombres[it] ?: it.name }
+    return if (dichos.size < 2) dichos.joinToString() else stringResource(R.string.movimientos_vistas_y, dichos.dropLast(1).joinToString(", "), dichos.last())
+}
+
+/**
  * La categoría del movimiento en su bloque: el icono, «Categoría», su nombre y por qué la tiene, y a la derecha una
- * flecha. La fila entera se toca para cambiarla (lo que más se hace en esta hoja), como el botón de debajo.
+ * flecha. La fila entera se toca para cambiarla: es lo que más se hace en esta hoja.
  */
 @Composable
 private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, icono: @Composable () -> Unit) {

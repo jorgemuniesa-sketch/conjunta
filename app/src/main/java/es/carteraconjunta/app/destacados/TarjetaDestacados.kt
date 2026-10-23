@@ -40,6 +40,7 @@ import es.carteraconjunta.core.analisis.Destacados
 import es.carteraconjunta.core.analisis.Gravedad
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.inicio.TarjetaInicio
 import java.time.YearMonth
 
 /**
@@ -53,10 +54,30 @@ internal fun DestacadosDeVista(datos: InicioDeVista, modifier: Modifier = Modifi
     val lista = datos.destacados.take(Destacados.MAXIMO)
     if (lista.isEmpty()) return
     Tarjeta(modifier, separacion = Espacio.s) {
-        CabeceraSeccion(stringResource(R.string.destacados_titulo), Modifier.padding(bottom = Espacio.xs))
+        CabeceraSeccion(stringResource(R.string.destacados_titulo), Modifier.padding(bottom = Espacio.xs), icono = R.drawable.ic_avisos)
         lista.forEach { d ->
             val destino = if (alAbrir == null) null else destinoDe(d, datos.prevision.mes)
             FilaDestacado(d, datos.cuentas, destino?.let { { alAbrir?.invoke(it) } })
+        }
+    }
+}
+
+/**
+ * [destacados] sin lo que ya dice otra tarjeta de Inicio que está a la vista ([visibles]): con «Este mes», el
+ * presupuesto del gasto total (su barra y su previsión van ahí) y lo invertido (su baldosa); con «Próximos cargos», la
+ * cuenta que se quedaría en negativo si su pie ya lo avisa ([enNegativoEnProximos], los ids de esas cuentas). Si la
+ * tarjeta que lo dice está oculta, el destacado sí sale: es la única que lo cuenta.
+ */
+internal fun sinRepetir(destacados: List<Destacado>, visibles: Collection<TarjetaInicio>, enNegativoEnProximos: Set<String>): List<Destacado> {
+    val conEsteMes = TarjetaInicio.ESTE_MES in visibles
+    val conProximos = TarjetaInicio.PROXIMOS in visibles
+    return destacados.filterNot { d ->
+        when (d) {
+            is Destacado.PresupuestoEnRiesgo -> conEsteMes && d.categoria == null
+            is Destacado.PresupuestoSuperado -> conEsteMes && d.categoria == null
+            is Destacado.Invertido -> conEsteMes
+            is Destacado.SaldoNegativo -> conProximos && d.cuentaId in enNegativoEnProximos
+            else -> false
         }
     }
 }

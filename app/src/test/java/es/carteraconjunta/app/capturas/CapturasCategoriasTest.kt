@@ -87,7 +87,7 @@ class CapturasCategoriasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Zara Puerto Venecia", enLista = true)
-            pulsar("Cambiar la categoría")
+            pulsar("Categoría")
             esperar("Ropa y calzado")
             foto("categorias-selector")
             foto("categorias-selector-entero", alta = true)

@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Vuestro patrimonio: el efectivo de todas las cuentas más la cartera, con su evolución, por tipo o por cuenta. -->
+    <!-- Vuestro patrimonio: lo que hay en todas las cuentas más la cartera, con su evolución, por tipo o por cuenta. -->
     <string name="patrimonio_titulo">Patrimonio</string>
     <string name="patrimonio_subtitulo">El dinero de las cuentas más lo que vale la cartera, con los saldos y los cierres de cada día.</string>
     <string name="patrimonio_de">Patrimonio · %1$s</string>
-    <string name="patrimonio_efectivo">Efectivo</string>
-    <string name="patrimonio_cartera">Cartera</string>
     <string name="patrimonio_total">Patrimonio</string>
-    <string name="patrimonio_desde">desde el %1$s</string>
     <string name="patrimonio_sin_historia">Aún no hay días anteriores con los saldos de todas las cuentas: la evolución saldrá con los próximos movimientos.</string>
 
     <!-- Por tipo o por cuenta -->
@@ -22,7 +19,6 @@
     <string name="patrimonio_cartera_de">Cartera de %1$s</string>
     <string name="patrimonio_cuenta_detalle">%1$s · %2$s</string>
     <string name="patrimonio_cartera_detalle">ETF en su Trade Republic</string>
-    <string name="patrimonio_cambio">%1$s desde el %2$s</string>
     <string name="patrimonio_fila">%1$s: %2$s, %3$s del total</string>
     <string name="patrimonio_sin_saldo">Sin saldo leído: cuenta como cero.</string>
 

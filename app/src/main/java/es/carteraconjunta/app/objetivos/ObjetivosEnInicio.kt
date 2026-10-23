@@ -50,7 +50,7 @@ internal fun ObjetivosEnInicio(app: AppConjunta, vista: Vista, modifier: Modifie
     if (listo == null) {
         // Aún no se sabe si hay objetivos: ni se invita a crear el primero ni se pinta nada a cero.
         Tarjeta(modifier, separacion = Espacio.s) {
-            CabeceraSeccion(stringResource(R.string.inicio_tarjeta_objetivos))
+            CabeceraSeccion(stringResource(R.string.inicio_tarjeta_objetivos), icono = R.drawable.ic_objetivo_meta)
             Cargando()
         }
         return
@@ -73,8 +73,9 @@ internal fun ObjetivosEnInicio(app: AppConjunta, vista: Vista, modifier: Modifie
     Tarjeta(modifier, alTocar = alAbrir, separacion = Espacio.m) {
         CabeceraSeccion(
             stringResource(R.string.inicio_tarjeta_objetivos),
-            // Sin icono, como las demás tarjetas de Inicio. «Ver todos» dice que la tarjeta enseña solo una parte; su texto
-            // acaba donde acaban las cifras de debajo.
+            // Con su icono, como todas las tarjetas (ver docs/DISENO.md, *Cabeceras*). «Ver todos» dice que la tarjeta
+            // enseña solo una parte; su texto acaba donde acaban las cifras de debajo.
+            icono = R.drawable.ic_objetivo_meta,
             accion = { TextButton(onClick = alAbrir, modifier = Modifier.accionDeCabecera()) { Text(stringResource(R.string.objetivos_ver)) } },
         )
         visibles.forEachIndexed { i, progreso ->

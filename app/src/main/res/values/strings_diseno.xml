@@ -24,6 +24,19 @@
     <string name="diseno_sin_datos_periodo">El gráfico aparece cuando hay fotos diarias de al menos dos días en el periodo elegido. Prueba con «Todo».</string>
     <string name="diseno_ultimo_dato">Último dato · %1$s</string>
     <string name="diseno_desde">desde el %1$s</string>
+    <!-- Lo que ha cambiado un saldo, un patrimonio o un valor: en tinta, no es una ganancia (ver textoCambio). -->
+    <string name="diseno_cambio_sube">Ha subido %1$s desde el %2$s</string>
+    <string name="diseno_cambio_baja">Ha bajado %1$s desde el %2$s</string>
+    <string name="diseno_cambio_igual">Igual que el %1$s</string>
+    <string name="diseno_cambio_con_aportado">con %1$s aportados</string>
+    <string name="diseno_cambio_cuentas">con lo que ha entrado y salido de las cuentas</string>
+    <!-- La ayuda plegada detrás de una (i) -->
+    <string name="diseno_ayuda_como">Cómo se cuenta</string>
+    <string name="diseno_ayuda_abierta">Desplegada</string>
+    <string name="diseno_ayuda_cerrada">Plegada</string>
+    <!-- Las dos partes de un patrimonio: el mismo nombre en Inicio, en Patrimonio y en los gráficos -->
+    <string name="diseno_parte_cuentas">Cuentas</string>
+    <string name="diseno_parte_cartera">Cartera</string>
     <string name="diseno_grafico_resumen">%1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Máximo %7$s y mínimo %8$s. Toca el gráfico para ver el valor de un día.</string>
     <string name="diseno_grafico_resumen_oculto">%1$s en %2$s, del %3$s al %4$s. Los importes están ocultos.</string>
     <string name="diseno_valor">Valor</string>
@@ -32,6 +45,8 @@
     <!-- Inicio -->
     <string name="diseno_patrimonio_de">Patrimonio · %1$s</string>
     <string name="diseno_sobre_invertido">sobre %1$s invertidos</string>
+    <!-- La rentabilidad de la cartera contando cuándo entró cada euro (TIR), con su ganancia, debajo de «Cartera». -->
+    <string name="diseno_tir_total">Rentabilidad (TIR): %1$s en total; con menos de un año de datos no se anualiza.</string>
     <string name="diseno_evolucion_patrimonio">Evolución del patrimonio</string>
     <string name="diseno_conjunta_sin_cartera">En la vista conjunta solo cuentan los saldos de la cuenta compartida: los ETF son de cada uno.</string>
     <string name="diseno_sin_etf_texto">Añade los ETF y los planes en la pestaña Cartera; las compras se deducen solas de las salidas de Trade Republic.</string>

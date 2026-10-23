@@ -49,7 +49,7 @@ private const val PLAZO_INICIAL = 10
 private const val RENTABILIDAD_INICIAL = 2
 
 /**
- * «¿Y si sigo así?»: con lo que vale hoy la cartera de la vista y lo que aportan sus planes semanales activos, cuánto
+ * «¿Y si seguimos así?»: con lo que vale hoy la cartera de la vista y lo que aportan sus planes semanales activos, cuánto
  * habría dentro de unos años con una rentabilidad anual supuesta. Es una cuenta ([Proyeccion]), no una previsión ni
  * una recomendación, y la tarjeta lo dice con todas las letras. No sale si no hay nada con lo que hacer la cuenta.
  *

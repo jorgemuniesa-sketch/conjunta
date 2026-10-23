@@ -64,9 +64,9 @@ class CapturasLoteATest : CapturasBase() {
             arriba("Palabras clave", enLista = true)
             foto("a-lista-dias")
             pulsar("Restaurante Casa Pascual", enLista = true)
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             foto("a-detalle")
-            pulsar("Cambiar la categoría")
+            pulsar("Categoría")
             esperar("Bizum")
             foto("a-detalle-categorias")
         }
@@ -88,7 +88,7 @@ class CapturasLoteATest : CapturasBase() {
             arriba("Palabras clave", enLista = true)
             foto("a-lista-dias-130")
             pulsar("Restaurante Casa Pascual", enLista = true)
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             foto("a-detalle-130")
         }
         escena(contenido = { LetraAl130 { PantallaPrincipal(app) } }) {

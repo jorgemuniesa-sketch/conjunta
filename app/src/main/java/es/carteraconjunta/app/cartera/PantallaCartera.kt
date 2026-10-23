@@ -71,7 +71,7 @@ import java.time.Instant
 /**
  * Pestaña Cartera: de arriba abajo, lo que espera una decisión (planes detectados y compras sin asignar), el resumen de
  * la cartera de la vista elegida con el gráfico de lo aportado y el valor, sus ETF como filas que abren la pantalla de
- * cada uno ([PantallaEtf]), lo que cuesta al año, la cuenta de «¿Y si sigo así?» y, debajo y plegada, la gestión. Ese es
+ * cada uno ([PantallaEtf]), lo que cuesta al año, la cuenta de «¿Y si seguimos así?» y, debajo y plegada, la gestión. Ese es
  * el orden de fábrica: cada persona elige en su móvil qué sale y en qué orden ([SeccionCartera]), y lo mismo en la
  * pantalla de un ETF.
  */

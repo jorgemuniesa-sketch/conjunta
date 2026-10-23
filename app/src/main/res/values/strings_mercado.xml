@@ -3,7 +3,7 @@
 <resources>
     <string name="mercado_titulo">Cómo va la bolsa</string>
     <string name="mercado_subtitulo_de">Los ETF de %1$s, sin contar lo aportado</string>
-    <string name="mercado_subtitulo_vuestros">Vuestros ETF, sin contar lo que aportáis</string>
+    <string name="mercado_subtitulo_vuestros">Vuestros ETF, sin contar lo aportado</string>
 
     <!-- Los periodos que se eligen en la pestaña Cartera -->
     <string name="mercado_periodo_dia">Día</string>
@@ -30,7 +30,6 @@
     <string name="mercado_cierres">Con los cierres de Xetra hasta el %1$s.</string>
 
     <!-- La tarjeta de Inicio -->
-    <string name="mercado_inicio_subtitulo">Los ETF, sin contar lo aportado</string>
     <string name="mercado_inicio_dia">Último día</string>
     <string name="mercado_inicio_mes">Un mes</string>
     <string name="mercado_inicio_ano">Este año</string>
