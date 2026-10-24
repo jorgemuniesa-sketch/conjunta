@@ -310,6 +310,22 @@ class MercadoPantallaTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun elPeriodoElegidoQuedaALaVistaEnSuFila() {
+        // Siete periodos no caben a lo ancho: el recordado en este móvil, al final («Todo»), quedaba fuera, a la derecha
+        // de la fila, al abrir la pantalla.
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<es.carteraconjunta.app.AppConjunta>()
+            .preferencias.guardarPeriodo(es.carteraconjunta.app.ui.graficos.Graficas.MERCADO, PeriodoMercado.TODO.name)
+        val periodos = PeriodoMercado.entries.map { p -> if (p == PeriodoMercado.DIA) dia else mes.copy(periodo = p) }
+        enCartera(cartera(*periodos.toTypedArray()))
+        pantalla.waitForIdle()
+        val ancho = pantalla.onRoot().fetchSemanticsNode().size.width
+        val chip = pantalla.onNode(hasText("Todo") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        // Fuera de la fila, recortado, sus límites quedan vacíos: tiene que verse entero.
+        assertTrue("«Todo» se ve en $chip de $ancho", chip.width > 0f && chip.left >= 0f && chip.right <= ancho)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun enInicioLaFechaDeCadaBaldosaSeLeeEntera() {
         // Tres baldosas a lo ancho: «desde el 31 dic 2025» no cabe en una línea, y con una sola se cortaba en «desde el
         // 31». Ahora baja a una segunda: mide más que la fecha del último día, del mismo estilo y en una línea. Con la
