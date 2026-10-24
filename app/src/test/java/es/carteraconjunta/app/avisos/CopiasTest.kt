@@ -550,6 +550,55 @@ class CopiasTest {
     }
 
     @Test
+    fun unaExportacionQueFallaNoDejaElArchivo() {
+        // Caso: el móvil se queda sin sitio a medias. Antes quedaba un archivo cortado con nombre de copia, que al
+        // restaurarlo meses después no se abría.
+        val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+        var borrados = 0
+        val borrar = { borrados++; Unit }
+        val rota = object : OutputStream() {
+            private var escritos = 0
+            override fun write(b: Int) {
+                if (++escritos > 100) throw IOException("sin sitio")
+            }
+        }
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { rota }, borrar) })
+        assertEquals(1, borrados)
+        // Con contraseña, igual (y la contraseña se puede seguir borrando: no se ha tocado).
+        val conContrasena = "pino y salvia".toCharArray()
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { throw IOException("sin sitio") }, borrar, conContrasena) })
+        assertEquals(2, borrados)
+        // Si Android no da dónde escribir, el archivo vacío que creó el selector también se quita.
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { null }, borrar) })
+        assertEquals(3, borrados)
+        // Si no se puede quitar, no pasa nada más: se dice que no se pudo guardar.
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { null }, { throw SecurityException("sin permiso") }) })
+        assertEquals(0L, app.preferencias.ultimaExportacion)
+
+        // Bien exportada, no se quita nada.
+        val salida = ByteArrayOutputStream()
+        assertTrue(runBlocking { CopiasApp.exportarA(app, { salida }, borrar) })
+        assertEquals(3, borrados)
+        assertTrue(salida.size() > 0)
+    }
+
+    @Test
+    fun alAbrirUnaCopiaSinPermisoSePideVolverAElegirla() {
+        val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+        // Caso: Android cerró la app mientras se escribía la contraseña; al volver, el permiso sobre el archivo ya no está.
+        assertEquals(CopiasApp.Apertura.SinPermiso, runBlocking { CopiasApp.abrir(app, { throw SecurityException("sin permiso") }) })
+        // Lo demás, como siempre.
+        val cifrada = ByteArrayOutputStream().also { runBlocking { CopiasApp.exportar(app, it, "pino y salvia".toCharArray()) } }.toByteArray()
+        val pide = runBlocking { CopiasApp.abrir(app, { ByteArrayInputStream(cifrada) }) }
+        assertFalse((pide as CopiasApp.Apertura.PideContrasena).incorrecta)
+        val lista = runBlocking { CopiasApp.abrir(app, { ByteArrayInputStream(cifrada) }, "pino y salvia".toCharArray()) }
+        assertTrue(lista is CopiasApp.Apertura.Lista)
+        val mala = runBlocking { CopiasApp.abrir(app, { ByteArrayInputStream("no es una copia".toByteArray()) }) }
+        assertEquals(Copias.NO_VALIDA, (mala as CopiasApp.Apertura.NoValida).mensaje)
+        assertEquals(Copias.NO_VALIDA, (runBlocking { CopiasApp.abrir(app, { null }) } as CopiasApp.Apertura.NoValida).mensaje)
+    }
+
+    @Test
     fun csvNeutralizaFormulas() {
         assertEquals("'=1+1", CsvExportacion.celda("=1+1"))
         assertEquals("'+34 600", CsvExportacion.celda("+34 600"))

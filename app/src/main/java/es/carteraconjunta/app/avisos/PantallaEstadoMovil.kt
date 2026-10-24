@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -45,6 +46,7 @@ import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.core.avisos.NivelUso
 import es.carteraconjunta.core.avisos.ReglasEstado
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -58,6 +60,14 @@ fun recordarEstadoMovil(app: AppConjunta, clave: Any? = null): EstadoMovil? {
     val enMarcha by EscuchaNotificaciones.enMarcha.collectAsStateWithLifecycle()
     val estado by produceState<EstadoMovil?>(null, vueltas, enMarcha, clave) {
         value = withContext(Dispatchers.IO) { runCatching { leerEstadoMovil(app) }.getOrNull() }
+    }
+    // Recién arrancada la app, el servicio aún no ha tenido tiempo de engancharse: se vuelve a mirar al acabar el margen.
+    val arrancando = estado?.takeIf { it.lectorArrancando }
+    LaunchedEffect(arrancando) {
+        if (arrancando != null) {
+            delay(EstadoMovil.MARGEN_LECTOR_MS - arrancando.enMarchaDesdeMs + 500)
+            vueltas++
+        }
     }
     return estado
 }
@@ -250,6 +260,7 @@ private fun FilaLector(e: EstadoMovil, alReenganchar: () -> Unit) {
     val callado = e.lectorCallado
     when {
         !e.permisoLector -> FilaEstado(Como.NADA, titulo, stringResource(R.string.estado_lector_sin_permiso), stringResource(R.string.estado_lector_dar) to abrirPermiso.second)
+        e.lectorArrancando -> FilaEstado(Como.NADA, titulo, stringResource(R.string.estado_lector_arrancando))
         !e.lectorEnMarcha -> FilaEstado(
             Como.ATENCION,
             titulo,
