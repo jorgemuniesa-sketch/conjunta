@@ -106,9 +106,9 @@ class CapturasInicioTest : CapturasBase() {
                 }
             }
         }) {
-            esperar("Cómo se cuenta")
+            esperar("Cómo se prevé")
             foto("inicio-este-mes-previsto-letra-130")
-            pulsar("Cómo se cuenta")
+            pulsar("Cómo se prevé")
             esperar("No es el saldo previsto", subcadena = true)
             foto("inicio-este-mes-previsto-ayuda-letra-130")
         }

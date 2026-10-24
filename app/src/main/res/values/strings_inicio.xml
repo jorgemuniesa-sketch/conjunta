@@ -13,7 +13,9 @@
     <string name="inicio_mes_antes_de_la_nomina">Aún falta la nómina</string>
     <string name="inicio_mes_antes_de_las_nominas">Aún faltan las nóminas</string>
     <string name="inicio_mes_antes_de_cobrar">Aún falta lo que entra</string>
-    <string name="inicio_mes_previsto_ayuda">Es lo que entra este mes, con los ingresos que faltan de «Próximos cargos», menos la previsión de gasto a fin de mes, la misma del presupuesto y del análisis: lo gastado más lo que se suele gastar en los días que quedan, recibos incluidos (si los recibos que faltan suman más, cuentan ellos). No es el saldo previsto de «Próximos cargos», que dice cuánto dinero quedará en las cuentas contando solo los recibos y los ingresos que se repiten y los traspasos.</string>
+    <string name="inicio_mes_previsto_ayuda">Es lo que entra este mes, con los ingresos que faltan de «Próximos cargos», menos la previsión de gasto a fin de mes, la misma del presupuesto y del análisis: lo gastado más lo que se suele gastar en los días que quedan, y nunca menos que lo gastado más los recibos que faltan. No es el saldo previsto de «Próximos cargos», que dice cuánto dinero quedará en las cuentas solo con los recibos e ingresos que se repiten y los traspasos.</string>
+    <!-- La (i) de esa frase: distinta de «¿Lo invertido es un gasto?», que va justo debajo. -->
+    <string name="inicio_mes_previsto_como">Cómo se prevé</string>
 
     <!-- El reparto de la cartera en Inicio, sin importes cuando «Por ETF» ya los dice. -->
     <plurals name="inicio_reparto_etf">
