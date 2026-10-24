@@ -82,7 +82,7 @@ class HistorialLecturasTest {
     fun losMotivosSeReconocenPorSuTexto() {
         val casos = mapOf(
             "la copia del permiso en este móvil ha caducado; la lee el otro móvil" to MotivoLectura.COPIA_DEL_OTRO,
-            "no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla" to MotivoLectura.SIN_SESION,
+            "no hay sesión en este móvil; sincronizad con el otro móvil o volved a conectarla" to MotivoLectura.SIN_SESION,
             "Enable Banking rechaza la clave o la aplicación (HTTP 401); revisa la clave en Ajustes" to MotivoLectura.CLAVE_RECHAZADA,
             "Respuesta de Enable Banking no válida: saldo" to MotivoLectura.RESPUESTA_NO_VALIDA,
             "Error de Enable Banking (sin código, HTTP 500)" to MotivoLectura.ERROR_BANCO,
@@ -111,7 +111,7 @@ class HistorialLecturasTest {
     fun losFallosDeUnaCuentaNoCuentanLosDeLaCopiaDelOtroMovil() {
         val lecturas = listOf(
             pasada("2026-10-14T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$broker: No se pudo conectar con Enable Banking (sin red)"),
-            pasada("2026-10-15T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla"),
+            pasada("2026-10-15T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: no hay sesión en este móvil; sincronizad con el otro móvil o volved a conectarla"),
             pasada("2026-10-16T08:00:00Z", true, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$broker: la copia del permiso en este móvil ha caducado; la lee el otro móvil"),
         ).map { HistorialLecturas.leer(it, nombres) }
         assertEquals(1, HistorialLecturas.fallosDe(broker, lecturas))

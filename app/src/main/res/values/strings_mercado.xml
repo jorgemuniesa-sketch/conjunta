@@ -50,7 +50,7 @@
     <string name="mercado_voz_etf_sin_precio">%1$s: no hay precios tan atrás; la posición %2$s.</string>
     <string name="mercado_voz_celda">%1$s, %2$s: %3$s y %4$s.</string>
     <string name="mercado_voz_celda_oculta">%1$s, %2$s: %3$s. El importe está oculto.</string>
-    <string name="mercado_voz_linea">Línea de la cartera en el periodo, partiendo de cero: lo más alto, %1$s el %2$s; lo más bajo, %3$s el %4$s; acaba en %5$s. Toca la línea para ver cómo iba un día.</string>
+    <string name="mercado_voz_linea">Línea de la cartera en el periodo, partiendo de cero: lo más alto, %1$s el %2$s; lo más bajo, %3$s el %4$s; acaba en %5$s. Al tocar la línea se ve cómo iba un día.</string>
     <!-- El día elegido en la línea: «17 sept: +0,82 %» -->
     <string name="mercado_linea_dia">%1$s: %2$s</string>
 </resources>

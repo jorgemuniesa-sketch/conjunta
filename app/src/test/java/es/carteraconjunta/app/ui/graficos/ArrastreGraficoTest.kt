@@ -52,7 +52,7 @@ class ArrastreGraficoTest {
                 )
             }
         }
-        val grafico = pantalla.onNode(hasContentDescription("Patrimonio", substring = true) and hasContentDescription("Toca el gráfico", substring = true))
+        val grafico = pantalla.onNode(hasContentDescription("Patrimonio", substring = true) and hasContentDescription("Al tocar el gráfico", substring = true))
         // El dedo baja cerca del primer día, cruza el umbral del arrastre y sigue moviéndose poco a poco sin llegar al
         // segundo: la cabecera tiene que decir el primer día en cada paso.
         grafico.performTouchInput {
@@ -83,7 +83,7 @@ class ArrastreGraficoTest {
                 )
             }
         }
-        val grafico = pantalla.onNode(hasContentDescription("Patrimonio", substring = true) and hasContentDescription("Toca el gráfico", substring = true))
+        val grafico = pantalla.onNode(hasContentDescription("Patrimonio", substring = true) and hasContentDescription("Al tocar el gráfico", substring = true))
         grafico.performTouchInput { click(Offset(width * 0.04f, centerY)) }
         comprobarPrimerDia()
         grafico.performTouchInput { click(Offset(width * 0.04f, centerY)) }

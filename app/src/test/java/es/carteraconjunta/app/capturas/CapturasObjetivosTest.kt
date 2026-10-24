@@ -62,7 +62,7 @@ class CapturasObjetivosTest : CapturasBase() {
         configurar()
         sembrar()
         escena {
-            enInicio("Ponle nombre y cifra a lo que ahorráis.")
+            enInicio("Ponedle nombre y cifra a lo que ahorráis.")
             foto("objetivos-inicio-invitacion")
             pulsar("Crear")
             esperar("Nuevo objetivo")
@@ -72,8 +72,8 @@ class CapturasObjetivosTest : CapturasBase() {
             foto("objetivos-nuevo-errores", alta = true)
         }
         escena {
-            enInicio("Ponle nombre y cifra a lo que ahorráis.")
-            pulsar("Ponle nombre y cifra a lo que ahorráis.")
+            enInicio("Ponedle nombre y cifra a lo que ahorráis.")
+            pulsar("Ponedle nombre y cifra a lo que ahorráis.")
             esperar("Aún no hay objetivos")
             foto("objetivos-vacio")
         }

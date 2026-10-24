@@ -455,6 +455,8 @@ private fun ContenidoDetalle(
         // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla (con su flecha, como
         // toda fila que abre algo; un botón «Cambiar la categoría» debajo decía lo mismo otra vez). Debajo, en una línea,
         // cómo cuenta en las cifras del mes, y lo que se puede hacer además, en enlaces discretos.
+        // Cómo cuenta en las cifras del mes: se dice aquí, debajo de la categoría, y la cuenta de destino ya no lo repite.
+        val comoCuenta = textoComoCuenta(m, detalle.cuenta?.titular, nombres)
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             BloqueHoja {
                 // Un traspaso se llama «Traspaso», sin más: que no cuenta lo dice la línea de debajo (antes, «Traspaso, no
@@ -466,7 +468,7 @@ private fun ContenidoDetalle(
                     aviso = if (generica) stringResource(R.string.movimientos_palabra_generica) else null,
                 ) { IconoCategoria(m.categoria) }
             }
-            textoComoCuenta(m, detalle.cuenta?.titular, nombres)?.let { como ->
+            comoCuenta?.let { como ->
                 Text(
                     como,
                     Modifier.padding(horizontal = Espacio.l, vertical = Espacio.xs),
@@ -531,6 +533,8 @@ private fun ContenidoDetalle(
                     valor = otra.iban,
                     detalle = when {
                         otra.nuestra != null -> nombreCuenta(otra.nuestra)
+                        // «Cuenta como gasto en …» ya va bajo la categoría: aquí basta con decir que es de fuera.
+                        otra.fuera && comoCuenta != null -> stringResource(R.string.movimientos_detalle_fuera)
                         otra.fuera && m.importe.centimos < 0 -> stringResource(R.string.movimientos_detalle_fuera_gasto)
                         otra.fuera -> stringResource(R.string.movimientos_detalle_fuera_ingreso)
                         else -> null
@@ -619,8 +623,9 @@ private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.movimientos_elegir_categoria), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(valor, style = MaterialTheme.typography.titleMedium)
-            // Con [aviso], el motivo va en ámbar y el aviso debajo, con su icono: no depende solo del color.
-            Text(motivo, style = MaterialTheme.typography.bodySmall, color = if (aviso != null) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant)
+            // El motivo, siempre en tinta secundaria; con [aviso], una sola línea corta en ámbar con su icono (no depende
+            // solo del color). Qué hacer lo dice el enlace de debajo de la fila.
+            Text(motivo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (aviso != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs), verticalAlignment = Alignment.Top) {
                     Icon(

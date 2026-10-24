@@ -22,7 +22,7 @@ sealed class ErrorEodhd(mensaje: String) : Exception(mensaje) {
 
     /** HTTP 404 o ticker vacío o con caracteres no válidos. */
     class FondoNoEncontrado(val ticker: String) :
-        ErrorEodhd("EODHD no encuentra el fondo $ticker en Xetra. Revisa su ticker.") {
+        ErrorEodhd("EODHD no encuentra el fondo $ticker en Xetra. Revisad su ticker.") {
         override val detieneLaPasada = false
     }
 

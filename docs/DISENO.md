@@ -131,7 +131,10 @@ Todo pasa AA para texto normal (4,5:1). `outline` y `trazo` son decorativos: nun
 | Lo que ha cambiado el saldo de la conjunta | «Diferencia» (nunca «Queda», que parece lo que hay en la cuenta: eso es «Saldo hoy») | tinta, con su signo |
 | Gastos e ingresos | «Gastos», «Ingresos», con su signo `−` / `+` también en los widgets | `negativo` / `positivo` |
 
-La app habla a los dos: «¿Y si seguimos así?», «vuestras cuentas», nunca en primera persona del singular.
+La app habla a los dos: «¿Y si seguimos así?», «vuestras cuentas», nunca en primera persona del singular. También al
+pedir algo: «Tocad», «Elegid», «Volved a probar», nunca «Toca» o «Elige». Lo que es de quien usa el móvil se dice
+«este móvil» o con su nombre («la Trade Republic de este móvil»), no «tu». Las descripciones para TalkBack que dicen
+qué hace un gesto van sin persona: «Al tocar el gráfico se ve el saldo de un día».
 
 ## Tipografía
 
@@ -704,7 +707,10 @@ Inicio se mira a diario: cada cosa sale una vez, en la tarjeta que le toca.
   dice cuántos ETF hay (el valor de la cartera ya lo dice la portada); con «Ganancia o pérdida por ETF» a la vista, «Por
   ETF» no repite la ganancia. Si la otra está oculta, la cifra vuelve.
 - **Inicio corto de fábrica**: patrimonio, «Este mes», «Destacado», «Próximos cargos», «Cuentas» y «Cuenta conjunta»; lo
-  demás, en su sitio y oculto, se enseña en Personalizar.
+  demás, en su sitio y oculto, se enseña en Personalizar, cuyo editor dice cuántas hay ocultas («Hay 7 ocultas: se
+  enseñan con su interruptor.»).
+- **Una sola cuenta sin cartera no se repite**: en una vista sin cartera con una sola cuenta (la conjunta con su
+  Ibercaja), el patrimonio ya es su saldo y «Cuentas» no sale, salvo que esa cuenta tenga algo que avisar.
 
 ## Cómo pasar una pantalla al sistema nuevo
 

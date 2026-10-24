@@ -224,7 +224,7 @@ private fun Muestrario() = EnTinta {
                 }
             }
         }
-        Tarjeta { EstadoVacio("Aún no hay nada", "Conecta un banco para ver aquí vuestras cuentas.", accion = "Conectar banco" to {}) }
+        Tarjeta { EstadoVacio("Aún no hay nada", "Conectad un banco para ver aquí vuestras cuentas.", accion = "Conectar banco" to {}) }
         es.carteraconjunta.app.ui.componentes.GrupoMenu(
             "Un menú",
             listOf(
@@ -294,7 +294,7 @@ private fun EscalaDeLetra() = EnTinta {
         muestra("titleLarge · 22") { Text("Vuestro patrimonio", style = t.titleLarge) }
         muestra("titleMedium · Inter 16") { Text("Cómo va la bolsa", style = t.titleMedium) }
         muestra("titleSmall · 14 medio") { Text("Naturgy Gas Recibo  ·  -66,09\u00A0€", style = t.titleSmall) }
-        muestra("bodyLarge · 16") { Text("Todo se guarda en este móvil y solo se comparte, cifrado, con el móvil de tu pareja.", style = t.bodyLarge) }
+        muestra("bodyLarge · 16") { Text("Todo se guarda en este móvil y solo se comparte, cifrado, con el otro móvil.", style = t.bodyLarge) }
         muestra("bodyMedium · 14") { Text("Lo invertido no es un gasto ni baja el ahorro. Wi-Fi, 2026-10-12, (-3,2\u00A0%).", style = t.bodyMedium) }
         muestra("bodySmall · 12,5") { Text("Previsión a fin de mes: 3.360,12\u00A0€ de 2.600,00\u00A0€", style = t.bodySmall, color = secundaria) }
         muestra("labelLarge · 14 medio") { Text("Ver movimientos", style = t.labelLarge, color = MaterialTheme.colorScheme.primary) }

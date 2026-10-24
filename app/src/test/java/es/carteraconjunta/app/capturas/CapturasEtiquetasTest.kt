@@ -65,10 +65,10 @@ class CapturasEtiquetasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Lidl Supermercados", enLista = true)
-            esperar("Añade una nota")
+            esperar("Añadir una nota")
             arriba("Nota")
             foto("etiquetas-detalle-sin-nada")
-            pulsar("Añade una nota")
+            pulsar("Añadir una nota")
             esperar("Listo")
             foto("etiquetas-pagina-nota")
         }

@@ -132,7 +132,7 @@ class LectorBancos(
                         if (ajena(c)) {
                             avisar(nombre, SIN_SESION_AJENA)
                         } else {
-                            avisar(nombre, "no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla")
+                            avisar(nombre, "no hay sesión en este móvil; sincronizad con el otro móvil o volved a conectarla")
                             fallos++
                         }
                         continue

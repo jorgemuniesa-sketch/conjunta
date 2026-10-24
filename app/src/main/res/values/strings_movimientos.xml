@@ -8,7 +8,7 @@
     <string name="movimientos_editar_presupuestos">Editar</string>
 
     <string name="movimientos_vacio_titulo">Aún no hay movimientos</string>
-    <string name="movimientos_vacio_texto">Cuando conectéis los bancos (en Inicio, Cuentas → Gestionar), los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto puedes revisarlas.</string>
+    <string name="movimientos_vacio_texto">Cuando conectéis los bancos (en Inicio, Cuentas → Gestionar), los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto podéis revisarlas.</string>
     <string name="movimientos_hoy">Hoy · %1$s</string>
     <string name="movimientos_ayer">Ayer · %1$s</string>
     <string name="movimientos_vacio_mes_titulo">Un mes en blanco</string>
@@ -19,7 +19,7 @@
     <string name="movimientos_ahorro">Ahorro</string>
     <string name="movimientos_invertido">Invertido</string>
     <string name="movimientos_gastos_por_categoria">Gastos por categoría</string>
-    <string name="movimientos_gastos_por_categoria_ayuda">Toca una categoría para ver sus movimientos</string>
+    <string name="movimientos_gastos_por_categoria_ayuda">Tocad una categoría para ver sus movimientos</string>
 
     <string name="movimientos_sin_concepto">Sin concepto</string>
     <string name="movimientos_sin_categoria">Sin categoría</string>
@@ -91,7 +91,7 @@
     <string name="movimientos_motivo_mano">Puesta a mano</string>
     <string name="movimientos_motivo_palabra">Por la palabra «%1$s»</string>
     <string name="movimientos_motivo_cuenta">Por la regla de la cuenta ···%1$s</string>
-    <string name="movimientos_palabra_generica">Esta palabra encaja con cualquier transferencia; mejor una regla por la cuenta.</string>
+    <string name="movimientos_palabra_generica">Encaja con cualquier transferencia</string>
     <string name="movimientos_palabra_generica_editor">«%1$s» encaja con cualquier transferencia; mejor una regla por la cuenta. Abrid una de esas transferencias y tocad «Pasar a regla por cuenta».</string>
     <string name="movimientos_pasar_a_cuenta">Pasar a regla por cuenta</string>
     <string name="movimientos_motivo_traspaso">Es un traspaso con %1$s del %2$s</string>
@@ -110,7 +110,7 @@
 
     <!-- La nota y las etiquetas de un movimiento -->
     <string name="movimientos_nota">Nota</string>
-    <string name="movimientos_nota_vacia">Añade una nota</string>
+    <string name="movimientos_nota_vacia">Añadir una nota</string>
     <string name="movimientos_nota_editar">Escribir la nota</string>
     <string name="movimientos_nota_campo">Para qué fue, con quién, qué se compró…</string>
     <string name="movimientos_nota_cuenta">%1$d/%2$d</string>
@@ -120,14 +120,14 @@
     <string name="movimientos_etiqueta_anadir">Añadir</string>
     <string name="movimientos_etiqueta_anadir_primera">Añadir etiqueta</string>
     <string name="movimientos_etiqueta_quitar">Quitar %1$s</string>
-    <string name="movimientos_etiqueta_campo">Escribe una etiqueta</string>
+    <string name="movimientos_etiqueta_campo">Escribid una etiqueta</string>
     <string name="movimientos_etiqueta_ya_la_lleva">Este movimiento ya la lleva</string>
     <string name="movimientos_etiqueta_crear">Crear %1$s</string>
     <string name="movimientos_etiquetas_en_este">En este movimiento</string>
     <string name="movimientos_etiquetas_ninguna">Ninguna todavía.</string>
     <string name="movimientos_etiquetas_recientes">Usadas hace poco</string>
     <string name="movimientos_etiquetas_coinciden">Las que coinciden</string>
-    <string name="movimientos_etiquetas_ayuda">Una etiqueta junta movimientos de cuentas y meses distintos, como los de un viaje o una obra, para saber cuánto suman. Escribe la primera aquí arriba.</string>
+    <string name="movimientos_etiquetas_ayuda">Una etiqueta junta movimientos de cuentas y meses distintos, como los de un viaje o una obra, para saber cuánto suman. Escribid la primera aquí arriba.</string>
     <string name="movimientos_deshacer">Deshacer</string>
     <string name="movimientos_etiqueta_en">%1$s · %2$d</string>
     <plurals name="movimientos_lote_puesta">
@@ -147,9 +147,9 @@
     <!-- Las etiquetas: la lista, con lo que suma cada una, y la pantalla de una -->
     <string name="movimientos_etiquetas_descripcion">Lo que suma cada una en esta vista. Los traspasos entre vuestras cuentas no cuentan y lo invertido va aparte.</string>
     <string name="movimientos_etiquetas_vacio_titulo">Aún no hay etiquetas</string>
-    <string name="movimientos_etiquetas_vacio_texto">Pon una etiqueta, como «viaje-lisboa», a los movimientos de un viaje, una obra o un cumpleaños, aunque sean de cuentas y meses distintos, y aquí veréis cuánto suman. Se ponen en el detalle de cada movimiento o, a muchos a la vez, desde el buscador.</string>
+    <string name="movimientos_etiquetas_vacio_texto">Poned una etiqueta, como «viaje-lisboa», a los movimientos de un viaje, una obra o un cumpleaños, aunque sean de cuentas y meses distintos, y aquí veréis cuánto suman. Se ponen en el detalle de cada movimiento o, a muchos a la vez, desde el buscador.</string>
     <string name="movimientos_etiquetas_vacio_accion">Abrir el buscador</string>
-    <string name="movimientos_etiquetas_pie">Para poner una etiqueta a muchos movimientos a la vez, búscalos y toca «Etiquetar».</string>
+    <string name="movimientos_etiquetas_pie">Para poner una etiqueta a muchos movimientos a la vez, buscadlos y tocad «Etiquetar».</string>
     <plurals name="movimientos_etiqueta_resumen">
         <item quantity="one">%1$d movimiento · %2$s</item>
         <item quantity="many">%1$d movimientos · %2$s</item>
@@ -184,16 +184,16 @@
     <string name="movimientos_etf_participaciones">%1$s participaciones a %2$s\u00A0€ (cierre del %3$s)</string>
     <string name="movimientos_etf_sin_precio">A coste: aún no hay precio de ese día</string>
     <string name="movimientos_etf_sin_asignar">Compra sin ETF asignado</string>
-    <string name="movimientos_etf_sin_asignar_ayuda">Elige su ETF en la pestaña Cartera.</string>
+    <string name="movimientos_etf_sin_asignar_ayuda">Elegid su ETF en la pestaña Cartera.</string>
 
     <!-- Crear una regla con un comercio -->
     <string name="movimientos_regla_titulo">Regla nueva</string>
-    <string name="movimientos_regla_ayuda">Los movimientos que lleven esta palabra en su texto tendrán la categoría que elijas, también los que lleguen después.</string>
+    <string name="movimientos_regla_ayuda">Los movimientos que lleven esta palabra en su texto tendrán la categoría que elijáis, también los que lleguen después.</string>
     <string name="movimientos_regla_comercio">Comercio</string>
     <string name="movimientos_regla_palabra_ayuda">No importan las mayúsculas ni las tildes.</string>
     <string name="movimientos_regla_guardada">Regla guardada</string>
-    <string name="movimientos_regla_escribe">Escribe una palabra o una frase</string>
-    <string name="movimientos_regla_elige">Elige una categoría</string>
+    <string name="movimientos_regla_escribe">Escribid una palabra o una frase</string>
+    <string name="movimientos_regla_elige">Elegid una categoría</string>
     <string name="movimientos_regla_elige_ayuda">Verás cuántos movimientos cambian antes de guardar.</string>
     <string name="movimientos_regla_calculando">Calculando…</string>
     <string name="movimientos_regla_ya_esta">«%1$s» ya es una palabra clave de %2$s</string>
@@ -249,6 +249,7 @@
     </plurals>
     <string name="movimientos_por_revisar_vacio_titulo">Todo clasificado</string>
     <string name="movimientos_por_revisar_vacio_texto">En los últimos 90 días no hay ningún movimiento de esta vista que la app no haya sabido clasificar.</string>
+    <string name="movimientos_por_revisar_grupos">Transferencias y recibos</string>
     <string name="movimientos_por_revisar_sin_concepto">Sin concepto</string>
     <string name="movimientos_por_revisar_sin_concepto_ayuda">Trade Republic no dice qué son, y un Bizum enviado no deja notificación. Tocad uno para elegir su categoría.</string>
     <string name="movimientos_por_revisar_sin_concepto_mas">Aquí van los %1$d más recientes de %2$d.</string>
@@ -268,12 +269,12 @@
     <string name="movimientos_filtrados_vacio">Ya no hay movimientos aquí: puede que hayan cambiado de categoría.</string>
 
     <string name="movimientos_volver">Movimientos</string>
-    <string name="movimientos_palabras_ayuda">Un movimiento cuyo texto lleva una de estas palabras va a su categoría. Si encajan varias, gana la más concreta («repsol luz» a «repsol»). Las vuestras, también las que la app aprende de vuestros cambios, van primero y resaltadas. Toca una palabra para borrarla.</string>
+    <string name="movimientos_palabras_ayuda">Un movimiento cuyo texto lleva una de estas palabras va a su categoría. Si encajan varias, gana la más concreta («repsol luz» a «repsol»). Las vuestras, también las que la app aprende de vuestros cambios, van primero y resaltadas. Tocad una palabra para borrarla.</string>
     <string name="movimientos_palabras_dejadas">Comercios que dejasteis así desde «Por revisar». Cualquier otra palabra clave les gana.</string>
     <string name="movimientos_sin_palabras">Sin palabras clave.</string>
     <string name="movimientos_nueva_palabra">Nueva palabra para %1$s</string>
     <string name="movimientos_palabra">Palabra o frase</string>
-    <string name="movimientos_palabra_vacia">Escribe una palabra.</string>
+    <string name="movimientos_palabra_vacia">Escribid una palabra.</string>
     <string name="movimientos_palabra_ya_esta">Ya está en esta categoría.</string>
     <string name="movimientos_palabra_en_otra">Ya está en %1$s. Bórrala de allí primero.</string>
     <string name="movimientos_borrar_palabra">¿Borrar «%1$s» de %2$s?</string>

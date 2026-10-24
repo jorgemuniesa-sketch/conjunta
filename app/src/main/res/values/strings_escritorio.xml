@@ -50,11 +50,11 @@
     <string name="escritorio_el_dia">el %1$s</string>
     <string name="escritorio_ultimo_mes">Último mes: %1$s</string>
     <string name="escritorio_tapado">••••</string>
-    <string name="escritorio_bloqueado">Toca para ver las cifras</string>
+    <string name="escritorio_bloqueado">Tocad para ver las cifras</string>
     <string name="escritorio_cargando">Cargando…</string>
-    <string name="escritorio_vacio_sin_estrenar">Toca para abrir la app y empezar.</string>
-    <string name="escritorio_vacio_sin_cuentas">Conecta un banco en la app y aquí saldrán las cifras.</string>
-    <string name="escritorio_vacio_sin_cuentas_vista">%1$s no tiene cuentas. Elige otra vista en la app.</string>
+    <string name="escritorio_vacio_sin_estrenar">Tocad para abrir la app y empezar.</string>
+    <string name="escritorio_vacio_sin_cuentas">Conectad un banco en la app y aquí saldrán las cifras.</string>
+    <string name="escritorio_vacio_sin_cuentas_vista">%1$s no tiene cuentas. Elegid otra vista en la app.</string>
     <string name="escritorio_vacio_sin_cartera">Aún no hay cartera. Añádela en la pestaña Cartera de la app.</string>
 
     <!-- Lo que leen los lectores de pantalla del widget entero. -->
@@ -62,7 +62,7 @@
     <string name="escritorio_voz_cuentas">Cuentas, %1$s: saldo total %2$s. %3$s.</string>
     <string name="escritorio_voz_cartera">Cartera, %1$s: %2$s. %3$s.</string>
     <string name="escritorio_voz_oculto">importes ocultos</string>
-    <string name="escritorio_voz_bloqueado">%1$s, %2$s: cifras tapadas. Toca para abrir la app.</string>
+    <string name="escritorio_voz_bloqueado">%1$s, %2$s: cifras tapadas. Tocad para abrir la app.</string>
 
     <!-- Lo que se ve en la lista de widgets antes de ponerlo: cifras inventadas. -->
     <string name="escritorio_previa_mes_vista">Octubre · Total</string>

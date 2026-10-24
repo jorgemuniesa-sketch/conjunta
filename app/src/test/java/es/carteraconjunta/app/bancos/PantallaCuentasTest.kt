@@ -151,7 +151,7 @@ class PantallaCuentasTest {
 
         // Pegar la dirección de vuelta sigue estando, al final de la lista y en pequeño. (Su diálogo lleva un campo de
         // texto, y en Robolectric un diálogo con campo de texto no llega a reposar: aquí no se abre.)
-        esperar("¿Has entrado en el banco y el navegador no ha vuelto a la app?", enLista = true)
+        esperar("¿Habéis entrado en el banco y el navegador no ha vuelto a la app?", enLista = true)
         pantalla.onNode(hasText("Pegar la dirección de vuelta") and hasClickAction()).assertIsEnabled()
         assertTrue(arribaDe("Pegar la dirección de vuelta") > arribaDe("Cuenta de efectivo"))
     }
@@ -341,7 +341,7 @@ class PantallaCuentasTest {
         // mínimo); y antes del recibo de 200 € de hace 40 días, 2.732,15 €, que es el saldo de hace 90 días.
         val primero = hoy.minusDays(90)
         val resumen = "Saldo de Cuenta de casa: de 2.732,15\u00A0€ el ${Formato.fecha(primero)} a 3.482,15\u00A0€ el ${Formato.fecha(hoy)}. " +
-            "Máximo 3.532,15\u00A0€ y mínimo 2.532,15\u00A0€. Toca el gráfico para ver el saldo de un día."
+            "Máximo 3.532,15\u00A0€ y mínimo 2.532,15\u00A0€. Al tocar el gráfico se ve el saldo de un día."
         // El saldo de cada día se calcula fuera del hilo de la pantalla: el gráfico llega un instante después.
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodes(hasContentDescription(resumen)).fetchSemanticsNodes().isNotEmpty() }
         val grafico = pantalla.onNode(hasContentDescription(resumen))
@@ -476,9 +476,9 @@ class PantallaCuentasTest {
         assertEquals(1, cuantos("La última lectura falló"))
 
         pantalla.onNode(hasText("Cuenta de casa") and hasClickAction()).performClick()
-        esperar("El banco ya no deja leerla. Vuelve a conectarla para seguir viendo su saldo y sus movimientos.")
+        esperar("El banco ya no deja leerla. Volved a conectarla para seguir viendo su saldo y sus movimientos.")
         esperar("Reconectar")
-        esperar("Permiso caducado o revocado: vuelve a conectarla.", enLista = true)
+        esperar("Permiso caducado o revocado: volved a conectarla.", enLista = true)
     }
 
     @Test

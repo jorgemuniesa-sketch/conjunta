@@ -73,16 +73,16 @@ object FormularioObjetivo {
         }
         val importeOk = leerImporte(importe)
         if (importeOk == null) {
-            errores[IMPORTE] = if (importe.isBlank()) "Escribe el importe del objetivo" else "Importe no válido, por ejemplo 15000 o 15.000,50"
+            errores[IMPORTE] = if (importe.isBlank()) "Escribid el importe del objetivo" else "Importe no válido, por ejemplo 15000 o 15.000,50"
         }
         if (fecha != null && fecha != anterior?.fechaLimite && !fecha.isAfter(hoy)) {
             errores[FECHA] = "La fecha tiene que ser posterior a hoy"
         }
         when {
-            queCuenta !in Objetivos.opciones(vista) -> errores[CUENTA] = "La cuenta conjunta no tiene cartera: elige sus cuentas"
-            queCuenta == QueCuenta.CUENTA && cuentas.none { it.id == cuentaId } -> errores[CUENTA] = "Elige una cuenta"
+            queCuenta !in Objetivos.opciones(vista) -> errores[CUENTA] = "La cuenta conjunta no tiene cartera: elegid sus cuentas"
+            queCuenta == QueCuenta.CUENTA && cuentas.none { it.id == cuentaId } -> errores[CUENTA] = "Elegid una cuenta"
             queCuenta == QueCuenta.CUENTA && (cuentaId != anterior?.cuentaId || vista != anterior?.vista) &&
-                Objetivos.cuentasDe(cuentas, vista).none { it.id == cuentaId } -> errores[CUENTA] = "Elige una cuenta de esa vista"
+                Objetivos.cuentasDe(cuentas, vista).none { it.id == cuentaId } -> errores[CUENTA] = "Elegid una cuenta de esa vista"
         }
         if (errores.isNotEmpty()) return Resultado.Errores(errores)
         return Resultado.Valido(

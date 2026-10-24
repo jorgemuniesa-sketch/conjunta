@@ -150,7 +150,7 @@ class WidgetsTest {
         pintar()
         ids.forEach { id ->
             val vistos = textos(vista(id))
-            assertTrue(vistos.toString(), "Toca para ver las cifras" in vistos)
+            assertTrue(vistos.toString(), "Tocad para ver las cifras" in vistos)
             assertFalse("Se ve una cifra: $vistos", vistos.any { t -> t.any(Char::isDigit) })
             assertTrue(vista(id).contentDescription.toString().contains("cifras tapadas"))
         }
@@ -168,7 +168,7 @@ class WidgetsTest {
         reloj += 2 * 60_000L
         pintar()
         assertEquals("••••", texto(mes, R.id.escritorio_cifra))
-        assertTrue("Toca para ver las cifras" in textos(vista(mes)))
+        assertTrue("Tocad para ver las cifras" in textos(vista(mes)))
     }
 
     @Test
@@ -212,7 +212,7 @@ class WidgetsTest {
         val mes = poner(TipoWidget.ESTE_MES)
         desbloquear()
         pintar()
-        assertEquals("Toca para abrir la app y empezar.", texto(mes, R.id.escritorio_vacio_texto))
+        assertEquals("Tocad para abrir la app y empezar.", texto(mes, R.id.escritorio_vacio_texto))
     }
 
     @Test

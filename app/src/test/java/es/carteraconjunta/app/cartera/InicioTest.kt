@@ -175,7 +175,9 @@ class InicioTest {
         // Las cifras de las cuatro vistas se calculan a la vez, fuera del hilo de la pantalla: al llegar a otra vista no
         // hay nada cargando ni cifras a cero, y sus tarjetas ya tienen lo suyo.
         assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
-        assertEquals(1, pantalla.onAllNodesWithText("Banco Inventado").fetchSemanticsNodes().size)
+        // Con una sola cuenta y sin cartera, el patrimonio ya es su saldo: «Cuentas» solo lo repetiría y no sale.
+        assertEquals(0, pantalla.onAllNodesWithText("Banco Inventado").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Gestionar").fetchSemanticsNodes().size)
         // En la conjunta el mes lo cuenta «Cuenta conjunta», en bruto, en lugar de «Este mes»: el mismo mes, una vez.
         assertEquals(1, pantalla.onAllNodesWithText("Cuenta conjunta").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().size)
@@ -253,7 +255,7 @@ class InicioTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
 
         esperar("Primeros pasos")
-        esperar("Llevas 0 de 5")
+        esperar("Lleváis 0 de 5")
         // Nada de patrimonio a cero ni de «aún no hay…» sueltos: solo por dónde se empieza.
         listOf("Patrimonio · Total", "Este mes", "Personalizar Inicio", "Aún no hay ETF en esta vista.").forEach {
             assertEquals(it, 0, pantalla.onAllNodesWithText(it).fetchSemanticsNodes().size)
@@ -275,15 +277,15 @@ class InicioTest {
         val ajustes = mutableListOf<SeccionAjustes>()
         pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = { cartera++ }, alAbrirAjustes = { ajustes += it }) } }
         // Hay una cuenta: ese paso ya está hecho y los demás van delante de las tarjetas.
-        esperar("Llevas 1 de 5")
+        esperar("Lleváis 1 de 5")
         esperar("Patrimonio · Total")
-        pantalla.onNode(hasText("Conecta un banco") and hasClickAction()).assertDoesNotExist()
+        pantalla.onNode(hasText("Conectad un banco") and hasClickAction()).assertDoesNotExist()
 
-        pantalla.onNodeWithText("Importa tu clave de Enable Banking").performScrollTo().performClick()
-        pantalla.onNodeWithText("Empareja con el otro móvil").performScrollTo().performClick()
-        pantalla.onNodeWithText("Activa los avisos").performScrollTo().performClick()
+        pantalla.onNodeWithText("Importad vuestra clave de Enable Banking").performScrollTo().performClick()
+        pantalla.onNodeWithText("Emparejad con el otro móvil").performScrollTo().performClick()
+        pantalla.onNodeWithText("Activad los avisos").performScrollTo().performClick()
         assertEquals(listOf(SeccionAjustes.CLAVES, SeccionAjustes.SINCRONIZAR, SeccionAjustes.AVISOS), ajustes)
-        pantalla.onNodeWithText("Añade tus ETF").performScrollTo().performClick()
+        pantalla.onNodeWithText("Añadid vuestros ETF").performScrollTo().performClick()
         assertEquals(1, cartera)
     }
 
@@ -293,7 +295,7 @@ class InicioTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar("Primeros pasos")
 
-        pantalla.onNodeWithText("Conecta un banco").performClick()
+        pantalla.onNodeWithText("Conectad un banco").performClick()
         esperar("Conectar banco")
         pantalla.onNodeWithText("Inicio").performClick()
         esperar("Primeros pasos")

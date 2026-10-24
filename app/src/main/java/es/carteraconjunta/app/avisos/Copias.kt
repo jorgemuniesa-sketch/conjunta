@@ -349,7 +349,7 @@ class Copias(private val db: RoomDatabase) {
         const val MAS_NUEVA = "La exportación es de una versión más nueva de la app: actualízala antes de restaurar."
         const val OTRA_VERSION = "La exportación no encaja con esta versión de la app."
         const val NO_SE_PUDO = "No se pudo restaurar la exportación. Los datos de este móvil no han cambiado."
-        const val CONTRASENA_INCORRECTA = "Esa contraseña no abre la copia. Revísala y vuelve a probar."
+        const val CONTRASENA_INCORRECTA = "Esa contraseña no abre la copia. Revisadla y volved a probar."
         const val CIFRADA_DANADA =
             "La contraseña es la buena, pero el archivo está cortado o dañado. Volved a copiarlo de donde lo guardasteis. Los datos de este móvil no han cambiado."
     }

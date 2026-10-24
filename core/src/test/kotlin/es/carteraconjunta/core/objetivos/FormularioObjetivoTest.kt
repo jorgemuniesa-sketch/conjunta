@@ -93,7 +93,7 @@ class FormularioObjetivoTest {
             e.keys,
         )
         assertEquals("Ponle un nombre", e[FormularioObjetivo.NOMBRE])
-        assertEquals("Escribe el importe del objetivo", e[FormularioObjetivo.IMPORTE])
+        assertEquals("Escribid el importe del objetivo", e[FormularioObjetivo.IMPORTE])
         assertEquals("La fecha tiene que ser posterior a hoy", e[FormularioObjetivo.FECHA])
         assertTrue(e.getValue(FormularioObjetivo.CUENTA).contains("no tiene cartera"))
 
@@ -106,10 +106,10 @@ class FormularioObjetivoTest {
 
     @Test
     fun laCuentaTieneQueExistirYSerDeLaVista() {
-        assertEquals("Elige una cuenta", errores(validar(queCuenta = QueCuenta.CUENTA))[FormularioObjetivo.CUENTA])
-        assertEquals("Elige una cuenta", errores(validar(queCuenta = QueCuenta.CUENTA, cuentaId = "otra"))[FormularioObjetivo.CUENTA])
+        assertEquals("Elegid una cuenta", errores(validar(queCuenta = QueCuenta.CUENTA))[FormularioObjetivo.CUENTA])
+        assertEquals("Elegid una cuenta", errores(validar(queCuenta = QueCuenta.CUENTA, cuentaId = "otra"))[FormularioObjetivo.CUENTA])
         assertEquals(
-            "Elige una cuenta de esa vista",
+            "Elegid una cuenta de esa vista",
             errores(validar(vista = Vista.CONJUNTA, queCuenta = QueCuenta.CUENTA, cuentaId = "nomina"))[FormularioObjetivo.CUENTA],
         )
         assertTrue(validar(vista = Vista.CONJUNTA, queCuenta = QueCuenta.CUENTA, cuentaId = "casa") is Resultado.Valido)

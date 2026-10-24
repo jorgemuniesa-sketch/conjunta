@@ -72,9 +72,9 @@ class NotasYEtiquetasTest {
     fun enElDetalleSeEscribeLaNotaYSePonenDosEtiquetasQueSeVenEnLaListaYSeQuitanConUnToque() {
         abrirMovimientos()
         pantalla.onNodeWithText("Fruteria Inventada").performClick()
-        esperar("Añade una nota")
+        esperar("Añadir una nota")
 
-        pantalla.onNodeWithText("Añade una nota").performClick()
+        pantalla.onNodeWithText("Añadir una nota").performClick()
         esperar("Listo")
         pantalla.onNode(hasSetTextAction()).performTextInput("Cena del cumpleaños de Marta")
         pantalla.onNodeWithText("Listo").performClick()
@@ -115,7 +115,7 @@ class NotasYEtiquetasTest {
         esperar("Listo")
         pantalla.onNode(hasSetTextAction()).performTextReplacement("")
         pantalla.onNodeWithText("Listo").performClick()
-        esperar("Añade una nota")
+        esperar("Añadir una nota")
         pantalla.onNode(hasContentDescription("Quitar #cenas") and hasClickAction()).performClick()
         pantalla.waitUntil(10_000) { anotacion("conjunta", "m1")?.etiquetas == listOf("cumple Marta") }
         pantalla.onNode(hasContentDescription("Quitar #cumple Marta") and hasClickAction()).performClick()

@@ -111,7 +111,7 @@ object DatosDePartida {
             return errores.anotar(linea, "Una partida lleva: PARTIDA;persona;ISIN;participaciones;precio medio;fecha")
         }
         val persona = when (campos[1].lowercase()) {
-            "yo" -> yo ?: return errores.anotar(linea, "La app aún no sabe quién usa este móvil: escribe p1 o p2")
+            "yo" -> yo ?: return errores.anotar(linea, "La app aún no sabe quién usa este móvil: escribid p1 o p2")
             Persona.P1.id -> Persona.P1
             Persona.P2.id -> Persona.P2
             else -> return errores.anotar(linea, "La persona tiene que ser yo, p1 o p2")

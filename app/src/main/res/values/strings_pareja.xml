@@ -31,7 +31,7 @@
 
     <!-- Pantalla: gráfico -->
     <string name="pareja_mes_a_mes">Mes a mes</string>
-    <string name="pareja_mes_a_mes_ayuda">Toca un mes para ver sus cifras</string>
+    <string name="pareja_mes_a_mes_ayuda">Tocad un mes para ver sus cifras</string>
     <string name="pareja_grafico_descripcion">Lo que entra y lo que sale de la conjunta cada mes. %1$s.</string>
     <string name="pareja_grafico_mes">%1$s: entra %2$s, sale %3$s, diferencia %4$s</string>
 
@@ -63,7 +63,7 @@
 
     <!-- Estados vacíos -->
     <string name="pareja_sin_conjunta_titulo">Aún no hay cuenta conjunta</string>
-    <string name="pareja_sin_conjunta_texto">Conecta vuestra cuenta común y ponle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que entra, lo que sale y la diferencia.</string>
+    <string name="pareja_sin_conjunta_texto">Conectad vuestra cuenta común y ponedle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que entra, lo que sale y la diferencia.</string>
     <string name="pareja_sin_movimiento_titulo">Aún no ha entrado ni salido nada</string>
     <string name="pareja_sin_movimiento_texto">Cuando se mueva dinero en la cuenta conjunta se verá aquí lo que entra, lo que sale y la diferencia, con cada movimiento.</string>
 </resources>

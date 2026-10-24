@@ -61,7 +61,7 @@ class TextosInteligentesTest {
             PresupuestoAlcanzado(Vista.CONJUNTA, null, mes, 100, Dinero(31_200), Dinero(30_000), 104, dia) to
                 ("Presupuesto del mes superado" to "En la cuenta conjunta lleváis 312,00\u00A0€ de 300,00\u00A0€ este mes: 12,00\u00A0€ por encima."),
             PresupuestoAlcanzado(Vista.P1, Categoria.COMPRAS, mes, 100, Dinero(31_200), Dinero(30_000), 104, dia) to
-                ("Presupuesto de Compras superado" to "Llevas 312,00\u00A0€ de 300,00\u00A0€ este mes: 12,00\u00A0€ por encima."),
+                ("Presupuesto de Compras superado" to "Van 312,00\u00A0€ de 300,00\u00A0€ este mes: 12,00\u00A0€ por encima."),
             PresupuestoAlcanzado(Vista.P2, Categoria.COMPRAS, mes, 80, Dinero(24_000), Dinero(30_000), 80, dia) to
                 ("Compras: 80\u00A0% del presupuesto" to "En las cuentas de Luis van 240,00\u00A0€ de 300,00\u00A0€ este mes."),
             NominaRecibida("casa", dia, "NOMINA TALLERES DEL EBRO SL", Dinero(224_000)) to

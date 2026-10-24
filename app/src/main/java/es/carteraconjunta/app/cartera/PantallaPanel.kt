@@ -51,6 +51,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
 import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
+import es.carteraconjunta.app.bancos.soloRepiteElPatrimonio
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.destacados.TarjetaDestacados
 import es.carteraconjunta.app.destacados.TarjetaProximosCargos
@@ -369,18 +370,25 @@ internal fun PanelInicio(
                                                     prevision = deDestacados?.get(v)?.prevision,
                                                 )
                                             }
-                                            TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
-                                                cuentas,
-                                                v,
-                                                alAbrirCuenta = {
-                                                    cuentaInterior = it
-                                                    interior = InteriorInicio.CUENTAS
-                                                },
-                                                alGestionar = {
-                                                    cuentaInterior = null
-                                                    interior = InteriorInicio.CUENTAS
-                                                },
-                                            )
+                                            // En una vista sin cartera con una sola cuenta, el patrimonio ya es su saldo:
+                                            // la tarjeta solo repetiría la cifra de la portada.
+                                            TarjetaInicio.CUENTAS -> if (
+                                                cifras.conCartera || TarjetaInicio.PATRIMONIO !in visibles ||
+                                                !soloRepiteElPatrimonio(cuentas, v)
+                                            ) {
+                                                TarjetaCuentasInicio(
+                                                    cuentas,
+                                                    v,
+                                                    alAbrirCuenta = {
+                                                        cuentaInterior = it
+                                                        interior = InteriorInicio.CUENTAS
+                                                    },
+                                                    alGestionar = {
+                                                        cuentaInterior = null
+                                                        interior = InteriorInicio.CUENTAS
+                                                    },
+                                                )
+                                            }
                                             TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
                                             TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
                                             TarjetaInicio.CONJUNTA -> if (!mesEnLaConjunta || TarjetaInicio.ESTE_MES !in visibles) {

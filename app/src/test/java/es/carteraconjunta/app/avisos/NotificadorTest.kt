@@ -199,17 +199,17 @@ class NotificadorTest {
             notificador.texto(Aviso.SinSincronizar("k", 9)),
             notificador.texto(Aviso.CuentaConError("k", "Nómina")),
         )
-        assertEquals("El permiso de Nómina caduca en 1 día. Toca la cuenta en Inicio y pulsa Reconectar.", r[0])
+        assertEquals("El permiso de Nómina caduca en 1 día. Tocad la cuenta en Inicio y pulsad Reconectar.", r[0])
         assertTrue(r[1].contains("ha caducado"))
         assertTrue(r[2].contains("3 veces"))
         assertTrue(r[3].contains("9 días"))
         // Los avisos de cuentas dicen dónde se arregla: la cuenta se abre tocándola en Inicio y ahí está «Reconectar».
-        for (deCuenta in listOf(r[0], r[1])) assertTrue(deCuenta, deCuenta.endsWith("Toca la cuenta en Inicio y pulsa Reconectar."))
+        for (deCuenta in listOf(r[0], r[1])) assertTrue(deCuenta, deCuenta.endsWith("Tocad la cuenta en Inicio y pulsad Reconectar."))
         // La que da error dice ahí mismo por qué (la clave o la aplicación de Enable Banking) antes de reconectar.
-        assertEquals("Nómina da error al leerse. Toca la cuenta en Inicio para ver por qué y reconectarla.", r[4])
+        assertEquals("Nómina da error al leerse. Tocad la cuenta en Inicio para ver por qué y reconectarla.", r[4])
         for (deCuenta in listOf(r[0], r[1], r[4])) assertFalse(deCuenta, deCuenta.contains("Gestionar"))
         // La app habla de tú, también en el aviso que es cosa de los dos.
-        assertTrue(r[3].contains("Abre la app en los dos"))
+        assertTrue(r[3].contains("Abrid la app en los dos"))
         assertFalse(r[3].contains("Conectad") || r[3].contains("usad"))
     }
 
@@ -237,7 +237,7 @@ class NotificadorTest {
             notificador.texto(Aviso.LecturasFallidas("k", 3, MotivoLectura.FALTA_CLAVE)),
         )
         // Un motivo que esta versión no sabe decir: lo de siempre.
-        assertTrue(notificador.texto(Aviso.LecturasFallidas("k", 2, MotivoLectura.OTRO)).endsWith("Abre la app para reintentarlo."))
+        assertTrue(notificador.texto(Aviso.LecturasFallidas("k", 2, MotivoLectura.OTRO)).endsWith("Abrid la app para reintentarlo."))
     }
 
     @Test
@@ -247,7 +247,7 @@ class NotificadorTest {
             notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis", "1.0.40", 1)),
         )
         assertEquals(
-            "Este móvil tiene una versión anterior a la del móvil de Luis (la 1.0.43): instala la última. Hasta entonces no os pasáis los cambios.",
+            "Este móvil tiene una versión anterior a la del móvil de Luis (la 1.0.43): instalad la última. Hasta entonces no os pasáis los cambios.",
             notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis", "1.0.43", -1)),
         )
         assertEquals(
@@ -259,15 +259,15 @@ class NotificadorTest {
             "Casa lleva 3 días sin leerse. La conectó Luis: que abra la app en su móvil con internet.",
             notificador.texto(Aviso.CuentaSinLeer("k", "Casa", 3, "Luis")),
         )
-        assertEquals("Nómina lleva 2 días sin leerse. Abre la app con internet y se lee sola.", notificador.texto(Aviso.CuentaSinLeer("k", "Nómina", 2)))
+        assertEquals("Nómina lleva 2 días sin leerse. Abrid la app con internet y se lee sola.", notificador.texto(Aviso.CuentaSinLeer("k", "Nómina", 2)))
         assertEquals(
-            "Este móvil lleva 4 días sin leer ninguna y a tu Trade Republic han llegado 3 movimientos sin concepto. " +
-                "En Ajustes → Notificaciones de Trade Republic, quita el permiso y vuelve a darlo.",
+            "Este móvil lleva 4 días sin leer ninguna y a la Trade Republic de este móvil han llegado 3 movimientos sin concepto. " +
+                "En Ajustes → Notificaciones de Trade Republic, quitad el permiso y volved a darlo.",
             notificador.texto(Aviso.NotificacionesParadas("k", 4, 3)),
         )
         assertEquals(
-            "Tu último dato real es del 1 sept 2026 y desde entonces la app ha calculado 1 compra. " +
-                "Mira tus participaciones en Trade Republic y apúntalas al cuadrar.",
+            "El último dato real de la cartera es del 1 sept 2026 y desde entonces la app ha calculado 1 compra. " +
+                "Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.",
             notificador.texto(Aviso.CarteraPorCuadrar("k", Persona.P1, LocalDate.parse("2026-09-01"), 1)),
         )
     }

@@ -24,6 +24,6 @@
 
     <!-- Estados -->
     <string name="patrimonio_vacio_titulo">Aún no hay patrimonio que contar</string>
-    <string name="patrimonio_vacio_texto">Conecta las cuentas o añade la cartera y aquí se verá lo que tenéis, cómo cambia y en qué está.</string>
+    <string name="patrimonio_vacio_texto">Conectad las cuentas o añadid la cartera y aquí se verá lo que tenéis, cómo cambia y en qué está.</string>
     <string name="patrimonio_como">Los saldos de días pasados se rehacen con los movimientos guardados de cada cuenta, y la cartera se valora con los cierres que había ese día. Un día del que falta algo no sale.</string>
 </resources>
