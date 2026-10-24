@@ -33,7 +33,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
@@ -113,6 +116,34 @@ private val RELLENO_BOTON_TEXTO = 12.dp
 
 /** Junta trozos de un detalle con « · » y que cada trozo no se parta por dentro: si no cabe, la línea se corta entre ellos. */
 internal fun trozos(vararg partes: String?): String = partes.filterNotNull().joinToString(" · ") { it.replace(' ', '\u00A0') }
+
+/**
+ * Lo ganado o perdido al vender, en una línea discreta bajo la ganancia de lo que queda (DISENO.md, «Ganancias y
+ * cambios»): «Ganado al vender» o «Perdido al vender» en tinta secundaria y el importe con su signo en el color de la
+ * ganancia o la pérdida (en blanco sobre el panel de tinta, [sobreDestacado]). La palabra y el signo dicen lo mismo que
+ * el color. Sin ventas, o si lo cobrado fue justo lo que costó, no sale. Con los importes ocultos, el importe se tapa.
+ */
+@Composable
+internal fun GanadoAlVender(realizada: Dinero, modifier: Modifier = Modifier, sobreDestacado: Boolean = false) {
+    val signo = java.lang.Long.signum(realizada.centimos)
+    if (signo == 0) return
+    val etiqueta = stringResource(if (signo > 0) R.string.cartera_ganado_al_vender else R.string.cartera_perdido_al_vender)
+    val importe = es.carteraconjunta.app.ui.componentes.importeEnPantalla((if (signo > 0) "+" else "") + realizada.formatear())
+    val tinta = if (sobreDestacado) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = when {
+        sobreDestacado -> Color.White
+        signo > 0 -> Conjunta.colores.positivo
+        else -> Conjunta.colores.negativo
+    }
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = tinta)) { append(etiqueta + " ") }
+            withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold)) { append(importe) }
+        },
+        modifier,
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
 
 /**
  * Lo que gana o pierde una fila (un ETF, una persona): flecha, signo, importe y tanto por ciento en su color, sin la

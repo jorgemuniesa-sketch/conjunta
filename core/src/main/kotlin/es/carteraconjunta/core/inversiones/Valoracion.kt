@@ -20,13 +20,31 @@ interface Cifras {
     /** Incluye compras deducidas de las salidas de Trade Republic (participaciones estimadas). */
     val estimada: Boolean
 
+    /**
+     * Lo ganado (o perdido, en negativo) con las ventas: lo cobrado menos el coste medio de lo vendido ([Tenencia]). Ya
+     * volvió a la cuenta, así que no está ni en [valor] ni en [invertido].
+     */
+    val realizada: Dinero
+
+    /** La ganancia (o pérdida) de lo que queda: lo que vale menos lo que costó. */
     val ganancia: Dinero get() = valor - invertido
 
-    /** Ganancia entre invertido, en tanto por ciento con 2 decimales (HALF_UP). null si no hay nada invertido. */
+    /** La ganancia de lo que queda más la realizada al vender. */
+    val gananciaTotal: Dinero get() = ganancia + realizada
+
+    /**
+     * La de lo que queda ([ganancia]) entre lo que costó ([invertido]), en tanto por ciento con 2 decimales (HALF_UP).
+     * null si no hay nada invertido.
+     */
     val rentabilidad: BigDecimal? get() = Valoracion.rentabilidad(ganancia, invertido)
 }
 
-data class Resumen(override val valor: Dinero, override val invertido: Dinero, override val estimada: Boolean) : Cifras {
+data class Resumen(
+    override val valor: Dinero,
+    override val invertido: Dinero,
+    override val estimada: Boolean,
+    override val realizada: Dinero = Dinero.CERO,
+) : Cifras {
     companion object {
         val CERO = Resumen(Dinero.CERO, Dinero.CERO, false)
     }
@@ -51,6 +69,7 @@ data class ValoracionEtf(
      * personas, el más antiguo de los dos, y null si a alguna le falta.
      */
     val cuadre: LocalDate? = null,
+    override val realizada: Dinero = Dinero.CERO,
 ) : Cifras {
     val sinPrecio: Boolean get() = precio == null
 }
@@ -64,6 +83,7 @@ data class ValoracionPersona(
 ) : Cifras {
     override val valor: Dinero get() = etfs.map { it.valor }.suma() + sinAsignar
     override val invertido: Dinero get() = etfs.map { it.invertido }.suma() + sinAsignar
+    override val realizada: Dinero get() = etfs.map { it.realizada }.suma()
 }
 
 data class ValoracionTotal(
@@ -82,6 +102,7 @@ data class ValoracionTotal(
 ) : Cifras {
     override val valor: Dinero get() = p1.valor + p2.valor
     override val invertido: Dinero get() = p1.invertido + p2.invertido
+    override val realizada: Dinero get() = p1.realizada + p2.realizada
     override val estimada: Boolean get() = p1.estimada || p2.estimada
     val sinAsignar: Dinero get() = p1.sinAsignar + p2.sinAsignar
 
@@ -99,6 +120,7 @@ data class ValoracionTotal(
                 aCoste = lista.map { it.aCoste }.suma(),
                 estimada = lista.any { it.estimada },
                 cuadre = lista.map { it.cuadre }.takeIf { fechas -> fechas.all { it != null } }?.minOfOrNull { it!! },
+                realizada = lista.map { it.realizada }.suma(),
             )
         }
 
@@ -130,8 +152,10 @@ class CierresValoracion(
  *   a coste. Los totales suman las cifras ya redondeadas de cada ETF, así que cuadran con las filas.
  * - Precio actual: todos los ETF se valoran con el cierre del mismo día ([cierres]), para no mezclar cierres de
  *   días distintos cuando el de hoy solo ha llegado para algunos.
- * - Invertido por ETF: partida × precio medio (redondeado a céntimos, HALF_UP) más el importe de las compras; con
- *   un cuadre que trae el precio medio del bróker, lo de ese día más las compras posteriores.
+ * - Invertido por ETF: partida × precio medio (redondeado a céntimos, HALF_UP) más el importe de las compras, menos el
+ *   coste medio de lo vendido ([Tenencia]); con un cuadre que trae el precio medio del bróker, lo de ese día más las
+ *   compras posteriores. La ganancia es la de lo que queda (valor − invertido) y lo ganado al vender va aparte
+ *   ([Cifras.realizada]); la ganancia total es la suma de las dos.
  * - Siempre con todo lo que se sabe: la partida, los cuadres, las compras deducidas de las salidas de Trade Republic
  *   y lo invertido que aún no tiene ETF, a su importe. Con los mismos datos da lo mismo en los dos móviles.
  */
@@ -149,8 +173,11 @@ object Valoracion {
         cuadres: Iterable<Cuadre> = emptyList(),
     ): ValoracionTotal {
         val estados = Tenencia.todas(partida, compras, cuadres).map { it to it.estado(fecha) }
-            // Un ETF del que ese día no cuenta nada (solo tiene compras posteriores) no sale.
-            .filter { (_, e) -> e.participaciones.signum() != 0 || e.invertido != Dinero.CERO || e.estimada || e.cuadre != null }
+            // Un ETF del que ese día no cuenta nada (solo tiene compras posteriores) no sale; uno vendido entero, sí: lleva
+            // lo ganado al venderlo.
+            .filter { (_, e) ->
+                e.participaciones.signum() != 0 || e.invertido != Dinero.CERO || e.estimada || e.cuadre != null || e.realizada != Dinero.CERO
+            }
         val conParticipaciones = estados.filter { (_, e) -> e.participaciones.signum() != 0 }.mapTo(HashSet()) { (t, _) -> t.isin }
         val cierres = cierres(conParticipaciones, fecha, precios)
         // Un ETF sin participaciones (solo compras a coste) no cuenta para elegir el día: su precio no cambia el valor.
@@ -221,10 +248,13 @@ object Valoracion {
 
     private fun valorarEtf(isin: String, estado: EstadoTenencia, precio: Precio?): ValoracionEtf =
         if (precio == null) {
-            ValoracionEtf(isin, estado.participaciones, null, estado.invertido, estado.invertido, estado.invertido, estado.estimada, estado.cuadre)
+            ValoracionEtf(
+                isin, estado.participaciones, null, estado.invertido, estado.invertido, estado.invertido, estado.estimada, estado.cuadre,
+                estado.realizada,
+            )
         } else {
             val valor = Dinero.deEuros(estado.participaciones * precio.precio) + estado.aCoste
-            ValoracionEtf(isin, estado.participaciones, precio, valor, estado.invertido, estado.aCoste, estado.estimada, estado.cuadre)
+            ValoracionEtf(isin, estado.participaciones, precio, valor, estado.invertido, estado.aCoste, estado.estimada, estado.cuadre, estado.realizada)
         }
 
     fun rentabilidad(ganancia: Dinero, invertido: Dinero): BigDecimal? {

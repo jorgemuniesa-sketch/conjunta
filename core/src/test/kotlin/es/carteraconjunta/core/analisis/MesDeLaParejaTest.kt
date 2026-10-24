@@ -331,7 +331,12 @@ class MesDeLaParejaTest {
         val v = Valoracion.valorar(HOY, partida, compras, precios)
         // Ana: S&P 500, 3 + 9 × 0,05 − 2 = 1,45 a 600 €; World, 10 + 9 × 0,3 = 12,7 a 100 €. Luis: 10 × 0,5 = 5 a 100 €.
         assertEquals(Dinero(87_000 + 127_000), v.p1.valor)
-        assertEquals(Dinero(150_000 + 27_000 - 109_900 + 90_000 + 27_000), v.p1.invertido)
+        // La venta del 16 se lleva el coste medio de sus 2 participaciones, no los 1.099 € que entraron: antes había 3 +
+        // 7 × 0,05 = 3,35 que costaron 1.500 + 7 × 30 = 1.710 €, así que salen 1.710 × 2 / 3,35 = 1.020,90 €, y lo ganado
+        // al vender son 1.099 − 1.020,90 = 78,10 €.
+        assertEquals(Dinero(150_000 + 27_000 - 102_090 + 90_000 + 27_000), v.p1.invertido)
+        assertEquals(Dinero(7_810), v.p1.realizada)
+        assertEquals(Dinero(7_810), v.vista(Vista.TOTAL).realizada)
         assertEquals(Dinero(50_000), v.p2.valor)
         assertEquals(Dinero(50_000), v.p2.invertido)
 
@@ -500,10 +505,11 @@ class MesDeLaParejaTest {
         assertEquals(antes.p1.valor + Dinero(1_500), v.p1.valor)
         assertEquals(antes.p1.ganancia + Dinero(1_500), v.p1.ganancia)
         assertEquals(antes.p2, v.p2)
-        // Lo invertido de la cartera es la partida más lo que ha salido de las cuentas (lo de «Este mes», mes a mes).
+        // La partida más lo que ha salido de las cuentas (lo de «Este mes», mes a mes) es lo invertido que queda menos lo
+        // ganado al vender: de lo invertido sale el coste medio de lo vendido, y lo demás de lo que entró es ganancia.
         assertEquals(
             Dinero(150_000 + 90_000) + Totales.deLaVista(conMejoras, cuentas, Vista.P1).filter { it.categoria == Categoria.INVERSION }.map { -it.importe }.suma(),
-            v.p1.invertido,
+            v.p1.invertido - v.p1.realizada,
         )
         // La rentabilidad: el Saveback entra sin coste, como ganancia.
         val aportaciones = Tir.aportaciones(setOf(Persona.P1), partida, encendido, precios, HOY)!!

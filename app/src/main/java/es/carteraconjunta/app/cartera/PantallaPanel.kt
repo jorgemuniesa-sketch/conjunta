@@ -605,26 +605,32 @@ private fun Resumen(
         accion = stringResource(if (abreLaCuenta) R.string.bancos_abrir_cuenta else R.string.inicio_ver_patrimonio),
         modifier = Modifier.padding(bottom = Espacio.xs),
     ) {
-        // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba.
-        val conGanancia = cifras.conCartera && (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO)
+        // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba. Con
+        // todo vendido, solo lo ganado al vender.
+        val queda = cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO
+        val conGanancia = cifras.conCartera && (queda || cifras.realizada != Dinero.CERO)
         ComposicionPatrimonio(
             cuentas = cifras.efectivo,
             cartera = cifras.valor.takeIf { cifras.conCartera },
             modifier = Modifier.padding(top = Espacio.s),
             deLaCartera = if (!conGanancia) null else {
                 {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ChipVariacion(cifras.ganancia, cifras.rentabilidad)
-                        Text(
-                            stringResource(R.string.diseno_sobre_invertido, importeEnPantalla(cifras.invertido.formatear())),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (queda) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ChipVariacion(cifras.ganancia, cifras.rentabilidad)
+                            Text(
+                                stringResource(R.string.diseno_sobre_invertido, importeEnPantalla(cifras.invertido.formatear())),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
+                    // La ganancia de arriba es la de lo que queda; lo ganado al vender ya volvió a las cuentas.
+                    GanadoAlVender(cifras.realizada)
                     val textoTir = when {
                         tir != null -> tir.anual?.let { stringResource(R.string.inicio_tir_anual, Panel.porcentaje(it)) }
                             ?: stringResource(R.string.diseno_tir_total, Panel.porcentaje(tir.periodo))

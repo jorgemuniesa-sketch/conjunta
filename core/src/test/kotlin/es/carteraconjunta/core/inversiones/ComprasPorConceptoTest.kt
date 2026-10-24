@@ -150,8 +150,9 @@ class ComprasPorConceptoTest {
         assertEquals(BigDecimal("100"), c.precio)
         val estado = Tenencia(Persona.P1, WORLD, partida, compras, emptyList()).estado(d("2026-01-21"))
         assertEquals(BigDecimal("8.500000"), estado.participaciones)
-        // Lo invertido es el dinero que salió menos el que ha vuelto.
-        assertEquals(euros("651.00"), estado.invertido)
+        // De lo invertido sale el coste medio de lo vendido (1,5 × 80 € = 120 €), no lo que entró; lo demás es lo ganado.
+        assertEquals(euros("680.00"), estado.invertido)
+        assertEquals(euros("29.00"), estado.realizada)
 
         // Puesta a mano como ingreso no es una venta (sin las participaciones se estiman: ver VentasTest).
         val aMano = venta.copy(categoria = Categoria.OTROS_INGRESOS, origenCategoria = OrigenCategoria.MANUAL)

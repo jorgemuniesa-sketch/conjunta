@@ -83,6 +83,11 @@ data class CifrasPanel(
     val fechaPrecios: LocalDate? = null,
     /** ISIN de los ETF de la vista con el precio atrasado, para que la pantalla pueda avisar. */
     val preciosAtrasados: List<String> = emptyList(),
+    /**
+     * Lo ganado (o perdido, en negativo) al vender: lo cobrado menos el coste medio de lo vendido ([Cifras.realizada]).
+     * [ganancia] es la de lo que queda; las dos juntas, la ganancia total.
+     */
+    val realizada: Dinero = Dinero.CERO,
 )
 
 object Panel {
@@ -129,6 +134,7 @@ object Panel {
             conCartera = vista != Vista.CONJUNTA,
             fechaPrecios = valoracion.fechaPrecios.takeIf { vista != Vista.CONJUNTA },
             preciosAtrasados = filas.filter { it.precioAtrasado }.map { it.isin },
+            realizada = cartera.realizada,
         )
     }
 
