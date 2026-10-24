@@ -37,7 +37,8 @@ class CapturasPersonalizarTest : CapturasBase() {
             pulsar("Qué se ve en cada pantalla")
             esperar("Al abrir la app")
             foto("personalizar-pantallas", alta = true)
-            pulsar("Como viene la app")
+            // Inicio va entero (`inicioEntero`), ya no como viene la app: su fila es la primera de «Todo a la vista».
+            pulsar("Todo a la vista, en tu orden")
             esperar("Personalizar Inicio")
             foto("personalizar-editor-inicio")
         }

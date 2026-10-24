@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,9 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.window.DialogProperties
@@ -41,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.FilaInterruptor
 import es.carteraconjunta.app.ui.componentes.Hace
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
@@ -463,53 +461,14 @@ private fun DialogoContrasenaExportar(alCerrar: () -> Unit, alExportar: (CharArr
         shape = RoundedCornerShape(28.dp),
         title = { Text(stringResource(R.string.copias_contrasena_titulo), style = MaterialTheme.typography.headlineSmall) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = !sinContrasena, role = Role.Switch) { sinContrasena = !it }
-                        .heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-                ) {
-                    Text(
-                        stringResource(R.string.copias_contrasena_poner),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(checked = !sinContrasena, onCheckedChange = null)
-                }
-                if (sinContrasena) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                        Icon(
-                            painterResource(R.drawable.ic_info),
-                            contentDescription = null,
-                            tint = Conjunta.colores.atencion,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(stringResource(R.string.copias_sin_contrasena_aviso), style = MaterialTheme.typography.bodyMedium)
-                    }
-                } else {
-                    Text(
-                        stringResource(R.string.copias_contrasena_explicacion),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    CampoContrasena(
-                        contrasena,
-                        { contrasena = it },
-                        stringResource(R.string.copias_contrasena),
-                        error = stringResource(R.string.copias_contrasena_corta, Copias.CONTRASENA_MINIMA)
-                            .takeIf { corta && contrasena.isNotEmpty() },
-                    )
-                    CampoContrasena(
-                        repetida,
-                        { repetida = it },
-                        stringResource(R.string.copias_contrasena_repetir),
-                        error = stringResource(R.string.copias_contrasena_distinta).takeIf { distinta && repetida.isNotEmpty() },
-                    )
-                }
-            }
+            CamposContrasenaExportar(
+                sinContrasena,
+                { sinContrasena = it },
+                contrasena,
+                { contrasena = it },
+                repetida,
+                { repetida = it },
+            )
         },
         confirmButton = {
             Button(
@@ -524,6 +483,64 @@ private fun DialogoContrasenaExportar(alCerrar: () -> Unit, alExportar: (CharArr
             TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
         },
     )
+}
+
+/**
+ * Lo de dentro del diálogo de exportar: el interruptor y, con contraseña, los dos campos con lo que falta dicho desde el
+ * principio (el botón del diálogo está apagado hasta que se cumple). Aparte del diálogo para poder probarlo: en
+ * Robolectric un diálogo con campos no llega a reposar.
+ */
+@Composable
+internal fun CamposContrasenaExportar(
+    sinContrasena: Boolean,
+    alCambiarSin: (Boolean) -> Unit,
+    contrasena: String,
+    alCambiarContrasena: (String) -> Unit,
+    repetida: String,
+    alCambiarRepetida: (String) -> Unit,
+) {
+    val corta = contrasena.length < Copias.CONTRASENA_MINIMA
+    val distinta = repetida != contrasena
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        // El interruptor de la marca, como en el resto de Ajustes (con su marca de hecho, no solo color).
+        FilaInterruptor(
+            stringResource(R.string.copias_contrasena_poner),
+            encendido = !sinContrasena,
+            alCambiar = { alCambiarSin(!it) },
+        )
+        if (sinContrasena) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Icon(
+                    painterResource(R.drawable.ic_info),
+                    contentDescription = null,
+                    tint = Conjunta.colores.atencion,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(stringResource(R.string.copias_sin_contrasena_aviso), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            Text(
+                stringResource(R.string.copias_contrasena_explicacion),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            CampoContrasena(
+                contrasena,
+                alCambiarContrasena,
+                stringResource(R.string.copias_contrasena),
+                error = stringResource(R.string.copias_contrasena_corta, Copias.CONTRASENA_MINIMA)
+                    .takeIf { corta && contrasena.isNotEmpty() },
+                // Dicho desde el principio, no solo como error: el botón está apagado hasta que se cumple.
+                ayuda = stringResource(R.string.copias_contrasena_corta, Copias.CONTRASENA_MINIMA),
+            )
+            CampoContrasena(
+                repetida,
+                alCambiarRepetida,
+                stringResource(R.string.copias_contrasena_repetir),
+                error = stringResource(R.string.copias_contrasena_distinta).takeIf { distinta && repetida.isNotEmpty() },
+            )
+        }
+    }
 }
 
 /** La contraseña de una copia que la lleva, para restaurarla. [incorrecta]: la anterior no la abría. Con FLAG_SECURE. */
@@ -566,7 +583,7 @@ private fun DialogoContrasenaRestaurar(incorrecta: Boolean, alCerrar: () -> Unit
 
 /** Un campo de contraseña: sin enseñarla, sin sugerencias del teclado y con su error debajo. */
 @Composable
-private fun CampoContrasena(valor: String, alCambiar: (String) -> Unit, etiqueta: String, error: String?) {
+private fun CampoContrasena(valor: String, alCambiar: (String) -> Unit, etiqueta: String, error: String?, ayuda: String? = null) {
     OutlinedTextField(
         value = valor,
         onValueChange = alCambiar,
@@ -575,7 +592,7 @@ private fun CampoContrasena(valor: String, alCambiar: (String) -> Unit, etiqueta
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         isError = error != null,
-        supportingText = error?.let { { Text(it) } },
+        supportingText = (error ?: ayuda)?.let { { Text(it) } },
         modifier = Modifier.fillMaxWidth(),
     )
 }

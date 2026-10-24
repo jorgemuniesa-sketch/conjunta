@@ -126,7 +126,10 @@ internal object PintorEscritorio {
         val pie = textoPieMes(context, c, ocultos, ancho)
         // El importe no se parte entre dos líneas: el espacio antes de «€» no se corta.
         v.setTextViewText(R.id.escritorio_pie, pie.replace(" €", "\u00A0€"))
-        v.visible(R.id.escritorio_pie, alto >= (if (ancho) ALTO_PIE_ANCHO else ALTO_PIE))
+        // A lo ancho, la línea de lo previsto alarga la columna de la derecha: con ella, el pie necesita lo mismo que en
+        // estrecho (a 4 × 2 salía cortado por abajo). Lo previsto importa más que el mes pasado, que ya dice la comparación.
+        val altoPie = if (ancho && c.previsto == null) ALTO_PIE_ANCHO else ALTO_PIE
+        v.visible(R.id.escritorio_pie, alto >= altoPie)
         v.visible(R.id.escritorio_cifra_etiqueta, alto >= (if (ancho) ALTO_ETIQUETA else ALTO_ETIQUETA_ESTRECHO))
 
         // A lo ancho, también lo que ha entrado y lo que queda.
