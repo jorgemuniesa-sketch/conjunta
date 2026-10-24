@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -168,13 +169,17 @@ class RepositorioMovimientosTest {
     }
 
     @Test
-    fun cadaCambioSellaOrigenYHora() = runTest {
+    fun elRecalculoNoSellaNada() = runTest {
+        // Ni la fila (lo del banco) ni la categoría aparte (lo puesto a mano): cada móvil recalcula lo mismo tras unir.
         datosDeSeptiembre()
         reloj = 7_777L
         repo.recalcular()
         val fila = dao.buscarMovimiento("ibercaja", "m1")!!
-        assertEquals(7_777L, fila.actualizadoEn)
+        assertNotNull(fila.category)
+        assertEquals(1L, fila.actualizadoEn)
         assertEquals("movil-a", fila.origen)
+        assertEquals(0L, fila.categoriaEn)
+        assertEquals("", fila.categoriaOrigen)
     }
 
     @Test

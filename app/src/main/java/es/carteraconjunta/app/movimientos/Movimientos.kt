@@ -71,11 +71,15 @@ interface MovimientosDao {
         origen: String,
     ): Int
 
-    /** Como [ponerCategoria], pero sin tocar nunca un cambio manual (por si llegó mientras se calculaba). */
+    /**
+     * Lo que decide el recálculo, sin tocar nunca un cambio manual (por si llegó mientras se calculaba). No sella nada: ni
+     * la fila, que es lo del banco, ni la categoría aparte, que es lo puesto a mano. Cada móvil recalcula lo mismo con los
+     * mismos datos tras recibirlos (`alCambiarMovimientos`), así que no hace falta que viaje; con el sello de la fila, la
+     * copia vieja de un móvil que solo recategorizó ganaba a la relectura del banco del otro y se perdían sus datos.
+     */
     @Query(
-        "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId, " +
-            "actualizado_en = :ahora, origen = :origen WHERE account_id = :cuentaId AND id = :id " +
-            "AND (category_source IS NULL OR category_source != 'manual')",
+        "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId " +
+            "WHERE account_id = :cuentaId AND id = :id AND (category_source IS NULL OR category_source != 'manual')",
     )
     suspend fun ponerCategoriaAutomatica(
         cuentaId: String,
@@ -83,8 +87,6 @@ interface MovimientosDao {
         categoria: String?,
         origenCategoria: String?,
         parId: String?,
-        ahora: Long,
-        origen: String,
     ): Int
 
     @Query(
@@ -95,9 +97,9 @@ interface MovimientosDao {
 
     /** Todas las categorías recalculadas en una sola transacción: rápido aunque sean miles. */
     @Transaction
-    suspend fun ponerCategoriasAutomaticas(cambios: List<Movimiento>, ahora: Long, origen: String) {
+    suspend fun ponerCategoriasAutomaticas(cambios: List<Movimiento>) {
         cambios.forEach { m ->
-            ponerCategoriaAutomatica(m.cuentaId, m.id, m.categoria?.id, m.origenCategoria?.id, m.parId, ahora, origen)
+            ponerCategoriaAutomatica(m.cuentaId, m.id, m.categoria?.id, m.origenCategoria?.id, m.parId)
         }
     }
 
