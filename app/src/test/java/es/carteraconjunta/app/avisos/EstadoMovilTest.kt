@@ -4,6 +4,7 @@ import es.carteraconjunta.core.avisos.LectorCallado
 import es.carteraconjunta.core.avisos.NivelUso
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,6 +101,33 @@ class EstadoMovilTest {
         assertEquals(listOf(Problema.VPN), conVpn.copy(enCasa = 0).problemas)
         // Sin VPN, por mucho que lleve sin encontraros, no se culpa a ninguna.
         assertFalse(bien.copy(enCasa = 0).vpnEstorba)
+    }
+
+    @Test
+    fun recienArrancadaElServicioNoSeDaPorParado() {
+        // Caso: se abre la app en frío y se entra en Ajustes al segundo. Android aún no ha enganchado el servicio que
+        // lee las notificaciones: no se pone la fila en ámbar.
+        val alArrancar = bien.copy(lectorEnMarcha = false, enMarchaDesdeMs = 2_000)
+        assertTrue(alArrancar.lectorArrancando)
+        assertEquals(emptyList<Problema>(), alArrancar.problemas)
+        // Pasado el margen, sí está parado.
+        val luego = alArrancar.copy(enMarchaDesdeMs = EstadoMovil.MARGEN_LECTOR_MS)
+        assertFalse(luego.lectorArrancando)
+        assertEquals(listOf(Problema.LECTOR_PARADO), luego.problemas)
+        // Ya enganchado, o sin permiso, no hay nada que esperar.
+        assertFalse(bien.copy(enMarchaDesdeMs = 2_000).lectorArrancando)
+        assertFalse(alArrancar.copy(permisoLector = false).lectorArrancando)
+    }
+
+    @Test
+    fun siLosAjustesCompartidosNoSeLeenLaPantallaSaleIgual() = kotlinx.coroutines.runBlocking {
+        // Caso: `shared_settings` no se llega a leer. Antes la pantalla se quedaba en blanco esperando; ahora sale sin
+        // la versión del otro móvil.
+        assertNull(versionDelOtro({ kotlinx.coroutines.awaitCancellation() }, es.carteraconjunta.core.Persona.P2, esperaMs = 50))
+        assertEquals(
+            "1.0.41",
+            versionDelOtro({ mapOf(VersionesDeLaApp.PREFIJO + "p2" to "1.0.41") }, es.carteraconjunta.core.Persona.P2),
+        )
     }
 
     @Test
