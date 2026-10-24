@@ -134,8 +134,8 @@ data class Simulacion(
 
 /**
  * Categorías de los movimientos y palabras clave (`category_rules`). Este módulo solo escribe
- * `movements.category`, `category_source` y `pair_id`, y `category_rules`; cada escritura sella
- * `actualizado_en` y `origen`, y borrar una regla es marcarla.
+ * `movements.category`, `category_source` y `pair_id`, y `category_rules`. Una regla sella `actualizado_en` y `origen`,
+ * y borrarla es marcarla; lo puesto a mano sella `categoria_en` y `categoria_origen`; el recálculo no sella nada.
  */
 /** Un recálculo de categorías cada vez en todo el proceso (ver [RepositorioMovimientos.recalcular]). */
 private val TURNO_RECALCULO = Mutex()
@@ -526,7 +526,7 @@ class RepositorioMovimientos(
                 fila.pairId != nuevo.parId
             if (cambia) nuevo else null
         }
-        if (cambios.isNotEmpty()) dao.ponerCategoriasAutomaticas(cambios, ahora(), origen())
+        if (cambios.isNotEmpty()) dao.ponerCategoriasAutomaticas(cambios)
         return cambios.size
     }
 

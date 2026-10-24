@@ -83,8 +83,8 @@ class CategoriaEntreMovilesTest {
         rb.getOrThrow()
     }
 
-    private fun compra(mcc: String? = null) = Movimiento(
-        cuenta, "er:ZARA-1", LocalDate.parse("2026-10-01"), Dinero(-4_999), "COMPRA TARJ. ZARA GRAN VIA", null,
+    private fun compra(mcc: String? = null, texto: String = "COMPRA TARJ. ZARA GRAN VIA") = Movimiento(
+        cuenta, "er:ZARA-1", LocalDate.parse("2026-10-01"), Dinero(-4_999), texto, null,
         OrigenMovimiento.BANCO, null, null, null, mcc = mcc,
     )
 
@@ -163,6 +163,93 @@ class CategoriaEntreMovilesTest {
         for (m in listOf(a, b)) {
             assertEquals(m.id, Categoria.ROPA.id, filaEn(m).category)
             assertTrue(m.id, filaEn(m).categorySource != "manual")
+        }
+        assertEquals(a.volcar("movements"), b.volcar("movements"))
+    }
+
+    /**
+     * Caso del arreglo: A relee el movimiento con datos nuevos del banco y B, antes de sincronizar, lo recategoriza solo
+     * (una palabra nueva) con su copia vieja. Antes el recálculo de B sellaba la fila con una hora más reciente, su copia
+     * ganaba a la de A y se perdían el concepto y el tipo de comercio nuevos: un movimiento antiguo no se vuelve a leer.
+     */
+    private suspend fun relecturaEnAYRecalculoEnB(iniciaA: Boolean) {
+        conectadaEnBYSincronizada(iniciaA)
+        a.reloj = 10_000
+        assertEquals(1, bancosA.guardarMovimientos(cuenta, listOf(compra(mcc = "5651", texto = "COMPRA TARJ. ZARA GRAN VIA MADRID"))))
+        movimientosA.recalcular()
+        b.reloj = 20_000
+        movimientosB.ponerPalabra(Categoria.REGALOS, "zara")
+        assertEquals(1, movimientosB.recalcular())
+        directa(iniciaA)
+        // Tras unir, cada móvil recalcula (alCambiarMovimientos) con los mismos datos.
+        movimientosA.recalcular()
+        movimientosB.recalcular()
+        for (m in listOf(a, b)) {
+            val f = filaEn(m)
+            assertEquals(m.id, "COMPRA TARJ. ZARA GRAN VIA MADRID", f.description)
+            assertEquals(m.id, "5651", f.mcc)
+            assertEquals(m.id, a.id, f.origen)
+            assertEquals(m.id, Categoria.REGALOS.id, f.category)
+            assertEquals(m.id, "regla", f.categorySource)
+        }
+        assertEquals(a.volcar("movements"), b.volcar("movements"))
+        assertEquals(0, movimientosA.recalcular())
+        assertEquals(0, movimientosB.recalcular())
+    }
+
+    @Test
+    fun elRecalculoDeUnMovilNoPisaLaRelecturaDelBancoDelOtroSiIniciaQuienLeyo() = runBlocking {
+        relecturaEnAYRecalculoEnB(iniciaA = true)
+    }
+
+    @Test
+    fun elRecalculoDeUnMovilNoPisaLaRelecturaDelBancoDelOtroSiIniciaQuienRecalculo() = runBlocking {
+        relecturaEnAYRecalculoEnB(iniciaA = false)
+        // Otra sincronización no cambia nada.
+        directa(iniciaA = true)
+        assertEquals(a.volcar("movements"), b.volcar("movements"))
+    }
+
+    @Test
+    fun elTraspasoQueVeUnMovilAlLeerLaOtraPataQuedaIgualEnLosDos() = runBlocking {
+        // B tiene la salida; A conecta la otra cuenta y lee la entrada. El par lo deduce cada móvil al recalcular.
+        conectadaEnBYSincronizada(iniciaA = true)
+        val sesion = SesionBanco("sesion-inventada-2", "Banco Inventado", "ES", Instant.parse("2027-03-31T10:00:00Z"), emptyList())
+        val otra = CuentaBanco("uid-inventado-2", "hash-inventado-2", "ES0088880000220000008765", "Titular Inventado", "Otra cuenta", null, "EUR")
+        b.reloj = 10_000
+        bancosB.guardarMovimientos(
+            cuenta,
+            listOf(
+                Movimiento(
+                    cuenta, "er:TRASPASO-1", LocalDate.parse("2026-10-05"), Dinero(-20_000), "TRANSFERENCIA A LUIS", null,
+                    OrigenMovimiento.BANCO, null, null, null, cuentaOtraParte = "ES00 8888 0000 2200 0000 8765",
+                ),
+            ),
+        )
+        movimientosB.recalcular()
+        directa(iniciaA = true)
+        movimientosA.recalcular()
+        a.reloj = 20_000
+        val cuenta2 = bancosA.guardarCuentaConectada(sesion, otra, Persona.P1, emptyList())
+        bancosA.guardarMovimientos(
+            cuenta2,
+            listOf(
+                Movimiento(
+                    cuenta2, "er:TRASPASO-2", LocalDate.parse("2026-10-05"), Dinero(20_000), "TRANSFERENCIA DE ANA", null,
+                    OrigenMovimiento.BANCO, null, null, null,
+                ),
+            ),
+        )
+        movimientosA.recalcular()
+        directa(iniciaA = true)
+        // Cada móvil recalcula tras unir (alCambiarMovimientos): B no recibe el par de A, lo deduce.
+        movimientosA.recalcular()
+        movimientosB.recalcular()
+        for (m in listOf(a, b)) {
+            val patas = m.db.movimientos().movimientos().filter { it.id.startsWith("er:TRASPASO") }
+            assertEquals(m.id, 2, patas.size)
+            assertTrue(m.id, patas.all { it.category == Categoria.TRASPASO.id && it.pairId != null })
+            assertEquals(m.id, 1, patas.map { it.pairId }.distinct().size)
         }
         assertEquals(a.volcar("movements"), b.volcar("movements"))
     }
