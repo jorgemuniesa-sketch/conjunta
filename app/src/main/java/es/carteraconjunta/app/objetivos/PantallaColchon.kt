@@ -337,7 +337,8 @@ private fun Anuales(anuales: GastosAnuales, hoy: LocalDate) {
         }
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Cifra(stringResource(R.string.colchon_anuales_al_ano), anuales.alAno.formatear(), Modifier.weight(1f))
-            Cifra(stringResource(R.string.colchon_anuales_apartar), anuales.alMes.formatear(), Modifier.weight(1f), MaterialTheme.colorScheme.primary)
+            // En tinta, como «Al año» a su lado: no es una ganancia ni algo que se toca.
+            Cifra(stringResource(R.string.colchon_anuales_apartar), anuales.alMes.formatear(), Modifier.weight(1f), MaterialTheme.colorScheme.onSurface)
         }
         Column {
             anuales.recibos.forEachIndexed { i, recibo ->

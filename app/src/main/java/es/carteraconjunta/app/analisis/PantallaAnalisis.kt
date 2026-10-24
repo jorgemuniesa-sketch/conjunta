@@ -139,7 +139,11 @@ fun PantallaAnalisis(
                 // Mientras se calcula, un solo «cargando» en el sitio de la primera tarjeta del análisis.
                 analisis == null -> if (seccion == delAnalisis.first()) CargandoAnalisis()
                 else -> when (seccion) {
-                    SeccionAnalisis.RESUMEN -> ResumenMensual(analisis, alVerCifra = alVerCifra)
+                    SeccionAnalisis.RESUMEN -> ResumenMensual(
+                        analisis,
+                        alVerCifra = alVerCifra,
+                        antesDeCobrar = es.carteraconjunta.app.movimientos.ahorroAntesDeCobrar(app, vista, analisis.resumen.totales),
+                    )
                     SeccionAnalisis.RITMO -> GraficoGastoAcumulado(analisis.acumulado)
                     SeccionAnalisis.CATEGORIAS -> RankingCategorias(analisis.resumen.categorias, alVer = alVerCategoria)
                     SeccionAnalisis.COMERCIOS -> TopComercios(analisis.comercios, alVer = alVerComercio)
