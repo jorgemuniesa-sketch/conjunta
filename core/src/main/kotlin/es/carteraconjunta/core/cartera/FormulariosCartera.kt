@@ -38,7 +38,7 @@ object FormularioFondo {
         val tickerOk = ticker.trim().uppercase().removeSuffix(".XETRA").takeIf { TICKER.matches(it) }
             ?: r.error("ticker", "Ticker de Xetra no válido, por ejemplo EUNL")
         val nombreOk = nombre.trim().takeIf { it.isNotEmpty() && it.length <= 80 }
-            ?: r.error("nombre", "Escribe un nombre")
+            ?: r.error("nombre", "Escribid un nombre")
         val terOk: BigDecimal? = if (ter.isBlank()) null else Decimales.parsear(ter)
             ?.takeIf { it.signum() >= 0 && it < BigDecimal(5) }
             ?: r.error("ter", "TER no válido: un porcentaje como 0,20")
@@ -77,10 +77,10 @@ object FormularioPlan {
         origen: OrigenPlan = OrigenPlan.MANUAL,
     ): Resultado<Plan> {
         val r = Recogedor()
-        if (isin == null) r.error("isin", "Elige el ETF")
+        if (isin == null) r.error("isin", "Elegid el ETF")
         val importeOk = Decimales.parsear(importe)?.takeIf { it.signum() > 0 && it.scale() <= 2 }?.let(Dinero::deEuros)
             ?: r.error("importe", "Importe no válido, por ejemplo 50 o 25,50")
-        if (diaSemana !in Plan.CUALQUIER_DIA..7) r.error("dia", "Elige el día")
+        if (diaSemana !in Plan.CUALQUIER_DIA..7) r.error("dia", "Elegid el día")
         val inicioOk = Fechas.parsearCorta(inicio) ?: r.error("inicio", "Fecha no válida (dd/mm/aaaa)")
         val finOk = if (fin.isBlank()) null else Fechas.parsearCorta(fin) ?: r.error("fin", "Fecha no válida (dd/mm/aaaa)")
         if (inicioOk != null && finOk != null && finOk.isBefore(inicioOk)) r.error("fin", "Termina antes de empezar")
@@ -92,7 +92,7 @@ object FormularioPlan {
 object FormularioParticipaciones {
     fun validar(persona: Persona, isin: String?, participaciones: String, precioMedio: String, aFecha: String): Resultado<Participaciones> {
         val r = Recogedor()
-        if (isin == null) r.error("isin", "Elige el ETF")
+        if (isin == null) r.error("isin", "Elegid el ETF")
         val partOk = Decimales.parsear(participaciones)?.takeIf { it.signum() > 0 }
             ?: r.error("participaciones", "Número de participaciones no válido")
         val precioOk = Decimales.parsear(precioMedio)?.takeIf { it.signum() > 0 }
@@ -144,7 +144,7 @@ object FormularioCuadre {
         val cuadres = ArrayList<Cuadre>()
         for (linea in lineas) {
             if (linea.participaciones.isBlank()) {
-                if (linea.precioMedio.isNotBlank()) r.error(campoParticipaciones(linea.isin), "Escribe también las participaciones")
+                if (linea.precioMedio.isNotBlank()) r.error(campoParticipaciones(linea.isin), "Escribid también las participaciones")
                 continue
             }
             val partes = Decimales.parsear(linea.participaciones)
@@ -155,7 +155,7 @@ object FormularioCuadre {
                 ?: r.error(campoPrecio(linea.isin), "Precio medio no válido, por ejemplo 98,45")
             if (partes != null) cuadres += Cuadre(persona, linea.isin, fecha, partes, precio)
         }
-        if (r.errores.isEmpty() && cuadres.isEmpty()) r.error(CAMPO_LINEAS, "Escribe las participaciones de algún ETF")
+        if (r.errores.isEmpty() && cuadres.isEmpty()) r.error(CAMPO_LINEAS, "Escribid las participaciones de algún ETF")
         if (r.errores.isNotEmpty()) return Resultado.Errores(r.errores)
         return Resultado.Valido(cuadres)
     }

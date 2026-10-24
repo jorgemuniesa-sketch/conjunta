@@ -102,7 +102,7 @@ class ServicioBancos(private val app: AppConjunta) {
             } catch (e: Exception) {
                 // Cualquier otro fallo: sin esto la pantalla se quedaría en «conectando» para siempre. Sin el mensaje
                 // original, que podría citar datos de la respuesta del banco.
-                EstadoConexion.Fallo("No se pudo terminar la conexión. Vuelve a intentarlo.")
+                EstadoConexion.Fallo("No se pudo terminar la conexión. Volved a intentarlo.")
             }
         }
     }

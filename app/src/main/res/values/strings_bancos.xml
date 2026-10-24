@@ -9,15 +9,15 @@
     <string name="bancos_esperando_red_cuenta">Se leerá esta cuenta en cuanto haya conexión.</string>
     <string name="bancos_cuenta_no_leida">No se ha podido leer: %1$s</string>
     <string name="bancos_ultima_pasada">Última lectura: %1$s</string>
-    <string name="bancos_sin_cuentas">Aún no hay cuentas. Toca «Conectar banco»: cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.</string>
-    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Impórtala en Ajustes → Claves de los bancos → Importar .pem, con el archivo .pem de tu aplicación de Enable Banking y su ID. La clave del otro llega a este móvil al sincronizar.</string>
-    <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisa Ajustes → Claves de los bancos.</string>
+    <string name="bancos_sin_cuentas">Aún no hay cuentas. Tocad «Conectar banco»: cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.</string>
+    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Importadla en Ajustes → Claves de los bancos → Importar .pem, con el archivo .pem de su aplicación de Enable Banking y su ID. La clave del otro llega a este móvil al sincronizar.</string>
+    <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisad Ajustes → Claves de los bancos.</string>
     <string name="bancos_iban">%1$s ···%2$s</string>
     <string name="bancos_sin_saldo">Sin saldo todavía</string>
     <string name="bancos_titular">Titular</string>
     <string name="bancos_conjunta">Conjunta</string>
-    <string name="bancos_permiso_caducado">Permiso caducado o revocado: vuelve a conectarla.</string>
-    <string name="bancos_estado_error">Fue por la clave o la aplicación de Enable Banking: revísalas en Ajustes. Si están bien, vuelve a conectar la cuenta.</string>
+    <string name="bancos_permiso_caducado">Permiso caducado o revocado: volved a conectarla.</string>
+    <string name="bancos_estado_error">Fue por la clave o la aplicación de Enable Banking: revisadlas en Ajustes. Si están bien, volved a conectar la cuenta.</string>
     <plurals name="bancos_permiso_hasta">
         <item quantity="one">Permiso hasta el %1$s · queda %2$d día</item>
         <item quantity="many">Permiso hasta el %1$s · quedan %2$d días</item>
@@ -37,11 +37,11 @@
     <string name="bancos_conectar_sin_clave">%1$s no tiene clave en este móvil</string>
     <string name="bancos_conectar_ir">Ir al banco</string>
     <string name="bancos_conectando">Abriendo el banco…</string>
-    <string name="bancos_url_no_segura">El banco devolvió una dirección que no es https y no se ha abierto. Vuelve a intentarlo más tarde.</string>
-    <string name="bancos_vacio_titulo">Conecta vuestros bancos</string>
+    <string name="bancos_url_no_segura">El banco devolvió una dirección que no es https y no se ha abierto. Volved a intentarlo más tarde.</string>
+    <string name="bancos_vacio_titulo">Conectad vuestros bancos</string>
     <string name="bancos_saldo_total">Saldo total</string>
     <string name="bancos_gestionar">Gestionar</string>
-    <string name="bancos_inicio_sin_cuentas">Aún no hay cuentas. Toca «Gestionar» para conectar un banco.</string>
+    <string name="bancos_inicio_sin_cuentas">Aún no hay cuentas. Tocad «Gestionar» para conectar un banco.</string>
     <string name="bancos_inicio_sin_cuentas_vista">No hay cuentas en esta vista.</string>
     <string name="bancos_inicio_sin_saldo">Sin saldo</string>
     <plurals name="bancos_numero_cuentas">
@@ -53,7 +53,7 @@
     <string name="bancos_pegar_vuelta">Pegar la dirección de vuelta</string>
     <string name="bancos_pegar_vuelta_ayuda">Si al terminar en el banco el navegador no vuelve solo a la app, copia la dirección completa de la página en la que se quedó (la que lleva code= y state=) y pégala aquí.</string>
     <string name="bancos_pegar_vuelta_campo">Dirección completa</string>
-    <string name="bancos_pegar_vuelta_cuando">¿Has entrado en el banco y el navegador no ha vuelto a la app?</string>
+    <string name="bancos_pegar_vuelta_cuando">¿Habéis entrado en el banco y el navegador no ha vuelto a la app?</string>
     <string name="bancos_a_medias_titulo">Conexión con %1$s a medias</string>
     <string name="bancos_a_medias_texto">Si al terminar en el banco el navegador no ha vuelto solo a la app, pega aquí la dirección de la página en la que se quedó.</string>
     <string name="bancos_a_medias_pegar">Pegar la dirección</string>
@@ -69,8 +69,8 @@
     </plurals>
     <string name="bancos_aviso_caducada">Permiso caducado</string>
     <string name="bancos_aviso_error">La última lectura falló</string>
-    <string name="bancos_aviso_por_caducar_texto">Vuelve a conectarla antes de que caduque y se seguirá leyendo sola.</string>
-    <string name="bancos_aviso_caducada_texto">El banco ya no deja leerla. Vuelve a conectarla para seguir viendo su saldo y sus movimientos.</string>
+    <string name="bancos_aviso_por_caducar_texto">Volved a conectarla antes de que caduque y se seguirá leyendo sola.</string>
+    <string name="bancos_aviso_caducada_texto">El banco ya no deja leerla. Volved a conectarla para seguir viendo su saldo y sus movimientos.</string>
 
     <!-- Pantalla de una cuenta -->
     <string name="bancos_cuenta_saldo">Saldo</string>
@@ -79,7 +79,7 @@
     <string name="bancos_cuenta_ultimo_saldo">Último saldo</string>
     <string name="bancos_cuenta_ultimo_saldo_el">Último saldo · %1$s</string>
     <string name="bancos_cuenta_sin_grafico">El gráfico del saldo aparece cuando hay movimientos guardados de al menos dos días.</string>
-    <string name="bancos_cuenta_grafico_resumen">Saldo de %1$s: de %2$s el %3$s a %4$s el %5$s. Máximo %6$s y mínimo %7$s. Toca el gráfico para ver el saldo de un día.</string>
+    <string name="bancos_cuenta_grafico_resumen">Saldo de %1$s: de %2$s el %3$s a %4$s el %5$s. Máximo %6$s y mínimo %7$s. Al tocar el gráfico se ve el saldo de un día.</string>
     <plurals name="bancos_cuenta_grafico_nota">
         <item quantity="one">Último día. El saldo de cada día se calcula hacia atrás desde el último, con los movimientos guardados.</item>
         <item quantity="many">Últimos %1$d días. El saldo de cada día se calcula hacia atrás desde el último, con los movimientos guardados.</item>
@@ -153,18 +153,18 @@
     </plurals>
     <string name="bancos_vuelta_cancelada">El banco no autorizó la conexión. %1$s</string>
     <string name="bancos_vuelta_state">Esta vuelta no corresponde a ninguna conexión empezada en este móvil y se ha ignorado.</string>
-    <string name="bancos_vuelta_sin_pendiente">No hay ninguna conexión empezada en este móvil. Vuelve a tocar «Conectar banco».</string>
+    <string name="bancos_vuelta_sin_pendiente">No hay ninguna conexión empezada en este móvil. Volved a tocar «Conectar banco».</string>
     <string name="bancos_vuelta_volver">Volver a la app</string>
-    <string name="bancos_conectar_falta_todo">Elige quién conecta y el banco para seguir.</string>
-    <string name="bancos_conectar_falta_quien">Elige quién conecta para seguir.</string>
-    <string name="bancos_conectar_falta_banco">Elige el banco para seguir.</string>
+    <string name="bancos_conectar_falta_todo">Elegid quién conecta y el banco para seguir.</string>
+    <string name="bancos_conectar_falta_quien">Elegid quién conecta para seguir.</string>
+    <string name="bancos_conectar_falta_banco">Elegid el banco para seguir.</string>
 
     <!-- Historial de lecturas (Ajustes > Cuentas > Historial de lecturas) -->
     <string name="bancos_historial_abrir">Historial de lecturas</string>
     <string name="bancos_historial_titulo">Historial de lecturas</string>
     <string name="bancos_historial_texto">Cuándo ha leído este móvil los bancos en los últimos 90 días y, si algo falló, por qué. Las lecturas del otro móvil se ven en el suyo.</string>
     <string name="bancos_historial_vacio_titulo">Sin lecturas en 90 días</string>
-    <string name="bancos_historial_vacio_texto">Este móvil no ha leído los bancos en los últimos 90 días. Toca «Actualizar» en Cuentas para leerlos ahora.</string>
+    <string name="bancos_historial_vacio_texto">Este móvil no ha leído los bancos en los últimos 90 días. Tocad «Actualizar» en Cuentas para leerlos ahora.</string>
     <string name="bancos_historial_cuentas">Cada cuenta</string>
     <string name="bancos_historial_cuentas_ayuda">Fallos de este móvil en los últimos 90 días</string>
     <string name="bancos_historial_sin_fallos">Sin fallos</string>
@@ -196,10 +196,10 @@
     <string name="bancos_historial_aviso">Fue bien, con un aviso</string>
     <string name="bancos_motivo_permiso_caducado">El permiso del banco ha caducado. Hay que volver a conectar la cuenta.</string>
     <string name="bancos_motivo_copia_del_otro">La copia del permiso de este móvil ya no vale, pero la cuenta la lee el otro móvil.</string>
-    <string name="bancos_motivo_sin_sesion">Este móvil no tiene el permiso de la cuenta. Sincroniza con el otro móvil o vuelve a conectarla.</string>
+    <string name="bancos_motivo_sin_sesion">Este móvil no tiene el permiso de la cuenta. Se arregla sincronizando con el otro móvil o volviendo a conectarla.</string>
     <string name="bancos_motivo_falta_clave">Falta en Ajustes la clave de Enable Banking de quien conectó la cuenta.</string>
     <string name="bancos_motivo_limite_banco">El banco no dejaba leer más por ahora. Se vuelve a intentar en la lectura siguiente.</string>
-    <string name="bancos_motivo_clave_rechazada">Enable Banking no aceptó la clave. Revísala en Ajustes.</string>
+    <string name="bancos_motivo_clave_rechazada">Enable Banking no aceptó la clave. Hay que revisarla en Ajustes.</string>
     <string name="bancos_motivo_sin_red">No se pudo conectar con Enable Banking: sin internet o tardó demasiado.</string>
     <string name="bancos_motivo_paginas">Quedaron movimientos por leer. La lectura siguiente vuelve a pedirla entera.</string>
     <string name="bancos_motivo_tope">Se llegó al máximo de peticiones de una lectura. Las cuentas que faltaban se leen en la siguiente.</string>

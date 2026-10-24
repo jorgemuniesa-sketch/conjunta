@@ -139,7 +139,10 @@ class PersonalizarTest {
         // La lista es la pestaña: se mueve pero no se oculta.
         esperar("Siempre a la vista")
         assertTrue(pantalla.onAllNodes(hasContentDescription("Movimientos del mes") and isToggleable()).fetchSemanticsNodes().isEmpty())
+        // De fábrica no hay nada oculto y no se dice nada; al ocultar una, una línea lo cuenta.
+        assertTrue(pantalla.onAllNodesWithText("con su interruptor", substring = true).fetchSemanticsNodes().isEmpty())
         pantalla.onNode(hasContentDescription("Buscar y análisis") and isToggleable()).performClick()
+        esperar("Hay 1 oculta: se enseña con su interruptor.")
         pantalla.onNode(hasContentDescription("Subir Movimientos del mes")).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
@@ -154,6 +157,15 @@ class PersonalizarTest {
         pantalla.onNodeWithText("Hecho").performClick()
         esperar("Buscar")
         assertEquals("accesos,resumen,por_revisar,lista", app.preferencias.disposicion("movimientos").value)
+    }
+
+    @Test
+    fun inicioDeFabricaDiceCuantasTarjetasHayOcultas() {
+        // Inicio viene corto: la línea del editor dice cuántas hay ocultas, para que nadie las dé por perdidas.
+        pantalla.setContent { TemaConjunta { EditorDePantalla(app, PantallaPersonalizable.INICIO, alCerrar = {}) } }
+        val ocultas = PantallaPersonalizable.INICIO.deFabrica.ocultas.size
+        assertEquals(7, ocultas)
+        esperar("Hay 7 ocultas: se enseñan con su interruptor.")
     }
 
     @Test

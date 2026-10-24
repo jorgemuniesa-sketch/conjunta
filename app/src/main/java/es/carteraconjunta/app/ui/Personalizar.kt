@@ -139,6 +139,16 @@ fun <S : SeccionPantalla> DialogoPersonalizar(
     HojaInferior(alCerrar = alCerrar, titulo = titulo) {
         val lista = rememberScrollState()
         Text(ayuda, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Cuántas hay ocultas, en una línea discreta: Inicio viene corto de fábrica y lo oculto no se echa de menos si no
+        // se sabe que está.
+        val ocultas = disposicion.ocultas.size
+        if (ocultas > 0) {
+            Text(
+                pluralStringResource(R.plurals.personalizar_ocultas, ocultas, ocultas),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Column(Modifier.weight(1f, fill = false)) {
             // Una línea arriba y otra abajo mientras quede lista por ver en ese lado: sin ellas, en un móvil bajo la
             // lista parece acabarse donde se corta.

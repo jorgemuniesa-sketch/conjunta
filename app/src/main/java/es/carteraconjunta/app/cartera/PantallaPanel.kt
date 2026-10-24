@@ -51,6 +51,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
 import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
+import es.carteraconjunta.app.bancos.cuentaQueRepiteElPatrimonio
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.destacados.TarjetaDestacados
 import es.carteraconjunta.app.destacados.TarjetaProximosCargos
@@ -341,6 +342,10 @@ internal fun PanelInicio(
                                 // diría que sale más de lo que entra. Si esa tarjeta está oculta o aún no hay cuenta conjunta,
                                 // sale «Este mes».
                                 val mesEnLaConjunta = v == Vista.CONJUNTA && conjunta?.hayConjunta == true
+                                // En una vista sin cartera con una sola cuenta, el patrimonio ya es su saldo: «Cuentas» solo
+                                // repetiría la cifra de la portada y no sale, y la portada abre esa cuenta en su lugar.
+                                val cuentaDeLaPortada = cuentaQueRepiteElPatrimonio(cuentas, v)
+                                    ?.takeIf { !cifras.conCartera && TarjetaInicio.PATRIMONIO in visibles }
                                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas)) {
                                     visibles.forEach { tarjeta ->
                                         when (tarjeta) {
@@ -349,7 +354,15 @@ internal fun PanelInicio(
                                                 nombres.getValue(v),
                                                 listo.rentabilidad[v],
                                                 calculandoTir = v !in listo.rentabilidad,
-                                                alAbrir = { interior = InteriorInicio.PATRIMONIO },
+                                                alAbrir = {
+                                                    if (cuentaDeLaPortada != null) {
+                                                        cuentaInterior = cuentaDeLaPortada
+                                                        interior = InteriorInicio.CUENTAS
+                                                    } else {
+                                                        interior = InteriorInicio.PATRIMONIO
+                                                    }
+                                                },
+                                                abreLaCuenta = cuentaDeLaPortada != null,
                                             )
                                             TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), nombres.getValue(v), alAbrir = alAbrirCartera)
                                             TarjetaInicio.ESTE_MES -> if (mesEnLaConjunta) {
@@ -369,18 +382,20 @@ internal fun PanelInicio(
                                                     prevision = deDestacados?.get(v)?.prevision,
                                                 )
                                             }
-                                            TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
-                                                cuentas,
-                                                v,
-                                                alAbrirCuenta = {
-                                                    cuentaInterior = it
-                                                    interior = InteriorInicio.CUENTAS
-                                                },
-                                                alGestionar = {
-                                                    cuentaInterior = null
-                                                    interior = InteriorInicio.CUENTAS
-                                                },
-                                            )
+                                            TarjetaInicio.CUENTAS -> if (cuentaDeLaPortada == null) {
+                                                TarjetaCuentasInicio(
+                                                    cuentas,
+                                                    v,
+                                                    alAbrirCuenta = {
+                                                        cuentaInterior = it
+                                                        interior = InteriorInicio.CUENTAS
+                                                    },
+                                                    alGestionar = {
+                                                        cuentaInterior = null
+                                                        interior = InteriorInicio.CUENTAS
+                                                    },
+                                                )
+                                            }
                                             TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
                                             TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
                                             TarjetaInicio.CONJUNTA -> if (!mesEnLaConjunta || TarjetaInicio.ESTE_MES !in visibles) {
@@ -579,13 +594,15 @@ private fun Resumen(
     tir: RentabilidadCartera?,
     calculandoTir: Boolean,
     alAbrir: () -> Unit,
+    abreLaCuenta: Boolean = false,
 ) {
-    // Al tocarla se abre vuestro patrimonio: su evolución y en qué está, por tipo o por cuenta.
+    // Al tocarla se abre vuestro patrimonio: su evolución y en qué está, por tipo o por cuenta. Con [abreLaCuenta] (una
+    // vista sin cartera con una sola cuenta), la pantalla de esa cuenta, que dice lo mismo y más.
     Portada(
         etiqueta = stringResource(R.string.diseno_patrimonio_de, nombreVista),
         cifra = cifras.patrimonio.enPantalla(),
         alTocar = alAbrir,
-        accion = stringResource(R.string.inicio_ver_patrimonio),
+        accion = stringResource(if (abreLaCuenta) R.string.bancos_abrir_cuenta else R.string.inicio_ver_patrimonio),
         modifier = Modifier.padding(bottom = Espacio.xs),
     ) {
         // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba.

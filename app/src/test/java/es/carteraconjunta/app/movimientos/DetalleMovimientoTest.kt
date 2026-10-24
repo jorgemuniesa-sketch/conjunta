@@ -147,7 +147,7 @@ class DetalleMovimientoTest {
         // La palabra que se propone sale del texto, sin el número de operación, y se puede cambiar.
         esperar("Regla nueva")
         pantalla.onNode(hasSetTextAction()).assertTextContains("artesania inventada")
-        esperar("Elige una categoría")
+        esperar("Elegid una categoría")
         botonGuardar().assertIsNotEnabled()
 
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performClick()
@@ -229,12 +229,17 @@ class DetalleMovimientoTest {
 
         pantalla.onNodeWithText("Transferencia Interna").performClick()
         esperar("Por la palabra «transferencia interna»")
-        esperar("Esta palabra encaja con cualquier transferencia; mejor una regla por la cuenta.")
+        esperar("Encaja con cualquier transferencia")
+        // Que cuenta como gasto se dice una vez, bajo la categoría; la cuenta de destino solo dice que es de fuera.
+        assertEquals(1, pantalla.onAllNodesWithText("como gasto", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+        esperar("Fuera de la app")
+        // El motivo ya no va en ámbar con una frase larga: la única línea de aviso es la corta.
+        assertEquals(0, pantalla.onAllNodesWithText("mejor una regla por la cuenta", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con esta cuenta").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Pasar a regla por cuenta").performClick()
         esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda")
         esperar("Por la regla de la cuenta ···4444")
-        assertEquals(0, pantalla.onAllNodesWithText("Esta palabra encaja con cualquier transferencia; mejor una regla por la cuenta.").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Encaja con cualquier transferencia").fetchSemanticsNodes().size)
         assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "es0000000000000000004444" && it.category == "vivienda" && !it.borrado })
     }
 

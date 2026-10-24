@@ -168,7 +168,7 @@ class PantallaCuadreTest {
     fun sinEscribirNadaOConUnNumeroQueNoValeNoSeGuarda() {
         abrirCuadre()
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
-        esperar("Escribe las participaciones de algún ETF")
+        esperar("Escribid las participaciones de algún ETF")
         campo().performTextInput("muchas")
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
         esperar("Número de participaciones no válido, por ejemplo 147,1016")

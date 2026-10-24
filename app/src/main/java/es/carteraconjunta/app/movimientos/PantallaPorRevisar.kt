@@ -223,7 +223,7 @@ internal fun PantallaPorRevisar(
     }
 }
 
-/** Las tres partes de la bandeja, cada una en su tarjeta; las dos últimas con su cabecera. */
+/** Las tres partes de la bandeja, cada una con su cabecera y en su tarjeta. */
 private fun LazyListScope.contenido(
     bandeja: Bandeja,
     alGrupo: (GrupoPorRevisar) -> Unit,
@@ -232,6 +232,16 @@ private fun LazyListScope.contenido(
 ) {
     val revision = bandeja.revision
     val grupos = revision.grupos
+    if (grupos.isNotEmpty()) {
+        // Con cabecera, como las otras dos partes: sin ella, la primera tarjeta parecía colgar de la frase de la pantalla.
+        item(key = "grupos") {
+            CabeceraSeccion(
+                stringResource(R.string.movimientos_por_revisar_grupos),
+                Modifier.padding(bottom = Espacio.m),
+                icono = R.drawable.ic_movimientos,
+            )
+        }
+    }
     itemsIndexed(grupos, key = { _, g -> g.categoria.id + "\u0000" + g.clave }) { i, grupo ->
         FilaGrupo(grupo, Modifier.tramoDeTarjeta(primera = i == 0, ultima = i == grupos.lastIndex)) { alGrupo(grupo) }
     }
@@ -344,6 +354,13 @@ private fun FilaSinConcepto(m: Movimiento, cuenta: Cuenta?, modifier: Modifier, 
                 )
             }
             TextoImporte(conSigno(m.importe), estilo = MaterialTheme.typography.titleSmall, color = colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface, proporcion = 1f)
+            // La fila abre su detalle, como las de los comercios: con su flecha.
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
         }
         BotonContorno(onClick = alBizum, modifier = Modifier.padding(start = 40.dp + Espacio.m).heightIn(min = 48.dp)) {
             Icon(painterResource(R.drawable.ic_cat_bizum), contentDescription = null, modifier = Modifier.size(18.dp))

@@ -49,6 +49,16 @@ fun recordarCuentasDeInicio(app: AppConjunta): State<List<CuentaE>?> =
     app.bancos.repo.cuentas.collectAsStateWithLifecycle(null)
 
 /**
+ * La cuenta de [vista] cuya tarjeta solo repetiría la cifra de la portada, o null: una sola cuenta, sin nada que avisar
+ * de ella (un permiso por renovar sí se enseña). Inicio deja fuera la tarjeta de las cuentas en una vista sin cartera,
+ * donde el patrimonio es justo el saldo de esa cuenta (la conjunta con su Ibercaja), y la portada abre esa cuenta.
+ */
+fun cuentaQueRepiteElPatrimonio(todas: List<CuentaE>?, vista: Vista, ahora: Long = System.currentTimeMillis()): String? {
+    val deLaVista = todas.orEmpty().filter { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) ?: false }
+    return deLaVista.singleOrNull()?.takeIf { FormatoCuentas.aviso(it, ahora) == null }?.id
+}
+
+/**
  * Tarjeta de Inicio con las cuentas de [vista]: nombre, saldo y, si hay que renovar su permiso, el aviso. [todas] son
  * las de [recordarCuentasDeInicio] (null si aún se están leyendo). Tocar una cuenta abre su pantalla con
  * [alAbrirCuenta] (recibe su identificador); [alGestionar] abre la lista de cuentas.

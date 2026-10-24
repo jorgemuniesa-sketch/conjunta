@@ -92,7 +92,7 @@ class PantallaAjustesTest {
             "Sin clave de EODHD",
             "Tema del móvil",
             "Desactivados",
-            "Llevas 0 de 5 · ahora: Importa tu clave de Enable Banking",
+            "Lleváis 0 de 5 · ahora: Importad vuestra clave de Enable Banking",
         ).forEach { esperar(it) }
     }
 
@@ -131,7 +131,7 @@ class PantallaAjustesTest {
             "Tema oscuro · importes ocultos",
         ).forEach { esperar(it) }
         // Tiene clave, banco y pareja: de los cinco primeros pasos le quedan sus ETF y los avisos.
-        esperar("Llevas 3 de 5 · ahora: Añade tus ETF")
+        esperar("Lleváis 3 de 5 · ahora: Añadid vuestros ETF")
     }
 
     @Test
@@ -150,7 +150,7 @@ class PantallaAjustesTest {
             "Precios de los ETF" to listOf("API token de EODHD", "Guardar"),
             "Apariencia" to listOf("Como el móvil", "Claro", "Oscuro", "Ocultar los importes de Inicio"),
             "Avisos" to listOf("Activar avisos", "Mostrar el detalle con el móvil bloqueado"),
-            "Primeros pasos" to listOf("Importa tu clave de Enable Banking", "Activa los avisos"),
+            "Primeros pasos" to listOf("Importad vuestra clave de Enable Banking", "Activad los avisos"),
         ).forEach { (fila, dentro) ->
             // Algunas filas llegan cuando terminan de cargar (los primeros pasos): se espera a que estén.
             pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText(fila) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }

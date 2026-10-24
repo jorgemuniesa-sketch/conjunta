@@ -80,6 +80,9 @@ class PantallaPorRevisarTest {
             pantalla.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y
         }
         assertEquals(alturas.sorted(), alturas)
+        // La primera parte lleva su cabecera, como las otras dos, encima de su primer comercio.
+        val cabecera = pantalla.onNodeWithText("Transferencias y recibos").fetchSemanticsNode().positionInRoot.y
+        assertTrue(cabecera < alturas.first())
 
         pantalla.onNodeWithText("Movimientos").performClick()
         esperar("Buscar")

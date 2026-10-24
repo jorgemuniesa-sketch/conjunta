@@ -230,8 +230,8 @@ class CapturasCuentasTest : CapturasBase() {
         )
         escena {
             // Con la app aún vacía Inicio son los primeros pasos: el del banco lleva a la lista de cuentas.
-            pulsar("Conecta un banco")
-            esperar("Conecta vuestros bancos")
+            pulsar("Conectad un banco")
+            esperar("Conectad vuestros bancos")
             foto("cuentas-vacio-conexion-a-medias", alta = true)
         }
     }

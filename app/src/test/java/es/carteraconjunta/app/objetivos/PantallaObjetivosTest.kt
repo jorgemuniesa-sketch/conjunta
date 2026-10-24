@@ -111,7 +111,7 @@ class PantallaObjetivosTest {
     @Test
     fun sinObjetivosInicioInvitaACrearElPrimeroYElBotonAbreSuFormulario() {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
-        esperar("Ponle nombre y cifra a lo que ahorráis.")
+        esperar("Ponedle nombre y cifra a lo que ahorráis.")
         pantalla.onNodeWithContentDescription("Crear objetivo").performScrollTo().performClick()
         esperar("Nuevo objetivo")
         // Atrás desde el formulario deja en la lista, vacía, y desde ahí se vuelve a Inicio.
@@ -135,8 +135,8 @@ class PantallaObjetivosTest {
         assertEquals(0, hay("Ponle un nombre"))
         pulsar("Guardar")
         esperar("Ponle un nombre")
-        esperar("Escribe el importe del objetivo")
-        esperar("Revisa lo marcado en rojo.")
+        esperar("Escribid el importe del objetivo")
+        esperar("Revisad lo marcado en rojo.")
         assertTrue(filas().isEmpty())
 
         // Y se van al corregirlos.
@@ -145,7 +145,7 @@ class PantallaObjetivosTest {
         escribir("Importe (€)", "ocho mil")
         esperar("Importe no válido, por ejemplo 15000 o 15.000,50")
         escribir("Importe (€)", "8.000")
-        pantalla.waitUntil(5_000) { hay("Importe no válido", subcadena = true) == 0 && hay("Revisa lo marcado en rojo.") == 0 }
+        pantalla.waitUntil(5_000) { hay("Importe no válido", subcadena = true) == 0 && hay("Revisad lo marcado en rojo.") == 0 }
 
         // De la conjunta: no tiene cartera, así que cuentan sus cuentas, o una de ellas.
         pulsar("Conjunta")
@@ -275,7 +275,7 @@ class PantallaObjetivosTest {
         esperar("Coche")
         esperar("y 2 más")
         assertEquals(0, hay("Colchón"))
-        assertEquals(0, hay("Ponle nombre y cifra a lo que ahorráis."))
+        assertEquals(0, hay("Ponedle nombre y cifra a lo que ahorráis."))
         assertEquals(1, hay("Ver todos"))
 
         // En cada vista, los suyos.
@@ -363,7 +363,7 @@ class PantallaObjetivosTest {
         pulsar("Reforma")
         esperar("Editar objetivo")
         pulsar("Guardar")
-        esperar("Elige una cuenta")
+        esperar("Elegid una cuenta")
         pulsar("Cuenta de Ana")
         pulsar("Guardar")
         esperar("Ana · Cuenta de Ana")

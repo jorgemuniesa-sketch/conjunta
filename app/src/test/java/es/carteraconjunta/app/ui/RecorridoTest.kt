@@ -152,7 +152,7 @@ class RecorridoTest {
             "Precios de los ETF" to "API token de EODHD",
             "Apariencia" to "Ocultar los importes de Inicio",
             "Avisos" to "Mostrar el detalle con el móvil bloqueado",
-            "Primeros pasos" to "Activa los avisos",
+            "Primeros pasos" to "Activad los avisos",
         ).forEach { (fila, dentro) ->
             pantalla.onNode(hasText(fila) and hasClickAction() and !ES_PESTANA).performScrollTo().performClick()
             esperar(dentro)
