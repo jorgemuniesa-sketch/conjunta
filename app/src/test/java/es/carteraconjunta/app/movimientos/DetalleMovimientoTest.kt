@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -184,6 +185,57 @@ class DetalleMovimientoTest {
         assertEquals("traspaso" to "traspaso", categoriaDe("m4"))
         pantalla.onNodeWithText("Poner los dos en Vivienda").performClick()
         pantalla.waitUntil(10_000) { categoriaDe("m4") == "vivienda" to "manual" && categoriaDe("m5") == "vivienda" to "manual" }
+    }
+
+    @Test
+    fun laPreguntaDelTraspasoSigueAlGirarElMovil() {
+        val recreacion = StateRestorationTester(pantalla)
+        recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("Buscar")
+        pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
+        esperar("Vivienda")
+        pantalla.onNodeWithText("Vivienda").performClick()
+        esperar("Es parte de un traspaso")
+
+        // Como al girar el móvil: la pregunta sigue, con la otra pata contada otra vez, y se puede contestar.
+        recreacion.emulateSavedInstanceStateRestore()
+        esperar("Es parte de un traspaso")
+        esperar("Pasaría a Otros ingresos")
+        pantalla.onNodeWithText("Solo este").performClick()
+        pantalla.waitUntil(10_000) { categoriaDe("m4") == "vivienda" to "manual" && categoriaDe("m5") == "otros_ingresos" to "auto" }
+    }
+
+    @Test
+    fun unaPalabraQueEncajaConCualquierTransferenciaSeAvisaYSePasaARegla() {
+        // IBAN inventados: las cuentas de la app acaban en 1111, 2222 y 3333; la de la hipoteca (···4444) no está en ella.
+        val sql = app.db.openHelper.writableDatabase
+        listOf("conjunta" to "1111", "de-ana" to "2222", "broker" to "3333").forEach { (id, fin) ->
+            sql.execSQL("UPDATE accounts SET iban_last4 = ? WHERE id = ?", arrayOf<Any>(fin, id))
+        }
+        movimiento("conjunta", "h1", -40_000, "Transferencia Interna")
+        sql.execSQL("UPDATE movements SET counterparty_account = 'ES00 0000 0000 0000 0000 4444' WHERE id = 'h1'")
+        runBlocking {
+            app.movimientos.anadirPalabra(es.carteraconjunta.core.modelo.Categoria.VIVIENDA, "Transferencia Interna")
+            app.alCambiarMovimientos()
+        }
+        abrir()
+        // En «Palabras clave», en ámbar y con lo que conviene hacer.
+        pantalla.onNodeWithText("Palabras clave").performClick()
+        esperar("«transferencia interna» encaja con cualquier transferencia; mejor una regla por la cuenta. Abrid una de esas transferencias y tocad «Pasar a regla por cuenta».")
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+
+        pantalla.onNodeWithText("Transferencia Interna").performClick()
+        esperar("Por la palabra «transferencia interna»")
+        esperar("Esta palabra encaja con cualquier transferencia; mejor una regla por la cuenta.")
+        assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con esta cuenta").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Pasar a regla por cuenta").performClick()
+        esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda")
+        esperar("Por la regla de la cuenta ···4444")
+        assertEquals(0, pantalla.onAllNodesWithText("Esta palabra encaja con cualquier transferencia; mejor una regla por la cuenta.").fetchSemanticsNodes().size)
+        assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "es0000000000000000004444" && it.category == "vivienda" && !it.borrado })
     }
 
     @Test

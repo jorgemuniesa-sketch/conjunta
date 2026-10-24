@@ -232,6 +232,30 @@ object Categorizador {
     fun finalDeCuenta(palabra: String): String = palabra.takeLast(4).uppercase()
 
     /**
+     * Si [regla] es una palabra vuestra hecha solo de palabras de operación («transferencia interna», «interna», «transf.
+     * emitida»): no nombra a nadie, así que encaja con cualquier transferencia, también con las que van a una cuenta que no
+     * le toca (Ibercaja llama «Transferencia Interna» a todo). La app lo avisa y propone una regla por la cuenta. Las de
+     * fábrica, las reglas por cuenta y las de traspaso (lo que va a una cuenta de fuera nunca lo es) no.
+     */
+    fun encajaConCualquierTransferencia(regla: ReglaCategoria): Boolean {
+        if (ReglasIniciales.esInicial(regla) || regla.categoria == Categoria.TRASPASO) return false
+        val palabra = Texto.normalizar(regla.palabra)
+        if (esPalabraDeCuenta(palabra)) return false
+        val trozos = palabra.split(NO_LETRAS).filter { it.isNotEmpty() }
+        return trozos.any { it !in ENLACES_DE_OPERACION } && trozos.all { it in DE_TRANSFERENCIA || it in ENLACES_DE_OPERACION }
+    }
+
+    private val NO_LETRAS = Regex("[^a-z0-9]+")
+
+    /** Lo que dice que es una transferencia y de qué clase, sin nombrar a nadie. */
+    private val DE_TRANSFERENCIA: Set<String> = setOf(
+        "transferencia", "transferencias", "transf", "trf", "trans", "transfer", "uberweisung", "traspaso", "traspasos",
+    ) + NombreComercio.CLASES_DE_OPERACION
+
+    /** Lo que puede ir entre esas palabras sin nombrar a nadie: «transferencia a favor de». */
+    private val ENLACES_DE_OPERACION = setOf("a", "al", "de", "del", "el", "la", "en", "y", "favor")
+
+    /**
      * Si el banco dice que [m] va a (o viene de) otra cuenta de [cuentas]: es un traspaso aunque su otra pata aún no
      * esté. Sirve a la app para explicarlo.
      */

@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
@@ -124,15 +125,25 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                 if (categoria == Categoria.OTROS_GASTOS || categoria == Categoria.OTROS_INGRESOS) {
                     TextoSuave(stringResource(R.string.movimientos_palabras_dejadas))
                 }
+                // Las vuestras que encajan con cualquier transferencia («transferencia interna»), en ámbar y con su aviso.
+                val genericas = vuestras.filter(Categorizador::encajaConCualquierTransferencia)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                     aLaVista.forEach { regla ->
                         val vuestra = regla in vuestras
+                        val generica = regla in genericas
                         AssistChip(
                             onClick = { borrando = regla },
                             label = { Text(palabraVisible(regla.palabra)) },
                             shape = CircleShape,
                             // Las vuestras, resaltadas: se ven de un vistazo entre las de fábrica.
-                            colors = if (vuestra) {
+                            leadingIcon = if (generica) {
+                                { Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = Conjunta.colores.atencion, modifier = Modifier.size(16.dp)) }
+                            } else {
+                                null
+                            },
+                            colors = if (generica) {
+                                AssistChipDefaults.assistChipColors(containerColor = Conjunta.colores.atencionSuave, labelColor = MaterialTheme.colorScheme.onSurface)
+                            } else if (vuestra) {
                                 AssistChipDefaults.assistChipColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -140,9 +151,20 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                             } else {
                                 AssistChipDefaults.assistChipColors(containerColor = colorTarjeta())
                             },
-                            border = if (vuestra) null else AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outlineVariant),
+                            border = when {
+                                generica -> AssistChipDefaults.assistChipBorder(enabled = true, borderColor = Conjunta.colores.atencion)
+                                vuestra -> null
+                                else -> AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outlineVariant)
+                            },
                         )
                     }
+                }
+                genericas.forEach { regla ->
+                    Text(
+                        stringResource(R.string.movimientos_palabra_generica_editor, regla.palabra),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Conjunta.colores.atencion,
+                    )
                 }
                 if (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA) {
                     // El texto empieza donde las palabras: el relleno del botón queda por fuera.

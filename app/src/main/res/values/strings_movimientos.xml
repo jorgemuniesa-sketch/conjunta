@@ -91,6 +91,9 @@
     <string name="movimientos_motivo_mano">Puesta a mano</string>
     <string name="movimientos_motivo_palabra">Por la palabra «%1$s»</string>
     <string name="movimientos_motivo_cuenta">Por la regla de la cuenta ···%1$s</string>
+    <string name="movimientos_palabra_generica">Esta palabra encaja con cualquier transferencia; mejor una regla por la cuenta.</string>
+    <string name="movimientos_palabra_generica_editor">«%1$s» encaja con cualquier transferencia; mejor una regla por la cuenta. Abrid una de esas transferencias y tocad «Pasar a regla por cuenta».</string>
+    <string name="movimientos_pasar_a_cuenta">Pasar a regla por cuenta</string>
     <string name="movimientos_motivo_traspaso">Es un traspaso con %1$s del %2$s</string>
     <string name="movimientos_motivo_traspaso_sin_par">Es un traspaso entre vuestras cuentas</string>
     <string name="movimientos_motivo_plan">Por el plan de %1$s de los %2$s</string>
@@ -231,6 +234,12 @@
         <item quantity="many">%1$d movimientos sin saber de qué son</item>
         <item quantity="other">%1$d movimientos sin saber de qué son</item>
     </plurals>
+    <plurals name="movimientos_por_revisar_compras">
+        <item quantity="one">%1$d compra supuesta</item>
+        <item quantity="many">%1$d compras supuestas</item>
+        <item quantity="other">%1$d compras supuestas</item>
+    </plurals>
+    <string name="movimientos_por_revisar_y">%1$s y %2$s</string>
     <string name="movimientos_por_revisar_titulo">Por revisar</string>
     <string name="movimientos_por_revisar_ayuda">Lo de los últimos 90 días que la app no sabe de qué es, como una transferencia a alguien o un recibo de una empresa que no conoce. Ya cuenta en otros gastos u otros ingresos; si eliges su categoría, la app se acordará.</string>
     <plurals name="movimientos_por_revisar_grupo">

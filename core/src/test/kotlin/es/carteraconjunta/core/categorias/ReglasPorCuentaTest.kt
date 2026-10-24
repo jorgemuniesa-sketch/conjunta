@@ -119,6 +119,21 @@ class ReglasPorCuentaTest {
     }
 
     @Test
+    fun unaPalabraVuestraHechaSoloDeOperacionEncajaConCualquierTransferencia() {
+        fun propia(palabra: String, categoria: Categoria = Categoria.VIVIENDA) = ReglaCategoria("propia-${categoria.id}-$palabra", palabra, categoria, 10)
+        for (palabra in listOf("transferencia interna", "Transferencia Interna", "interna", "TRANSF. EMITIDA", "transferencia a favor de")) {
+            assertTrue(palabra, Categorizador.encajaConCualquierTransferencia(propia(palabra)))
+        }
+        // Lo que nombra a alguien, una regla por cuenta, una de traspaso, una de fábrica o solo palabras de enlace: no.
+        assertFalse(Categorizador.encajaConCualquierTransferencia(propia("transferencia hipoteca inventada")))
+        assertFalse(Categorizador.encajaConCualquierTransferencia(propia("es0000000000000000004444")))
+        assertFalse(Categorizador.encajaConCualquierTransferencia(propia("interna", Categoria.TRASPASO)))
+        assertFalse(Categorizador.encajaConCualquierTransferencia(propia("a favor de")))
+        assertFalse(Categorizador.encajaConCualquierTransferencia(ReglasIniciales.reglas.first { it.palabra == "mercadona" }))
+        assertTrue(Categorizador.encajaConCualquierTransferencia(generica))
+    }
+
+    @Test
     fun laCuentaDeFueraSoloSiElBancoLaDaYNoEsDeLaApp() {
         assertEquals(
             "es0000000000000000004444",

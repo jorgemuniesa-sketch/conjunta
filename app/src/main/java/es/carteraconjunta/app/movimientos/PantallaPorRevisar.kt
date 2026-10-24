@@ -78,6 +78,12 @@ import kotlinx.coroutines.launch
 internal class Bandeja(val vista: Vista, val revision: Revision, val cuentas: List<Cuenta> = emptyList()) {
     /** Cuántos movimientos hay por revisar. */
     val cantidad: Int = revision.cantidad
+
+    /** De ellos, los que la app no sabe de qué son: los de los comercios sin clasificar y las salidas sin concepto. */
+    val sinSaber: Int = revision.grupos.sumOf { it.cantidad } + revision.sinConcepto.size
+
+    /** Y las compras supuestas, que ya cuentan en compras: se dicen aparte. */
+    val compras: Int = revision.supuestos.sumOf { it.cantidad }
 }
 
 /**
@@ -100,18 +106,22 @@ internal fun recordarBandeja(app: AppConjunta, vista: Vista): Bandeja? {
 
 /**
  * La fila discreta de la lista del mes que lleva a la bandeja, en gris: no es un aviso, todo ya cuenta donde toca y lo
- * único que se puede hacer es decir de qué es lo que la app no sabe. Quien la pinta la quita cuando no hay nada.
+ * único que se puede hacer es decir de qué es lo que la app no sabe. Quien la pinta la quita cuando no hay nada. Las
+ * compras supuestas no son «sin saber de qué»: ya cuentan en compras, así que se dicen aparte («2 compras supuestas»).
  */
 @Composable
-internal fun FilaPorRevisar(cantidad: Int, alAbrir: () -> Unit) {
+internal fun FilaPorRevisar(sinSaber: Int, compras: Int, alAbrir: () -> Unit) {
+    val deQue = pluralStringResource(R.plurals.movimientos_por_revisar, sinSaber, sinSaber)
+    val supuestas = pluralStringResource(R.plurals.movimientos_por_revisar_compras, compras, compras)
+    val texto = when {
+        compras == 0 -> deQue
+        sinSaber == 0 -> supuestas.replaceFirstChar(Char::uppercaseChar)
+        else -> stringResource(R.string.movimientos_por_revisar_y, deQue, supuestas)
+    }
     Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCirculo(R.drawable.ic_etiqueta, MaterialTheme.colorScheme.onSurfaceVariant, tamano = 36.dp)
-            Text(
-                pluralStringResource(R.plurals.movimientos_por_revisar, cantidad, cantidad),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Icon(
                 painterResource(R.drawable.ic_chevron_derecha),
                 contentDescription = null,
