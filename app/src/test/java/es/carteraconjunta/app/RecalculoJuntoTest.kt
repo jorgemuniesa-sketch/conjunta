@@ -10,6 +10,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +50,12 @@ class RecalculoJuntoTest {
         assertEquals(pedidosAntes + 2, Reparaciones.pedidos(app))
         // Y la pasada las dejó hechas: el siguiente arranque no tiene nada que repetir.
         assertEquals(false, runBlocking { Reparaciones.aplicar(app, app.db, app.preferencias.origen, app.ahora()) })
+    }
+
+    @Test
+    fun lasPruebasUsanLaAppQueEsperaASuTrabajoAlAcabar() {
+        // Si robolectric.properties dejara de apuntar a ella, el trabajo de una prueba volvería a seguir en la siguiente.
+        assertTrue(ApplicationProvider.getApplicationContext<android.content.Context>() is AppConjuntaDePrueba)
     }
 
     @Test

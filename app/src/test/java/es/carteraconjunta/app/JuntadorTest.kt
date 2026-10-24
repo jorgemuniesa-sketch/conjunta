@@ -103,6 +103,25 @@ class JuntadorTest {
         assertNull(buena.getCompletionExceptionOrNull())
     }
 
+    @Test
+    fun estaQuietoSinNadaPedidoNiTrabajando() = runTest {
+        val soltar = CompletableDeferred<Unit>()
+        val juntador = Juntador(this, ESPERA) { soltar.await() }
+        assertTrue(juntador.quieto())
+        juntador.pedir()
+        assertTrue(!juntador.quieto())
+        advanceTimeBy(ESPERA + 1)
+        runCurrent()
+        // Trabajando.
+        assertTrue(!juntador.quieto())
+        soltar.complete(Unit)
+        runCurrent()
+        // Ya no trabaja aunque el bucle siga en su última espera.
+        assertTrue(juntador.quieto())
+        advanceUntilIdle()
+        assertTrue(juntador.quieto())
+    }
+
     private companion object {
         const val ESPERA = 300L
     }

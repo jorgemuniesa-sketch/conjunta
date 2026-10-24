@@ -39,7 +39,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Lo que comparte toda la app. Cada módulo (bancos, movimientos, cartera, sincronizacion) crea sus propios
  * repositorios con [servicio] desde su paquete, para no tener que tocar este archivo.
  */
-class AppConjunta : Application() {
+open class AppConjunta : Application() {
 
     val preferencias by lazy { Preferencias(this) }
     val secretos by lazy { Secretos(AlmacenAndroid.crear(this, { preferencias.origen }, ::ahora)) { hoyMadrid() } }
@@ -123,6 +123,9 @@ class AppConjunta : Application() {
         revisarAvisosInteligentes()
     }
 
+    /** Si no hay ninguna pasada de [alCambiarMovimientos] en marcha ni esperando: las pruebas esperan a esto al acabar. */
+    internal fun recalculosQuietos(): Boolean = recalculo.quieto()
+
     /** Cuántas pasadas de [alCambiarMovimientos] se han hecho en este proceso; las pruebas lo miran. */
     internal val recalculos = AtomicInteger()
 
@@ -188,6 +191,12 @@ internal class Juntador(
         }
     }
 
+    /** Si una pasada está trabajando ahora mismo. */
+    private var trabajando = false
+
+    /** Si no hay ninguna pasada trabajando ni pedida (el bucle puede estar aún en su última espera). */
+    fun quieto(): Boolean = synchronized(candado) { siguiente == null && !trabajando }
+
     private suspend fun bucle() {
         try {
             while (true) {
@@ -196,6 +205,7 @@ internal class Juntador(
                     val pedida = siguiente
                     siguiente = null
                     if (pedida == null) enMarcha = false
+                    trabajando = pedida != null
                     pedida
                 } ?: return
                 try {
@@ -205,6 +215,8 @@ internal class Juntador(
                     // Lo recibe quien la pidió; la siguiente pasada se hace igual.
                     estas.completeExceptionally(e)
                     if (e is CancellationException) throw e
+                } finally {
+                    synchronized(candado) { trabajando = false }
                 }
             }
         } catch (e: CancellationException) {
