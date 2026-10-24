@@ -250,6 +250,27 @@ class RepositorioDestacadosTest {
     }
 
     @Test
+    fun unBizumQueEntraCadaMesNoSeEsperaNiEnInicioNiEnElWidget() = runTest {
+        // Luis le pasa a Ana 30 € por Bizum cada día 10, guardado como lo categoriza la app: devolución en Bizum. El 15 el
+        // de octubre aún no ha llegado; ni así es un ingreso que falte (decidido por el dueño el 24 de octubre de 2026).
+        listOf("2026-06", "2026-07", "2026-08", "2026-09").forEach { mes ->
+            movimiento("ana", "bz-$mes", "$mes-10", 3_000, "BIZUM ABONO DE LUIS GIMNASIO", "bizum", par = "devolucion")
+        }
+        val repo = repositorio(backgroundScope)
+        val inicio = repo.calcular()
+        val ana = inicio.getValue(Vista.P1)
+        // Solo falta la nómina, que se sigue esperando como siempre; el saldo previsto no cuenta con los 30 €.
+        assertEquals(listOf(Categoria.NOMINA), ana.prevision.ingresos.map { it.categoria })
+        assertEquals(Dinero(224_000), ana.prevision.totalIngresos)
+        assertEquals(Dinero(200_000 - 1_299 + 224_000), ana.prevision.saldoFinDeMes)
+        assertTrue(ana.prevision.series.none { it.categoria == Categoria.BIZUM })
+        assertTrue(ana.destacados.none { it is Destacado.IngresoRetrasado })
+        assertTrue(ana.calendario!!.previstos.none { it.categoria == Categoria.BIZUM })
+        // El widget lee la misma previsión, vista a vista.
+        assertEquals(inicio.mapValues { it.value.prevision }, repo.previsiones(hoy))
+    }
+
+    @Test
     fun unaCuentaQueSeQuedariaEnNegativoEsLoPrimero() = runTest {
         // Con 10 € en la cuenta de la persona 1, la suscripción del día 20 la deja en negativo hasta que llega la nómina.
         sql.execSQL("UPDATE accounts SET balance_cents = 1000 WHERE id = 'ana'")
@@ -286,11 +307,20 @@ class RepositorioDestacadosTest {
         )
     }
 
-    private fun movimiento(cuenta: String, id: String, fecha: String, centimos: Long, descripcion: String, categoria: String?, borrado: Boolean = false) {
+    private fun movimiento(
+        cuenta: String,
+        id: String,
+        fecha: String,
+        centimos: Long,
+        descripcion: String,
+        categoria: String?,
+        borrado: Boolean = false,
+        par: String? = null,
+    ) {
         sql.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, 'auto', NULL, 1, 'movil-a', ?)",
-            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, if (borrado) 1 else 0),
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, 'auto', ?, 1, 'movil-a', ?)",
+            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, par, if (borrado) 1 else 0),
         )
     }
 }

@@ -1,6 +1,7 @@
 package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.TipoOperacion
 import es.carteraconjunta.core.categorias.Totales
@@ -29,7 +30,7 @@ enum class ClasePrevisto {
     /** Un gasto: sale dinero y no es traspaso ni inversión. */
     CARGO,
 
-    /** Entra dinero y no es un traspaso (la nómina). */
+    /** Entra dinero y no es un traspaso (la nómina); nunca un Bizum que entra ni una devolución ([ProximosCargos.seEspera]). */
     INGRESO,
 
     /** Una pata de un traspaso entre cuentas vuestras, entre o salga. */
@@ -202,6 +203,8 @@ data class PrevisionDelMes(
  * - **Saldo.** Cada cuenta parte de su saldo leído y de la fecha de ese saldo: lo esperado desde entonces que no ha
  *   llegado cuenta, y el saldo se mira al acabar cada día.
  * - **No es un recibo.** Lo que alguien ha ocultado en la pantalla de recibos no se espera ([Recibos.oculto]).
+ * - **Ni Bizum que entra ni devoluciones.** No se esperan aunque lleguen cada mes ([seEspera]): no son ingresos, sino
+ *   gasto que se devuelve, y la previsión de gasto ya los lleva en su media.
  */
 object ProximosCargos {
 
@@ -456,6 +459,16 @@ object ProximosCargos {
     fun recibosQueFaltan(prevision: PrevisionDelMes): Map<Categoria, Dinero> =
         prevision.cargos.groupBy { it.categoria ?: Categoria.OTROS_GASTOS }.mapValues { (_, l) -> l.map { it.importe }.suma() }
 
+    /**
+     * Si [m] puede ser de algo que se espera (ver *Próximos cargos* en docs/PLAN.md; decidido por el dueño el 24 de octubre
+     * de 2026). Un Bizum que entra y lo que devuelve un gasto ([Devoluciones.esDevolucion]) no: no son ingresos de
+     * *Totales*, sino gasto que se resta, y la previsión de gasto del mes ya los cuenta en su media de los meses previos.
+     * Así ni «Este mes» ni el widget, el calendario, los avisos o los destacados echan de menos un «ingreso» que es un
+     * Bizum. Lo que alguien pone a mano en una categoría de ingreso sí es un ingreso, y se espera si se repite.
+     */
+    internal fun seEspera(m: Movimiento): Boolean =
+        !Devoluciones.esDevolucion(m) && !(m.categoria == Categoria.BIZUM && m.importe.centimos > 0)
+
     /** La clase de un movimiento, con las reglas de *Totales*. */
     fun clase(m: Movimiento): ClasePrevisto = when {
         m.categoria == Categoria.TRASPASO -> ClasePrevisto.TRASPASO
@@ -489,11 +502,13 @@ object ProximosCargos {
     }
 
     /**
-     * Todas las series vivas a [hoy] en [movs], que ya son los de la vista hasta hoy. Con [vivas] a false da también
-     * las que ya no lo están (lo que parece cancelado), como si se miraran el día de su último cobro.
+     * Todas las series vivas a [hoy] en [todos], que ya son los de la vista hasta hoy, salvo lo que no se espera
+     * ([seEspera]). Con [vivas] a false da también las que ya no lo están (lo que parece cancelado), como si se miraran
+     * el día de su último cobro.
      */
-    internal fun detectar(movs: List<Movimiento>, hoy: LocalDate, historia: Historia = Historia(movs), vivas: Boolean = true): List<Serie> {
+    internal fun detectar(todos: List<Movimiento>, hoy: LocalDate, historia: Historia = Historia(todos), vivas: Boolean = true): List<Serie> {
         val series = mutableListOf<Serie>()
+        val movs = todos.filter(::seEspera)
         // Lo de cada mes, cada dos y cada tres, en los mismos meses que el análisis del mes.
         val desde = YearMonth.from(hoy).minusMonths(MESES_DE_SERIES).atDay(1)
         val porClase = movs.filter { !it.fecha.isBefore(desde) }.groupBy(::clase)
