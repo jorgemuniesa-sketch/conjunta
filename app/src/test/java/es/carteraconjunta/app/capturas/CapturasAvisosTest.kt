@@ -189,6 +189,8 @@ class CapturasAvisosTest : CapturasBase() {
         val componente = ComponentName(app, EscuchaNotificaciones::class.java)
         shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationListenerAccessGranted(componente, true)
         EscuchaNotificaciones.ponerEnMarcha(false)
+        // La app lleva rato abierta: el servicio parado se dice como parado, no como que está arrancando.
+        es.carteraconjunta.app.avisos.ArranqueDelProceso.fijo = Long.MAX_VALUE
     }
 }
 

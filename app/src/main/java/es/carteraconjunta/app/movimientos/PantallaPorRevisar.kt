@@ -243,7 +243,7 @@ private fun LazyListScope.contenido(
             CabeceraSeccion(
                 stringResource(R.string.movimientos_por_revisar_sin_concepto),
                 Modifier.padding(top = if (grupos.isEmpty()) 0.dp else Espacio.xl, bottom = Espacio.m),
-                icono = R.drawable.ic_avisos,
+                icono = R.drawable.ic_cat_otros_gastos, // el de sus filas (otros gastos); la campana es la de los avisos
                 subtitulo = listOfNotNull(
                     stringResource(R.string.movimientos_por_revisar_sin_concepto_ayuda),
                     if (total > sinConcepto.size) stringResource(R.string.movimientos_por_revisar_sin_concepto_mas, sinConcepto.size, total) else null,

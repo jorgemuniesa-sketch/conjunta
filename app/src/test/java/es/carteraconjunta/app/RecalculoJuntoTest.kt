@@ -8,8 +8,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -64,5 +67,28 @@ class RecalculoJuntoTest {
         runBlocking { app.alCambiarMovimientos() }
         runBlocking { app.alCambiarMovimientos() }
         assertEquals(antes + 2, app.recalculos.get())
+    }
+
+    /**
+     * Caso: la revisión de los avisos inteligentes tarda (lee 24 meses de movimientos) o espera su turno tras la diaria.
+     * Antes, la sincronización y la lectura de los bancos esperaban con ella; ahora el recálculo vuelve en cuanto acaba
+     * y la revisión se hace aparte, después, sin perderse.
+     */
+    @Test
+    fun elRecalculoNoEsperaALaRevisionDeAvisos() {
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        runBlocking { es.carteraconjunta.app.avisos.turnoDeAvisos.lock() }
+        try {
+            val antes = app.recalculos.get()
+            // Vuelve aunque la revisión no pueda empezar.
+            runBlocking(Dispatchers.Default) { withTimeout(10_000) { app.alCambiarMovimientos() } }
+            assertEquals(antes + 1, app.recalculos.get())
+            // La revisión sigue esperando su turno: no se ha saltado.
+            assertNull(runBlocking(Dispatchers.Default) { withTimeoutOrNull(300) { app.esperarRevisionDeAvisos() } })
+        } finally {
+            es.carteraconjunta.app.avisos.turnoDeAvisos.unlock()
+        }
+        // Con el turno libre, se hace.
+        runBlocking(Dispatchers.Default) { withTimeout(10_000) { app.esperarRevisionDeAvisos() } }
     }
 }

@@ -412,7 +412,7 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("compras supuestas", subcadena = true)
             foto("movimientos-fila-por-revisar")
             pulsarLoQueContiene("sin saber de qué")
-            esperar("Compras (supuesto)", enLista = true)
+            esperar("Compras supuestas", enLista = true)
             foto("movimientos-por-revisar-todo", alta = true)
         }
         escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {

@@ -119,12 +119,23 @@ open class AppConjunta : Application() {
             Reparaciones.recalculado(this@AppConjunta, pedidos)
             recalculos.incrementAndGet()
         }
-        // Solo lee y, si no ha llegado nada nuevo, vuelve enseguida.
-        revisarAvisosInteligentes()
+        // Los avisos inteligentes, aparte: quien pidió el recálculo (la sincronización, la lectura de los bancos, una copia
+        // restaurada) no espera a que se lean 24 meses de movimientos. Su propio juntador hace que ninguna se pierda (la
+        // que llega durante una revisión tiene la suya después, que ve lo recalculado) y que no haya dos a la vez.
+        revisionAvisos.pedir()
     }
 
-    /** Si no hay ninguna pasada de [alCambiarMovimientos] en marcha ni esperando: las pruebas esperan a esto al acabar. */
-    internal fun recalculosQuietos(): Boolean = recalculo.quieto()
+    /** La revisión de los avisos inteligentes que pide cada recálculo ([alCambiarMovimientos]), sin esperarla. */
+    private val revisionAvisos = Juntador(ambito, 0L) { revisarAvisosInteligentes() }
+
+    /** Espera a la revisión de avisos inteligentes que empiece después de llamar. Solo para las pruebas. */
+    internal suspend fun esperarRevisionDeAvisos() = revisionAvisos.pedir().await()
+
+    /**
+     * Si no hay ninguna pasada de [alCambiarMovimientos] ni revisión de avisos en marcha ni esperando: las pruebas esperan
+     * a esto al acabar.
+     */
+    internal fun recalculosQuietos(): Boolean = recalculo.quieto() && revisionAvisos.quieto()
 
     /** Cuántas pasadas de [alCambiarMovimientos] se han hecho en este proceso; las pruebas lo miran. */
     internal val recalculos = AtomicInteger()

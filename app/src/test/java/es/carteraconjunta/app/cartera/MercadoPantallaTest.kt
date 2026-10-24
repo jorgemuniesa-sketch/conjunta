@@ -195,6 +195,24 @@ class MercadoPantallaTest {
     }
 
     @Test
+    fun elSavebackSeDiceAparteDeLoVuestro() {
+        // 145 € entraron en la cartera: 130 € vuestros y 15 € que regaló Trade Republic.
+        enCartera(cartera(mes.copy(aportado = euros("145.00"), regalado = euros("15.00"))))
+
+        pantalla.onNodeWithText("En ese tiempo se han aportado 130,00 €, que no cuentan como ganancia.").assertExists()
+        pantalla.onNodeWithText("Trade Republic ha regalado 15,00 € de Saveback, que tampoco es cosa del mercado.").assertExists()
+    }
+
+    @Test
+    fun conVentasQuePasanDeLoCompradoSeDiceLoQueHaVuelto() {
+        // Se vendieron 1.099 € y se compraron 240 €: antes no se decía nada y las cifras no cuadraban con el valor de hoy.
+        enCartera(cartera(mes.copy(aportado = euros("-859.00"))))
+
+        pantalla.onNodeWithText("En ese tiempo ha vuelto de la cartera 859,00 € más de lo aportado, que no cuenta como pérdida.").assertExists()
+        assertEquals(0, hay("se han aportado", subcadena = true))
+    }
+
+    @Test
     fun unEtfSinPreciosTanAtrasSaleConRaya() {
         val sinVariacion = mes.copy(etfs = listOf(EtfEnMercado(world.isin, null, euros("412.30"))))
         enCartera(cartera(sinVariacion))

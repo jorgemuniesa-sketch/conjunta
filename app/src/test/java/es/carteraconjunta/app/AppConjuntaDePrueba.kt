@@ -7,8 +7,8 @@ import java.lang.reflect.Method
 
 /**
  * La app de todas las pruebas de Robolectric (`src/test/resources/robolectric.properties`): la de verdad, y al acabar
- * cada prueba espera, con tope, a lo que dejó en segundo plano (las reparaciones del arranque y las pasadas de
- * `alCambiarMovimientos`). Si no, ese trabajo seguía vivo en la prueba siguiente, escribiendo preferencias que
+ * cada prueba espera, con tope, a lo que dejó en segundo plano (las reparaciones del arranque, las pasadas de
+ * `alCambiarMovimientos` y la revisión de avisos inteligentes que va detrás de cada una). Si no, ese trabajo seguía vivo en la prueba siguiente, escribiendo preferencias que
  * Robolectric vacía entre una prueba y otra: de ahí salían los cuelgues sueltos de CI.
  */
 class AppConjuntaDePrueba : AppConjunta(), TestLifecycleApplication {

@@ -13,8 +13,7 @@
     <string name="avisos_probar">Enviar aviso de prueba</string>
     <string name="avisos_denegado">Android no deja enviar avisos a la app. Actívalos en los ajustes del móvil.</string>
     <string name="avisos_abrir_ajustes">Abrir ajustes de avisos</string>
-    <string name="avisos_bateria">Para que las lecturas y los avisos no se retrasen, quita Cartera conjunta de la optimización de batería.</string>
-    <string name="avisos_bateria_abrir">Abrir ajustes de batería</string>
+    <string name="avisos_bateria">Para que las lecturas y los avisos no se retrasen, la batería de la app tiene que ir «Sin\u00A0restricciones»: entra en Batería y elígelo.</string>
 
     <string name="avisos_canal">Avisos</string>
     <string name="avisos_canal_descripcion">Gastos fuera de lo normal, cargos repetidos, recibos, saldos y presupuestos; permisos de banco, lecturas, sincronización y resumen semanal</string>
@@ -98,14 +97,14 @@
 
     <!-- Estado de este móvil -->
     <string name="estado_titulo">Estado de este móvil</string>
-    <string name="estado_descripcion">Lo que Android deja hacer a la app cuando no la tenéis abierta y cuándo han corrido de verdad sus tareas. Si algo falla, cada fila dice cómo arreglarlo.</string>
+    <string name="estado_descripcion">Lo que Android deja hacer a la app cuando no está abierta y cuándo han corrido de verdad sus tareas. Si algo falla, cada fila dice cómo arreglarlo.</string>
     <string name="estado_todo_bien">Todo en orden</string>
     <string name="estado_resumen_version">Otra versión en el móvil de %1$s</string>
     <string name="estado_resumen_version_sin_nombre">Otra versión en el otro móvil</string>
     <string name="estado_resumen_vpn">Hay una VPN activa</string>
     <string name="estado_resumen_bateria">Android retrasa sus tareas</string>
     <string name="estado_resumen_lectura">La lectura de los bancos llega tarde</string>
-    <string name="estado_resumen_turno">La wifi de casa llega tarde a sus turnos</string>
+    <string name="estado_resumen_turno">La búsqueda en la wifi de casa llega tarde</string>
     <string name="estado_resumen_lector">No lee las notificaciones</string>
     <string name="estado_bien">Bien</string>
     <string name="estado_atencion">Pide atención</string>
@@ -115,7 +114,7 @@
     <string name="estado_bateria_restringida">Restringida: Android no deja a la app hacer nada sin abrirla, ni leer los bancos ni buscar el otro móvil.</string>
     <string name="estado_bateria_optimizada">Optimizada. De momento las tareas corren a su hora; si empiezan a llegar tarde, quítale la restricción.</string>
     <string name="estado_bateria_optimizada_retrasa">Optimizada, y Android ya está retrasando las tareas de la app.</string>
-    <string name="estado_bateria_nivel">Cuando no la abrís, Android la trata como una app %1$s.</string>
+    <string name="estado_bateria_nivel">Cuando no está abierta, Android la trata como una app %1$s.</string>
     <string name="estado_nivel_diaria">de uso diario</string>
     <string name="estado_nivel_frecuente">de uso frecuente</string>
     <string name="estado_nivel_ocasional">de uso ocasional, y retrasa sus tareas varias horas</string>
@@ -128,9 +127,9 @@
     <string name="estado_lectura_tarde">La última automática fue %1$s, %2$s tarde: tocaba a las %3$s.</string>
     <string name="estado_lectura_parada">La última automática fue %1$s: desde entonces Android no la ha dejado correr.</string>
     <string name="estado_wifi">Wifi de casa</string>
-    <string name="estado_wifi_turno_nunca">Aún no ha corrido ningún turno de búsqueda.</string>
-    <string name="estado_wifi_turno_bien">El último turno de búsqueda fue %1$s, a su hora.</string>
-    <string name="estado_wifi_turno_tarde">El último turno fue %1$s y llegó tarde: el otro móvil ya no estaba buscando.</string>
+    <string name="estado_wifi_turno_nunca">Aún no ha buscado al otro móvil en la wifi de casa.</string>
+    <string name="estado_wifi_turno_bien">La última búsqueda del otro móvil fue %1$s, a su hora.</string>
+    <string name="estado_wifi_turno_tarde">La última búsqueda fue %1$s y llegó tarde: el otro móvil ya había dejado de buscar.</string>
     <string name="estado_wifi_casa">Os encontrasteis en casa %1$s.</string>
     <string name="estado_wifi_casa_nunca">Aún no os habéis encontrado en casa.</string>
     <string name="estado_wifi_vpn">Hay una VPN activa: mientras esté puesta, los móviles no se encuentran en la wifi de casa.</string>
@@ -138,8 +137,9 @@
     <string name="estado_lector_sin_permiso">Sin permiso: la app no lee las notificaciones de tu Trade Republic.</string>
     <string name="estado_lector_dar">Dar el permiso</string>
     <string name="estado_lector_abrir">Abrir el permiso</string>
-    <string name="estado_lector_parado">Tiene permiso, pero Android ha parado lo que las lee.</string>
-    <string name="estado_lector_parado_breve">Android las ha dejado de pasar</string>
+    <string name="estado_lector_arrancando">Tiene permiso. Android lo está poniendo en marcha: tarda unos segundos al abrir la app.</string>
+    <string name="estado_lector_parado">Tiene permiso, pero Android ha parado el servicio que las lee.</string>
+    <string name="estado_lector_parado_breve">Android ha parado su lectura</string>
     <string name="estado_lector_reenganchar">Volver a ponerlo en marcha</string>
     <string name="estado_lector_si_no_vuelve">Si no vuelve, quítale el permiso y vuelve a dárselo.</string>
     <string name="estado_lector_callado">No lee ninguna desde hace %1$s y a tu Trade Republic han llegado %2$s.</string>
@@ -248,6 +248,7 @@
     <string name="copias_exportar_sin_contrasena">Exportar sin contraseña</string>
     <string name="copias_exportada_cifrada">Exportación guardada con contraseña.</string>
     <string name="copias_contrasena_perdida">No se ha guardado nada: la app se cerró mientras elegías dónde. Vuelve a exportar.</string>
+    <string name="copias_vuelve_a_elegir">La app se cerró y Android ya no la deja abrir ese archivo. Vuelve a elegir el archivo; los datos de este móvil no han cambiado.</string>
     <string name="copias_pedir_titulo">Esta copia tiene contraseña</string>
     <string name="copias_pedir_texto">Escribe la contraseña que le pusisteis al exportarla.</string>
     <string name="copias_abrir">Abrir</string>

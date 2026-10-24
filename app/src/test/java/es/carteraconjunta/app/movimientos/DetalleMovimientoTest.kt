@@ -247,8 +247,38 @@ class DetalleMovimientoTest {
         esperar("Nómina")
         pantalla.onNodeWithText("Nómina").performClick()
         esperar("Pasaría a Otros gastos")
+        // Con una categoría de ingresos no se ofrece ponerlas las dos: la salida sería un gasto llamado «Nómina».
+        assertEquals(0, pantalla.onAllNodesWithText("Poner los dos en Nómina").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Solo este").performClick()
         pantalla.waitUntil(10_000) { categoriaDe("m5") == "nomina" to "manual" && categoriaDe("m4") == "otros_gastos" to "auto" }
+    }
+
+    @Test
+    fun unaPalabraGenericaQueYaSobraSePuedeQuitarYDeshacer() {
+        // IBAN inventados, como arriba. La hipoteca ya tiene su regla por cuenta: «transferencia interna» no hace nada.
+        val sql = app.db.openHelper.writableDatabase
+        listOf("conjunta" to "1111", "de-ana" to "2222", "broker" to "3333").forEach { (id, fin) ->
+            sql.execSQL("UPDATE accounts SET iban_last4 = ? WHERE id = ?", arrayOf<Any>(fin, id))
+        }
+        movimiento("conjunta", "h1", -40_000, "Transferencia Interna")
+        sql.execSQL("UPDATE movements SET counterparty_account = 'ES00 0000 0000 0000 0000 4444' WHERE id = 'h1'")
+        runBlocking {
+            app.movimientos.anadirPalabra(es.carteraconjunta.core.modelo.Categoria.VIVIENDA, "Transferencia Interna")
+            app.movimientos.anadirPalabra(es.carteraconjunta.core.modelo.Categoria.VIVIENDA, "ES00 0000 0000 0000 0000 4444")
+            app.alCambiarMovimientos()
+        }
+        fun viva() = runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "transferencia interna" }
+        abrir()
+        pantalla.onNodeWithText("Palabras clave").performClick()
+        esperar("Las reglas por cuenta ya hacen lo que hacía «transferencia interna»: quitarla no cambia ningún movimiento.")
+        pantalla.onNodeWithText("Quitar la palabra").performClick()
+        esperar("«transferencia interna» quitada.")
+        pantalla.waitUntil(10_000) { !viva() }
+        // La hipoteca sigue en vivienda, por su cuenta.
+        pantalla.waitUntil(10_000) { categoriaDe("h1").first == "vivienda" }
+        pantalla.onNodeWithText("Deshacer").performClick()
+        pantalla.waitUntil(10_000) { viva() }
+        esperar("Las reglas por cuenta ya hacen lo que hacía «transferencia interna»: quitarla no cambia ningún movimiento.")
     }
 
     @Test

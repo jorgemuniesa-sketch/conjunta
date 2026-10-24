@@ -199,7 +199,7 @@ class PantallaPorRevisarTest {
         clasificar()
         esperar("1 movimiento sin saber de qué es y 2 compras supuestas")
         pantalla.onNodeWithText("1 movimiento sin saber de qué es y 2 compras supuestas").performClick()
-        esperar("Compras (supuesto)")
+        esperar("Compras supuestas")
         esperar("-20,00\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithText("Quiosco", substring = true).fetchSemanticsNodes().size)
         pantalla.onNodeWithText("2 movimientos · el último, ${Formato.fechaCorta(hoy)}").performClick()
@@ -207,7 +207,7 @@ class PantallaPorRevisarTest {
         pantalla.onNode(hasSetTextAction()).assertTextContains("zoquete inventado")
         pantalla.onNodeWithText("Es compras, dejarlo así").performScrollTo().performClick()
         // Sale de la bandeja; la salida sin concepto sigue.
-        esperarQueNoEste("Compras (supuesto)")
+        esperarQueNoEste("Compras supuestas")
         esperar("Es un Bizum")
         pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("c2") == ("compras" to "regla") }
     }

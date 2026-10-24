@@ -66,7 +66,11 @@ import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.ReglaCategoria
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 
 /**
  * Palabras clave por categoría: se añaden y se borran (con marca), y cada cambio recategoriza. Debajo de las categorías
@@ -88,6 +92,12 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
     // Las categorías con todas sus palabras de fábrica a la vista.
     var abiertas by rememberSaveable { mutableStateOf(setOf<String>()) }
     var borrando by remember { mutableStateOf<ReglaCategoria?>(null) }
+    // Las palabras que encajan con cualquier transferencia y ya sobran: las reglas por cuenta hacen lo que hacían.
+    val sobran by produceState(emptySet<String>(), leidas) {
+        value = if (leidas == null) emptySet() else withContext(Dispatchers.IO) { repo.palabrasQueSobran() }
+    }
+    // La que se acaba de quitar con «Quitar la palabra», para «Deshacer».
+    var quitada by remember { mutableStateOf<ReglaCategoria?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -160,11 +170,54 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                     }
                 }
                 genericas.forEach { regla ->
-                    Text(
-                        stringResource(R.string.movimientos_palabra_generica_editor, regla.palabra),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Conjunta.colores.atencion,
-                    )
+                    if (regla.id in sobran) {
+                        // Ya no hace nada: las reglas por cuenta se llevan lo suyo. Se ofrece quitarla, con «Deshacer».
+                        Text(
+                            stringResource(R.string.movimientos_palabra_sobra, regla.palabra),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Conjunta.colores.atencion,
+                        )
+                        BotonContorno(
+                            onClick = {
+                                quitada = regla
+                                app.ambito.launch {
+                                    repo.borrarRegla(regla.id)
+                                    app.alCambiarMovimientos()
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.movimientos_palabra_quitar))
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.movimientos_palabra_generica_editor, regla.palabra),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Conjunta.colores.atencion,
+                        )
+                    }
+                }
+                quitada?.takeIf { it.categoria == categoria }?.let { regla ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.movimientos_palabra_quitada, regla.palabra),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = {
+                                quitada = null
+                                app.ambito.launch {
+                                    repo.restaurarRegla(regla.id)
+                                    app.alCambiarMovimientos()
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.movimientos_deshacer))
+                        }
+                    }
                 }
                 if (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA) {
                     // El texto empieza donde las palabras: el relleno del botón queda por fuera.
