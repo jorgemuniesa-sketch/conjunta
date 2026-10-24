@@ -30,6 +30,19 @@ class PresupuestosTest {
     )
 
     @Test
+    fun cienPorCienSoloJustoEnElLimite() {
+        // Por debajo, hacia abajo: 99,9 % no dice que se ha llegado.
+        assertEquals(99, Presupuestos.porcentaje(Dinero(148_500), Dinero(148_595)))
+        assertEquals(100, Presupuestos.porcentaje(Dinero(148_595), Dinero(148_595)))
+        // Pasado por 12,08 € (100,8 %): no puede decir «100 %» junto a «Os habéis pasado».
+        assertEquals(101, Presupuestos.porcentaje(Dinero(149_803), Dinero(148_595)))
+        // Un céntimo de más ya es pasarse.
+        assertEquals(101, Presupuestos.porcentaje(Dinero(148_596), Dinero(148_595)))
+        assertEquals(101, Presupuestos.porcentaje(Dinero(265_126), Dinero(260_000)))
+        assertEquals(123, Presupuestos.porcentaje(Dinero(12_345), Dinero(10_000)))
+    }
+
+    @Test
     fun calculaGastadoRestanteYPorcentaje() {
         // 10 de septiembre (30 días): 150 € de 400 € gastados.
         val p = Presupuestos.calcular(presupuesto(Categoria.SUPERMERCADO, 400), Dinero(15_000), septiembre, LocalDate.of(2026, 9, 10), null)

@@ -89,4 +89,47 @@ class PantallaDiaADiaTest {
         pantalla.onNodeWithText("Análisis").performClick()
         assertEquals(1, volver)
     }
+
+    @Test
+    fun unMesCerradoSinPresupuestoNoRepiteLoHabitual() {
+        // Septiembre ya cerrado, sin presupuesto: la barra va contra lo habitual del mes entero, y «lo habitual a estas
+        // alturas» es esa misma cifra. Solo se dice una vez que se ha pasado, y con «101 %», no «100 %».
+        val septiembre = YearMonth.of(2026, 9)
+        val gasto = es.carteraconjunta.core.presupuestos.GastoDelDiaADia(
+            vista = Vista.TOTAL,
+            mes = septiembre,
+            hoy = septiembre.plusMonths(1).atDay(24),
+            gastado = Dinero(149_803),
+            recibos = Dinero.CERO,
+            cargosDeRecibos = 0,
+            habitualHastaHoy = Dinero(148_595),
+            habitualDelMes = Dinero(148_595),
+            mesesPrevios = 3,
+            presupuesto = null,
+            diasRestantes = 0,
+        )
+        pantalla.setContent { TemaConjunta { TarjetaDiaADia(gasto) } }
+        esperar("Os habéis pasado en 12,08\u00A0€")
+        esperar("101\u00A0%")
+        assertTrue(pantalla.onAllNodesWithText("a estas alturas", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun aMitadDeMesSiDiceComoVaFrenteALoHabitual() {
+        val gasto = es.carteraconjunta.core.presupuestos.GastoDelDiaADia(
+            vista = Vista.TOTAL,
+            mes = mes,
+            hoy = mes.atDay(10),
+            gastado = Dinero(60_000),
+            recibos = Dinero.CERO,
+            cargosDeRecibos = 0,
+            habitualHastaHoy = Dinero(45_000),
+            habitualDelMes = Dinero(148_595),
+            mesesPrevios = 3,
+            presupuesto = null,
+            diasRestantes = mes.lengthOfMonth() - 9,
+        )
+        pantalla.setContent { TemaConjunta { TarjetaDiaADia(gasto) } }
+        esperar("150,00\u00A0€ más que lo habitual a estas alturas (450,00\u00A0€)")
+    }
 }

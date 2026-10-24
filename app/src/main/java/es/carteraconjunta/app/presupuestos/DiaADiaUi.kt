@@ -122,7 +122,9 @@ fun TarjetaDiaADia(gasto: GastoDelDiaADia, modifier: Modifier = Modifier, alAbri
         } else {
             TextoImporte(gasto.gastado.formatear(), estilo = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         }
-        FrenteALoHabitual(gasto)
+        // Sin presupuesto y con el mes entero (uno cerrado o su último día), lo habitual a estas alturas es el mismo
+        // límite de la barra: la línea repetía en ámbar lo que ya dice «Os habéis pasado en …».
+        if (limite == null || gasto.conPresupuesto || gasto.habitualHastaHoy != limite) FrenteALoHabitual(gasto)
     }
 }
 

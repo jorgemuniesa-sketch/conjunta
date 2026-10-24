@@ -158,12 +158,17 @@ object Presupuestos {
         else -> EstadoPresupuesto.ROJO
     }
 
-    /** Tanto por ciento gastado redondeado hacia abajo; con un límite de cero, 0 si no se gastó nada y 100 si sí. */
+    /**
+     * Tanto por ciento gastado, redondeado hacia abajo; pasado el límite, 101 como poco, para que «100 %» sea solo justo
+     * el límite (con 1.498,03 € de 1.485,95 € salía «100 %» junto a «Os habéis pasado»). Con un límite de cero, 0 si no
+     * se gastó nada y 100 si sí.
+     */
     fun porcentaje(gastado: Dinero, limite: Dinero): Int {
         if (limite.centimos <= 0) return if (gastado.centimos > 0) 100 else 0
         val p = BigDecimal.valueOf(gastado.centimos).multiply(BigDecimal(100))
             .divide(BigDecimal.valueOf(limite.centimos), 0, RoundingMode.DOWN)
-        return p.toInt().coerceAtLeast(0)
+            .toInt().coerceAtLeast(0)
+        return if (gastado > limite) p.coerceAtLeast(101) else p
     }
 
     /** Suma de lo presupuestado por categorías (sin el del total ni el del día a día), para comparar con el total. */
