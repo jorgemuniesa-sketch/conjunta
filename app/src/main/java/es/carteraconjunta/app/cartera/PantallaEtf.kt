@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -454,7 +455,13 @@ private fun PlanesDelEtf(ficha: FichaEtf, hoy: LocalDate, nombre: (Persona) -> S
             stringResource(R.string.cartera_etf_planes),
             icono = R.drawable.ic_calendario,
             accion = {
-                BotonAnadir(stringResource(R.string.anadir), { acciones.anadirPlan(ficha.fondo.isin) }, stringResource(R.string.cartera_plan_anadir))
+                // El texto acaba en el borde del contenido, como «Añadir» en «Vuestros ETF»: el botón lleva 12 dp de relleno.
+                BotonAnadir(
+                    stringResource(R.string.anadir),
+                    { acciones.anadirPlan(ficha.fondo.isin) },
+                    stringResource(R.string.cartera_plan_anadir),
+                    Modifier.offset(x = Espacio.m),
+                )
             },
         )
         if (ficha.planes.isEmpty()) {
