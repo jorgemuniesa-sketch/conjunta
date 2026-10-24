@@ -132,6 +132,21 @@ class RepositorioDestacados(
         }
     }
 
+    /**
+     * Solo lo que falta por llegar en el mes de [dia] en cada vista: la `prevision` de [calcular], con las mismas
+     * entradas (24 meses de movimientos, cuentas, planes y lo que no es un recibo) y la misma cuenta, sin destacados ni
+     * calendario. Para los widgets, que no tienen Inicio abierto y cuentan con ella en el ahorro previsto
+     * (`AhorroPrevisto`).
+     */
+    suspend fun previsiones(dia: LocalDate = hoy()): Map<Vista, PrevisionDelMes> {
+        val mes = YearMonth.from(dia)
+        val cuentas = this.cuentas.first()
+        val planes = this.planes.first()
+        val noSonRecibos = this.ocultos.first()
+        val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
+        return Vista.entries.associateWith { ProximosCargos.calcular(movimientos, cuentas, it, dia, planes, noSonRecibos) }
+    }
+
     /** Los movimientos vivos entre dos fechas, con el enlace de los traspasos y lo que dice el banco de cada uno. */
     private fun leerMovimientos(desde: LocalDate, hasta: LocalDate): List<Movimiento> {
         // category_source hace falta para las devoluciones puestas a mano, que restan del gasto (ver Totales).

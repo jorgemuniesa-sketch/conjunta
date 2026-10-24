@@ -15,7 +15,12 @@ import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.datos.db.ParticipacionesE
 import es.carteraconjunta.app.datos.db.PrecioE
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.analisis.ClasePrevisto
+import es.carteraconjunta.core.analisis.Previsto
+import es.carteraconjunta.core.inicio.AhorroPrevisto
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PestanaEntrada
 import kotlinx.coroutines.runBlocking
@@ -28,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.YearMonth
 import java.time.ZonedDateTime
 
 /**
@@ -228,6 +234,40 @@ class WidgetsTest {
         assertEquals(View.VISIBLE, grande.findViewById<View>(R.id.escritorio_columna_derecha).visibility)
         assertEquals("Septiembre a día 9: 100,00\u00A0€ · entero: 400,00\u00A0€", grande.findViewById<TextView>(R.id.escritorio_pie).text.toString())
         assertEquals("+1.850,00\u00A0€", grande.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
+    }
+
+    @Test
+    fun antesDeCobrarElAhorroNoSaleEnRojoYDiceLoPrevisto() {
+        desbloquear()
+        val aspecto = servicio.aspecto()
+        val mes = YearMonth.of(2026, 10)
+        val nomina = Previsto(
+            ClasePrevisto.INGRESO, "c-ana", "NOMINA INVENTADA", "nomina inventada", Categoria.NOMINA, mes.atDay(28),
+            Dinero(224_000), true, false, 1, false,
+        )
+        fun cifras(previsto: AhorroPrevisto?) = ContenidoWidget.EsteMes(
+            CifrasEsteMes(Vista.TOTAL, mes, Dinero(248_567), Dinero(105_289), Dinero.CERO, null, previsto),
+        )
+        fun montar(contenido: ContenidoWidget): View =
+            PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(320f, 220f)).apply(app, FrameLayout(app))
+
+        // Sin nada por entrar: «Sale más de lo que entra», en rojo.
+        val sinPrevision = montar(cifras(null))
+        assertEquals(app.getColor(R.color.escritorio_negativo), sinPrevision.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
+        assertEquals(View.GONE, sinPrevision.findViewById<View>(R.id.escritorio_ahorro_previsto).visibility)
+
+        // Con la nómina del 28 por llegar, la misma previsión que «Este mes» de Inicio: en tinta y con lo previsto.
+        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina), emptyList())
+        val conPrevision = montar(cifras(previsto))
+        assertEquals("\u2212" + "1.432,78\u00A0€", conPrevision.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
+        assertEquals(app.getColor(R.color.escritorio_texto), conPrevision.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
+        assertEquals(View.VISIBLE, conPrevision.findViewById<View>(R.id.escritorio_ahorro_previsto).visibility)
+        assertEquals("Previsto +807,22\u00A0€", conPrevision.findViewById<TextView>(R.id.escritorio_ahorro_previsto).text.toString())
+
+        // Si aun con la nómina acaba en negativo, sí es motivo de rojo.
+        val malo = montar(cifras(AhorroPrevisto(Dinero(-143_278), Dinero(-20_000), listOf(nomina), emptyList())))
+        assertEquals(app.getColor(R.color.escritorio_negativo), malo.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
+        assertEquals("Previsto \u2212" + "200,00\u00A0€", malo.findViewById<TextView>(R.id.escritorio_ahorro_previsto).text.toString())
     }
 
     @Test

@@ -17,6 +17,9 @@
     <string name="escritorio_gastado">Gastos</string>
     <string name="escritorio_ingresos">Ingresos</string>
     <string name="escritorio_ahorro">Ahorro</string>
+    <!-- Debajo del ahorro, si aún falta algún ingreso: con lo que falta por entrar y los recibos que faltan, como «Este mes» de Inicio. -->
+    <string name="escritorio_ahorro_previsto">Previsto %1$s</string>
+    <string name="escritorio_voz_previsto">Con lo que falta por entrar, el ahorro previsto es %1$s</string>
     <string name="escritorio_porcentaje">%1$d\u00A0%%</string>
     <!-- «12 % más que en septiembre», «212,40 € menos que en septiembre». -->
     <string name="escritorio_mas_que">%1$s más que en %2$s</string>
@@ -68,6 +71,7 @@
     <string formatted="false" name="escritorio_previa_comparacion">12\u00A0% más que en septiembre</string>
     <string name="escritorio_previa_ingresado">3.120,00\u00A0€</string>
     <string name="escritorio_previa_ahorro">+1.273,63\u00A0€</string>
+    <string name="escritorio_previa_ahorro_previsto">Previsto +807,22\u00A0€</string>
     <string name="escritorio_previa_pie_mes">Septiembre a día 9: 1.648,20\u00A0€</string>
     <string name="escritorio_previa_total_cuentas">10.663,63\u00A0€</string>
     <string name="escritorio_previa_cuenta_1">Cuenta de casa</string>

@@ -2,6 +2,9 @@ package es.carteraconjunta.app.escritorio
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.analisis.ClasePrevisto
+import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.inversiones.EtfEnMercado
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
@@ -58,6 +61,25 @@ class CifrasEscritorioTest {
         // Después del día 9: cuenta para el mes entero, no para «a estas alturas».
         mov(conjunta, "2026-09-20", -30_000, Categoria.HOGAR),
     )
+
+    @Test
+    fun conLaPrevisionDeProximosCargosElAhorroCuentaConLoQueFaltaPorEntrar() {
+        val mes = YearMonth.of(2026, 10)
+        fun previsto(clase: ClasePrevisto, categoria: Categoria, dia: Int, centimos: Long, entra: Boolean) =
+            Previsto(clase, conjunta.id, "INVENTADO", "inventado", categoria, mes.atDay(dia), Dinero(centimos), entra, false, 1, false)
+        val prevision = PrevisionDelMes(
+            Vista.TOTAL, mes, hoy,
+            cargos = listOf(previsto(ClasePrevisto.CARGO, Categoria.SEGUROS, 26, 4_500, false)),
+            ingresos = listOf(previsto(ClasePrevisto.INGRESO, Categoria.NOMINA, 28, 224_000, true)),
+            otros = emptyList(), saldos = emptyList(), series = emptyList(), llegados = emptyList(),
+        )
+        val c = Escritorio.esteMes(Vista.TOTAL, movimientos, cuentas, hoy, prevision)
+        // El mismo cálculo que «Este mes» de Inicio: el ahorro de hoy más la nómina menos el seguro.
+        assertEquals(Dinero(185_000 + 224_000 - 4_500), c.previsto?.previsto)
+        // Sin previsión, o con la de otro mes, no hay nada previsto.
+        assertNull(Escritorio.esteMes(Vista.TOTAL, movimientos, cuentas, hoy).previsto)
+        assertNull(Escritorio.esteMes(Vista.TOTAL, movimientos, cuentas, hoy, prevision.copy(mes = mes.minusMonths(1))).previsto)
+    }
 
     @Test
     fun esteMesFrenteAlMesPasadoAEstasAlturas() {
