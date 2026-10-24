@@ -18,7 +18,10 @@ import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.presupuestos.presupuestos
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Vista
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -70,7 +73,8 @@ class PantallaConjuntaTest {
         )
         esperar("Diferencia en ${hoy.year}")
         esperar("+1.939,50\u00A0€")
-        esperar("Saldo hoy")
+        // El saldo de hoy ya lo dice la tarjeta de las cuentas, a la vista de fábrica: aquí no se repite.
+        assertEquals(0, pantalla.onAllNodesWithText("Saldo hoy").fetchSemanticsNodes().size)
         // «Queda» parecía lo que hay en la cuenta, justo encima de «Saldo hoy».
         assertEquals(0, pantalla.onAllNodesWithText("Queda en ${hoy.year}").fetchSemanticsNodes().size)
         nadaDeReparto()
@@ -84,6 +88,31 @@ class PantallaConjuntaTest {
         assertEquals(0, pantalla.onAllNodesWithText("Cuenta conjunta").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Luis").performClick()
         esperar("Patrimonio · Luis")
+        assertEquals(0, pantalla.onAllNodesWithText("Cuenta conjunta").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun conLaTarjetaDeLasCuentasOcultaElSaldoDeHoySaleEnLaDeLaConjunta() {
+        app.preferencias.disposicionInicio = "patrimonio,este_mes,destacados,proximos,-cuentas,conjunta"
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Cuenta conjunta")
+        esperar("Saldo hoy")
+    }
+
+    @Test
+    fun enLaVistaConjuntaLaTarjetaVaEnLugarDeEsteMesConSuPresupuesto() {
+        val mes = YearMonth.from(hoy)
+        runBlocking { app.presupuestos.guardar(Vista.CONJUNTA, null, Dinero(100_000), mes) }
+        app.preferencias.elegirVista(Vista.CONJUNTA)
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Patrimonio · Conjunta")
+        esperar("Cuenta conjunta")
+        esperar("Gasto total del mes")
+        assertEquals(0, pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().size)
+        // Con la tarjeta de la conjunta oculta, el mes lo cuenta «Este mes», con su presupuesto.
+        pantalla.runOnIdle { app.preferencias.disposicionInicio = "patrimonio,este_mes,destacados,proximos,cuentas,-conjunta" }
+        esperar("Este mes")
+        esperar("Gasto total del mes")
         assertEquals(0, pantalla.onAllNodesWithText("Cuenta conjunta").fetchSemanticsNodes().size)
     }
 

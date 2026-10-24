@@ -60,6 +60,8 @@ class RecorridoTest {
         KeystoreDePrueba.poner()
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Luis")
         app.sembrarNombres()
+        // Todas las tarjetas de Inicio a la vista (de fábrica viene corto): el recorrido pasa por todas.
+        app.inicioEntero()
         runBlocking {
             DatosCapturas.sembrar(app)
             app.objetivos.guardar(

@@ -114,7 +114,11 @@ class InicioConLetraGrandeTest {
             cuantas += cifras.size
             val medido = medida(nodo) ?: continue
             val problemas = buildList {
-                if (medido.hasVisualOverflow) add("se sale de su sitio")
+                // Lo que ocupa de verdad la letra: con el texto alineado a la derecha o centrado, el párrafo se monta con
+                // todo el ancho que había y `hasVisualOverflow` lo da por salido aunque quepa.
+                val anchoLetra = (0 until medido.lineCount).maxOf { medido.getLineRight(it) - medido.getLineLeft(it) }
+                if (anchoLetra > medido.size.width + 1) add("la letra mide ${anchoLetra.toInt()} px y el texto ${medido.size.width} px")
+                if (medido.multiParagraph.didExceedMaxLines || medido.multiParagraph.height > medido.size.height + 1) add("le faltan líneas")
                 if ((0 until medido.lineCount).any { medido.isLineEllipsized(it) }) add("acaba en «…»")
                 // Un TextoImporte se mide sin límite y se encoge: si aun así mide más de lo que ocupa, no cabe.
                 if (medido.size.width > nodo.size.width + 1) add("mide ${medido.size.width} px y tiene ${nodo.size.width} px")

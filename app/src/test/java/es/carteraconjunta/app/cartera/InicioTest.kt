@@ -25,6 +25,7 @@ import es.carteraconjunta.app.pareja.RepositorioPareja
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.SeccionAjustes
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.inicioEntero
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.inicio.ActualizadorInicio
 import es.carteraconjunta.app.ui.inicio.CLAVE_ACTUALIZADOR
@@ -127,7 +128,8 @@ class InicioTest {
         pantalla.waitUntil(timeoutMillis = 10_000) {
             pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals("patrimonio,mercado,destacados,-este_mes,proximos,cuentas,conjunta,objetivos,colchon,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        // Lo demás sigue como viene de fábrica: lo que no se mira a diario, en su sitio y oculto.
+        assertEquals("patrimonio,-este_mes,destacados,proximos,cuentas,conjunta,-mercado,-objetivos,-colchon,-evolucion,-reparto,-ganancia,-detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -138,12 +140,13 @@ class InicioTest {
         esperar("Volver a lo de fábrica")
 
         pantalla.onNode(hasContentDescription("Subir Este mes")).performClick()
-        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,colchon,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("este_mes,patrimonio,destacados,proximos,cuentas,conjunta,-mercado,-objetivos,-colchon,-evolucion,-reparto,-ganancia,-detalle", app.preferencias.disposicionInicio)
+        // Una de las que vienen ocultas también se mueve en el editor, y sigue oculta.
         pantalla.onNode(hasContentDescription("Bajar Evolución")).performClick()
-        assertEquals("patrimonio,mercado,este_mes,destacados,proximos,cuentas,conjunta,objetivos,colchon,reparto,evolucion,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("este_mes,patrimonio,destacados,proximos,cuentas,conjunta,-mercado,-objetivos,-colchon,-reparto,-evolucion,-ganancia,-detalle", app.preferencias.disposicionInicio)
 
         pantalla.onNodeWithText("Volver a lo de fábrica").performClick()
-        assertEquals("patrimonio,mercado,destacados,este_mes,proximos,cuentas,conjunta,objetivos,colchon,evolucion,reparto,ganancia,detalle", app.preferencias.disposicionInicio)
+        assertEquals("patrimonio,este_mes,destacados,proximos,cuentas,conjunta,-mercado,-objetivos,-colchon,-evolucion,-reparto,-ganancia,-detalle", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -172,8 +175,11 @@ class InicioTest {
         // Las cifras de las cuatro vistas se calculan a la vez, fuera del hilo de la pantalla: al llegar a otra vista no
         // hay nada cargando ni cifras a cero, y sus tarjetas ya tienen lo suyo.
         assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
-        assertEquals(1, pantalla.onAllNodesWithText("Gastos").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Banco Inventado").fetchSemanticsNodes().size)
+        // En la conjunta el mes lo cuenta «Cuenta conjunta», en bruto, en lugar de «Este mes»: el mismo mes, una vez.
+        assertEquals(1, pantalla.onAllNodesWithText("Cuenta conjunta").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Gastos").fetchSemanticsNodes().size)
         // La vista conjunta no puede tener cartera: Inicio no pinta nada de ella, ni sus tarjetas ni un aviso de que no la tiene.
         assertEquals(0, pantalla.onAllNodesWithText("La cuenta conjunta no tiene ETF.").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Aún no hay ETF").fetchSemanticsNodes().size)
@@ -184,6 +190,8 @@ class InicioTest {
 
     @Test
     fun inicioSaleEnteroDeUnaVezConElPresupuestoDelMesYLasTarjetasDeLosOtrosModulos() {
+        // Con todas las tarjetas a la vista, también las que vienen ocultas (los objetivos).
+        app.inicioEntero()
         runBlocking { app.presupuestos.guardar(Vista.TOTAL, null, Dinero(100_000), YearMonth.from(AppConjunta.hoyMadridFecha())) }
         // Una tarjeta de otro módulo que tarda en calcular lo suyo bastante más que el patrimonio: la de la conjunta.
         app.servicio("pareja.repo") {

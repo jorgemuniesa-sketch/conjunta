@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import es.carteraconjunta.app.ui.inicioEntero
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,6 +40,8 @@ class PantallaColchonTest {
     @Before
     fun datos() {
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        // «Vuestro colchón» viene oculto en Inicio: se enseña, como haría quien la quiere ver.
+        app.inicioEntero()
         cuenta("casa", "Cuenta de casa", "conjunta", 300_000)
         cuenta("nomina", "Cuenta de Ana", "p1", 500_000)
         listOf("FRUTERIA ALAMO" to 3L, "MERCADO BREZO" to 2L, "TIENDA CEDRO" to 1L).forEach { (texto, hace) ->
