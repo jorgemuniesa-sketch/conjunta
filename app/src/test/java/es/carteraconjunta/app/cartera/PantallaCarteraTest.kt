@@ -147,7 +147,7 @@ class PantallaCarteraTest {
         assertEquals(Vista.P2, app.preferencias.vista.value)
 
         pantalla.onNode(hasText("Conjunta") and hasClickAction()).performClick()
-        esperar("La cuenta conjunta no tiene ETF.")
+        esperar("La cuenta conjunta no tiene ETF")
         assertEquals(0, pantalla.onAllNodesWithText("¿Y si seguimos así?").fetchSemanticsNodes().size)
         // La gestión sigue ahí en todas las vistas.
         pantalla.onNodeWithText("Planes semanales").assertExists()

@@ -95,7 +95,7 @@ class DetalleMovimientoTest {
     fun elDetalleDeUnTraspasoDiceConQueCuentaYElDeUnaCompraElEtfYLasParticipaciones() {
         abrir()
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
-        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
         // La categoría se llama «Traspaso» y la línea de debajo dice por qué no cuenta, sin repetir «no cuenta» dos veces.
         esperar("No cuenta como gasto ni ingreso: el dinero pasa de una cuenta vuestra a otra.")
         esperar("Traspaso")
@@ -139,6 +139,28 @@ class DetalleMovimientoTest {
     }
 
     @Test
+    fun laReglaNuevaApartaLaCabeceraDeLaPestana() {
+        // Abierta desde la lista del mes es una pantalla interior más: la cabecera «Movimientos» se aparta, como con
+        // las palabras clave, y queda solo «‹ Movimientos».
+        val interiores = es.carteraconjunta.app.ui.componentes.InterioresAbiertos()
+        pantalla.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(es.carteraconjunta.app.ui.componentes.LocalInterioresAbiertos provides interiores) {
+                TemaConjunta { PantallaMovimientos(app) }
+            }
+        }
+        esperar("Buscar")
+        assertEquals(0, interiores.cuantos)
+        pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
+        esperar("Crear una regla con este comercio")
+        pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
+        esperar("Regla nueva")
+        assertEquals(1, interiores.cuantos)
+        pantalla.onNode(hasText("Movimientos") and hasClickAction()).performClick()
+        esperar("Buscar")
+        assertEquals(0, interiores.cuantos)
+    }
+
+    @Test
     fun desdeElDetalleSeCreaUnaReglaViendoAntesCuantosMovimientosCambia() {
         abrir()
         pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
@@ -176,7 +198,7 @@ class DetalleMovimientoTest {
     fun cambiarUnaPataDeUnTraspasoPreguntaSiCambiarLasDos() {
         abrir()
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
-        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Vivienda")
         pantalla.onNodeWithText("Vivienda").performClick()
@@ -194,7 +216,7 @@ class DetalleMovimientoTest {
         recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
         esperar("Buscar")
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
-        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Vivienda")
         pantalla.onNodeWithText("Vivienda").performClick()
@@ -257,7 +279,7 @@ class DetalleMovimientoTest {
     fun cambiarSoloUnaPataDejaLaOtraConSuCategoriaAutomatica() {
         abrir()
         pantalla.onNodeWithText("Envio Recibido").performClick()
-        esperar("Es un traspaso con Cuenta inventada del ${Fechas.corta(hoy)}")
+        esperar("Es un traspaso con Cuenta inventada del ${Fechas.corta(hoy, hoy)}")
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Nómina")
         pantalla.onNodeWithText("Nómina").performClick()

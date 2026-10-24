@@ -14,7 +14,7 @@
         <item quantity="many">y %1$d más</item>
         <item quantity="other">y %1$d más</item>
     </plurals>
-    <string name="objetivos_sin_cuenta">La cuenta de este objetivo ya no está. Edítalo para elegir otra.</string>
+    <string name="objetivos_sin_cuenta">La cuenta de este objetivo ya no está. Editadlo para elegir otra.</string>
 
     <!-- Pantalla -->
     <string name="objetivos_ayuda">Para qué ahorráis, cuánto y para cuándo. La app solo mide lo que ya hay: no mueve ni aparta dinero.</string>

@@ -183,7 +183,7 @@ class InicioTest {
         assertEquals(0, pantalla.onAllNodesWithText("Este mes").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Gastos").fetchSemanticsNodes().size)
         // La vista conjunta no puede tener cartera: Inicio no pinta nada de ella, ni sus tarjetas ni un aviso de que no la tiene.
-        assertEquals(0, pantalla.onAllNodesWithText("La cuenta conjunta no tiene ETF.").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("La cuenta conjunta no tiene ETF").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Aún no hay ETF").fetchSemanticsNodes().size)
         listOf("Reparto de la cartera", "Ganancia o pérdida por ETF", "Por ETF").forEach { tarjeta ->
             assertEquals(tarjeta, 0, pantalla.onAllNodesWithText(tarjeta).fetchSemanticsNodes().size)

@@ -241,7 +241,7 @@
     <string name="copias_contrasena_explicacion">La copia va cifrada y solo se abre con esta contraseña. Si la olvidáis, no hay forma de recuperarla: apuntadla en un sitio seguro.</string>
     <string name="copias_sin_contrasena_aviso">Sin contraseña, cualquiera que tenga el archivo puede leer vuestros movimientos, saldos e IBAN.</string>
     <string name="copias_contrasena">Contraseña</string>
-    <string name="copias_contrasena_repetir">Repítela</string>
+    <string name="copias_contrasena_repetir">Repetidla</string>
     <string name="copias_contrasena_corta">Al menos %1$d caracteres.</string>
     <string name="copias_contrasena_distinta">No es la misma que arriba.</string>
     <string name="copias_exportar_con_contrasena">Exportar con contraseña</string>

@@ -51,11 +51,11 @@
     </plurals>
     <string name="bancos_sin_navegador">No hay ningún navegador para abrir el banco.</string>
     <string name="bancos_pegar_vuelta">Pegar la dirección de vuelta</string>
-    <string name="bancos_pegar_vuelta_ayuda">Si al terminar en el banco el navegador no vuelve solo a la app, copia la dirección completa de la página en la que se quedó (la que lleva code= y state=) y pégala aquí.</string>
+    <string name="bancos_pegar_vuelta_ayuda">Si al terminar en el banco el navegador no vuelve solo a la app, copiad la dirección completa de la página en la que se quedó (la que lleva code= y state=) y pegadla aquí.</string>
     <string name="bancos_pegar_vuelta_campo">Dirección completa</string>
     <string name="bancos_pegar_vuelta_cuando">¿Habéis entrado en el banco y el navegador no ha vuelto a la app?</string>
     <string name="bancos_a_medias_titulo">Conexión con %1$s a medias</string>
-    <string name="bancos_a_medias_texto">Si al terminar en el banco el navegador no ha vuelto solo a la app, pega aquí la dirección de la página en la que se quedó.</string>
+    <string name="bancos_a_medias_texto">Si al terminar en el banco el navegador no ha vuelto solo a la app, pegad aquí la dirección de la página en la que se quedó.</string>
     <string name="bancos_a_medias_pegar">Pegar la dirección</string>
     <string name="bancos_a_medias_descartar">Descartar</string>
     <string name="bancos_sin_titular">Sin titular</string>
@@ -132,7 +132,7 @@
 
     <!-- Vuelta del banco -->
     <string name="bancos_vuelta_titulo">Conexión con el banco</string>
-    <string name="bancos_vuelta_en_curso">Guardando las cuentas y descargando el historial. Puede tardar un poco; no cierres la app.</string>
+    <string name="bancos_vuelta_en_curso">Guardando las cuentas y descargando el historial. Puede tardar un poco; no cerréis la app.</string>
     <string name="bancos_vuelta_no_pendiente">No hay ninguna conexión pendiente.</string>
     <string name="bancos_vuelta_nada">No hay ninguna conexión en marcha.</string>
     <string name="bancos_vuelta_fallo">No se pudo conectar: %1$s</string>

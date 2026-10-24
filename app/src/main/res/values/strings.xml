@@ -109,7 +109,7 @@
     <string name="ajustes_clave_eodhd">Clave de EODHD</string>
     <string name="ajustes_token_eodhd">API token de EODHD</string>
     <string name="ajustes_borrar_titulo">¿Borrar la clave?</string>
-    <string name="ajustes_borrar_texto">Se borra de este móvil. Para volver a usarla tendrás que importarla otra vez.</string>
+    <string name="ajustes_borrar_texto">Se borra de este móvil. Para volver a usarla habrá que importarla otra vez.</string>
     <string name="ajustes_ilegibles_titulo">No se pueden leer las claves</string>
     <string name="ajustes_ilegibles_texto">Las claves guardadas ya no se pueden descifrar en este móvil. Hay que borrarlas y volver a importarlas.</string>
     <string name="ajustes_ilegibles_borrar">Borrar las claves guardadas</string>
@@ -154,7 +154,7 @@
     <string name="actualizar_al_dia">Todo al día</string>
     <string name="actualizar_nada">Aún no hay nada que actualizar</string>
     <string name="actualizar_sin_conexion">Sin conexión: no se ha podido actualizar</string>
-    <string name="actualizar_bancos_fallo">Algún banco no se ha podido leer. Míralo en Cuentas.</string>
+    <string name="actualizar_bancos_fallo">Algún banco no se ha podido leer. Miradlo en Cuentas.</string>
     <string name="actualizar_sigue">Tarda más de lo normal: sigue en segundo plano</string>
 
     <!-- Primeros pasos -->
@@ -163,15 +163,15 @@
     <string name="pasos_cerrar">Ya lo haré</string>
     <string name="pasos_hecho">Hecho</string>
     <string name="pasos_clave">Importad vuestra clave de Enable Banking</string>
-    <string name="pasos_clave_detalle">O recíbela del otro móvil al emparejar.</string>
+    <string name="pasos_clave_detalle">O recibidla del otro móvil al emparejar.</string>
     <string name="pasos_banco">Conectad un banco</string>
-    <string name="pasos_banco_detalle">Das el permiso en la web del banco y la app empieza a leerlo.</string>
+    <string name="pasos_banco_detalle">Dais el permiso en la web del banco y la app empieza a leerlo.</string>
     <string name="pasos_cartera">Añadid vuestros ETF</string>
     <string name="pasos_cartera_detalle">O vuestras participaciones de partida, en Cartera.</string>
     <string name="pasos_emparejar">Emparejad con el otro móvil</string>
     <string name="pasos_emparejar_detalle">Juntad los dos móviles: se pasan las claves y los datos.</string>
     <string name="pasos_avisos">Activad los avisos</string>
-    <string name="pasos_avisos_detalle">Para enterarte si un permiso caduca o una lectura falla.</string>
+    <string name="pasos_avisos_detalle">Para enteraros de si un permiso caduca o una lectura falla.</string>
 
     <string name="cartera">Cartera</string>
     <string name="movimientos">Movimientos</string>

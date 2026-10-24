@@ -11,7 +11,7 @@
     <string name="patrimonio_por_tipo">Por tipo</string>
     <string name="patrimonio_por_cuenta">Por cuenta</string>
     <string name="patrimonio_evolucion">Evolución</string>
-    <string name="patrimonio_evolucion_ayuda">Una vez por semana, el último año</string>
+    <string name="patrimonio_evolucion_ayuda">Un dato por semana</string>
     <string name="patrimonio_hoy_por_tipo">Hoy, por tipo</string>
     <string name="patrimonio_hoy_por_cuenta">Hoy, por cuenta</string>
     <string name="patrimonio_efectivo_ayuda">Saldo de las cuentas</string>

@@ -280,7 +280,7 @@
     <string name="movimientos_palabra">Palabra o frase</string>
     <string name="movimientos_palabra_vacia">Escribid una palabra.</string>
     <string name="movimientos_palabra_ya_esta">Ya está en esta categoría.</string>
-    <string name="movimientos_palabra_en_otra">Ya está en %1$s. Bórrala de allí primero.</string>
+    <string name="movimientos_palabra_en_otra">Ya está en %1$s. Borradla de allí primero.</string>
     <string name="movimientos_borrar_palabra">¿Borrar «%1$s» de %2$s?</string>
     <plurals name="movimientos_palabras_mas">
         <item quantity="one">Ver %d palabra más de fábrica</item>
@@ -298,9 +298,12 @@
     <string name="movimientos_cifra_abrir_ahorro">Ver cómo sale el ahorro</string>
     <string name="movimientos_cifra_abrir_invertido">Ver lo invertido del mes</string>
     <string name="movimientos_cifra_abrir_traspasos">Ver los traspasos del mes</string>
+    <!-- Lo que dice TalkBack al tocar una fila de una lista: abre su detalle. -->
+    <string name="movimientos_ver_detalle">Ver el detalle</string>
+    <string name="movimientos_ver_etiqueta">Ver sus movimientos</string>
     <string name="movimientos_cifra_ayuda_ingresos">Lo que ha entrado. No cuentan los traspasos entre cuentas ni lo que vuelve de la cartera.</string>
     <string name="movimientos_cifra_ayuda_gastos">Lo que ha salido. No cuentan los traspasos entre cuentas ni lo invertido.</string>
-    <string name="movimientos_cifra_ayuda_invertido">No es un gasto: el dinero pasa del efectivo a la cartera y no baja el ahorro.</string>
+    <string name="movimientos_cifra_ayuda_invertido">No es un gasto: el dinero pasa de las cuentas a la cartera y no baja el ahorro.</string>
     <string name="movimientos_cifra_ayuda_traspasos">Dinero que pasa de una cuenta a otra de la app: no es gasto ni ingreso.</string>
     <string name="movimientos_cifra_incluye_devuelto">Incluye %1$s devueltos de gastos de otros meses</string>
     <string name="movimientos_cifra_devuelto_restado">Ya restados %1$s de devoluciones</string>

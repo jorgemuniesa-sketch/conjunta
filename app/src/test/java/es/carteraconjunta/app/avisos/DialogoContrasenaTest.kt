@@ -49,7 +49,7 @@ class DialogoContrasenaTest {
         // Sin haber escrito nada ya se ve qué hace falta (antes solo salía como error al empezar a escribir).
         pantalla.onNodeWithText("Al menos 8 caracteres.").assertExists()
         pantalla.onNode(hasText("Contraseña") and !isToggleable()).performTextInput("una frase larga")
-        pantalla.onNodeWithText("Repítela").performTextInput("otra")
+        pantalla.onNodeWithText("Repetidla").performTextInput("otra")
         pantalla.onNodeWithText("No es la misma que arriba.").assertExists()
     }
 

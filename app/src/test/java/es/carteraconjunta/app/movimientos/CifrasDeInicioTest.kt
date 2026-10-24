@@ -146,7 +146,7 @@ class CifrasDeInicioTest {
         pantalla.onNodeWithText("¿Lo invertido es un gasto?").performScrollTo().performClick()
         esperar("Lo invertido no es un gasto ni baja el ahorro. Este mes es más de lo ahorrado: sale del saldo de las cuentas.")
         pulsarCifra("Invertido")
-        esperar("No es un gasto: el dinero pasa del efectivo a la cartera y no baja el ahorro.")
+        esperar("No es un gasto: el dinero pasa de las cuentas a la cartera y no baja el ahorro.")
         esperar("Por cuenta")
         esperar("90,00\u00A0€")
         atras()

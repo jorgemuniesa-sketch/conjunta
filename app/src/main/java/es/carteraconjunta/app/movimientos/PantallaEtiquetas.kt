@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -192,7 +193,7 @@ private fun FilaEtiqueta(resumen: ResumenEtiqueta, alTocar: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = alTocar)
+            .clickable(onClickLabel = stringResource(R.string.movimientos_ver_etiqueta), role = Role.Button, onClick = alTocar)
             .heightIn(min = 64.dp)
             .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},

@@ -22,7 +22,7 @@
     <string name="cartera_coste_sin_ter">Sin la comisión anual del fondo (TER) de %1$s, que aún no está puesta.</string>
     <string name="cartera_coste_ayuda">¿Cuándo se paga el TER?</string>
     <string name="cartera_coste_explicacion">La comisión anual del fondo (TER) ya va descontada del precio de cada ETF, un poco cada día: no es un cargo aparte ni sale de vuestras cuentas.</string>
-    <string name="cartera_coste_etf_sin_ter">Este ETF no tiene puesta la comisión anual del fondo (TER). Añádela en «Editar» para ver lo que cuesta al año.</string>
+    <string name="cartera_coste_etf_sin_ter">Este ETF no tiene puesta la comisión anual del fondo (TER). Añadidla en «Editar» para ver lo que cuesta al año.</string>
     <string name="cartera_coste_etf_detalle">Una comisión anual del fondo (TER) del %1$s sobre los %2$s que vale la posición</string>
     <string name="cartera_coste_etf_por_mil">Comisión anual del fondo (TER) del %1$s: %2$s al año por cada 1.000\u00A0€ que valga la posición.</string>
 
@@ -69,7 +69,7 @@
     <string name="cartera_precio_puesto_a_mano">puesto a mano</string>
     <string name="cartera_precio_pocos_datos">El gráfico aparece cuando hay cierres de al menos dos días en el periodo elegido. Probad con «Todo».</string>
     <string name="cartera_precio_grafico_resumen">Precio de %1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Al tocar el gráfico se ve el cierre de un día.</string>
-    <string name="cartera_sin_precio_texto">Los cierres llegan solos cada día con el token de EODHD de Ajustes. Mientras, podéis poner uno a mano.</string>
+    <string name="cartera_sin_precio_texto">Los cierres llegan solos cada día con la clave de EODHD de Ajustes. Mientras, podéis poner uno a mano.</string>
     <string name="cartera_etf_compras">Compras</string>
     <string name="cartera_etf_compras_ayuda_etiqueta">¿De dónde salen las compras?</string>
     <string name="cartera_etf_compras_ayuda">Deducidas de las salidas de Trade Republic, con el día en que se compró. Las participaciones son las del concepto si las dice; si no, salen del precio de cierre de la bolsa de ese día.</string>
@@ -172,7 +172,7 @@
     <string name="cartera_precio_titulo">Precio a mano de %1$s</string>
     <string name="cartera_precio">Precio de cierre en €</string>
     <string name="cartera_fecha">Fecha (dd/mm/aaaa)</string>
-    <string name="cartera_fecha_no_valida">Fecha no válida: usa dd/mm/aaaa</string>
+    <string name="cartera_fecha_no_valida">Fecha no válida: usad dd/mm/aaaa</string>
     <string name="cartera_lectura_precios">Última lectura de precios, %1$s: %2$s</string>
 
     <!-- Planes detectados y compras (fase 9) -->
@@ -260,7 +260,7 @@
     <string name="panel_cartera">Cartera</string>
     <string name="panel_invertido">Invertido</string>
     <string name="panel_por_etf">Por ETF</string>
-    <string name="panel_sin_cartera">La cuenta conjunta no tiene ETF.</string>
+    <string name="panel_sin_cartera">La cuenta conjunta no tiene ETF</string>
     <string name="panel_sin_etf">Aún no hay ETF en esta vista.</string>
     <string name="panel_etf_detalle">%1$s part. · invertido %2$s</string>
     <string name="panel_a_coste">sin precio: a coste</string>
@@ -313,7 +313,7 @@
     <string name="cartera_cuadre_borrar">Borrar el cuadre del %1$s de %2$s</string>
     <string name="cartera_cuadre_hecho">Cuadre guardado. Las participaciones de %1$s ya son las de Trade Republic.</string>
     <string name="cartera_etf_cuadrado">Cuadrado con Trade Republic el %1$s.</string>
-    <string name="cartera_etf_con_compras">Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuádralas con lo que pone Trade Republic.</string>
+    <string name="cartera_etf_con_compras">Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuadradlas con lo que pone Trade Republic.</string>
     <string name="cartera_etf_al_dia">Desde el %1$s, las compras cuentan con el precio de cierre de la bolsa de su día. Cuadrad una vez al mes, más o menos.</string>
 
     <!-- Posible split -->

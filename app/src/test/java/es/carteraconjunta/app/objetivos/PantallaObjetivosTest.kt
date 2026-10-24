@@ -356,7 +356,7 @@ class PantallaObjetivosTest {
         }
         pantalla.setContent { TemaConjunta { PantallaObjetivos(app, alVolver = {}) } }
         esperar("Reforma")
-        esperar("La cuenta de este objetivo ya no está. Edítalo para elegir otra.")
+        esperar("La cuenta de este objetivo ya no está. Editadlo para elegir otra.")
         esperar("Ana · Una cuenta que ya no está")
         assertEquals(0, hay("Falta"))
         // Al editarlo, guardar sin elegir otra cuenta no vale.

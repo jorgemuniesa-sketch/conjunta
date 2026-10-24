@@ -90,7 +90,7 @@ class CapturasCarteraTest : CapturasBase() {
             esperar("ETF de Ana")
             foto("cartera-ana", alta = true)
             pulsar("Conjunta")
-            esperar("La cuenta conjunta no tiene ETF.")
+            esperar("La cuenta conjunta no tiene ETF")
             foto("cartera-conjunta", alta = true)
         }
     }

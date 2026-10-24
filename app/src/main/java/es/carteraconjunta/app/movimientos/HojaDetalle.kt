@@ -16,6 +16,7 @@ import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
 import es.carteraconjunta.app.notificaciones.FormatoNotificaciones
 import es.carteraconjunta.app.notificaciones.notificaciones
 import es.carteraconjunta.app.notificaciones.recordarEnEspera
+import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
@@ -136,6 +137,9 @@ fun ConDetalle(
     val borrador = regla
 
     if (borrador != null) {
+        // Es una pantalla interior: la cabecera de la pestaña se aparta, como en las demás (abierta desde la lista del
+        // mes, salía «Movimientos» encima de «‹ Movimientos»).
+        AvisarInterior(true)
         PantallaRegla(app, borrador, volverA, modifier, alCerrar = { regla = null })
         return
     }
@@ -1004,13 +1008,14 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     is Motivo.PorTipoDeComercio -> motivo.descripcion?.let { stringResource(R.string.bancos_motivo_comercio, motivo.mcc, it) }
         ?: stringResource(R.string.bancos_motivo_comercio_sin_nombre, motivo.mcc)
     is Motivo.PorCodigoDelBanco -> stringResource(R.string.bancos_motivo_codigo, motivo.operacion.enFrase(detalle.movimiento.importe.centimos > 0))
-    is Motivo.PorDevolucion -> motivo.gasto?.let { stringResource(R.string.bancos_motivo_devolucion, Fechas.corta(it.fecha)) }
+    is Motivo.PorDevolucion -> motivo.gasto?.let { stringResource(R.string.bancos_motivo_devolucion, Fechas.corta(it.fecha, AppConjunta.hoyMadridFecha())) }
         ?: stringResource(R.string.bancos_motivo_devolucion_sin_gasto)
     is Motivo.Traspaso -> {
         val otra = motivo.otra
         val cuenta = detalle.otraCuenta
         if (otra != null && cuenta != null) {
-            stringResource(R.string.movimientos_motivo_traspaso, nombreCuenta(cuenta), Fechas.corta(otra.fecha))
+            // Cuándo pasó: sin año si es de este año, como en el resto de la app («del 1 oct»).
+            stringResource(R.string.movimientos_motivo_traspaso, nombreCuenta(cuenta), Fechas.corta(otra.fecha, AppConjunta.hoyMadridFecha()))
         } else {
             stringResource(R.string.movimientos_motivo_traspaso_sin_par)
         }
