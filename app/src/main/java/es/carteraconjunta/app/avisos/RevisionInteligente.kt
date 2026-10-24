@@ -120,6 +120,7 @@ internal class RevisionInteligente(
             saldosAvisados = memoria.saldos(YearMonth.from(hoy), deInteres),
             saldosAvisadosSiguiente = memoria.saldos(YearMonth.from(hoy).plusMonths(1), deInteres),
             recibosOcultos = ocultos,
+            primeras = primerasFechas(),
         )
         val decision = AvisosInteligentes.decidir(AvisosInteligentes.revisar(datos), primeraVez, historial.isNotEmpty())
         val dia = memoria.delDia(hoy)
@@ -187,6 +188,11 @@ internal class RevisionInteligente(
             buildList { while (c.moveToNext()) movimiento(c, 0)?.let(::add) }
         }
     }
+
+    /** La fecha del primer movimiento vivo de cada cuenta viva, como el análisis y los presupuestos. */
+    private suspend fun primerasFechas(): Map<String, LocalDate> =
+        db.movimientos().primerosMovimientos().first()
+            .mapNotNull { f -> runCatching { LocalDate.parse(f.fecha) }.getOrNull()?.let { f.cuenta to it } }.toMap()
 
     private fun movimiento(c: android.database.Cursor, i: Int): Movimiento? {
         val fecha = runCatching { LocalDate.parse(c.getString(i + 2)) }.getOrNull() ?: return null
