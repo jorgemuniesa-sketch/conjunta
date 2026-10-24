@@ -8,6 +8,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Esqueleto
@@ -125,6 +126,13 @@ fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, alVerCi
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
                 color = ColoresAnalisis.deTono(FormatoAnalisis.tono(proyeccion.estimada - r.anterior.gastos, masEsMejor = false)),
             )
+            // Si mandan los recibos que faltan (la hipoteca del 28 a día 25), se dice, plegado tras su (i).
+            proyeccion.porRecibos?.let { recibos ->
+                AyudaPlegada(
+                    stringResource(R.string.analisis_prevision_recibos_ayuda),
+                    etiqueta = stringResource(R.string.analisis_prevision_recibos, recibos.formatear()),
+                )
+            }
             Secundario(stringResource(R.string.analisis_mismo_dia, acumulado.anteriorMismoDia.formatear()))
         }
         if (analisis.recurrentes.isNotEmpty()) {
