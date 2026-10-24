@@ -15,7 +15,6 @@
     <string name="inicio_mes_antes_de_las_nominas">Aún faltan las nóminas</string>
     <string name="inicio_mes_antes_de_cobrar">Aún falta lo que entra</string>
     <string name="inicio_mes_previsto_ayuda">Lo previsto es el ahorro de hoy, más lo que falta por entrar y menos los recibos que faltan, los mismos de «Próximos cargos». El gasto del día a día no se prevé.</string>
-    <string name="inicio_mes_previsto_ayuda_etiqueta">¿Cómo se prevé?</string>
 
     <!-- El reparto de la cartera en Inicio, sin importes cuando «Por ETF» ya los dice. -->
     <plurals name="inicio_reparto_etf">
