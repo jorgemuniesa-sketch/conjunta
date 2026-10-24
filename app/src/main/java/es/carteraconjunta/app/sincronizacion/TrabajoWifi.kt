@@ -36,6 +36,8 @@ class TrabajoWifi(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         try {
             val fin = finDelTurno(System.currentTimeMillis())
+            // Cuándo corre de verdad cada turno y si llega a tiempo, para *Ajustes* → *Estado de este móvil*.
+            es.carteraconjunta.app.avisos.MarcasDeFondo(app).anotarTurnoWifi(aTiempo = fin != null)
             if (fin != null && app.preferencias.configurada) SincronizacionWifi(app).intentar(fin)
         } catch (e: CancellationException) {
             throw e

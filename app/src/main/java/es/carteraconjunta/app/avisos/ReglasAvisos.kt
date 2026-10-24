@@ -7,6 +7,11 @@ import es.carteraconjunta.core.banco.HistorialLecturas
 import es.carteraconjunta.core.banco.MotivoLectura
 import es.carteraconjunta.core.banco.PasadaLectura
 import es.carteraconjunta.core.banco.noEsFallo
+import es.carteraconjunta.core.avisos.Atasco
+import es.carteraconjunta.core.avisos.LectorCallado
+import es.carteraconjunta.core.avisos.PorCuadrar
+import es.carteraconjunta.core.avisos.ReglasEstado
+import es.carteraconjunta.core.avisos.VersionApp
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import java.time.DayOfWeek
 import java.time.Instant
@@ -24,6 +29,7 @@ import java.time.temporal.TemporalAdjusters
 enum class TipoAviso(val idNotificacion: Int, val seRetira: Boolean = true) {
     PERMISO(101), CUENTA(102), LECTURAS(103), SINCRONIZAR(104),
     RESUMEN(105, seRetira = false), PRUEBA(106, seRetira = false),
+    NOTIFICACIONES(107), CUADRAR(108),
 }
 
 /**
@@ -34,6 +40,13 @@ enum class TipoAviso(val idNotificacion: Int, val seRetira: Boolean = true) {
 sealed class Aviso {
     abstract val clave: String
     abstract val tipo: TipoAviso
+
+    /**
+     * Si cuenta en el tope de avisos del día ([es.carteraconjunta.core.avisos.TopeDiario]): los del estado del móvil
+     * sí, y si hoy ya no caben esperan a mañana (la situación sigue y la pantalla de Ajustes ya la dice). Los de los
+     * permisos, las lecturas fallidas y el resumen salen siempre, como hasta ahora.
+     */
+    open val conTope: Boolean get() = false
 
     /**
      * [renueva]: el nombre de quien conectó la cuenta si no es la persona de este móvil. El permiso solo se renueva en el
@@ -68,6 +81,43 @@ sealed class Aviso {
         override val tipo get() = TipoAviso.SINCRONIZAR
     }
 
+    /**
+     * Los móviles no se pasan cambios por algo que no se arregla solo ([atasco]): otra versión de la app o la hora de
+     * uno de los dos. [otro] es el nombre de la otra persona; [suVersion], la de su app si la dijo, y [comparada], si
+     * la de este móvil es anterior (menor que 0) o posterior (mayor) a la suya, si se sabe.
+     */
+    data class SincronizacionAtascada(
+        override val clave: String,
+        val atasco: Atasco,
+        val otro: String?,
+        val suVersion: String? = null,
+        val comparada: Int? = null,
+    ) : Aviso() {
+        override val tipo get() = TipoAviso.SINCRONIZAR
+        override val conTope get() = true
+    }
+
+    /**
+     * Nadie lee [cuenta] desde hace [dias] días (su `last_sync`, común a los dos móviles). [lee]: el nombre de quien la
+     * conectó si no es la persona de este móvil, que es quien tiene que abrir la app.
+     */
+    data class CuentaSinLeer(override val clave: String, val cuenta: String, val dias: Int, val lee: String? = null) : Aviso() {
+        override val tipo get() = TipoAviso.CUENTA
+        override val conTope get() = true
+    }
+
+    /** La app no lee las notificaciones de Trade Republic de este móvil desde hace [dias] días, con [sinConcepto] movimientos sin él. */
+    data class NotificacionesParadas(override val clave: String, val dias: Int, val sinConcepto: Int) : Aviso() {
+        override val tipo get() = TipoAviso.NOTIFICACIONES
+        override val conTope get() = true
+    }
+
+    /** La cartera de [persona] (la de este móvil) por cuadrar: su último dato real es de [desde], con [compras] calculadas después. */
+    data class CarteraPorCuadrar(override val clave: String, val persona: Persona, val desde: LocalDate, val compras: Int) : Aviso() {
+        override val tipo get() = TipoAviso.CUADRAR
+        override val conTope get() = true
+    }
+
     /** Ingresos y gastos de la semana en la vista Total (todas las cuentas juntas), nunca de una cuenta. */
     data class ResumenSemanal(
         override val clave: String,
@@ -87,13 +137,19 @@ sealed class Aviso {
  */
 data class RachaFallos(val primeraId: Long, val veces: Int, val ultimaNota: String? = null)
 
+/**
+ * El último atasco de la sincronización que vio la revisión ([AtascoVisto.cuando], la hora del intento): se recuerda
+ * aparte porque un intento posterior que falla por otra cosa (el otro móvil no se encontró) no lo resuelve.
+ */
+data class AtascoVisto(val atasco: Atasco, val cuando: Long, val suVersion: String? = null)
+
 /** Reglas de los avisos, sin Android ni base de datos: reciben lo leído y devuelven los avisos que tocan hoy. */
 object ReglasAvisos {
     const val DIA_MS = 24L * 60 * 60 * 1000
     const val AVISO_LEJANO = 14
     const val AVISO_CERCANO = 3
     const val FALLOS_SEGUIDOS = 2
-    const val DIAS_SIN_SINCRONIZAR = 7
+    const val DIAS_SIN_SINCRONIZAR = 3
 
     /** Días que faltan hasta [hasta], redondeando hacia arriba (lo mismo que muestra la pantalla de las cuentas). */
     fun diasRestantes(hasta: Long, ahora: Long): Int =
@@ -144,14 +200,61 @@ object ReglasAvisos {
     }
 
     /**
-     * Aviso si los móviles están emparejados y llevan 7 días o más sin sincronizar. [desde] es la última
-     * sincronización que fue bien (o cuándo se vio emparejado por primera vez si nunca la hubo).
+     * Aviso si los móviles están emparejados y llevan [DIAS_SIN_SINCRONIZAR] días o más sin sincronizar. [desde] es la
+     * última sincronización que fue bien (o cuándo se vio emparejado por primera vez si nunca la hubo). Viviendo juntos,
+     * con la wifi de casa, tres días sin pasarse nada ya no es normal; el de un atasco ([atasco]) lo sustituye.
      */
     fun sincronizacion(emparejado: Boolean, desde: Long, ahora: Long): Aviso? {
         if (!emparejado) return null
         val dias = ((ahora - desde) / DIA_MS).toInt()
         return if (dias >= DIAS_SIN_SINCRONIZAR) Aviso.SinSincronizar("sinc:$desde", dias) else null
     }
+
+    /**
+     * Aviso si el último intento de sincronizar se atascó ([visto]) por otra versión de la app o por la hora de un móvil
+     * y desde entonces no ha ido bien ninguna ([ultimaBien]). [estaVersion] es la de este móvil y [otro], el nombre de la
+     * otra persona. La clave no lleva la hora: cada turno de la wifi vuelve a fallar igual y no se repite el aviso, salvo
+     * que el otro móvil cambie de versión y siga sin ser la misma.
+     */
+    fun atasco(emparejado: Boolean, visto: AtascoVisto?, ultimaBien: Long, estaVersion: String, otro: String?): Aviso? {
+        if (!emparejado || visto == null || visto.cuando <= ultimaBien) return null
+        return when (visto.atasco) {
+            Atasco.RELOJ -> Aviso.SincronizacionAtascada("atasco:reloj", Atasco.RELOJ, otro)
+            Atasco.VERSION -> Aviso.SincronizacionAtascada(
+                "atasco:version:${visto.suVersion.orEmpty()}",
+                Atasco.VERSION,
+                otro,
+                visto.suVersion,
+                VersionApp.comparar(estaVersion, visto.suVersion)?.takeIf { it != 0 },
+            )
+        }
+    }
+
+    /**
+     * Cuentas vivas que nadie lee desde hace [ReglasEstado.DIAS_CUENTA_SIN_LEER] días o más. Las caducadas, con error o
+     * con el permiso vencido ya tienen su aviso, que dice cómo se arregla, y [conAviso] (las que nombra el de lecturas
+     * fallidas) también: no se avisa dos veces de la misma cuenta. La clave lleva su `last_sync`: en cuanto se lee, la
+     * situación es otra.
+     */
+    fun cuentasSinLeer(
+        cuentas: List<CuentaE>,
+        ahora: Long,
+        yo: Persona?,
+        nombreDe: (Persona) -> String,
+        conAviso: Set<String> = emptySet(),
+    ): List<Aviso> = cuentas.filter { c ->
+        !c.borrado && c.status == EstadoCuenta.ACTIVA.id && (c.consentUntil == null || c.consentUntil > ahora) && nombreCuenta(c) !in conAviso
+    }.mapNotNull { c ->
+        val dias = ReglasEstado.diasSinLeer(c.lastSync, ahora) ?: return@mapNotNull null
+        val lee = Persona.entries.firstOrNull { it.id == c.connectedBy }?.takeIf { yo != null && it != yo }?.let(nombreDe)
+        Aviso.CuentaSinLeer("sinleer:${c.id}:${c.lastSync}", nombreCuenta(c), dias, lee)
+    }
+
+    fun notificacionesParadas(callado: LectorCallado?): Aviso? =
+        callado?.let { Aviso.NotificacionesParadas("lector:${it.desde}", it.dias, it.sinConcepto) }
+
+    fun cuadrar(persona: Persona, por: PorCuadrar?): Aviso? =
+        por?.let { Aviso.CarteraPorCuadrar("cuadrar:${persona.id}:${it.desde}", persona, it.desde, it.compras) }
 
     /**
      * Semana del resumen: de lunes a domingo, la que acabó el último domingo. Toca el lunes desde [HORA_RESUMEN], con la

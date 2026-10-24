@@ -258,6 +258,14 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     LaunchedEffect(listo, etfAbierto) {
         if (listo != null && etfAbierto != null && ficha == null) etfAbierto = null
     }
+    // El aviso de cuadrar la cartera abre aquí la pantalla de cuadrar de la persona del móvil (ver `AperturaDesdeAviso`).
+    val cuadrePedido by es.carteraconjunta.app.avisos.AperturaDesdeAviso.cuadre.collectAsStateWithLifecycle()
+    LaunchedEffect(cuadrePedido, listo != null) {
+        val persona = cuadrePedido ?: return@LaunchedEffect
+        if (listo == null) return@LaunchedEffect
+        cuadrando = persona
+        es.carteraconjunta.app.avisos.AperturaDesdeAviso.atendido()
+    }
     // La pantalla interior abierta, si hay alguna: el cuadre manda sobre el ETF, porque se abre desde él.
     val interior: InteriorCartera? = when {
         listo == null -> null

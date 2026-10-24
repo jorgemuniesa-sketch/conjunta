@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Avisos -->
-    <string name="avisos_explicacion">Te avisa de lo que importa y de lo que hay que arreglar: un permiso de banco que caduca, una lectura que falla o los móviles sin sincronizar. Y cada lunes por la mañana, el resumen de la semana anterior.</string>
+    <string name="avisos_explicacion">Te avisa de lo que importa y de lo que hay que arreglar: un permiso de banco que caduca, una cuenta que nadie lee, los móviles sin sincronizar o la cartera por cuadrar. Y cada lunes por la mañana, el resumen de la semana anterior.</string>
     <string name="avisos_detalle_bloqueado">Mostrar el detalle con el móvil bloqueado</string>
     <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Tienes un aviso»: el banco, la cuenta y los importes salen al desbloquear.</string>
     <string name="avisos_activados">Avisos activados</string>
@@ -61,6 +61,99 @@
         <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
     </plurals>
     <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
+
+    <string name="avisos_titulo_notificaciones">No llegan las notificaciones de Trade Republic</string>
+    <string name="avisos_titulo_cuadrar">Cuadra tu cartera con Trade Republic</string>
+    <string name="avisos_el_otro">la otra persona</string>
+    <string name="avisos_atasco_reloj">La hora de uno de los dos móviles está mal y no os pasáis los cambios. Poned la fecha y la hora automáticas en los dos.</string>
+    <string name="avisos_atasco_version">El móvil de %1$s tiene otra versión de la app: instalad la última en los dos. Hasta entonces no os pasáis los cambios.</string>
+    <string name="avisos_atasco_version_otro">El móvil de %1$s tiene una versión anterior (la %2$s): que instale la última. Hasta entonces no os pasáis los cambios.</string>
+    <string name="avisos_atasco_version_este">Este móvil tiene una versión anterior a la del móvil de %1$s (la %2$s): instala la última. Hasta entonces no os pasáis los cambios.</string>
+    <plurals name="avisos_sin_leer">
+        <item quantity="one">%1$s lleva %2$d día sin leerse. Abre la app con internet y se lee sola.</item>
+        <item quantity="many">%1$s lleva %2$d días sin leerse. Abre la app con internet y se lee sola.</item>
+        <item quantity="other">%1$s lleva %2$d días sin leerse. Abre la app con internet y se lee sola.</item>
+    </plurals>
+    <plurals name="avisos_sin_leer_otro">
+        <item quantity="one">%1$s lleva %2$d día sin leerse. La conectó %3$s: que abra la app en su móvil con internet.</item>
+        <item quantity="many">%1$s lleva %2$d días sin leerse. La conectó %3$s: que abra la app en su móvil con internet.</item>
+        <item quantity="other">%1$s lleva %2$d días sin leerse. La conectó %3$s: que abra la app en su móvil con internet.</item>
+    </plurals>
+    <plurals name="avisos_dias">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="avisos_movimientos_sin_concepto">
+        <item quantity="one">%1$d movimiento sin concepto</item>
+        <item quantity="many">%1$d movimientos sin concepto</item>
+        <item quantity="other">%1$d movimientos sin concepto</item>
+    </plurals>
+    <string name="avisos_notificaciones_paradas">Este móvil lleva %1$s sin leer ninguna y a tu Trade Republic han llegado %2$s. En Ajustes → Notificaciones de Trade Republic, quita el permiso y vuelve a darlo.</string>
+    <plurals name="avisos_cuadrar">
+        <item quantity="one">Tu último dato real es del %1$s y desde entonces la app ha calculado %2$d compra. Mira tus participaciones en Trade Republic y apúntalas al cuadrar.</item>
+        <item quantity="many">Tu último dato real es del %1$s y desde entonces la app ha calculado %2$d compras. Mira tus participaciones en Trade Republic y apúntalas al cuadrar.</item>
+        <item quantity="other">Tu último dato real es del %1$s y desde entonces la app ha calculado %2$d compras. Mira tus participaciones en Trade Republic y apúntalas al cuadrar.</item>
+    </plurals>
+
+    <!-- Estado de este móvil -->
+    <string name="estado_titulo">Estado de este móvil</string>
+    <string name="estado_descripcion">Lo que Android deja hacer a la app cuando no la tenéis abierta y cuándo han corrido de verdad sus tareas. Si algo falla, cada fila dice cómo arreglarlo.</string>
+    <string name="estado_todo_bien">Todo en orden</string>
+    <string name="estado_resumen_version">Otra versión en el móvil de %1$s</string>
+    <string name="estado_resumen_version_sin_nombre">Otra versión en el otro móvil</string>
+    <string name="estado_resumen_vpn">Hay una VPN activa</string>
+    <string name="estado_resumen_bateria">Android retrasa sus tareas</string>
+    <string name="estado_resumen_lectura">La lectura de los bancos llega tarde</string>
+    <string name="estado_resumen_turno">La wifi de casa llega tarde a sus turnos</string>
+    <string name="estado_resumen_lector">No lee las notificaciones</string>
+    <string name="estado_bien">Bien</string>
+    <string name="estado_atencion">Pide atención</string>
+    <string name="estado_info">Para saber</string>
+    <string name="estado_bateria">Batería</string>
+    <string name="estado_bateria_libre">Sin restricciones: Android deja correr las tareas a su hora.</string>
+    <string name="estado_bateria_restringida">Restringida: Android no deja a la app hacer nada sin abrirla, ni leer los bancos ni buscar el otro móvil.</string>
+    <string name="estado_bateria_optimizada">Optimizada. De momento las tareas corren a su hora; si empiezan a llegar tarde, quítale la restricción.</string>
+    <string name="estado_bateria_optimizada_retrasa">Optimizada, y Android ya está retrasando las tareas de la app.</string>
+    <string name="estado_bateria_nivel">Cuando no la abrís, Android la trata como una app %1$s.</string>
+    <string name="estado_nivel_diaria">de uso diario</string>
+    <string name="estado_nivel_frecuente">de uso frecuente</string>
+    <string name="estado_nivel_ocasional">de uso ocasional, y retrasa sus tareas varias horas</string>
+    <string name="estado_nivel_restringida">que casi no se usa, y solo le deja una tarea al día</string>
+    <string name="estado_bateria_arreglar">Quitar la restricción</string>
+    <string name="estado_bateria_como">Se abre la información de la app: entra en Batería y elige «Sin restricciones».</string>
+    <string name="estado_lectura">Lectura de los bancos</string>
+    <string name="estado_lectura_nunca">Aún no ha corrido ninguna lectura automática en este móvil.</string>
+    <string name="estado_lectura_bien">La última automática fue %1$s, a su hora.</string>
+    <string name="estado_lectura_tarde">La última automática fue %1$s, %2$s tarde: tocaba a las %3$s.</string>
+    <string name="estado_lectura_parada">La última automática fue %1$s: desde entonces Android no la ha dejado correr.</string>
+    <string name="estado_wifi">Wifi de casa</string>
+    <string name="estado_wifi_turno_nunca">Aún no ha corrido ningún turno de búsqueda.</string>
+    <string name="estado_wifi_turno_bien">El último turno de búsqueda fue %1$s, a su hora.</string>
+    <string name="estado_wifi_turno_tarde">El último turno fue %1$s y llegó tarde: el otro móvil ya no estaba buscando.</string>
+    <string name="estado_wifi_casa">Os encontrasteis en casa %1$s.</string>
+    <string name="estado_wifi_casa_nunca">Aún no os habéis encontrado en casa.</string>
+    <string name="estado_wifi_vpn">Hay una VPN activa: mientras esté puesta, los móviles no se encuentran en la wifi de casa.</string>
+    <string name="estado_wifi_vpn_abrir">Abrir ajustes de VPN</string>
+    <string name="estado_lector_sin_permiso">Sin permiso: la app no lee las notificaciones de tu Trade Republic.</string>
+    <string name="estado_lector_dar">Dar el permiso</string>
+    <string name="estado_lector_abrir">Abrir el permiso</string>
+    <string name="estado_lector_parado">Tiene permiso, pero Android ha parado lo que las lee.</string>
+    <string name="estado_lector_parado_breve">Android las ha dejado de pasar</string>
+    <string name="estado_lector_reenganchar">Volver a ponerlo en marcha</string>
+    <string name="estado_lector_si_no_vuelve">Si no vuelve, quítale el permiso y vuelve a dárselo.</string>
+    <string name="estado_lector_callado">No lee ninguna desde hace %1$s y a tu Trade Republic han llegado %2$s.</string>
+    <string name="estado_lector_callado_breve">No llegan desde hace días</string>
+    <string name="estado_lector_como">Quítale el permiso a Cartera conjunta y vuelve a dárselo.</string>
+    <string name="estado_lector_bien">Funciona. La última que leyó llegó %1$s.</string>
+    <string name="estado_lector_bien_ninguna">Funciona. Aún no ha llegado ninguna.</string>
+    <string name="estado_version">Versión de la app</string>
+    <string name="estado_version_este">Este móvil tiene la %1$s.</string>
+    <string name="estado_version_igual">Este móvil y el de %2$s tienen la misma, la %1$s.</string>
+    <string name="estado_version_distinta">Este móvil tiene la %1$s y el de %2$s, la %3$s: instalad la última en los dos para pasaros los cambios.</string>
+    <string name="estado_version_distinta_sin_saber">Este móvil tiene la %1$s y el de %2$s, otra: instalad la última en los dos para pasaros los cambios.</string>
+    <string name="estado_ayuda_etiqueta">¿Qué es todo esto?</string>
+    <string name="estado_ayuda">Android ahorra batería retrasando lo que hacen las apps sin abrirlas, más cuanto menos se usan. Cartera conjunta lee los bancos una vez al día en cada móvil y busca al otro móvil en la wifi de casa cada dos horas; si Android lo retrasa, los datos llegan tarde. «Sin restricciones» en la batería lo evita y apenas gasta: cada tarea dura unos segundos.</string>
 
     <!-- Avisos inteligentes -->
     <string name="avisos_int_seccion">Avisos inteligentes</string>

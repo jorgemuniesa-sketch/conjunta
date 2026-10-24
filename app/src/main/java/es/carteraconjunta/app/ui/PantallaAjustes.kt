@@ -96,6 +96,7 @@ enum class SeccionAjustes {
     AVISOS,
     PRIMEROS_PASOS,
     NOTIFICACIONES,
+    ESTADO,
 }
 
 /** Pestaña Ajustes que lleva ella sola la cuenta de en qué pantalla está. */
@@ -173,6 +174,12 @@ fun PantallaAjustes(
             SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu)
             SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, ajustes, alMenu, abrirPaso)
             SeccionAjustes.NOTIFICACIONES -> es.carteraconjunta.app.notificaciones.PantallaNotificaciones(app, ajustes, alMenu)
+            SeccionAjustes.ESTADO -> PantallaInterior(
+                ajustes,
+                alMenu,
+                titulo = stringResource(R.string.estado_titulo),
+                descripcion = stringResource(R.string.estado_descripcion),
+            ) { es.carteraconjunta.app.avisos.PantallaEstadoMovil(app) }
         }
     }
 }
@@ -212,6 +219,8 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
     val tema by preferencias.tema.collectAsStateWithLifecycle()
     val importesOcultos by preferencias.importesOcultos.collectAsStateWithLifecycle()
     val pasos by recordarPrimerosPasos(app)
+    // Lo que Android deja hacer a la app y cómo van sus tareas: su fila y la de las notificaciones de Trade Republic.
+    val estadoMovil = es.carteraconjunta.app.avisos.recordarEstadoMovil(app, ultimaSincronizacion)
     val ahora by horaDeAhora()
     val yo = preferencias.yo
     val nombre = preferencias::nombre
@@ -332,11 +341,16 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                     // Sin la clave no llegan los precios de cierre: la cartera se queda sin valorar.
                     atencion = leidas != null && claves?.eodhd?.presente != true,
                 ) { alIrA(SeccionAjustes.PRECIOS) },
-                EntradaMenu(
-                    stringResource(R.string.notificaciones_titulo),
-                    es.carteraconjunta.app.notificaciones.estadoEnAjustes(app),
-                    R.drawable.ic_bancos_tarjeta,
-                ) { alIrA(SeccionAjustes.NOTIFICACIONES) },
+                run {
+                    // Si Android las ha dejado de pasar, eso es lo que se dice, en ámbar; si no, cómo están.
+                    val parado = es.carteraconjunta.app.avisos.estadoLectorEnAjustes(estadoMovil)
+                    EntradaMenu(
+                        stringResource(R.string.notificaciones_titulo),
+                        parado ?: es.carteraconjunta.app.notificaciones.estadoEnAjustes(app),
+                        R.drawable.ic_bancos_tarjeta,
+                        atencion = parado != null,
+                    ) { alIrA(SeccionAjustes.NOTIFICACIONES) }
+                },
             ),
         )
 
@@ -348,6 +362,11 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                     stringResource(if (conAvisos) R.string.ajustes_avisos_activados else R.string.ajustes_avisos_desactivados),
                     R.drawable.ic_avisos,
                 ) { alIrA(SeccionAjustes.AVISOS) },
+                es.carteraconjunta.app.avisos.resumenEstadoMovil(estadoMovil).let { (estado, atencion) ->
+                    EntradaMenu(stringResource(R.string.estado_titulo), estado, R.drawable.ic_cat_telefono, atencion) {
+                        alIrA(SeccionAjustes.ESTADO)
+                    }
+                },
                 run {
                     val suTema = stringResource(nombreDeTema(tema))
                     EntradaMenu(

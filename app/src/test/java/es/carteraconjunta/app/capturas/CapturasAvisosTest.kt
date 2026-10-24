@@ -2,7 +2,26 @@ package es.carteraconjunta.app.capturas
 
 import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.os.PowerManager
+import es.carteraconjunta.app.BuildInfo
 import es.carteraconjunta.app.avisos.AjustesInteligentes
+import es.carteraconjunta.app.avisos.MarcasDeFondo
+import es.carteraconjunta.app.avisos.VersionesDeLaApp
+import es.carteraconjunta.app.notificaciones.EscuchaNotificaciones
+import es.carteraconjunta.app.sincronizacion.Emparejados
+import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
+import es.carteraconjunta.app.sincronizacion.MotivoFallo
+import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
+import es.carteraconjunta.app.sincronizacion.Via
+import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
+import es.carteraconjunta.core.sincronizacion.Emparejado
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.util.Base64
+import kotlinx.coroutines.runBlocking
 import es.carteraconjunta.core.avisos.TipoInteligente
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +86,70 @@ class CapturasAvisosTest : CapturasBase() {
             pulsar("Avisos")
             esperar("Avisos inteligentes")
             foto("avisos-ajustes-sin-activar", alta = true)
+        }
+    }
+
+    private val hora = 60 * 60 * 1000L
+
+    private fun emparejar() {
+        Emparejados(app.secretos).guardar(
+            Emparejado("movil-de-luis", ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() }))),
+        )
+    }
+
+    /** Ajustes > Estado de este móvil con todo bien: sin restricciones de batería, tareas a su hora y la misma versión. */
+    @Test
+    fun estadoDelMovilEnOrden() {
+        configurar()
+        sembrar()
+        emparejar()
+        val ahora = System.currentTimeMillis()
+        shadowOf(app.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, true)
+        // La lectura de la mañana a las 8:03 (la de hoy o, de madrugada, la de ayer) y un turno de la wifi a su hora.
+        val madrid = ZonedDateTime.now(ZoneId.of("Europe/Madrid"))
+        val ocho = madrid.with(LocalTime.of(8, 3)).let { if (it.isAfter(madrid)) it.minusDays(1) else it }
+        MarcasDeFondo(app).anotarLectura(ocho.toInstant().toEpochMilli())
+        MarcasDeFondo(app).anotarTurnoWifi(aTiempo = true, cuando = ahora / (2 * hora) * (2 * hora) + 60_000)
+        EstadoSincronizacion(app).guardar(UltimaSincronizacion(ahora - 3 * hora, Via.WIFI, ok = true, enviados = 4, recibidos = 2))
+        runBlocking { app.ajustesCompartidos.esperar() }
+        app.ajustesCompartidos.guardar(VersionesDeLaApp.PREFIJO + "p2", BuildInfo.versionName(app))
+        escena {
+            pestana("Ajustes")
+            pulsar("Estado de este móvil")
+            esperar("Versión de la app")
+            foto("avisos-estado-bien", alta = true)
+        }
+    }
+
+    /**
+     * Lo que pide atención: la batería optimizada con la lectura de la mañana llegando tarde, un turno de la wifi tarde,
+     * Android que ha parado lo que lee las notificaciones y el otro móvil con otra versión. Y el menú
+     * de Ajustes, que lo dice en sus filas.
+     */
+    @Test
+    fun estadoDelMovilConCosasQueArreglar() {
+        configurar()
+        sembrar()
+        emparejar()
+        val ahora = System.currentTimeMillis()
+        shadowOf(app.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, false)
+        // La de las 8:00 de ayer llegó a las 13:40.
+        val ayer = ZonedDateTime.now(ZoneId.of("Europe/Madrid")).minusDays(1).with(LocalTime.of(13, 40))
+        MarcasDeFondo(app).anotarLectura(ayer.toInstant().toEpochMilli())
+        MarcasDeFondo(app).anotarTurnoWifi(aTiempo = false, cuando = ahora - hora)
+        EstadoSincronizacion(app).guardar(UltimaSincronizacion(ahora - 20 * hora, Via.WIFI, ok = true, enviados = 4, recibidos = 2))
+        EstadoSincronizacion(app).guardar(UltimaSincronizacion(ahora - hora, Via.WIFI, ok = false, enviados = 0, recibidos = 0, MotivoFallo.VERSION, "1.0.40"))
+        val componente = ComponentName(app, EscuchaNotificaciones::class.java)
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationListenerAccessGranted(componente, true)
+        EscuchaNotificaciones.ponerEnMarcha(false)
+        escena {
+            pestana("Ajustes")
+            esperar("Estado de este móvil")
+            arriba("Estado de este móvil")
+            foto("avisos-estado-menu")
+            pulsar("Estado de este móvil")
+            esperar("Versión de la app")
+            foto("avisos-estado-arreglar", alta = true)
         }
     }
 }

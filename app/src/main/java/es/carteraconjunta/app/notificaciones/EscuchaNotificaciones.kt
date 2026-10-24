@@ -5,6 +5,9 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Escucha las notificaciones del móvil, con el permiso que la persona da en los ajustes del sistema. Solo mira de qué app
@@ -19,7 +22,33 @@ class EscuchaNotificaciones : NotificationListenerService() {
      * no se pierde un pago avisado mientras el servicio no estaba. Las ya guardadas no se repiten.
      */
     override fun onListenerConnected() {
+        conectado.value = true
         runCatching { activeNotifications }.getOrNull()?.forEach(::onNotificationPosted)
+    }
+
+    /** Android lo ha desenganchado (tras actualizar la app o para ahorrar batería): ya no recibe nada. */
+    override fun onListenerDisconnected() {
+        conectado.value = false
+    }
+
+    override fun onDestroy() {
+        conectado.value = false
+        super.onDestroy()
+    }
+
+    companion object {
+        private val conectado = MutableStateFlow(false)
+
+        /**
+         * Si el servicio está enganchado ahora y recibe las notificaciones, en este proceso: con el permiso dado y false,
+         * Android lo ha parado. Lo enseña *Ajustes* → *Estado de este móvil*.
+         */
+        val enMarcha: StateFlow<Boolean> = conectado.asStateFlow()
+
+        /** Solo para las pruebas y las capturas. */
+        internal fun ponerEnMarcha(valor: Boolean) {
+            conectado.value = valor
+        }
     }
 
     /**

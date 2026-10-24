@@ -1,0 +1,332 @@
+package es.carteraconjunta.app.avisos
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.R
+import es.carteraconjunta.app.notificaciones.EscuchaNotificaciones
+import es.carteraconjunta.app.notificaciones.Notificaciones
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
+import es.carteraconjunta.core.avisos.NivelUso
+import es.carteraconjunta.core.avisos.ReglasEstado
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * El estado de este móvil, leído de nuevo cada vez que se vuelve a la app (el permiso y la batería se cambian fuera) o
+ * cambia [clave], y cuando el servicio de las notificaciones se engancha o se suelta. null mientras se lee.
+ */
+@Composable
+fun recordarEstadoMovil(app: AppConjunta, clave: Any? = null): EstadoMovil? {
+    var vueltas by remember { mutableIntStateOf(0) }
+    AlVolverALaPantalla { vueltas++ }
+    val enMarcha by EscuchaNotificaciones.enMarcha.collectAsStateWithLifecycle()
+    val estado by produceState<EstadoMovil?>(null, vueltas, enMarcha, clave) {
+        value = withContext(Dispatchers.IO) { runCatching { leerEstadoMovil(app) }.getOrNull() }
+    }
+    return estado
+}
+
+/**
+ * La línea de la fila «Estado de este móvil» del menú de Ajustes y si pide atención: «Todo en orden» o lo más grave
+ * que haya. Lo de las notificaciones de Trade Republic no: lo dice su propia fila ([estadoLectorEnAjustes]).
+ */
+@Composable
+fun resumenEstadoMovil(estado: EstadoMovil?): Pair<String, Boolean> {
+    if (estado == null) return " " to false
+    val problema = estado.problemas.firstOrNull { !it.deOtraFila } ?: return stringResource(R.string.estado_todo_bien) to false
+    val texto = when (problema) {
+        Problema.VERSION -> estado.otro?.let { stringResource(R.string.estado_resumen_version, it) } ?: stringResource(R.string.estado_resumen_version_sin_nombre)
+        Problema.VPN -> stringResource(R.string.estado_resumen_vpn)
+        Problema.RESTRINGIDA, Problema.BATERIA -> stringResource(R.string.estado_resumen_bateria)
+        Problema.LECTURA_PARADA, Problema.LECTURA_TARDE -> stringResource(R.string.estado_resumen_lectura)
+        Problema.TURNO_TARDE -> stringResource(R.string.estado_resumen_turno)
+        Problema.LECTOR_PARADO, Problema.LECTOR_CALLADO -> stringResource(R.string.estado_resumen_lector)
+    }
+    return texto to true
+}
+
+/** La línea de la fila de las notificaciones de Trade Republic si no llegan; null si no pasa nada (dice lo suyo). */
+@Composable
+fun estadoLectorEnAjustes(estado: EstadoMovil?): String? = when {
+    estado == null -> null
+    Problema.LECTOR_PARADO in estado.problemas -> stringResource(R.string.estado_lector_parado_breve)
+    Problema.LECTOR_CALLADO in estado.problemas -> stringResource(R.string.estado_lector_callado_breve)
+    else -> null
+}
+
+/**
+ * Ajustes → *Estado de este móvil*: lo que Android deja hacer a la app en segundo plano y cómo van de verdad sus tareas,
+ * una fila por cosa con lo que se sabe y, si algo falla, el botón que lo arregla. El título y la frase de qué es los
+ * pone la pantalla interior de Ajustes.
+ */
+@Composable
+internal fun PantallaEstadoMovil(app: AppConjunta) {
+    val context = LocalContext.current
+    var pedidas by remember { mutableIntStateOf(0) }
+    val estado = recordarEstadoMovil(app, pedidas) ?: return
+    val arreglarBateria = stringResource(R.string.estado_bateria_arreglar) to { Notificaciones.abrirInformacionDeLaApp(context); Unit }
+    val filas = ArrayList<@Composable () -> Unit>()
+
+    filas += { FilaBateria(estado, arreglarBateria) }
+    if (estado.conCuentas) filas += { FilaLectura(estado) }
+    if (estado.emparejado) filas += { FilaWifi(estado) }
+    if (estado.conTradeRepublic || estado.permisoLector) filas += { FilaLector(estado) { pedidas++ } }
+    filas += { FilaVersion(estado) }
+
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        filas.forEachIndexed { i, fila ->
+            if (i > 0) Separador(Modifier.padding(horizontal = Espacio.relleno))
+            fila()
+        }
+    }
+    // Para que nadie se asuste con «Restringida» o «Optimizada»: qué es cada cosa, plegado.
+    AyudaPlegada(stringResource(R.string.estado_ayuda), etiqueta = stringResource(R.string.estado_ayuda_etiqueta))
+}
+
+private enum class Como { BIEN, ATENCION, NADA }
+
+/** Una fila: el icono de cómo está, el nombre de la cosa, lo que se sabe y, si hace falta, el botón que lo arregla. */
+@Composable
+private fun FilaEstado(
+    como: Como,
+    titulo: String,
+    texto: String,
+    accion: Pair<String, () -> Unit>? = null,
+    detalle: String? = null,
+) {
+    val (icono, color, dicho) = when (como) {
+        Como.BIEN -> Triple(R.drawable.ic_check_circulo, Conjunta.colores.positivo, R.string.estado_bien)
+        Como.ATENCION -> Triple(R.drawable.ic_error_circulo, Conjunta.colores.atencion, R.string.estado_atencion)
+        Como.NADA -> Triple(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, R.string.estado_info)
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Espacio.relleno, vertical = Espacio.l),
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        verticalAlignment = Alignment.Top,
+    ) {
+        IconoCirculo(
+            icono,
+            color,
+            Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.titleSmall, 40.dp),
+            descripcion = stringResource(dicho),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (detalle != null) {
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (accion != null) {
+                BotonContorno(onClick = accion.second, modifier = Modifier.padding(top = Espacio.xs).heightIn(min = 48.dp)) {
+                    Text(accion.first)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaBateria(e: EstadoMovil, arreglar: Pair<String, () -> Unit>) {
+    val titulo = stringResource(R.string.estado_bateria)
+    when {
+        e.fondoRestringido -> FilaEstado(Como.ATENCION, titulo, stringResource(R.string.estado_bateria_restringida), arreglar, stringResource(R.string.estado_bateria_como))
+        e.sinOptimizar -> FilaEstado(Como.BIEN, titulo, stringResource(R.string.estado_bateria_libre))
+        else -> {
+            val nivel = e.nivel?.let { stringResource(R.string.estado_bateria_nivel, stringResource(textoNivel(it))) }
+            val texto = stringResource(if (e.bateriaRetrasa) R.string.estado_bateria_optimizada_retrasa else R.string.estado_bateria_optimizada)
+            FilaEstado(
+                if (e.bateriaRetrasa) Como.ATENCION else Como.NADA,
+                titulo,
+                listOfNotNull(texto, nivel).joinToString(" "),
+                arreglar,
+                stringResource(R.string.estado_bateria_como),
+            )
+        }
+    }
+}
+
+private fun textoNivel(n: NivelUso): Int = when (n) {
+    NivelUso.ACTIVA, NivelUso.DIARIA -> R.string.estado_nivel_diaria
+    NivelUso.FRECUENTE -> R.string.estado_nivel_frecuente
+    NivelUso.OCASIONAL -> R.string.estado_nivel_ocasional
+    NivelUso.RESTRINGIDA -> R.string.estado_nivel_restringida
+}
+
+@Composable
+private fun FilaLectura(e: EstadoMovil) {
+    val titulo = stringResource(R.string.estado_lectura)
+    val lectura = e.lectura
+    if (lectura == null) {
+        FilaEstado(Como.NADA, titulo, stringResource(R.string.estado_lectura_nunca))
+        return
+    }
+    val cuando = ReglasEstado.cuando(lectura, e.ahora, AppConjunta.MADRID)
+    val tocaba = e.horaLectura?.let { "${it.hour}:${it.minute.toString().padStart(2, '0')}" }.orEmpty()
+    // Sin botón: si es cosa de la batería, su fila (la primera) ya pide atención y lleva el suyo.
+    when {
+        e.lecturaParada -> FilaEstado(Como.ATENCION, titulo, stringResource(R.string.estado_lectura_parada, cuando))
+        e.lecturaTarde -> FilaEstado(
+            Como.ATENCION,
+            titulo,
+            stringResource(R.string.estado_lectura_tarde, cuando, ReglasEstado.retrasoDicho(e.retrasoLectura ?: java.time.Duration.ZERO), tocaba),
+        )
+        else -> FilaEstado(Como.BIEN, titulo, stringResource(R.string.estado_lectura_bien, cuando))
+    }
+}
+
+@Composable
+private fun FilaWifi(e: EstadoMovil) {
+    val context = LocalContext.current
+    val titulo = stringResource(R.string.estado_wifi)
+    val casa = if (e.enCasa > 0) {
+        stringResource(R.string.estado_wifi_casa, ReglasEstado.cuando(e.enCasa, e.ahora, AppConjunta.MADRID))
+    } else {
+        stringResource(R.string.estado_wifi_casa_nunca)
+    }
+    if (e.vpn) {
+        FilaEstado(
+            Como.ATENCION,
+            titulo,
+            stringResource(R.string.estado_wifi_vpn),
+            stringResource(R.string.estado_wifi_vpn_abrir) to { abrir(context, Intent(Settings.ACTION_VPN_SETTINGS)) },
+            casa,
+        )
+        return
+    }
+    val turno = e.turno
+    when {
+        turno == null -> FilaEstado(Como.NADA, titulo, stringResource(R.string.estado_wifi_turno_nunca), detalle = casa)
+        turno.aTiempo -> FilaEstado(Como.BIEN, titulo, stringResource(R.string.estado_wifi_turno_bien, ReglasEstado.cuando(turno.cuando, e.ahora, AppConjunta.MADRID)), detalle = casa)
+        else -> FilaEstado(
+            Como.ATENCION,
+            titulo,
+            stringResource(R.string.estado_wifi_turno_tarde, ReglasEstado.cuando(turno.cuando, e.ahora, AppConjunta.MADRID)),
+            detalle = casa,
+        )
+    }
+}
+
+@Composable
+private fun FilaLector(e: EstadoMovil, alReenganchar: () -> Unit) {
+    val context = LocalContext.current
+    val titulo = stringResource(R.string.notificaciones_titulo)
+    val abrirPermiso = stringResource(R.string.estado_lector_abrir) to { Notificaciones.abrirAjusteDelSistema(context); Unit }
+    val callado = e.lectorCallado
+    when {
+        !e.permisoLector -> FilaEstado(Como.NADA, titulo, stringResource(R.string.estado_lector_sin_permiso), stringResource(R.string.estado_lector_dar) to abrirPermiso.second)
+        !e.lectorEnMarcha -> FilaEstado(
+            Como.ATENCION,
+            titulo,
+            stringResource(R.string.estado_lector_parado),
+            stringResource(R.string.estado_lector_reenganchar) to {
+                reenganchar(context)
+                alReenganchar()
+            },
+            stringResource(R.string.estado_lector_si_no_vuelve),
+        )
+        callado != null -> FilaEstado(Como.ATENCION, titulo, textoCallado(callado.dias, callado.sinConcepto), abrirPermiso, stringResource(R.string.estado_lector_como))
+        else -> {
+            val ultima = e.ultimaNotificacion
+            FilaEstado(
+                Como.BIEN,
+                titulo,
+                if (ultima == null) {
+                    stringResource(R.string.estado_lector_bien_ninguna)
+                } else {
+                    stringResource(R.string.estado_lector_bien, ReglasEstado.cuando(ultima, e.ahora, AppConjunta.MADRID))
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun textoCallado(dias: Int, sinConcepto: Int): String = stringResource(
+    R.string.estado_lector_callado,
+    pluralStringResource(R.plurals.avisos_dias, dias, dias),
+    pluralStringResource(R.plurals.avisos_movimientos_sin_concepto, sinConcepto, sinConcepto),
+)
+
+@Composable
+private fun FilaVersion(e: EstadoMovil) {
+    val titulo = stringResource(R.string.estado_version)
+    val otro = e.otro ?: stringResource(R.string.avisos_el_otro)
+    val suVersion = e.versionOtro
+    when {
+        e.versionDistinta && suVersion != null ->
+            FilaEstado(Como.ATENCION, titulo, stringResource(R.string.estado_version_distinta, e.versionEste, otro, suVersion))
+        e.versionDistinta -> FilaEstado(Como.ATENCION, titulo, stringResource(R.string.estado_version_distinta_sin_saber, e.versionEste, otro))
+        suVersion != null -> FilaEstado(Como.BIEN, titulo, stringResource(R.string.estado_version_igual, e.versionEste, otro))
+        else -> FilaEstado(Como.NADA, titulo, stringResource(R.string.estado_version_este, e.versionEste))
+    }
+}
+
+/**
+ * En la pantalla de las notificaciones de Trade Republic, si no llegan: qué pasa y el paso que lo arregla, en ámbar. Si
+ * no pasa nada, nada.
+ */
+@Composable
+fun AvisoLectorParado(app: AppConjunta) {
+    val context = LocalContext.current
+    var pedidas by remember { mutableIntStateOf(0) }
+    val estado = recordarEstadoMovil(app, pedidas) ?: return
+    val callado = estado.lectorCallado
+    when {
+        Problema.LECTOR_PARADO in estado.problemas -> BandaAviso(
+            stringResource(R.string.estado_lector_parado) + " " + stringResource(R.string.estado_lector_si_no_vuelve),
+            accion = stringResource(R.string.estado_lector_reenganchar) to {
+                reenganchar(context)
+                pedidas++
+            },
+        )
+        Problema.LECTOR_CALLADO in estado.problemas && callado != null -> BandaAviso(
+            textoCallado(callado.dias, callado.sinConcepto) + " " + stringResource(R.string.estado_lector_como),
+            accion = stringResource(R.string.estado_lector_abrir) to { Notificaciones.abrirAjusteDelSistema(context); Unit },
+        )
+    }
+}
+
+/** Le pide a Android que vuelva a enganchar el servicio que lee las notificaciones (lo mismo que al abrir la app). */
+private fun reenganchar(context: Context) {
+    runCatching { NotificationListenerService.requestRebind(ComponentName(context, EscuchaNotificaciones::class.java)) }
+}
+
+private fun abrir(context: Context, intent: Intent) {
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
