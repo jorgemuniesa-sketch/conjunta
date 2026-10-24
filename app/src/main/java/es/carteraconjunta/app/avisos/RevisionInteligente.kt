@@ -234,7 +234,7 @@ internal val AppConjunta.revisionInteligente: RevisionInteligente
 
 /**
  * Mira si lo que acaba de llegar merece un aviso inteligente y lo publica. **Se llama tras cada cambio de movimientos**:
- * al final de `AppConjunta.alCambiarMovimientos()` (después de recategorizar), que corre tras cada lectura de bancos,
+ * al final de `AppConjunta.alCambiarMovimientos()` (después de recategorizar, aparte: no la espera), que corre tras cada lectura de bancos,
  * cada sincronización que trae cambios, un CSV o una copia restaurada. Si no ha llegado nada nuevo, no hace nada.
  * También la llama la revisión diaria de avisos. No sale a internet ni escribe en Room.
  */

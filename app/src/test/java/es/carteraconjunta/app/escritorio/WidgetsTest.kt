@@ -274,6 +274,30 @@ class WidgetsTest {
     }
 
     @Test
+    fun aCuatroPorDosLoPrevistoNoDejaElPieCortado() {
+        // A 4 × 2 (352 × 180 dp) la línea de lo previsto alarga la columna de la derecha y el pie («Septiembre a día 24…»)
+        // salía cortado por abajo: con lo previsto, el pie solo va si hay el alto que pide en estrecho.
+        desbloquear()
+        val aspecto = servicio.aspecto()
+        val mes = YearMonth.of(2026, 10)
+        val nomina = Previsto(
+            ClasePrevisto.INGRESO, "c-ana", "NOMINA INVENTADA", "nomina inventada", Categoria.NOMINA, mes.atDay(28),
+            Dinero(224_000), true, false, 1, false,
+        )
+        fun pie(previsto: AhorroPrevisto?, alto: Float): Int {
+            val contenido = ContenidoWidget.EsteMes(
+                CifrasEsteMes(Vista.TOTAL, mes, Dinero(248_567), Dinero(105_289), Dinero.CERO, null, previsto),
+            )
+            val vista = PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(352f, alto)).apply(app, FrameLayout(app))
+            return vista.findViewById<View>(R.id.escritorio_pie).visibility
+        }
+        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina), emptyList())
+        assertEquals(View.VISIBLE, pie(null, 180f))
+        assertEquals(View.GONE, pie(previsto, 180f))
+        assertEquals(View.VISIBLE, pie(previsto, 220f))
+    }
+
+    @Test
     fun lasCuentasLlevanSuBancoSiHaySitioYSiNoDicenCuantasFaltan() {
         desbloquear()
         val calculo = runBlocking { servicio.leer() }

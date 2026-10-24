@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.avisos
 
 import android.app.NotificationManager
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -100,5 +102,16 @@ class PantallaAvisosTest {
         assertTrue(ajustes.todasLasCuentas)
         pantalla.onNodeWithText("también los de Luis", substring = true).assertExists()
         pantalla.onNodeWithText("Como mucho 3 al día; si hay más, se juntan en uno.").assertExists()
+    }
+
+    @Test
+    fun laBateriaSeArreglaConElMismoBotonQueEnEstadoDeEsteMovil() {
+        // En Robolectric la app va con la batería optimizada: sale el consejo, con el botón de «Estado de este móvil»
+        // y el mismo camino (la información de la app → Batería), no otro ajuste con otro nombre.
+        montar()
+        pantalla.onNodeWithText("«Sin\u00A0restricciones»", substring = true).assertExists()
+        pantalla.onNodeWithText("Abrir ajustes de batería").assertDoesNotExist()
+        pantalla.onNodeWithText("Quitar la restricción").performScrollTo().performClick()
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(app).nextStartedActivity?.action)
     }
 }
