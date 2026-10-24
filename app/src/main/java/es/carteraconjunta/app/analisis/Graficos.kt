@@ -128,8 +128,9 @@ fun EvolucionAnual(evolucion: DatosEvolucion, modifier: Modifier = Modifier) {
     )
     TarjetaAnalisis(stringResource(R.string.analisis_evolucion_titulo), modifier, icono = R.drawable.ic_grafico) {
         Row(horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
-            Cifra(stringResource(R.string.analisis_ingresos), FormatoAnalisis.eurosRedondos(evolucion.ingresos), verde)
-            Cifra(stringResource(R.string.analisis_gastos), FormatoAnalisis.eurosRedondos(evolucion.gastos), rojo)
+            // Con su signo, como «Este mes»: lo que entra con «+» y lo que sale con «−».
+            Cifra(stringResource(R.string.analisis_ingresos), FormatoAnalisis.eurosRedondosConSigno(evolucion.ingresos), ColoresAnalisis.deSigno(evolucion.ingresos))
+            Cifra(stringResource(R.string.analisis_gastos), FormatoAnalisis.eurosRedondosConSigno(-evolucion.gastos), ColoresAnalisis.deSigno(-evolucion.gastos))
             Cifra(
                 stringResource(R.string.analisis_tasa_ahorro),
                 evolucion.tasaAhorro?.let(FormatoAnalisis::porcentaje) ?: stringResource(R.string.analisis_sin_dato),

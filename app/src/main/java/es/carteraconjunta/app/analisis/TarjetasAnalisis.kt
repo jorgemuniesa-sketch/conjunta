@@ -5,7 +5,6 @@ import androidx.compose.ui.text.style.TextAlign
 import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.annotation.StringRes
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
@@ -29,7 +28,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,18 +91,20 @@ fun ResumenMensual(
             }
             if (alVerCifra != null) Flecha()
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            ChipVariacion(r.gastosVsAnterior, masEsMejor = false, R.string.analisis_vs_mes_anterior)
-            r.gastosVsMedia?.let { ChipVariacion(it, masEsMejor = false, R.string.analisis_vs_media) }
+        // Cuánto cambia el gasto frente a otros meses no es una ganancia: va como en las categorías y en el widget, una
+        // línea con su flecha y «más» o «menos» en su color, sin la pastilla de las ganancias de la cartera.
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            TextoVariacion(r.gastosVsAnterior, masEsMejor = false, R.string.analisis_vs_mes_anterior)
+            r.gastosVsMedia?.let { TextoVariacion(it, masEsMejor = false, R.string.analisis_vs_media) }
         }
         Separador(Modifier.padding(vertical = Espacio.xs))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             CifraTocable(
-                stringResource(R.string.analisis_ingresos), FormatoAnalisis.eurosRedondos(t.ingresos), ColoresAnalisis.mejor(),
+                stringResource(R.string.analisis_ingresos), FormatoAnalisis.eurosRedondosConSigno(t.ingresos), ColoresAnalisis.deSigno(t.ingresos),
                 CifraDelMes.INGRESOS, alVerCifra,
             )
             CifraTocable(
-                stringResource(R.string.analisis_ahorro), FormatoAnalisis.eurosRedondos(t.ahorro),
+                stringResource(R.string.analisis_ahorro), FormatoAnalisis.eurosRedondosConSigno(t.ahorro),
                 if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else ColoresAnalisis.deTono(FormatoAnalisis.tono(t.ahorro, masEsMejor = true)),
                 CifraDelMes.AHORRO, alVerCifra,
             )
@@ -302,24 +302,6 @@ fun CargandoAnalisis(modifier: Modifier = Modifier) {
             Hueso(Modifier.fillMaxWidth(0.6f).height(32.dp))
             repeat(3) { HuesoDeFila() }
         }
-    }
-}
-
-/**
- * Variación en una pastilla de su color suave, con flecha y signo (no solo color): verde si mejora, rojo si empeora.
- * [texto] lleva un `%1$s`.
- */
-@Composable
-internal fun ChipVariacion(variacion: Variacion, masEsMejor: Boolean, @StringRes texto: Int) {
-    val tono = FormatoAnalisis.tono(variacion.diferencia, masEsMejor)
-    val color = ColoresAnalisis.deTono(tono)
-    Row(
-        Modifier.clip(CircleShape).background(ColoresAnalisis.suaveDeTono(tono)).padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        IconoFlecha(variacion, color)
-        Text(stringResource(texto, cifraVariacion(variacion)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
 

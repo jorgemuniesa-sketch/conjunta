@@ -17,6 +17,16 @@ class FormatoAnalisisTest {
     }
 
     @Test
+    fun loQueEntraYSaleLlevaSuSigno() {
+        // Como «Este mes»: los ingresos del resumen con «+» (antes «1.053 €» en verde, sin signo).
+        assertEquals("+1.053\u00A0€", FormatoAnalisis.eurosRedondosConSigno(Dinero(105_289)))
+        assertEquals("-2.486\u00A0€", FormatoAnalisis.eurosRedondosConSigno(Dinero(-248_567)))
+        // Lo que redondea a cero ni entra ni sale: sin signo.
+        assertEquals("0\u00A0€", FormatoAnalisis.eurosRedondosConSigno(Dinero(40)))
+        assertEquals("0\u00A0€", FormatoAnalisis.eurosRedondosConSigno(Dinero.CERO))
+    }
+
+    @Test
     fun porcentajesYDiferenciasConSigno() {
         assertEquals("+12,5\u00A0%", FormatoAnalisis.porcentajeConSigno(BigDecimal("12.5")))
         assertEquals("-3,0\u00A0%", FormatoAnalisis.porcentajeConSigno(BigDecimal("-3.0")))
