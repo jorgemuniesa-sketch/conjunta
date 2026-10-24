@@ -245,13 +245,24 @@ class CopiasTest {
         val cifrada = ByteArrayOutputStream().also {
             Copias(origen.db).exportar(it, emptyMap(), MIERCOLES, "pino y salvia".toCharArray())
         }.toByteArray()
+        // Caso: la copia se subió a medias a la nube. Con su contraseña no se vuelve a pedir otra (se seguiría probando
+        // sin fin): se dice que el archivo está cortado y nada cambia aquí.
+        destino.cuenta("mia")
+        val antes = volcado(destino)
         try {
             Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(cifrada.size - 10)), MIERCOLES, "pino y salvia".toCharArray())
             fail("Cortada no se abre")
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.CIFRADA_DANADA, e.message)
+        }
+        // Con otra contraseña, aunque esté cortada, lo que se dice es que la contraseña no es.
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(cifrada.size - 10)), MIERCOLES, "otra contraseña".toCharArray())
+            fail("Con otra contraseña no se abre")
         } catch (e: CopiaConContrasena) {
-            // AES-GCM no distingue un archivo dañado de otra contraseña: se dice lo mismo.
             assertTrue(e.incorrecta)
         }
+        assertEquals(antes, volcado(destino))
         try {
             Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(20)), MIERCOLES, "pino y salvia".toCharArray())
             fail("Solo la cabecera no es una copia")

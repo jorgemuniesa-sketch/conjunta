@@ -219,7 +219,7 @@ private fun FilaWifi(e: EstadoMovil) {
     } else {
         stringResource(R.string.estado_wifi_casa_nunca)
     }
-    if (e.vpn) {
+    if (e.vpnEstorba) {
         FilaEstado(
             Como.ATENCION,
             titulo,

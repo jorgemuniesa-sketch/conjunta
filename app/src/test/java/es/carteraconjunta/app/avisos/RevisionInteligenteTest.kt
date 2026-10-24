@@ -231,6 +231,25 @@ class RevisionInteligenteTest {
     }
 
     @Test
+    fun siLosRecibosOcultosNoSeLeenNoSeQuedaConElTurno() = runTest {
+        // Caso: `shared_settings` no se llega a leer. Antes, la revisión esperaba sin fin con el turno cogido, y con ella
+        // la diaria de avisos y cada recálculo. Ahora no revisa, no mueve la marca y suelta el turno.
+        casaConHistoria()
+        val marca = memoria.marca
+        gasto("casa", hoy, 16_000, "COMPRA TARJ. 1234 MERCADONA AVDA. GOYA")
+        val atascada = RevisionInteligente(
+            datos.db, memoria, ajustes, { Persona.P1 }, { ahora },
+            ocultos = { kotlinx.coroutines.awaitCancellation() },
+            esperaOcultosMs = 50,
+        ) { cuentas -> TextosInteligentes(contexto, cuentas, Persona.P1) { if (it == Persona.P1) "Ana" else "Luis" } }
+        assertTrue(atascada.revisar(true, publicador).sueltos.isEmpty())
+        assertFalse(turnoDeAvisos.isLocked)
+        assertEquals(marca, memoria.marca)
+        // La siguiente, con los recibos leídos, ve el gasto.
+        assertEquals(1, revisar().sueltos.size)
+    }
+
+    @Test
     fun siAndroidNoDejaAvisarNoSeDaNadaPorVisto() = runTest {
         casaConHistoria()
         gasto("casa", hoy, 16_000, "COMPRA TARJ. 1234 MERCADONA AVDA. GOYA")

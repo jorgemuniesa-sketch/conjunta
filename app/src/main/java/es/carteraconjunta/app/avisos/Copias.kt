@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
 import es.carteraconjunta.app.datos.db.SELLAR_MANUALES
+import es.carteraconjunta.core.seguridad.ArchivoDanado
 import es.carteraconjunta.core.seguridad.CifradoConContrasena
 import es.carteraconjunta.core.seguridad.ContrasenaIncorrecta
 import es.carteraconjunta.core.sincronizacion.Union
@@ -119,6 +120,9 @@ class Copias(private val db: RoomDatabase) {
                     CifradoConContrasena.descifrar(leerBytesConTope(buffer), contrasena)
                 } catch (e: ContrasenaIncorrecta) {
                     throw CopiaConContrasena(incorrecta = true)
+                } catch (e: ArchivoDanado) {
+                    // La contraseña es la buena: no se vuelve a pedir, se dice que el archivo no está entero.
+                    throw ExportacionNoValida(CIFRADA_DANADA)
                 } catch (e: IllegalArgumentException) {
                     throw ExportacionNoValida(NO_VALIDA)
                 }
@@ -346,6 +350,8 @@ class Copias(private val db: RoomDatabase) {
         const val OTRA_VERSION = "La exportación no encaja con esta versión de la app."
         const val NO_SE_PUDO = "No se pudo restaurar la exportación. Los datos de este móvil no han cambiado."
         const val CONTRASENA_INCORRECTA = "Esa contraseña no abre la copia. Revísala y vuelve a probar."
+        const val CIFRADA_DANADA =
+            "La contraseña es la buena, pero el archivo está cortado o dañado. Volved a copiarlo de donde lo guardasteis. Los datos de este móvil no han cambiado."
     }
 }
 

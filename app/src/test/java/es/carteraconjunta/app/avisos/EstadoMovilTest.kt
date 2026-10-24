@@ -76,6 +76,7 @@ class EstadoMovilTest {
         val mal = bien.copy(
             versionDistinta = true,
             vpn = true,
+            enCasa = ahora - 48 * hora,
             fondoRestringido = true,
             lectorEnMarcha = false,
             turno = TurnoWifi(ahora - hora, aTiempo = false),
@@ -86,6 +87,19 @@ class EstadoMovilTest {
         )
         // Sin emparejar, ni la VPN ni los turnos de la wifi importan.
         assertEquals(listOf(Problema.VERSION, Problema.RESTRINGIDA, Problema.LECTOR_PARADO), mal.copy(emparejado = false).problemas)
+    }
+
+    @Test
+    fun laVpnSoloSeCulpaSiNoOsEncontraisEnCasa() {
+        // Caso: una VPN que deja pasar la red de casa, y os encontrasteis en la wifi hace 3 horas. No se dice nada.
+        val conVpn = bien.copy(vpn = true)
+        assertFalse(conVpn.vpnEstorba)
+        assertEquals(emptyList<Problema>(), conVpn.problemas)
+        // Dos días sin encontraros, o nunca: puede ser ella, y se dice.
+        assertEquals(listOf(Problema.VPN), conVpn.copy(enCasa = ahora - 48 * hora).problemas)
+        assertEquals(listOf(Problema.VPN), conVpn.copy(enCasa = 0).problemas)
+        // Sin VPN, por mucho que lleve sin encontraros, no se culpa a ninguna.
+        assertFalse(bien.copy(enCasa = 0).vpnEstorba)
     }
 
     @Test

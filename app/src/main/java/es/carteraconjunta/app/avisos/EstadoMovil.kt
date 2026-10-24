@@ -126,13 +126,19 @@ data class EstadoMovil(
     val lecturaTarde: Boolean get() = conCuentas && !lecturaParada && (retrasoLectura?.let { it > ReglasEstado.RETRASO_NORMAL } == true)
     val turnoTarde: Boolean get() = emparejado && turno != null && !turno.aTiempo
 
+    /**
+     * La VPN puede ser lo que impide encontrarse en casa: está puesta y no os habéis encontrado en la wifi en
+     * [ReglasEstado.DIARIA_PARADA]. Muchas VPN dejan pasar la red de casa: si os habéis encontrado hace poco, no se culpa.
+     */
+    val vpnEstorba: Boolean get() = emparejado && vpn && (enCasa <= 0 || ReglasEstado.diariaParada(enCasa, ahora))
+
     /** La batería optimizada hace daño: Android ya retrasa las tareas o tiene la app como poco usada. */
     val bateriaRetrasa: Boolean get() = !sinOptimizar && (nivel?.retrasa == true || lecturaParada || lecturaTarde || turnoTarde)
 
     val problemas: List<Problema>
         get() = buildList {
             if (versionDistinta) add(Problema.VERSION)
-            if (emparejado && vpn) add(Problema.VPN)
+            if (vpnEstorba) add(Problema.VPN)
             if (fondoRestringido) add(Problema.RESTRINGIDA)
             if (permisoLector && !lectorEnMarcha) add(Problema.LECTOR_PARADO)
             if (permisoLector && lectorEnMarcha && lectorCallado != null) add(Problema.LECTOR_CALLADO)
