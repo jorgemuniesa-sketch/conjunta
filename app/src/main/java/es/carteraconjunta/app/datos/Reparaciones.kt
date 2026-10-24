@@ -104,14 +104,18 @@ object Reparaciones {
      * `AppConjunta.alCambiarMovimientos`): si Android cierra la app antes de terminar, el siguiente arranque lo repite
      * ([aplicar] devuelve true). Devuelve el número de este pedido, para [recalculado].
      */
-    fun pedirRecalculo(context: Context): Long = synchronized(this) {
+    fun pedirRecalculo(context: Context): Long {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val numero = prefs.getLong(PEDIDOS, 0) + 1
-        prefs.edit(commit = true) {
-            putLong(PEDIDOS, numero)
-            putBoolean(RECALCULO_PENDIENTE, true)
+        val numero = synchronized(candado) {
+            (prefs.getLong(PEDIDOS, 0) + 1).also { numero ->
+                prefs.edit {
+                    putLong(PEDIDOS, numero)
+                    putBoolean(RECALCULO_PENDIENTE, true)
+                }
+            }
         }
-        numero
+        aDisco(prefs)
+        return numero
     }
 
     /** El último pedido de recálculo apuntado ([pedirRecalculo]). */
@@ -122,9 +126,12 @@ object Reparaciones {
      * ha pedido otro (otra lectura del banco que espera su turno), sigue pendiente: si Android cierra la app antes, el
      * siguiente arranque lo hace.
      */
-    fun recalculado(context: Context, hasta: Long) = synchronized(this) {
+    fun recalculado(context: Context, hasta: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getLong(PEDIDOS, 0) <= hasta) prefs.edit(commit = true) { remove(RECALCULO_PENDIENTE) }
+        val cambia = synchronized(candado) {
+            (prefs.getLong(PEDIDOS, 0) <= hasta).also { if (it) prefs.edit { remove(RECALCULO_PENDIENTE) } }
+        }
+        if (cambia) aDisco(prefs)
     }
 
     /** El recálculo que pidió [aplicar] ha terminado: el siguiente arranque ya no lo repite. */
@@ -150,16 +157,36 @@ object Reparaciones {
     private const val RELEIDAS = "releidas_cuenta_otra_parte"
 
     /** Si la cuenta [cuentaId] tiene que leerse entera (90 días) en la siguiente lectura de este móvil. */
-    fun faltaReleer(context: Context, cuentaId: String): Boolean = synchronized(this) {
+    fun faltaReleer(context: Context, cuentaId: String): Boolean = synchronized(candado) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getBoolean(RELEER_ENTERAS, false) && cuentaId !in prefs.getStringSet(RELEIDAS, emptySet()).orEmpty()
     }
 
     /** La cuenta [cuentaId] ya se ha leído entera: las siguientes lecturas vuelven a ser las de siempre. */
-    fun releida(context: Context, cuentaId: String) = synchronized(this) {
+    fun releida(context: Context, cuentaId: String) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val hechas = prefs.getStringSet(RELEIDAS, emptySet()).orEmpty()
-        if (cuentaId !in hechas) prefs.edit(commit = true) { putStringSet(RELEIDAS, hechas + cuentaId) }
+        val cambia = synchronized(candado) {
+            val hechas = prefs.getStringSet(RELEIDAS, emptySet()).orEmpty()
+            (cuentaId !in hechas).also { if (it) prefs.edit { putStringSet(RELEIDAS, hechas + cuentaId) } }
+        }
+        if (cambia) aDisco(prefs)
+    }
+
+    /**
+     * Para leer y cambiar las marcas de recálculo y relectura de una en una. Dentro solo se cambian en memoria (`apply`,
+     * que se ve al momento): esperar al disco con el candado cogido dejaría a todos los demás esperando a una escritura
+     * que se atasque (en las pruebas, una que Robolectric descarta entre una prueba y otra), y nadie más podría apuntar
+     * un recálculo.
+     */
+    private val candado = Any()
+
+    /**
+     * Lleva a disco lo cambiado con `apply`, fuera del [candado]: un `commit` sin cambios espera a que las escrituras de
+     * antes estén guardadas (o escribe él lo de ahora). Así lo apuntado no se pierde aunque Android cierre la app justo
+     * después.
+     */
+    private fun aDisco(prefs: android.content.SharedPreferences) {
+        prefs.edit(commit = true) {}
     }
 
     /**
