@@ -41,6 +41,8 @@ class TrabajoLecturaBancos(context: Context, params: WorkerParameters) : Corouti
         val antiguas = inputData.getBoolean(TrabajoBancos.SOLO_ANTIGUAS, false)
         // La diaria lleva su marca; la de versiones anteriores no llevaba nada.
         val diaria = inputData.getBoolean(TrabajoBancos.ES_DIARIA, false) || (cuenta == null && !presencia && !antiguas)
+        // Cuándo corre de verdad la diaria, para *Ajustes* → *Estado de este móvil*: Android la retrasa a su gusto.
+        if (diaria) es.carteraconjunta.app.avisos.MarcasDeFondo(app).anotarLectura()
         try {
             if (!app.preferencias.configurada) return Result.success()
             val cabeceras = if (presencia) ServicioBancos.cabecerasPresencia() else null

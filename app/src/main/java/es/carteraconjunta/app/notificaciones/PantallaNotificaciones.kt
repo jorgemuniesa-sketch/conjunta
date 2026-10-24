@@ -173,6 +173,8 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
                     }
                 }
             }
+            // Con el permiso dado, si Android ha parado el servicio o no llega nada desde hace días: el paso que lo arregla.
+            if (activadas) es.carteraconjunta.app.avisos.AvisoLectorParado(app)
             if (activadas && tieneCuenta == false) {
                 Punto(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.notificaciones_sin_cuenta), pequena = true)
             }

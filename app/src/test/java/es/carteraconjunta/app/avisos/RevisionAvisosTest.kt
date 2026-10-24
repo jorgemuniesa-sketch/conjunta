@@ -182,7 +182,7 @@ class RevisionAvisosTest {
     }
 
     @Test
-    fun sinSincronizarSieteDiasAvisaSoloSiEstanEmparejados() = runTest {
+    fun sinSincronizarTresDiasAvisaSoloSiEstanEmparejados() = runTest {
         ultimaSincronizacion = MIERCOLES - 8 * DIA
         assertEquals(emptyList<Aviso>(), revisar())
 
@@ -194,8 +194,10 @@ class RevisionAvisosTest {
         // Tras sincronizar, el plazo empieza de nuevo.
         ultimaSincronizacion = ahora
         assertEquals(emptyList<Aviso>(), revisar())
-        ahora += 7 * DIA
-        assertEquals(7, (revisar().single() as Aviso.SinSincronizar).dias)
+        ahora += 2 * DIA
+        assertEquals(emptyList<Aviso>(), revisar())
+        ahora += DIA
+        assertEquals(3, (revisar().single() as Aviso.SinSincronizar).dias)
     }
 
     @Test
@@ -211,10 +213,10 @@ class RevisionAvisosTest {
     fun emparejadosSinNingunaSincronizacionCuentaDesdeQueSeVio() = runTest {
         emparejado = true
         assertEquals(emptyList<Aviso>(), revisar())
-        ahora += 6 * DIA
+        ahora += 2 * DIA
         assertEquals(emptyList<Aviso>(), revisar())
         ahora += DIA
-        assertEquals(7, (revisar().single() as Aviso.SinSincronizar).dias)
+        assertEquals(3, (revisar().single() as Aviso.SinSincronizar).dias)
     }
 
     @Test
@@ -281,12 +283,18 @@ class RevisionAvisosTest {
         datos.cuenta("c1", estado = "error")
         assertTrue(revisar().single() is Aviso.CuentaConError)
         // Sigue habiendo una cuenta con error: su notificación no se toca. De lo demás no hay nada que avisar.
-        assertEquals(listOf(TipoAviso.PERMISO, TipoAviso.LECTURAS, TipoAviso.SINCRONIZAR), retirados.last())
+        assertEquals(
+            listOf(TipoAviso.PERMISO, TipoAviso.LECTURAS, TipoAviso.SINCRONIZAR, TipoAviso.NOTIFICACIONES, TipoAviso.CUADRAR),
+            retirados.last(),
+        )
 
         // La cuenta vuelve a leerse: se retira también la suya. El resumen y el aviso de prueba no se retiran nunca.
         datos.cuenta("c1", estado = "activa")
         assertEquals(emptyList<Aviso>(), revisar())
-        assertEquals(listOf(TipoAviso.PERMISO, TipoAviso.CUENTA, TipoAviso.LECTURAS, TipoAviso.SINCRONIZAR), retirados.last())
+        assertEquals(
+            listOf(TipoAviso.PERMISO, TipoAviso.CUENTA, TipoAviso.LECTURAS, TipoAviso.SINCRONIZAR, TipoAviso.NOTIFICACIONES, TipoAviso.CUADRAR),
+            retirados.last(),
+        )
     }
 
     @Test

@@ -41,12 +41,13 @@ class DatosDePrueba : AutoCloseable {
         saldo: Long? = 123_456,
         borrado: Boolean = false,
         conectadaPor: String = "p1",
+        ultimaLectura: Long? = null,
     ) = insertar(
         "accounts",
         mapOf(
             "id" to id, "bank" to banco, "country" to "ES", "name" to "Cuenta $id", "iban_last4" to "9999",
             "currency" to "EUR", "owner" to titular, "connected_by" to conectadaPor, "alias" to alias, "balance_cents" to saldo,
-            "balance_date" to "2026-10-01", "consent_until" to permisoHasta, "status" to estado, "last_sync" to null,
+            "balance_date" to "2026-10-01", "consent_until" to permisoHasta, "status" to estado, "last_sync" to ultimaLectura,
             "identification_hash" to "hash-$id", "psu_headers" to null, "actualizado_en" to 1_000L, "origen" to ORIGEN,
             "borrado" to borrado,
         ),

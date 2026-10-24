@@ -9,7 +9,10 @@ import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.avisos.Atasco
 import es.carteraconjunta.core.banco.MotivoLectura
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -235,5 +238,54 @@ class NotificadorTest {
         )
         // Un motivo que esta versión no sabe decir: lo de siempre.
         assertTrue(notificador.texto(Aviso.LecturasFallidas("k", 2, MotivoLectura.OTRO)).endsWith("Abre la app para reintentarlo."))
+    }
+
+    @Test
+    fun losDelEstadoDeLosMovilesDicenQuéHacerYQuién() {
+        assertEquals(
+            "El móvil de Luis tiene una versión anterior (la 1.0.40): que instale la última. Hasta entonces no os pasáis los cambios.",
+            notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis", "1.0.40", 1)),
+        )
+        assertEquals(
+            "Este móvil tiene una versión anterior a la del móvil de Luis (la 1.0.43): instala la última. Hasta entonces no os pasáis los cambios.",
+            notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis", "1.0.43", -1)),
+        )
+        assertEquals(
+            "El móvil de Luis tiene otra versión de la app: instalad la última en los dos. Hasta entonces no os pasáis los cambios.",
+            notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis")),
+        )
+        assertTrue(notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.RELOJ, "Luis")).contains("la hora automáticas en los dos"))
+        assertEquals(
+            "Casa lleva 3 días sin leerse. La conectó Luis: que abra la app en su móvil con internet.",
+            notificador.texto(Aviso.CuentaSinLeer("k", "Casa", 3, "Luis")),
+        )
+        assertEquals("Nómina lleva 2 días sin leerse. Abre la app con internet y se lee sola.", notificador.texto(Aviso.CuentaSinLeer("k", "Nómina", 2)))
+        assertEquals(
+            "Este móvil lleva 4 días sin leer ninguna y a tu Trade Republic han llegado 3 movimientos sin concepto. " +
+                "En Ajustes → Notificaciones de Trade Republic, quita el permiso y vuelve a darlo.",
+            notificador.texto(Aviso.NotificacionesParadas("k", 4, 3)),
+        )
+        assertEquals(
+            "Tu último dato real es del 1 sept 2026 y desde entonces la app ha calculado 1 compra. " +
+                "Mira tus participaciones en Trade Republic y apúntalas al cuadrar.",
+            notificador.texto(Aviso.CarteraPorCuadrar("k", Persona.P1, LocalDate.parse("2026-09-01"), 1)),
+        )
+    }
+
+    @Test
+    fun elDeCuadrarAbreLaPantallaDeCuadrarYConElMovilBloqueadoNoDiceNada() {
+        conPermiso()
+        notificador.publicar(listOf(Aviso.CarteraPorCuadrar("k", Persona.P2, LocalDate.parse("2026-09-01"), 4)))
+        val n = shadowOf(gestor).allNotifications.single()
+        val intent = shadowOf(n.contentIntent).savedIntent
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals("cartera", intent.getStringExtra(AperturaDesdeWidget.EXTRA_DESTINO))
+        AperturaDesdeAviso.recoger(intent)
+        assertEquals(Persona.P2, AperturaDesdeAviso.cuadre.value)
+        AperturaDesdeAviso.atendido()
+        assertNull(AperturaDesdeAviso.cuadre.value)
+        // Con el móvil bloqueado, solo «Tienes un aviso».
+        val publica = checkNotNull(n.publicVersion).extras
+        assertEquals("Tienes un aviso", publica.getCharSequence(Notification.EXTRA_TEXT).toString())
     }
 }
