@@ -19,7 +19,7 @@
     <string name="escritorio_ahorro">Ahorro</string>
     <!-- Debajo del ahorro, si aún falta algún ingreso: con lo que falta por entrar y los recibos que faltan, como «Este mes» de Inicio. -->
     <string name="escritorio_ahorro_previsto">Previsto %1$s</string>
-    <string name="escritorio_voz_previsto">Con lo que falta por entrar, el ahorro previsto es %1$s</string>
+    <string name="escritorio_voz_previsto">Con lo que falta por entrar y el gasto previsto, el ahorro del mes acabaría en %1$s</string>
     <string name="escritorio_porcentaje">%1$d\u00A0%%</string>
     <!-- «12 % más que en septiembre», «212,40 € menos que en septiembre». -->
     <string name="escritorio_mas_que">%1$s más que en %2$s</string>

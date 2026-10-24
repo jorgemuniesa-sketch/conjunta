@@ -348,6 +348,28 @@ class RepositorioMovimientos(
         dao.guardarRegla(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen()))
     }
 
+    /** Deshace [borrarRegla]: la palabra vuelve tal cual estaba. Quien llama recalcula después las categorías. */
+    suspend fun restaurarRegla(id: String) {
+        val fila = dao.buscarRegla(id) ?: return
+        if (!fila.borrado) return
+        dao.guardarRegla(fila.copy(borrado = false, actualizadoEn = ahora(), origen = origen()))
+    }
+
+    /**
+     * Los ids de las palabras vuestras que encajan con cualquier transferencia y ya sobran ([ReglaNueva.sobra]): las reglas
+     * por cuenta se llevan lo que ellas se llevaban y quitarlas no cambia ningún movimiento. *Palabras clave* ofrece
+     * quitarlas; no se borran solas. Recorre todos los movimientos: fuera del hilo de la pantalla.
+     */
+    suspend fun palabrasQueSobran(): Set<String> {
+        val reglas = dao.reglas().mapNotNull(::aRegla)
+        val genericas = reglas.filter(Categorizador::encajaConCualquierTransferencia)
+        if (genericas.isEmpty() || reglas.none { Categorizador.esPalabraDeCuenta(Texto.normalizar(it.palabra)) }) return emptySet()
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val movimientos = movimientosVivos(cuentas)
+        val planes = dao.planes().mapNotNull(::aPlan)
+        return genericas.filter { ReglaNueva.sobra(movimientos, cuentas, planes, reglas, it) }.mapTo(HashSet()) { it.id }
+    }
+
     // ---- Categorías de los movimientos ----
 
     /** Cambio a mano: gana siempre y ningún recálculo lo toca. Deja de ser pata de un traspaso. */
@@ -607,6 +629,13 @@ class RepositorioMovimientos(
          * fuera de la app.
          */
         val CATEGORIAS_POR_CUENTA: List<Categoria> = Categoria.entries.filter { it != Categoria.TRASPASO }
+
+        /**
+         * Si al cambiar una pata de un traspaso a [categoria] se ofrece ponerlas todas en ella: en una de gasto (la entrada
+         * devuelve la salida y el total no cambia), en otros gastos o en otros ingresos. En una de ingresos (nómina,
+         * ventas…) o en inversión no: la salida contaría como gasto con ese nombre.
+         */
+        fun todasLasPatasEn(categoria: Categoria): Boolean = categoria.esGasto || categoria == Categoria.OTROS_INGRESOS
 
         /**
          * Las palabras añadidas desde la app van en el bloque de prioridad de su categoría, como las

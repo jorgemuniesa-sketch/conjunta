@@ -92,6 +92,10 @@
     <string name="movimientos_motivo_palabra">Por la palabra «%1$s»</string>
     <string name="movimientos_motivo_cuenta">Por la regla de la cuenta ···%1$s</string>
     <string name="movimientos_palabra_generica">Encaja con cualquier transferencia</string>
+    <!-- Una palabra de esas que ya no hace nada: las reglas por cuenta se llevan lo que ella se llevaba. -->
+    <string name="movimientos_palabra_sobra">Las reglas por cuenta ya hacen lo que hacía «%1$s»: quitarla no cambia ningún movimiento.</string>
+    <string name="movimientos_palabra_quitar">Quitar la palabra</string>
+    <string name="movimientos_palabra_quitada">«%1$s» quitada.</string>
     <string name="movimientos_palabra_generica_editor">«%1$s» encaja con cualquier transferencia; mejor una regla por la cuenta. Abrid una de esas transferencias y tocad «Pasar a regla por cuenta».</string>
     <string name="movimientos_pasar_a_cuenta">Pasar a regla por cuenta</string>
     <string name="movimientos_motivo_traspaso">Es un traspaso con %1$s del %2$s</string>

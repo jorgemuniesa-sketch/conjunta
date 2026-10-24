@@ -257,15 +257,18 @@ class WidgetsTest {
         assertEquals(View.GONE, sinPrevision.findViewById<View>(R.id.escritorio_ahorro_previsto).visibility)
 
         // Con la nómina del 28 por llegar, la misma previsión que «Este mes» de Inicio: en tinta y con lo previsto.
-        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina), emptyList())
+        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina))
         val conPrevision = montar(cifras(previsto))
         assertEquals("\u2212" + "1.432,78\u00A0€", conPrevision.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
         assertEquals(app.getColor(R.color.escritorio_texto), conPrevision.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
         assertEquals(View.VISIBLE, conPrevision.findViewById<View>(R.id.escritorio_ahorro_previsto).visibility)
         assertEquals("Previsto +807,22\u00A0€", conPrevision.findViewById<TextView>(R.id.escritorio_ahorro_previsto).text.toString())
+        // A lo ancho no cabe más; TalkBack lo dice entero, como la tarjeta de Inicio: con el gasto previsto.
+        val voz = conPrevision.findViewById<View>(android.R.id.background).contentDescription.toString()
+        assertTrue(voz, voz.contains("Con lo que falta por entrar y el gasto previsto, el ahorro del mes acabaría en +807,22"))
 
         // Si aun con la nómina acaba en negativo, sí es motivo de rojo.
-        val malo = montar(cifras(AhorroPrevisto(Dinero(-143_278), Dinero(-20_000), listOf(nomina), emptyList())))
+        val malo = montar(cifras(AhorroPrevisto(Dinero(-143_278), Dinero(-20_000), listOf(nomina))))
         assertEquals(app.getColor(R.color.escritorio_negativo), malo.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
         assertEquals("Previsto \u2212" + "200,00\u00A0€", malo.findViewById<TextView>(R.id.escritorio_ahorro_previsto).text.toString())
     }

@@ -1,20 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- «Este mes» antes de cobrar: el ahorro contando con lo que falta por entrar y los recibos que faltan, la previsión
-         de «Próximos cargos». Cada frase dice con qué cuenta; el importe lo pone la app (con su signo). -->
-    <string name="inicio_mes_con_nomina">Con la nómina del %1$d: %2$s previsto</string>
-    <string name="inicio_mes_con_nomina_y_recibos">Con la nómina del %1$d y los recibos que faltan: %2$s previsto</string>
-    <string name="inicio_mes_con_ingreso">Con el ingreso del %1$d: %2$s previsto</string>
-    <string name="inicio_mes_con_ingreso_y_recibos">Con el ingreso del %1$d y los recibos que faltan: %2$s previsto</string>
-    <string name="inicio_mes_con_nominas">Con las nóminas que faltan: %1$s previsto</string>
-    <string name="inicio_mes_con_nominas_y_recibos">Con las nóminas y los recibos que faltan: %1$s previsto</string>
-    <string name="inicio_mes_con_lo_que_entra">Con lo que falta por entrar: %1$s previsto</string>
-    <string name="inicio_mes_con_lo_que_entra_y_recibos">Con lo que falta por entrar y los recibos que faltan: %1$s previsto</string>
+    <!-- «Este mes» antes de cobrar: cómo acabaría el ahorro del mes con lo que falta por entrar (de «Próximos cargos») y
+         la previsión de gasto a fin de mes (la del presupuesto y el análisis). El importe lo pone la app, con su signo. -->
+    <string name="inicio_mes_con_nomina">Con la nómina del %1$d y el gasto previsto, el ahorro del mes acabaría en %2$s.</string>
+    <string name="inicio_mes_con_ingreso">Con el ingreso del %1$d y el gasto previsto, el ahorro del mes acabaría en %2$s.</string>
+    <!-- Uno solo que llega con retraso del mes pasado: «del 30» a día 2 confundiría. -->
+    <string name="inicio_mes_con_nomina_que_falta">Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
+    <string name="inicio_mes_con_ingreso_que_falta">Con el ingreso que falta y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
+    <string name="inicio_mes_con_nominas">Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
+    <string name="inicio_mes_con_lo_que_entra">Con lo que falta por entrar y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
     <!-- La línea del ahorro cuando aún es negativo pero el mes acaba en positivo: en vez de «Sale más de lo que entra». -->
     <string name="inicio_mes_antes_de_la_nomina">Aún falta la nómina</string>
     <string name="inicio_mes_antes_de_las_nominas">Aún faltan las nóminas</string>
     <string name="inicio_mes_antes_de_cobrar">Aún falta lo que entra</string>
-    <string name="inicio_mes_previsto_ayuda">Lo previsto es el ahorro de hoy, más lo que falta por entrar y menos los recibos que faltan, los mismos de «Próximos cargos». El gasto del día a día no se prevé.</string>
+    <string name="inicio_mes_previsto_ayuda">Es lo que entra este mes, con los ingresos que faltan de «Próximos cargos», menos la previsión de gasto a fin de mes, la misma del presupuesto y del análisis: lo gastado más lo que se suele gastar en los días que quedan, recibos incluidos (si los recibos que faltan suman más, cuentan ellos). No es el saldo previsto de «Próximos cargos», que dice cuánto dinero quedará en las cuentas contando solo los recibos y los ingresos que se repiten y los traspasos.</string>
 
     <!-- El reparto de la cartera en Inicio, sin importes cuando «Por ETF» ya los dice. -->
     <plurals name="inicio_reparto_etf">

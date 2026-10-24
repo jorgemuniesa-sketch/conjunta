@@ -779,14 +779,18 @@ private fun ConfirmarTraspaso(
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            BotonContorno(onClick = alCambiarTodas, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(
-                    if (sueltas.size == 1) {
-                        stringResource(R.string.movimientos_traspaso_los_dos, categoria.nombre)
-                    } else {
-                        stringResource(R.string.movimientos_traspaso_todos, sueltas.size + 1, categoria.nombre)
-                    },
-                )
+            // Las dos patas en la misma categoría solo tienen sentido en una de gasto (la entrada devuelve la salida) o en
+            // otros gastos u otros ingresos: con una de ingresos, la salida sería un gasto con nombre de ingreso.
+            if (RepositorioMovimientos.todasLasPatasEn(categoria)) {
+                BotonContorno(onClick = alCambiarTodas, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(
+                        if (sueltas.size == 1) {
+                            stringResource(R.string.movimientos_traspaso_los_dos, categoria.nombre)
+                        } else {
+                            stringResource(R.string.movimientos_traspaso_todos, sueltas.size + 1, categoria.nombre)
+                        },
+                    )
+                }
             }
             BotonContorno(onClick = alCambiarSolo, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.movimientos_traspaso_solo))
