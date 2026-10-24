@@ -123,7 +123,8 @@ class CapturasObjetivosTest : CapturasBase() {
             pulsar("Conjunta")
             esperar("Patrimonio · Conjunta")
             esperar("Colchón de la casa")
-            arriba("Gestionar")
+            // La conjunta no tiene la tarjeta «Cuentas» (su portada abre su cuenta): se deja arriba el objetivo.
+            arriba("Colchón de la casa")
             foto("objetivos-inicio-conjunta")
             // La vista elegida se recuerda: se deja en el total para la siguiente pasada.
             pulsar("Total")
