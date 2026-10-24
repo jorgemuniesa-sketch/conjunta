@@ -14,6 +14,7 @@ import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.PlanesParados
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import es.carteraconjunta.core.inversiones.Posicion
 import es.carteraconjunta.core.inversiones.Tenencia
 import es.carteraconjunta.core.inversiones.ValoracionEtf
@@ -189,6 +190,8 @@ internal data class EstadoCartera(
     val gemelos: List<Pair<Plan, Plan>> = emptyList(),
     /** Los ETF con un posible split después del último dato real de alguien que los tiene: hay que cuadrar. */
     val splits: List<AvisoSplit> = emptyList(),
+    /** El ETF al que cada persona lleva el Saveback y los redondeos; quien no lo ha elegido no sale ([SavebackYRedondeos]). */
+    val destinoSaveback: Map<Persona, String> = emptyMap(),
 ) {
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
@@ -214,6 +217,7 @@ internal data class EstadoCartera(
             hoy: LocalDate,
             ahora: Instant,
             movimientos: List<Movimiento> = emptyList(),
+            destinoSaveback: Map<Persona, String> = emptyMap(),
         ): EstadoCartera {
             val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
             val planes = todosLosPlanes - detectados.toSet()
@@ -252,6 +256,7 @@ internal data class EstadoCartera(
                     .filter { it.plan.origen == OrigenPlan.MANUAL },
                 gemelos = gemelos(todosLosPlanes, hoy),
                 splits = splits,
+                destinoSaveback = destinoSaveback,
             )
         }
 
@@ -457,10 +462,19 @@ internal fun estadosDeCartera(
     planes: Flow<List<Plan>>,
     hoy: LocalDate,
     inversiones: Flow<List<Movimiento>> = flowOf(emptyList()),
+    destinoSaveback: Flow<Map<Persona, String>> = flowOf(emptyMap()),
     ahora: () -> Instant = { Instant.now() },
 ): Flow<EstadoCartera> =
-    combine(datos, fondos, planes, inversiones) { deDatos, deFondos, dePlanes, deInversiones -> Entrada(deDatos, deFondos, dePlanes, deInversiones) }
+    combine(datos, fondos, planes, inversiones, destinoSaveback) { deDatos, deFondos, dePlanes, deInversiones, destinos ->
+        Entrada(deDatos, deFondos, dePlanes, deInversiones, destinos)
+    }
         .conflate()
-        .map { e -> EstadoCartera.de(e.datos, e.fondos, e.planes, hoy, ahora(), e.inversiones) }
+        .map { e -> EstadoCartera.de(e.datos, e.fondos, e.planes, hoy, ahora(), e.inversiones, e.destinos) }
 
-private class Entrada(val datos: DatosPanel, val fondos: List<Fondo>, val planes: List<Plan>, val inversiones: List<Movimiento>)
+private class Entrada(
+    val datos: DatosPanel,
+    val fondos: List<Fondo>,
+    val planes: List<Plan>,
+    val inversiones: List<Movimiento>,
+    val destinos: Map<Persona, String>,
+)

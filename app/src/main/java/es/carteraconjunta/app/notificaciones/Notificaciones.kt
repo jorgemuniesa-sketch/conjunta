@@ -17,9 +17,11 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.cartera.SavebackApp
 import es.carteraconjunta.core.notificaciones.Capturas
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
 import es.carteraconjunta.core.notificaciones.LectorNotificaciones
+import es.carteraconjunta.core.notificaciones.Lectura
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,6 +71,8 @@ object Notificaciones {
             val lectura = LectorNotificaciones.leer(fuente, titulo, texto)
             // Solo una huella del texto, nunca el texto: distingue dos pagos iguales que la app avisa con la misma clave.
             app.notificaciones.anotar(fuente, claveAndroid, hora, lectura, Capturas.huella("${titulo.orEmpty()}\n${texto.orEmpty()}"))
+            // Un Saveback invertido no tiene movimiento: lo apunta la cartera (si su persona elige ETF, es una compra).
+            (lectura as? Lectura.Entendida)?.let { runCatching { SavebackApp.alLeerNotificacion(app, it.leida, hora) } }
             programar(app)
         }
     }

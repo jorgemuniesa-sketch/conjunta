@@ -25,6 +25,8 @@ import kotlinx.coroutines.withContext
 fun textoMotivoEtf(motivo: MotivoEtf): String? = when (motivo) {
     MotivoEtf.AMano -> stringResource(R.string.cartera_motivo_a_mano)
     MotivoEtf.SinAsignar -> stringResource(R.string.cartera_motivo_sin_asignar)
+    MotivoEtf.Saveback -> stringResource(R.string.cartera_motivo_saveback)
+    MotivoEtf.Redondeo -> stringResource(R.string.cartera_motivo_redondeo)
     is MotivoEtf.PorConcepto -> stringResource(
         when (motivo.via) {
             ConceptoInversion.Via.ISIN -> R.string.cartera_motivo_isin

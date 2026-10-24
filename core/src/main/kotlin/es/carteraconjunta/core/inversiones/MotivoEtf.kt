@@ -8,7 +8,7 @@ import es.carteraconjunta.core.modelo.Plan
 
 /**
  * Por qué una compra va a su ETF, para decirlo en su ficha: «Por el ISIN del concepto», «Por el plan de los lunes de
- * 25 €», «Elegido a mano». Sale de las mismas reglas que [ComprasAutomaticas.deducir], en el mismo orden.
+ * 25 €», «Elegido a mano», «Saveback», «Redondeo». Sale de las mismas reglas que [ComprasAutomaticas.deducir], en el mismo orden.
  */
 sealed interface MotivoEtf {
 
@@ -27,6 +27,12 @@ sealed interface MotivoEtf {
     /** Aún no tiene ETF. */
     data object SinAsignar : MotivoEtf
 
+    /** Es un Saveback: va al ETF que la persona eligió para él ([SavebackYRedondeos]). */
+    data object Saveback : MotivoEtf
+
+    /** Es un redondeo: va al ETF que la persona eligió para el Saveback y los redondeos. */
+    data object Redondeo : MotivoEtf
+
     companion object {
 
         /**
@@ -43,6 +49,7 @@ sealed interface MotivoEtf {
         ): MotivoEtf? {
             if (compra.asignadaPor == AsignacionCompra.MANUAL) return AMano
             val isin = compra.isin ?: return SinAsignar
+            if (SavebackYRedondeos.esSaveback(compra)) return Saveback
             if (movimiento != null) {
                 val leido = ConceptoInversion.leer(movimiento)
                 val etf = ConceptoInversion.etf(leido, movimiento, fondos, suyos)
@@ -55,6 +62,7 @@ sealed interface MotivoEtf {
                     return PorConcepto(etf.via, cifras)
                 }
             }
+            if (compra.planId == null && movimiento != null && SavebackYRedondeos.vaAlEtfElegido(movimiento)) return Redondeo
             return planes.firstOrNull { it.id == compra.planId && it.isin == isin }?.let { PorPlan(it) }
         }
     }

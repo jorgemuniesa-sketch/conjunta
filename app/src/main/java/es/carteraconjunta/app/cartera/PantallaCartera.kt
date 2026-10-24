@@ -89,7 +89,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     // precios (miles de filas): se hacen fuera del hilo de la pantalla. null mientras llega lo primero, para no decir
     // «sin precio» ni «no hay ETF» antes de saberlo.
     val flujoEstado = remember(app, calculo, hoy) {
-        estadosDeCartera(app.panel.datos, repo.fondos, repo.planes, hoy, repo.inversiones).flowOn(calculo)
+        estadosDeCartera(app.panel.datos, repo.fondos, repo.planes, hoy, repo.inversiones, app.destinoSaveback).flowOn(calculo)
     }
     val estado by flujoEstado.collectAsStateWithLifecycle(null)
     val importaciones by app.db.cartera().importaciones().collectAsStateWithLifecycle(emptyList())
@@ -126,6 +126,8 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var precioDe by remember { mutableStateOf<Fondo?>(null) }
     var etfDePlan by remember { mutableStateOf<Plan?>(null) }
     var etfDeCompra by remember { mutableStateOf<Compra?>(null) }
+    // La persona cuyo ETF del Saveback y los redondeos se está eligiendo.
+    var savebackDe by remember { mutableStateOf<Persona?>(null) }
     var importando by remember { mutableStateOf(false) }
     // Lo que rodea al selector de archivos se conserva aunque Android vuelva a crear la pantalla mientras el selector
     // está encima (al girar el móvil, por ejemplo): sin la persona elegida, la importación no hacía nada al volver; sin
@@ -233,6 +235,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                 }
             }
         },
+        elegirSaveback = { persona -> conFondos { savebackDe = persona } },
         cuadrar = { persona ->
             // En el total se abre con quien usa el móvil, salvo que solo la otra persona tenga compras sin cuadrar.
             val yo = app.preferencias.yo ?: Persona.P1
@@ -392,6 +395,18 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                 app.inversiones.asignarCompra(c.persona, c.movimientoId, f.isin)
                 Inversiones.recalcular(app)
             }
+        }
+    }
+
+    savebackDe?.let { p ->
+        DialogoSaveback(
+            nombre(p),
+            listo?.fondosPara(p) ?: fondos,
+            elegido = listo?.destinoSaveback?.get(p),
+            alCerrar = { savebackDe = null },
+        ) { isin ->
+            savebackDe = null
+            app.ambito.launch { SavebackApp.elegir(app, p, isin) }
         }
     }
 

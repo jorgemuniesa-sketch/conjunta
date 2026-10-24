@@ -196,7 +196,8 @@ object Mercado {
             ganancia = etfs.map { it.ganancia }.suma(),
             rentabilidad = indice.subtract(BigDecimal.ONE).multiply(CIEN).setScale(2, RoundingMode.HALF_UP),
             valorInicial = Dinero.deEuros(valorInicial),
-            aportado = aportaciones.filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(hasta) }.map { it.importe }.suma(),
+            // El Saveback no es dinero vuestro, pero tampoco lo ha hecho el mercado: va con lo aportado, por lo que regaló.
+            aportado = aportaciones.filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(hasta) }.map { SavebackYRedondeos.entrado(it) }.suma(),
             recortado = primero.isAfter(inicio),
             etfs = etfs,
             serie = serie,

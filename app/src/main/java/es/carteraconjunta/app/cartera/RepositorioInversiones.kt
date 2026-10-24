@@ -9,6 +9,7 @@ import es.carteraconjunta.core.inversiones.DeteccionPlanes
 import es.carteraconjunta.core.inversiones.EtfDeLosPlanes
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.PlanesParados
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Cuenta
@@ -57,17 +58,21 @@ class RepositorioInversiones(private val db: BaseDatos, private val origen: () -
             val partida = dao.participaciones().mapNotNull { it.aModelo() }
             val fondos = dao.fondos().map { it.aModelo() }
             val historico = HistoricoPrecios(precios())
+            // El Saveback y los redondeos de cada persona, si ha elegido su ETF ([SavebackYRedondeos]).
+            val ajustes = db.ajustesCompartidos().leer().associate { it.id to it.value }
+            val saveback = Saveback(SavebackYRedondeos.etfs(ajustes), SavebackYRedondeos.savebacks(ajustes))
+            suspend fun deducir(planes: List<Plan>) = deducirYGuardar(cuentas, movimientos, partida, planes, historico, fondos, saveback)
 
-            var primera = deducirYGuardar(cuentas, movimientos, partida, planesVigentes(), historico, fondos)
+            var primera = deducir(planesVigentes())
             // Un plan detectado que ha dejado de ejecutarse termina: sus salidas ya no las espera, ni las cuenta la proyección.
             val terminados = terminarPlanesParados(cuentas, movimientos, primera.compras)
             if (terminados > 0) {
-                val otra = deducirYGuardar(cuentas, movimientos, partida, planesVigentes(), historico, fondos)
+                val otra = deducir(planesVigentes())
                 primera = Deducidas(otra.compras, primera.escritas + otra.escritas, primera.borradas + otra.borradas)
             }
             val propuestos = proponerPlanes(dao.planesConBorrados().map { it.id }.toSet(), planesVigentes(), cuentas, movimientos, primera.compras)
             val conEtf = darEtfALosPlanes(cuentas, movimientos, partida, fondos, primera.compras, historico)
-            val segunda = if (conEtf > 0) deducirYGuardar(cuentas, movimientos, partida, planesVigentes(), historico, fondos) else null
+            val segunda = if (conEtf > 0) deducir(planesVigentes()) else null
             CambiosInversiones(
                 comprasEscritas = primera.escritas + (segunda?.escritas ?: 0),
                 comprasBorradas = primera.borradas + (segunda?.borradas ?: 0),
@@ -80,6 +85,9 @@ class RepositorioInversiones(private val db: BaseDatos, private val origen: () -
 
     private class Deducidas(val compras: List<Compra>, val escritas: Int, val borradas: Int)
 
+    /** El ETF del Saveback y los redondeos de cada persona y los Saveback apuntados, de `shared_settings`. */
+    private class Saveback(val etfs: Map<Persona, String>, val apuntados: List<SavebackYRedondeos.Saveback>)
+
     private suspend fun planesVigentes(): List<Plan> = dao.planesConBorrados().filterNot { it.borrado }.mapNotNull { it.aModelo() }
 
     private suspend fun deducirYGuardar(
@@ -89,6 +97,7 @@ class RepositorioInversiones(private val db: BaseDatos, private val origen: () -
         planes: List<Plan>,
         historico: HistoricoPrecios,
         fondos: List<Fondo>,
+        saveback: Saveback,
     ): Deducidas {
         var escritas = 0
         var borradas = 0
@@ -98,7 +107,10 @@ class RepositorioInversiones(private val db: BaseDatos, private val origen: () -
         for (persona in Persona.entries) {
             val guardadas = dao.comprasConBorradas(persona.id)
             val existentes = guardadas.mapNotNull { it.aModelo() }
-            val deducidas = ComprasAutomaticas.deducir(persona, cuentas, movimientos, partida, planes, historico, existentes, fondos, cuadres)
+            val deducidas = ComprasAutomaticas.deducir(
+                persona, cuentas, movimientos, partida, planes, historico, existentes, fondos, cuadres,
+                etfSaveback = saveback.etfs[persona], savebacks = saveback.apuntados,
+            )
             todas += deducidas
             val t = ahora()
             val o = origen()

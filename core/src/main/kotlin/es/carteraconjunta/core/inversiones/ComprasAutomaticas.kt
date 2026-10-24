@@ -79,6 +79,8 @@ object ComprasAutomaticas {
      * @param existentes compras guardadas: las asignadas a mano (`MANUAL`) ganan a los planes y al concepto.
      * @param fondos los ETF dados de alta, para reconocer su ticker o su nombre en el concepto.
      * @param cuadres los cuadres con Trade Republic: una venta no resta más participaciones de las que se conocen.
+     * @param etfSaveback el ETF al que la persona lleva el Saveback y los redondeos ([SavebackYRedondeos]); null, apagado.
+     * @param savebacks los Saveback invertidos que se han leído de las notificaciones (de las dos personas: se filtran).
      */
     fun deducir(
         persona: Persona,
@@ -90,6 +92,8 @@ object ComprasAutomaticas {
         existentes: Iterable<Compra> = emptyList(),
         fondos: Collection<Fondo> = emptyList(),
         cuadres: Iterable<Cuadre> = emptyList(),
+        etfSaveback: String? = null,
+        savebacks: Iterable<SavebackYRedondeos.Saveback> = emptyList(),
     ): List<Compra> {
         val manuales = existentes
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
@@ -113,24 +117,32 @@ object ComprasAutomaticas {
             } else {
                 ConceptoInversion.etf(leido, mov, fondos, fondosSuyos)
             }
+            // Un redondeo (o un Saveback que el banco da como salida) no es la ejecución de un plan: con el ajuste, va al
+            // ETF elegido salvo que su concepto diga otro.
+            val delAjuste = SavebackYRedondeos.vaAlEtfElegido(mov)
+            val alElegido = etfSaveback != null && delAjuste && manual == null && delConcepto == null
             val isin = when {
                 manual != null -> manual.isin
                 delConcepto != null -> delConcepto.isin
+                alElegido -> etfSaveback
                 else -> plan?.isin
             }
-            val dia = diaDeCompra(ejecuciones[mov.id], mov.fecha)
+            val dia = if (alElegido) mov.fecha else diaDeCompra(ejecuciones[mov.id], mov.fecha)
             val asOf = desde.getOrPut(isin) { puntoDePartida(persona, isin, partida) }
-            // La ejecución de un plan no lleva comisión, tampoco la de uno que la app no conoce y que dice su concepto.
-            val comision = if (mov.id in ejecuciones || leido.tipo == ConceptoInversion.Tipo.PLAN) Dinero.CERO else COMISION_COMPRA_SUELTA
+            // La ejecución de un plan no lleva comisión, tampoco la de uno que la app no conoce y que dice su concepto, ni
+            // un redondeo.
+            val sinComision = mov.id in ejecuciones || leido.tipo == ConceptoInversion.Tipo.PLAN || delAjuste
+            val comision = if (sinComision) Dinero.CERO else COMISION_COMPRA_SUELTA
             // Las cifras del concepto son las de su ETF: no valen si se eligió a mano otro.
             val cifras = leido.takeIf { delConcepto != null && isin == delConcepto.isin }
             when {
                 // Lo ejecutado hasta el día de la partida ya va en ella, aunque el banco lo apunte después.
                 asOf != null && !dia.isAfter(asOf) -> null
                 manual != null -> compra(mov, dia, persona, isin, null, AsignacionCompra.MANUAL, precios, comision, cifras)
+                alElegido -> compra(mov, dia, persona, isin, null, AsignacionCompra.PLAN, precios, comision, cifras)
                 else -> compra(mov, dia, persona, isin, plan?.id, AsignacionCompra.PLAN, precios, comision, cifras)
             }
-        }
+        } + etfSaveback?.let { SavebackYRedondeos.compras(persona, it, savebacks, salidas, partida, precios) }.orEmpty()
         val ventas = ventasDeValores(persona, cuentas, movimientos, fondos, fondosSuyos, precios).filter { v ->
             val asOf = desde.getOrPut(v.isin) { puntoDePartida(persona, v.isin, partida) }
             asOf == null || v.fecha.isAfter(asOf)

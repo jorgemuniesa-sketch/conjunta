@@ -228,6 +228,15 @@
     <string name="cartera_motivo_plan_semanal">Por el plan semanal de %1$s</string>
     <string name="cartera_motivo_a_mano">Elegido a mano</string>
     <string name="cartera_motivo_sin_asignar">Sin ETF: dilo arriba, en lo pendiente</string>
+    <string name="cartera_motivo_saveback">Saveback: lo regala Trade Republic y cuenta como ganancia</string>
+    <string name="cartera_motivo_redondeo">Redondeo: va al ETF elegido para ellos</string>
+    <string name="cartera_saveback">Saveback y redondeos</string>
+    <string name="cartera_saveback_apagado">Sin ETF: el Saveback entra al cuadrar y los redondeos quedan sin asignar</string>
+    <string name="cartera_saveback_a">Van a %1$s</string>
+    <string name="cartera_saveback_titulo">Saveback y redondeos de %1$s</string>
+    <string name="cartera_saveback_explicacion">Elegid el ETF en el que Trade Republic los invierte. Los redondeos irán a él sin tener que asignarlos, y cada Saveback entrará en la cartera en cuanto su móvil lea el aviso de Trade Republic.</string>
+    <string name="cartera_saveback_ganancia">El Saveback no sale de vuestras cuentas: cuenta como ganancia, no como dinero invertido.</string>
+    <string name="cartera_saveback_quitar">No llevarlos a ningún ETF</string>
     <string name="cartera_asignar">Asignar ETF</string>
     <string name="cartera_asignar_titulo">ETF de la compra del %1$s</string>
     <string name="cartera_ver_todas">Ver todas (%1$d)</string>

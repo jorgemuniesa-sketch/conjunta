@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.MotivoEtf
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import es.carteraconjunta.core.inversiones.PropuestaCsv
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
@@ -124,7 +126,8 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
                     Modifier.weight(1f).padding(end = Espacio.s),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
+                // Un Saveback no sale de vuestras cuentas (invertido 0): se dice lo que regaló Trade Republic.
+                Text(SavebackYRedondeos.entrado(c).formatear(), style = MaterialTheme.typography.titleSmall)
             }
             val partes = c.participaciones
             val precio = c.precio
@@ -211,14 +214,76 @@ internal fun DialogoElegirEtf(titulo: String, fondos: List<Fondo>, alCerrar: () 
     }
 }
 
+/**
+ * A qué ETF lleva [persona] el Saveback y los redondeos: lo que hace y cómo cuenta, la lista de los ETF (el elegido, con
+ * su marca) y, si ya hay uno, dejar de hacerlo. Elegir o quitar cierra la hoja.
+ */
+@Composable
+internal fun DialogoSaveback(
+    nombre: String,
+    fondos: List<Fondo>,
+    elegido: String?,
+    alCerrar: () -> Unit,
+    alElegir: (String?) -> Unit,
+) {
+    HojaInferior(alCerrar = alCerrar, titulo = stringResource(R.string.cartera_saveback_titulo, nombre), desplazable = true) {
+        Text(stringResource(R.string.cartera_saveback_explicacion), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.cartera_saveback_ganancia),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Espacio.xs, bottom = Espacio.s),
+        )
+        Column {
+            fondos.forEachIndexed { i, f ->
+                if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
+                val esEste = f.isin == elegido
+                FilaDeHoja(alPulsar = { alElegir(f.isin) }, seleccionada = esEste) {
+                    MarcaEtf(f.ticker, MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(f.nombre, style = MaterialTheme.typography.titleSmall)
+                        Text(f.ticker, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (esEste) {
+                        Icon(
+                            painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            if (elegido != null) {
+                TextButton(onClick = { alElegir(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_saveback_quitar))
+                }
+            }
+            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+        }
+    }
+}
+
 /** Una fila que se toca dentro de una hoja: 56 dp, con lo que lleve dentro en fila. */
 @Composable
-private fun FilaDeHoja(alPulsar: () -> Unit, contenido: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun FilaDeHoja(
+    alPulsar: () -> Unit,
+    seleccionada: Boolean? = null,
+    contenido: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    // Con [seleccionada], es una opción de una lista (se anuncia si es la elegida); sin ella, un botón.
+    val pulsable = if (seleccionada == null) {
+        Modifier.clickable(role = Role.Button, onClick = alPulsar)
+    } else {
+        Modifier.selectable(selected = seleccionada, role = Role.RadioButton, onClick = alPulsar)
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = alPulsar)
+            .then(pulsable)
             .heightIn(min = 56.dp)
             .padding(vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,

@@ -31,7 +31,7 @@ object DeteccionPlanes {
      *   lo que dice su concepto), o
      * - salidas sin descripción ni contraparte de cualquier otra categoría (normalmente otros gastos), porque el
      *   categorizador solo marca como inversión las ejecuciones de un plan que ya existe (ver *Categorías* en docs/PLAN.md).
-     * Nunca traspasos ni movimientos con la categoría puesta a mano en otra cosa.
+     * Nunca traspasos, movimientos con la categoría puesta a mano en otra cosa, redondeos ni Saveback.
      *
      * Las inversiones se reparten entre los planes igual que en las compras ([ComprasAutomaticas.repartir]), también
      * las anteriores al punto de partida, que no tienen compra: la ejecución de un plan que ya existe nunca propone
@@ -75,7 +75,9 @@ object DeteccionPlanes {
         if (!mov.importe.esNegativo || mov.parId != null || mov.categoria == Categoria.TRASPASO) return false
         return if (mov.categoria == Categoria.INVERSION) {
             // También las que van a su ETF por el concepto: si se repiten, son un plan, y así se le da de alta con ese ETF.
-            !conPlan && (compra == null || (compra.planId == null && compra.asignadaPor == AsignacionCompra.PLAN))
+            // Un redondeo o un Saveback no lo son nunca, aunque se repita el importe.
+            !conPlan && !SavebackYRedondeos.vaAlEtfElegido(mov) &&
+                (compra == null || (compra.planId == null && compra.asignadaPor == AsignacionCompra.PLAN))
         } else {
             mov.descripcion.isBlank() && mov.contraparte.isNullOrBlank() && mov.origenCategoria != OrigenCategoria.MANUAL &&
                 // Lo que el banco dice que es otra cosa (un pago con tarjeta…) no es la ejecución de un plan.

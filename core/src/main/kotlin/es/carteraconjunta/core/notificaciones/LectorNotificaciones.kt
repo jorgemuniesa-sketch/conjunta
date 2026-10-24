@@ -76,6 +76,12 @@ object LectorNotificaciones {
         ),
     )
 
+    /** Lo que dice que un Saveback ya se ha invertido («Tu Saveback de 1,23 € se ha invertido», «… was invested»). */
+    private val SAVEBACK_INVERTIDO = Regex("invertid|invertimos|ejecutad|\\binvested|\\bexecuted|investiert|ausgefuhrt|angelegt")
+
+    /** Lo que dice que se invertirá más adelante: aún no es una compra. */
+    private val SAVEBACK_FUTURO = Regex("invertira|ejecutara|will be|\\bwird\\b|proxim|\\bnext\\b|\\bsoon\\b|\\bbald\\b")
+
     /** Lo que dice que no ha pasado: no se guarda nada. */
     private val NO_PASO = Regex(
         "rechazad|denegad|cancelad|caducad|expirad|fallid|no se ha podido|no se pudo|\\bdeclined|\\brejected|cancell?ed|\\bexpired|" +
@@ -117,7 +123,10 @@ object LectorNotificaciones {
             return if (importes.isEmpty() || AVISOS.containsMatchIn(normal)) Lectura.Ignorada else Lectura.SinEntender(completo)
         }
         if (tipo == TipoNotificacion.SAVEBACK) {
-            // El Saveback no mueve dinero de la cuenta: basta con saber que se ha leído.
+            // El Saveback no mueve dinero de la cuenta: no se empareja con nada. Solo cuenta el que dice que ya se ha
+            // invertido, que la cartera puede apuntar como compra (`SavebackYRedondeos`); el que se acumula o se invertirá
+            // más adelante no es aún una compra y se ignora.
+            if (!SAVEBACK_INVERTIDO.containsMatchIn(normal) || SAVEBACK_FUTURO.containsMatchIn(normal)) return Lectura.Ignorada
             val importe = importes.firstOrNull() ?: return Lectura.Ignorada
             return Lectura.Entendida(NotificacionLeida(fuente, tipo, importe.importe, importe.moneda, null))
         }

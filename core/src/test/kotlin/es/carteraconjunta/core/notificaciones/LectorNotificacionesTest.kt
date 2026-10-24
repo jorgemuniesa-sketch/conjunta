@@ -192,6 +192,18 @@ class LectorNotificacionesTest {
         assertEquals("Vanguard FTSE All-World", dividendo.comercio)
     }
 
+    @Test
+    fun soloCuentaElSavebackYaInvertido() {
+        // Lo que la cartera puede apuntar como compra: dice que se ha invertido, con su importe.
+        comprobar("Saveback", "Tu Saveback de 15,00 € se ha invertido en iShares Core MSCI World", SAVEBACK, 1_500, null)
+        comprobar(null, "Your Saveback of €3.21 has been invested", SAVEBACK, 321, null)
+        comprobar(null, "Dein Saveback von 3,21 € wurde investiert", SAVEBACK, 321, null)
+        // Lo que se acumula o se invertirá más adelante aún no es una compra.
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(TRADE_REPUBLIC, "Saveback", "Llevas 12,40 € de Saveback este mes"))
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(TRADE_REPUBLIC, null, "Tu Saveback de 12,40 € se invertirá el 2 de noviembre"))
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(TRADE_REPUBLIC, null, "Your Saveback of €12.40 will be invested next month"))
+    }
+
     // ---- Lo que no se guarda y lo que no se entiende ----
 
     @Test

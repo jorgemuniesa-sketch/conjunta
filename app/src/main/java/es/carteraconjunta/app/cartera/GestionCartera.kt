@@ -92,6 +92,8 @@ internal class AccionesCartera(
     val terminarPlan: (Plan, java.time.LocalDate) -> Unit = { _, _ -> },
     /** Con dos planes iguales, el que se paró es el otro: termina el que seguía y reabre el que se dio por parado. */
     val cambiarPlanParado: (parado: Plan, sigue: Plan) -> Unit = { _, _ -> },
+    /** Abre la elección del ETF al que una persona lleva el Saveback y los redondeos. */
+    val elegirSaveback: (Persona) -> Unit = {},
 )
 
 /** Las cinco secciones de gestión en una tarjeta. [importando] es que se está leyendo un CSV. */
@@ -144,6 +146,34 @@ private fun Planes(estado: EstadoCartera, nombre: (Persona) -> String, acciones:
             )
         }
         BotonAnadir(stringResource(R.string.cartera_plan_anadir), { acciones.anadirPlan(null) }, modifier = Modifier.conTextoAlineado())
+        Saveback(estado, nombre, acciones)
+    }
+}
+
+/**
+ * El Saveback y los redondeos de cada persona, con los planes porque Trade Republic los invierte con ellos: a qué ETF van
+ * o, si nadie lo ha elegido, que no entran hasta cuadrar. Se toca para elegirlo.
+ */
+@Composable
+private fun Saveback(estado: EstadoCartera, nombre: (Persona) -> String, acciones: AccionesCartera) {
+    Text(
+        stringResource(R.string.cartera_saveback),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Espacio.s).semantics { heading() },
+    )
+    Persona.entries.forEachIndexed { i, p ->
+        if (i > 0) Separador()
+        val isin = estado.destinoSaveback[p]
+        FilaGestion(
+            titulo = nombre(p),
+            detalle = if (isin == null) {
+                stringResource(R.string.cartera_saveback_apagado)
+            } else {
+                stringResource(R.string.cartera_saveback_a, estado.nombreFondo(isin))
+            },
+            alTocar = { acciones.elegirSaveback(p) },
+        )
     }
 }
 
