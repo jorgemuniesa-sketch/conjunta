@@ -58,7 +58,10 @@ data class MercadoDePeriodo(
     val rentabilidad: BigDecimal,
     /** Lo que valían las participaciones en [desde]. */
     val valorInicial: Dinero,
-    /** Lo aportado después de [desde] y hasta [hasta]: no es ganancia y no cuenta en ella. */
+    /**
+     * Lo aportado después de [desde] y hasta [hasta]: no es ganancia y no cuenta en ella. Es lo que ha entrado en la cartera
+     * menos lo que ha salido con las ventas (puede ser negativo), con el Saveback ([regalado]) dentro.
+     */
     val aportado: Dinero,
     /** La posición empieza después del principio del periodo: la cuenta es más corta que el periodo. */
     val recortado: Boolean,
@@ -66,7 +69,15 @@ data class MercadoDePeriodo(
     val etfs: List<EtfEnMercado>,
     /** La línea del periodo, de [desde] (100) a [hasta]. */
     val serie: List<PuntoMercado>,
-)
+    /**
+     * Lo que ha regalado Trade Republic con el Saveback en ese tiempo, que va en [aportado]: no es dinero vuestro, pero
+     * tampoco lo ha hecho el mercado ([SavebackYRedondeos]).
+     */
+    val regalado: Dinero = Dinero.CERO,
+) {
+    /** Lo aportado de vuestro bolsillo: [aportado] sin el Saveback. Negativo si se ha vendido más de lo comprado. */
+    val aportadoVuestro: Dinero get() = aportado - regalado
+}
 
 /**
  * Cómo va la bolsa para una cartera concreta (ver *Cómo va la bolsa* en docs/PLAN.md). Sin efectos secundarios.
@@ -186,6 +197,7 @@ object Mercado {
             serie += PuntoMercado(dia, indice.multiply(CIEN).setScale(2, RoundingMode.HALF_UP))
         }
         val primero = desde ?: return null
+        val delPeriodo = aportaciones.filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(hasta) }
 
         val etfs = porEtf.map { (isin, movido) -> EtfEnMercado(isin, variacion(isin, objetivo, inicio, hasta, precios), Dinero.deEuros(movido)) }
             .sortedWith(compareByDescending<EtfEnMercado> { kotlin.math.abs(it.ganancia.centimos) }.thenBy { it.isin })
@@ -197,10 +209,11 @@ object Mercado {
             rentabilidad = indice.subtract(BigDecimal.ONE).multiply(CIEN).setScale(2, RoundingMode.HALF_UP),
             valorInicial = Dinero.deEuros(valorInicial),
             // El Saveback no es dinero vuestro, pero tampoco lo ha hecho el mercado: va con lo aportado, por lo que regaló.
-            aportado = aportaciones.filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(hasta) }.map { SavebackYRedondeos.entrado(it) }.suma(),
+            aportado = delPeriodo.map { SavebackYRedondeos.entrado(it) }.suma(),
             recortado = primero.isAfter(inicio),
             etfs = etfs,
             serie = serie,
+            regalado = delPeriodo.mapNotNull { SavebackYRedondeos.importeDe(it) }.suma(),
         )
     }
 

@@ -197,6 +197,9 @@ class SavebackYRedondeosTest {
         // Con el precio quieto el mercado no ha hecho nada; lo aportado son los 130 € del plan y los 15 € regalados.
         assertEquals(Dinero.CERO, mes.ganancia)
         assertEquals(euros("145.00"), mes.aportado)
+        // La pantalla lo dice por separado: 130 € vuestros y 15 € que regala Trade Republic.
+        assertEquals(euros("15.00"), mes.regalado)
+        assertEquals(euros("130.00"), mes.aportadoVuestro)
     }
 
     @Test
