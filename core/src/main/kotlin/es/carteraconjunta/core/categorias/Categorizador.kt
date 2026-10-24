@@ -36,7 +36,8 @@ import es.carteraconjunta.core.modelo.ReglaCategoria
  *    palabras clave y lo que diga el banco. El que entra es una devolución sin gasto conocido, nunca un ingreso; el que
  *    sale, un gasto.
  * 4. Palabra clave de `category_rules` ([porPalabras]), sobre la descripción, la contraparte y lo que dice el banco de
- *    la operación: las de ingresos (nómina, intereses, otros ingresos) solo para lo que entra, y las de otros gastos solo
+ *    la operación. Antes que ninguna, la regla por cuenta: la que es un IBAN ([esPalabraDeCuenta]) encaja con lo que va a
+ *    (o viene de) esa cuenta según el banco, se llame como se llame la transferencia. Las de ingresos (nómina, intereses, otros ingresos) solo para lo que entra, y las de otros gastos solo
  *    para lo que sale; entre dos que encajan, la que contiene a la otra. Unos intereses que se pagan (de un descubierto,
  *    un préstamo) van a comisiones del banco si ninguna otra palabra dice qué son. Las vuestras solo como palabra entera;
  *    en una transferencia, las de fábrica en el concepto y no en el nombre ([Busqueda]), y las que también son palabras
@@ -205,6 +206,30 @@ object Categorizador {
 
     /** Si el banco dice que [m] va a (o viene de) otra cuenta de la app, sea cual sea. */
     private fun vaAOtraDeLaApp(m: Movimiento, finales: Map<String, String?>): Boolean = finales.keys.any { vaA(m, it, finales) }
+
+    /**
+     * Si [palabra] (ya normalizada) es la de una regla por cuenta: un IBAN entero, junto y en minúsculas
+     * («es9121000418450200051332»). No se busca en el texto: encaja con lo que va a (o viene de) esa cuenta según el banco
+     * ([cuentaDe]) y gana a las demás palabras clave (regla 4): «Transferencia Interna» lo pone Ibercaja a todo, la cuenta
+     * de destino dice a dónde va el dinero.
+     */
+    fun esPalabraDeCuenta(palabra: String): Boolean = palabra.none { it.isWhitespace() } && NombreComercio.pareceCuenta(palabra)
+
+    /** La palabra de una regla por cuenta para [iban], escrito como sea; null si no es un IBAN. */
+    fun palabraDeCuenta(iban: String): String? =
+        iban.filter { it.isLetterOrDigit() }.lowercase().takeIf { NombreComercio.pareceCuenta(it) }
+
+    /** La cuenta de la otra parte de [m] que da el banco ([Movimiento.cuentaOtraParte]), como palabra de regla por cuenta. */
+    fun cuentaDe(m: Movimiento): String? = m.cuentaOtraParte?.let(::palabraDeCuenta)
+
+    /**
+     * La cuenta de la otra parte de [m] si no es de la app ([esDeFuera]): con ella se puede hacer una regla por cuenta. Una
+     * cuenta de la app no la necesita: lo que va a ella es un traspaso.
+     */
+    fun cuentaDeFuera(m: Movimiento, cuentas: List<Cuenta>): String? = cuentaDe(m)?.takeIf { esDeFuera(m, cuentas) }
+
+    /** Las cuatro últimas cifras de la cuenta de una regla por cuenta ([esPalabraDeCuenta]), en mayúsculas. */
+    fun finalDeCuenta(palabra: String): String = palabra.takeLast(4).uppercase()
 
     /**
      * Si el banco dice que [m] va a (o viene de) otra cuenta de [cuentas]: es un traspaso aunque su otra pata aún no
@@ -489,6 +514,8 @@ object Categorizador {
         val entra: Boolean?,
         val fuera: Boolean,
         comercio: () -> String?,
+        /** La cuenta de la otra parte, como palabra de regla por cuenta ([cuentaDe]); null si el banco no la da. */
+        val cuenta: String? = null,
     ) {
         val comercio: String? by lazy(LazyThreadSafetyMode.NONE, comercio)
     }
@@ -496,7 +523,8 @@ object Categorizador {
     private fun busqueda(m: Movimiento, fuera: Boolean): Busqueda {
         val texto = Texto.normalizar(textoDe(m))
         val entra = m.importe.centimos > 0
-        if (!esTransferencia(m, texto)) return Busqueda(texto, texto, "", entra, fuera) { NombreComercio.de(m)?.palabra }
+        val cuenta = cuentaDe(m)
+        if (!esTransferencia(m, texto)) return Busqueda(texto, texto, "", entra, fuera, { NombreComercio.de(m)?.palabra }, cuenta)
         val descripcion = Texto.normalizar(m.descripcion)
         val contraparte = m.contraparte?.takeIf { it.isNotBlank() && !NombreComercio.pareceCuenta(it) }?.let(Texto::normalizar)
         // Trade Republic (por su notificación): «Transferencia recibida · LUZ MARIA», con el nombre detrás.
@@ -507,14 +535,18 @@ object Categorizador {
             else -> descripcion to ""
         }
         val concepto = Texto.normalizar(listOfNotNull(sinNombre, SegunElBanco.codigo(m)?.descripcion).joinToString(" "))
-        return Busqueda(texto, concepto, nombre, entra, fuera) { null }
+        return Busqueda(texto, concepto, nombre, entra, fuera, { null }, cuenta)
     }
 
     /** Para un texto suelto ([reglaPara]): sin saber si el dinero entra o sale, ni a qué cuenta va. */
     private fun busqueda(texto: String): Busqueda {
         val normal = Texto.normalizar(texto)
         val transferencia = esTransferencia(normal)
-        return Busqueda(normal, normal, "", entra = null, fuera = false) { if (transferencia) null else NombreComercio.de(texto)?.palabra }
+        return Busqueda(
+            normal, normal, "", entra = null, fuera = false,
+            comercio = { if (transferencia) null else NombreComercio.de(texto)?.palabra },
+            cuenta = palabraDeCuenta(texto),
+        )
     }
 
     /** Si [m] es una transferencia: lo dice el banco o su texto ([texto], normalizado) empieza como una. */
@@ -554,6 +586,8 @@ object Categorizador {
 
     /** Si la regla [r] encaja con lo que se busca ([Busqueda]). */
     private fun encaja(b: Busqueda, r: ReglaNormalizada): Boolean = when {
+        // La regla por cuenta, solo con la cuenta que da el banco: nunca en el texto.
+        r.deCuenta -> b.cuenta == r.palabra
         // Las vuestras, en todo el texto y como palabra entera: «interna» no está en «INTERNACIONAL».
         !r.inicial -> Texto.contiene(b.texto, r.palabra, completa = true)
         r.palabra in SOLO_COMERCIO -> Texto.contiene(b.concepto, r.palabra, completa = true) &&
@@ -570,13 +604,14 @@ object Categorizador {
      * salvo que otra que encaje contenga su palabra y sea más larga: entonces la más larga de esas («repsol luz» le gana
      * a «repsol» aunque transporte vaya antes que hogar, y «uber eats» a «uber»). Las de prioridad más baja
      * ([PRIORIDAD_MINIMA], las de «dejarlo como está») nunca ganan así. Unos intereses que se pagan solo ganan si no
-     * encaja ninguna otra.
+     * encaja ninguna otra. Antes que todas, la regla por cuenta ([esPalabraDeCuenta]) que encaje: dice a quién va el dinero.
      */
     private fun elegir(b: Busqueda, reglas: List<ReglaNormalizada>): ReglaNormalizada? {
-        if (b.texto.isEmpty()) return null
+        if (b.texto.isEmpty() && b.cuenta == null) return null
         val entra = b.entra
         fun encaja(r: ReglaNormalizada) = encaja(b, r)
         fun vale(r: ReglaNormalizada) = enSuSentido(r.categoria, entra) && !(b.fuera && r.categoria == Categoria.TRASPASO) && encaja(r)
+        if (b.cuenta != null) reglas.firstOrNull { it.deCuenta && vale(it) }?.let { return it }
         val primera = reglas.firstOrNull(::vale)
             ?: return reglas.firstOrNull { entra == false && it.categoria == Categoria.INTERESES && encaja(it) }
         if (primera.regla.prioridad <= PRIORIDAD_MINIMA) return primera
@@ -611,7 +646,7 @@ object Categorizador {
     private fun ordenar(reglas: List<ReglaCategoria>): List<ReglaNormalizada> =
         reglas.map { regla ->
             val palabra = Texto.normalizar(regla.palabra)
-            ReglaNormalizada(regla, palabra, palabra in PALABRAS_COMPLETAS, ReglasIniciales.esInicial(regla))
+            ReglaNormalizada(regla, palabra, palabra in PALABRAS_COMPLETAS, ReglasIniciales.esInicial(regla), esPalabraDeCuenta(palabra))
         }.filter { it.palabra.isNotEmpty() }
             .groupBy { it.palabra to (it.categoria in DE_INGRESOS) }
             .values.map { iguales ->
@@ -627,8 +662,17 @@ object Categorizador {
                     .thenBy { it.regla.id },
             )
 
-    /** [inicial]: una de fábrica ([ReglasIniciales]); las vuestras solo cuentan como palabra entera. */
-    private data class ReglaNormalizada(val regla: ReglaCategoria, val palabra: String, val completa: Boolean, val inicial: Boolean) {
+    /**
+     * [inicial]: una de fábrica ([ReglasIniciales]); las vuestras solo cuentan como palabra entera. [deCuenta]: una regla por
+     * cuenta ([esPalabraDeCuenta]).
+     */
+    private data class ReglaNormalizada(
+        val regla: ReglaCategoria,
+        val palabra: String,
+        val completa: Boolean,
+        val inicial: Boolean,
+        val deCuenta: Boolean,
+    ) {
         val categoria: Categoria get() = regla.categoria
     }
 }

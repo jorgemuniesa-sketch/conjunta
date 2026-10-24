@@ -171,6 +171,48 @@ class DetalleMovimientoTest {
     }
 
     @Test
+    fun cambiarUnaPataDeUnTraspasoPreguntaSiCambiarLasDos() {
+        abrir()
+        pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
+        esperar("Vivienda")
+        pantalla.onNodeWithText("Vivienda").performClick()
+        // Lo puesto a mano no se empareja: la otra pata contaría como un ingreso suelto. Se dice antes de cambiar nada.
+        esperar("Es parte de un traspaso")
+        esperar("Pasaría a Otros ingresos")
+        assertEquals("traspaso" to "traspaso", categoriaDe("m4"))
+        pantalla.onNodeWithText("Poner los dos en Vivienda").performClick()
+        pantalla.waitUntil(10_000) { categoriaDe("m4") == "vivienda" to "manual" && categoriaDe("m5") == "vivienda" to "manual" }
+    }
+
+    @Test
+    fun cambiarSoloUnaPataDejaLaOtraConSuCategoriaAutomatica() {
+        abrir()
+        pantalla.onNodeWithText("Envio Recibido").performClick()
+        esperar("Es un traspaso con Cuenta inventada del ${Fechas.corta(hoy)}")
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
+        esperar("Nómina")
+        pantalla.onNodeWithText("Nómina").performClick()
+        esperar("Pasaría a Otros gastos")
+        pantalla.onNodeWithText("Solo este").performClick()
+        pantalla.waitUntil(10_000) { categoriaDe("m5") == "nomina" to "manual" && categoriaDe("m4") == "otros_gastos" to "auto" }
+    }
+
+    @Test
+    fun conUnBizumNoSeOfreceUnaReglaConSuComercio() {
+        movimiento("de-ana", "b1", 1_500, "BIZUM DE LUIS INVENTADO CENA")
+        runBlocking { app.alCambiarMovimientos() }
+        abrir()
+        esperar("Bizum de Luis Inventado Cena")
+        pantalla.onNodeWithText("Bizum de Luis Inventado Cena").performClick()
+        esperar("Categoría")
+        esperar("Bizum, devolución")
+        // La otra parte es una persona, y un Bizum va siempre a Bizum: una regla con su nombre no serviría de nada.
+        assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun deLaReglaSeVuelveALaListaSinGuardarNada() {
         abrir()
         pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
@@ -199,7 +241,7 @@ class DetalleMovimientoTest {
     }
 
     private fun categoriaDe(id: String): Pair<String?, String?> =
-        runBlocking { app.db.movimientos().buscarMovimiento(if (id == "m5") "de-ana" else "conjunta", id) }!!.let { it.category to it.categorySource }
+        runBlocking { app.db.movimientos().buscarMovimiento(if (id == "m5" || id == "b1") "de-ana" else "conjunta", id) }!!.let { it.category to it.categorySource }
 
     private fun cuenta(id: String, banco: String, nombre: String, titular: String) {
         app.db.openHelper.writableDatabase.execSQL(

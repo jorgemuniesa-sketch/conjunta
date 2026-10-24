@@ -80,6 +80,29 @@ class ConceptoEnPantallaTest {
     }
 
     @Test
+    fun enElDetalleSePoneConUnToqueUnaNotificacionQueNoSeEmparejoSola() {
+        // El aviso es de hace ocho días y el movimiento lleva fecha de hoy: solos no se emparejan.
+        val cuando = hoy.minusDays(8).atTime(13, 42).atZone(ZoneId.of("Europe/Madrid")).toInstant().toEpochMilli()
+        app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", cuando, leida("Trade Republic", "Has pagado 12,50 € en MERCADONA"))
+        guardar(sinTexto(TR_ANA, "h:pago", hoy.toString(), -1_250))
+        runBlocking { app.alCambiarMovimientos() }
+        assertEquals("", runBlocking { app.db.bancos().movimientos(TR_ANA, listOf("h:pago")) }.single().description)
+
+        pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("Sin concepto")
+        pantalla.onNodeWithText("Sin concepto").performClick()
+        esperar("¿Es de esta notificación?")
+        esperar("Pago con tarjeta · MERCADONA")
+        pantalla.onNodeWithText("Poner").performClick()
+        // Queda como si se hubiera emparejado sola: su concepto, de dónde salió y su categoría.
+        esperar("Según la notificación de Trade Republic del ${Formato.fechaCorta(hoy.minusDays(8))}, 13:42")
+        esperar("Supermercado")
+        assertEquals("Pago con tarjeta · MERCADONA", runBlocking { app.db.bancos().movimientos(TR_ANA, listOf("h:pago")) }.single().description)
+        assertTrue(app.notificaciones.capturas.value.entendidas.isEmpty())
+        assertTrue(pantalla.onAllNodesWithText("¿Es de esta notificación?").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
     fun laCuentaDiceCuantosQuedanYProponeLeerlasUnaVez() {
         guardar(sinTexto(TR_ANA, "h:1", hoy.toString(), -1_250), sinTexto(TR_ANA, "h:2", hoy.minusDays(3).toString(), -800))
         val cuenta = runBlocking { app.db.bancos().cuenta(TR_ANA) }!!

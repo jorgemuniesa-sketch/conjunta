@@ -177,6 +177,30 @@ class RepositorioNotificacionesTest {
     }
 
     @Test
+    fun unaNotificacionQueNoSeEmparejaSolaSePoneAManoComoSiSeHubieraEmparejado() = runBlocking {
+        // El movimiento lleva fecha de ocho días antes del aviso: solo no se empareja, pero en su detalle se ofrece.
+        pagoEnMercadona()
+        bancos.guardarMovimientos(TR_ANA, listOf(sinTexto(TR_ANA, "h:antes", "2026-10-02", -1_250)))
+        bancos.guardarMovimientos(TR_LUIS, listOf(sinTexto(TR_LUIS, "h:luis", "2026-10-02", -1_250)))
+        assertEquals(0, repo.ponerConceptos())
+        val espera = repo.capturas.value
+        val candidata = repo.candidatas(espera, TR_ANA, "h:antes").single()
+        // En la cuenta de Luis no: sus notificaciones llegan a su móvil.
+        assertTrue(repo.candidatas(espera, TR_LUIS, "h:luis").isEmpty())
+        assertEquals(false, repo.asignar(candidata.id, TR_LUIS, "h:luis"))
+
+        assertTrue(repo.asignar(candidata.id, TR_ANA, "h:antes"))
+        val m = movimiento(TR_ANA, "h:antes")!!
+        assertEquals("Pago con tarjeta · MERCADONA", m.description)
+        assertEquals("movil-ana", m.origen)
+        assertEquals(hora("2026-10-10T13:42"), puesto(TR_ANA, "h:antes")!!.hora)
+        // Ya no espera, y con texto el movimiento ya no tiene candidatas; ponerla otra vez no hace nada.
+        assertTrue(repo.capturas.value.entendidas.isEmpty())
+        assertTrue(repo.candidatas(espera, TR_ANA, "h:antes").isEmpty())
+        assertEquals(false, repo.asignar(candidata.id, TR_ANA, "h:antes"))
+    }
+
+    @Test
     fun loNoEntendidoSeGuardaConSuTextoYSeBorraLoViejo() = runBlocking {
         repo.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", hora("2026-10-10T10:00"), leida(null, "Movimiento en tu cuenta: 3,00 €"))
         assertEquals(listOf("Movimiento en tu cuenta: 3,00 €"), repo.capturas.value.sinEntender.map { it.texto })

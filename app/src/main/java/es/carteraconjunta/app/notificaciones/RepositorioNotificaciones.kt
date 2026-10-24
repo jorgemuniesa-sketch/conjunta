@@ -95,24 +95,67 @@ class RepositorioNotificaciones(
 
         val usadas = HashSet<String>()
         db.withTransaction {
-            val t = ahora()
-            val o = origen()
             for (p in parejas) {
-                val leida = p.capturada.leida() ?: continue
-                val m = p.movimiento
-                // Se vuelve a mirar dentro de la transacción: una lectura del banco o el otro móvil pudo escribirlo.
-                val actual = db.bancos().movimientos(m.cuentaId, listOf(m.id)).singleOrNull() ?: continue
-                if (!sinTexto(actual)) continue
-                val descripcion = ConceptoDeNotificacion.de(leida)
-                db.bancos().guardarMovimientos(listOf(actual.copy(description = descripcion, actualizadoEn = t, origen = o)))
-                val puesto = ConceptoPuesto(descripcion, p.capturada.hora, leida.fuente.id, leida.tipo.id)
-                db.ajustesCompartidos().guardar(AjusteCompartidoE(ConceptoPuesto.id(m.cuentaId, m.id), puesto.aTexto(), t, o))
-                usadas += p.capturada.id
-                escritos++
+                if (escribir(p.capturada, p.movimiento.cuentaId, p.movimiento.id)) {
+                    usadas += p.capturada.id
+                    escritos++
+                }
             }
         }
         almacen.cambiar { it.sinUsadas(usadas) }
         escritos
+    }
+
+    /**
+     * Escribe el concepto de [capturada] en el movimiento [id] de [cuentaId] y deja de dónde salió, con su sello: como si
+     * se hubieran emparejado solos. Se mira otra vez el movimiento, dentro de la transacción de quien llama: una lectura
+     * del banco o el otro móvil pudo escribirlo. false si ya tiene texto o no está.
+     */
+    private suspend fun escribir(capturada: Capturada, cuentaId: String, id: String): Boolean {
+        val leida = capturada.leida() ?: return false
+        val actual = db.bancos().movimientos(cuentaId, listOf(id)).singleOrNull() ?: return false
+        if (!sinTexto(actual)) return false
+        val t = ahora()
+        val o = origen()
+        val descripcion = ConceptoDeNotificacion.de(leida)
+        db.bancos().guardarMovimientos(listOf(actual.copy(description = descripcion, actualizadoEn = t, origen = o)))
+        val puesto = ConceptoPuesto(descripcion, capturada.hora, leida.fuente.id, leida.tipo.id)
+        db.ajustesCompartidos().guardar(AjusteCompartidoE(ConceptoPuesto.id(cuentaId, id), puesto.aTexto(), t, o))
+        return true
+    }
+
+    /**
+     * Las notificaciones de este móvil que esperan su movimiento y se pueden poner a mano en el movimiento sin texto [id] de
+     * [cuentaId] ([EmparejarNotificaciones.candidatas]): solo si es de la cuenta de Trade Republic de quien usa este móvil
+     * ([yo]), que es de donde son sus notificaciones. [capturas] es lo guardado ([capturas]); vacío si no toca.
+     */
+    suspend fun candidatas(capturas: Capturas, cuentaId: String, id: String): List<Capturada> {
+        if (capturas.entendidas.isEmpty()) return emptyList()
+        val libre = libreDeEsteMovil(cuentaId, id) ?: return emptyList()
+        return EmparejarNotificaciones.candidatas(capturas.entendidas, libre)
+    }
+
+    /**
+     * Pone a mano la notificación [capturadaId] en el movimiento sin texto [id] de [cuentaId]: queda igual que si se
+     * hubieran emparejado solos (su concepto con su sello, que viaja al otro móvil, y de dónde salió) y la notificación
+     * deja de esperar. false si ya no se puede: la notificación ya no espera, o el movimiento ya tiene texto o no es de la
+     * cuenta de Trade Republic de este móvil. Quien llama recategoriza después.
+     */
+    suspend fun asignar(capturadaId: String, cuentaId: String, id: String): Boolean = turno.withLock {
+        val capturada = almacen.capturas.value.entendidas.firstOrNull { it.id == capturadaId } ?: return@withLock false
+        if (libreDeEsteMovil(cuentaId, id) == null) return@withLock false
+        val escrito = db.withTransaction { escribir(capturada, cuentaId, id) }
+        if (escrito) almacen.cambiar { it.sinUsadas(setOf(capturadaId)) }
+        escrito
+    }
+
+    /** El movimiento [id] de [cuentaId] como libre para una notificación de este móvil, o null si no lo es. */
+    private suspend fun libreDeEsteMovil(cuentaId: String, id: String): EmparejarNotificaciones.Libre? {
+        val persona = yo() ?: return null
+        val cuenta = db.bancos().cuenta(cuentaId)?.takeIf { !it.borrado } ?: return null
+        if (!Cuenta.esTradeRepublic(cuenta.bank) || cuenta.owner != Titular.de(persona).id) return null
+        val m = db.bancos().movimientos(cuentaId, listOf(id)).singleOrNull()?.takeIf(::sinTexto) ?: return null
+        return libre(m)
     }
 
     /** Los conceptos puestos por notificaciones, por cuenta y movimiento. */

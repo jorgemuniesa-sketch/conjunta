@@ -1,6 +1,9 @@
 package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.Categorizador
+import es.carteraconjunta.core.categorias.Concepto
+import es.carteraconjunta.core.categorias.NombreComercio
 import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
@@ -17,7 +20,10 @@ import java.time.LocalDate
 data class GrupoPorRevisar(
     /** Lo que agrupa: el comercio sin números de operación ni fechas (ver [PorRevisar.comercio]). */
     val clave: String,
-    /** Otros gastos u otros ingresos: lo que son ahora sus movimientos. */
+    /**
+     * Lo que son ahora sus movimientos: otros gastos u otros ingresos o, en los de compras supuestas
+     * ([PorRevisar.supuestos]), compras.
+     */
     val categoria: Categoria,
     /** El texto del banco más repetido del grupo, tal cual; a igualdad, el más corto. */
     val nombre: String,
@@ -32,12 +38,34 @@ data class GrupoPorRevisar(
     val palabra: String,
 ) {
     val cantidad: Int get() = movimientos.size
-    val esGasto: Boolean get() = categoria == Categoria.OTROS_GASTOS
+    val esGasto: Boolean get() = !categoria.esIngreso
+}
+
+/**
+ * Todo lo que hay por revisar en una vista ([PorRevisar.revision]): los comercios que la app no ha sabido clasificar, las
+ * salidas sin ningún concepto y las compras supuestas.
+ */
+data class Revision(
+    /** Lo que quedó en otros gastos u otros ingresos sin saber de qué es ([PorRevisar.bandeja]). */
+    val grupos: List<GrupoPorRevisar>,
+    /** Las salidas sin ningún concepto ([PorRevisar.sinConcepto]), de la más reciente a la más antigua: todas. */
+    val sinConcepto: List<Movimiento>,
+    /** Las compras supuestas de comercios que vuelven o de importe alto ([PorRevisar.supuestos]). */
+    val supuestos: List<GrupoPorRevisar>,
+) {
+    /** Cuántos movimientos hay por revisar, contando los de las tres partes. */
+    val cantidad: Int = grupos.sumOf { it.cantidad } + sinConcepto.size + supuestos.sumOf { it.cantidad }
+
+    /** Las salidas sin concepto que se enseñan: las [PorRevisar.MUESTRA_SIN_CONCEPTO] más recientes. */
+    val sinConceptoALaVista: List<Movimiento> get() = sinConcepto.take(PorRevisar.MUESTRA_SIN_CONCEPTO)
+
+    fun isEmpty(): Boolean = cantidad == 0
 }
 
 /**
  * La bandeja «Por revisar»: lo que quedó en otros gastos u otros ingresos porque ninguna regla lo reconoció, agrupado
- * por comercio. Sin efectos secundarios.
+ * por comercio; las salidas sin ningún concepto, una a una; y las compras supuestas, también por comercio. Sin efectos
+ * secundarios.
  */
 object PorRevisar {
 
@@ -60,6 +88,18 @@ object PorRevisar {
     private val ENLACES = setOf("de", "del", "el", "la", "los", "las", "y", "e", "en", "a")
     private val LETRAS = Regex("[a-z]+")
     private val ALGO = Regex("[a-z0-9]")
+
+    /**
+     * Cuántas salidas sin concepto se enseñan a la vez: las más recientes. Al decir de qué es una, sale la siguiente; sin
+     * las notificaciones de Trade Republic serían todos sus pagos y la bandeja no se acabaría de leer.
+     */
+    const val MUESTRA_SIN_CONCEPTO = 5
+
+    /** Cuántos comercios de compras supuestas, como mucho: los que más se repiten. */
+    const val MAX_SUPUESTOS = 8
+
+    /** Lo que tiene que sumar una compra supuesta suelta (de un comercio que no se repite) para salir. */
+    val MINIMO_SUPUESTO_SUELTO: Dinero = Dinero(5_000)
 
     /** Primer día que entra en la bandeja. */
     fun desde(hoy: LocalDate): LocalDate = hoy.minusDays(DIAS - 1)
@@ -90,14 +130,62 @@ object PorRevisar {
      */
     fun bandeja(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, hoy: LocalDate): List<GrupoPorRevisar> {
         val primero = desde(hoy)
-        return Totales.deLaVista(movimientos, cuentas, vista)
-            .filter { !it.fecha.isBefore(primero) && !it.fecha.isAfter(hoy) && esPorRevisar(it) }
-            .groupBy { comercio(it) to it.categoria!! }
-            .map { (par, grupo) -> grupo(par.first, par.second, grupo) }
-            .sortedWith(compareByDescending<GrupoPorRevisar> { it.total }.thenBy { it.nombre }.thenBy { it.categoria.ordinal })
+        return agrupar(Totales.deLaVista(movimientos, cuentas, vista).filter { !it.fecha.isBefore(primero) && !it.fecha.isAfter(hoy) && esPorRevisar(it) })
     }
 
-    private fun grupo(clave: String, categoria: Categoria, movimientos: List<Movimiento>): GrupoPorRevisar {
+    /**
+     * Todo lo que hay por revisar en la [vista] entre [desde] ([hoy] menos [DIAS] días) y [hoy]: [bandeja],
+     * [sinConcepto] y [supuestos].
+     */
+    fun revision(movimientos: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista, hoy: LocalDate): Revision {
+        val primero = desde(hoy)
+        val recientes = Totales.deLaVista(movimientos, cuentas, vista).filter { !it.fecha.isBefore(primero) && !it.fecha.isAfter(hoy) }
+        return Revision(
+            grupos = agrupar(recientes.filter(::esPorRevisar)),
+            sinConcepto = recientes.filter(::esSinConcepto)
+                .sortedWith(compareByDescending<Movimiento> { it.fecha }.thenBy { it.cuentaId }.thenBy { it.id }),
+            supuestos = supuestos(recientes),
+        )
+    }
+
+    /**
+     * Si [m] es una salida sin ningún concepto que la app ha dejado en otros gastos: el banco no dice nada de ella
+     * ([Concepto.de] es null). Pasa con Trade Republic cuando no hay notificación que ponga el concepto: un Bizum enviado
+     * desde Trade Republic no deja ninguna. No hay comercio con el que hacer una regla: se dice de qué es cada una.
+     */
+    fun esSinConcepto(m: Movimiento): Boolean =
+        m.importe.centimos < 0 && m.categoria == Categoria.OTROS_GASTOS && m.origenCategoria == OrigenCategoria.AUTO && Concepto.de(m) == null
+
+    /**
+     * Si [m] es una compra supuesta: un pago con tarjeta que está en compras solo porque nada reconoce su comercio (paso 5
+     * bis de *Categorías*, [Categorizador.esPagoConTarjetaSinCategoria]). Puede ser de cualquier cosa: una regla con su
+     * comercio lo pone en su sitio.
+     */
+    fun esSupuesto(m: Movimiento): Boolean =
+        m.importe.centimos < 0 && m.categoria == Categoria.COMPRAS && m.origenCategoria == OrigenCategoria.AUTO && m.parId == null &&
+            Categorizador.esPagoConTarjetaSinCategoria(m)
+
+    /**
+     * Las compras supuestas de [movimientos] ([esSupuesto]), agrupadas por comercio, solo las que merecen una regla: de
+     * comercios con dos pagos o más, o de una que suma [MINIMO_SUPUESTO_SUELTO] o más. Las que más se repiten primero (a
+     * igualdad, las que más suman), y como mucho [MAX_SUPUESTOS]: no inundan la bandeja. El comercio y la palabra
+     * propuesta son los de [NombreComercio], que sabe quitar lo que pone el banco delante («PAGO MOVIL EN»).
+     */
+    fun supuestos(movimientos: List<Movimiento>): List<GrupoPorRevisar> =
+        movimientos.filter(::esSupuesto)
+            .groupBy { NombreComercio.de(it)?.palabra ?: comercio(it) }
+            .map { (clave, grupo) -> grupo(clave, Categoria.COMPRAS, grupo, palabra = NombreComercio.de(grupo.first())?.palabra) }
+            .filter { it.cantidad >= 2 || it.total >= MINIMO_SUPUESTO_SUELTO }
+            .sortedWith(compareByDescending<GrupoPorRevisar> { it.cantidad }.thenByDescending { it.total }.thenBy { it.nombre })
+            .take(MAX_SUPUESTOS)
+
+    /** Los movimientos por revisar agrupados por comercio, de mayor a menor importe (ver [bandeja]). */
+    private fun agrupar(movimientos: List<Movimiento>): List<GrupoPorRevisar> =
+        movimientos.groupBy { comercio(it) to it.categoria!! }
+            .map { (par, grupo) -> grupo(par.first, par.second, grupo) }
+            .sortedWith(compareByDescending<GrupoPorRevisar> { it.total }.thenBy { it.nombre }.thenBy { it.categoria.ordinal })
+
+    private fun grupo(clave: String, categoria: Categoria, movimientos: List<Movimiento>, palabra: String? = null): GrupoPorRevisar {
         val ordenados = movimientos.sortedWith(compareByDescending<Movimiento> { it.fecha }.thenBy { it.cuentaId }.thenBy { it.id })
         val total = ordenados.fold(Dinero.CERO) { suma, m -> suma + if (m.importe.esNegativo) -m.importe else m.importe }
         return GrupoPorRevisar(
@@ -108,7 +196,7 @@ object PorRevisar {
             total = total,
             // Un texto sin palabras (solo un número) se propone entero: es lo que tienen en común los del grupo. Uno que solo
             // dice qué operación es («Transferencia Interna») no: esa palabra encajaría con cualquier transferencia.
-            palabra = palabraPara(ordenados).ifEmpty {
+            palabra = palabra ?: palabraPara(ordenados).ifEmpty {
                 clave.take(LARGO_MAXIMO).trim().takeIf { it.length >= MINIMO_SIN_PALABRAS && !LETRAS.containsMatchIn(it) }.orEmpty()
             },
         )

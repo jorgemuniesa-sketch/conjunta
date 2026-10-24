@@ -257,4 +257,69 @@ class PorRevisarTest {
         val recalculados = Categorizador.aplicar(movimientos, cuentas, emptyList(), ReglasIniciales.reglas + regla)
         assertEquals(listOf("ENCUADERNACION CALAMO"), PorRevisar.bandeja(recalculados, cuentas, Vista.TOTAL, hoy).map { it.nombre })
     }
+
+    // ---- Sin concepto y compras supuestas (mejoras de octubre) ----
+
+    @Test
+    fun lasSalidasSinConceptoVanAparteDeLaMasRecienteYSeEnsenanCinco() {
+        val sinTexto = (1..7).map { mov("2026-09-2$it", -1_000L * it, "", cuenta = broker) }
+        val revision = PorRevisar.revision(
+            sinTexto + listOf(
+                // Lo que entra sin texto (unos intereses) no: «Es un Bizum» no tiene sentido ahí.
+                mov("2026-10-02", 2_500, "", cuenta = broker),
+                // Lo que ya se dijo a mano, o lo que la app sabe qué es (inversión), tampoco.
+                mov("2026-10-02", -3_000, "", cuenta = broker, categoria = Categoria.BIZUM, origen = OrigenCategoria.MANUAL),
+                mov("2026-10-02", -5_000, "", cuenta = broker, categoria = Categoria.INVERSION),
+                mov("2026-10-01", -1_250, "FRUTERIA EL HUERTO"),
+            ),
+            cuentas, Vista.TOTAL, hoy,
+        )
+        assertEquals(listOf("FRUTERIA EL HUERTO"), revision.grupos.map { it.nombre })
+        assertEquals(sinTexto.reversed().map { it.id }, revision.sinConcepto.map { it.id })
+        assertEquals(sinTexto.reversed().take(5).map { it.id }, revision.sinConceptoALaVista.map { it.id })
+        assertEquals(1 + 7, revision.cantidad)
+        // Solo los de la vista: la cuenta de Trade Republic es de Luis.
+        assertTrue(PorRevisar.revision(sinTexto, cuentas, Vista.P1, hoy).isEmpty())
+        assertTrue(PorRevisar.esSinConcepto(sinTexto.first()))
+    }
+
+    @Test
+    fun lasComprasSupuestasSeAgrupanPorComercioSoloLasQueMerecenUnaRegla() {
+        fun compra(fecha: String, centimos: Long, texto: String) = mov(fecha, centimos, texto, categoria = Categoria.COMPRAS)
+        val revision = PorRevisar.revision(
+            listOf(
+                // Dos pagos en la misma tienda, aunque el banco lo escriba de dos formas: un grupo, con su palabra.
+                compra("2026-09-20", -1_200, "COMPRA TARJ. 5402XXXX TIENDA INVENTADA ZARAGOZA 20/09"),
+                compra("2026-09-28", -800, "PAGO MOVIL EN TIENDA INVENTADA"),
+                // Una sola compra de 60 €: sale; una sola de 9 €, no (una regla no merece la pena).
+                compra("2026-09-25", -6_000, "COMPRA TARJ. 5402XXXX FERRETERIA INVENTADA"),
+                compra("2026-09-26", -900, "COMPRA TARJ. 5402XXXX QUIOSCO INVENTADO"),
+                // En compras por una palabra clave o por su tipo de comercio, o puesta a mano: no es supuesta.
+                compra("2026-09-27", -3_000, "COMPRA TARJ. 5402XXXX ZARA").copy(origenCategoria = OrigenCategoria.REGLA),
+                compra("2026-09-27", -3_000, "COMPRA TARJ. 5402XXXX GRANDES ALMACENES").copy(mcc = "5311"),
+                compra("2026-09-27", -3_000, "COMPRA TARJ. 5402XXXX OTRA TIENDA").copy(origenCategoria = OrigenCategoria.MANUAL),
+            ),
+            cuentas, Vista.TOTAL, hoy,
+        )
+        assertEquals(emptyList<GrupoPorRevisar>(), revision.grupos)
+        assertEquals(2, revision.supuestos.size)
+        val (tienda, ferreteria) = revision.supuestos
+        assertEquals(2, tienda.cantidad)
+        assertEquals("tienda inventada", tienda.palabra)
+        assertEquals(Categoria.COMPRAS, tienda.categoria)
+        assertTrue(tienda.esGasto)
+        assertEquals(Dinero(2_000), tienda.total)
+        assertEquals("ferreteria inventada", ferreteria.palabra)
+        assertEquals(3, revision.cantidad)
+    }
+
+    @Test
+    fun comoMuchoOchoComerciosDeComprasSupuestasLosQueMasSeRepiten() {
+        val compras = (1..12).flatMap { i ->
+            (1..(if (i <= 9) 2 else 3)).map { mov("2026-09-1$it", -500, "COMPRA TARJ. 5402XXXX TIENDA ${"ABCDEFGHIJKL"[i - 1]}X", categoria = Categoria.COMPRAS) }
+        }
+        val supuestos = PorRevisar.revision(compras, cuentas, Vista.TOTAL, hoy).supuestos
+        assertEquals(PorRevisar.MAX_SUPUESTOS, supuestos.size)
+        assertEquals(listOf(3, 3, 3), supuestos.take(3).map { it.cantidad })
+    }
 }

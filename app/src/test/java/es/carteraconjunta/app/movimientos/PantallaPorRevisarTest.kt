@@ -1,6 +1,8 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -50,8 +52,8 @@ class PantallaPorRevisarTest {
     @Test
     fun sinNadaPorRevisarLaListaNoLoDice() {
         movimiento("conjunta", "m1", -1_250, "MERCADONA INVENTADA")
-        // Trade Republic no da concepto: no hay comercio que revisar.
-        movimiento("broker", "m2", -3_000, "")
+        // Lo que entra sin concepto (unos intereses de Trade Republic) no se revisa: no hay nada que proponer.
+        movimiento("broker", "m2", 300, "")
         clasificar()
         abrir()
         esperar("Mercadona Inventada")
@@ -158,6 +160,50 @@ class PantallaPorRevisarTest {
         esperar("Todo clasificado")
     }
 
+    @Test
+    fun unaSalidaSinConceptoSePoneEnBizumConUnToqueYSeDeshace() {
+        // Un Bizum enviado desde Trade Republic: ni concepto ni notificación.
+        movimiento("broker", "z1", -3_000, "")
+        clasificar()
+        abrir()
+        esperar("1 movimiento sin saber de qué es")
+        pantalla.onNodeWithText("1 movimiento sin saber de qué es").performClick()
+        esperar("Sin concepto")
+        esperar("Cuenta broker · ${Formato.fechaCorta(hoy)}")
+        pantalla.onNode(hasText("Es un Bizum") and hasClickAction()).performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("z1", "broker") == ("bizum" to "manual") }
+        esperar("-30,00\u00A0€ puesto en Bizum")
+        esperar("Todo clasificado")
+        pantalla.onNodeWithText("Deshacer").performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("z1", "broker") == ("otros_gastos" to "auto") }
+        esperar("Es un Bizum")
+        // Tocar la fila abre su detalle, para elegir cualquier otra categoría.
+        pantalla.onNodeWithText("Cuenta broker · ${Formato.fechaCorta(hoy)}").performClick()
+        esperar("Categoría")
+    }
+
+    @Test
+    fun lasComprasSupuestasSalenPorComercioYSePuedenDejarEnCompras() {
+        movimiento("conjunta", "c1", -1_200, "COMPRA TARJ. 5402XXXX ZOQUETE INVENTADO 01/10")
+        movimiento("conjunta", "c2", -800, "PAGO MOVIL EN ZOQUETE INVENTADO")
+        // Una suelta y pequeña no merece una regla.
+        movimiento("conjunta", "c3", -700, "COMPRA TARJ. 5402XXXX QUIOSCO INVENTADO")
+        clasificar()
+        assertEquals("compras" to "auto", categoriaDe("c1"))
+        abrir()
+        esperar("2 movimientos sin saber de qué son")
+        pantalla.onNodeWithText("2 movimientos sin saber de qué son").performClick()
+        esperar("Compras (supuesto)")
+        esperar("-20,00\u00A0€")
+        assertEquals(0, pantalla.onAllNodesWithText("Quiosco", substring = true).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("2 movimientos · el último, ${Formato.fechaCorta(hoy)}").performClick()
+        esperar("Regla nueva")
+        pantalla.onNode(hasSetTextAction()).assertTextContains("zoquete inventado")
+        pantalla.onNodeWithText("Es compras, dejarlo así").performScrollTo().performClick()
+        esperar("Todo clasificado")
+        pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("c2") == ("compras" to "regla") }
+    }
+
     /** Dos pagos en una artesanía y uno en una alfarería con la cuenta conjunta, y una entrada en la de Ana. */
     private fun tresComercios() {
         movimiento("conjunta", "f1", -2_000, "ARTESANIA INVENTADA")
@@ -175,8 +221,8 @@ class PantallaPorRevisarTest {
         esperar("Buscar")
     }
 
-    private fun categoriaDe(id: String): Pair<String?, String?> =
-        runBlocking { app.db.movimientos().buscarMovimiento("conjunta", id) }!!.let { it.category to it.categorySource }
+    private fun categoriaDe(id: String, cuenta: String = "conjunta"): Pair<String?, String?> =
+        runBlocking { app.db.movimientos().buscarMovimiento(cuenta, id) }!!.let { it.category to it.categorySource }
 
     private fun cuenta(id: String, banco: String, titular: String) {
         app.db.openHelper.writableDatabase.execSQL(

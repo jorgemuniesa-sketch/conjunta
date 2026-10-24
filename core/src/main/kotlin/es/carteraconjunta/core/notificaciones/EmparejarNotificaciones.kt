@@ -64,6 +64,27 @@ object EmparejarNotificaciones {
         return parejas
     }
 
+    /** Días, antes o después, que puede separar a mano una notificación de su movimiento ([candidatas]). */
+    const val DIAS_A_MANO = 14L
+
+    /**
+     * Las notificaciones de [capturadas] que se pueden poner a mano en [libre] (el detalle de un movimiento sin texto): las
+     * de su importe con el signo de su tipo, o con el euro de comisión si es una compra o una venta de valores
+     * ([importesBuscados]), de [DIAS_A_MANO] días antes a [DIAS_A_MANO] después. Más plazo que al emparejar solas: aquí
+     * decide una persona, que sabe de qué es el movimiento. Primero las del importe exacto y, entre ellas, la más cercana
+     * en fecha; como mucho [cuantas].
+     */
+    fun candidatas(capturadas: Collection<Capturada>, libre: Libre, cuantas: Int = 3): List<Capturada> =
+        capturadas.distinctBy { it.id }.mapNotNull { c ->
+            val importes = importesBuscados(c)
+            val cual = importes.indexOf(libre.centimos).takeIf { it >= 0 } ?: return@mapNotNull null
+            val dia = Instant.ofEpochMilli(c.hora).atZone(Fechas.MADRID).toLocalDate()
+            val dias = abs(ChronoUnit.DAYS.between(dia, libre.fecha))
+            if (dias > DIAS_A_MANO) null else Triple(c, cual, dias)
+        }.sortedWith(compareBy({ it.second }, { it.third }, { it.first.hora }, { it.first.id }))
+            .take(cuantas)
+            .map { it.first }
+
     /** Los importes con signo que puede tener su movimiento, el exacto primero. Ninguno si no se puede emparejar. */
     internal fun importesBuscados(c: Capturada): List<Long> {
         val tipo = TipoNotificacion.deId(c.tipo) ?: return emptyList()
