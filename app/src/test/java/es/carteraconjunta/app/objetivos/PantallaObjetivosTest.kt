@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.compose.ui.test.hasSetTextAction
+import es.carteraconjunta.app.ui.inicioEntero
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -54,6 +55,8 @@ class PantallaObjetivosTest {
     @Before
     fun datos() {
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
+        // Los objetivos vienen ocultos en Inicio: se enseñan, como haría quien los quiere ver.
+        app.inicioEntero()
         cuenta("casa", "Cuenta de casa", "conjunta", 300_000)
         cuenta("nomina", "Cuenta de Ana", "p1", 500_000)
     }

@@ -50,7 +50,7 @@ class CambioEvolucionTest {
             }
         }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Ha subido 3.819,88 € desde el 23 jul 2026, con lo que ha entrado y salido de las cuentas."))
+        assertEquals(true, hay("Ha subido 3.819,88 € en este periodo, con lo que ha entrado y salido de las cuentas."))
         assertEquals(0, pastillas())
     }
 
@@ -63,8 +63,43 @@ class CambioEvolucionTest {
         )
         pantalla.setContent { TemaConjunta { TarjetaEvolucion("Aportado y valor", serie, puntos, hoy) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Ha bajado 100,00 € desde el 23 sept 2026, con 100,00 € aportados."))
+        assertEquals(true, hay("Ha bajado 100,00 € en este periodo, con 100,00 € aportados."))
         assertEquals(0, pastillas())
+    }
+
+    @Test
+    fun laFraseNoDaOtroDesdeYElEjeVaSinAnoSiElPeriodoNoCruzaDeAno() {
+        val puntos = listOf(
+            PuntoEvolucion(LocalDate.of(2026, 7, 24), listOf(Dinero(3_550_220))),
+            PuntoEvolucion(LocalDate.of(2026, 9, 15), listOf(Dinero(3_700_000))),
+            PuntoEvolucion(hoy, listOf(Dinero(3_932_208))),
+        )
+        pantalla.setContent { TemaConjunta { TarjetaEvolucion("Evolución del patrimonio", serie, puntos, hoy) } }
+        pantalla.waitForIdle()
+        // Ningún «desde el…» distinto del de la portada, y ninguna fecha con año: el periodo no cruza de año.
+        assertEquals(false, hay("desde el"))
+        assertEquals(true, pantalla.onAllNodesWithText("24 jul").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(true, pantalla.onAllNodesWithText("23 oct").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(false, hay("2026"))
+    }
+
+    @Test
+    fun conUnDiaElegidoLaFraseDiceDelPrimeroAEseDiaYConAnoSiCruzaDeAno() {
+        pantalla.setContent {
+            TemaConjunta {
+                androidx.compose.foundation.layout.Column {
+                    androidx.compose.material3.Text(
+                        textoCambioEnPeriodo(Dinero(100_000), Dinero(181_240), LocalDate.of(2026, 7, 24), LocalDate.of(2026, 9, 15)),
+                    )
+                    androidx.compose.material3.Text(
+                        textoCambioEnPeriodo(Dinero(181_240), Dinero(100_000), LocalDate.of(2025, 11, 3), LocalDate.of(2026, 1, 15)),
+                    )
+                }
+            }
+        }
+        pantalla.waitForIdle()
+        assertEquals(true, hay("Ha subido 812,40\u00A0€ del 24 jul al 15 sept."))
+        assertEquals(true, hay("Ha bajado 812,40\u00A0€ del 3 nov 2025 al 15 ene 2026."))
     }
 
     @Test
@@ -75,7 +110,7 @@ class CambioEvolucionTest {
         )
         pantalla.setContent { TemaConjunta { TarjetaEvolucion("Evolución", serie, puntos, hoy, cifraGrande = false) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Igual que el 1 oct 2026."))
+        assertEquals(true, hay("Igual que al principio del periodo."))
         assertEquals(1, pantalla.onAllNodesWithText("1.000,00 €").fetchSemanticsNodes().size)
     }
 }

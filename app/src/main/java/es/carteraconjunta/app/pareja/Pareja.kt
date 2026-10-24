@@ -10,7 +10,11 @@ import androidx.room.Query
 import androidx.room.Upsert
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.AjusteParejaE
+import es.carteraconjunta.app.ui.recordarDisposicion
+import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
+import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import es.carteraconjunta.core.pareja.ResumenConjunta
 
 /*
@@ -35,14 +39,25 @@ fun recordarConjuntaDeInicio(app: AppConjunta): State<ResumenConjunta?> = app.pa
  * Tarjeta «Cuenta conjunta» de Inicio: lo que ha entrado, salido y quedado este mes en las cuentas conjuntas. Solo
  * tiene sentido en las vistas conjunta y total; en las demás, o si no hay cuenta conjunta, no pinta nada. [alAbrir]
  * abre [PantallaConjunta].
+ *
+ * En la vista conjunta va en lugar de «Este mes» (que sin los traspasos solo diría que sale más de lo que entra) y lleva
+ * su [presupuesto] del gasto total, si lo tiene. El saldo de hoy solo sale si la tarjeta de las cuentas, que ya lo
+ * dice, está oculta.
  */
 @Composable
-fun TarjetaConjunta(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrir: () -> Unit) {
+fun TarjetaConjunta(
+    app: AppConjunta,
+    vista: Vista,
+    modifier: Modifier = Modifier,
+    alAbrir: () -> Unit,
+    presupuesto: ProgresoPresupuesto? = null,
+) {
     if (vista != Vista.CONJUNTA && vista != Vista.TOTAL) return
     // Mientras no se sabe si hay cuenta conjunta no se pinta nada: ni ceros ni un hueco que luego desaparezca.
     val resumen by recordarConjuntaDeInicio(app)
     val listo = resumen?.takeIf { it.hayConjunta } ?: return
-    TarjetaCuentaConjunta(listo, modifier, alAbrir)
+    val conSaldo = !recordarDisposicion(app, PantallaPersonalizable.INICIO).estaVisible(TarjetaInicio.CUENTAS)
+    TarjetaCuentaConjunta(listo, modifier, alAbrir, presupuesto = presupuesto, conSaldo = conSaldo)
 }
 
 /**

@@ -54,9 +54,10 @@ import java.math.BigDecimal
 import java.util.Base64
 
 /**
- * Las capturas del rediseño (ver docs/DISENO.md): Inicio entero en las cuatro vistas, con los importes tapados y con la
- * letra al 130 %, el bloqueo, el primer arranque y una hoja con los componentes del sistema. Cómo se ejecutan está en
- * [CapturasBase]. Todas las fotos empiezan por `dis-`.
+ * Las capturas del rediseño (ver docs/DISENO.md): Inicio entero (todas sus tarjetas a la vista) en las cuatro vistas, con
+ * los importes tapados y con la letra al 130 %, el bloqueo, el primer arranque y una hoja con los componentes del
+ * sistema. Inicio como viene de fábrica está en [CapturasInicioTest]. Cómo se ejecutan está en [CapturasBase]. Todas
+ * las fotos empiezan por `dis-`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

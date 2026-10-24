@@ -195,7 +195,8 @@ Reglas:
 - **Fechas**: «18 feb 2026» (`Fechas.corta` / `Formato.fecha`), con los meses ene, feb, mar, abr, may, jun, jul, ago,
   sept, oct, nov, dic. Sin año («18 feb») solo al decir cuándo pasó o pasará algo y si es de este año
   (`Formato.fecha(fecha, hoy)`); en un «del … al …», el año en los dos extremos o en ninguno. Ejes y etiquetas de
-  periodo, sin año (`Formato.fechaCorta`). Los encabezados con día de la semana («Viernes, 2 de octubre») y la voz de
+  periodo, sin año (`Formato.fechaCorta`), salvo si el periodo cruza de año: entonces en los dos extremos
+  (`Formato.extremos`). Los encabezados con día de la semana («Viernes, 2 de octubre») y la voz de
   TalkBack, con el mes entero. Nunca «18/02/2026» en pantalla: dd/mm/aaaa solo en los campos que se escriben y en el CSV
   (`Fechas.escrita`, que lee `Fechas.parsearCorta`).
 - **Se formatean siempre igual**: `Dinero.formatear()` (`1.234,56 €`), `Formato.porcentaje` (`12,5 %`),
@@ -235,8 +236,9 @@ y lo que se aporta. Eso no es ganar ni perder, y pintarlo en verde o rojo con un
   que cuenta cuándo entró cada euro.
 - **La misma fecha de inicio en todas**: un «desde el …» de lo que ha cambiado el patrimonio es siempre el primer día del
   que se sabe todo (el de la pantalla del patrimonio). Lo que cuenta desde el principio de la cartera (su ganancia, su
-  rentabilidad) no lleva fecha: es «en total». Así no hay dos «desde» distintos para lo mismo. Dentro de un gráfico, el
-  «desde» es el primer día del periodo elegido.
+  rentabilidad) no lleva fecha: es «en total». Así no hay dos «desde» distintos para lo mismo. Dentro de un gráfico de
+  evolución la frase dice «en este periodo» (las fechas van en su eje) o, con un día elegido, «del 24 jul al 15 sept»
+  (`textoCambioEnPeriodo`).
 - Un cambio de saldo no se colorea tampoco en una cifra suelta: la diferencia de la conjunta va en tinta, con su signo.
 
 ## Espaciado y rejilla
@@ -453,7 +455,8 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
 ## Accesibilidad
 
 - **48 dp** de alto para todo lo que se toca (`heightIn(min = 48.dp)`); filas de lista de 64 dp.
-- **Letra grande**: se comprueba al 130 % (`dis-inicio-letra-130`). Nada de alturas fijas con texto; las cifras
+- **Letra grande**: se comprueba al 130 % (`dis-inicio-letra-130` y, en cada pasada de las pruebas, Inicio entero en las
+  cuatro vistas con `InicioConLetraGrandeTest`, que falla si una cifra no cabe, acaba en «…» o se parte). Nada de alturas fijas con texto; las cifras
   grandes se encogen solas, los nombres de las pestañas también; el resto se parte en dos líneas.
 - **TalkBack**: encabezados con `semantics { heading() }` (ya lo hacen `CabeceraSeccion`, `TituloPantalla` y la
   cabecera de cada pestaña); filas con `mergeDescendants`; `contentDescription` en iconos que significan algo y en
@@ -695,7 +698,13 @@ Inicio se mira a diario: cada cosa sale una vez, en la tarjeta que le toca.
   una que puede tenerla y aún no tiene ETF lleva un solo aviso, en el sitio de la primera.
 - **Las explicaciones fijas, plegadas** detrás de su (i) (`AyudaPlegada`).
 - **La conjunta, en bruto**: «Entra» dice qué llega de vuestras cuentas (traspasos) y qué de fuera, que es lo que explica
-  que no dé lo mismo que «Este mes», que no cuenta los traspasos.
+  que no dé lo mismo que «Este mes», que no cuenta los traspasos. En la vista conjunta va en lugar de «Este mes», con su
+  presupuesto: el mismo mes no se cuenta dos veces. Su «Saldo hoy» solo sale si «Cuentas» está oculta.
+- **Cada cifra de la cartera, en una tarjeta**: con «Por ETF» a la vista el reparto va en tantos por ciento y su centro
+  dice cuántos ETF hay (el valor de la cartera ya lo dice la portada); con «Ganancia o pérdida por ETF» a la vista, «Por
+  ETF» no repite la ganancia. Si la otra está oculta, la cifra vuelve.
+- **Inicio corto de fábrica**: patrimonio, «Este mes», «Destacado», «Próximos cargos», «Cuentas» y «Cuenta conjunta»; lo
+  demás, en su sitio y oculto, se enseña en Personalizar.
 
 ## Cómo pasar una pantalla al sistema nuevo
 

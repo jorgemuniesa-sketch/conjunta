@@ -55,7 +55,6 @@ import es.carteraconjunta.app.ui.graficos.Periodo
 import es.carteraconjunta.app.ui.graficos.SelectorPeriodo
 import es.carteraconjunta.app.ui.graficos.SinEncoger
 import es.carteraconjunta.app.ui.graficos.recordarPeriodo
-import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -197,11 +196,11 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
             horizontalArrangement = Arrangement.spacedBy(Espacio.xl),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
-            CifraPosicion(stringResource(R.string.cartera_participaciones), textoParticipaciones(total))
+            CifraPosicion(stringResource(R.string.cartera_participaciones), participacionesEnLista(total.participaciones))
             CifraPosicion(stringResource(R.string.panel_invertido), total.invertido.formatear())
             CifraPosicion(
                 stringResource(R.string.cartera_etf_precio_medio),
-                total.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
+                total.precioMedio?.let { precioRedondo(it) } ?: "—",
             )
         }
         if (total.sinPrecio) {
@@ -253,7 +252,7 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                                 stringResource(R.string.cartera_etf_posicion_invertido, posicion.invertido.formatear()),
                                 stringResource(
                                     R.string.cartera_etf_posicion_precio_medio,
-                                    posicion.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
+                                    posicion.precioMedio?.let { precioRedondo(it) } ?: "—",
                                 ),
                             ),
                             style = MaterialTheme.typography.bodySmall,
@@ -284,10 +283,6 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
         )
     }
 }
-
-/** Las participaciones con seis decimales como mucho: las compradas se calculan con seis. */
-private fun textoParticipaciones(posicion: PosicionDeEtf): String =
-    Decimales.formatear(posicion.participaciones.setScale(6, RoundingMode.HALF_UP))
 
 @Composable
 private fun CifraPosicion(etiqueta: String, valor: String) {
@@ -338,7 +333,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
     SinEncoger(visibles, Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             Text(
-                if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
+                if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha, hoy)) else Formato.fecha(punto.fecha, hoy),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -347,7 +342,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
                 verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                TextoImporte(precioEnEuros(punto.precio), estilo = MaterialTheme.typography.headlineMedium)
+                TextoImporte(precioRedondo(punto.precio), estilo = MaterialTheme.typography.headlineMedium)
                 if (punto.fuente == FuentePrecio.MANUAL) {
                     Text(
                         stringResource(R.string.cartera_precio_puesto_a_mano),
@@ -366,7 +361,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
                     val (cambio, porcentaje) = variacion(inicio, punto)
                     ChipVariacion(cambio, porcentaje)
                     Text(
-                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
+                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha, hoy)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -393,19 +388,16 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
             descripcion = stringResource(
                 R.string.cartera_precio_grafico_resumen,
                 ficha.fondo.nombre, periodo.nombre,
-                precioEnEuros(visibles.first().precio), Formato.fecha(visibles.first().fecha),
-                precioEnEuros(visibles.last().precio), Formato.fecha(visibles.last().fecha),
+                precioRedondo(visibles.first().precio), Formato.fecha(visibles.first().fecha),
+                precioRedondo(visibles.last().precio), Formato.fecha(visibles.last().fecha),
             ),
             altura = 200.dp,
         )
+        // Las fechas del eje, sin año salvo si el periodo cruza de año.
+        val (desdeEje, hastaEje) = Formato.extremos(visibles.first().fecha, visibles.last().fecha)
         Row(Modifier.fillMaxWidth()) {
-            Text(
-                Formato.fecha(visibles.first().fecha),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(Formato.fecha(visibles.last().fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(desdeEje, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(hastaEje, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     SelectorPeriodo(periodo, elegirPeriodo)

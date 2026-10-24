@@ -355,7 +355,8 @@ class PantallaCuentasTest {
         // Tocar el principio del gráfico enseña el saldo de ese día, con su fecha.
         grafico.performTouchInput { click(Offset(2f, centerY)) }
         esperar("2.732,15\u00A0€")
-        esperar(Formato.fecha(primero))
+        // El eje dice sus extremos sin año salvo si el periodo cruza de año.
+        esperar(Formato.extremos(primero, hoy).first)
         assertEquals(0, cuantos("3.482,15\u00A0€"))
         // Y tocar el mismo día otra vez vuelve al último saldo.
         grafico.performTouchInput { click(Offset(2f, centerY)) }

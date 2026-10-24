@@ -75,9 +75,19 @@ import java.time.YearMonth
  *
  * Con [alAbrir], cada baldosa es un botón (con su chevron) que lleva a los movimientos de esa cifra. Con [ocultos] los
  * importes van tapados y se quedan las frases, que no llevan cifras.
+ *
+ * Con [antesDeCobrar] (lo dice «Este mes» de Inicio cuando lo que falta por entrar deja el mes en positivo), un ahorro
+ * negativo no es motivo de rojo: va en tinta y su línea es esa frase en vez de «Sale más de lo que entra». [previsto]
+ * va justo debajo de las baldosas (la previsión del ahorro de «Este mes»).
  */
 @Composable
-internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((CifraDelMes) -> Unit)? = null) {
+internal fun ResumenMes(
+    t: TotalesMes,
+    ocultos: Boolean = false,
+    alAbrir: ((CifraDelMes) -> Unit)? = null,
+    antesDeCobrar: String? = null,
+    previsto: (@Composable () -> Unit)? = null,
+) {
     val c = Conjunta.colores
     fun valor(texto: String) = if (ocultos) IMPORTE_OCULTO else texto
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -95,10 +105,10 @@ internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((Cifr
             Baldosa(
                 stringResource(R.string.movimientos_ahorro),
                 valor(conSigno(t.ahorro)),
-                colorAhorro(t.ahorro),
+                if (antesDeCobrar != null) MaterialTheme.colorScheme.onSurface else colorAhorro(t.ahorro),
                 R.drawable.ic_cat_efectivo,
                 Modifier.weight(1f).fillMaxHeight(),
-                detalle = detalleAhorro(t),
+                detalle = antesDeCobrar ?: detalleAhorro(t),
                 accion = accionDe(CifraDelMes.AHORRO),
                 alTocar = alAbrir?.let { { it(CifraDelMes.AHORRO) } },
             )
@@ -112,6 +122,7 @@ internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((Cifr
                 alTocar = alAbrir?.let { { it(CifraDelMes.INVERTIDO) } },
             )
         }
+        previsto?.invoke()
         if (t.invertido.centimos > 0) {
             // Es la misma explicación cada mes: plegada detrás de su (i), a un toque.
             AyudaPlegada(

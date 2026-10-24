@@ -27,3 +27,31 @@ fun textoCambio(inicio: Dinero, fin: Dinero, desde: LocalDate, detalle: String? 
     }
     return base + (detalle?.let { ", $it" } ?: "") + "."
 }
+
+/**
+ * Lo mismo dentro de un gráfico, donde las fechas del periodo ya van en su eje: «Ha subido 812,40 € en este periodo, con
+ * lo que ha entrado y salido de las cuentas.» Con un día elegido ([hasta]), del primer día del periodo a ese: «Ha subido
+ * 812,40 € del 24 jul al 15 sept, …», con el año en los dos extremos o en ninguno ([Formato.extremos]). Así el gráfico no
+ * dice otro «desde el…» distinto del de la portada.
+ */
+@Composable
+@ReadOnlyComposable
+fun textoCambioEnPeriodo(inicio: Dinero, fin: Dinero, desde: LocalDate, hasta: LocalDate?, detalle: String? = null): String {
+    val cambio = fin - inicio
+    val cuanto = Dinero(kotlin.math.abs(cambio.centimos)).enPantalla()
+    val base = if (hasta == null) {
+        when {
+            cambio.centimos > 0 -> stringResource(R.string.diseno_cambio_sube_periodo, cuanto)
+            cambio.centimos < 0 -> stringResource(R.string.diseno_cambio_baja_periodo, cuanto)
+            else -> stringResource(R.string.diseno_cambio_igual_periodo)
+        }
+    } else {
+        val (de, a) = Formato.extremos(desde, hasta)
+        when {
+            cambio.centimos > 0 -> stringResource(R.string.diseno_cambio_sube_entre, cuanto, de, a)
+            cambio.centimos < 0 -> stringResource(R.string.diseno_cambio_baja_entre, cuanto, de, a)
+            else -> stringResource(R.string.diseno_cambio_igual_entre, de, a)
+        }
+    }
+    return base + (detalle?.let { ", $it" } ?: "") + "."
+}

@@ -28,6 +28,14 @@
     <string name="diseno_cambio_sube">Ha subido %1$s desde el %2$s</string>
     <string name="diseno_cambio_baja">Ha bajado %1$s desde el %2$s</string>
     <string name="diseno_cambio_igual">Igual que el %1$s</string>
+    <!-- Lo mismo dentro de un gráfico: las fechas ya van en su eje («en este periodo») o, con un día elegido, del primero
+         del periodo a ese día. Así no hay otro «desde el…» distinto del de la portada. -->
+    <string name="diseno_cambio_sube_periodo">Ha subido %1$s en este periodo</string>
+    <string name="diseno_cambio_baja_periodo">Ha bajado %1$s en este periodo</string>
+    <string name="diseno_cambio_igual_periodo">Igual que al principio del periodo</string>
+    <string name="diseno_cambio_sube_entre">Ha subido %1$s del %2$s al %3$s</string>
+    <string name="diseno_cambio_baja_entre">Ha bajado %1$s del %2$s al %3$s</string>
+    <string name="diseno_cambio_igual_entre">Igual el %2$s que el %1$s</string>
     <string name="diseno_cambio_con_aportado">con %1$s aportados</string>
     <string name="diseno_cambio_cuentas">con lo que ha entrado y salido de las cuentas</string>
     <!-- La ayuda plegada detrás de una (i) -->
