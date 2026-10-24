@@ -116,7 +116,10 @@ class RepositorioDestacados(
         val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
         return Vista.entries.associateWith { vista ->
             val analisisDelMes = analisis.calcular(vista, mes)
-            val (prevision, calendario) = ProximosCargos.conCalendario(movimientos, cuentas, vista, dia, planes, noSonRecibos)
+            val (sinGasto, calendario) = ProximosCargos.conCalendario(movimientos, cuentas, vista, dia, planes, noSonRecibos)
+            // Con la previsión de gasto del análisis (la «Previsión a fin de mes» del presupuesto): «Este mes» la resta
+            // del ahorro previsto (`AhorroPrevisto`).
+            val prevision = sinGasto.copy(gastoPrevisto = analisisDelMes.acumulado.proyeccion?.estimada)
             InicioDeVista(
                 vista = vista,
                 prevision = prevision,
@@ -144,7 +147,10 @@ class RepositorioDestacados(
         val planes = this.planes.first()
         val noSonRecibos = this.ocultos.first()
         val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
-        return Vista.entries.associateWith { ProximosCargos.calcular(movimientos, cuentas, it, dia, planes, noSonRecibos) }
+        return Vista.entries.associateWith { vista ->
+            ProximosCargos.calcular(movimientos, cuentas, vista, dia, planes, noSonRecibos)
+                .copy(gastoPrevisto = analisis.calcular(vista, mes).acumulado.proyeccion?.estimada)
+        }
     }
 
     /** Los movimientos vivos entre dos fechas, con el enlace de los traspasos y lo que dice el banco de cada uno. */

@@ -57,15 +57,36 @@ class EsteMesAntesDeCobrarTest {
     fun conLaNominaPorLlegarDiceElAhorroPrevistoYNoLoDaPorMalo() {
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(nomina), listOf(seguro))) } }
         pantalla.waitForIdle()
-        // −1.432,78 + 2.240,00 − 45,00 = 762,22 €.
-        assertEquals(true, hay("Con la nómina del 28 y los recibos que faltan: +762,22 € previsto"))
+        // Sin previsión de gasto, solo el seguro que falta: −1.432,78 + 2.240,00 − 45,00 = 762,22 €.
+        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +762,22\u00A0€."))
         assertEquals(true, hay("Aún falta la nómina"))
         assertEquals(false, hay("Sale más de lo que entra"))
-        // Cómo se prevé, plegado detrás de su (i).
-        assertEquals(false, hay("El gasto del día a día no se prevé"))
-        pantalla.onNodeWithText("Con la nómina del 28", substring = true).performClick()
+        // Es una frase normal; cómo se calcula va plegado detrás de su (i).
+        assertEquals(false, hay("No es el saldo previsto de «Próximos cargos»"))
+        pantalla.onNodeWithText("Cómo se cuenta").performClick()
         pantalla.waitForIdle()
-        assertEquals(true, hay("El gasto del día a día no se prevé"))
+        assertEquals(true, hay("No es el saldo previsto de «Próximos cargos»"))
+    }
+
+    @Test
+    fun restaLaPrevisionDeGastoAFinDeMesYNoDosVecesElSeguro() {
+        // La «Previsión a fin de mes» del presupuesto: 2.800 € de gasto. Faltan 314,33 € (más que el seguro, que va dentro):
+        // −1.432,78 + 2.240,00 − 314,33 = 492,89 €, lo que entra en el mes menos lo que se prevé gastar.
+        val conGasto = prevision(listOf(nomina), listOf(seguro)).copy(gastoPrevisto = Dinero(280_000))
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = conGasto) } }
+        pantalla.waitForIdle()
+        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +492,89\u00A0€."))
+        assertEquals(true, hay("Aún falta la nómina"))
+    }
+
+    @Test
+    fun unaNominaQueLlegaConRetrasoDelMesPasadoNoDiceSuDia() {
+        // La del 30 de septiembre, aún por llegar a primeros de octubre: «del 30» confundiría.
+        val atrasada = nomina.copy(fecha = mes.minusMonths(1).atEndOfMonth(), atrasado = true)
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(atrasada))) } }
+        pantalla.waitForIdle()
+        assertEquals(true, hay("Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en +807,22\u00A0€."))
+        assertEquals(false, hay("del 30"))
     }
 
     @Test
@@ -73,7 +94,7 @@ class EsteMesAntesDeCobrarTest {
         val pequeno = previsto(ClasePrevisto.INGRESO, "VENTA INVENTADA", Categoria.OTROS_INGRESOS, 30, 20_000, true)
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(pequeno))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con el ingreso del 30: -1.232,78 € previsto"))
+        assertEquals(true, hay("Con el ingreso del 30 y el gasto previsto, el ahorro del mes acabaría en -1.232,78"))
         assertEquals(true, hay("Sale más de lo que entra"))
     }
 
@@ -82,7 +103,7 @@ class EsteMesAntesDeCobrarTest {
         val otra = previsto(ClasePrevisto.INGRESO, "NOMINA OTRA INVENTADA", Categoria.NOMINA, 30, 150_000, true)
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(nomina, otra))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con las nóminas que faltan: +2.307,22 € previsto"))
+        assertEquals(true, hay("Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en +2.307,22"))
         assertEquals(true, hay("Aún faltan las nóminas"))
     }
 
@@ -104,7 +125,7 @@ class EsteMesAntesDeCobrarTest {
             }
         }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con la nómina del 28: $IMPORTE_OCULTO previsto"))
+        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en $IMPORTE_OCULTO"))
         assertEquals(false, hay("+794,22"))
     }
 }
