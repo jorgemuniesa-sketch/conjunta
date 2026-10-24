@@ -328,15 +328,8 @@ internal fun CosteDeLaCartera(coste: CosteCartera, nombreFondo: (String) -> Stri
         val terMedio = coste.terMedio
         if (terMedio != null) {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    TextoImporte(coste.alAno.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        stringResource(R.string.cartera_coste_al_ano_minuscula),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 5.dp),
-                    )
-                }
+                // Sin «al año» al lado: ya lo dice el título de la tarjeta, «Lo que cuesta al año».
+                TextoImporte(coste.alAno.formatear(), estilo = MaterialTheme.typography.headlineMedium)
                 Text(
                     stringResource(R.string.cartera_coste_ter_medio, porcentajeCorto(terMedio)),
                     style = MaterialTheme.typography.bodyMedium,

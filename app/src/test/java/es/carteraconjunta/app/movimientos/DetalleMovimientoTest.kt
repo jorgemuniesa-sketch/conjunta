@@ -155,6 +155,9 @@ class DetalleMovimientoTest {
         pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
         esperar("Regla nueva")
         assertEquals(1, interiores.cuantos)
+        // Lo que dio el banco se llama igual que en el detalle, no «Comercio».
+        esperar("Texto del banco")
+        assertEquals(0, pantalla.onAllNodesWithText("Comercio").fetchSemanticsNodes().size)
         pantalla.onNode(hasText("Movimientos") and hasClickAction()).performClick()
         esperar("Buscar")
         assertEquals(0, interiores.cuantos)

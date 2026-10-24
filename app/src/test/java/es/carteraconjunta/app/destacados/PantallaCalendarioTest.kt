@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -63,6 +64,9 @@ class PantallaCalendarioTest {
         // 1.000 € menos los 800 del alquiler: llega con 200 €, que es lo más bajo.
         hay("La conjunta llega a la nómina", subcadena = true)
         hay("200,00\u00A0€", subcadena = true)
+        // La frase no repite la cifra grande de encima («Al llegar la nómina 200,00 €»).
+        assertEquals(0, pantalla.onAllNodesWithText("llega a la nómina", substring = true).fetchSemanticsNodes()
+            .count { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { "200,00" in it.text } })
         hay("La nómina llega a Cuenta inventada de Ana, fuera de esta vista.")
         hay("Saldo previsto")
         // El día del alquiler: lo previsto, con su categoría.

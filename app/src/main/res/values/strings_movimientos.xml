@@ -193,7 +193,8 @@
     <!-- Crear una regla con un comercio -->
     <string name="movimientos_regla_titulo">Regla nueva</string>
     <string name="movimientos_regla_ayuda">Los movimientos que lleven esta palabra en su texto tendrán la categoría que elijáis, también los que lleguen después.</string>
-    <string name="movimientos_regla_comercio">Comercio</string>
+    <!-- El mismo nombre que en el detalle del movimiento: es el texto que da el banco, tal cual. -->
+    <string name="movimientos_regla_comercio">Texto del banco</string>
     <string name="movimientos_regla_palabra_ayuda">No importan las mayúsculas ni las tildes.</string>
     <string name="movimientos_regla_guardada">Regla guardada</string>
     <string name="movimientos_regla_escribe">Escribid una palabra o una frase</string>

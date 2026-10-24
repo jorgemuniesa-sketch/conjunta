@@ -111,7 +111,7 @@
     <string name="sinc_fallo_ocupado">Volved a probar en unos segundos.</string>
     <string name="sinc_fallo_conexion_titulo">Se ha cortado la conexión</string>
     <string name="sinc_fallo_conexion">No se ha perdido nada: acercad los móviles y volved a probar.</string>
-    <string name="sinc_fallo_codigo">Código de Nearby: %1$d</string>
+    <string name="sinc_fallo_codigo">Si pedís ayuda, el fallo es el %1$d.</string>
     <string name="sinc_volver_a_probar">Volver a probar</string>
     <string name="sinc_activar_bluetooth">Activar Bluetooth</string>
     <string name="sinc_abrir_bluetooth">Abrir Bluetooth</string>

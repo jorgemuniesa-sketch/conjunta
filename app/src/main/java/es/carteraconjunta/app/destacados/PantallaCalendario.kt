@@ -290,20 +290,17 @@ private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, t
     }
 }
 
-/** La frase de [resumen] con [sujeto] delante. */
+/**
+ * La frase de [resumen] con [sujeto] delante. Si llega a la nómina, sin cifras: con cuánto llega es la cifra grande de
+ * encima y lo más bajo, si es otro día, la fila de debajo («El total llega a la nómina del 28 con 10.613,63 €» repetía la
+ * cifra grande).
+ */
 @Composable
 internal fun fraseDelResumen(resumen: ResumenCalendario, sujeto: String, hoy: LocalDate): String = when (resumen) {
     is ResumenCalendario.Llega -> if (resumen.minimoAlLlegar) {
-        stringResource(R.string.calendario_llega_justo, sujeto, delDia(resumen.nomina, hoy), resumen.conCuanto.formatear())
+        stringResource(R.string.calendario_llega_justo, sujeto, delDia(resumen.nomina, hoy))
     } else {
-        stringResource(
-            R.string.calendario_llega,
-            sujeto,
-            delDia(resumen.nomina, hoy),
-            resumen.conCuanto.formatear(),
-            resumen.minimo.formatear(),
-            elDia(resumen.diaMinimo, hoy),
-        )
+        stringResource(R.string.calendario_llega, sujeto, delDia(resumen.nomina, hoy))
     }
     is ResumenCalendario.NoLlega -> when {
         resumen.yaEnNegativo && resumen.diaMinimo == hoy ->

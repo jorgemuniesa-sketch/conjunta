@@ -92,19 +92,19 @@
     <string name="ajustes_ocultar_importes_ayuda">Para abrir la app delante de otros. También se cambia con el ojo de Inicio.</string>
 
     <!-- Ajustes: claves -->
-    <string name="ajustes_bancos_ayuda">Cada uno importa el .pem de su aplicación de Enable Banking. Se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
+    <string name="ajustes_bancos_ayuda">Cada uno importa la clave de su aplicación de Enable Banking: el archivo que acaba en .pem y que se descargó al crearla. Se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
     <string name="ajustes_clave_de">Clave de %1$s</string>
     <string name="ajustes_sin_clave">Sin clave</string>
     <string name="ajustes_clave_importada">Guardada el %1$s</string>
     <string name="ajustes_clave_importada_app">Importada el %1$s · aplicación %2$s…</string>
-    <string name="ajustes_importar">Importar .pem</string>
+    <string name="ajustes_importar">Importar la clave</string>
     <string name="ajustes_pegar">Pegar</string>
     <string name="ajustes_pegar_titulo">Pegar la clave</string>
-    <string name="ajustes_pegar_campo">Contenido del .pem, con BEGIN y END</string>
+    <string name="ajustes_pegar_campo">Todo el texto del archivo, de BEGIN a END</string>
     <string name="ajustes_app_id_titulo">Aplicación de %1$s</string>
-    <string name="ajustes_app_id_ayuda">El ID de la aplicación es el nombre del archivo .pem que descargó Enable Banking, sin el .pem.</string>
+    <string name="ajustes_app_id_ayuda">El ID de la aplicación es el nombre del archivo que descargó Enable Banking, sin el «.pem» del final.</string>
     <string name="ajustes_app_id">ID de la aplicación</string>
-    <string name="ajustes_archivo_no_legible">No se puede leer el archivo o es demasiado grande para ser un .pem</string>
+    <string name="ajustes_archivo_no_legible">No se puede leer el archivo, o es demasiado grande para ser una clave</string>
     <string name="ajustes_precios_ayuda">La clave de EODHD trae el cierre diario de cada ETF. Se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
     <string name="ajustes_clave_eodhd">Clave de EODHD</string>
     <string name="ajustes_token_eodhd">API token de EODHD</string>
