@@ -408,6 +408,9 @@ class CapturasMovimientosTest : CapturasBase() {
         conSinConceptoYCompras()
         escena {
             pestana("Movimientos")
+            // La fila de la lista dice aparte las compras supuestas, que ya cuentan en compras.
+            esperar("compras supuestas", subcadena = true)
+            foto("movimientos-fila-por-revisar")
             pulsarLoQueContiene("sin saber de qué")
             esperar("Compras (supuesto)", enLista = true)
             foto("movimientos-por-revisar-todo", alta = true)
@@ -505,6 +508,43 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Crear una regla con esta cuenta")
             esperar("Regla nueva")
             foto("movimientos-regla-por-cuenta")
+        }
+    }
+
+    /**
+     * La palabra «Transferencia Interna → Vivienda» que puso el dueño, que encaja con cualquier transferencia: en ámbar en el
+     * detalle de la de la hipoteca (inventada), con «Pasar a regla por cuenta», y en *Palabras clave*.
+     */
+    @Test
+    fun palabraQueEncajaConCualquierTransferencia() {
+        datos()
+        runBlocking {
+            val broker = app.db.bancos().cuenta(DatosCapturas.BROKER)!!
+            app.db.bancos().guardarCuenta(broker.copy(ibanLast4 = "3104"))
+            val hoy = AppConjunta.hoyMadridFecha()
+            app.db.bancos().guardarMovimientos(
+                listOf(
+                    MovimientoE(
+                        DatosCapturas.CASA, "cap-hipoteca", hoy.minusDays(1).toString(), -40_000, "Transferencia Interna", null, "banco",
+                        null, null, null, System.currentTimeMillis(), "movil-capturas", counterpartyAccount = "ES12 2085 0000 0000 0000 4444",
+                    ),
+                ),
+            )
+            app.movimientos.anadirPalabra(Categoria.VIVIENDA, "Transferencia Interna")
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Transferencia Interna", enLista = true)
+            esperar("Pasar a regla por cuenta")
+            foto("movimientos-detalle-palabra-generica")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Palabras clave", enLista = true)
+            esperar("mercadona")
+            arriba("Vivienda", enLista = true)
+            foto("movimientos-palabras-clave-generica")
         }
     }
 

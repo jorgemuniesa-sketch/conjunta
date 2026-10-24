@@ -191,8 +191,14 @@ class PantallaPorRevisarTest {
         clasificar()
         assertEquals("compras" to "auto", categoriaDe("c1"))
         abrir()
-        esperar("2 movimientos sin saber de qué son")
-        pantalla.onNodeWithText("2 movimientos sin saber de qué son").performClick()
+        // Ya cuentan en compras: la fila no dice que no se sepa de qué son.
+        esperar("2 compras supuestas")
+        assertEquals(0, pantalla.onAllNodesWithText("sin saber de qué", substring = true).fetchSemanticsNodes().size)
+        // Con una salida sin concepto, las dos cosas.
+        movimiento("broker", "z1", -3_000, "")
+        clasificar()
+        esperar("1 movimiento sin saber de qué es y 2 compras supuestas")
+        pantalla.onNodeWithText("1 movimiento sin saber de qué es y 2 compras supuestas").performClick()
         esperar("Compras (supuesto)")
         esperar("-20,00\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithText("Quiosco", substring = true).fetchSemanticsNodes().size)
@@ -200,7 +206,9 @@ class PantallaPorRevisarTest {
         esperar("Regla nueva")
         pantalla.onNode(hasSetTextAction()).assertTextContains("zoquete inventado")
         pantalla.onNodeWithText("Es compras, dejarlo así").performScrollTo().performClick()
-        esperar("Todo clasificado")
+        // Sale de la bandeja; la salida sin concepto sigue.
+        esperarQueNoEste("Compras (supuesto)")
+        esperar("Es un Bizum")
         pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("c2") == ("compras" to "regla") }
     }
 

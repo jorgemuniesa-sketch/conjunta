@@ -80,6 +80,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.DatosDelBanco
 import es.carteraconjunta.app.bancos.hayDatosDelBanco
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -268,9 +269,17 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             }
             pagina == PaginaDetalle.TRASPASO -> {
                 val elegida = Categoria.deId(elegidaId)
-                // Tras recrear la pantalla no se sabe qué patas eran: se vuelve a elegir.
-                if (elegida == null || sueltas.isEmpty()) {
+                if (elegida == null) {
                     LaunchedEffect(Unit) { pagina = PaginaDetalle.CATEGORIA }
+                } else if (sueltas.isEmpty()) {
+                    // Tras girar el móvil (o recrear la pantalla) solo se guarda la categoría elegida: las patas que se
+                    // quedarían sueltas se vuelven a contar. Si ya no queda ninguna (llegó un cambio del otro móvil), se
+                    // vuelve a elegir.
+                    EsqueletoDetalle()
+                    LaunchedEffect(elegida) {
+                        val patas = withContext(Dispatchers.IO) { repo.patasSueltas(cuentaId, id, elegida) }
+                        if (patas.isEmpty()) pagina = PaginaDetalle.CATEGORIA else sueltas = patas
+                    }
                 } else {
                     BackHandler { pagina = PaginaDetalle.CATEGORIA }
                     ConfirmarTraspaso(
@@ -333,6 +342,14 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                         app.alCambiarMovimientos()
                     }
                 },
+                alPasarACuenta = {
+                    aprendida = null
+                    ambitoUi.launch {
+                        val nueva = withContext(NonCancellable + Dispatchers.IO) { repo.pasarACuenta(cuentaId, id) }
+                        app.ambito.launch { app.alCambiarMovimientos() }
+                        withContext(Dispatchers.Main) { aprendida = nueva }
+                    }
+                },
                 enEspera = enEspera,
                 alPonerNotificacion = { capturada ->
                     app.ambito.launch { if (app.notificaciones.asignar(capturada.id, cuentaId, id)) app.alCambiarMovimientos() }
@@ -389,12 +406,16 @@ private fun ContenidoDetalle(
     alCambiar: () -> Unit,
     alVolverAAutomatica: () -> Unit,
     alCrearRegla: () -> Unit,
+    alPasarACuenta: () -> Unit = {},
     motivoEtf: MotivoEtf? = null,
     conceptoPuesto: es.carteraconjunta.core.notificaciones.ConceptoPuesto? = null,
     enEspera: List<Capturada> = emptyList(),
     alPonerNotificacion: (Capturada) -> Unit = {},
 ) {
     val m = detalle.movimiento
+    // Por una palabra vuestra que encaja con cualquier transferencia («transferencia interna»): se avisa en ámbar y, si
+    // el banco dice a qué cuenta de fuera va, se propone pasarla a una regla por esa cuenta.
+    val generica = (detalle.motivo as? Motivo.PorPalabra)?.regla?.let(Categorizador::encajaConCualquierTransferencia) == true
     Column(
         Modifier
             .fillMaxWidth()
@@ -442,6 +463,7 @@ private fun ContenidoDetalle(
                     valor = m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria),
                     motivo = textoMotivo(detalle),
                     alCambiar = alCambiar,
+                    aviso = if (generica) stringResource(R.string.movimientos_palabra_generica) else null,
                 ) { IconoCategoria(m.categoria) }
             }
             textoComoCuenta(m, detalle.cuenta?.titular, nombres)?.let { como ->
@@ -458,6 +480,8 @@ private fun ContenidoDetalle(
             // Bizum: la otra parte es una persona, y un Bizum va siempre a Bizum, diga lo que diga su texto.
             when {
                 BizumRecibido.esBizum(m) -> Unit
+                generica && detalle.cuentaDeFuera != null ->
+                    EnlaceHoja(stringResource(R.string.movimientos_pasar_a_cuenta), R.drawable.ic_etiqueta, alPasarACuenta)
                 detalle.cuentaDeFuera != null ->
                     EnlaceHoja(stringResource(R.string.movimientos_detalle_regla_cuenta), R.drawable.ic_etiqueta, alCrearRegla)
                 NombreComercio.de(m) != null ->
@@ -580,7 +604,7 @@ private fun List<Vista>.joinToVistas(nombres: Map<Vista, String>): String {
  * flecha. La fila entera se toca para cambiarla: es lo que más se hace en esta hoja.
  */
 @Composable
-private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, icono: @Composable () -> Unit) {
+private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, aviso: String? = null, icono: @Composable () -> Unit) {
     val cambiar = stringResource(R.string.movimientos_detalle_cambiar)
     Row(
         Modifier
@@ -595,7 +619,19 @@ private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.movimientos_elegir_categoria), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(valor, style = MaterialTheme.typography.titleMedium)
-            Text(motivo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Con [aviso], el motivo va en ámbar y el aviso debajo, con su icono: no depende solo del color.
+            Text(motivo, style = MaterialTheme.typography.bodySmall, color = if (aviso != null) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (aviso != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs), verticalAlignment = Alignment.Top) {
+                    Icon(
+                        painterResource(R.drawable.ic_info),
+                        contentDescription = null,
+                        tint = Conjunta.colores.atencion,
+                        modifier = Modifier.padding(top = 1.dp).size(14.dp),
+                    )
+                    Text(aviso, style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.atencion)
+                }
+            }
         }
         Icon(
             painterResource(R.drawable.ic_chevron_derecha),

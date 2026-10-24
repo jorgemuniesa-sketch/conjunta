@@ -393,6 +393,21 @@ class RepositorioMovimientos(
     }
 
     /**
+     * «Pasar a regla por cuenta»: el movimiento [id] está en su categoría por una palabra genérica
+     * ([Categorizador.encajaConCualquierTransferencia]) y va a una cuenta de fuera de la app; guarda la regla por esa cuenta
+     * en la categoría que ya tiene, para que no dependa de la palabra, con lo que hace falta para deshacerla. La palabra
+     * genérica se queda (es vuestra): se puede borrar en *Palabras clave*. null si no hay cuenta de fuera o ya lo hace una
+     * regla por cuenta. Quien llama recalcula después las categorías.
+     */
+    suspend fun pasarACuenta(cuentaId: String, id: String): ReglaAprendida? = db.withTransaction {
+        val m = dao.buscarMovimiento(cuentaId, id)?.takeIf { !it.borrado }?.let(::aMovimiento) ?: return@withTransaction null
+        val categoria = m.categoria ?: return@withTransaction null
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val cuenta = Categorizador.cuentaDeFuera(m, cuentas) ?: return@withTransaction null
+        aprenderCuenta(m, cuenta, categoria, cuentas)
+    }
+
+    /**
      * [aprender] de la cuenta de fuera de [m] ([cuenta], ya como palabra): una regla por cuenta en [categoria], para que lo
      * que vaya a (o venga de) esa cuenta vaya solo ahí. Vale cualquier categoría menos traspaso (lo que va fuera de la app
      * nunca lo es): también otros gastos u otros ingresos, que saca esa cuenta de una palabra genérica que no le toca, e
