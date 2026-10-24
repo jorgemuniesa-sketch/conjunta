@@ -17,6 +17,9 @@ import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
 import es.carteraconjunta.app.sincronizacion.Via
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import es.carteraconjunta.core.avisos.TipoInteligente
@@ -86,8 +89,11 @@ class CapturasAvisosTest : CapturasBase() {
         emparejar()
         val ahora = System.currentTimeMillis()
         shadowOf(app.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, true)
-        MarcasDeFondo(app).anotarLectura(ahora - 2 * hora)
-        MarcasDeFondo(app).anotarTurnoWifi(aTiempo = true, cuando = ahora - hora)
+        // La lectura de la mañana a las 8:03 (la de hoy o, de madrugada, la de ayer) y un turno de la wifi a su hora.
+        val madrid = ZonedDateTime.now(ZoneId.of("Europe/Madrid"))
+        val ocho = madrid.with(LocalTime.of(8, 3)).let { if (it.isAfter(madrid)) it.minusDays(1) else it }
+        MarcasDeFondo(app).anotarLectura(ocho.toInstant().toEpochMilli())
+        MarcasDeFondo(app).anotarTurnoWifi(aTiempo = true, cuando = ahora / (2 * hora) * (2 * hora) + 60_000)
         EstadoSincronizacion(app).guardar(UltimaSincronizacion(ahora - 3 * hora, Via.WIFI, ok = true, enviados = 4, recibidos = 2))
         runBlocking { app.ajustesCompartidos.esperar() }
         app.ajustesCompartidos.guardar(VersionesDeLaApp.PREFIJO + "p2", BuildInfo.versionName(app))
@@ -111,7 +117,9 @@ class CapturasAvisosTest : CapturasBase() {
         emparejar()
         val ahora = System.currentTimeMillis()
         shadowOf(app.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, false)
-        MarcasDeFondo(app).anotarLectura(ahora - 26 * hora)
+        // La de las 8:00 de ayer llegó a las 13:40.
+        val ayer = ZonedDateTime.now(ZoneId.of("Europe/Madrid")).minusDays(1).with(LocalTime.of(13, 40))
+        MarcasDeFondo(app).anotarLectura(ayer.toInstant().toEpochMilli())
         MarcasDeFondo(app).anotarTurnoWifi(aTiempo = false, cuando = ahora - hora)
         EstadoSincronizacion(app).guardar(UltimaSincronizacion(ahora - 20 * hora, Via.WIFI, ok = true, enviados = 4, recibidos = 2))
         EstadoSincronizacion(app).guardar(UltimaSincronizacion(ahora - hora, Via.WIFI, ok = false, enviados = 0, recibidos = 0, MotivoFallo.VERSION, "1.0.40"))

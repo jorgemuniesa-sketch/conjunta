@@ -108,9 +108,9 @@ class EstadoDelMovilTest {
         assertEquals("ayer a las 13:40", ReglasEstado.cuando(hora("2026-10-21", "13:40"), ahora, madrid))
         assertEquals("el lunes a la 1:05", ReglasEstado.cuando(hora("2026-10-19", "01:05"), ahora, madrid))
         assertEquals("el 3 oct", ReglasEstado.cuando(hora("2026-10-03", "08:00"), ahora, madrid))
-        assertEquals("40 min", ReglasEstado.retrasoDicho(Duration.ofMinutes(40)))
-        assertEquals("5 h y media", ReglasEstado.retrasoDicho(Duration.ofMinutes(5 * 60 + 40)))
-        assertEquals("6 h", ReglasEstado.retrasoDicho(Duration.ofMinutes(5 * 60 + 50)))
+        assertEquals("40\u00A0min", ReglasEstado.retrasoDicho(Duration.ofMinutes(40)))
+        assertEquals("5\u00A0h y media", ReglasEstado.retrasoDicho(Duration.ofMinutes(5 * 60 + 40)))
+        assertEquals("6\u00A0h", ReglasEstado.retrasoDicho(Duration.ofMinutes(5 * 60 + 50)))
     }
 
     private val isin = "IE00BK5BQT80"

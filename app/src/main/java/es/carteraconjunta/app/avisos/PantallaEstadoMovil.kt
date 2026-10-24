@@ -104,8 +104,8 @@ internal fun PantallaEstadoMovil(app: AppConjunta) {
     val filas = ArrayList<@Composable () -> Unit>()
 
     filas += { FilaBateria(estado, arreglarBateria) }
-    if (estado.conCuentas) filas += { FilaLectura(estado, arreglarBateria) }
-    if (estado.emparejado) filas += { FilaWifi(estado, arreglarBateria) }
+    if (estado.conCuentas) filas += { FilaLectura(estado) }
+    if (estado.emparejado) filas += { FilaWifi(estado) }
     if (estado.conTradeRepublic || estado.permisoLector) filas += { FilaLector(estado) { pedidas++ } }
     filas += { FilaVersion(estado) }
 
@@ -189,7 +189,7 @@ private fun textoNivel(n: NivelUso): Int = when (n) {
 }
 
 @Composable
-private fun FilaLectura(e: EstadoMovil, arreglar: Pair<String, () -> Unit>) {
+private fun FilaLectura(e: EstadoMovil) {
     val titulo = stringResource(R.string.estado_lectura)
     val lectura = e.lectura
     if (lectura == null) {
@@ -198,22 +198,20 @@ private fun FilaLectura(e: EstadoMovil, arreglar: Pair<String, () -> Unit>) {
     }
     val cuando = ReglasEstado.cuando(lectura, e.ahora, AppConjunta.MADRID)
     val tocaba = e.horaLectura?.let { "${it.hour}:${it.minute.toString().padStart(2, '0')}" }.orEmpty()
-    // Si la batería ya no está optimizada, el botón no arreglaría nada: Android retrasa igual alguna vez.
-    val boton = arreglar.takeIf { !e.sinOptimizar || e.fondoRestringido }
+    // Sin botón: si es cosa de la batería, su fila (la primera) ya pide atención y lleva el suyo.
     when {
-        e.lecturaParada -> FilaEstado(Como.ATENCION, titulo, stringResource(R.string.estado_lectura_parada, cuando), boton)
+        e.lecturaParada -> FilaEstado(Como.ATENCION, titulo, stringResource(R.string.estado_lectura_parada, cuando))
         e.lecturaTarde -> FilaEstado(
             Como.ATENCION,
             titulo,
             stringResource(R.string.estado_lectura_tarde, cuando, ReglasEstado.retrasoDicho(e.retrasoLectura ?: java.time.Duration.ZERO), tocaba),
-            boton,
         )
         else -> FilaEstado(Como.BIEN, titulo, stringResource(R.string.estado_lectura_bien, cuando))
     }
 }
 
 @Composable
-private fun FilaWifi(e: EstadoMovil, arreglar: Pair<String, () -> Unit>) {
+private fun FilaWifi(e: EstadoMovil) {
     val context = LocalContext.current
     val titulo = stringResource(R.string.estado_wifi)
     val casa = if (e.enCasa > 0) {
@@ -239,8 +237,7 @@ private fun FilaWifi(e: EstadoMovil, arreglar: Pair<String, () -> Unit>) {
             Como.ATENCION,
             titulo,
             stringResource(R.string.estado_wifi_turno_tarde, ReglasEstado.cuando(turno.cuando, e.ahora, AppConjunta.MADRID)),
-            arreglar.takeIf { !e.sinOptimizar || e.fondoRestringido },
-            casa,
+            detalle = casa,
         )
     }
 }

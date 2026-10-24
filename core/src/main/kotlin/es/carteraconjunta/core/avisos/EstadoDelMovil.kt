@@ -112,10 +112,11 @@ object ReglasEstado {
     /** Un retraso dicho en horas: «40 min», «5 h», «5 h y media»… redondeado a la media hora a partir de una hora. */
     fun retrasoDicho(retraso: Duration): String {
         val minutos = retraso.toMinutes()
-        if (minutos < 60) return "$minutos min"
+        // Con un espacio que no se parte: «17 h» no se separa en dos líneas.
+        if (minutos < 60) return "$minutos\u00A0min"
         val medias = (minutos + 15) / 30
         val horas = medias / 2
-        return if (medias % 2 == 0L) "$horas h" else "$horas h y media"
+        return if (medias % 2 == 0L) "$horas\u00A0h" else "$horas\u00A0h y media"
     }
 
     /** Días enteros desde [desde] hasta [ahora]. */
