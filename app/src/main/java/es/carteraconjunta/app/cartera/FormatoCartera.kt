@@ -13,8 +13,15 @@ import java.math.BigDecimal
 internal fun precioEnEuros(valor: BigDecimal): String = conDecimales(valor, 2) + "\u00A0€"
 
 /**
- * Unas participaciones en una lista: con tres decimales como mucho (`4,596`, `142,5`), que se leen de un vistazo. Las
- * exactas, con todos sus decimales, van en el detalle (la posición del ETF) y al cuadrar.
+ * Un precio de un ETF como se ve en la pestaña Cartera, en la pantalla de un ETF y en Inicio: al céntimo (`112,46 €`).
+ * Todos sus decimales solo en el detalle de la compra (el del movimiento) y al cuadrar.
+ */
+internal fun precioRedondo(valor: BigDecimal): String = precioEnEuros(valor.setScale(2, java.math.RoundingMode.HALF_UP))
+
+/**
+ * Unas participaciones como se ven en la pestaña Cartera, en la pantalla de un ETF y en Inicio: con tres decimales como
+ * mucho (`4,596`, `142,5`), que se leen de un vistazo. Las exactas, con todos sus decimales, van solo en el detalle de la
+ * compra (el del movimiento) y al cuadrar.
  */
 internal fun participacionesEnLista(valor: BigDecimal): String = conDecimales(valor.setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros(), 0)
 

@@ -62,7 +62,7 @@ data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>, val a
  * El periodo elegido se recuerda en este móvil si la tarjeta tiene [clavePeriodo] (ver [Graficas]). Los días con
  * aportación ([PuntoEvolucion.aportado]) llevan su punto en la línea y su leyenda debajo del gráfico.
  *
- * Lo que ha cambiado en el periodo va en una frase en tinta ([textoCambio]), nunca en `ChipVariacion`: un saldo, un
+ * Lo que ha cambiado en el periodo va en una frase en tinta ([textoCambioEnPeriodo]), nunca en `ChipVariacion`: un saldo, un
  * patrimonio o el valor de la cartera cambian también con lo que entra, sale o se aporta, y eso no es ganar ni perder.
  * [detalleCambio] dice qué lleva dentro (las cuentas); si no se dice y hubo aportaciones, la frase dice cuánto se aportó.
  * Con [cifraGrande] a false (cuando la cifra del último día ya está grande encima, en la portada), el valor va pequeño.
@@ -113,7 +113,7 @@ fun TarjetaEvolucion(
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                if (seleccion == null) stringResource(R.string.diseno_ultimo_dato, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
+                                if (seleccion == null) stringResource(R.string.diseno_ultimo_dato, Formato.fecha(punto.fecha, hoy)) else Formato.fecha(punto.fecha, hoy),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -130,11 +130,13 @@ fun TarjetaEvolucion(
                         // Lo aportado entre el primer día del periodo y el elegido, que va dentro de lo que ha cambiado.
                         val aportado = visibles.subList(1, i + 1).map { it.aportado }.suma()
                         Text(
-                            textoCambio(
+                            // «En este periodo»: sus fechas van en el eje, y la portada tiene su propio «desde».
+                            textoCambioEnPeriodo(
                                 inicio.valores[0],
                                 punto.valores[0],
                                 inicio.fecha,
-                                detalleCambio ?: if (aportado.centimos > 0) stringResource(R.string.diseno_cambio_con_aportado, aportado.enPantalla()) else null,
+                                hasta = punto.fecha.takeIf { seleccion != null },
+                                detalle = detalleCambio ?: if (aportado.centimos > 0) stringResource(R.string.diseno_cambio_con_aportado, aportado.enPantalla()) else null,
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,8 +153,10 @@ fun TarjetaEvolucion(
                 descripcion = descripcion(titulo, periodo, visibles),
                 marcas = marcas,
             )
+            // Las fechas del eje, sin año salvo si el periodo cruza de año.
+            val (desdeEje, hastaEje) = Formato.extremos(inicio.fecha, visibles.last().fecha)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(Formato.fecha(inicio.fecha), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(desdeEje, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // Qué es el punto pequeño de la línea, solo si hay alguno (y la descripción del gráfico dice cuántos hay).
                 if (marcas.isNotEmpty()) {
                     MarcaAportacion(
@@ -163,7 +167,7 @@ fun TarjetaEvolucion(
                     )
                 }
                 Text(
-                    Formato.fecha(visibles.last().fecha),
+                    hastaEje,
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

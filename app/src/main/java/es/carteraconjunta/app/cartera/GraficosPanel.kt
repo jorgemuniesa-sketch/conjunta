@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -42,7 +43,6 @@ import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.GraficoDonut
 import es.carteraconjunta.app.ui.graficos.Parte
 import es.carteraconjunta.app.ui.graficos.Reparto
-import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Indice
@@ -74,9 +74,15 @@ private fun partesEtf(cifras: CifrasPanel, sinAsignar: String): List<Parte> =
     cifras.etfs.map { Parte(it.isin, it.nombre, it.valor) } +
         listOfNotNull(Parte(SIN_ASIGNAR, sinAsignar, cifras.sinAsignar).takeIf { it.importe.centimos > 0 })
 
-/** Donut del valor de la cartera por ETF o por índice. Las compras sin ETF van aparte, a coste. */
+/**
+ * Donut del valor de la cartera por ETF o por índice. Las compras sin ETF van aparte, a coste.
+ *
+ * Cada cifra sale en una sola tarjeta de Inicio: sin [conImportes] (porque «Por ETF» ya dice lo que vale cada uno) la
+ * leyenda dice solo la parte de cada porción; sin [conTotal] (porque la portada ya dice lo que vale la cartera) el
+ * centro dice cuántos ETF o índices hay.
+ */
 @Composable
-internal fun RepartoCartera(cifras: CifrasPanel, fondos: List<Fondo>) {
+internal fun RepartoCartera(cifras: CifrasPanel, fondos: List<Fondo>, conImportes: Boolean = true, conTotal: Boolean = true) {
     var modo by rememberSaveable { mutableStateOf(ModoReparto.ETF) }
     var seleccion by remember(modo, cifras) { mutableStateOf<Int?>(null) }
     val sinAsignar = stringResource(R.string.diseno_sin_asignar)
@@ -111,10 +117,17 @@ internal fun RepartoCartera(cifras: CifrasPanel, fondos: List<Fondo>) {
             porciones = porciones,
             colores = colores,
             tituloCentro = stringResource(R.string.panel_cartera),
-            valorCentro = importeEnPantalla(Formato.compacto(cifras.valor)),
+            valorCentro = when {
+                conTotal -> importeEnPantalla(Formato.compacto(cifras.valor))
+                modo == ModoReparto.ETF -> pluralStringResource(R.plurals.inicio_reparto_etf, cifras.etfs.size, cifras.etfs.size)
+                else -> partes.map { it.clave }.filter { it != SIN_ASIGNAR }.toSet().size.let {
+                    pluralStringResource(R.plurals.inicio_reparto_indices, it, it)
+                }
+            },
             descripcion = descripcion,
             seleccion = seleccion,
             alSeleccionar = { seleccion = it },
+            conImportes = conImportes,
         )
     }
 }
@@ -142,10 +155,11 @@ internal fun GananciaPorEtf(cifras: CifrasPanel) {
 
 /**
  * Cada ETF con su color del donut, participaciones, invertido, valor y ganancia; marcas de a coste y de
- * precio atrasado (el ETF va con un cierre anterior al del resto, ver [FilaEtf.precioAtrasado]).
+ * precio atrasado (el ETF va con un cierre anterior al del resto, ver [FilaEtf.precioAtrasado]). Sin [conGanancia]
+ * (porque «Ganancia o pérdida por ETF» ya la dice) la ganancia de cada uno no se repite aquí.
  */
 @Composable
-internal fun DetalleEtf(cifras: CifrasPanel) {
+internal fun DetalleEtf(cifras: CifrasPanel, conGanancia: Boolean = true) {
     val colores = Conjunta.colores
     val sinAsignar = stringResource(R.string.diseno_sin_asignar)
     val otros = stringResource(R.string.diseno_otros)
@@ -167,20 +181,20 @@ internal fun DetalleEtf(cifras: CifrasPanel) {
                     // Las participaciones también se tapan: con el precio del ETF, que es público, darían el importe.
                     stringResource(
                         R.string.panel_etf_detalle,
-                        importeEnPantalla(Decimales.formatear(fila.participaciones)),
+                        importeEnPantalla(participacionesEnLista(fila.participaciones)),
                         fila.invertido.enPantalla(),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 18.dp),
                 )
-                FlowRow(
+                if (conGanancia || fila.sinPrecio || fila.precioAtrasado) FlowRow(
                     Modifier.padding(start = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(Espacio.s),
                     verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ChipVariacion(fila.ganancia, fila.rentabilidad)
+                    if (conGanancia) ChipVariacion(fila.ganancia, fila.rentabilidad)
                     if (fila.sinPrecio) {
                         Text(stringResource(R.string.panel_a_coste), style = MaterialTheme.typography.labelMedium, color = colores.estimado)
                     }

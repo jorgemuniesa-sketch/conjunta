@@ -28,6 +28,26 @@ class DisposicionTest {
         UNA("una"), FIJA("fija", ocultable = false), OTRA("otra"),
     }
 
+    /** Otra inventada con una sección que la app trae oculta y otra que no se puede ocultar aunque lo diga. */
+    private enum class ConOculta(override val id: String, override val ocultable: Boolean = true, override val visibleDeFabrica: Boolean = true) :
+        SeccionPantalla {
+        A("a"), B("b", visibleDeFabrica = false), C("c", ocultable = false, visibleDeFabrica = false),
+    }
+
+    @Test
+    fun loQueLaAppTraeOcultoEstaEnSuSitioYVolverALoDeFabricaLoOculta() {
+        val fabrica = Disposicion.deFabrica(ConOculta.entries)
+        assertEquals(listOf(ConOculta.A, ConOculta.C), fabrica.visibles)
+        assertEquals(setOf(ConOculta.B), fabrica.ocultas)
+        assertTrue(fabrica.esDeFabrica)
+        val conB = fabrica.mostrar(ConOculta.B, true)
+        assertFalse(conB.esDeFabrica)
+        assertEquals(fabrica, conB.deFabrica())
+        // Lo guardado manda; lo que no estaba entra como viene de fábrica.
+        assertEquals(ConOculta.entries, Disposicion.deTexto(ConOculta.entries, "a,b,c").visibles)
+        assertEquals(setOf(ConOculta.B), Disposicion.deTexto(ConOculta.entries, "a,c").ocultas)
+    }
+
     @Test
     fun deFabricaSalenTodasEnSuOrden() {
         assertEquals(SeccionCartera.entries, fabrica.visibles)
@@ -37,7 +57,8 @@ class DisposicionTest {
         assertEquals(fabrica, cartera.deTexto("  "))
         // Cada pantalla, con todas sus secciones y cada id una sola vez.
         PantallaPersonalizable.TODAS.forEach { p ->
-            assertEquals(p.id, p.secciones, p.deFabrica.visibles)
+            assertEquals(p.id, p.secciones.filter { it.visibleDeFabrica }, p.deFabrica.visibles)
+            assertTrue(p.id, p.deFabrica.esDeFabrica)
             assertEquals(p.id, p.secciones.size, p.secciones.map { it.id }.toSet().size)
             assertSame(p, PantallaPersonalizable.deId(p.id))
         }

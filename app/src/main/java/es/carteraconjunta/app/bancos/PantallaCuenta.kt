@@ -537,9 +537,11 @@ private fun GraficoSaldo(nombre: String, serie: SerieSaldo, seleccion: Int?, alS
             altura = 180.dp,
             referencias = referencias,
         )
+        // Las fechas del eje, sin año salvo si el periodo cruza de año.
+        val (desdeEje, hastaEje) = Formato.extremos(dias.first().fecha, dias.last().fecha)
         Row(Modifier.fillMaxWidth()) {
-            Text(Formato.fecha(dias.first().fecha), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(Formato.fecha(dias.last().fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(desdeEje, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(hastaEje, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     // El eje solo da importes redondos: el saldo más bajo y el más alto del periodo, con su día, van debajo.
@@ -596,7 +598,8 @@ private fun TarjetaMes(detalle: DetalleCuenta?) {
     Tarjeta {
         CabeceraSeccion(
             stringResource(R.string.bancos_cuenta_este_mes),
-            icono = R.drawable.ic_calendario,
+            // El mismo icono que «Este mes» de Inicio: es el mismo mes, de una cuenta.
+            icono = R.drawable.ic_movimientos,
             subtitulo = detalle?.let { Formato.mesLargo(it.mes).replaceFirstChar(Char::uppercaseChar) },
         )
         if (detalle == null) {

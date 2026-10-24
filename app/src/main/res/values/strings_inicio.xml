@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «Este mes» antes de cobrar: el ahorro contando con lo que falta por entrar y los recibos que faltan, la previsión
+         de «Próximos cargos». Cada frase dice con qué cuenta; el importe lo pone la app (con su signo). -->
+    <string name="inicio_mes_con_nomina">Con la nómina del %1$d: %2$s previsto</string>
+    <string name="inicio_mes_con_nomina_y_recibos">Con la nómina del %1$d y los recibos que faltan: %2$s previsto</string>
+    <string name="inicio_mes_con_ingreso">Con el ingreso del %1$d: %2$s previsto</string>
+    <string name="inicio_mes_con_ingreso_y_recibos">Con el ingreso del %1$d y los recibos que faltan: %2$s previsto</string>
+    <string name="inicio_mes_con_nominas">Con las nóminas que faltan: %1$s previsto</string>
+    <string name="inicio_mes_con_nominas_y_recibos">Con las nóminas y los recibos que faltan: %1$s previsto</string>
+    <string name="inicio_mes_con_lo_que_entra">Con lo que falta por entrar: %1$s previsto</string>
+    <string name="inicio_mes_con_lo_que_entra_y_recibos">Con lo que falta por entrar y los recibos que faltan: %1$s previsto</string>
+    <!-- La línea del ahorro cuando aún es negativo pero el mes acaba en positivo: en vez de «Sale más de lo que entra». -->
+    <string name="inicio_mes_antes_de_la_nomina">Aún falta la nómina</string>
+    <string name="inicio_mes_antes_de_las_nominas">Aún faltan las nóminas</string>
+    <string name="inicio_mes_antes_de_cobrar">Aún falta lo que entra</string>
+    <string name="inicio_mes_previsto_ayuda">Lo previsto es el ahorro de hoy, más lo que falta por entrar y menos los recibos que faltan, los mismos de «Próximos cargos». El gasto del día a día no se prevé.</string>
+    <string name="inicio_mes_previsto_ayuda_etiqueta">¿Cómo se prevé?</string>
+
+    <!-- El reparto de la cartera en Inicio, sin importes cuando «Por ETF» ya los dice. -->
+    <plurals name="inicio_reparto_etf">
+        <item quantity="one">%1$d ETF</item>
+        <item quantity="many">%1$d ETF</item>
+        <item quantity="other">%1$d ETF</item>
+    </plurals>
+    <plurals name="inicio_reparto_indices">
+        <item quantity="one">%1$d índice</item>
+        <item quantity="many">%1$d índices</item>
+        <item quantity="other">%1$d índices</item>
+    </plurals>
+</resources>

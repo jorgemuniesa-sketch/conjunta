@@ -32,7 +32,11 @@ import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.importeEnPantalla
+import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.categorias.TotalesMes
+import es.carteraconjunta.core.inicio.AhorroPrevisto
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import kotlinx.coroutines.flow.combine
@@ -81,6 +85,10 @@ fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vist
  * movimientos», a la lista del mes, y tocando una cifra, a los movimientos de esa cifra ya filtrados (ver
  * [IrAMovimientos]), de donde se vuelve a Inicio con atrás.
  *
+ * Antes de cobrar, con [prevision] (la de «Próximos cargos» de la vista, la misma de esa tarjeta), dice cómo acabaría el
+ * ahorro con lo que falta por entrar y los recibos que faltan ([AhorroPrevisto]): «Con la nómina del 28: +807,22 €
+ * previsto». Si con eso el mes acaba en cero o más, un ahorro aún negativo no se pinta en rojo: es que no se ha cobrado.
+ *
  * Con los importes ocultos ([LocalImportesOcultos]) las cifras van tapadas y se quedan los porcentajes y las frases: la
  * parte de lo que entra que queda y lo gastado del presupuesto.
  */
@@ -91,6 +99,7 @@ fun TarjetaEsteMes(
     presupuesto: ProgresoPresupuesto?,
     modifier: Modifier = Modifier,
     alAbrir: (() -> Unit)? = null,
+    prevision: PrevisionDelMes? = null,
 ) {
     val ocultos = LocalImportesOcultos.current
     val ir = abrirEnMovimientos(alAbrir)
@@ -107,13 +116,29 @@ fun TarjetaEsteMes(
         if (totales == null) {
             Cargando(compacto = true)
         } else {
-            ResumenMes(totales, ocultos, alAbrir = ir?.let { { cifra -> it(DestinoMovimientos.Cifra(cifra, mes)) } })
+            val ahorro = remember(totales, prevision) { AhorroPrevisto.de(totales, prevision) }
+            ResumenMes(
+                totales,
+                ocultos,
+                alAbrir = ir?.let { { cifra -> it(DestinoMovimientos.Cifra(cifra, mes)) } },
+                antesDeCobrar = ahorro?.takeIf { it.antesDeCobrar }?.let { antesDeCobrar(it) },
+                previsto = ahorro?.let { { LineaPrevisto(it) } },
+            )
         }
         if (presupuesto != null) {
             Separador()
-            if (ocultos) PresupuestoOculto(presupuesto) else ContenidoPresupuesto(presupuesto)
+            PresupuestoDelMes(presupuesto)
         }
     }
+}
+
+/**
+ * El presupuesto del gasto total del mes de una vista, como lo pinta «Este mes» (y «Cuenta conjunta» en la vista conjunta,
+ * donde va en su lugar). Con los importes ocultos, sin cifras.
+ */
+@Composable
+internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) {
+    if (LocalImportesOcultos.current) PresupuestoOculto(presupuesto) else ContenidoPresupuesto(presupuesto)
 }
 
 /** El presupuesto del gasto total sin importes: su nombre, el tanto por ciento gastado y la barra. */
@@ -132,4 +157,46 @@ private fun PresupuestoOculto(progreso: ProgresoPresupuesto) {
         }
         BarraPresupuesto(progreso.porcentaje, color)
     }
+}
+
+/** Lo que dice la baldosa del ahorro cuando aún es negativo pero el mes acaba bien: qué falta. */
+@Composable
+private fun antesDeCobrar(ahorro: AhorroPrevisto): String = stringResource(
+    when {
+        ahorro.soloNominas && ahorro.unico != null -> R.string.inicio_mes_antes_de_la_nomina
+        ahorro.soloNominas -> R.string.inicio_mes_antes_de_las_nominas
+        else -> R.string.inicio_mes_antes_de_cobrar
+    },
+)
+
+/**
+ * La previsión del ahorro en una línea: con qué cuenta y cuánto quedaría, «Con la nómina del 28: +807,22 € previsto».
+ * Cómo se prevé (lo de «Próximos cargos», sin el gasto del día a día) va plegado detrás de su (i).
+ */
+@Composable
+private fun LineaPrevisto(ahorro: AhorroPrevisto) {
+    val importe = importeEnPantalla(conSigno(ahorro.previsto))
+    val conRecibos = ahorro.cargos.isNotEmpty()
+    val unico = ahorro.unico
+    val frase = when {
+        unico != null && ahorro.soloNominas -> stringResource(
+            if (conRecibos) R.string.inicio_mes_con_nomina_y_recibos else R.string.inicio_mes_con_nomina,
+            unico.fecha.dayOfMonth,
+            importe,
+        )
+        unico != null -> stringResource(
+            if (conRecibos) R.string.inicio_mes_con_ingreso_y_recibos else R.string.inicio_mes_con_ingreso,
+            unico.fecha.dayOfMonth,
+            importe,
+        )
+        ahorro.soloNominas -> stringResource(
+            if (conRecibos) R.string.inicio_mes_con_nominas_y_recibos else R.string.inicio_mes_con_nominas,
+            importe,
+        )
+        else -> stringResource(
+            if (conRecibos) R.string.inicio_mes_con_lo_que_entra_y_recibos else R.string.inicio_mes_con_lo_que_entra,
+            importe,
+        )
+    }
+    AyudaPlegada(stringResource(R.string.inicio_mes_previsto_ayuda), etiqueta = frase, color = MaterialTheme.colorScheme.onSurface)
 }

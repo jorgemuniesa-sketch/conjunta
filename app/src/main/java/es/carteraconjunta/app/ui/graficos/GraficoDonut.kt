@@ -49,7 +49,8 @@ import kotlin.math.hypot
 
 /**
  * Donut de reparto con el total (o la porción elegida) en el centro y la leyenda debajo. Tocar una porción o su fila la
- * resalta; volver a tocarla la suelta. Las porciones crecen en círculo al aparecer.
+ * resalta; volver a tocarla la suelta. Las porciones crecen en círculo al aparecer. Sin [conImportes] la leyenda dice
+ * solo qué parte es cada porción: el importe de cada una ya lo dice otra tarjeta a la vista.
  */
 @Composable
 fun GraficoDonut(
@@ -63,6 +64,7 @@ fun GraficoDonut(
     modifier: Modifier = Modifier,
     tamano: Dp = 184.dp,
     iconos: List<Int>? = null,
+    conImportes: Boolean = true,
 ) {
     val progreso = remember(porciones) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
@@ -132,7 +134,7 @@ fun GraficoDonut(
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             porciones.forEachIndexed { i, p ->
-                FilaLeyenda(p, colores[i % colores.size], iconos?.getOrNull(i), elegida = seleccion == i) {
+                FilaLeyenda(p, colores[i % colores.size], iconos?.getOrNull(i), elegida = seleccion == i, conImporte = conImportes) {
                     alSeleccionar(if (seleccion == i) null else i)
                 }
             }
@@ -140,9 +142,12 @@ fun GraficoDonut(
     }
 }
 
-/** Fila de leyenda: marca de color (o icono), nombre, porcentaje e importe. Toca para resaltar en el donut. */
+/**
+ * Fila de leyenda: marca de color (o icono), nombre, porcentaje e importe (sin [conImporte], solo el porcentaje). Toca
+ * para resaltar en el donut.
+ */
 @Composable
-private fun FilaLeyenda(p: Porcion, color: Color, @DrawableRes icono: Int?, elegida: Boolean, alTocar: () -> Unit) {
+private fun FilaLeyenda(p: Porcion, color: Color, @DrawableRes icono: Int?, elegida: Boolean, conImporte: Boolean, alTocar: () -> Unit) {
     val fondo = if (elegida) colorBaldosa() else Color.Transparent
     Row(
         Modifier
@@ -157,9 +162,13 @@ private fun FilaLeyenda(p: Porcion, color: Color, @DrawableRes icono: Int?, eleg
     ) {
         if (icono != null) IconoCirculo(icono, color, tamano = 32.dp) else Box(Modifier.size(10.dp).clip(CircleShape).background(color))
         Text(p.etiqueta, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Column(horizontalAlignment = Alignment.End) {
-            Text(p.importe.enPantalla(), style = MaterialTheme.typography.labelLarge)
-            Text(Formato.porcentaje(p.porcentaje), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (conImporte) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(p.importe.enPantalla(), style = MaterialTheme.typography.labelLarge)
+                Text(Formato.porcentaje(p.porcentaje), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            Text(Formato.porcentaje(p.porcentaje), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

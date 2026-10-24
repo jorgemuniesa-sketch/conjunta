@@ -3,23 +3,32 @@ package es.carteraconjunta.core.inicio
 import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.SeccionPantalla
 
-/** Las tarjetas de la pestaña Inicio, en su orden de fábrica. El [id] es lo que se guarda: no se cambia. */
-enum class TarjetaInicio(override val id: String) : SeccionPantalla {
+/**
+ * Las tarjetas de la pestaña Inicio, en su orden de fábrica. El [id] es lo que se guarda: no se cambia.
+ *
+ * De fábrica Inicio es corto: lo que se mira cada día (el patrimonio, el mes, lo que destaca, lo que falta por llegar,
+ * las cuentas y, en las vistas que la tienen, la cuenta conjunta). Las demás vienen ocultas
+ * ([visibleDeFabrica] a false) y cada persona las enseña en Personalizar. A quien ya tiene su Inicio guardado no se le
+ * cambia nada.
+ */
+enum class TarjetaInicio(override val id: String, override val visibleDeFabrica: Boolean = true) : SeccionPantalla {
     PATRIMONIO("patrimonio"),
-    MERCADO("mercado"),
-    DESTACADOS("destacados"),
     ESTE_MES("este_mes"),
+    DESTACADOS("destacados"),
     PROXIMOS("proximos"),
     CUENTAS("cuentas"),
+
+    /** Solo se pinta en las vistas conjunta y total; en la conjunta, en lugar de «Este mes» (ver `PantallaPanel`). */
     CONJUNTA("conjunta"),
-    OBJETIVOS("objetivos"),
+    MERCADO("mercado", visibleDeFabrica = false),
+    OBJETIVOS("objetivos", visibleDeFabrica = false),
 
     /** «Vuestro colchón»: los meses cubiertos, lo que cuesta vivir un mes y lo que toca apartar para los anuales. */
-    COLCHON("colchon"),
-    EVOLUCION("evolucion"),
-    REPARTO("reparto"),
-    GANANCIA("ganancia"),
-    DETALLE("detalle"),
+    COLCHON("colchon", visibleDeFabrica = false),
+    EVOLUCION("evolucion", visibleDeFabrica = false),
+    REPARTO("reparto", visibleDeFabrica = false),
+    GANANCIA("ganancia", visibleDeFabrica = false),
+    DETALLE("detalle", visibleDeFabrica = false),
 }
 
 /**
@@ -63,13 +72,15 @@ data class DisposicionInicio(val orden: List<TarjetaInicio>, val ocultas: Set<Ta
     fun aTexto(): String = general.aTexto()
 
     companion object {
-        val POR_DEFECTO = DisposicionInicio(TarjetaInicio.entries, emptySet())
+        /** Como viene la app: todas en su orden y a la vista solo las de [TarjetaInicio.visibleDeFabrica]. */
+        val POR_DEFECTO = de(Disposicion.deFabrica(TarjetaInicio.entries))
 
         fun de(disposicion: Disposicion<TarjetaInicio>): DisposicionInicio = DisposicionInicio(disposicion.orden, disposicion.ocultas)
 
         /**
          * Lo guardado con [aTexto]. Nunca falla: un id que ya no existe se salta, uno repetido cuenta la primera vez y
-         * una tarjeta que no estaba (la app la añadió después) entra visible detrás de la que la precede de fábrica.
+         * una tarjeta que no estaba (la app la añadió después) entra detrás de la que la precede de fábrica, a la vista
+         * u oculta como venga de fábrica. Sin nada guardado, [POR_DEFECTO].
          */
         fun deTexto(texto: String?): DisposicionInicio = de(Disposicion.deTexto(TarjetaInicio.entries, texto))
     }

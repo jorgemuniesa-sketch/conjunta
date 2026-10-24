@@ -27,7 +27,9 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.movimientos.PresupuestoDelMes
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import es.carteraconjunta.core.pareja.CifrasPeriodo
 import es.carteraconjunta.core.pareja.Periodo
 import es.carteraconjunta.core.pareja.ResumenConjunta
@@ -43,9 +45,18 @@ import es.carteraconjunta.core.pareja.ResumenConjunta
  * ganancia ni una pérdida), y se llama «Diferencia» para que no se confunda con lo que hay en la cuenta («Saldo hoy»).
  *
  * Con los importes ocultos se tapan las cifras y se queda el tanto por ciento de lo que ha salido, que no delata ninguna.
+ *
+ * Con [presupuesto] (en la vista conjunta, donde esta tarjeta va en lugar de «Este mes») lleva el del gasto total, como
+ * «Este mes». Sin [conSaldo] no dice el saldo de hoy: ya lo dice la tarjeta de las cuentas.
  */
 @Composable
-internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier = Modifier, alAbrir: () -> Unit) {
+internal fun TarjetaCuentaConjunta(
+    resumen: ResumenConjunta,
+    modifier: Modifier = Modifier,
+    alAbrir: () -> Unit,
+    presupuesto: ProgresoPresupuesto? = null,
+    conSaldo: Boolean = true,
+) {
     val mes = resumen.de(Periodo.ESTE_MES)
     val ano = resumen.de(Periodo.ESTE_ANO)
     Tarjeta(modifier, alTocar = alAbrir) {
@@ -71,9 +82,13 @@ internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier 
         } else {
             EntraSaleQueda(mes)
         }
+        if (presupuesto != null) {
+            Separador()
+            PresupuestoDelMes(presupuesto)
+        }
         // Debajo, dos filas al pie: la diferencia del año (con su signo, como la del mes) y el saldo.
         val conAno = ano.conMovimiento
-        val saldo = resumen.saldo
+        val saldo = resumen.saldo?.takeIf { conSaldo }
         if (conAno || saldo != null) {
             Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {

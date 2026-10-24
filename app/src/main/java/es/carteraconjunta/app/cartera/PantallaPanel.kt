@@ -228,9 +228,13 @@ internal fun PanelInicio(
     // la transición a las pantallas interiores, para que al volver de una ya estén y no se vea otra vez el esqueleto.
     val visibles = disposicion.visibles
     val faltaPresupuesto = TarjetaInicio.ESTE_MES in visibles && presupuestosDelMes == null
-    val faltaDestacados = (TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles) &&
-        recordarDestacadosDeInicio(app).value == null
-    val faltaConjunta = TarjetaInicio.CONJUNTA in visibles && recordarConjuntaDeInicio(app).value == null
+    // Lo que falta por llegar este mes: lo pintan «Destacado» y «Próximos cargos», y «Este mes» cuenta con ello para
+    // el ahorro previsto. Una sola previsión para las tres.
+    val conPrevision = TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles || TarjetaInicio.ESTE_MES in visibles
+    val deDestacados = if (conPrevision) recordarDestacadosDeInicio(app).value else null
+    val faltaDestacados = conPrevision && deDestacados == null
+    val conjunta = if (TarjetaInicio.CONJUNTA in visibles) recordarConjuntaDeInicio(app).value else null
+    val faltaConjunta = TarjetaInicio.CONJUNTA in visibles && conjunta == null
     // La evolución del patrimonio es la de su pantalla (semana a semana, con los saldos rehechos con los movimientos): la
     // misma cifra y el mismo «desde» en las dos. Solo se calcula si la tarjeta está a la vista.
     val patrimonios = if (TarjetaInicio.EVOLUCION in visibles) app.patrimonio.estado.collectAsStateWithLifecycle().value else null
@@ -332,6 +336,10 @@ internal fun PanelInicio(
                                 // el sitio de la primera de ellas que se vea.
                                 val sinDatosDeCartera = cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO
                                 val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
+                                // En la vista conjunta, «Cuenta conjunta» cuenta el mes en bruto (con los traspasos que la
+                                // llenan) y lleva su presupuesto: «Este mes», sin traspasos, solo diría que sale más de lo que
+                                // entra. Si esa tarjeta está oculta o aún no hay cuenta conjunta, sale «Este mes».
+                                val mesEnLaConjunta = v == Vista.CONJUNTA && conjunta?.hayConjunta == true
                                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas)) {
                                     visibles.forEach { tarjeta ->
                                         when (tarjeta) {
@@ -343,12 +351,15 @@ internal fun PanelInicio(
                                                 alAbrir = { interior = InteriorInicio.PATRIMONIO },
                                             )
                                             TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), nombres.getValue(v), alAbrir = alAbrirCartera)
-                                            TarjetaInicio.ESTE_MES -> TarjetaEsteMes(
-                                                mes,
-                                                totalesDelMes?.get(v),
-                                                presupuestosDelMes?.get(v),
-                                                alAbrir = alAbrirMovimientos,
-                                            )
+                                            TarjetaInicio.ESTE_MES -> if (!mesEnLaConjunta) {
+                                                TarjetaEsteMes(
+                                                    mes,
+                                                    totalesDelMes?.get(v),
+                                                    presupuestosDelMes?.get(v),
+                                                    alAbrir = alAbrirMovimientos,
+                                                    prevision = deDestacados?.get(v)?.prevision,
+                                                )
+                                            }
                                             TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
                                                 cuentas,
                                                 v,
@@ -363,7 +374,12 @@ internal fun PanelInicio(
                                             )
                                             TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
                                             TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
-                                            TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
+                                            TarjetaInicio.CONJUNTA -> TarjetaConjunta(
+                                                app,
+                                                v,
+                                                alAbrir = { interior = InteriorInicio.CONJUNTA },
+                                                presupuesto = presupuestosDelMes?.get(v).takeIf { mesEnLaConjunta && TarjetaInicio.ESTE_MES in visibles },
+                                            )
                                             TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
                                             TarjetaInicio.COLCHON -> es.carteraconjunta.app.objetivos.TarjetaColchon(app, v, alAbrir = { interior = InteriorInicio.COLCHON })
                                             TarjetaInicio.EVOLUCION -> Evolucion(listo, evolucionPatrimonio, v, nombres.getValue(v), hoy)
@@ -374,11 +390,19 @@ internal fun PanelInicio(
                                                 if (sinDatosDeCartera) {
                                                     if (tarjeta == primeraDeCartera) SinCartera()
                                                 } else if (tarjeta == TarjetaInicio.REPARTO) {
-                                                    RepartoCartera(cifras, fondos)
+                                                    // Cada cifra en una sola tarjeta: lo que vale cada ETF lo dice «Por ETF»
+                                                    // y lo que vale la cartera, la portada.
+                                                    RepartoCartera(
+                                                        cifras,
+                                                        fondos,
+                                                        conImportes = TarjetaInicio.DETALLE !in visibles,
+                                                        conTotal = TarjetaInicio.PATRIMONIO !in visibles,
+                                                    )
                                                 } else if (tarjeta == TarjetaInicio.GANANCIA) {
                                                     GananciaPorEtf(cifras)
                                                 } else {
-                                                    DetalleEtf(cifras)
+                                                    // La ganancia de cada ETF, si se ve, la dice su tarjeta.
+                                                    DetalleEtf(cifras, conGanancia = TarjetaInicio.GANANCIA !in visibles)
                                                 }
                                             }
                                         }
