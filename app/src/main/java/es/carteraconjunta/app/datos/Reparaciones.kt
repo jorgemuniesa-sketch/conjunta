@@ -9,6 +9,8 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.banco.NormalizarMovimientos
 import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.modelo.Categoria
+import java.io.File
+import java.io.FileOutputStream
 import java.time.LocalDate
 
 /**
@@ -26,71 +28,75 @@ object Reparaciones {
      */
     suspend fun aplicar(context: Context, db: BaseDatos, origen: String, ahora: Long): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val pendienteAntes = prefs.getBoolean(RECALCULO_PENDIENTE, false)
+        val pendienteAntes = leerRecalculos(context).pendiente
         var cambios = pendienteAntes
         // Si queda alguna por hacer, el recálculo se apunta antes de tocar nada: las de abajo confirman sus cambios en
-        // Room y su marca después, y si Android cierra la app entre medias la siguiente vez ya no encontrarían nada que
+        // Room antes que su marca, y si Android cierra la app entre medias la siguiente vez ya no encontrarían nada que
         // cambiar (los duplicados ya no están) y el recálculo se perdería. Si al final nada cambia, se quita.
         val pedido = if (!pendienteAntes && MARCAS.any { !prefs.getBoolean(it, false) }) pedirRecalculo(context) else null
+        // Las marcas se guardan todas juntas al final, en una sola escritura: cada reparación se puede repetir sin
+        // cambiar nada, así que si Android cierra la app antes, la siguiente vez solo se vuelve a mirar.
+        val marcas = prefs.edit()
         if (!prefs.getBoolean(DUPLICADOS_TRANSACTION_ID, false)) {
             cambios = quitarDuplicadosPorTransactionId(db, origen, ahora) || cambios
-            prefs.edit { putBoolean(DUPLICADOS_TRANSACTION_ID, true) }
+            marcas.putBoolean(DUPLICADOS_TRANSACTION_ID, true)
         }
         if (!prefs.getBoolean(PAGINAS_REPETIDAS, false)) {
             cambios = quitarDuplicadosPorPaginasRepetidas(db) || cambios
-            prefs.edit { putBoolean(PAGINAS_REPETIDAS, true) }
+            marcas.putBoolean(PAGINAS_REPETIDAS, true)
         }
         if (!prefs.getBoolean(COMPRAS_DIA_DE_EJECUCION, false)) {
             // Nada que borrar: basta con volver a deducir las compras con las reglas nuevas, y quien llama lo hace. Sin
             // compras guardadas (una instalación nueva) no hay nada que rehacer.
             cambios = hayCompras(db) || cambios
-            prefs.edit { putBoolean(COMPRAS_DIA_DE_EJECUCION, true) }
+            marcas.putBoolean(COMPRAS_DIA_DE_EJECUCION, true)
         }
         if (!prefs.getBoolean(CATEGORIAS_AMPLIADAS, false)) {
             // Tampoco hay nada que borrar: el recálculo siembra las palabras clave nuevas y vuelve a categorizar todo con
             // las reglas de ahora, sin tocar lo puesto a mano. Solo si el móvil ya tenía sembradas las de antes: en una
             // instalación nueva no hay nada que rehacer.
             cambios = faltanReglasDeFabrica(db) || cambios
-            prefs.edit { putBoolean(CATEGORIAS_AMPLIADAS, true) }
+            marcas.putBoolean(CATEGORIAS_AMPLIADAS, true)
         }
         if (!prefs.getBoolean(COMPRAS_POR_CONCEPTO, false)) {
             // Igual: las compras guardadas y los planes detectados se vuelven a deducir una vez con las reglas nuevas.
             cambios = hayCompras(db) || cambios
-            prefs.edit { putBoolean(COMPRAS_POR_CONCEPTO, true) }
+            marcas.putBoolean(COMPRAS_POR_CONCEPTO, true)
         }
         if (!prefs.getBoolean(TODAS_LAS_CATEGORIAS, false)) {
             // Tampoco hay nada que borrar: el recálculo siembra las palabras de fábrica de las categorías nuevas, retira las
             // que cambiaron de categoría, pone a cada palabra la prioridad de su categoría y vuelve a categorizar todo, sin
             // tocar lo puesto a mano. Solo si el móvil ya tenía palabras sembradas: en una instalación nueva no hay nada.
             cambios = hayReglas(db) || cambios
-            prefs.edit { putBoolean(TODAS_LAS_CATEGORIAS, true) }
+            marcas.putBoolean(TODAS_LAS_CATEGORIAS, true)
         }
         if (!prefs.getBoolean(BIZUM_A_BIZUM, false)) {
             // Nada que borrar: el recálculo pone en Bizum los Bizum guardados con la categoría de antes, sin tocar lo
             // puesto a mano. Solo si el móvil ya había categorizado (tiene palabras sembradas): en una instalación nueva
             // no hay nada.
             cambios = hayReglas(db) || cambios
-            prefs.edit { putBoolean(BIZUM_A_BIZUM, true) }
+            marcas.putBoolean(BIZUM_A_BIZUM, true)
         }
         if (!prefs.getBoolean(TRASPASOS_REPARTIDOS, false)) {
             // Nada que borrar: el recálculo vuelve a emparejar los traspasos con las reglas nuevas, sin tocar lo puesto a
             // mano. Solo si el móvil ya había categorizado.
             cambios = hayReglas(db) || cambios
-            prefs.edit { putBoolean(TRASPASOS_REPARTIDOS, true) }
+            marcas.putBoolean(TRASPASOS_REPARTIDOS, true)
         }
         if (!prefs.getBoolean(CUENTA_OTRA_PARTE, false)) {
             // La lectura de los bancos guarda ahora la cuenta de la otra parte (`counterparty_account`), que decide si una
             // transferencia es un traspaso o va fuera de la app. Cada cuenta se relee entera una vez ([faltaReleer]) para
             // rellenarla en lo ya guardado, y ya se recategoriza: el nombre «Transferencia interna» ya no impide un traspaso.
-            prefs.edit { putBoolean(RELEER_ENTERAS, true) }
+            marcas.putBoolean(RELEER_ENTERAS, true)
             cambios = hayReglas(db) || cambios
-            prefs.edit { putBoolean(CUENTA_OTRA_PARTE, true) }
+            marcas.putBoolean(CUENTA_OTRA_PARTE, true)
         }
         if (!prefs.getBoolean(PRESUPUESTOS_HOGAR, false)) {
             // Solo cambian presupuestos: no hay nada que recalcular.
             presupuestosDeHogarASuministros(db, origen, ahora)
-            prefs.edit { putBoolean(PRESUPUESTOS_HOGAR, true) }
+            marcas.putBoolean(PRESUPUESTOS_HOGAR, true)
         }
+        if (MARCAS.any { !prefs.getBoolean(it, false) }) marcas.commit()
         if (cambios) {
             if (pedido == null) pedirRecalculo(context)
         } else if (pedido != null) {
@@ -104,27 +110,23 @@ object Reparaciones {
      * `AppConjunta.alCambiarMovimientos`): si Android cierra la app antes de terminar, el siguiente arranque lo repite
      * ([aplicar] devuelve true). Devuelve el número de este pedido, para [recalculado].
      */
-    fun pedirRecalculo(context: Context): Long = synchronized(this) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val numero = prefs.getLong(PEDIDOS, 0) + 1
-        prefs.edit(commit = true) {
-            putLong(PEDIDOS, numero)
-            putBoolean(RECALCULO_PENDIENTE, true)
-        }
+    fun pedirRecalculo(context: Context): Long = synchronized(candadoRecalculos) {
+        val numero = leerRecalculos(context).pedidos + 1
+        escribirRecalculos(context, EstadoRecalculos(numero, pendiente = true))
         numero
     }
 
     /** El último pedido de recálculo apuntado ([pedirRecalculo]). */
-    fun pedidos(context: Context): Long = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PEDIDOS, 0)
+    fun pedidos(context: Context): Long = synchronized(candadoRecalculos) { leerRecalculos(context).pedidos }
 
     /**
      * Ha terminado un recálculo que empezó con los pedidos apuntados hasta [hasta] (ver [pedidos]). Si mientras tanto se
      * ha pedido otro (otra lectura del banco que espera su turno), sigue pendiente: si Android cierra la app antes, el
      * siguiente arranque lo hace.
      */
-    fun recalculado(context: Context, hasta: Long) = synchronized(this) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getLong(PEDIDOS, 0) <= hasta) prefs.edit(commit = true) { remove(RECALCULO_PENDIENTE) }
+    fun recalculado(context: Context, hasta: Long) = synchronized(candadoRecalculos) {
+        val estado = leerRecalculos(context)
+        if (estado.pendiente && estado.pedidos <= hasta) escribirRecalculos(context, EstadoRecalculos(estado.pedidos, pendiente = false))
     }
 
     /** El recálculo que pidió [aplicar] ha terminado: el siguiente arranque ya no lo repite. */
@@ -150,17 +152,62 @@ object Reparaciones {
     private const val RELEIDAS = "releidas_cuenta_otra_parte"
 
     /** Si la cuenta [cuentaId] tiene que leerse entera (90 días) en la siguiente lectura de este móvil. */
-    fun faltaReleer(context: Context, cuentaId: String): Boolean = synchronized(this) {
+    fun faltaReleer(context: Context, cuentaId: String): Boolean = synchronized(candadoRelectura) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getBoolean(RELEER_ENTERAS, false) && cuentaId !in prefs.getStringSet(RELEIDAS, emptySet()).orEmpty()
     }
 
     /** La cuenta [cuentaId] ya se ha leído entera: las siguientes lecturas vuelven a ser las de siempre. */
-    fun releida(context: Context, cuentaId: String) = synchronized(this) {
+    fun releida(context: Context, cuentaId: String) = synchronized(candadoRelectura) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val hechas = prefs.getStringSet(RELEIDAS, emptySet()).orEmpty()
         if (cuentaId !in hechas) prefs.edit(commit = true) { putStringSet(RELEIDAS, hechas + cuentaId) }
     }
+
+    /** Para leer y cambiar de una en una las cuentas releídas ([releida]). */
+    private val candadoRelectura = Any()
+
+    /**
+     * Los recálculos pedidos y si queda uno por hacer, en un archivo propio («12 1») y no en las preferencias: se pide
+     * uno con cada cambio de movimientos, desde varios hilos, y escribir aquí no pasa por la cola de escrituras de
+     * SharedPreferences. En las pruebas, esa cola se queda a veces esperando para siempre una escritura que Robolectric
+     * descarta al pasar de una prueba a otra, y quien la esperaba con el candado cogido dejaba colgados a todos los
+     * demás. Se escribe entero en un temporal, se lleva al disco y se cambia de nombre: nunca queda a medias.
+     */
+    private class EstadoRecalculos(val pedidos: Long, val pendiente: Boolean)
+
+    private val candadoRecalculos = Any()
+
+    private fun archivoRecalculos(context: Context) = File(context.noBackupFilesDir, ARCHIVO_RECALCULOS)
+
+    private fun leerRecalculos(context: Context): EstadoRecalculos {
+        val partes = runCatching { archivoRecalculos(context).takeIf { it.isFile }?.readText() }.getOrNull()?.trim()?.split(' ')
+        val pedidos = partes?.getOrNull(0)?.toLongOrNull()
+        if (pedidos != null) return EstadoRecalculos(pedidos, partes.getOrNull(1) == "1")
+        // Hasta esta versión iba en las preferencias: lo que quedase apuntado ahí sigue contando.
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return EstadoRecalculos(prefs.getLong(PEDIDOS, 0), prefs.getBoolean(RECALCULO_PENDIENTE, false))
+    }
+
+    private fun escribirRecalculos(context: Context, estado: EstadoRecalculos) {
+        val archivo = archivoRecalculos(context)
+        archivo.parentFile?.mkdirs()
+        val temporal = File(archivo.parentFile, "$ARCHIVO_RECALCULOS.tmp")
+        val texto = "${estado.pedidos} ${if (estado.pendiente) 1 else 0}".toByteArray()
+        FileOutputStream(temporal).use { salida ->
+            salida.write(texto)
+            salida.fd.sync()
+        }
+        if (!temporal.renameTo(archivo)) {
+            FileOutputStream(archivo).use { salida ->
+                salida.write(texto)
+                salida.fd.sync()
+            }
+            temporal.delete()
+        }
+    }
+
+    private const val ARCHIVO_RECALCULOS = "recalculos-pendientes"
 
     /**
      * Ajuste compartido con la hora desde la que un presupuesto de `hogar` es ya el de Hogar (muebles, limpieza…) y no
