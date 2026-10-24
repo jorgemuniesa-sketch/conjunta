@@ -47,6 +47,25 @@
     <string name="movimientos_detalle_etf">ETF comprado</string>
     <string name="movimientos_detalle_cambiar">Cambiar la categoría</string>
     <string name="movimientos_detalle_regla">Crear una regla con este comercio</string>
+    <string name="movimientos_detalle_regla_cuenta">Crear una regla con esta cuenta</string>
+    <string name="movimientos_detalle_fuera">Fuera de la app</string>
+    <plurals name="movimientos_detalle_en_espera">
+        <item quantity="one">¿Es de esta notificación?</item>
+        <item quantity="many">¿Es de alguna de estas notificaciones?</item>
+        <item quantity="other">¿Es de alguna de estas notificaciones?</item>
+    </plurals>
+    <string name="movimientos_detalle_notificacion_del">Notificación del %1$s, aún sin movimiento</string>
+    <string name="movimientos_detalle_poner_notificacion">Poner</string>
+    <string name="movimientos_traspaso_titulo">Es parte de un traspaso</string>
+    <plurals name="movimientos_traspaso_texto">
+        <item quantity="one">El dinero pasa de una cuenta vuestra a otra con el movimiento de abajo. Si ponéis solo este en %1$s, el de abajo deja de ser un traspaso y cuenta suelto, como dice.</item>
+        <item quantity="many">El dinero pasa de una cuenta vuestra a otras con los movimientos de abajo. Si ponéis solo este en %1$s, los de abajo dejan de ser un traspaso y cuentan sueltos, como dicen.</item>
+        <item quantity="other">El dinero pasa de una cuenta vuestra a otras con los movimientos de abajo. Si ponéis solo este en %1$s, los de abajo dejan de ser un traspaso y cuentan sueltos, como dicen.</item>
+    </plurals>
+    <string name="movimientos_traspaso_pasaria">Pasaría a %1$s</string>
+    <string name="movimientos_traspaso_los_dos">Poner los dos en %1$s</string>
+    <string name="movimientos_traspaso_todos">Poner los %1$d en %2$s</string>
+    <string name="movimientos_traspaso_solo">Solo este</string>
     <!-- Cómo cuenta un movimiento en las cifras del mes, debajo de su categoría en el detalle. %1$s: «Total y Conjunta». -->
     <string name="movimientos_cuenta_gasto">Cuenta como gasto en %1$s.</string>
     <string name="movimientos_cuenta_ingreso">Cuenta como ingreso en %1$s.</string>
@@ -59,6 +78,9 @@
     <string name="movimientos_detalle_volver">Volver al detalle</string>
     <string name="movimientos_categoria_cambiada">Categoría cambiada</string>
     <string name="movimientos_aprendida">A partir de ahora, %1$s irá a %2$s</string>
+    <string name="movimientos_aprendida_cuenta">A partir de ahora, lo que vaya a la cuenta ···%1$s irá a %2$s</string>
+    <string name="movimientos_aprendida_cuenta_entra">A partir de ahora, lo que llegue de la cuenta ···%1$s irá a %2$s</string>
+    <string name="movimientos_palabra_cuenta">Cuenta ···%1$s</string>
     <plurals name="movimientos_aprendida_cambian">
         <item quantity="one">También cambia %d movimiento que ya teníais</item>
         <item quantity="many">También cambian %d movimientos que ya teníais</item>
@@ -68,6 +90,7 @@
 
     <string name="movimientos_motivo_mano">Puesta a mano</string>
     <string name="movimientos_motivo_palabra">Por la palabra «%1$s»</string>
+    <string name="movimientos_motivo_cuenta">Por la regla de la cuenta ···%1$s</string>
     <string name="movimientos_motivo_traspaso">Es un traspaso con %1$s del %2$s</string>
     <string name="movimientos_motivo_traspaso_sin_par">Es un traspaso entre vuestras cuentas</string>
     <string name="movimientos_motivo_plan">Por el plan de %1$s de los %2$s</string>
@@ -195,6 +218,12 @@
     <string name="movimientos_regla_dejar_ingresos">Es otros ingresos, dejarlo así</string>
     <string name="movimientos_regla_dejar_ayuda">Si no encaja en ninguna categoría, se queda como está y no vuelve a salir en «Por revisar».</string>
     <string name="movimientos_regla_dejado">No volverá a salir en «Por revisar»</string>
+    <string name="movimientos_regla_dejar_compras">Es compras, dejarlo así</string>
+    <string name="movimientos_regla_dejar_compras_ayuda">Sigue en compras y no vuelve a salir en «Por revisar».</string>
+    <string name="movimientos_regla_cuenta">Cuenta</string>
+    <string name="movimientos_regla_cuenta_ayuda">Lo que vaya a esta cuenta (o llegue de ella) tendrá la categoría que elijáis, se llame como se llame la transferencia, también lo que llegue después.</string>
+    <string name="movimientos_regla_cuenta_ya_esta">Lo de esta cuenta ya va a %1$s</string>
+    <string name="movimientos_regla_cuenta_en_otra">Lo de la cuenta ···%1$s va ahora a %2$s. Al guardar pasará a %3$s.</string>
 
     <!-- La bandeja «Por revisar» -->
     <plurals name="movimientos_por_revisar">
@@ -211,6 +240,13 @@
     </plurals>
     <string name="movimientos_por_revisar_vacio_titulo">Todo clasificado</string>
     <string name="movimientos_por_revisar_vacio_texto">En los últimos 90 días no hay ningún movimiento de esta vista que la app no haya sabido clasificar.</string>
+    <string name="movimientos_por_revisar_sin_concepto">Sin concepto</string>
+    <string name="movimientos_por_revisar_sin_concepto_ayuda">El banco no dice qué son: un Bizum enviado desde Trade Republic no deja ni notificación. Cuentan en otros gastos; tocad uno para elegir su categoría.</string>
+    <string name="movimientos_por_revisar_sin_concepto_mas">Aquí van los %1$d más recientes de %2$d.</string>
+    <string name="movimientos_por_revisar_es_bizum">Es un Bizum</string>
+    <string name="movimientos_por_revisar_puesto_bizum">%1$s puesto en Bizum</string>
+    <string name="movimientos_por_revisar_supuestos">Compras (supuesto)</string>
+    <string name="movimientos_por_revisar_supuestos_ayuda">Pagos con tarjeta en comercios que la app no conoce y que se repiten o son grandes. Cuentan en compras; si son de otra cosa, elegid su categoría y la app se acordará.</string>
 
     <!-- Los movimientos de una categoría o de un comercio, desde el análisis -->
     <string name="movimientos_filtrados_periodo">%1$s · %2$s</string>

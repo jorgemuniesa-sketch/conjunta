@@ -60,6 +60,8 @@ import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.core.categorias.Categorizador
+import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.ReglaCategoria
@@ -127,7 +129,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                         val vuestra = regla in vuestras
                         AssistChip(
                             onClick = { borrando = regla },
-                            label = { Text(regla.palabra) },
+                            label = { Text(palabraVisible(regla.palabra)) },
                             shape = CircleShape,
                             // Las vuestras, resaltadas: se ven de un vistazo entre las de fábrica.
                             colors = if (vuestra) {
@@ -172,7 +174,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
     borrando?.let { regla ->
         val haptico = LocalHapticFeedback.current
         DialogoConfirmar(
-            titulo = stringResource(R.string.movimientos_borrar_palabra, regla.palabra, regla.categoria.nombre),
+            titulo = stringResource(R.string.movimientos_borrar_palabra, palabraVisible(regla.palabra), regla.categoria.nombre),
             texto = stringResource(R.string.movimientos_borrar_palabra_texto),
             confirmar = stringResource(R.string.borrar),
             alConfirmar = {
@@ -187,6 +189,20 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
             alCancelar = { borrando = null },
             destructivo = true,
         )
+    }
+}
+
+/**
+ * Una palabra clave como se enseña: tal cual, salvo la de una regla por cuenta (un IBAN junto), que se dice como la cuenta:
+ * «Cuenta ···4444».
+ */
+@Composable
+internal fun palabraVisible(palabra: String): String {
+    val normal = Texto.normalizar(palabra)
+    return if (Categorizador.esPalabraDeCuenta(normal)) {
+        stringResource(R.string.movimientos_palabra_cuenta, Categorizador.finalDeCuenta(normal))
+    } else {
+        palabra
     }
 }
 

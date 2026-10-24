@@ -42,6 +42,7 @@ import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.notificaciones.ConceptoPuesto
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -105,6 +106,24 @@ fun FilaConceptoDeNotificacion(puesto: ConceptoPuesto, modifier: Modifier = Modi
             )
         }
     }
+}
+
+/**
+ * Las notificaciones de este móvil que esperan su movimiento y se pueden poner a mano en el movimiento [id] de [cuentaId]
+ * ([RepositorioNotificaciones.candidatas]), y cada cambio de lo guardado. Vacío si el movimiento tiene texto ([sinTexto]
+ * false) o no es de la cuenta de Trade Republic de quien usa este móvil. Se mira fuera del hilo de la pantalla.
+ */
+@Composable
+fun recordarEnEspera(app: AppConjunta, cuentaId: String, id: String, sinTexto: Boolean): List<Capturada> {
+    val calculo = LocalCalculo.current
+    val flujo = remember(app, cuentaId, id, sinTexto, calculo) {
+        if (!sinTexto) {
+            flowOf(emptyList())
+        } else {
+            app.notificaciones.capturas.map { app.notificaciones.candidatas(it, cuentaId, id) }.flowOn(calculo)
+        }
+    }
+    return flujo.collectAsStateWithLifecycle(emptyList()).value
 }
 
 /** Si [puesto] es de dónde sale la [descripcion] que tiene ahora el movimiento. */
