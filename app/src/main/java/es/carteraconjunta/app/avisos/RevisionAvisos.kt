@@ -25,6 +25,8 @@ import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.suma
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -126,7 +128,9 @@ class RevisionAvisos(
         puedeAvisar: Boolean,
         retirar: (List<TipoAviso>) -> Unit = {},
         publicar: (List<Aviso>) -> Unit,
-    ): List<Aviso> = withContext(Dispatchers.IO) {
+    ): List<Aviso> = turnoDeAvisos.withLock { withContext(Dispatchers.IO) { revisarYa(puedeAvisar, retirar, publicar) } }
+
+    private suspend fun revisarYa(puedeAvisar: Boolean, retirar: (List<TipoAviso>) -> Unit, publicar: (List<Aviso>) -> Unit): List<Aviso> {
         val inicio = ahora()
         val vigentes = candidatos(inicio)
         val claves = vigentes.map { it.clave }.toSet()
@@ -140,7 +144,24 @@ class RevisionAvisos(
         }
         memoria.guardarAvisadas((avisadas intersect claves) + nuevos.map { it.clave })
         registrar(inicio, nuevos.size, puedeAvisar)
-        nuevos
+        return nuevos
+    }
+
+    /**
+     * En el momento en que una sincronización se atasca (otra versión de la app o la hora de un móvil): su aviso, si no
+     * se ha dado ya y cabe hoy en el tope. No mira nada más: lo demás espera a la revisión diaria, que después no lo
+     * repite (queda dado por avisado). Si no cabe, lo dará la revisión diaria cuando quepa. Devuelve el aviso publicado.
+     */
+    suspend fun revisarAtasco(puedeAvisar: Boolean, publicar: (List<Aviso>) -> Unit): Aviso? = turnoDeAvisos.withLock {
+        withContext(Dispatchers.IO) {
+            if (!puedeAvisar) return@withContext null
+            val aviso = avisoDeSincronizacion(ahora()) as? Aviso.SincronizacionAtascada ?: return@withContext null
+            val avisadas = memoria.avisadas()
+            if (aviso.clave in avisadas || caben(listOf(aviso)).isEmpty()) return@withContext null
+            publicar(listOf(aviso))
+            memoria.guardarAvisadas(avisadas + aviso.clave)
+            aviso
+        }
     }
 
     /**
@@ -167,11 +188,7 @@ class RevisionAvisos(
         val lecturas = ReglasAvisos.lecturas(rachaDeFallos())
         lecturas?.let(avisos::add)
         avisos += ReglasAvisos.cuentasSinLeer(cuentas, ahora, quien, nombreDe, setOfNotNull((lecturas as? Aviso.LecturasFallidas)?.cuenta))
-        val emparejados = emparejado()
-        val desde = desdeSincronizacion(emparejados, ahora)
-        // Si se sabe por qué no se sincronizan, eso es lo que se dice: el aviso de los días sin sincronizar sobraría.
-        val atasco = ReglasAvisos.atasco(emparejados, atascoVisto(), desde, versionApp, quien?.otra?.let(nombreDe))
-        (atasco ?: ReglasAvisos.sincronizacion(emparejados, desde, ahora))?.let(avisos::add)
+        avisoDeSincronizacion(ahora)?.let(avisos::add)
         val zona = AppConjunta.MADRID
         val estadoLector = lector()
         if (estadoLector != null) {
@@ -186,6 +203,15 @@ class RevisionAvisos(
         val semana = ReglasAvisos.semanaDelResumen(momento.toLocalDateTime())
         if (semana != null && cuentas.isNotEmpty()) avisos += resumen(semana)
         return avisos
+    }
+
+    /** El aviso de la sincronización: el atasco si lo hay; si no, los días sin sincronizar. */
+    private fun avisoDeSincronizacion(ahora: Long): Aviso? {
+        val emparejados = emparejado()
+        val desde = desdeSincronizacion(emparejados, ahora)
+        // Si se sabe por qué no se sincronizan, eso es lo que se dice: el aviso de los días sin sincronizar sobraría.
+        val atasco = ReglasAvisos.atasco(emparejados, atascoVisto(), desde, versionApp, yo()?.otra?.let(nombreDe))
+        return atasco ?: ReglasAvisos.sincronizacion(emparejados, desde, ahora)
     }
 
     /**
@@ -277,6 +303,22 @@ class RevisionAvisos(
         /** `sync_runs.kind` de la revisión de avisos. */
         const val TIPO_EJECUCION = "avisos"
     }
+}
+
+/**
+ * Las revisiones de avisos van de una en una, las diarias y las inteligentes: las dos leen y gastan el mismo tope del
+ * día ([MemoriaInteligente.delDia]), y a la vez podrían ver los dos el mismo hueco libre y dar un aviso de más.
+ */
+internal val turnoDeAvisos = Mutex()
+
+/**
+ * Avisa en el momento en que una sincronización se atasca por la versión o la hora ([RevisionAvisos.revisarAtasco]).
+ * Lo llama el sincronizador al apuntar el fallo, fuera de su hilo.
+ */
+suspend fun AppConjunta.avisarAtascoDeSincronizacion() {
+    if (!preferencias.configurada) return
+    val notificador = Notificador(this)
+    runCatching { revisionAvisos.revisarAtasco(notificador.puedeAvisar(), notificador::publicar) }
 }
 
 /** Si este móvil deja leer las notificaciones y cuándo leyó la última. */

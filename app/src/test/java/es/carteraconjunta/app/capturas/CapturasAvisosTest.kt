@@ -3,6 +3,11 @@ package es.carteraconjunta.app.capturas
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import es.carteraconjunta.app.ui.PantallaPrincipal
 import android.content.ComponentName
 import android.os.PowerManager
 import es.carteraconjunta.app.BuildInfo
@@ -128,6 +133,48 @@ class CapturasAvisosTest : CapturasBase() {
      */
     @Test
     fun estadoDelMovilConCosasQueArreglar() {
+        conCosasQueArreglar()
+        escena {
+            pestana("Ajustes")
+            esperar("Estado de este móvil")
+            arriba("Estado de este móvil")
+            foto("avisos-estado-menu")
+            pulsar("Estado de este móvil")
+            esperar("Versión de la app")
+            foto("avisos-estado-arreglar", alta = true)
+        }
+    }
+
+    /** Lo mismo con la letra del móvil al 130 %: nada se corta y los botones siguen enteros. */
+    @Test
+    fun estadoDelMovilConLetraGrande() {
+        conCosasQueArreglar()
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            pestana("Ajustes")
+            esperar("Estado de este móvil")
+            arriba("Estado de este móvil")
+            foto("avisos-estado-menu-130")
+            pulsar("Estado de este móvil")
+            esperar("Versión de la app")
+            foto("avisos-estado-arreglar-130", alta = true)
+        }
+    }
+
+    /** Ajustes > Avisos con la letra al 130 %. */
+    @Test
+    fun pantallaDeAvisosConLetraGrande() {
+        configurar()
+        sembrar()
+        shadowOf(app as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            pestana("Ajustes")
+            pulsar("Avisos")
+            esperar("Avisos inteligentes")
+            foto("avisos-ajustes-130", alta = true)
+        }
+    }
+
+    private fun conCosasQueArreglar() {
         configurar()
         sembrar()
         emparejar()
@@ -142,14 +189,12 @@ class CapturasAvisosTest : CapturasBase() {
         val componente = ComponentName(app, EscuchaNotificaciones::class.java)
         shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationListenerAccessGranted(componente, true)
         EscuchaNotificaciones.ponerEnMarcha(false)
-        escena {
-            pestana("Ajustes")
-            esperar("Estado de este móvil")
-            arriba("Estado de este móvil")
-            foto("avisos-estado-menu")
-            pulsar("Estado de este móvil")
-            esperar("Versión de la app")
-            foto("avisos-estado-arreglar", alta = true)
-        }
     }
+}
+
+/** La letra del móvil al 130 %, como la pone quien la tiene grande en Accesibilidad. */
+@Composable
+private fun LetraGrande(contenido: @Composable () -> Unit) {
+    val densidad = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidad.density, fontScale = 1.3f)) { contenido() }
 }

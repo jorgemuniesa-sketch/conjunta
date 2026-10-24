@@ -9,9 +9,11 @@ import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
 import es.carteraconjunta.app.sincronizacion.Via
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.avisos.Atasco
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -215,5 +217,66 @@ class EstadoAvisosTest {
         val avisos = revisar()
         assertEquals(setOf("Nómina", "Broker"), avisos.map { (it as? Aviso.CuentaConError)?.cuenta ?: (it as Aviso.CuentaSinLeer).cuenta }.toSet())
         assertEquals(1, gastados)
+    }
+
+    private suspend fun alAtascarse(): Aviso? = revision.revisarAtasco(true) { publicados += it }
+
+    @Test
+    fun elAtascoSeAvisaEnElMomentoUnaVezYLaRevisionDiariaNoLoRepite() = runTest {
+        // Antes de fallar no hay nada que decir, y lo de los días sin sincronizar espera a la revisión diaria.
+        ultimaBien = MIERCOLES - 5 * DIA
+        assertNull(alAtascarse())
+        assertTrue(publicados.isEmpty())
+
+        fallo(MotivoFallo.VERSION, suya = "1.0.40")
+        assertTrue(alAtascarse() is Aviso.SincronizacionAtascada)
+        assertEquals(1, publicados.size)
+        assertEquals(1, gastados)
+        // El turno siguiente de la wifi vuelve a fallar igual: nada nuevo.
+        assertNull(alAtascarse())
+        assertEquals(emptyList<Aviso>(), revisar())
+        assertEquals(1, publicados.size)
+    }
+
+    @Test
+    fun elAtascoEnElMomentoRespetaElTopeDelDia() = runTest {
+        libres = 0
+        fallo(MotivoFallo.RELOJ)
+        assertNull(alAtascarse())
+        assertTrue(publicados.isEmpty())
+        // Mañana, con sitio, lo da la revisión diaria: no se había dado por avisado.
+        libres = 1
+        ahora += DIA
+        assertTrue(revisar().single() is Aviso.SincronizacionAtascada)
+    }
+
+    @Test
+    fun elSincronizadorLlamaAlAvisoSoloConLosFallosQueNoSeArreglanSolos() {
+        val movil = es.carteraconjunta.app.sincronizacion.Movil("movil-a")
+        try {
+            var llamadas = 0
+            val sincronizador = es.carteraconjunta.app.sincronizacion.Sincronizador(
+                movil.datos, movil.emparejados, { movil.id }, { 1L }, alAtascarse = { llamadas++ },
+            )
+            sincronizador.anotarFallo(Via.WIFI, java.io.IOException("se cortó"))
+            assertEquals(0, llamadas)
+            sincronizador.anotarFallo(Via.WIFI, es.carteraconjunta.app.sincronizacion.RelojAdelantado())
+            sincronizador.anotarFallo(Via.NEARBY, es.carteraconjunta.core.sincronizacion.ErrorSincronizacion.VersionDistinta(10, 9, "1.0.40"))
+            assertEquals(2, llamadas)
+        } finally {
+            movil.cerrar()
+        }
+    }
+
+    /** Caso del arreglo: una revisión inteligente y la diaria a la vez podían ver las dos el mismo hueco del tope. */
+    @Test
+    fun lasRevisionesVanDeUnaEnUnaConElTurnoDeAvisos() = kotlinx.coroutines.runBlocking {
+        turnoDeAvisos.lock()
+        val enMarcha = async(kotlinx.coroutines.Dispatchers.Default) { revisar() }
+        kotlinx.coroutines.delay(300)
+        assertFalse(enMarcha.isCompleted)
+        turnoDeAvisos.unlock()
+        enMarcha.await()
+        assertTrue(enMarcha.isCompleted)
     }
 }

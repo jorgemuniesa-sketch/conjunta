@@ -20,7 +20,6 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -60,7 +59,8 @@ internal class RevisionInteligente(
     private val ocultos: suspend () -> Set<String> = { emptySet() },
     private val textos: (List<Cuenta>) -> TextosInteligentes,
 ) {
-    private val turno = Mutex()
+    /** Compartido con la revisión diaria ([turnoDeAvisos]): las dos gastan el mismo tope del día. */
+    private val turno = turnoDeAvisos
 
     /** Lo que hizo una revisión: lo que salió suelto, lo que fue al de «Y N avisos más» y lo que se dio por dicho callado. */
     data class Resultado(
