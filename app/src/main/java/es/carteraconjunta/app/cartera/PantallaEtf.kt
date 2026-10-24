@@ -333,7 +333,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
     SinEncoger(visibles, Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             Text(
-                if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
+                if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha, hoy)) else Formato.fecha(punto.fecha, hoy),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -361,7 +361,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
                     val (cambio, porcentaje) = variacion(inicio, punto)
                     ChipVariacion(cambio, porcentaje)
                     Text(
-                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
+                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha, hoy)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

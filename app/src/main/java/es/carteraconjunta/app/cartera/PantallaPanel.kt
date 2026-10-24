@@ -336,9 +336,10 @@ internal fun PanelInicio(
                                 // el sitio de la primera de ellas que se vea.
                                 val sinDatosDeCartera = cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO
                                 val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
-                                // En la vista conjunta, «Cuenta conjunta» cuenta el mes en bruto (con los traspasos que la
-                                // llenan) y lleva su presupuesto: «Este mes», sin traspasos, solo diría que sale más de lo que
-                                // entra. Si esa tarjeta está oculta o aún no hay cuenta conjunta, sale «Este mes».
+                                // En la vista conjunta, «Cuenta conjunta» va en el sitio de «Este mes»: cuenta el mes en bruto
+                                // (con los traspasos que la llenan) y lleva su presupuesto, y «Este mes», sin traspasos, solo
+                                // diría que sale más de lo que entra. Si esa tarjeta está oculta o aún no hay cuenta conjunta,
+                                // sale «Este mes».
                                 val mesEnLaConjunta = v == Vista.CONJUNTA && conjunta?.hayConjunta == true
                                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas)) {
                                     visibles.forEach { tarjeta ->
@@ -351,7 +352,15 @@ internal fun PanelInicio(
                                                 alAbrir = { interior = InteriorInicio.PATRIMONIO },
                                             )
                                             TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), nombres.getValue(v), alAbrir = alAbrirCartera)
-                                            TarjetaInicio.ESTE_MES -> if (!mesEnLaConjunta) {
+                                            TarjetaInicio.ESTE_MES -> if (mesEnLaConjunta) {
+                                                // En su sitio, la de la conjunta, con el presupuesto del mes.
+                                                TarjetaConjunta(
+                                                    app,
+                                                    v,
+                                                    alAbrir = { interior = InteriorInicio.CONJUNTA },
+                                                    presupuesto = presupuestosDelMes?.get(v),
+                                                )
+                                            } else {
                                                 TarjetaEsteMes(
                                                     mes,
                                                     totalesDelMes?.get(v),
@@ -374,12 +383,9 @@ internal fun PanelInicio(
                                             )
                                             TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
                                             TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
-                                            TarjetaInicio.CONJUNTA -> TarjetaConjunta(
-                                                app,
-                                                v,
-                                                alAbrir = { interior = InteriorInicio.CONJUNTA },
-                                                presupuesto = presupuestosDelMes?.get(v).takeIf { mesEnLaConjunta && TarjetaInicio.ESTE_MES in visibles },
-                                            )
+                                            TarjetaInicio.CONJUNTA -> if (!mesEnLaConjunta || TarjetaInicio.ESTE_MES !in visibles) {
+                                                TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
+                                            }
                                             TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
                                             TarjetaInicio.COLCHON -> es.carteraconjunta.app.objetivos.TarjetaColchon(app, v, alAbrir = { interior = InteriorInicio.COLCHON })
                                             TarjetaInicio.EVOLUCION -> Evolucion(listo, evolucionPatrimonio, v, nombres.getValue(v), hoy)

@@ -120,7 +120,8 @@ class CapturasInicioTest : CapturasBase() {
         escena {
             esperar("Personalizar Inicio")
             pestana("Cartera")
-            pulsar("MSCI World Acc", enLista = true)
+            esperar("Vuestros ETF")
+            pulsar("MSCI World Acc")
             esperar("Participaciones")
             foto("inicio-etf", alta = true)
         }
