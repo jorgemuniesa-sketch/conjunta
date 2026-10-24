@@ -10,6 +10,10 @@ import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.colchon.Colchones
 import es.carteraconjunta.core.inversiones.ComprasAutomaticas
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
+import es.carteraconjunta.core.inversiones.Mercado
+import es.carteraconjunta.core.inversiones.PeriodoMercado
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
+import es.carteraconjunta.core.inversiones.Tir
 import es.carteraconjunta.core.inversiones.Valoracion
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
@@ -18,6 +22,7 @@ import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
 import es.carteraconjunta.core.modelo.OrigenPlan
@@ -54,6 +59,9 @@ import java.time.YearMonth
  * mano y se comprueba en todas las pantallas y vistas: Inicio y Movimientos, de dónde sale cada cifra, el análisis, el
  * resumen del año, el buscador, los presupuestos, el gasto del día a día, el colchón, la cuenta conjunta, el extracto de
  * cada cuenta, la cartera y el patrimonio.
+ *
+ * Con las mejoras de octubre, el mismo mes con un regalo a una cuenta de fuera que la palabra vuestra llevaría a vivienda
+ * (reglas por cuenta), compras supuestas, «Es un Bizum», un redondeo y un Saveback: las cifras siguen cuadrando.
  */
 class MesDeLaParejaTest {
 
@@ -332,6 +340,182 @@ class MesDeLaParejaTest {
             assertEquals("$vista", Totales.patrimonio(cuentas, vista, v.vista(vista).valor), patrimonio.getValue(vista).hoy.total)
         }
         assertEquals(Dinero(1_250_000 + 310_000 + 190_000 + 214_000 + 50_000), patrimonio.getValue(Vista.TOTAL).hoy.total)
+    }
+
+    // ---- Las mejoras de octubre, sobre el mismo mes ----
+
+    /** La cuenta de la hermana de Luis (inventada), que tampoco está en la app. */
+    private val hermana = "ES00 0049 0000 0000 0000 7777"
+
+    /**
+     * Lo que añaden las mejoras: una «Transferencia Interna» de 150 € a la cuenta de la hermana de Luis (un regalo, que la
+     * palabra vuestra llevaría a vivienda), dos pagos con tarjeta en un comercio que nada reconoce (compras supuestas) y un
+     * redondeo del pago del súper de Ana. La salida de 60 € sin texto de Luis ya estaba.
+     */
+    private val extra: List<Movimiento> = listOf(
+        mov(conjunta, "2026-09-22", -15_000, "Transferencia Interna", otra = hermana),
+        mov(conjunta, "2026-09-05", -2_350, "COMPRA TARJ. 5402XXXXXXXX1234 BERNAL Y FILLOS ZARAGOZA"),
+        mov(conjunta, "2026-09-19", -1_890, "COMPRA TARJ. 5402XXXXXXXX1234 BERNAL Y FILLOS ZARAGOZA"),
+        mov(trAna, "2026-09-08", -60, "Redondeo del plan de inversión"),
+    )
+
+    /** Las reglas por cuenta: la hipoteca a vivienda y lo que va a la hermana, a regalos (aprendidas de un cambio a mano). */
+    private val porCuenta = listOf(
+        ReglaCategoria("cuenta-hipoteca", Categorizador.palabraDeCuenta(hipoteca)!!, Categoria.VIVIENDA, ReglasIniciales.prioridadDe(Categoria.VIVIENDA)),
+        ReglaCategoria("cuenta-hermana", Categorizador.palabraDeCuenta(hermana)!!, Categoria.REGALOS, ReglasIniciales.prioridadDe(Categoria.REGALOS)),
+    )
+
+    private val conMejoras = Categorizador.aplicar(crudos + extra, cuentas, planes, reglas + porCuenta)
+
+    private fun en(lista: List<Movimiento>, c: Cuenta, fecha: String, centimos: Long) =
+        lista.single { it.cuentaId == c.id && it.fecha == LocalDate.parse(fecha) && it.importe.centimos == centimos }
+
+    @Test
+    fun lasReglasPorCuentaGananALaPalabraQueEncajaConCualquierTransferencia() {
+        // «transferencia interna» es vuestra y no nombra a nadie: la app la avisa. Las reglas por cuenta, no.
+        val vuestra = reglas.single { it.id == "vuestra-interna" }
+        assertTrue(Categorizador.encajaConCualquierTransferencia(vuestra))
+        assertTrue(porCuenta.none(Categorizador::encajaConCualquierTransferencia))
+        // Sin la regla por cuenta, el regalo de 150 € iría a vivienda con la hipoteca: es lo que la app avisa.
+        val sinPorCuenta = Categorizador.aplicar(crudos + extra, cuentas, planes, reglas)
+        assertEquals(Categoria.VIVIENDA, en(sinPorCuenta, conjunta, "2026-09-22", -15_000).categoria)
+        // Con ellas, cada transferencia va por su cuenta de destino, también sin la palabra vuestra.
+        for (lista in listOf(conMejoras, Categorizador.aplicar(crudos + extra, cuentas, planes, ReglasIniciales.reglas + porCuenta))) {
+            assertEquals(Categoria.VIVIENDA, en(lista, conjunta, "2026-09-04", -40_000).categoria)
+            assertEquals(Categoria.REGALOS, en(lista, conjunta, "2026-09-22", -15_000).categoria)
+            // Lo que va a cada Trade Republic sigue siendo un traspaso: la regla 2 va antes que cualquier palabra.
+            assertTrue(lista.filter { it.cuentaId == conjunta.id && it.importe.centimos == -100_000L }.all { it.categoria == Categoria.TRASPASO })
+            // Los 400 € que entran en Trade Republic de Luis el día de la hipoteca no vienen de esa cuenta.
+            assertEquals(Categoria.OTROS_INGRESOS, en(lista, trLuis, "2026-09-04", 40_000).categoria)
+        }
+    }
+
+    @Test
+    fun porRevisarConLasMejorasYLasCifrasQueNoCambian() {
+        val revision = PorRevisar.revision(conMejoras, cuentas, Vista.TOTAL, HOY)
+        // La salida de 60 € sin texto de Luis, para «Es un Bizum»; el redondeo de Ana dice lo que es y no sale.
+        assertEquals(listOf(en(conMejoras, trLuis, "2026-09-24", -6_000)), revision.sinConcepto)
+        // Los dos pagos de un comercio que nada reconoce, en compras supuestas: un grupo con los dos.
+        val supuesto = revision.supuestos.single()
+        assertEquals(2, supuesto.cantidad)
+        assertEquals(Dinero(2_350 + 1_890), supuesto.total)
+        assertTrue(supuesto.palabra.isNotEmpty())
+        assertEquals(revision.grupos.sumOf { it.cantidad } + 1 + 2, revision.cantidad)
+        // En la vista de Ana no hay nada: ni el redondeo ni sus pagos con notificación.
+        assertTrue(PorRevisar.revision(conMejoras, cuentas, Vista.P1, HOY).let { it.sinConcepto.isEmpty() && it.supuestos.isEmpty() })
+
+        val antes = Vista.entries.associateWith { Totales.delMes(conMejoras, cuentas, it, septiembre) }
+        // «Es un Bizum»: la salida pasa a mano a Bizum. Ningún total cambia: sale de otros gastos y entra en Bizum, y en el
+        // total el Bizum recibido de la conjunta que sobraba (40 €) la cubre en parte (Bizum se queda en 20 €).
+        val bizum = conMejoras.map {
+            if (it.cuentaId == trLuis.id && it.fecha == LocalDate.parse("2026-09-24")) {
+                it.copy(categoria = Categoria.BIZUM, origenCategoria = OrigenCategoria.MANUAL)
+            } else {
+                it
+            }
+        }
+        val recalculados = Categorizador.aplicar(bizum, cuentas, planes, reglas + porCuenta)
+        assertTrue(PorRevisar.revision(recalculados, cuentas, Vista.TOTAL, HOY).sinConcepto.isEmpty())
+        val total = Totales.delMes(recalculados, cuentas, Vista.TOTAL, septiembre)
+        assertEquals(Dinero(2_000), total.gastosPorCategoria[Categoria.BIZUM])
+        assertEquals(Dinero.CERO, total.bizumSinGasto)
+        assertEquals(Dinero(6_000), Totales.delMes(recalculados, cuentas, Vista.P2, septiembre).gastosPorCategoria[Categoria.BIZUM])
+        for (vista in Vista.entries) {
+            val a = antes.getValue(vista)
+            val t = Totales.delMes(recalculados, cuentas, vista, septiembre)
+            assertEquals("$vista", listOf(a.ingresos, a.gastos, a.invertido), listOf(t.ingresos, t.gastos, t.invertido))
+        }
+        // Y las tres vistas suman el total también con el Bizum de Trade Republic.
+        val porVistas = listOf(Vista.CONJUNTA, Vista.P1, Vista.P2).map { Totales.delMes(recalculados, cuentas, it, septiembre).gastos }.suma()
+        assertEquals(total.gastos, porVistas)
+
+        // Elegir la categoría de las compras supuestas crea su palabra: salen de «Por revisar» y pasan de compras a hogar
+        // sin que cambie el gasto del mes.
+        assertEquals(Dinero(4_240), antes.getValue(Vista.CONJUNTA).gastosPorCategoria[Categoria.COMPRAS])
+        val regla = ReglaCategoria("vuestra-bernal", supuesto.palabra, Categoria.HOGAR, ReglasIniciales.prioridadDe(Categoria.HOGAR))
+        val conRegla = Categorizador.aplicar(crudos + extra, cuentas, planes, reglas + porCuenta + regla)
+        assertTrue(PorRevisar.revision(conRegla, cuentas, Vista.TOTAL, HOY).supuestos.isEmpty())
+        val conj = Totales.delMes(conRegla, cuentas, Vista.CONJUNTA, septiembre)
+        assertEquals(Dinero(4_240), conj.gastosPorCategoria[Categoria.HOGAR])
+        assertNull(conj.gastosPorCategoria[Categoria.COMPRAS])
+        assertEquals(antes.getValue(Vista.CONJUNTA).gastos, conj.gastos)
+    }
+
+    @Test
+    fun lasCifrasDelMesConLasMejoras() {
+        // Conjunta: lo de antes, más el regalo de 150 € y los 42,40 € del comercio sin reconocer.
+        val conj = Totales.delMes(conMejoras, cuentas, Vista.CONJUNTA, septiembre)
+        assertEquals(Dinero(55_755 + 15_000 + 4_240), conj.gastos)
+        assertEquals(Dinero(15_000), conj.gastosPorCategoria[Categoria.REGALOS])
+        assertEquals(Dinero(40_000), conj.gastosPorCategoria[Categoria.VIVIENDA])
+        // Ana: el redondeo pasa a la cartera, no es un gasto.
+        val ana = Totales.delMes(conMejoras, cuentas, Vista.P1, septiembre)
+        assertEquals(Dinero(6_590), ana.gastos)
+        assertEquals(Dinero(24_000 + 60), ana.invertido)
+        assertEquals(Categoria.INVERSION, en(conMejoras, trAna, "2026-09-08", -60).categoria)
+        val d = Desglose.delMes(conMejoras, cuentas, Vista.TOTAL, septiembre)
+        assertEquals(listOf(trAna.id to Dinero(24_060), trLuis.id to Dinero(20_000)), d.invertidoPorCuenta().map { it.clave to it.importe })
+        for (vista in Vista.entries) {
+            val t = Totales.delMes(conMejoras, cuentas, vista, septiembre)
+            assertEquals("$vista", t, Analisis.calcular(conMejoras, cuentas, vista, septiembre, HOY).resumen.totales)
+            assertEquals("$vista", t, Desglose.delMes(conMejoras, cuentas, vista, septiembre).totales)
+        }
+    }
+
+    @Test
+    fun elSavebackYElRedondeoEnLaCarteraYEnComoVaLaBolsa() {
+        // Ana lleva el Saveback y los redondeos al World; Trade Republic le invirtió 15 € el 2 de septiembre (y Android le
+        // dio la notificación otra vez el día 3).
+        val savebacks = listOf(
+            SavebackYRedondeos.Saveback(Persona.P1, LocalDate.parse("2026-09-02"), Dinero(1_500)),
+            SavebackYRedondeos.Saveback(Persona.P1, LocalDate.parse("2026-09-03"), Dinero(1_500)),
+        )
+        fun compras(etf: String?) = Persona.entries.flatMap { p ->
+            ComprasAutomaticas.deducir(
+                p, cuentas, conMejoras, partida, planes, precios, fondos = fondos,
+                etfSaveback = etf.takeIf { p == Persona.P1 }, savebacks = savebacks,
+            )
+        }
+        val apagado = compras(null)
+        val encendido = compras(world.isin)
+        val idRedondeo = en(conMejoras, trAna, "2026-09-08", -60).id
+        // Sin el ajuste, el redondeo queda sin ETF y el Saveback no entra; con él, los dos van al World, una vez.
+        assertNull(apagado.single { it.movimientoId == idRedondeo }.isin)
+        assertTrue(apagado.none(SavebackYRedondeos::esSaveback))
+        val redondeo = encendido.single { it.movimientoId == idRedondeo }
+        assertEquals(world.isin, redondeo.isin)
+        assertEquals(Dinero(60), redondeo.importe)
+        val saveback = encendido.single(SavebackYRedondeos::esSaveback)
+        assertEquals(Dinero.CERO, saveback.importe)
+        assertEquals(BigDecimal("0.150000"), saveback.participaciones)
+        // Las demás compras no cambian.
+        assertEquals(apagado.filter { it.movimientoId != idRedondeo }, encendido.filter { it.movimientoId != idRedondeo && !SavebackYRedondeos.esSaveback(it) })
+
+        val antes = Valoracion.valorar(HOY, partida, apagado, precios)
+        val v = Valoracion.valorar(HOY, partida, encendido, precios)
+        // El redondeo es dinero de Ana y ya contaba sin ETF, a coste: con su ETF, lo mismo invertido y lo que vale al cierre
+        // (0,006 participaciones a 100 €). El Saveback lo regala Trade Republic: solo sube el valor.
+        assertEquals(antes.p1.invertido, v.p1.invertido)
+        assertEquals(Dinero(60), antes.p1.sinAsignar)
+        assertEquals(antes.p1.valor + Dinero(1_500), v.p1.valor)
+        assertEquals(antes.p1.ganancia + Dinero(1_500), v.p1.ganancia)
+        assertEquals(antes.p2, v.p2)
+        // Lo invertido de la cartera es la partida más lo que ha salido de las cuentas (lo de «Este mes», mes a mes).
+        assertEquals(
+            Dinero(150_000 + 90_000) + Totales.deLaVista(conMejoras, cuentas, Vista.P1).filter { it.categoria == Categoria.INVERSION }.map { -it.importe }.suma(),
+            v.p1.invertido,
+        )
+        // La rentabilidad: el Saveback entra sin coste, como ganancia.
+        val aportaciones = Tir.aportaciones(setOf(Persona.P1), partida, encendido, precios, HOY)!!
+        assertEquals(1, aportaciones.count { it.fecha == LocalDate.parse("2026-09-02") && it.importe == Dinero.CERO })
+        // En «Cómo va la bolsa», con los precios quietos el mercado no ha hecho nada: el Saveback va con lo aportado.
+        val sinSaveback = Mercado.calcular(PeriodoMercado.TODO, setOf(Persona.P1), partida, apagado, emptyList(), precios, HOY)!!
+        val conSaveback = Mercado.calcular(PeriodoMercado.TODO, setOf(Persona.P1), partida, encendido, emptyList(), precios, HOY)!!
+        assertEquals(sinSaveback.ganancia, conSaveback.ganancia)
+        assertEquals(sinSaveback.aportado + Dinero(1_500), conSaveback.aportado)
+        // El patrimonio sube lo que regaló Trade Republic; el redondeo solo pasa de la cuenta a la cartera.
+        val patrimonio = Patrimonio.calcular(DatosPatrimonio(cuentas, conMejoras, emptyMap(), partida, encendido, emptyList(), precios), HOY)
+        assertEquals(Totales.patrimonio(cuentas, Vista.P1, v.p1.valor), patrimonio.getValue(Vista.P1).hoy.total)
     }
 
     private companion object {

@@ -137,6 +137,7 @@
     <string name="estado_lector_sin_permiso">Sin permiso: la app no lee las notificaciones de tu Trade Republic.</string>
     <string name="estado_lector_dar">Dar el permiso</string>
     <string name="estado_lector_abrir">Abrir el permiso</string>
+    <string name="estado_lector_arrancando">Tiene permiso. Android lo está poniendo en marcha: tarda unos segundos al abrir la app.</string>
     <string name="estado_lector_parado">Tiene permiso, pero Android ha parado el servicio que las lee.</string>
     <string name="estado_lector_parado_breve">Android ha parado su lectura</string>
     <string name="estado_lector_reenganchar">Volver a ponerlo en marcha</string>
@@ -247,6 +248,7 @@
     <string name="copias_exportar_sin_contrasena">Exportar sin contraseña</string>
     <string name="copias_exportada_cifrada">Exportación guardada con contraseña.</string>
     <string name="copias_contrasena_perdida">No se ha guardado nada: la app se cerró mientras elegías dónde. Vuelve a exportar.</string>
+    <string name="copias_vuelve_a_elegir">La app se cerró y Android ya no la deja abrir ese archivo. Vuelve a elegir el archivo; los datos de este móvil no han cambiado.</string>
     <string name="copias_pedir_titulo">Esta copia tiene contraseña</string>
     <string name="copias_pedir_texto">Escribe la contraseña que le pusisteis al exportarla.</string>
     <string name="copias_abrir">Abrir</string>

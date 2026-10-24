@@ -7,6 +7,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.PowerManager
+import android.os.Process
+import android.os.SystemClock
 import androidx.core.content.edit
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.BuildInfo
@@ -25,6 +27,7 @@ import es.carteraconjunta.core.avisos.ReglasEstado
 import es.carteraconjunta.core.avisos.VersionApp
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Titular
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
 
 /** Un turno de la sincronización por la wifi de casa: cuándo corrió de verdad y si llegó a tiempo de buscar al otro. */
@@ -118,7 +121,15 @@ data class EstadoMovil(
     val versionDistinta: Boolean,
     /** El nombre de la otra persona. */
     val otro: String?,
+    /** Lo que lleva en marcha el proceso de la app ([ArranqueDelProceso]). */
+    val enMarchaDesdeMs: Long = Long.MAX_VALUE,
 ) {
+    /**
+     * El servicio de las notificaciones no está enganchado, pero la app acaba de arrancar: Android lo engancha unos
+     * segundos después ([MARGEN_LECTOR_MS]), y hasta entonces no se da por parado.
+     */
+    val lectorArrancando: Boolean get() = permisoLector && !lectorEnMarcha && enMarchaDesdeMs < MARGEN_LECTOR_MS
+
     /** Lo tarde que corrió la última lectura de fondo; null si no se sabe. */
     val retrasoLectura get() = if (lectura != null && horaLectura != null) ReglasEstado.retraso(lectura, horaLectura, AppConjunta.MADRID) else null
 
@@ -126,21 +137,42 @@ data class EstadoMovil(
     val lecturaTarde: Boolean get() = conCuentas && !lecturaParada && (retrasoLectura?.let { it > ReglasEstado.RETRASO_NORMAL } == true)
     val turnoTarde: Boolean get() = emparejado && turno != null && !turno.aTiempo
 
+    /**
+     * La VPN puede ser lo que impide encontrarse en casa: está puesta y no os habéis encontrado en la wifi en
+     * [ReglasEstado.DIARIA_PARADA]. Muchas VPN dejan pasar la red de casa: si os habéis encontrado hace poco, no se culpa.
+     */
+    val vpnEstorba: Boolean get() = emparejado && vpn && (enCasa <= 0 || ReglasEstado.diariaParada(enCasa, ahora))
+
     /** La batería optimizada hace daño: Android ya retrasa las tareas o tiene la app como poco usada. */
     val bateriaRetrasa: Boolean get() = !sinOptimizar && (nivel?.retrasa == true || lecturaParada || lecturaTarde || turnoTarde)
 
     val problemas: List<Problema>
         get() = buildList {
             if (versionDistinta) add(Problema.VERSION)
-            if (emparejado && vpn) add(Problema.VPN)
+            if (vpnEstorba) add(Problema.VPN)
             if (fondoRestringido) add(Problema.RESTRINGIDA)
-            if (permisoLector && !lectorEnMarcha) add(Problema.LECTOR_PARADO)
+            if (permisoLector && !lectorEnMarcha && !lectorArrancando) add(Problema.LECTOR_PARADO)
             if (permisoLector && lectorEnMarcha && lectorCallado != null) add(Problema.LECTOR_CALLADO)
             if (lecturaParada) add(Problema.LECTURA_PARADA)
             if (lecturaTarde) add(Problema.LECTURA_TARDE)
             if (turnoTarde) add(Problema.TURNO_TARDE)
             if (!fondoRestringido && bateriaRetrasa) add(Problema.BATERIA)
         }
+
+    companion object {
+        /** Lo que se le da a Android, tras arrancar la app, para enganchar el servicio de las notificaciones. */
+        const val MARGEN_LECTOR_MS = 15_000L
+    }
+}
+
+/** Cuánto lleva en marcha el proceso de la app, con el reloj que no se para al dormir el móvil. */
+internal object ArranqueDelProceso {
+    /** Solo para las pruebas y las capturas: lo que se dice que lleva, fijo. */
+    var fijo: Long? = null
+
+    fun msEnMarcha(): Long = fijo
+        ?: runCatching { SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime() }.getOrNull()?.takeIf { it >= 0 }
+        ?: Long.MAX_VALUE
 }
 
 /** Lee el estado de este móvil. Lee Room, el almacén cifrado y el sistema: fuera del hilo de la pantalla. */
@@ -159,7 +191,7 @@ internal suspend fun leerEstadoMovil(app: AppConjunta, ahora: Long = System.curr
     val este = runCatching { BuildInfo.versionName(app) }.getOrDefault("")
     // Con otra versión de la base de datos no se pasan cambios: la que se apuntó en shared_settings puede ser vieja.
     val atascada = emparejado && ultimoIntento?.ok == false && ultimoIntento.motivo == MotivoFallo.VERSION
-    val otro = if (atascada) ultimoIntento?.appOtro else yo?.otra?.let { VersionesDeLaApp.de(app.ajustesCompartidos.esperar(), it) }
+    val otro = if (atascada) ultimoIntento?.appOtro else yo?.otra?.let { versionDelOtro({ app.ajustesCompartidos.esperar() }, it) }
     return EstadoMovil(
         ahora = ahora,
         sinOptimizar = sinOptimizar(app),
@@ -181,8 +213,18 @@ internal suspend fun leerEstadoMovil(app: AppConjunta, ahora: Long = System.curr
         versionOtro = otro,
         versionDistinta = atascada || (VersionApp.comparar(este, otro)?.let { it != 0 } == true),
         otro = yo?.otra?.let(app.preferencias::nombre),
+        enMarchaDesdeMs = ArranqueDelProceso.msEnMarcha(),
     )
 }
+
+/**
+ * La versión que apuntó el móvil de [otra] en `shared_settings`, esperando a tenerlos leídos como mucho [esperaMs]: si
+ * no llegan (la base de datos falla), la pantalla sale igual, sin saber la versión del otro, en vez de quedarse en blanco.
+ */
+internal suspend fun versionDelOtro(leer: suspend () -> Map<String, String>, otra: Persona, esperaMs: Long = ESPERA_AJUSTES_MS): String? =
+    withTimeoutOrNull(esperaMs) { leer() }?.let { VersionesDeLaApp.de(it, otra) }
+
+private const val ESPERA_AJUSTES_MS = 5_000L
 
 private fun sinOptimizar(context: Context): Boolean =
     context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true

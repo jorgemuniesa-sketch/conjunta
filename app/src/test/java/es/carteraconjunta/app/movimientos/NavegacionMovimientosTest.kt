@@ -47,6 +47,9 @@ class NavegacionMovimientosTest {
 
     @Before
     fun datos() {
+        // Las reparaciones del arranque escriben en Room en segundo plano: que acaben antes de poner los datos, para que
+        // nada cambie la base (ni repinte el análisis) a mitad de una prueba.
+        runBlocking { app.reparaciones?.join() }
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
         val sql = app.db.openHelper.writableDatabase
         sql.execSQL(

@@ -68,6 +68,7 @@ import es.carteraconjunta.app.sincronizacion.sincronizador
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.MarcaDeAgua
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -99,9 +100,61 @@ internal object CopiasApp {
         app.preferencias.ultimaExportacion = System.currentTimeMillis()
     }
 
+    /**
+     * Exporta al archivo que da [abrir] (el que se acaba de crear al elegir dónde guardarlo) y apunta cuándo. Si no se
+     * puede abrir o algo falla a medias (sin sitio, la nube que corta), se llama a [borrar]: no queda un archivo vacío o
+     * cortado que parezca una copia buena y que después no se pueda restaurar. Devuelve si ha ido bien.
+     */
+    suspend fun exportarA(app: AppConjunta, abrir: () -> OutputStream?, borrar: () -> Unit, contrasena: CharArray? = null): Boolean {
+        try {
+            val salida = abrir()
+            if (salida == null) {
+                runCatching(borrar)
+                return false
+            }
+            exportarYApuntar(app, salida, contrasena)
+            return true
+        } catch (e: CancellationException) {
+            runCatching(borrar)
+            throw e
+        } catch (e: Exception) {
+            runCatching(borrar)
+            return false
+        }
+    }
+
     /** Lee una exportación; si va cifrada, con [contrasena] (sin ella lanza [CopiaConContrasena]). */
     suspend fun leer(app: AppConjunta, entrada: InputStream, contrasena: CharArray? = null): Exportacion = withContext(Dispatchers.IO) {
         Copias(app.db).leer(entrada, app.ahora(), contrasena)
+    }
+
+    /** Lo que sale de abrir una copia para restaurarla ([abrir]). */
+    sealed interface Apertura {
+        class Lista(val exportacion: Exportacion) : Apertura
+        class PideContrasena(val incorrecta: Boolean) : Apertura
+        class NoValida(val mensaje: String) : Apertura
+
+        /**
+         * Android ya no deja leer el archivo: el permiso que dio al elegirlo se fue al cerrarse la app (mientras se
+         * escribía la contraseña, por ejemplo). Hay que volver a elegirlo.
+         */
+        data object SinPermiso : Apertura
+    }
+
+    /** Abre la copia que da [abrir] y la lee, con [contrasena] si la lleva. No cambia nada. */
+    suspend fun abrir(app: AppConjunta, abrir: () -> InputStream?, contrasena: CharArray? = null): Apertura = try {
+        val entrada = abrir()
+        if (entrada == null) Apertura.NoValida(Copias.NO_VALIDA) else Apertura.Lista(entrada.use { leer(app, it, contrasena) })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: CopiaConContrasena) {
+        Apertura.PideContrasena(e.incorrecta)
+    } catch (e: ExportacionNoValida) {
+        Apertura.NoValida(e.message ?: Copias.NO_VALIDA)
+    } catch (e: SecurityException) {
+        Apertura.SinPermiso
+    } catch (e: Exception) {
+        Apertura.NoValida(Copias.NO_VALIDA)
     }
 
     /**
@@ -186,6 +239,7 @@ internal fun PantallaCopias(app: AppConjunta) {
     val textoNoRestaurada = stringResource(R.string.copias_no_restaurada)
     val textoExportadaCifrada = stringResource(R.string.copias_exportada_cifrada)
     val textoContrasenaPerdida = stringResource(R.string.copias_contrasena_perdida)
+    val textoVuelveAElegir = stringResource(R.string.copias_vuelve_a_elegir)
 
     /** Trabajo en el ámbito de la app (termina aunque se cierre la pantalla); el resultado vuelve a la pantalla. */
     fun enSegundoPlano(trabajo: suspend () -> Resultado) {
@@ -200,15 +254,22 @@ internal fun PantallaCopias(app: AppConjunta) {
         }
     }
 
-    /** Escribe la exportación en [uri]; con [contrasena], cifrada, y la borra al acabar. */
+    /** Escribe la exportación en [uri]; con [contrasena], cifrada, y la borra al acabar. Si falla, el archivo se quita. */
     fun escribir(uri: Uri, contrasena: CharArray?) = enSegundoPlano {
         try {
-            val salida = context.contentResolver.openOutputStream(uri, "wt")
-                ?: return@enSegundoPlano Resultado(textoNoExportada)
-            CopiasApp.exportarYApuntar(app, salida, contrasena)
-            Resultado(if (contrasena != null) textoExportadaCifrada else textoExportada)
-        } catch (e: Exception) {
-            Resultado(textoNoExportada)
+            val bien = CopiasApp.exportarA(
+                app,
+                abrir = { context.contentResolver.openOutputStream(uri, "wt") },
+                borrar = { DocumentsContract.deleteDocument(context.contentResolver, uri) },
+                contrasena = contrasena,
+            )
+            Resultado(
+                when {
+                    !bien -> textoNoExportada
+                    contrasena != null -> textoExportadaCifrada
+                    else -> textoExportada
+                },
+            )
         } finally {
             contrasena?.fill('\u0000')
         }
@@ -234,15 +295,12 @@ internal fun PantallaCopias(app: AppConjunta) {
     /** Lee la copia de [uri], con [contrasena] si la lleva, y la deja para confirmar (o pide la contraseña). */
     fun abrirCopia(uri: Uri, contrasena: CharArray?) = enSegundoPlano {
         try {
-            val entrada = context.contentResolver.openInputStream(uri)
-                ?: return@enSegundoPlano Resultado(Copias.NO_VALIDA)
-            Resultado(null, entrada.use { CopiasApp.leer(app, it, contrasena) })
-        } catch (e: CopiaConContrasena) {
-            Resultado(null, pedirContrasena = uri, incorrecta = e.incorrecta)
-        } catch (e: ExportacionNoValida) {
-            Resultado(e.message)
-        } catch (e: Exception) {
-            Resultado(Copias.NO_VALIDA)
+            when (val a = CopiasApp.abrir(app, { context.contentResolver.openInputStream(uri) }, contrasena)) {
+                is CopiasApp.Apertura.Lista -> Resultado(null, a.exportacion)
+                is CopiasApp.Apertura.PideContrasena -> Resultado(null, pedirContrasena = uri, incorrecta = a.incorrecta)
+                is CopiasApp.Apertura.NoValida -> Resultado(a.mensaje)
+                CopiasApp.Apertura.SinPermiso -> Resultado(textoVuelveAElegir)
+            }
         } finally {
             contrasena?.fill('\u0000')
         }

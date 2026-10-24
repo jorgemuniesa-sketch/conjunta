@@ -104,7 +104,12 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 val valia = if (periodo == PeriodoMercado.DIA) R.string.mercado_valor_anterior else R.string.mercado_valor_inicial
                 Detalle(stringResource(valia, datos.valorInicial.formatear()))
-                if (datos.aportado.centimos > 0) Detalle(stringResource(R.string.mercado_aportado, datos.aportado.formatear()))
+                // Lo aportado de vuestro bolsillo, o lo que ha vuelto con las ventas si pasa de lo comprado, y aparte lo que
+                // regaló Trade Republic: con todo eso, el valor de hoy es el inicial más lo aportado más la ganancia.
+                val vuestro = datos.aportadoVuestro
+                if (vuestro.centimos > 0) Detalle(stringResource(R.string.mercado_aportado, vuestro.formatear()))
+                if (vuestro.centimos < 0) Detalle(stringResource(R.string.mercado_sacado, (-vuestro).formatear()))
+                if (datos.regalado.centimos > 0) Detalle(stringResource(R.string.mercado_saveback, datos.regalado.formatear()))
             }
             Separador()
             val filas = cartera.filas.associateBy { it.etf.isin }
