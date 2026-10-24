@@ -291,7 +291,7 @@ class WidgetsTest {
             val vista = PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(352f, alto)).apply(app, FrameLayout(app))
             return vista.findViewById<View>(R.id.escritorio_pie).visibility
         }
-        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina), emptyList())
+        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina))
         assertEquals(View.VISIBLE, pie(null, 180f))
         assertEquals(View.GONE, pie(previsto, 180f))
         assertEquals(View.VISIBLE, pie(previsto, 220f))

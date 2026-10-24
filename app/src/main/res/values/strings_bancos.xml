@@ -196,10 +196,10 @@
     <string name="bancos_historial_aviso">Fue bien, con un aviso</string>
     <string name="bancos_motivo_permiso_caducado">El permiso del banco ha caducado. Hay que volver a conectar la cuenta.</string>
     <string name="bancos_motivo_copia_del_otro">La copia del permiso de este móvil ya no vale, pero la cuenta la lee el otro móvil.</string>
-    <string name="bancos_motivo_sin_sesion">Este móvil no tiene el permiso de la cuenta. Sincronizad con el otro móvil o volved a conectarla.</string>
+    <string name="bancos_motivo_sin_sesion">Este móvil no tiene el permiso de la cuenta. Se arregla sincronizando con el otro móvil o volviendo a conectarla.</string>
     <string name="bancos_motivo_falta_clave">Falta en Ajustes la clave de Enable Banking de quien conectó la cuenta.</string>
     <string name="bancos_motivo_limite_banco">El banco no dejaba leer más por ahora. Se vuelve a intentar en la lectura siguiente.</string>
-    <string name="bancos_motivo_clave_rechazada">Enable Banking no aceptó la clave. Revísala en Ajustes.</string>
+    <string name="bancos_motivo_clave_rechazada">Enable Banking no aceptó la clave. Hay que revisarla en Ajustes.</string>
     <string name="bancos_motivo_sin_red">No se pudo conectar con Enable Banking: sin internet o tardó demasiado.</string>
     <string name="bancos_motivo_paginas">Quedaron movimientos por leer. La lectura siguiente vuelve a pedirla entera.</string>
     <string name="bancos_motivo_tope">Se llegó al máximo de peticiones de una lectura. Las cuentas que faltaban se leen en la siguiente.</string>

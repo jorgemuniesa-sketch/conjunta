@@ -710,7 +710,8 @@ Inicio se mira a diario: cada cosa sale una vez, en la tarjeta que le toca.
   demás, en su sitio y oculto, se enseña en Personalizar, cuyo editor dice cuántas hay ocultas («Hay 7 ocultas: se
   enseñan con su interruptor.»).
 - **Una sola cuenta sin cartera no se repite**: en una vista sin cartera con una sola cuenta (la conjunta con su
-  Ibercaja), el patrimonio ya es su saldo y «Cuentas» no sale, salvo que esa cuenta tenga algo que avisar.
+  Ibercaja), el patrimonio ya es su saldo y «Cuentas» no sale, salvo que esa cuenta tenga algo que avisar; la portada
+  abre entonces la pantalla de esa cuenta.
 
 ## Cómo pasar una pantalla al sistema nuevo
 

@@ -188,6 +188,11 @@ class InicioTest {
         listOf("Reparto de la cartera", "Ganancia o pérdida por ETF", "Por ETF").forEach { tarjeta ->
             assertEquals(tarjeta, 0, pantalla.onAllNodesWithText(tarjeta).fetchSemanticsNodes().size)
         }
+        // Sin «Cuentas», la portada lleva a esa cuenta: su pantalla, y de ella se vuelve a Inicio.
+        pantalla.onNode(hasText("Patrimonio · Conjunta") and hasClickAction()).performClick()
+        esperar("Leer ahora")
+        pantalla.onNode(hasText("Inicio") and hasClickAction()).performClick()
+        esperar("Patrimonio · Conjunta")
     }
 
     @Test
