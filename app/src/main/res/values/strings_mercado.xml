@@ -21,6 +21,9 @@
     <string name="mercado_valor_inicial">Al empezar, la cartera valía %1$s.</string>
     <string name="mercado_valor_anterior">Al cierre anterior, la cartera valía %1$s.</string>
     <string name="mercado_aportado">En ese tiempo se han aportado %1$s, que no cuentan como ganancia.</string>
+    <!-- Con ventas que pasan de lo comprado en el periodo: lo que ha vuelto de la cartera tampoco es una pérdida. -->
+    <string name="mercado_sacado">En ese tiempo ha vuelto de la cartera %1$s más de lo aportado, que no cuenta como pérdida.</string>
+    <string name="mercado_saveback">Trade Republic ha regalado %1$s de Saveback, que tampoco es cosa del mercado.</string>
 
     <!-- Una fila por ETF -->
     <string name="mercado_etf_precio">Su precio: %1$s</string>
