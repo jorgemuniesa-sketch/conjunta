@@ -227,7 +227,8 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
                     DatoObjetivo(
                         stringResource(R.string.objetivos_dato_al_mes),
                         stringResource(R.string.objetivos_al_mes, alMes.enPantalla()),
-                        color = MaterialTheme.colorScheme.primary,
+                        // En tinta: el pino es para lo que se toca y el verde para lo que se gana; esto es lo que hay que ahorrar.
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

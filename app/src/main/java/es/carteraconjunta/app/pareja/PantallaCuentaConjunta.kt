@@ -51,7 +51,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.ConDetalle
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.componentes.BotonContorno
@@ -214,7 +213,6 @@ private fun SelectorPeriodo(actual: Periodo, alElegir: (Periodo) -> Unit) {
  */
 @Composable
 private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
-    val c = Conjunta.colores
     val queda = cifras.queda
     val etiqueta = when (cifras.periodo) {
         Periodo.ESTE_MES -> stringResource(R.string.pareja_queda_mes, Formato.mesLargo(resumen.mes))
@@ -237,8 +235,11 @@ private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
     }
     Tarjeta {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Baldosa(stringResource(R.string.pareja_entra), cifras.entra.enPantalla(), c.positivo, R.drawable.ic_flecha_subida, Modifier.weight(1f).fillMaxHeight())
-            Baldosa(stringResource(R.string.pareja_sale), cifras.sale.enPantalla(), c.negativo, R.drawable.ic_flecha_bajada, Modifier.weight(1f).fillMaxHeight())
+            // En tinta, como en la tarjeta de Inicio: lo que entra lleva traspasos y no es una ganancia, ni lo que sale una
+            // pérdida («Ganancias y cambios» en docs/DISENO.md). El verde y el coral quedan para el gráfico, que los distingue.
+            val tinta = MaterialTheme.colorScheme.onSurface
+            Baldosa(stringResource(R.string.pareja_entra), cifras.entra.enPantalla(), tinta, R.drawable.ic_flecha_subida, Modifier.weight(1f).fillMaxHeight())
+            Baldosa(stringResource(R.string.pareja_sale), cifras.sale.enPantalla(), tinta, R.drawable.ic_flecha_bajada, Modifier.weight(1f).fillMaxHeight())
         }
         DesgloseEntra(cifras)
         resumen.saldo?.let { FilaDato(stringResource(R.string.pareja_saldo_hoy), it.enPantalla(), destacada = true) }

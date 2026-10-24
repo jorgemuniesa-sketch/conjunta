@@ -67,10 +67,16 @@ fun ResumenMensual(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Mod
 
 /**
  * Con [alVerCifra], los gastos, los ingresos, el ahorro y lo invertido se tocan (con su chevron) para ver de dónde
- * salen: en Movimientos abren sus movimientos del mes.
+ * salen: en Movimientos abren sus movimientos del mes. Con [antesDeCobrar], el ahorro negativo va en tinta: aún falta la
+ * nómina, como dice «Este mes» de Inicio.
  */
 @Composable
-fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, alVerCifra: ((CifraDelMes) -> Unit)? = null) {
+fun ResumenMensual(
+    analisis: AnalisisMes,
+    modifier: Modifier = Modifier,
+    alVerCifra: ((CifraDelMes) -> Unit)? = null,
+    antesDeCobrar: Boolean = false,
+) {
     val r = analisis.resumen
     val t = r.totales
     TarjetaAnalisis(FormatoAnalisis.mes(r.mes), modifier, icono = R.drawable.ic_calendario) {
@@ -99,7 +105,7 @@ fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, alVerCi
             )
             CifraTocable(
                 stringResource(R.string.analisis_ahorro), FormatoAnalisis.eurosRedondos(t.ahorro),
-                ColoresAnalisis.deTono(FormatoAnalisis.tono(t.ahorro, masEsMejor = true)),
+                if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else ColoresAnalisis.deTono(FormatoAnalisis.tono(t.ahorro, masEsMejor = true)),
                 CifraDelMes.AHORRO, alVerCifra,
             )
             Cifra(

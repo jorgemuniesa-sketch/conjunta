@@ -102,6 +102,8 @@ internal fun PantallaCifra(
         // Lo calculado para otra vista, otro mes u otra cifra no se enseña como si fuera de esta.
         val datos = leido?.takeIf { it.vista == vista && it.mes == mes && it.cifra == cifra }
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
+        // El ahorro negativo antes de cobrar va en tinta, como en «Este mes» de Inicio.
+        val antesDeCobrar = cifra == CifraDelMes.AHORRO && ahorroAntesDeCobrar(app, vista, datos?.desglose?.totales)
 
         Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
             BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
@@ -112,13 +114,13 @@ internal fun PantallaCifra(
             ) {
                 item(key = "cabecera") {
                     CabeceraDeLista(titulo, stringResource(R.string.movimientos_filtrados_periodo, nombreMes(mes), nombreVista)) {
-                        IconoCirculo(iconoDe(cifra), colorDe(cifra, datos?.desglose), tamano = 48.dp)
+                        IconoCirculo(iconoDe(cifra), if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else colorDe(cifra, datos?.desglose), tamano = 48.dp)
                     }
                 }
                 if (datos == null) {
                     item(key = "cargando") { Cargando() }
                 } else {
-                    contenidoDe(datos, alVerCifra, alVerCategoria, alTocar)
+                    contenidoDe(datos, antesDeCobrar, alVerCifra, alVerCategoria, alTocar)
                 }
             }
         }
@@ -128,6 +130,7 @@ internal fun PantallaCifra(
 /** Lo de debajo de la cabecera, según la cifra. */
 private fun LazyListScope.contenidoDe(
     datos: CifraEnVista,
+    antesDeCobrar: Boolean,
     alVerCifra: (CifraDelMes) -> Unit,
     alVerCategoria: (Categoria) -> Unit,
     alTocar: (Movimiento) -> Unit,
@@ -186,7 +189,7 @@ private fun LazyListScope.contenidoDe(
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_los_movimientos, alTocar)
         }
         CifraDelMes.AHORRO -> {
-            item(key = "como-sale") { ComoSaleElAhorro(d, alVerCifra) }
+            item(key = "como-sale") { ComoSaleElAhorro(d, antesDeCobrar, alVerCifra) }
             if (d.invertido.isNotEmpty() || d.traspasos.isNotEmpty() || d.vuelveDeLaCartera.isNotEmpty()) {
                 item(key = "no-cuenta") { NoCuentaEnElAhorro(d, alVerCifra) }
             }
@@ -286,7 +289,7 @@ private fun TotalCifra(cantidad: Int, valor: String, color: Color, notas: List<S
  * quiere decir el resultado.
  */
 @Composable
-private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Unit) {
+private fun ComoSaleElAhorro(d: DesgloseDelMes, antesDeCobrar: Boolean, alVerCifra: (CifraDelMes) -> Unit) {
     val t = d.totales
     val c = Conjunta.colores
     Tarjeta(separacion = Espacio.s) {
@@ -312,7 +315,11 @@ private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Uni
         Separador(Modifier.padding(vertical = Espacio.xs))
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.movimientos_ahorro), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            TextoImporte(conSigno(t.ahorro), estilo = MaterialTheme.typography.headlineSmall, color = colorAhorro(t.ahorro))
+            TextoImporte(
+                conSigno(t.ahorro),
+                estilo = MaterialTheme.typography.headlineSmall,
+                color = if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else colorAhorro(t.ahorro),
+            )
         }
         TextoSuave(fraseAhorro(t.ingresos, t.ahorro))
     }

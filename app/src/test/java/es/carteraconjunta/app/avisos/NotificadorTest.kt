@@ -102,7 +102,7 @@ class NotificadorTest {
             // Con el móvil bloqueado: «Cartera conjunta: tienes un aviso», y nada más.
             val publica = checkNotNull(n.publicVersion).extras
             assertEquals("Cartera conjunta", publica.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
-            assertEquals("Tienes un aviso", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+            assertEquals("Hay un aviso nuevo", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
             assertNull(publica.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT))
         }
         // El canal obliga a ocultar el detalle aunque el móvil enseñe el contenido de las demás notificaciones.
@@ -284,8 +284,8 @@ class NotificadorTest {
         assertEquals(Persona.P2, AperturaDesdeAviso.cuadre.value)
         AperturaDesdeAviso.atendido()
         assertNull(AperturaDesdeAviso.cuadre.value)
-        // Con el móvil bloqueado, solo «Tienes un aviso».
+        // Con el móvil bloqueado, solo «Hay un aviso nuevo».
         val publica = checkNotNull(n.publicVersion).extras
-        assertEquals("Tienes un aviso", publica.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals("Hay un aviso nuevo", publica.getCharSequence(Notification.EXTRA_TEXT).toString())
     }
 }

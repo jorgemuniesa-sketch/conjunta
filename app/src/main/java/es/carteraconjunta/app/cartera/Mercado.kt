@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.cartera
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,12 +21,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -86,14 +93,23 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             subtitulo = subtituloMercado(nombreVista),
         )
         // Los periodos llegan hasta el borde de la tarjeta: así se ve que la fila sigue y se desplaza.
+        val fila = rememberScrollState()
+        var elegido by remember { mutableStateOf<IntRange?>(null) }
         Row(
-            Modifier.fillMaxWidth().padding(top = Espacio.m).horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.relleno),
+            Modifier.fillMaxWidth().padding(top = Espacio.m).horizontalScroll(fila).padding(horizontal = Espacio.relleno),
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
             PeriodoMercado.entries.filter { it in mercado }.forEach { p ->
-                ChipOpcion(nombrePeriodo(p), p == periodo, { elegir(p) })
+                val modificador = if (p == periodo) {
+                    Modifier.onPlaced { c -> c.positionInParent().x.toInt().let { x -> elegido = x..(x + c.size.width) } }
+                } else {
+                    Modifier
+                }
+                ChipOpcion(nombrePeriodo(p), p == periodo, { elegir(p) }, modificador)
             }
         }
+        // El periodo elegido, a la vista: el recordado («Este año», «Todo») quedaba fuera, a la derecha de la fila.
+        PeriodoALaVista(fila, elegido)
         Column(
             Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.l, bottom = Espacio.relleno),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
@@ -189,6 +205,32 @@ private fun subtituloMercado(nombreVista: String): String =
 
 /** Lo que Inicio enseña de un vistazo, por su orden. */
 private val PERIODOS_DE_INICIO = listOf(PeriodoMercado.DIA, PeriodoMercado.MES, PeriodoMercado.ANO_EN_CURSO)
+
+/**
+ * Desplaza [fila] lo justo para que se vea entero el chip que ocupa [elegido] (en píxeles, dentro del relleno de la fila),
+ * con el relleno de la tarjeta de aire. La primera vez sin animación: no responde a ningún gesto.
+ */
+@Composable
+private fun PeriodoALaVista(fila: ScrollState, elegido: IntRange?) {
+    val aire = with(LocalDensity.current) { Espacio.relleno.roundToPx() }
+    var primera by remember { mutableStateOf(true) }
+    LaunchedEffect(elegido, fila.viewportSize) {
+        val chip = elegido ?: return@LaunchedEffect
+        if (fila.viewportSize == 0) return@LaunchedEffect
+        // Las posiciones de los chips van dentro del relleno de la fila, que también se desplaza.
+        val izquierda = chip.first + aire
+        val derecha = chip.last + aire
+        val destino = when {
+            derecha + aire > fila.value + fila.viewportSize -> derecha + aire - fila.viewportSize
+            izquierda - aire < fila.value -> izquierda - aire
+            else -> null
+        }?.coerceIn(0, fila.maxValue)
+        if (destino != null) {
+            if (primera) fila.scrollTo(destino) else fila.animateScrollTo(destino)
+        }
+        primera = false
+    }
+}
 
 @Composable
 private fun nombrePeriodo(periodo: PeriodoMercado): String = stringResource(

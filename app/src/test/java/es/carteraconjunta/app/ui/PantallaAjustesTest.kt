@@ -230,7 +230,7 @@ class PantallaAjustesTest {
         assertEquals(0, pantalla.onAllNodesWithText(APP_ID, substring = true).fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("PRIVATE KEY", substring = true).fetchSemanticsNodes().size)
         // Importar y pegar están para los dos; borrar, solo donde hay clave.
-        assertEquals(2, pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size)
+        assertEquals(2, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
         assertEquals(2, pantalla.onAllNodesWithText("Pegar").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Borrar").fetchSemanticsNodes().size)
 
@@ -263,10 +263,10 @@ class PantallaAjustesTest {
         // Dentro de la pantalla de las claves se dice lo mismo, en vez de dar por buenas unas claves que no se leen.
         pantalla.onNode(hasText("Claves de los bancos") and hasClickAction()).performScrollTo().performClick()
         esperar("Borrar las claves guardadas")
-        assertEquals(0, pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Borrar las claves guardadas").performClick()
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size == 2 }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size == 2 }
         assertNull(soporte.bloque)
         pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
         esperar("Falta la clave de Enable Banking")

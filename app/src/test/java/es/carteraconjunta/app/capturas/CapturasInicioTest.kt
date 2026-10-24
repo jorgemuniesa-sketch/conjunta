@@ -56,6 +56,22 @@ class CapturasInicioTest : CapturasBase() {
         todoEnMarcha()
     }
 
+    /** Antes de cobrar, el ahorro negativo va en tinta también en Movimientos y en su análisis, como en «Este mes». */
+    @Test
+    fun ahorroAntesDeCobrarFueraDeInicio() {
+        deFabrica()
+        escena {
+            esperar("Aún falta la nómina")
+            pestana("Movimientos")
+            esperar("Buscar")
+            foto("movimientos-ahorro-antes-de-cobrar")
+            pulsar("Análisis")
+            esperar("Tasa de ahorro")
+            arriba("Gastos del mes")
+            foto("movimientos-analisis-antes-de-cobrar")
+        }
+    }
+
     @Test
     fun inicioDeFabrica() {
         deFabrica()

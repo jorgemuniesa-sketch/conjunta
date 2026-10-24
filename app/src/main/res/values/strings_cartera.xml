@@ -17,7 +17,6 @@
     <string name="cartera_etf_sin_participaciones">Sin participaciones</string>
     <string name="cartera_coste_titulo">Lo que cuesta al año</string>
     <string name="cartera_coste_al_ano">Coste al año</string>
-    <string name="cartera_coste_al_ano_minuscula">al año</string>
     <string name="cartera_coste_ter_medio">Comisión anual media de los fondos (TER) del %1$s sobre lo que valen los ETF</string>
     <string name="cartera_coste_sin_ter">Sin la comisión anual del fondo (TER) de %1$s, que aún no está puesta.</string>
     <string name="cartera_coste_ayuda">¿Cuándo se paga el TER?</string>

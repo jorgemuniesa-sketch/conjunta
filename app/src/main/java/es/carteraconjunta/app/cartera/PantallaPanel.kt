@@ -254,6 +254,14 @@ internal fun PanelInicio(
     val pasosALaVista = susPasos?.takeIf { !it.completos && !pasosCerrados }
     val tirar = rememberPullToRefreshState()
     val actualizando = actualizacion is EstadoActualizacion.EnCurso
+    // Un desplazamiento que no es de un dedo (el de TalkBack, «subir» estando arriba) puede dejar el indicador a medio
+    // tirar: nadie lo suelta, y se quedaba asomando bajo el selector. Al pararse la lista sin actualizar, vuelve a su sitio.
+    // Un dedo que suelta ya lo devuelve él (está animándose) o actualiza.
+    LaunchedEffect(desplazamiento.isScrollInProgress, actualizando) {
+        if (!desplazamiento.isScrollInProgress && !actualizando && !tirar.isAnimating && tirar.distanceFraction > 0f) {
+            tirar.animateToHidden()
+        }
+    }
     val haptico = LocalHapticFeedback.current
 
     // Las pantallas interiores de Inicio se pintan en su lugar y entran desde la derecha: al volver, Inicio sigue donde

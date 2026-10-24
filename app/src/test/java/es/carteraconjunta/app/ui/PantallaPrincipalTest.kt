@@ -99,7 +99,7 @@ class PantallaPrincipalTest {
         // La clave se importa en Ajustes > Claves de los bancos: se llega a esa pantalla, no al menú.
         pantalla.onNodeWithText("Importad vuestra clave de Enable Banking").performScrollTo().performClick()
         esperar("Clave de Ana")
-        esperar("Importar .pem")
+        esperar("Importar la clave")
         // La vuelta de arriba deja en el menú de Ajustes.
         pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
         esperar("Vosotros")

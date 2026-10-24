@@ -10,7 +10,7 @@
     <string name="bancos_cuenta_no_leida">No se ha podido leer: %1$s</string>
     <string name="bancos_ultima_pasada">Última lectura: %1$s</string>
     <string name="bancos_sin_cuentas">Aún no hay cuentas. Tocad «Conectar banco»: cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.</string>
-    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Importadla en Ajustes → Claves de los bancos → Importar .pem, con el archivo .pem de su aplicación de Enable Banking y su ID. La clave del otro llega a este móvil al sincronizar.</string>
+    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Importadla en Ajustes → Claves de los bancos → Importar la clave: el archivo que acaba en .pem que dio Enable Banking, y el ID de su aplicación. La clave del otro llega a este móvil al sincronizar.</string>
     <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisad Ajustes → Claves de los bancos.</string>
     <string name="bancos_iban">%1$s ···%2$s</string>
     <string name="bancos_sin_saldo">Sin saldo todavía</string>

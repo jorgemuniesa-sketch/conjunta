@@ -128,7 +128,7 @@ class PantallaEstandoJuntosTest {
         esperar("Sincronizar ahora")
         pulsar("Sincronizar ahora")
         esperar("Falta un permiso")
-        esperar("Código de Nearby: 8034")
+        esperar("Si pedís ayuda, el fallo es el 8034.")
         esperar("Abrir permisos de la app")
         pulsar("Vale")
         esperar("Sincronizar ahora")

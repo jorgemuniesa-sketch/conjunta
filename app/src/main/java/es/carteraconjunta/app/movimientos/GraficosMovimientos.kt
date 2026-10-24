@@ -153,7 +153,7 @@ private fun detalleAhorro(t: TotalesMes): String? {
  * desglose, los presupuestos y los gráficos.
  */
 @Composable
-internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
+internal fun ResumenCompacto(t: TotalesMes, antesDeCobrar: Boolean = false, alAbrir: () -> Unit) {
     val c = Conjunta.colores
     Tarjeta(alTocar = alAbrir, relleno = Espacio.l, separacion = Espacio.xs) {
         // Arriba las tres etiquetas a la misma altura, aunque una cifra se encoja para caber.
@@ -167,7 +167,8 @@ internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
             Cifra(
                 stringResource(R.string.movimientos_ahorro),
                 conSigno(t.ahorro),
-                if (t.ahorro.centimos == 0L) tinta else colorAhorro(t.ahorro),
+                // Negativo solo porque aún falta la nómina: en tinta, como en «Este mes» de Inicio ([ahorroAntesDeCobrar]).
+                if (t.ahorro.centimos == 0L || antesDeCobrar) tinta else colorAhorro(t.ahorro),
                 Modifier.weight(1f),
             )
             Icon(
