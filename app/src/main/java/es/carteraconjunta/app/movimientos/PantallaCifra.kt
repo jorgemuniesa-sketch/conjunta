@@ -194,10 +194,12 @@ private fun LazyListScope.contenidoDe(
         }
         CifraDelMes.INVERTIDO -> {
             item(key = "total") {
+                // En tinta, como los traspasos y la baldosa de «Este mes»: el dinero solo cambia de sitio. Antes iba en el
+                // azul de las series, un color que en el resto de la app no dice «invertido».
                 TotalCifra(
                     datos.cantidad,
                     t.invertido.formatear(),
-                    Conjunta.colores.serie(1),
+                    MaterialTheme.colorScheme.onSurface,
                     listOf(stringResource(R.string.movimientos_cifra_ayuda_invertido)),
                 )
             }
@@ -326,7 +328,7 @@ private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> U
         if (d.invertido.isNotEmpty()) {
             FilaParte(
                 R.drawable.ic_cat_inversion,
-                Conjunta.colores.serie(1),
+                Conjunta.colores.neutro,
                 stringResource(R.string.movimientos_invertido),
                 stringResource(R.string.movimientos_cifra_invertido_detalle),
                 d.totales.invertido.formatear(),
@@ -337,7 +339,7 @@ private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> U
         if (d.vuelveDeLaCartera.isNotEmpty()) {
             FilaParte(
                 R.drawable.ic_cat_inversion,
-                Conjunta.colores.serie(1),
+                Conjunta.colores.neutro,
                 stringResource(R.string.movimientos_cifra_vuelve),
                 stringResource(R.string.movimientos_cifra_vuelve_corto),
                 "+" + d.vuelto.formatear(),
@@ -367,7 +369,7 @@ private fun InvertidoPorCuenta(datos: CifraEnVista) {
             val cuenta: Cuenta? = datos.cuentasPorId[parte.clave]
             FilaParte(
                 R.drawable.ic_cuentas,
-                Conjunta.colores.serie(1),
+                Conjunta.colores.neutro,
                 cuenta?.let(::nombreCuenta) ?: parte.clave,
                 listOfNotNull(cuenta?.banco, pluralStringResource(R.plurals.movimientos_cantidad, parte.movimientos, parte.movimientos)).joinToString(" · "),
                 parte.importe.formatear(),
@@ -385,7 +387,7 @@ private fun InvertidoPorEtf(datos: CifraEnVista) {
             val isin = parte.clave
             FilaParte(
                 R.drawable.ic_cartera,
-                if (isin == null) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.serie(1),
+                if (isin == null) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.neutro,
                 if (isin == null) stringResource(R.string.movimientos_cifra_sin_etf) else datos.nombresEtf[isin] ?: isin,
                 listOfNotNull(
                     isin?.takeIf { datos.nombresEtf.containsKey(it) },
@@ -477,7 +479,7 @@ private fun colorDe(cifra: CifraDelMes, d: DesgloseDelMes?): Color = when (cifra
     CifraDelMes.INGRESOS -> Conjunta.colores.positivo
     CifraDelMes.GASTOS -> Conjunta.colores.negativo
     CifraDelMes.AHORRO -> colorAhorro(d?.totales?.ahorro ?: Dinero.CERO)
-    CifraDelMes.INVERTIDO -> Conjunta.colores.serie(1)
+    CifraDelMes.INVERTIDO -> Conjunta.colores.neutro
     CifraDelMes.TRASPASOS -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 

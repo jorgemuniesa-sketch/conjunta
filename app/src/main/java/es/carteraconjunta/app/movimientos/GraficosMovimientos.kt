@@ -88,16 +88,18 @@ internal fun ResumenMes(
     antesDeCobrar: String? = null,
     previsto: (@Composable () -> Unit)? = null,
 ) {
-    val c = Conjunta.colores
     fun valor(texto: String) = if (ocultos) IMPORTE_OCULTO else texto
+    // Con el signo y el color solo si hay algo, como en el resumen de la lista: un mes sin gastos dice «0,00 €» en tinta,
+    // no «-0,00 €» en rojo.
+    val tinta = MaterialTheme.colorScheme.onSurface
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Baldosa(
-                stringResource(R.string.movimientos_ingresos), valor("+" + t.ingresos.formatear()), c.positivo, R.drawable.ic_flecha_subida,
+                stringResource(R.string.movimientos_ingresos), valor(conSigno(t.ingresos)), colorImporte(t.ingresos) ?: tinta, R.drawable.ic_flecha_subida,
                 Modifier.weight(1f).fillMaxHeight(), accion = accionDe(CifraDelMes.INGRESOS), alTocar = alAbrir?.let { { it(CifraDelMes.INGRESOS) } },
             )
             Baldosa(
-                stringResource(R.string.movimientos_gastos), valor("-" + t.gastos.formatear()), c.negativo, R.drawable.ic_flecha_bajada,
+                stringResource(R.string.movimientos_gastos), valor(conSigno(-t.gastos)), colorImporte(-t.gastos) ?: tinta, R.drawable.ic_flecha_bajada,
                 Modifier.weight(1f).fillMaxHeight(), accion = accionDe(CifraDelMes.GASTOS), alTocar = alAbrir?.let { { it(CifraDelMes.GASTOS) } },
             )
         }
@@ -105,7 +107,7 @@ internal fun ResumenMes(
             Baldosa(
                 stringResource(R.string.movimientos_ahorro),
                 valor(conSigno(t.ahorro)),
-                if (antesDeCobrar != null) MaterialTheme.colorScheme.onSurface else colorAhorro(t.ahorro),
+                if (antesDeCobrar != null || t.ahorro.centimos == 0L) tinta else colorAhorro(t.ahorro),
                 R.drawable.ic_cat_efectivo,
                 Modifier.weight(1f).fillMaxHeight(),
                 detalle = antesDeCobrar ?: detalleAhorro(t),
@@ -115,7 +117,7 @@ internal fun ResumenMes(
             Baldosa(
                 stringResource(R.string.movimientos_invertido),
                 valor(t.invertido.formatear()),
-                c.neutro,
+                Conjunta.colores.neutro,
                 R.drawable.ic_cat_inversion,
                 Modifier.weight(1f).fillMaxHeight(),
                 accion = accionDe(CifraDelMes.INVERTIDO),

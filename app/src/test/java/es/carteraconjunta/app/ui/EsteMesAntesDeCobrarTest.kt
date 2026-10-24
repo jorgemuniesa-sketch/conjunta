@@ -116,6 +116,17 @@ class EsteMesAntesDeCobrarTest {
     }
 
     @Test
+    fun unMesSinGastosNoDiceMenosCero() {
+        // Lo que ya hacía el resumen de la lista: sin gastos, «0,00 €» y no «-0,00 €» en rojo; lo que entra, con su «+».
+        val sinGastos = TotalesMes(mes, Dinero(25_289), Dinero.CERO, Dinero(10_000), emptyMap(), emptyMap())
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, sinGastos, null) } }
+        pantalla.waitForIdle()
+        assertEquals(false, hay("-0,00"))
+        assertEquals(true, pantalla.onAllNodesWithText("0,00 €").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(true, hay("+252,89 €"))
+    }
+
+    @Test
     fun conLosImportesOcultosLaPrevisionNoDiceCuanto() {
         pantalla.setContent {
             TemaConjunta {

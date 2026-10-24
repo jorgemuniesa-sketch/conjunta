@@ -227,8 +227,8 @@ private fun MesElegido(t: TotalesMes, alVer: () -> Unit) {
             TextButton(onClick = alVer, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.analisis_ano_ver_mes)) }
         }
         Row(Modifier.fillMaxWidth().padding(end = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            Cifra(stringResource(R.string.analisis_ingresos), "+" + t.ingresos.formatear(), c.positivo, Modifier.weight(1f))
-            Cifra(stringResource(R.string.analisis_gastos), "-" + t.gastos.formatear(), c.negativo, Modifier.weight(1f))
+            Cifra(stringResource(R.string.analisis_ingresos), FormatoAnalisis.conSigno(t.ingresos), colorConSigno(t.ingresos), Modifier.weight(1f))
+            Cifra(stringResource(R.string.analisis_gastos), FormatoAnalisis.conSigno(-t.gastos), colorConSigno(-t.gastos), Modifier.weight(1f))
             Cifra(stringResource(R.string.analisis_ahorro), FormatoAnalisis.conSigno(t.ahorro), colorAhorro(t.ahorro), Modifier.weight(1f))
         }
     }
@@ -255,8 +255,8 @@ private fun MediaMensual(r: ResumenAnual) {
             },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            Cifra(stringResource(R.string.analisis_ingresos), "+" + ingresos.formatear(), c.positivo, Modifier.weight(1f))
-            Cifra(stringResource(R.string.analisis_gastos), "-" + gastos.formatear(), c.negativo, Modifier.weight(1f))
+            Cifra(stringResource(R.string.analisis_ingresos), FormatoAnalisis.conSigno(ingresos), colorConSigno(ingresos), Modifier.weight(1f))
+            Cifra(stringResource(R.string.analisis_gastos), FormatoAnalisis.conSigno(-gastos), colorConSigno(-gastos), Modifier.weight(1f))
             Cifra(stringResource(R.string.analisis_ahorro), FormatoAnalisis.conSigno(ahorro), colorAhorro(ahorro), Modifier.weight(1f))
         }
         val mas = r.mesMasGasto
@@ -316,6 +316,14 @@ private fun CategoriasDelAno(categorias: List<CategoriaAnual>, alVer: (Categoria
             }
         }
     }
+}
+
+/** Verde lo que entra, rojo lo que sale y, a cero, tinta: un mes sin gastos dice «0,00 €», no «-0,00 €» en rojo. */
+@Composable
+private fun colorConSigno(importe: Dinero): Color = when {
+    importe.centimos > 0 -> Conjunta.colores.positivo
+    importe.centimos < 0 -> Conjunta.colores.negativo
+    else -> MaterialTheme.colorScheme.onSurface
 }
 
 /** El ahorro en el color de la marca si es positivo y en el de pérdida si es negativo. */
