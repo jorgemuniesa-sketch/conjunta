@@ -44,11 +44,14 @@ object Prevision {
     /**
      * Previsión de lo que se habrá gastado al acabar [mes], con [gastado] hasta [hoy]. [mediaMensual] es la media de
      * ese mismo gasto en los meses previos, o null si no hay. null si el mes aún no ha empezado; en un mes ya
-     * cerrado, la previsión es lo gastado.
+     * cerrado, la previsión es lo gastado. El último día del mes aún no está cerrado: lo gastado más los recibos que
+     * faltan (el del día que aún no ha llegado, o uno atrasado).
      */
     fun finDeMes(gastado: Dinero, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?, recibosQueFaltan: Dinero = Dinero.CERO): Proyeccion? {
         val transcurridos = diasTranscurridos(mes, hoy)
-        return if (transcurridos == 0) null else proyectar(gastado, transcurridos, mes.lengthOfMonth(), mediaMensual, recibosQueFaltan)
+        if (transcurridos == 0) return null
+        val cerrado = hoy.isAfter(mes.atEndOfMonth())
+        return proyectar(gastado, transcurridos, mes.lengthOfMonth(), mediaMensual, if (cerrado) Dinero.CERO else recibosQueFaltan)
     }
 
     /**
@@ -58,12 +61,12 @@ object Prevision {
      * [recibosQueFaltan] son los recibos que aún faltan en el mes según *Próximos cargos* (de lo mismo que se prevé): la
      * previsión nunca baja de lo gastado más ellos. Así la hipoteca del 28, a día 25, no se queda fuera porque la media
      * de los días que quedan sea poca, y «Este mes» cuadra consigo mismo. La media ya los lleva dentro: no se suman
-     * aparte, que irían dos veces. En un mes cerrado no falta nada.
+     * aparte, que irían dos veces. Con todos los días transcurridos, lo gastado más ellos (quien llama no los da en un mes
+     * cerrado, en el que no falta nada).
      */
     fun proyectar(gastado: Dinero, transcurridos: Int, dias: Int, mediaMensual: Dinero?, recibosQueFaltan: Dinero = Dinero.CERO): Proyeccion {
         require(transcurridos in 1..dias) { "Días fuera del mes: $transcurridos de $dias" }
         val media = mediaMensual?.takeIf { it.centimos > 0 }
-        if (transcurridos == dias) return Proyeccion(gastado, dias, dias, gastado, media?.let { gastado })
         val minimo = gastado + maxOf(recibosQueFaltan, Dinero.CERO)
         val sinMinimoRitmo = Analisis.escalar(gastado, dias.toLong(), transcurridos.toLong())
         val sinMinimoAjustada = media?.let { gastado + Analisis.escalar(it, (dias - transcurridos).toLong(), dias.toLong()) }

@@ -129,6 +129,29 @@ class AhorroPrevistoTest {
     }
 
     @Test
+    fun elUltimoDiaDelMesElReciboQueNoHaLlegadoSigueEnLaPrevision() {
+        // A 31 de octubre el seguro del 26 aún no ha llegado (va con retraso): «Próximos cargos» lo sigue esperando y la
+        // previsión de gasto del análisis y del presupuesto no puede quedarse en lo gastado.
+        val ultimoDia = LocalDate.parse("2026-10-31")
+        val movs = historia + octubreHastaHoy
+        val sinGasto = ProximosCargos.calcular(movs, Casa.CUENTAS, Vista.P1, ultimoDia)
+        val recibos = ProximosCargos.recibosQueFaltan(sinGasto)
+        assertEquals(mapOf(Categoria.SEGUROS to Dinero(4_500)), recibos)
+        val analisis = Analisis.calcular(movs, Casa.CUENTAS, Vista.P1, octubre, ultimoDia, recibosQueFaltan = recibos)
+        assertEquals(Dinero(248_567 + 4_500), analisis.acumulado.proyeccion!!.estimada)
+        val presupuesto = Presupuestos.progreso(
+            listOf(Presupuesto("total", Vista.P1, null, Dinero(300_000), YearMonth.of(2026, 1))), analisis.resumen, Vista.P1, ultimoDia,
+        ).single()
+        assertEquals(Dinero(248_567 + 4_500), presupuesto.proyeccion)
+        // Y «Este mes» resta el seguro que falta del ahorro previsto, como cualquier otro día.
+        val ahorro = AhorroPrevisto.de(
+            Totales.delMes(movs, Casa.CUENTAS, Vista.P1, octubre),
+            sinGasto.copy(gastoPrevisto = analisis.acumulado.proyeccion!!.estimada),
+        )!!
+        assertEquals(Dinero(4_500), ahorro.gastoQueFalta)
+    }
+
+    @Test
     fun sinPrevisionDeGastoRestaLosRecibosQueFaltan() {
         val movs = historia + octubreHastaHoy
         val sinGasto = ProximosCargos.calcular(movs, Casa.CUENTAS, Vista.P1, hoy)

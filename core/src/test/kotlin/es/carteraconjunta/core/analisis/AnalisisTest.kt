@@ -199,6 +199,20 @@ class AnalisisTest {
     }
 
     @Test
+    fun elUltimoDiaDelMesLaPrevisionCuentaLosRecibosQueAunNoHanLlegado() {
+        val dia30 = LocalDate.parse("2026-09-30")
+        // El último día el mes aún no está cerrado: la hipoteca de 400 € que no ha llegado sigue faltando.
+        val ultimoDia = Prevision.finDeMes(Dinero(10_000), sep, dia30, Dinero(60_000), recibosQueFaltan = Dinero(40_000))!!
+        assertEquals(Dinero(50_000), ultimoDia.estimada)
+        assertEquals(Dinero(40_000), ultimoDia.porRecibos)
+        assertEquals(Dinero(50_000), Prevision.finDeMes(Dinero(10_000), sep, dia30, null, recibosQueFaltan = Dinero(40_000))!!.estimada)
+        // Al día siguiente el mes está cerrado: lo gastado, aunque quien llama diga que faltaban recibos.
+        val cerrado = Prevision.finDeMes(Dinero(10_000), sep, LocalDate.parse("2026-10-01"), Dinero(60_000), recibosQueFaltan = Dinero(40_000))!!
+        assertEquals(Dinero(10_000), cerrado.estimada)
+        assertNull(cerrado.porRecibos)
+    }
+
+    @Test
     fun laMediaDeGastoDeUnaCategoriaSaleDeLosMismosMesesQueLaDelTotal() {
         val movs = listOf(
             D.mov("2026-07-03", -30_000, Categoria.SUPERMERCADO),
