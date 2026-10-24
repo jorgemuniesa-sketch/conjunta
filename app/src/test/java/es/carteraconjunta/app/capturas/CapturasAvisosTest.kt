@@ -36,6 +36,31 @@ class CapturasAvisosTest : CapturasBase() {
         }
     }
 
+    /** Copias de los datos (mejoras de octubre): la pantalla y la pregunta de la contraseña al exportar, con y sin ella. */
+    @Test
+    fun copiasConContrasena() {
+        configurar()
+        sembrar()
+        escena {
+            pestana("Ajustes")
+            pulsar("Copias de los datos")
+            esperar("Exportar datos")
+            foto("avisos-copias")
+            pulsar("Exportar datos")
+            esperar("¿Con contraseña?")
+            pulsar("Ponerle contraseña")
+            esperar("Sin contraseña, cualquiera", subcadena = true)
+            foto("avisos-copias-sin-contrasena")
+        }
+        escena {
+            pestana("Ajustes")
+            pulsar("Copias de los datos")
+            pulsar("Exportar datos")
+            esperar("¿Con contraseña?")
+            fotoDeDialogoConCampos("avisos-copias-con-contrasena")
+        }
+    }
+
     @Test
     fun pantallaDeAvisosSinActivarYConTodasLasCuentas() {
         configurar()

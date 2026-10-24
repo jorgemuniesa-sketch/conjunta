@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.avisos
 
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -13,8 +14,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -40,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,22 +87,39 @@ internal object CopiasApp {
         Persona.entries.forEach { put("nombre_${it.id}", app.preferencias.nombre(it)) }
     }
 
-    suspend fun exportar(app: AppConjunta, salida: OutputStream): Unit = withContext(Dispatchers.IO) {
-        Copias(app.db).exportar(salida, preferencias(app), app.ahora())
+    /** Exporta a [salida]; con [contrasena], cifrada. La contraseña no se guarda en ningún sitio. */
+    suspend fun exportar(app: AppConjunta, salida: OutputStream, contrasena: CharArray? = null): Unit = withContext(Dispatchers.IO) {
+        Copias(app.db).exportar(salida, preferencias(app), app.ahora(), contrasena)
     }
 
     /**
      * Exporta a [salida], la cierra y, solo si todo ha ido bien, apunta cuándo ha sido: con eso la fila de Ajustes dice
      * «Última exportación hace…». La hora es la del móvil, que es con la que se compara al pintarla.
      */
-    suspend fun exportarYApuntar(app: AppConjunta, salida: OutputStream) {
-        salida.use { exportar(app, it) }
+    suspend fun exportarYApuntar(app: AppConjunta, salida: OutputStream, contrasena: CharArray? = null) {
+        salida.use { exportar(app, it, contrasena) }
         app.preferencias.ultimaExportacion = System.currentTimeMillis()
     }
 
-    suspend fun leer(app: AppConjunta, entrada: InputStream): Exportacion = withContext(Dispatchers.IO) {
-        Copias(app.db).leer(entrada, app.ahora())
+    /** Lee una exportación; si va cifrada, con [contrasena] (sin ella lanza [CopiaConContrasena]). */
+    suspend fun leer(app: AppConjunta, entrada: InputStream, contrasena: CharArray? = null): Exportacion = withContext(Dispatchers.IO) {
+        Copias(app.db).leer(entrada, app.ahora(), contrasena)
     }
+
+    /**
+     * La contraseña escrita para la exportación, mientras se elige dónde guardarla: solo en la memoria y solo hasta que
+     * se usa. No va en el estado guardado de la pantalla, que Android puede escribir en el disco.
+     */
+    private var contrasenaPendiente: CharArray? = null
+
+    @Synchronized
+    fun apartarContrasena(contrasena: CharArray) {
+        contrasenaPendiente?.fill('\u0000')
+        contrasenaPendiente = contrasena
+    }
+
+    @Synchronized
+    fun tomarContrasena(): CharArray? = contrasenaPendiente.also { contrasenaPendiente = null }
 
     /**
      * Sustituye los datos y después: nombres en las preferencias (en Room ya vienen en `people`), marca de agua de la
@@ -115,11 +148,21 @@ internal object CopiasApp {
     /** Lo que se espera a que termine una sincronización en marcha antes de restaurar. */
     private const val ESPERA_SINCRONIZACION_MS = 30_000L
 
-    fun nombreArchivo(): String = "cartera-conjunta-${AppConjunta.hoyMadrid()}.zip"
+    /** El nombre que se propone: `.zip` sin contraseña; con ella ya no es un ZIP que se pueda abrir, y no se llama así. */
+    fun nombreArchivo(cifrada: Boolean = false): String =
+        "cartera-conjunta-${AppConjunta.hoyMadrid()}" + if (cifrada) ".cifrada" else ".zip"
 }
 
-/** Lo que devuelve un trabajo de la pantalla: un mensaje y, al abrir un archivo, la exportación a confirmar. */
-private class Resultado(val mensaje: String?, val exportacion: Exportacion? = null)
+/**
+ * Lo que devuelve un trabajo de la pantalla: un mensaje y, al abrir un archivo, la exportación a confirmar o, si lleva
+ * contraseña, el archivo para pedirla ([pedirContrasena]; [incorrecta] si la que se dio no lo abre).
+ */
+private class Resultado(
+    val mensaje: String?,
+    val exportacion: Exportacion? = null,
+    val pedirContrasena: Uri? = null,
+    val incorrecta: Boolean = false,
+)
 
 /**
  * Ajustes > Copias de los datos: exportar y restaurar, cada botón con su aviso debajo. El título y la frase que dice
@@ -132,12 +175,19 @@ internal fun PantallaCopias(app: AppConjunta) {
     var ocupado by remember { mutableStateOf(false) }
     var mensaje by remember { mutableStateOf<String?>(null) }
     var pendiente by remember { mutableStateOf<Exportacion?>(null) }
+    // Antes de exportar se pregunta si con contraseña; al restaurar una copia con contraseña, se pide (el archivo se
+    // recuerda aunque Android vuelva a crear la pantalla; la contraseña, nunca).
+    var preguntandoExportar by remember { mutableStateOf(false) }
+    var conContrasena by rememberSaveable { mutableStateOf<String?>(null) }
+    var contrasenaMala by rememberSaveable { mutableStateOf(false) }
 
     val textoExportada = stringResource(R.string.copias_exportada)
     val textoNoExportada = stringResource(R.string.copias_no_exportada)
     val textoRestaurada = stringResource(R.string.copias_restaurada)
     val textoOcupada = stringResource(R.string.copias_sincronizando)
     val textoNoRestaurada = stringResource(R.string.copias_no_restaurada)
+    val textoExportadaCifrada = stringResource(R.string.copias_exportada_cifrada)
+    val textoContrasenaPerdida = stringResource(R.string.copias_contrasena_perdida)
 
     /** Trabajo en el ámbito de la app (termina aunque se cierre la pantalla); el resultado vuelve a la pantalla. */
     fun enSegundoPlano(trabajo: suspend () -> Resultado) {
@@ -146,37 +196,62 @@ internal fun PantallaCopias(app: AppConjunta) {
             val r = app.ambito.async { trabajo() }.await()
             mensaje = r.mensaje
             pendiente = r.exportacion
+            conContrasena = r.pedirContrasena?.toString()
+            contrasenaMala = r.incorrecta
             ocupado = false
         }
     }
 
-    val exportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Copias.TIPO_MIME)) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        enSegundoPlano {
-            try {
-                val salida = context.contentResolver.openOutputStream(uri, "wt")
-                    ?: return@enSegundoPlano Resultado(textoNoExportada)
-                CopiasApp.exportarYApuntar(app, salida)
-                Resultado(textoExportada)
-            } catch (e: Exception) {
-                Resultado(textoNoExportada)
+    /** Escribe la exportación en [uri]; con [contrasena], cifrada, y la borra al acabar. */
+    fun escribir(uri: Uri, contrasena: CharArray?) = enSegundoPlano {
+        try {
+            val salida = context.contentResolver.openOutputStream(uri, "wt")
+                ?: return@enSegundoPlano Resultado(textoNoExportada)
+            CopiasApp.exportarYApuntar(app, salida, contrasena)
+            Resultado(if (contrasena != null) textoExportadaCifrada else textoExportada)
+        } catch (e: Exception) {
+            Resultado(textoNoExportada)
+        } finally {
+            contrasena?.fill('\u0000')
+        }
+    }
+
+    val exportarZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Copias.TIPO_MIME)) { uri: Uri? ->
+        if (uri != null) escribir(uri, null)
+    }
+    val exportarCifrada = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Copias.TIPO_MIME_CIFRADA)) { uri: Uri? ->
+        val contrasena = CopiasApp.tomarContrasena()
+        when {
+            uri == null -> contrasena?.fill('\u0000')
+            // Android cerró la app mientras se elegía dónde guardarla y la contraseña se fue con ella: no se guarda sin
+            // cifrar algo que se pidió cifrado. El archivo vacío que se acaba de crear se quita.
+            contrasena == null -> {
+                runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                mensaje = textoContrasenaPerdida
             }
+            else -> escribir(uri, contrasena)
+        }
+    }
+
+    /** Lee la copia de [uri], con [contrasena] si la lleva, y la deja para confirmar (o pide la contraseña). */
+    fun abrirCopia(uri: Uri, contrasena: CharArray?) = enSegundoPlano {
+        try {
+            val entrada = context.contentResolver.openInputStream(uri)
+                ?: return@enSegundoPlano Resultado(Copias.NO_VALIDA)
+            Resultado(null, entrada.use { CopiasApp.leer(app, it, contrasena) })
+        } catch (e: CopiaConContrasena) {
+            Resultado(null, pedirContrasena = uri, incorrecta = e.incorrecta)
+        } catch (e: ExportacionNoValida) {
+            Resultado(e.message)
+        } catch (e: Exception) {
+            Resultado(Copias.NO_VALIDA)
+        } finally {
+            contrasena?.fill('\u0000')
         }
     }
 
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        enSegundoPlano {
-            try {
-                val entrada = context.contentResolver.openInputStream(uri)
-                    ?: return@enSegundoPlano Resultado(Copias.NO_VALIDA)
-                Resultado(null, entrada.use { CopiasApp.leer(app, it) })
-            } catch (e: ExportacionNoValida) {
-                Resultado(e.message)
-            } catch (e: Exception) {
-                Resultado(Copias.NO_VALIDA)
-            }
-        }
+        if (uri != null) abrirCopia(uri, null)
     }
 
     val ahora by horaDeAhora()
@@ -213,11 +288,11 @@ internal fun PantallaCopias(app: AppConjunta) {
     BloqueCopia(
         icono = R.drawable.ic_archivo,
         titulo = stringResource(R.string.copias_exportar_titulo),
-        nota = stringResource(R.string.copias_sin_cifrar),
+        nota = stringResource(R.string.copias_con_contrasena_nota),
         detalle = if (ultima > 0) stringResource(R.string.ajustes_copias_ultima, textoHace(Hace.entre(ultima, ahora))) else null,
     ) {
         Button(
-            onClick = { mensaje = null; exportar.launch(CopiasApp.nombreArchivo()) },
+            onClick = { mensaje = null; preguntandoExportar = true },
             enabled = !ocupado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.copias_exportar)) }
@@ -229,6 +304,32 @@ internal fun PantallaCopias(app: AppConjunta) {
             enabled = !ocupado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.copias_restaurar)) }
+    }
+
+    if (preguntandoExportar) {
+        DialogoContrasenaExportar(
+            alCerrar = { preguntandoExportar = false },
+            alExportar = { contrasena ->
+                preguntandoExportar = false
+                if (contrasena == null) {
+                    exportarZip.launch(CopiasApp.nombreArchivo())
+                } else {
+                    CopiasApp.apartarContrasena(contrasena)
+                    exportarCifrada.launch(CopiasApp.nombreArchivo(cifrada = true))
+                }
+            },
+        )
+    }
+
+    conContrasena?.let { archivo ->
+        DialogoContrasenaRestaurar(
+            incorrecta = contrasenaMala,
+            alCerrar = { conContrasena = null; contrasenaMala = false },
+            alAbrir = { contrasena ->
+                conContrasena = null
+                abrirCopia(Uri.parse(archivo), contrasena)
+            },
+        )
     }
 
     pendiente?.let { exp ->
@@ -281,5 +382,142 @@ private fun BloqueCopia(@DrawableRes icono: Int, titulo: String, nota: String, d
     }
 }
 
-/** Tipos que se ofrecen al restaurar: el ZIP de la exportación o su `datos.json` suelto. */
-private val TIPOS_ABRIR = arrayOf(Copias.TIPO_MIME, "application/json", "application/octet-stream")
+/** Tipos que se ofrecen al restaurar: el ZIP de la exportación, su `datos.json` suelto o la copia con contraseña. */
+private val TIPOS_ABRIR = arrayOf(Copias.TIPO_MIME, "application/json", Copias.TIPO_MIME_CIFRADA)
+
+/**
+ * Antes de exportar: con contraseña (la de fábrica), dos campos para escribirla y repetirla; sin ella, el aviso de que
+ * el archivo se puede leer. Va con FLAG_SECURE, como las claves: la contraseña no sale en capturas ni en la lista de
+ * apps recientes. La contraseña se escribe solo en la memoria de la pantalla, nunca en su estado guardado.
+ */
+@Composable
+private fun DialogoContrasenaExportar(alCerrar: () -> Unit, alExportar: (CharArray?) -> Unit) {
+    var sinContrasena by remember { mutableStateOf(false) }
+    var contrasena by remember { mutableStateOf("") }
+    var repetida by remember { mutableStateOf("") }
+    val corta = contrasena.length < Copias.CONTRASENA_MINIMA
+    val distinta = repetida != contrasena
+    val lista = sinContrasena || (!corta && !distinta)
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.copias_contrasena_titulo), style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = !sinContrasena, role = Role.Switch) { sinContrasena = !it }
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+                ) {
+                    Text(
+                        stringResource(R.string.copias_contrasena_poner),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = !sinContrasena, onCheckedChange = null)
+                }
+                if (sinContrasena) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        Icon(
+                            painterResource(R.drawable.ic_info),
+                            contentDescription = null,
+                            tint = Conjunta.colores.atencion,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(stringResource(R.string.copias_sin_contrasena_aviso), style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else {
+                    Text(
+                        stringResource(R.string.copias_contrasena_explicacion),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    CampoContrasena(
+                        contrasena,
+                        { contrasena = it },
+                        stringResource(R.string.copias_contrasena),
+                        error = stringResource(R.string.copias_contrasena_corta, Copias.CONTRASENA_MINIMA)
+                            .takeIf { corta && contrasena.isNotEmpty() },
+                    )
+                    CampoContrasena(
+                        repetida,
+                        { repetida = it },
+                        stringResource(R.string.copias_contrasena_repetir),
+                        error = stringResource(R.string.copias_contrasena_distinta).takeIf { distinta && repetida.isNotEmpty() },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { alExportar(if (sinContrasena) null else contrasena.toCharArray()) },
+                enabled = lista,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(if (sinContrasena) R.string.copias_exportar_sin_contrasena else R.string.copias_exportar_con_contrasena))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+        },
+    )
+}
+
+/** La contraseña de una copia que la lleva, para restaurarla. [incorrecta]: la anterior no la abría. Con FLAG_SECURE. */
+@Composable
+private fun DialogoContrasenaRestaurar(incorrecta: Boolean, alCerrar: () -> Unit, alAbrir: (CharArray) -> Unit) {
+    var contrasena by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        containerColor = colorTarjeta(),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.copias_pedir_titulo), style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                Text(
+                    stringResource(R.string.copias_pedir_texto),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                CampoContrasena(
+                    contrasena,
+                    { contrasena = it },
+                    stringResource(R.string.copias_contrasena),
+                    error = Copias.CONTRASENA_INCORRECTA.takeIf { incorrecta && contrasena.isEmpty() },
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { alAbrir(contrasena.toCharArray()) },
+                enabled = contrasena.isNotEmpty(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.copias_abrir)) }
+        },
+        dismissButton = {
+            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+        },
+    )
+}
+
+/** Un campo de contraseña: sin enseñarla, sin sugerencias del teclado y con su error debajo. */
+@Composable
+private fun CampoContrasena(valor: String, alCambiar: (String) -> Unit, etiqueta: String, error: String?) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = alCambiar,
+        label = { Text(etiqueta) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}

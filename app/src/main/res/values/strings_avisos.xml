@@ -141,8 +141,23 @@
     </plurals>
 
     <!-- Copias -->
-    <string name="copias_explicacion">Un archivo .zip con todos los datos de la app, para restaurarlos o abrirlos en una hoja de cálculo.</string>
-    <string name="copias_sin_cifrar">Va sin cifrar y lleva vuestros movimientos y saldos: guárdalo en un sitio seguro.</string>
+    <string name="copias_explicacion">Un archivo con todos los datos de la app, para restaurarlos o, si va sin contraseña, abrirlos en una hoja de cálculo.</string>
+    <string name="copias_con_contrasena_nota">Lleva vuestros movimientos, saldos e IBAN. Ponedle contraseña para que solo se pueda abrir con ella.</string>
+    <string name="copias_contrasena_titulo">¿Con contraseña?</string>
+    <string name="copias_contrasena_poner">Ponerle contraseña</string>
+    <string name="copias_contrasena_explicacion">La copia va cifrada y solo se abre con esta contraseña. Si la olvidáis, no hay forma de recuperarla: apuntadla en un sitio seguro.</string>
+    <string name="copias_sin_contrasena_aviso">Sin contraseña, cualquiera que tenga el archivo puede leer vuestros movimientos, saldos e IBAN.</string>
+    <string name="copias_contrasena">Contraseña</string>
+    <string name="copias_contrasena_repetir">Repítela</string>
+    <string name="copias_contrasena_corta">Al menos %1$d caracteres.</string>
+    <string name="copias_contrasena_distinta">No es la misma que arriba.</string>
+    <string name="copias_exportar_con_contrasena">Exportar con contraseña</string>
+    <string name="copias_exportar_sin_contrasena">Exportar sin contraseña</string>
+    <string name="copias_exportada_cifrada">Exportación guardada con contraseña.</string>
+    <string name="copias_contrasena_perdida">No se ha guardado nada: la app se cerró mientras elegías dónde. Vuelve a exportar.</string>
+    <string name="copias_pedir_titulo">Esta copia tiene contraseña</string>
+    <string name="copias_pedir_texto">Escribe la contraseña que le pusisteis al exportarla.</string>
+    <string name="copias_abrir">Abrir</string>
     <string name="copias_sin_claves">La exportación no lleva claves ni sesiones de banco: en un móvil nuevo se importan otra vez o llegan al emparejar.</string>
     <string name="copias_exportar_titulo">Guardar una copia</string>
     <string name="copias_restaurar_titulo">Volver a una copia</string>

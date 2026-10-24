@@ -3,8 +3,14 @@ package es.carteraconjunta.app.cartera
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.SP500
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.WORLD
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.plan
+import es.carteraconjunta.app.datos.db.AjusteCompartidoE
 import es.carteraconjunta.app.datos.db.PlanE
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
+import es.carteraconjunta.core.notificaciones.FuenteNotificacion
+import es.carteraconjunta.core.notificaciones.NotificacionLeida
+import es.carteraconjunta.core.notificaciones.TipoNotificacion
 import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.Precio
 import kotlinx.coroutines.test.runTest
@@ -64,6 +70,51 @@ class InversionesTest {
         assertNull(compras.getValue("m3").isin)
         assertNull(compras.getValue("m3").shares)
         assertEquals("movil-a", compras.getValue("m1").origen)
+    }
+
+    @Test
+    fun elSavebackYLosRedondeosVanAlEtfElegidoYLlegaIgualAlOtroMovil() = runTest {
+        base.movimiento("tr-p1", "r1", "2026-09-15", -73, descripcion = "Redondeo del plan de inversión")
+        val ajustes = base.db.ajustesCompartidos()
+        val saveback = SavebackYRedondeos.Saveback(Persona.P1, LocalDate.parse("2026-09-15"), Dinero(1_500))
+        ajustes.guardar(AjusteCompartidoE(saveback.id, "1500", 1, "movil-b"))
+        // Sin elegir ETF, como siempre: el Saveback no entra y el redondeo queda sin asignar.
+        repo.recalcular()
+        assertNull(dao.compra("p1", saveback.compraId))
+        assertNull(dao.compra("p1", "r1")!!.isin)
+
+        ajustes.guardar(AjusteCompartidoE(SavebackYRedondeos.idEtf(Persona.P1), WORLD.isin, 2, "movil-b"))
+        repo.recalcular()
+        val sb = dao.compra("p1", saveback.compraId)!!
+        assertEquals(WORLD.isin, sb.isin)
+        assertEquals(0L, sb.amountCents)
+        // 15 € al cierre de 125 €.
+        assertEquals("0.120000", sb.shares)
+        val r1 = dao.compra("p1", "r1")!!
+        assertEquals(WORLD.isin, r1.isin)
+        assertEquals("0.005840", r1.shares)
+        assertEquals(CambiosInversiones(0, 0, 0), repo.recalcular())
+
+        // Quitar el ajuste lo deja como estaba: el Saveback sale y el redondeo vuelve a estar sin asignar.
+        ajustes.guardar(AjusteCompartidoE(SavebackYRedondeos.idEtf(Persona.P1), WORLD.isin, 3, "movil-b", borrado = true))
+        repo.recalcular()
+        assertTrue(dao.compra("p1", saveback.compraId)!!.borrado)
+        assertNull(dao.compra("p1", "r1")!!.isin)
+    }
+
+    @Test
+    fun soloSeApuntaElSavebackInvertidoDeQuienUsaElMovil() {
+        val hora = java.time.ZonedDateTime.of(2026, 11, 2, 0, 30, 0, 0, java.time.ZoneId.of("Europe/Madrid")).toInstant().toEpochMilli()
+        val leida = NotificacionLeida(FuenteNotificacion.TRADE_REPUBLIC, TipoNotificacion.SAVEBACK, Dinero(1_500), "EUR", null)
+        // El día es el de Madrid (a las 0:30 del 2 de noviembre en Madrid aún es día 1 en UTC).
+        assertEquals(
+            SavebackYRedondeos.Saveback(Persona.P2, LocalDate.parse("2026-11-02"), Dinero(1_500)),
+            SavebackApp.deNotificacion(leida, hora, Persona.P2),
+        )
+        assertNull(SavebackApp.deNotificacion(leida, hora, null))
+        assertNull(SavebackApp.deNotificacion(leida.copy(moneda = "USD"), hora, Persona.P1))
+        assertNull(SavebackApp.deNotificacion(leida.copy(fuente = FuenteNotificacion.GOOGLE_WALLET), hora, Persona.P1))
+        assertNull(SavebackApp.deNotificacion(leida.copy(tipo = TipoNotificacion.PLAN), hora, Persona.P1))
     }
 
     @Test

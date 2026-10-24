@@ -16,6 +16,9 @@ import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -274,6 +277,55 @@ class CapturasCarteraTest : CapturasBase() {
             arriba("Compras")
             foto("cartera-un-etf-compras-plan")
         }
+    }
+
+    /**
+     * El Saveback y los redondeos de Luis van al MSCI World (mejoras de octubre): su ajuste en los planes, la hoja para
+     * elegirlo y las compras, con un Saveback (invertido 0) y un redondeo.
+     */
+    @Test
+    fun savebackYRedondeos() {
+        configurar()
+        sembrar()
+        runBlocking { conSavebackYRedondeo() }
+        escena {
+            irAGestion()
+            abrirSeccion("Planes semanales", "Saveback y redondeos")
+            arriba("Saveback y redondeos")
+            foto("cartera-saveback-ajuste")
+            pulsar("Van a MSCI World Acc")
+            esperar("Saveback y redondeos de Luis")
+            foto("cartera-saveback-elegir")
+        }
+        escena {
+            irAGestion()
+            pulsar("Compras deducidas")
+            esperar("Saveback: lo regala Trade Republic", subcadena = true)
+            arriba("Compras deducidas")
+            foto("cartera-compras-saveback")
+        }
+    }
+
+    private suspend fun conSavebackYRedondeo() {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        val mundo = "IE00B4L5Y983"
+        val dia = hoy.minusDays(3).toString()
+        val precio = app.db.cartera().leerPrecios().filter { it.isin == mundo && it.date <= dia }.maxBy { it.date }
+        val saveback = SavebackYRedondeos.Saveback(Persona.P2, java.time.LocalDate.parse(dia), Dinero(1_237))
+        app.ajustesCompartidos.guardar(SavebackYRedondeos.idEtf(Persona.P2), mundo)
+        app.ajustesCompartidos.guardar(saveback.id, "1237")
+        app.ajustesCompartidos.asentar()
+        app.db.bancos().guardarMovimientos(
+            listOf(MovimientoE(DatosCapturas.BROKER, "cap-redondeo", dia, -73L, "Redondeo del plan de inversión", null, "banco", "inversion", "auto", null, ahora, "movil-capturas")),
+        )
+        fun partes(centimos: Long) = java.math.BigDecimal.valueOf(centimos, 2).divide(java.math.BigDecimal(precio.price), 6, java.math.RoundingMode.HALF_UP).toPlainString()
+        app.db.cartera().guardarCompras(
+            listOf(
+                CompraE(saveback.compraId, "p2", mundo, null, dia, 0, precio.price, precio.date, partes(1_237), "plan", ahora, "movil-capturas"),
+                CompraE("cap-redondeo", "p2", mundo, null, dia, 73, precio.price, precio.date, partes(73), "plan", ahora, "movil-capturas"),
+            ),
+        )
     }
 
     /**

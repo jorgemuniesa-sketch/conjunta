@@ -203,6 +203,64 @@ class CopiasTest {
     }
 
     @Test
+    fun conContrasenaVaCifradaYSoloSeAbreConElla() {
+        sembrar(origen)
+        val contrasena = "pino y salvia".toCharArray()
+        val cifrada = ByteArrayOutputStream().also {
+            Copias(origen.db).exportar(it, mapOf("yo" to "p1"), MIERCOLES, contrasena)
+        }.toByteArray()
+        // Ni es un ZIP ni deja leer nada: ni un concepto, ni un IBAN, ni un nombre.
+        assertFalse(cifrada[0] == 'P'.code.toByte() && cifrada[1] == 'K'.code.toByte())
+        val enClaro = String(cifrada, Charsets.ISO_8859_1)
+        listOf("supermercado", "IE00B4L5Y983", "Ana Inventada", "datos.json").forEach { assertFalse(it, enClaro.contains(it)) }
+        // La contraseña que se pasa no se toca (la borra quien la escribió).
+        assertEquals("pino y salvia", String(contrasena))
+
+        // Sin contraseña, se pide; con otra, se dice que no la abre; y nada cambia en el destino.
+        destino.cuenta("mia")
+        val antes = volcado(destino)
+        try {
+            leer(cifrada)
+            fail("Tenía que pedir la contraseña")
+        } catch (e: CopiaConContrasena) {
+            assertFalse(e.incorrecta)
+        }
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada), MIERCOLES, "pino y salvia!".toCharArray())
+            fail("Otra contraseña no la abre")
+        } catch (e: CopiaConContrasena) {
+            assertTrue(e.incorrecta)
+            assertEquals(Copias.CONTRASENA_INCORRECTA, e.message)
+        }
+        assertEquals(antes, volcado(destino))
+
+        // Con la suya, se restaura igual que la que va sin contraseña.
+        Copias(destino.db).restaurar(Copias(destino.db).leer(ByteArrayInputStream(cifrada), MIERCOLES, contrasena))
+        assertEquals(volcado(origen), volcado(destino))
+    }
+
+    @Test
+    fun unaCopiaCifradaCortadaSeRechaza() {
+        sembrar(origen)
+        val cifrada = ByteArrayOutputStream().also {
+            Copias(origen.db).exportar(it, emptyMap(), MIERCOLES, "pino y salvia".toCharArray())
+        }.toByteArray()
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(cifrada.size - 10)), MIERCOLES, "pino y salvia".toCharArray())
+            fail("Cortada no se abre")
+        } catch (e: CopiaConContrasena) {
+            // AES-GCM no distingue un archivo dañado de otra contraseña: se dice lo mismo.
+            assertTrue(e.incorrecta)
+        }
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(20)), MIERCOLES, "pino y salvia".toCharArray())
+            fail("Solo la cabecera no es una copia")
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.NO_VALIDA, e.message)
+        }
+    }
+
+    @Test
     fun aceptaElJsonSuelto() {
         sembrar(origen)
         val json = entradas(exportar(origen)).getValue(Copias.DATOS).toByteArray()

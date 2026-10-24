@@ -7,6 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
 import es.carteraconjunta.app.datos.db.SELLAR_MANUALES
+import es.carteraconjunta.core.seguridad.CifradoConContrasena
+import es.carteraconjunta.core.seguridad.ContrasenaIncorrecta
 import es.carteraconjunta.core.sincronizacion.Union
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -27,6 +29,9 @@ import java.util.zip.ZipOutputStream
 
 /** El archivo no es una exportación válida de esta app. El texto es fijo y no cita datos. */
 class ExportacionNoValida(motivo: String) : Exception(motivo)
+
+/** La exportación lleva contraseña y no se ha dado (o no es la suya): hay que pedirla. */
+class CopiaConContrasena(val incorrecta: Boolean) : Exception(if (incorrecta) Copias.CONTRASENA_INCORRECTA else "Copia con contraseña")
 
 /** Una tabla tal cual: nombres de columna y filas con un valor por columna (texto, número o null). */
 class TablaExportada(val columnas: List<String>, val filas: List<List<JsonElement>>)
@@ -51,7 +56,8 @@ class Exportacion(
 
 /**
  * Exportar y restaurar todos los datos de Room. El archivo es un ZIP con `datos.json` (todas las tablas de datos, todas
- * las filas, borradas incluidas, para restaurar) y CSV legibles en `csv/`. Solo lee Room y las preferencias que le
+ * las filas, borradas incluidas, para restaurar) y CSV legibles en `csv/`. Con contraseña, ese mismo ZIP va cifrado entero
+ * ([CifradoConContrasena]: PBKDF2 y AES-GCM); sin ella, cualquiera que tenga el archivo lo puede leer. Solo lee Room y las preferencias que le
  * pasan: nunca el almacén de secretos, así que no puede llevar claves, token, sesiones de banco ni la clave de
  * emparejamiento. `sync_runs` tampoco va: es el registro de tareas de este móvil, no datos, y sus notas pueden llevar
  * textos de error de los bancos.
@@ -60,7 +66,18 @@ class Copias(private val db: RoomDatabase) {
 
     private val sql: SupportSQLiteDatabase get() = db.openHelper.writableDatabase
 
-    fun exportar(salida: OutputStream, preferencias: Map<String, String>, ahora: Long) {
+    /**
+     * Escribe la exportación en [salida]. Con [contrasena], cifrada ([CifradoConContrasena]); la contraseña no se guarda
+     * ni se cambia: quien llama la borra.
+     */
+    fun exportar(salida: OutputStream, preferencias: Map<String, String>, ahora: Long, contrasena: CharArray? = null) {
+        if (contrasena == null) return exportarZip(salida, preferencias, ahora)
+        val zip = ByteArrayOutputStream().also { exportarZip(it, preferencias, ahora) }.toByteArray()
+        salida.write(CifradoConContrasena.cifrar(zip, contrasena))
+        salida.flush()
+    }
+
+    private fun exportarZip(salida: OutputStream, preferencias: Map<String, String>, ahora: Long) {
         // Todo se lee en una transacción para que el JSON y los CSV sean una foto coherente aunque otra tarea escriba.
         val entradas = LinkedHashMap<String, String>()
         db.runInTransaction {
@@ -86,10 +103,29 @@ class Copias(private val db: RoomDatabase) {
         }
     }
 
-    /** Lee un ZIP de [exportar] (o su `datos.json` suelto) y comprueba versión y estructura sin tocar nada. */
-    fun leer(entrada: InputStream, ahora: Long): Exportacion {
+    /**
+     * Lee un ZIP de [exportar] (o su `datos.json` suelto) y comprueba versión y estructura sin tocar nada. Si va cifrado,
+     * lo abre con [contrasena]; sin ella, o con una que no es la suya, lanza [CopiaConContrasena] para pedirla.
+     */
+    fun leer(entrada: InputStream, ahora: Long, contrasena: CharArray? = null): Exportacion {
         val texto = try {
-            leerDatos(BufferedInputStream(entrada))
+            val buffer = BufferedInputStream(entrada)
+            buffer.mark(CifradoConContrasena.CABECERA.size)
+            val inicio = buffer.readNBytesCompat(CifradoConContrasena.CABECERA.size)
+            buffer.reset()
+            if (CifradoConContrasena.esCifrado(inicio)) {
+                if (contrasena == null) throw CopiaConContrasena(incorrecta = false)
+                val zip = try {
+                    CifradoConContrasena.descifrar(leerBytesConTope(buffer), contrasena)
+                } catch (e: ContrasenaIncorrecta) {
+                    throw CopiaConContrasena(incorrecta = true)
+                } catch (e: IllegalArgumentException) {
+                    throw ExportacionNoValida(NO_VALIDA)
+                }
+                leerDatos(BufferedInputStream(zip.inputStream()))
+            } else {
+                leerDatos(buffer)
+            }
         } catch (e: java.io.IOException) {
             throw ExportacionNoValida(NO_VALIDA)
         }
@@ -256,7 +292,9 @@ class Copias(private val db: RoomDatabase) {
         return leerConTope(entrada)
     }
 
-    private fun leerConTope(entrada: InputStream): String {
+    private fun leerConTope(entrada: InputStream): String = leerBytesConTope(entrada).toString(Charsets.UTF_8)
+
+    private fun leerBytesConTope(entrada: InputStream): ByteArray {
         val salida = ByteArrayOutputStream()
         val buffer = ByteArray(64 * 1024)
         var total = 0L
@@ -267,7 +305,19 @@ class Copias(private val db: RoomDatabase) {
             if (total > TAMANO_MAXIMO) throw ExportacionNoValida(NO_VALIDA)
             salida.write(buffer, 0, n)
         }
-        return salida.toString(Charsets.UTF_8.name())
+        return salida.toByteArray()
+    }
+
+    /** Hasta [n] bytes, menos si el archivo es más corto (`readNBytes` no está en Android 11). */
+    private fun InputStream.readNBytesCompat(n: Int): ByteArray {
+        val bytes = ByteArray(n)
+        var leidos = 0
+        while (leidos < n) {
+            val r = read(bytes, leidos, n - leidos)
+            if (r < 0) break
+            leidos += r
+        }
+        return bytes.copyOf(leidos)
     }
 
     companion object {
@@ -275,6 +325,12 @@ class Copias(private val db: RoomDatabase) {
         const val VERSION = 1
         const val DATOS = "datos.json"
         const val TIPO_MIME = "application/zip"
+
+        /** El de una exportación con contraseña: ya no es un ZIP que se pueda abrir. */
+        const val TIPO_MIME_CIFRADA = "application/octet-stream"
+
+        /** Lo más corta que puede ser la contraseña de una copia. */
+        const val CONTRASENA_MINIMA = 8
         private const val CARPETA_CSV = "csv/"
         private val ENTRADAS = listOf(DATOS) + CsvExportacion.TODOS.map { CARPETA_CSV + it.archivo }
         private const val TAMANO_MAXIMO = 200L * 1024 * 1024
@@ -289,6 +345,7 @@ class Copias(private val db: RoomDatabase) {
         const val MAS_NUEVA = "La exportación es de una versión más nueva de la app: actualízala antes de restaurar."
         const val OTRA_VERSION = "La exportación no encaja con esta versión de la app."
         const val NO_SE_PUDO = "No se pudo restaurar la exportación. Los datos de este móvil no han cambiado."
+        const val CONTRASENA_INCORRECTA = "Esa contraseña no abre la copia. Revísala y vuelve a probar."
     }
 }
 
