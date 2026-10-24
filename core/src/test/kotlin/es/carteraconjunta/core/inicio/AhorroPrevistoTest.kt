@@ -103,6 +103,8 @@ class AhorroPrevistoTest {
         val presupuesto = presupuestoTotal(movs)
         // La tarjeta cuadra consigo misma: lo que entra en el mes menos la «Previsión a fin de mes» del presupuesto.
         assertEquals(Dinero(26_968), ahorro.gastoQueFalta)
+        // Aquí manda la media: los recibos van dentro y no se dicen aparte.
+        assertNull(analisis(movs).acumulado.proyeccion!!.porRecibos)
         assertEquals(totales.ingresos + prevision.totalIngresos - presupuesto.proyeccion, ahorro.previsto)
         assertEquals(prevision.ingresos, ahorro.ingresos)
     }
@@ -113,6 +115,9 @@ class AhorroPrevistoTest {
         // Sin los recibos, la previsión es la media: 2.485,67 + 11,61 €. Con ellos, el seguro del 26 entero.
         assertEquals(Dinero(248_567 + 1_161), Analisis.calcular(movs, Casa.CUENTAS, Vista.P1, octubre, hoy).acumulado.proyeccion!!.estimada)
         assertEquals(Dinero(248_567 + 4_500), analisis(movs).acumulado.proyeccion!!.estimada)
+        // La tarjeta de previsión del análisis lo dice: manda el seguro que falta. Sin él, no se dice nada.
+        assertEquals(Dinero(4_500), analisis(movs).acumulado.proyeccion!!.porRecibos)
+        assertNull(Analisis.calcular(movs, Casa.CUENTAS, Vista.P1, octubre, hoy).acumulado.proyeccion!!.porRecibos)
         // El presupuesto de seguros, igual: no le falta nada gastado este mes, pero el seguro del 26 está por llegar.
         val seguros = Presupuestos.progreso(
             listOf(Presupuesto("seguros", Vista.P1, Categoria.SEGUROS, Dinero(10_000), YearMonth.of(2026, 1))), analisis(movs).resumen, Vista.P1, hoy,

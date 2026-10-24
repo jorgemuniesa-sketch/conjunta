@@ -17,6 +17,11 @@ data class Proyeccion(
     val diasMes: Int,
     val ritmo: Dinero,
     val ajustada: Dinero?,
+    /**
+     * Los recibos que faltan, si son ellos los que mandan en [estimada]: lo que suele gastarse en los días que quedan se
+     * quedaba por debajo de lo gastado más ellos. null si no.
+     */
+    val porRecibos: Dinero? = null,
 ) {
     /** La que se enseña: la ajustada si la hay. */
     val estimada: Dinero get() = ajustada ?: ritmo
@@ -60,8 +65,12 @@ object Prevision {
         val media = mediaMensual?.takeIf { it.centimos > 0 }
         if (transcurridos == dias) return Proyeccion(gastado, dias, dias, gastado, media?.let { gastado })
         val minimo = gastado + maxOf(recibosQueFaltan, Dinero.CERO)
-        val ritmo = maxOf(Analisis.escalar(gastado, dias.toLong(), transcurridos.toLong()), minimo)
-        val ajustada = media?.let { maxOf(gastado + Analisis.escalar(it, (dias - transcurridos).toLong(), dias.toLong()), minimo) }
-        return Proyeccion(gastado, transcurridos, dias, ritmo, ajustada)
+        val sinMinimoRitmo = Analisis.escalar(gastado, dias.toLong(), transcurridos.toLong())
+        val sinMinimoAjustada = media?.let { gastado + Analisis.escalar(it, (dias - transcurridos).toLong(), dias.toLong()) }
+        val mandan = recibosQueFaltan.centimos > 0 && (sinMinimoAjustada ?: sinMinimoRitmo) < minimo
+        return Proyeccion(
+            gastado, transcurridos, dias, maxOf(sinMinimoRitmo, minimo), sinMinimoAjustada?.let { maxOf(it, minimo) },
+            porRecibos = recibosQueFaltan.takeIf { mandan },
+        )
     }
 }

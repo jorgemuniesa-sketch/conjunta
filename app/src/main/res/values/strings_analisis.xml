@@ -13,6 +13,9 @@
     <string name="analisis_tasa_ahorro">Tasa de ahorro</string>
     <string name="analisis_invertido">Invertido aparte: %1$s</string>
     <string name="analisis_prevision_texto">Previsión a fin de mes: %1$s</string>
+    <!-- Cuando la previsión es lo gastado más los recibos que faltan (la media de los días que quedan se quedaba corta). -->
+    <string name="analisis_prevision_recibos">Incluye los recibos que faltan: %1$s</string>
+    <string name="analisis_prevision_recibos_ayuda">Lo que se suele gastar en los días que quedan no llegaba a cubrir los recibos que aún faltan este mes, los de «Próximos cargos»: la previsión es lo gastado más ellos.</string>
     <string name="analisis_mismo_dia">A estas alturas del mes pasado: %1$s</string>
     <string name="analisis_fijos_al_mes">Gastos fijos detectados: %1$s al mes</string>
 
