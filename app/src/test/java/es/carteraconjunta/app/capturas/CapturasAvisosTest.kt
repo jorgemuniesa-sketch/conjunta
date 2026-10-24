@@ -46,17 +46,8 @@ class CapturasAvisosTest : CapturasBase() {
             pulsar("Copias de los datos")
             esperar("Exportar datos")
             foto("avisos-copias")
+            // Con campos de texto, el diálogo no llega a reposar en Robolectric: se fotografía sin esperarlo.
             pulsar("Exportar datos")
-            esperar("¿Con contraseña?")
-            pulsar("Ponerle contraseña")
-            esperar("Sin contraseña, cualquiera", subcadena = true)
-            foto("avisos-copias-sin-contrasena")
-        }
-        escena {
-            pestana("Ajustes")
-            pulsar("Copias de los datos")
-            pulsar("Exportar datos")
-            esperar("¿Con contraseña?")
             fotoDeDialogoConCampos("avisos-copias-con-contrasena")
         }
     }

@@ -304,6 +304,14 @@ class CapturasCarteraTest : CapturasBase() {
             arriba("Compras deducidas")
             foto("cartera-compras-saveback")
         }
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            irAGestion()
+            abrirSeccion("Planes semanales", "Saveback y redondeos")
+            arriba("Saveback y redondeos")
+            pulsar("Van a MSCI World Acc")
+            esperar("Saveback y redondeos de Luis")
+            foto("cartera-saveback-elegir-letra-130")
+        }
     }
 
     private suspend fun conSavebackYRedondeo() {
