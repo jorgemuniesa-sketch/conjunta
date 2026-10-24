@@ -456,7 +456,7 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
 
 - **48 dp** de alto para todo lo que se toca (`heightIn(min = 48.dp)`); filas de lista de 64 dp.
 - **Letra grande**: se comprueba al 130 % (`dis-inicio-letra-130` y, en cada pasada de las pruebas, Inicio entero en las
-  cuatro vistas con `InicioConLetraGrandeTest`, que falla si una cifra no cabe, acaba en «…» o se parte). Nada de alturas fijas con texto; las cifras
+  cuatro vistas, vuestro patrimonio, la cuenta conjunta y la pantalla de un ETF con `CifrasConLetraGrandeTest`, que falla si una cifra no cabe, acaba en «…» o se parte). Nada de alturas fijas con texto; las cifras
   grandes se encogen solas, los nombres de las pestañas también; el resto se parte en dos líneas.
 - **TalkBack**: encabezados con `semantics { heading() }` (ya lo hacen `CabeceraSeccion`, `TituloPantalla` y la
   cabecera de cada pestaña); filas con `mergeDescendants`; `contentDescription` en iconos que significan algo y en
