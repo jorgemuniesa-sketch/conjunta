@@ -15,10 +15,9 @@ import java.time.YearMonth
  *
  * Es lo que entra en el mes (lo de hoy más los ingresos que faltan de *Próximos cargos*, [PrevisionDelMes.ingresos])
  * menos la previsión de gasto a fin de mes ([PrevisionDelMes.gastoPrevisto]: la del análisis y los presupuestos, «Previsión
- * a fin de mes», que ya lleva dentro los recibos que suelen faltar). Así «Este mes» cuadra consigo mismo: ingresos
- * previstos menos gasto previsto. Los recibos que faltan de *Próximos cargos* no se suman aparte, que irían dos veces:
- * solo cuentan si suman más que lo que la previsión añade a lo gastado (o si no hay previsión). Los traspasos y la
- * inversión no cuentan, como en el ahorro.
+ * a fin de mes», que nunca baja de lo gastado más los recibos que faltan de *Próximos cargos*). Así «Este mes» cuadra
+ * consigo mismo: ingresos previstos menos gasto previsto. Los recibos no se suman aparte, que irían dos veces; solo si no
+ * hay previsión de gasto se restan ellos. Los traspasos y la inversión no cuentan, como en el ahorro.
  */
 data class AhorroPrevisto(
     /** El ahorro de lo que va de mes, el de *Totales*. */
@@ -28,8 +27,8 @@ data class AhorroPrevisto(
     /** Los ingresos que faltan, del más próximo al más lejano. Nunca vacío. */
     val ingresos: List<Previsto>,
     /**
-     * Lo que se prevé gastar aún en el mes: la previsión de gasto a fin de mes menos lo gastado, o los recibos que faltan
-     * si suman más. Nunca negativo.
+     * Lo que se prevé gastar aún en el mes: la previsión de gasto a fin de mes menos lo gastado (sin ella, los recibos que
+     * faltan). Nunca negativo.
      */
     val gastoQueFalta: Dinero = Dinero.CERO,
     /** El mes de [ahorro]; null si no se sabe (entonces el día de [unico] se da por de este mes). */
@@ -61,11 +60,9 @@ data class AhorroPrevisto(
          */
         fun de(totales: TotalesMes, prevision: PrevisionDelMes?): AhorroPrevisto? {
             if (prevision == null || prevision.mes != totales.mes || prevision.ingresos.isEmpty()) return null
-            // Lo que se prevé gastar aún: lo que añade la previsión de gasto a lo gastado, que ya lleva los recibos que
-            // suelen faltar; si los que faltan de verdad suman más (la hipoteca del 28 a día 25), ellos, que no se cuentan
-            // dos veces.
-            val recibos = prevision.cargos.map { it.importe }.suma()
-            val falta = maxOf(prevision.gastoPrevisto?.let { it - totales.gastos } ?: Dinero.CERO, recibos)
+            // Lo que se prevé gastar aún: lo que añade la previsión de gasto a lo gastado, que ya lleva dentro los recibos
+            // que faltan (nunca baja de lo gastado más ellos). Sin ella, los recibos que faltan.
+            val falta = prevision.gastoPrevisto?.let { maxOf(it - totales.gastos, Dinero.CERO) } ?: prevision.cargos.map { it.importe }.suma()
             return AhorroPrevisto(
                 ahorro = totales.ahorro,
                 previsto = totales.ahorro + prevision.totalIngresos - falta,

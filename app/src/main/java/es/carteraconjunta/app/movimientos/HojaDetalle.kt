@@ -88,6 +88,7 @@ import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Motivo
+import es.carteraconjunta.core.modelo.ReglaCategoria
 import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
@@ -204,6 +205,10 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     val textoQuitada = stringResource(R.string.movimientos_aprendida_quitada)
     // La palabra clave que se acaba de aprender del cambio a mano, para el aviso con «Deshacer».
     var aprendida by remember(cuentaId, id) { mutableStateOf<ReglaAprendida?>(null) }
+    // Tras «Pasar a regla por cuenta», la palabra genérica que ya sobra (para ofrecer quitarla) y la que se ha quitado
+    // (para «Deshacer»).
+    var sobrante by remember(cuentaId, id) { mutableStateOf<ReglaCategoria?>(null) }
+    var quitada by remember(cuentaId, id) { mutableStateOf<ReglaCategoria?>(null) }
     val ambitoUi = rememberCoroutineScope()
     // La categoría elegida para una pata de un traspaso y las otras patas que se quedarían sueltas, mientras se pregunta.
     var elegidaId by rememberSaveable(cuentaId, id) { mutableStateOf<String?>(null) }
@@ -321,10 +326,35 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                 motivoEtf = motivoEtf,
                 conceptoPuesto = conceptoPuesto,
                 aprendida = aprendida,
+                sobrante = sobrante,
+                quitada = quitada,
+                alQuitarPalabra = { regla ->
+                    sobrante = null
+                    quitada = regla
+                    app.ambito.launch {
+                        repo.borrarRegla(regla.id)
+                        app.alCambiarMovimientos()
+                    }
+                },
+                alRestaurarPalabra = { regla ->
+                    quitada = null
+                    sobrante = regla
+                    app.ambito.launch {
+                        repo.restaurarRegla(regla.id)
+                        app.alCambiarMovimientos()
+                    }
+                },
                 alDeshacer = { a ->
                     aprendida = null
+                    sobrante = null
+                    // Sin la regla por cuenta, la palabra quitada vuelve a hacer falta: vuelve con ella.
+                    val devolver = quitada
+                    quitada = null
                     ambitoUi.launch {
-                        withContext(NonCancellable + Dispatchers.IO) { repo.deshacer(a) }
+                        withContext(NonCancellable + Dispatchers.IO) {
+                            repo.deshacer(a)
+                            devolver?.let { repo.restaurarRegla(it.id) }
+                        }
                         app.ambito.launch { app.alCambiarMovimientos() }
                         withContext(Dispatchers.Main) { Toast.makeText(contexto, textoQuitada, Toast.LENGTH_SHORT).show() }
                     }
@@ -344,10 +374,20 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                 },
                 alPasarACuenta = {
                     aprendida = null
+                    sobrante = null
+                    quitada = null
+                    // La palabra genérica que lo llevaba a su categoría: si con la regla nueva ya sobra, se ofrece quitarla.
+                    val generica = (detalle.motivo as? Motivo.PorPalabra)?.regla?.takeIf(Categorizador::encajaConCualquierTransferencia)
                     ambitoUi.launch {
-                        val nueva = withContext(NonCancellable + Dispatchers.IO) { repo.pasarACuenta(cuentaId, id) }
+                        val (nueva, sobra) = withContext(NonCancellable + Dispatchers.IO) {
+                            val nueva = repo.pasarACuenta(cuentaId, id)
+                            nueva to generica?.takeIf { nueva != null && it.id in repo.palabrasQueSobran() }
+                        }
                         app.ambito.launch { app.alCambiarMovimientos() }
-                        withContext(Dispatchers.Main) { aprendida = nueva }
+                        withContext(Dispatchers.Main) {
+                            aprendida = nueva
+                            sobrante = sobra
+                        }
                     }
                 },
                 enEspera = enEspera,
@@ -397,6 +437,10 @@ private fun ContenidoDetalle(
     nombres: Map<Vista, String>,
     aprendida: ReglaAprendida?,
     alDeshacer: (ReglaAprendida) -> Unit,
+    sobrante: ReglaCategoria? = null,
+    quitada: ReglaCategoria? = null,
+    alQuitarPalabra: (ReglaCategoria) -> Unit = {},
+    alRestaurarPalabra: (ReglaCategoria) -> Unit = {},
     anotacion: Anotacion?,
     anotaciones: Anotaciones,
     alEditarNota: () -> Unit,
@@ -451,6 +495,32 @@ private fun ContenidoDetalle(
 
         // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
         aprendida?.let { AvisoAprendida(it, alDeshacer = { alDeshacer(it) }) }
+        // Con la regla por cuenta, la palabra genérica ya no hace nada: se ofrece quitarla, con «Deshacer».
+        sobrante?.let { regla ->
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Text(
+                    stringResource(R.string.movimientos_palabra_sobra, regla.palabra),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                BotonContorno(onClick = { alQuitarPalabra(regla) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.movimientos_palabra_quitar))
+                }
+            }
+        }
+        quitada?.let { regla ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.movimientos_palabra_quitada, regla.palabra),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { alRestaurarPalabra(regla) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.movimientos_deshacer))
+                }
+            }
+        }
 
         // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla (con su flecha, como
         // toda fila que abre algo; un botón «Cambiar la categoría» debajo decía lo mismo otra vez). Debajo, en una línea,

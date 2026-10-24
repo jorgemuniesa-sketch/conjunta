@@ -222,6 +222,26 @@ class RepositorioDestacadosTest {
     }
 
     @Test
+    fun laPrevisionDeGastoNoBajaDeLoGastadoMasLosRecibosQueFaltanYEsLaDelPresupuesto() = runTest {
+        // Como en la app: el análisis pide los recibos que faltan a «Próximos cargos». En la vista de Ana, la media de los
+        // 16 días que quedan (6,70 € de los 12,99 € de la suscripción) se quedaría corta: la suscripción del 20 entera.
+        lateinit var repo: RepositorioDestacados
+        val conRecibos = RepositorioAnalisis(db, backgroundScope, recibos = { vista, dia -> repo.recibosQueFaltan(vista, dia) }) { hoy }
+        repo = RepositorioDestacados(db, backgroundScope, conRecibos, presupuestos.presupuestos, movimientos.cuentas, cartera.planes, flowOf(emptySet())) { hoy }
+        val ana = repo.calcular().getValue(Vista.P1)
+        val gastado = conRecibos.calcular(Vista.P1, octubre).resumen.totales.gastos
+        assertEquals(Dinero(1_299), ana.prevision.totalCargos)
+        assertEquals(gastado + Dinero(1_299), ana.prevision.gastoPrevisto)
+        // El presupuesto del gasto total de Ana da la misma «Previsión a fin de mes».
+        val conPresupuesto = RepositorioPresupuestos(db, { "movil-a" }, { reloj++ }, movimientos, conRecibos)
+        conPresupuesto.guardar(Vista.P1, null, Dinero(100_000), octubre)
+        val total = conPresupuesto.progreso(Vista.P1, octubre) { hoy }.first().single()
+        assertEquals(ana.prevision.gastoPrevisto, total.proyeccion)
+        // El widget lee lo mismo.
+        assertEquals(ana.prevision, repo.previsiones(hoy).getValue(Vista.P1))
+    }
+
+    @Test
     fun laPrevisionDeLosWidgetsEsLaMismaQueLaDeInicio() = runTest {
         // Una sola previsión: la que leen los widgets para el ahorro previsto es, vista a vista, la de «Próximos cargos».
         val repo = repositorio(backgroundScope)

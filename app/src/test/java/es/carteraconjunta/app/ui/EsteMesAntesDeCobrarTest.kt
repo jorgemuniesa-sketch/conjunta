@@ -63,7 +63,7 @@ class EsteMesAntesDeCobrarTest {
         assertEquals(false, hay("Sale más de lo que entra"))
         // Es una frase normal; cómo se calcula va plegado detrás de su (i).
         assertEquals(false, hay("No es el saldo previsto de «Próximos cargos»"))
-        pantalla.onNodeWithText("Cómo se cuenta").performClick()
+        pantalla.onNodeWithText("Cómo se prevé").performClick()
         pantalla.waitForIdle()
         assertEquals(true, hay("No es el saldo previsto de «Próximos cargos»"))
     }

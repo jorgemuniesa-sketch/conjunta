@@ -260,7 +260,9 @@ object AvisosInteligentes {
         }
         if (TipoInteligente.PRESUPUESTO in activos && d.presupuestos.isNotEmpty()) {
             for (vista in Vista.entries.filter { it in d.vistasDeInteres }) {
-                val resumen = Analisis.resumen(d.movimientos, d.cuentas, vista, mesActual)
+                // Con los recibos que faltan, como la pantalla de presupuestos: la previsión no baja de lo gastado más ellos.
+                val recibos = ProximosCargos.recibosQueFaltan(ProximosCargos.calcular(d.movimientos, d.cuentas, vista, d.hoy, emptyList(), d.recibosOcultos))
+                val resumen = Analisis.resumen(d.movimientos, d.cuentas, vista, mesActual, recibosQueFaltan = recibos)
                 lista += ReglasInteligentes.presupuestos(Presupuestos.progreso(d.presupuestos, resumen, vista, d.hoy), vista, mesActual, d.hoy)
             }
         }

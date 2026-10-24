@@ -27,12 +27,19 @@ object Acumulado {
 
     /**
      * [movimientos] son los de la vista (los que no son gasto no suman); [mediaMensual], la media de gastos de los
-     * meses previos, o null si no hay.
+     * meses previos, o null si no hay; [recibosQueFaltan], los que faltan en el mes según *Próximos cargos*: la previsión
+     * no baja de lo gastado más ellos ([Prevision.proyectar]).
      */
-    fun calcular(movimientos: List<Movimiento>, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?): GastoAcumulado {
+    fun calcular(
+        movimientos: List<Movimiento>,
+        mes: YearMonth,
+        hoy: LocalDate,
+        mediaMensual: Dinero?,
+        recibosQueFaltan: Dinero = Dinero.CERO,
+    ): GastoAcumulado {
         val actual = serie(movimientos, mes).take(Prevision.diasTranscurridos(mes, hoy))
         val anterior = serie(movimientos, mes.minusMonths(1))
-        val proyeccion = Prevision.finDeMes(actual.lastOrNull() ?: Dinero.CERO, mes, hoy, mediaMensual)
+        val proyeccion = Prevision.finDeMes(actual.lastOrNull() ?: Dinero.CERO, mes, hoy, mediaMensual, recibosQueFaltan)
         return GastoAcumulado(mes, mes.lengthOfMonth(), actual, anterior, proyeccion)
     }
 

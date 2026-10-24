@@ -8,7 +8,8 @@ import java.time.YearMonth
  * Previsión del gasto a fin de mes.
  *
  * [ritmo] sigue el ritmo de lo que va de mes. [ajustada], si hay histórico, suma a lo gastado la parte de la media
- * mensual que corresponde a los días que faltan: así un mes con un recibo grande al principio no se dispara.
+ * mensual que corresponde a los días que faltan: así un mes con un recibo grande al principio no se dispara. Las dos son,
+ * como mínimo, lo gastado más los recibos que faltan de *Próximos cargos* (ver [Prevision.finDeMes]).
  */
 data class Proyeccion(
     val gastado: Dinero,
@@ -40,21 +41,27 @@ object Prevision {
      * ese mismo gasto en los meses previos, o null si no hay. null si el mes aún no ha empezado; en un mes ya
      * cerrado, la previsión es lo gastado.
      */
-    fun finDeMes(gastado: Dinero, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?): Proyeccion? {
+    fun finDeMes(gastado: Dinero, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?, recibosQueFaltan: Dinero = Dinero.CERO): Proyeccion? {
         val transcurridos = diasTranscurridos(mes, hoy)
-        return if (transcurridos == 0) null else proyectar(gastado, transcurridos, mes.lengthOfMonth(), mediaMensual)
+        return if (transcurridos == 0) null else proyectar(gastado, transcurridos, mes.lengthOfMonth(), mediaMensual, recibosQueFaltan)
     }
 
     /**
      * Como [finDeMes], con los días ya contados: [transcurridos] de los [dias] del mes. Una media de cero (los meses
      * previos no tienen gasto de eso) no dice nada de lo que falta: cuenta como si no hubiera histórico.
+     *
+     * [recibosQueFaltan] son los recibos que aún faltan en el mes según *Próximos cargos* (de lo mismo que se prevé): la
+     * previsión nunca baja de lo gastado más ellos. Así la hipoteca del 28, a día 25, no se queda fuera porque la media
+     * de los días que quedan sea poca, y «Este mes» cuadra consigo mismo. La media ya los lleva dentro: no se suman
+     * aparte, que irían dos veces. En un mes cerrado no falta nada.
      */
-    fun proyectar(gastado: Dinero, transcurridos: Int, dias: Int, mediaMensual: Dinero?): Proyeccion {
+    fun proyectar(gastado: Dinero, transcurridos: Int, dias: Int, mediaMensual: Dinero?, recibosQueFaltan: Dinero = Dinero.CERO): Proyeccion {
         require(transcurridos in 1..dias) { "Días fuera del mes: $transcurridos de $dias" }
         val media = mediaMensual?.takeIf { it.centimos > 0 }
         if (transcurridos == dias) return Proyeccion(gastado, dias, dias, gastado, media?.let { gastado })
-        val ritmo = Analisis.escalar(gastado, dias.toLong(), transcurridos.toLong())
-        val ajustada = media?.let { gastado + Analisis.escalar(it, (dias - transcurridos).toLong(), dias.toLong()) }
+        val minimo = gastado + maxOf(recibosQueFaltan, Dinero.CERO)
+        val ritmo = maxOf(Analisis.escalar(gastado, dias.toLong(), transcurridos.toLong()), minimo)
+        val ajustada = media?.let { maxOf(gastado + Analisis.escalar(it, (dias - transcurridos).toLong(), dias.toLong()), minimo) }
         return Proyeccion(gastado, transcurridos, dias, ritmo, ajustada)
     }
 }

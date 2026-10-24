@@ -449,6 +449,13 @@ object ProximosCargos {
             .flatMap { pendientes(it, it.ultimo, referencias[it.cuentaId] ?: hoy, hoy, fin) }
     }
 
+    /**
+     * Los recibos que aún faltan en el mes de [prevision], por categoría (los de sin categoría, en otros gastos): la
+     * previsión de fin de mes del análisis y de los presupuestos no baja de lo gastado más ellos ([Prevision.proyectar]).
+     */
+    fun recibosQueFaltan(prevision: PrevisionDelMes): Map<Categoria, Dinero> =
+        prevision.cargos.groupBy { it.categoria ?: Categoria.OTROS_GASTOS }.mapValues { (_, l) -> l.map { it.importe }.suma() }
+
     /** La clase de un movimiento, con las reglas de *Totales*. */
     fun clase(m: Movimiento): ClasePrevisto = when {
         m.categoria == Categoria.TRASPASO -> ClasePrevisto.TRASPASO

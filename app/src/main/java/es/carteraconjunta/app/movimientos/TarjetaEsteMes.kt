@@ -191,6 +191,6 @@ private fun LineaPrevisto(ahorro: AhorroPrevisto) {
     }
     Column {
         Text(frase, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-        AyudaPlegada(stringResource(R.string.inicio_mes_previsto_ayuda))
+        AyudaPlegada(stringResource(R.string.inicio_mes_previsto_ayuda), etiqueta = stringResource(R.string.inicio_mes_previsto_como))
     }
 }
