@@ -3,7 +3,7 @@
     <!-- Avisos -->
     <string name="avisos_explicacion">Os avisa de lo que importa y de lo que hay que arreglar: un permiso de banco que caduca, una cuenta que nadie lee, los móviles sin sincronizar o la cartera por cuadrar. Y cada lunes por la mañana, el resumen de la semana anterior.</string>
     <string name="avisos_detalle_bloqueado">Mostrar el detalle con el móvil bloqueado</string>
-    <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Tienes un aviso»: el banco, la cuenta y los importes salen al desbloquear.</string>
+    <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Hay un aviso nuevo»: el banco, la cuenta y los importes salen al desbloquear.</string>
     <string name="avisos_activados">Avisos activados</string>
     <string name="avisos_desactivados">Avisos desactivados</string>
     <string name="avisos_activados_detalle">Llegan a este móvil. Cada uno elige los suyos en su móvil.</string>
@@ -19,7 +19,7 @@
     <string name="avisos_canal_descripcion">Gastos fuera de lo normal, cargos repetidos, recibos, saldos y presupuestos; permisos de banco, lecturas, sincronización y resumen semanal</string>
     <string name="avisos_canal_detalle">Avisos con detalle</string>
     <string name="avisos_canal_detalle_descripcion">Los mismos avisos, con el banco, la cuenta y los importes a la vista con el móvil bloqueado</string>
-    <string name="avisos_publico">Tienes un aviso</string>
+    <string name="avisos_publico">Hay un aviso nuevo</string>
 
     <string name="avisos_prueba_titulo">Aviso de prueba</string>
     <string name="avisos_prueba_texto">Los avisos de Cartera conjunta funcionan.</string>

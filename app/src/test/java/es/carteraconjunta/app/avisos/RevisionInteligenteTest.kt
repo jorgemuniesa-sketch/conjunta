@@ -272,10 +272,10 @@ class RevisionInteligenteTest {
         val n = shadowOf(gestor).allNotifications.single()
         assertEquals("Gasto fuera de lo normal", n.extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
         assertTrue(n.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("160,00\u00A0€"))
-        // Con el móvil bloqueado: «Tienes un aviso» y nada más.
+        // Con el móvil bloqueado: «Hay un aviso nuevo» y nada más.
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         val publica = checkNotNull(n.publicVersion).extras
-        assertEquals("Tienes un aviso", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+        assertEquals("Hay un aviso nuevo", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
         assertNull(publica.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT))
         assertFalse(publica.toString().contains("160"))
 
