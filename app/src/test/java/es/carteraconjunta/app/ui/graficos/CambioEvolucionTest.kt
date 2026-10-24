@@ -78,8 +78,8 @@ class CambioEvolucionTest {
         pantalla.waitForIdle()
         // Ningún «desde el…» distinto del de la portada, y ninguna fecha con año: el periodo no cruza de año.
         assertEquals(false, hay("desde el"))
-        assertEquals(true, pantalla.onAllNodesWithText("24 jul").fetchSemanticsNodes().isNotEmpty())
-        assertEquals(true, pantalla.onAllNodesWithText("23 oct").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(true, pantalla.onAllNodesWithText("24\u00A0jul").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(true, pantalla.onAllNodesWithText("23\u00A0oct").fetchSemanticsNodes().isNotEmpty())
         assertEquals(false, hay("2026"))
     }
 
@@ -98,8 +98,8 @@ class CambioEvolucionTest {
             }
         }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Ha subido 812,40\u00A0€ del 24 jul al 15 sept."))
-        assertEquals(true, hay("Ha bajado 812,40\u00A0€ del 3 nov 2025 al 15 ene 2026."))
+        assertEquals(true, hay("Ha subido 812,40\u00A0€ del 24\u00A0jul al 15\u00A0sept."))
+        assertEquals(true, hay("Ha bajado 812,40\u00A0€ del 3\u00A0nov 2025 al 15\u00A0ene 2026."))
     }
 
     @Test

@@ -42,20 +42,20 @@ class TextosInteligentesTest {
             GastoFueraDeLoNormal("broker", dia, "", Categoria.RESTAURANTES, Dinero(30_000), Dinero(2_500), false) to
                 ("Gasto fuera de lo normal" to "300,00\u00A0€ en Restaurantes, desde Trade Republic (Efectivo). Lo normal en Restaurantes son unos 25,00\u00A0€."),
             CargoRepetido("casa", "NETFLIX.COM", Dinero(1_399), listOf(dia, dia, dia), "netflix") to
-                ("Cargo repetido" to "Netflix.com ha cobrado 3 veces 13,99\u00A0€ en Cuenta de casa, el 20 oct 2026."),
+                ("Cargo repetido" to "Netflix.com ha cobrado 3 veces 13,99\u00A0€ en Cuenta de casa, el 20\u00A0oct 2026."),
             ReciboMasCaro("casa", dia, "ENDESA ENERGIA RECIBO LUZ", Categoria.HOGAR, Dinero(9_200), Dinero(6_400), true, "endesa energia") to
                 ("Recibo más caro" to "Endesa Energia Recibo Luz ha cobrado 92,00\u00A0€ en Cuenta de casa. Lo normal son unos 64,00\u00A0€ (un 44\u00A0% más)."),
             ReciboMasCaro("casa", dia, "NETFLIX.COM", Categoria.SUSCRIPCIONES, Dinero(1_399), Dinero(1_299), false, "netflix") to
                 ("Recibo más caro" to "Netflix.com ha cobrado 13,99\u00A0€ en Cuenta de casa. Antes eran 12,99\u00A0€ (1,00\u00A0€ más)."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-80_000), Dinero(10_000)) to
-                ("Saldo previsto en negativo" to "Con los recibos que faltan este mes, Cuenta de casa bajaría a -800,00\u00A0€ el 20 oct 2026."),
+                ("Saldo previsto en negativo" to "Con los recibos que faltan este mes, Cuenta de casa bajaría a -800,00\u00A0€ el 20\u00A0oct 2026."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-3_520), Dinero(-3_520)) to ("Cuenta en negativo" to "Cuenta de casa está en -35,20\u00A0€."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-5_000), Dinero(10_000), nomina = dia.plusDays(10)) to
-                ("Saldo previsto en negativo" to "Con los recibos que faltan hasta la nómina del 30 oct 2026, Cuenta de casa bajaría a -50,00\u00A0€ el 20 oct 2026."),
+                ("Saldo previsto en negativo" to "Con los recibos que faltan hasta la nómina del 30\u00A0oct 2026, Cuenta de casa bajaría a -50,00\u00A0€ el 20\u00A0oct 2026."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-9_000), Dinero(-1_000), nomina = dia.plusDays(10)) to
-                ("Cuenta en negativo" to "Cuenta de casa está en -10,00\u00A0€ y, con los recibos que faltan hasta la nómina del 30 oct 2026, bajaría a -90,00\u00A0€."),
+                ("Cuenta en negativo" to "Cuenta de casa está en -10,00\u00A0€ y, con los recibos que faltan hasta la nómina del 30\u00A0oct 2026, bajaría a -90,00\u00A0€."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-180_000), Dinero(10_000), antes = Dinero(-80_000)) to
-                ("El saldo previsto empeora" to "Cuenta de casa bajaría ahora a -1.800,00\u00A0€ el 20 oct 2026. Antes se preveían -800,00\u00A0€."),
+                ("El saldo previsto empeora" to "Cuenta de casa bajaría ahora a -1.800,00\u00A0€ el 20\u00A0oct 2026. Antes se preveían -800,00\u00A0€."),
             PresupuestoAlcanzado(Vista.TOTAL, Categoria.RESTAURANTES, mes, 80, Dinero(24_600), Dinero(30_000), 82, dia) to
                 ("Restaurantes: 82\u00A0% del presupuesto" to "Lleváis 246,00\u00A0€ de 300,00\u00A0€ este mes."),
             PresupuestoAlcanzado(Vista.CONJUNTA, null, mes, 100, Dinero(31_200), Dinero(30_000), 104, dia) to

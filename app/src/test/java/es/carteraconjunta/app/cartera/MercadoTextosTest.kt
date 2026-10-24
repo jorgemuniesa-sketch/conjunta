@@ -48,19 +48,19 @@ class MercadoTextosTest {
 
     @Test
     fun lasFechasSeEscribenALaEspanola() {
-        assertEquals("2 oct", TextosMercado.dia(d("2026-10-02")))
-        assertEquals("2 oct 2026", TextosMercado.dia(d("2026-10-02"), conAno = true))
+        assertEquals("2\u00A0oct", TextosMercado.dia(d("2026-10-02")))
+        assertEquals("2\u00A0oct 2026", TextosMercado.dia(d("2026-10-02"), conAno = true))
         assertEquals("2 de octubre", TextosMercado.diaDicho(d("2026-10-02")))
         assertEquals("2 de octubre de 2026", TextosMercado.diaDicho(d("2026-10-02"), conAno = true))
-        assertEquals("vie 2 oct", TextosMercado.diaCorto(d("2026-10-02")))
-        assertEquals("mié 30 sept", TextosMercado.diaCorto(d("2026-09-30")))
-        assertEquals("sáb 3 ene", TextosMercado.diaCorto(d("2026-01-03")))
+        assertEquals("vie 2\u00A0oct", TextosMercado.diaCorto(d("2026-10-02")))
+        assertEquals("mié 30\u00A0sept", TextosMercado.diaCorto(d("2026-09-30")))
+        assertEquals("sáb 3\u00A0ene", TextosMercado.diaCorto(d("2026-01-03")))
     }
 
     @Test
     fun losExtremosLlevanElAnoSoloSiCambia() {
-        assertEquals("2 sept" to "2 oct", TextosMercado.extremos(d("2026-09-02"), d("2026-10-02")))
-        assertEquals("31 dic 2025" to "2 oct 2026", TextosMercado.extremos(d("2025-12-31"), d("2026-10-02")))
+        assertEquals("2\u00A0sept" to "2\u00A0oct", TextosMercado.extremos(d("2026-09-02"), d("2026-10-02")))
+        assertEquals("31\u00A0dic 2025" to "2\u00A0oct 2026", TextosMercado.extremos(d("2025-12-31"), d("2026-10-02")))
         assertEquals("2 de septiembre" to "2 de octubre", TextosMercado.extremos(d("2026-09-02"), d("2026-10-02"), dicho = true))
     }
 

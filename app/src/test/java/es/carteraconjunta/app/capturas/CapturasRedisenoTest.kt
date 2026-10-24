@@ -234,7 +234,7 @@ private fun Muestrario() = EnTinta {
         )
         Tarjeta {
             es.carteraconjunta.app.ui.componentes.FilaInterruptor("Ocultar los importes de Inicio", true, {}, ayuda = "Para abrir la app delante de otros.", icono = R.drawable.ic_importes_ocultos)
-            es.carteraconjunta.app.ui.componentes.BandaAviso("Vuelve a dar permiso en Ibercaja antes del 20 oct.", titulo = "El permiso caduca pronto", accion = "Renovar" to {})
+            es.carteraconjunta.app.ui.componentes.BandaAviso("Vuelve a dar permiso en Ibercaja antes del 20\u00A0oct.", titulo = "El permiso caduca pronto", accion = "Renovar" to {})
             es.carteraconjunta.app.ui.componentes.PastillaEnCurso("Leyendo los bancos…")
         }
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -299,6 +299,6 @@ private fun EscalaDeLetra() = EnTinta {
         muestra("bodySmall · 12,5") { Text("Previsión a fin de mes: 3.360,12\u00A0€ de 2.600,00\u00A0€", style = t.bodySmall, color = secundaria) }
         muestra("labelLarge · 14 medio") { Text("Ver movimientos", style = t.labelLarge, color = MaterialTheme.colorScheme.primary) }
         muestra("labelMedium · 12,5") { Text("Actualizado hace 35 min", style = t.labelMedium, color = secundaria) }
-        muestra("labelSmall · 11,5") { Text("12 jul 2026 · 40\u00A0mil\u00A0€", style = t.labelSmall, color = secundaria) }
+        muestra("labelSmall · 11,5") { Text("12\u00A0jul 2026 · 40\u00A0mil\u00A0€", style = t.labelSmall, color = secundaria) }
     }
 }

@@ -196,7 +196,8 @@ Reglas:
   ponen `formatear()` y los formateadores de `Formato`; en un texto nuevo con una cifra, `Formato.EUROS` o
   `Formato.POR_CIENTO`, o `\u00A0` en `strings_*.xml`. Los lectores de importes aceptan los dos espacios.
 - **Fechas**: «18 feb 2026» (`Fechas.corta` / `Formato.fecha`), con los meses ene, feb, mar, abr, may, jun, jul, ago,
-  sept, oct, nov, dic. Sin año («18 feb») solo al decir cuándo pasó o pasará algo y si es de este año
+  sept, oct, nov, dic. Entre el día y el mes va también el espacio que no se parte (lo pone `Fechas.sinAno`): «el
+  último, 1» no se queda al final de una línea con «oct» en la siguiente. Sin año («18 feb») solo al decir cuándo pasó o pasará algo y si es de este año
   (`Formato.fecha(fecha, hoy)`); en un «del … al …», el año en los dos extremos o en ninguno. Ejes y etiquetas de
   periodo, sin año (`Formato.fechaCorta`), salvo si el periodo cruza de año: entonces en los dos extremos
   (`Formato.extremos`). Los encabezados con día de la semana («Viernes, 2 de octubre») y la voz de

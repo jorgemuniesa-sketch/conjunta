@@ -252,13 +252,13 @@ class NotasYEtiquetasTest {
     @Test
     fun elPeriodoDeUnaEtiquetaSeDiceCorto() {
         val julio = LocalDate.of(2026, 7, 3)
-        assertEquals("3 jul 2026", periodoDe(julio, julio))
-        assertEquals("3 jul – 10 jul 2026", periodoDe(julio, julio.plusDays(7)))
-        assertEquals("28 dic 2025 – 4 ene 2026", periodoDe(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 4)))
+        assertEquals("3\u00A0jul 2026", periodoDe(julio, julio))
+        assertEquals("3\u00A0jul – 10\u00A0jul 2026", periodoDe(julio, julio.plusDays(7)))
+        assertEquals("28\u00A0dic 2025 – 4\u00A0ene 2026", periodoDe(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 4)))
         // En una fila, lo del año en curso va sin el año.
-        assertEquals("3 jul – 10 jul", periodoDe(julio, julio.plusDays(7), anoEnCurso = 2026))
-        assertEquals("3 jul", periodoDe(julio, julio, anoEnCurso = 2026))
-        assertEquals("28 dic 2025 – 4 ene 2026", periodoDe(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 4), anoEnCurso = 2026))
+        assertEquals("3\u00A0jul – 10\u00A0jul", periodoDe(julio, julio.plusDays(7), anoEnCurso = 2026))
+        assertEquals("3\u00A0jul", periodoDe(julio, julio, anoEnCurso = 2026))
+        assertEquals("28\u00A0dic 2025 – 4\u00A0ene 2026", periodoDe(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 4), anoEnCurso = 2026))
     }
 
     /** Un chip de elegir (el de un filtro), no un movimiento que lleva ese texto. */

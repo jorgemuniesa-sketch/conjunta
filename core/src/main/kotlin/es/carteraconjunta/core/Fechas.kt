@@ -17,7 +17,8 @@ import java.time.format.DateTimeFormatter
 object Fechas {
     private val ESCRITA = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val CON_BARRAS = Regex("(\\d{1,2})[/\\-.](\\d{1,2})[/\\-.](\\d{4})")
-    private val CON_MES = Regex("(\\d{1,2})\\s+(?:de\\s+)?(\\p{L}+)\\.?\\s+(?:de\\s+)?(\\d{4})")
+    // El espacio que no se parte cuenta como espacio: es el que pone [sinAno] entre el día y el mes.
+    private val CON_MES = Regex("(\\d{1,2})[\\s\u00A0]+(?:de[\\s\u00A0]+)?(\\p{L}+)\\.?[\\s\u00A0]+(?:de[\\s\u00A0]+)?(\\d{4})")
 
     /** Los meses como se ven en las fechas: `ene`, `feb`… `sept`… `dic`. */
     val MESES_CORTOS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic")
@@ -36,8 +37,12 @@ object Fechas {
     /** `18 feb` si [fecha] es del año de [hoy]; si no, `18 feb 2025`. */
     fun corta(fecha: LocalDate, hoy: LocalDate): String = if (fecha.year == hoy.year) sinAno(fecha) else corta(fecha)
 
-    /** `18 feb`, sin el año: para los ejes y las etiquetas de un periodo que ya dice el año. */
-    fun sinAno(fecha: LocalDate): String = "${fecha.dayOfMonth} ${MESES_CORTOS[fecha.monthValue - 1]}"
+    /**
+     * `18 feb`, sin el año: para los ejes y las etiquetas de un periodo que ya dice el año. Entre el día y el mes va un
+     * espacio que no se parte (U+00A0), para que una frase no deje el «1» al final de una línea y el «oct» en la
+     * siguiente; el año sí puede bajar.
+     */
+    fun sinAno(fecha: LocalDate): String = "${fecha.dayOfMonth}\u00A0${MESES_CORTOS[fecha.monthValue - 1]}"
 
     /** `18/02/2026`: la fecha para un campo de texto que la persona puede cambiar, o para un CSV. */
     fun escrita(fecha: LocalDate): String = fecha.format(ESCRITA)

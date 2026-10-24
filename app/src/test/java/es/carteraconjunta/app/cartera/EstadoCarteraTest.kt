@@ -272,8 +272,8 @@ class EstadoCarteraTest {
 
     @Test
     fun unPlanSeCuentaEnUnaFrase() {
-        assertEquals("50,00\u00A0€ los lunes desde el 1 sept 2026", cuandoPlan(planDeLuis))
-        assertEquals("30,00\u00A0€ los miércoles desde el 1 ene 2026 hasta el 31 ago 2026", cuandoPlan(planTerminado))
-        assertEquals("25,00\u00A0€ una vez por semana desde el 3 sept 2026", cuandoPlan(planDetectado.copy(diaSemana = Plan.CUALQUIER_DIA)))
+        assertEquals("50,00\u00A0€ los lunes desde el 1\u00A0sept 2026", cuandoPlan(planDeLuis))
+        assertEquals("30,00\u00A0€ los miércoles desde el 1\u00A0ene 2026 hasta el 31\u00A0ago 2026", cuandoPlan(planTerminado))
+        assertEquals("25,00\u00A0€ una vez por semana desde el 3\u00A0sept 2026", cuandoPlan(planDetectado.copy(diaSemana = Plan.CUALQUIER_DIA)))
     }
 }

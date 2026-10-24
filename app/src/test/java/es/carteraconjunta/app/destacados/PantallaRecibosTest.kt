@@ -77,6 +77,10 @@ class PantallaRecibosTest {
         hay("Sube de 10,99\u00A0€ a 11,99\u00A0€")
         hay("Cargos")
         hay("7 cargos desde el", subcadena = true)
+        // La fecha como en el resto de la app («desde el 11 abr»), no «desde el 11 de abril».
+        val subtitulo = pantalla.onAllNodesWithText("7 cargos desde el", substring = true).fetchSemanticsNodes().first()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString()
+        assertTrue(subtitulo, Regex("desde el \\d{1,2}\u00A0(ene|feb|mar|abr|may|jun|jul|ago|sept|oct|nov|dic)").containsMatchIn(subtitulo))
         hay("precio nuevo")
         hay("Cuenta inventada de Ana")
         hay("No es un recibo")

@@ -107,7 +107,7 @@ class EstadoDelMovilTest {
         assertEquals("hoy a las 8:04", ReglasEstado.cuando(hora("2026-10-22", "08:04"), ahora, madrid))
         assertEquals("ayer a las 13:40", ReglasEstado.cuando(hora("2026-10-21", "13:40"), ahora, madrid))
         assertEquals("el lunes a la 1:05", ReglasEstado.cuando(hora("2026-10-19", "01:05"), ahora, madrid))
-        assertEquals("el 3 oct", ReglasEstado.cuando(hora("2026-10-03", "08:00"), ahora, madrid))
+        assertEquals("el 3\u00A0oct", ReglasEstado.cuando(hora("2026-10-03", "08:00"), ahora, madrid))
         assertEquals("40\u00A0min", ReglasEstado.retrasoDicho(Duration.ofMinutes(40)))
         assertEquals("5\u00A0h y media", ReglasEstado.retrasoDicho(Duration.ofMinutes(5 * 60 + 40)))
         assertEquals("6\u00A0h", ReglasEstado.retrasoDicho(Duration.ofMinutes(5 * 60 + 50)))

@@ -353,7 +353,8 @@ private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         TextoImporte(Panel.porcentaje(datos.rentabilidad), estilo = MaterialTheme.typography.headlineSmall, color = colorDeSigno(signo))
         TextoImporte(importeEnPantalla(Panel.conSigno(datos.ganancia)), estilo = MaterialTheme.typography.bodySmall, proporcion = 1f)
-        Text(fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        // En dos líneas si hace falta: en una, con tres baldosas a lo ancho, «desde el 23 sept» se cortaba en «desde el 23».
+        Text(fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
     }
 }
 

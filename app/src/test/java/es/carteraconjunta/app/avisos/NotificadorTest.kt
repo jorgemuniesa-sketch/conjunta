@@ -266,7 +266,7 @@ class NotificadorTest {
             notificador.texto(Aviso.NotificacionesParadas("k", 4, 3)),
         )
         assertEquals(
-            "El último dato real de la cartera es del 1 sept 2026 y desde entonces la app ha calculado 1 compra. " +
+            "El último dato real de la cartera es del 1\u00A0sept 2026 y desde entonces la app ha calculado 1 compra. " +
                 "Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.",
             notificador.texto(Aviso.CarteraPorCuadrar("k", Persona.P1, LocalDate.parse("2026-09-01"), 1)),
         )

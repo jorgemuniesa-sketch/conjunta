@@ -99,7 +99,7 @@ class RevisionInteligenteTest {
         assertEquals(listOf(CargoRepetido::class, GastoFueraDeLoNormal::class), r.sueltos.map { it::class })
         assertEquals(listOf("Cargo repetido", "Gasto fuera de lo normal"), sueltos.map { it.titulo })
         assertEquals(
-            "Lidl Supermercados ha cobrado 2 veces 37,85\u00A0€ en Cuenta de casa, el 6 oct 2026 y el 7 oct 2026.",
+            "Lidl Supermercados ha cobrado 2 veces 37,85\u00A0€ en Cuenta de casa, el 6\u00A0oct 2026 y el 7\u00A0oct 2026.",
             sueltos[0].texto,
         )
         assertEquals(
