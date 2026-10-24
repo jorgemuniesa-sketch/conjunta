@@ -51,6 +51,27 @@ class ReglasPorCuentaTest {
     }
 
     @Test
+    fun laPalabraGenericaSobraCuandoLasReglasPorCuentaHacenSuTrabajo() {
+        val hipotecaMov = mov("h", conjunta, "2026-10-02", -40_000, "Transferencia Interna").copy(cuentaOtraParte = hipoteca)
+        val aTrAna = mov("t", conjunta, "2026-10-01", -100_000, "Transferencia Interna").copy(cuentaOtraParte = aAna)
+        val entrada = mov("e", trAna, "2026-10-01", 100_000, "")
+        val academiaMov = mov("a", conjunta, "2026-10-03", -6_000, "Transferencia Interna").copy(cuentaOtraParte = academia)
+        fun sobra(movs: List<Movimiento>, reglas: List<ReglaCategoria>) =
+            ReglaNueva.sobra(movs, cuentas, emptyList(), ReglasIniciales.reglas + generica + reglas, generica)
+
+        // La hipoteca ya va por su cuenta y el traspaso a Trade Republic es traspaso: quitar la palabra no cambia nada.
+        assertTrue(sobra(listOf(hipotecaMov, aTrAna, entrada), listOf(porCuenta(hipoteca, Categoria.VIVIENDA))))
+        // Sin regla por cuenta, la palabra es la que hace el trabajo.
+        assertFalse(sobra(listOf(hipotecaMov, aTrAna, entrada), emptyList()))
+        // Si aún se lleva algo que ninguna regla por cuenta cubre (la academia), quitarla lo cambiaría: no sobra.
+        assertFalse(sobra(listOf(hipotecaMov, academiaMov), listOf(porCuenta(hipoteca, Categoria.VIVIENDA))))
+        assertTrue(sobra(listOf(hipotecaMov, academiaMov), listOf(porCuenta(hipoteca, Categoria.VIVIENDA), porCuenta(academia, Categoria.EDUCACION))))
+        // Una palabra que nombra a alguien no es de estas.
+        val nombra = ReglaCategoria("propia-vivienda-casero", "casero", Categoria.VIVIENDA, 10)
+        assertFalse(ReglaNueva.sobra(listOf(hipotecaMov), cuentas, emptyList(), listOf(nombra, porCuenta(hipoteca, Categoria.VIVIENDA)), nombra))
+    }
+
+    @Test
     fun loQueVaALaCuentaDeLaHipotecaVaSoloAViviendaSinLaReglaGenerica() {
         // Los 400 € de la hipoteca, «Transferencia Interna» como todo lo de Ibercaja: con la regla por su cuenta van solos a
         // vivienda; otra transferencia interna a otra cuenta de fuera no se lleva esa regla.

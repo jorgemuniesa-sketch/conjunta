@@ -86,8 +86,9 @@ fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vist
  * [IrAMovimientos]), de donde se vuelve a Inicio con atrás.
  *
  * Antes de cobrar, con [prevision] (la de «Próximos cargos» de la vista, la misma de esa tarjeta), dice cómo acabaría el
- * ahorro con lo que falta por entrar y los recibos que faltan ([AhorroPrevisto]): «Con la nómina del 28: +807,22 €
- * previsto». Si con eso el mes acaba en cero o más, un ahorro aún negativo no se pinta en rojo: es que no se ha cobrado.
+ * ahorro con lo que falta por entrar y la previsión de gasto a fin de mes ([AhorroPrevisto]): «Con la nómina del 28 y el
+ * gasto previsto, el ahorro del mes acabaría en +412,50 €.». Si con eso el mes acaba en cero o más, un ahorro aún
+ * negativo no se pinta en rojo: es que no se ha cobrado.
  *
  * Con los importes ocultos ([LocalImportesOcultos]) las cifras van tapadas y se quedan los porcentajes y las frases: la
  * parte de lo que entra que queda y lo gastado del presupuesto.
@@ -170,33 +171,26 @@ private fun antesDeCobrar(ahorro: AhorroPrevisto): String = stringResource(
 )
 
 /**
- * La previsión del ahorro en una línea: con qué cuenta y cuánto quedaría, «Con la nómina del 28: +807,22 € previsto».
- * Cómo se prevé (lo de «Próximos cargos», sin el gasto del día a día) va plegado detrás de su (i).
+ * Cómo acabaría el ahorro del mes, en una frase normal: «Con la nómina del 28 y el gasto previsto, el ahorro del mes
+ * acabaría en +412,50 €.» (sin el día si llega con retraso del mes pasado: «la nómina que falta»). Debajo, plegado tras su
+ * (i), cómo se calcula y en qué se diferencia del saldo previsto de «Próximos cargos».
  */
 @Composable
 private fun LineaPrevisto(ahorro: AhorroPrevisto) {
     val importe = importeEnPantalla(conSigno(ahorro.previsto))
-    val conRecibos = ahorro.cargos.isNotEmpty()
     val unico = ahorro.unico
+    val dia = ahorro.diaDelUnico
     val frase = when {
-        unico != null && ahorro.soloNominas -> stringResource(
-            if (conRecibos) R.string.inicio_mes_con_nomina_y_recibos else R.string.inicio_mes_con_nomina,
-            unico.fecha.dayOfMonth,
-            importe,
-        )
-        unico != null -> stringResource(
-            if (conRecibos) R.string.inicio_mes_con_ingreso_y_recibos else R.string.inicio_mes_con_ingreso,
-            unico.fecha.dayOfMonth,
-            importe,
-        )
-        ahorro.soloNominas -> stringResource(
-            if (conRecibos) R.string.inicio_mes_con_nominas_y_recibos else R.string.inicio_mes_con_nominas,
-            importe,
-        )
-        else -> stringResource(
-            if (conRecibos) R.string.inicio_mes_con_lo_que_entra_y_recibos else R.string.inicio_mes_con_lo_que_entra,
-            importe,
-        )
+        dia != null && ahorro.soloNominas -> stringResource(R.string.inicio_mes_con_nomina, dia, importe)
+        dia != null -> stringResource(R.string.inicio_mes_con_ingreso, dia, importe)
+        // Uno solo que llega con retraso del mes pasado: sin su día.
+        unico != null && ahorro.soloNominas -> stringResource(R.string.inicio_mes_con_nomina_que_falta, importe)
+        unico != null -> stringResource(R.string.inicio_mes_con_ingreso_que_falta, importe)
+        ahorro.soloNominas -> stringResource(R.string.inicio_mes_con_nominas, importe)
+        else -> stringResource(R.string.inicio_mes_con_lo_que_entra, importe)
     }
-    AyudaPlegada(stringResource(R.string.inicio_mes_previsto_ayuda), etiqueta = frase, color = MaterialTheme.colorScheme.onSurface)
+    Column {
+        Text(frase, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        AyudaPlegada(stringResource(R.string.inicio_mes_previsto_ayuda))
+    }
 }

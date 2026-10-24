@@ -143,6 +143,11 @@ data class PrevisionDelMes(
     val recibos: List<Recibo> = emptyList(),
     /** Lo que alguien ha dicho que no es un recibo (ver [Recibos.oculto]): no se espera ni cuenta en [series]. */
     val ocultos: Set<String> = emptySet(),
+    /**
+     * La previsión de gasto de la vista a fin de mes, la del análisis y los presupuestos («Previsión a fin de mes»), si
+     * quien la calcula la añade: con ella «Este mes» dice cómo acabaría el ahorro (`AhorroPrevisto`). null, sin ella.
+     */
+    val gastoPrevisto: Dinero? = null,
 ) {
     val totalCargos: Dinero get() = cargos.map { it.importe }.suma()
     val totalIngresos: Dinero get() = ingresos.map { it.importe }.suma()
