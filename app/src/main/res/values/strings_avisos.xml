@@ -121,7 +121,7 @@
     <string name="estado_nivel_ocasional">de uso ocasional, y retrasa sus tareas varias horas</string>
     <string name="estado_nivel_restringida">que casi no se usa, y solo le deja una tarea al día</string>
     <string name="estado_bateria_arreglar">Quitar la restricción</string>
-    <string name="estado_bateria_como">Se abre la información de la app: entra en Batería y elige «Sin restricciones».</string>
+    <string name="estado_bateria_como">Se abre la información de la app: entra en Batería y elige «Sin\u00A0restricciones».</string>
     <string name="estado_lectura">Lectura de los bancos</string>
     <string name="estado_lectura_nunca">Aún no ha corrido ninguna lectura automática en este móvil.</string>
     <string name="estado_lectura_bien">La última automática fue %1$s, a su hora.</string>
@@ -153,7 +153,7 @@
     <string name="estado_version_distinta">Este móvil tiene la %1$s y el de %2$s, la %3$s: instalad la última en los dos para pasaros los cambios.</string>
     <string name="estado_version_distinta_sin_saber">Este móvil tiene la %1$s y el de %2$s, otra: instalad la última en los dos para pasaros los cambios.</string>
     <string name="estado_ayuda_etiqueta">¿Qué es todo esto?</string>
-    <string name="estado_ayuda">Android ahorra batería retrasando lo que hacen las apps sin abrirlas, más cuanto menos se usan. Cartera conjunta lee los bancos una vez al día en cada móvil y busca al otro móvil en la wifi de casa cada dos horas; si Android lo retrasa, los datos llegan tarde. «Sin restricciones» en la batería lo evita y apenas gasta: cada tarea dura unos segundos.</string>
+    <string name="estado_ayuda">Android ahorra batería retrasando lo que hacen las apps sin abrirlas, más cuanto menos se usan. Cartera conjunta lee los bancos una vez al día en cada móvil y busca al otro móvil en la wifi de casa cada dos horas; si Android lo retrasa, los datos llegan tarde. «Sin\u00A0restricciones» en la batería lo evita y apenas gasta: cada tarea dura unos segundos.</string>
 
     <!-- Avisos inteligentes -->
     <string name="avisos_int_seccion">Avisos inteligentes</string>

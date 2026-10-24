@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.work.WorkManager
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.avisos.avisarAtascoDeSincronizacion
 import es.carteraconjunta.app.datos.Reparaciones
 import es.carteraconjunta.app.datos.db.EjecucionE
 import kotlinx.coroutines.launch
@@ -35,7 +36,11 @@ val AppConjunta.sincronizador: Sincronizador
         }
         // El nombre de la versión de la app, para decírselo al otro móvil si sus bases de datos no coinciden.
         val version = runCatching { es.carteraconjunta.app.BuildInfo.versionName(this) }.getOrDefault("")
-        Sincronizador(datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar, version)
+        Sincronizador(
+            datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar, version,
+            // Otra versión de la app o la hora de un móvil: el aviso sale ya, en los dos móviles, sin esperar a las 9:30.
+            alAtascarse = { ambito.launch { avisarAtascoDeSincronizacion() } },
+        )
     }
 
 /**

@@ -84,8 +84,7 @@ class MemoriaInteligente(context: Context) {
 
     /**
      * Suma [cuantos] a los avisos sueltos de [hoy]: los del estado del móvil (`RevisionAvisos`) gastan el mismo tope que
-     * los inteligentes. Si a la vez corre una revisión inteligente, lo peor es un aviso de más ese día: la diaria
-     * (`TrabajoAvisos`) hace las dos seguidas.
+     * los inteligentes. Se llama con el turno de las revisiones ([turnoDeAvisos]) cogido: ninguna otra lee el día a la vez.
      */
     @Synchronized
     fun sumarEnviados(hoy: LocalDate, cuantos: Int) {

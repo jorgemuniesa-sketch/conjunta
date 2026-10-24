@@ -32,6 +32,8 @@ class Sincronizador(
     private val registrar: (EjecucionE) -> Unit = {},
     /** El nombre de la versión de la app de este móvil: se dice al otro si las bases de datos no coinciden. */
     private val versionApp: String = "",
+    /** Se llama cuando un fallo es de los que no se arreglan solos (otra versión de la app, la hora): para avisar ya. */
+    private val alAtascarse: () -> Unit = {},
 ) {
     private val enCurso = Semaphore(1)
     private val _ultima = MutableStateFlow(estado?.ultima())
@@ -156,7 +158,9 @@ class Sincronizador(
      */
     fun anotarFallo(via: Via, e: Throwable) {
         val appOtro = (e as? ErrorSincronizacion.VersionDistinta)?.appOtro
-        anotar(UltimaSincronizacion(ahora(), via, false, 0, 0, ControladorNearby.motivo(e, false), appOtro), "fallo: ${tipoDeFallo(e)}")
+        val motivo = ControladorNearby.motivo(e, false)
+        anotar(UltimaSincronizacion(ahora(), via, false, 0, 0, motivo, appOtro), "fallo: ${tipoDeFallo(e)}")
+        if (motivo == MotivoFallo.VERSION || motivo == MotivoFallo.RELOJ) runCatching(alAtascarse)
     }
 
     private fun anotar(u: UltimaSincronizacion, nota: String) {
