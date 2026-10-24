@@ -90,6 +90,31 @@ class CapturasInicioTest : CapturasBase() {
     }
 
     @Test
+    fun pantallasConLetraGrande() {
+        deFabrica()
+        escena(contenido = { LetraAl130 { PantallaPrincipal(app) } }) {
+            esperar("Personalizar Inicio")
+            pulsar("Patrimonio · Total")
+            esperar("Hoy, por tipo")
+            foto("inicio-patrimonio-letra-130", alta = true)
+        }
+        escena(contenido = { LetraAl130 { PantallaPrincipal(app) } }) {
+            esperar("Personalizar Inicio")
+            pulsar("Cuenta conjunta")
+            esperar("De dónde viene")
+            foto("inicio-conjunta-letra-130", alta = true)
+        }
+        escena(contenido = { LetraAl130 { PantallaPrincipal(app) } }) {
+            esperar("Personalizar Inicio")
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("MSCI World Acc")
+            esperar("Precio medio")
+            foto("inicio-etf-letra-130", alta = true)
+        }
+    }
+
+    @Test
     fun laCarteraSinCifrasRepetidas() {
         configurar()
         sembrar()

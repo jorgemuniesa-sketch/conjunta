@@ -134,9 +134,25 @@ internal object PintorEscritorio {
         v.setTextViewText(R.id.escritorio_ingresado, if (ocultos) IMPORTE_TAPADO else Escritorio.conSigno(c.ingresado))
         v.colorDeTexto(context, R.id.escritorio_ingresado, colorDeSigno(c.ingresado.centimos))
         v.setTextViewText(R.id.escritorio_ahorro, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(c.ahorro)))
-        v.colorDeTexto(context, R.id.escritorio_ahorro, colorDeSigno(c.ahorro.centimos))
+        // Antes de cobrar, como en Inicio: un ahorro negativo que con lo que falta por entrar acaba en positivo va en tinta,
+        // y debajo, lo previsto.
+        val previsto = c.previsto
+        v.colorDeTexto(
+            context,
+            R.id.escritorio_ahorro,
+            if (previsto?.antesDeCobrar == true) R.color.escritorio_texto else colorDeSigno(c.ahorro.centimos),
+        )
+        val textoPrevisto = previsto?.let {
+            context.getString(R.string.escritorio_ahorro_previsto, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(it.previsto)))
+        }
+        v.visible(R.id.escritorio_ahorro_previsto, textoPrevisto != null)
+        if (textoPrevisto != null) v.setTextViewText(R.id.escritorio_ahorro_previsto, textoPrevisto.replace(" €", "\u00A0€"))
 
-        val detalle = listOfNotNull(comparacion, pie.takeIf { frente != null && !ocultos }).joinToString(". ")
+        val detalle = listOfNotNull(
+            comparacion,
+            pie.takeIf { frente != null && !ocultos },
+            previsto?.takeIf { !ocultos }?.let { context.getString(R.string.escritorio_voz_previsto, Escritorio.conSigno(it.previsto)) },
+        ).joinToString(". ")
         val voz = context.getString(
             R.string.escritorio_voz_este_mes,
             context.getString(R.string.escritorio_mes_y_vista, Escritorio.nombreMes(c.mes), aspecto.nombreVista),

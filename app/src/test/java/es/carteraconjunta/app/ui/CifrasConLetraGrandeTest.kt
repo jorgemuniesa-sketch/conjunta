@@ -6,7 +6,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
@@ -34,7 +38,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Inicio entero, con todas sus tarjetas y la letra del móvil al 130 %, en las cuatro vistas: ninguna cifra (un importe,
+ * Inicio entero, con todas sus tarjetas y la letra del móvil al 130 %, en las cuatro vistas, y sus pantallas con más
+ * cifras (vuestro patrimonio por tipo y por cuenta en cada vista, la cuenta conjunta en sus tres periodos y la pantalla
+ * de cada ETF): ninguna cifra (un importe,
  * un tanto por ciento o los `••••` de un importe oculto) se corta. Se mira lo que mide cada texto con la letra de
  * verdad (gráficos nativos de Robolectric), en un móvil de 411 dp de ancho:
  *
@@ -48,7 +54,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "es-rES-w411dp-h2400dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class InicioConLetraGrandeTest {
+class CifrasConLetraGrandeTest {
 
     @get:Rule
     val pantalla = createComposeRule()
@@ -75,28 +81,105 @@ class InicioConLetraGrandeTest {
 
     @Test
     fun ningunaCifraDeInicioSeCortaConLaLetraAl130EnNingunaVista() {
-        pantalla.setContent {
-            TemaConjunta {
-                val densidad = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(densidad.density, fontScale = 1.3f)) { PantallaPrincipal(app) }
-            }
-        }
-        val vistas = listOf(Vista.TOTAL to "Total", Vista.P1 to "Ana", Vista.P2 to "Luis", Vista.CONJUNTA to "Conjunta")
+        conLetraGrande { PantallaPrincipal(app) }
         val cortadas = mutableListOf<String>()
         var miradas = 0
-        for ((vista, nombre) in vistas) {
+        for ((vista, nombre) in VISTAS) {
             pantalla.runOnIdle { app.preferencias.elegirVista(vista) }
             esperar("Patrimonio · $nombre")
             // Las tarjetas que calculan lo suyo aparte llegan un momento después: se espera a la última de la lista.
             esperar(if (vista == Vista.CONJUNTA) "Cuenta conjunta" else "Personalizar Inicio")
-            pantalla.waitForIdle()
-            val (cuantas, mal) = revisar()
-            miradas += cuantas
-            mal.forEach { cortadas += "$nombre: $it" }
+            miradas += mirar("Inicio · $nombre", cortadas)
         }
         // Que de verdad se han mirado cifras: las de Inicio entero en cuatro vistas son muchas.
-        assertTrue("Solo se han mirado $miradas cifras", miradas > 80)
+        comprobar(miradas, 80, cortadas)
+    }
+
+    @Test
+    fun ningunaCifraDeVuestroPatrimonioSeCortaPorTipoNiPorCuentaEnNingunaVista() {
+        conLetraGrande { es.carteraconjunta.app.patrimonio.PantallaPatrimonio(app, alVolver = {}) }
+        val cortadas = mutableListOf<String>()
+        var miradas = 0
+        for ((vista, nombre) in VISTAS) {
+            pantalla.runOnIdle { app.preferencias.elegirVista(vista) }
+            esperar("Patrimonio · $nombre")
+            if (vista == Vista.CONJUNTA) {
+                // Sin cartera no hay tipos que elegir: va por cuenta.
+                esperar("Hoy, por cuenta")
+                miradas += mirar("Patrimonio · $nombre", cortadas)
+                continue
+            }
+            esperar("Hoy, por tipo")
+            miradas += mirar("Patrimonio · $nombre · por tipo", cortadas)
+            pulsar("Por cuenta")
+            esperar("Hoy, por cuenta")
+            miradas += mirar("Patrimonio · $nombre · por cuenta", cortadas)
+            pulsar("Por tipo")
+            esperar("Hoy, por tipo")
+        }
+        comprobar(miradas, 40, cortadas)
+    }
+
+    @Test
+    fun ningunaCifraDeLaCuentaConjuntaSeCortaEnNingunPeriodo() {
+        conLetraGrande { es.carteraconjunta.app.pareja.PantallaConjunta(app, alVolver = {}) }
+        val cortadas = mutableListOf<String>()
+        var miradas = 0
+        esperar("De dónde viene")
+        miradas += mirar("Conjunta · este mes", cortadas)
+        for (periodo in listOf("Este año", "12 meses")) {
+            pulsar(periodo)
+            esperar("Diferencia en")
+            miradas += mirar("Conjunta · $periodo", cortadas)
+        }
+        comprobar(miradas, 20, cortadas)
+    }
+
+    @Test
+    fun ningunaCifraDeLaPantallaDeUnEtfSeCorta() {
+        conLetraGrande { PantallaPrincipal(app) }
+        esperar("Patrimonio · Total")
+        val cortadas = mutableListOf<String>()
+        var miradas = 0
+        for (etf in listOf("MSCI World Acc", "S&P 500 Acc")) {
+            pantalla.onNode(hasText("Cartera") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+            esperar(etf)
+            pantalla.onAllNodes(hasText(etf) and hasClickAction())[0].performScrollTo().performClick()
+            esperar("Precio medio")
+            miradas += mirar("ETF · $etf", cortadas)
+            pantalla.onNode(hasText("Cartera") and hasClickAction() and !SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+                .performClick()
+            esperar("Vuestros ETF")
+        }
+        comprobar(miradas, 20, cortadas)
+    }
+
+    /** Monta [contenido] con la letra del móvil al 130 %. */
+    private fun conLetraGrande(contenido: @androidx.compose.runtime.Composable () -> Unit) {
+        pantalla.setContent {
+            TemaConjunta {
+                val densidad = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(densidad.density, fontScale = 1.3f)) { contenido() }
+            }
+        }
+    }
+
+    /** Mira las cifras de lo que hay en pantalla y apunta en [cortadas] las que no caben. Devuelve cuántas ha mirado. */
+    private fun mirar(donde: String, cortadas: MutableList<String>): Int {
+        pantalla.waitForIdle()
+        val (cuantas, mal) = revisar()
+        mal.forEach { cortadas += "$donde: $it" }
+        return cuantas
+    }
+
+    /** Que de verdad se han mirado cifras (al menos [minimo]) y que ninguna se corta. */
+    private fun comprobar(miradas: Int, minimo: Int, cortadas: List<String>) {
+        assertTrue("Solo se han mirado $miradas cifras", miradas >= minimo)
         assertTrue("Cifras cortadas con la letra al 130 %:\n" + cortadas.joinToString("\n"), cortadas.isEmpty())
+    }
+
+    private fun pulsar(texto: String) {
+        pantalla.onAllNodes(hasText(texto) and hasClickAction())[0].performScrollTo().performClick()
     }
 
     /** Cuántas cifras hay a la vista y qué les pasa a las que no caben. */
@@ -150,6 +233,8 @@ class InicioConLetraGrandeTest {
 
     private companion object {
         const val ESPERA_MS = 20_000L
+
+        val VISTAS = listOf(Vista.TOTAL to "Total", Vista.P1 to "Ana", Vista.P2 to "Luis", Vista.CONJUNTA to "Conjunta")
 
         /** Un importe, un tanto por ciento o un importe oculto: `-1.432,78 €`, `12,5 %`, `28,7 mil €`, `••••`. */
         val CIFRA = Regex("""[+\-−]?\d[\d.]*(,\d+)?[  ](€|%|mil[  ]€|M€)|••••""")

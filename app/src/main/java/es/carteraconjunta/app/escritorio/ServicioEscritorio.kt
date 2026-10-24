@@ -7,6 +7,7 @@ import android.widget.RemoteViews
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.cartera.panel
+import es.carteraconjunta.app.destacados.destacados
 import es.carteraconjunta.app.movimientos.movimientos
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
@@ -125,7 +126,16 @@ internal class ServicioEscritorio(
         // Del mes pasado entero al final de este, como la tarjeta de Inicio: un apunte con fecha de más adelante en el
         // mes también cuenta.
         val movimientos = app.movimientos.movimientosEntre(mes.minusMonths(1).atDay(1), mes.atEndOfMonth()).first()
-        CalculoEscritorio(dia, app.preferencias.configurada, datos, movimientos)
+        // Lo que falta por llegar este mes, la misma previsión de «Próximos cargos» en Inicio: «Este mes» cuenta con ella
+        // para no dar en rojo un ahorro que solo espera a la nómina. Si no se puede leer, el widget sale sin ella.
+        val previsiones = try {
+            app.destacados.previsiones(dia)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
+        CalculoEscritorio(dia, app.preferencias.configurada, datos, movimientos, previsiones)
     }
 
     /** El nombre de la vista como lo dice la app: el de cada persona, «Conjunta» o «Total». */

@@ -222,6 +222,14 @@ class RepositorioDestacadosTest {
     }
 
     @Test
+    fun laPrevisionDeLosWidgetsEsLaMismaQueLaDeInicio() = runTest {
+        // Una sola previsión: la que leen los widgets para el ahorro previsto es, vista a vista, la de «Próximos cargos».
+        val repo = repositorio(backgroundScope)
+        val deInicio = repo.calcular().mapValues { it.value.prevision }
+        assertEquals(deInicio, repo.previsiones(hoy))
+    }
+
+    @Test
     fun unaCuentaQueSeQuedariaEnNegativoEsLoPrimero() = runTest {
         // Con 10 € en la cuenta de la persona 1, la suscripción del día 20 la deja en negativo hasta que llega la nómina.
         sql.execSQL("UPDATE accounts SET balance_cents = 1000 WHERE id = 'ana'")
