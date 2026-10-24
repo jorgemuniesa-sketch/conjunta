@@ -54,7 +54,17 @@ data class ResumenMes(
     val gastosVsMedia: Variacion?,
     /** Categorías con gasto este mes o en la referencia, de mayor a menor gasto del mes. */
     val categorias: List<GastoCategoria>,
+    /**
+     * Los recibos que aún faltan en el mes según *Próximos cargos*, por categoría ([ProximosCargos.recibosQueFaltan]):
+     * la previsión de fin de mes, del total y de cada categoría, no baja de lo gastado más ellos. Vacío en un mes que no
+     * es el de hoy o si quien calcula no los da.
+     */
+    val recibosQueFaltan: Map<Categoria, Dinero> = emptyMap(),
 ) {
+    /** Los recibos que faltan de [categoria] (null = todos los gastos), para su previsión de fin de mes. */
+    fun recibosQueFaltan(categoria: Categoria?): Dinero =
+        if (categoria == null) recibosQueFaltan.values.fold(Dinero.CERO) { a, b -> a + b } else recibosQueFaltan[categoria] ?: Dinero.CERO
+
     /** Ahorro sobre ingresos, en tanto por ciento con un decimal; null sin ingresos. */
     val tasaAhorro: BigDecimal? get() = Analisis.porcentaje(totales.ahorro, totales.ingresos)
 
@@ -102,6 +112,7 @@ object Analisis {
      * Análisis completo de [mes] en [vista]. [movimientos] debe traer al menos los 12 meses hasta [mes] (y, para
      * los recurrentes, los 12 meses hasta [hoy]); lo que sobre se ignora. [primeras] es la fecha del primer movimiento
      * guardado de cada cuenta, para el primer mes completo ([primerMes]); sin darla, sale de [movimientos].
+     * [recibosQueFaltan], los recibos que faltan en [mes] según *Próximos cargos* (ver [ResumenMes.recibosQueFaltan]).
      */
     fun calcular(
         movimientos: List<Movimiento>,
@@ -110,10 +121,11 @@ object Analisis {
         mes: YearMonth,
         hoy: LocalDate,
         primeras: Map<String, LocalDate>? = null,
+        recibosQueFaltan: Map<Categoria, Dinero> = emptyMap(),
     ): AnalisisMes {
         val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
         val porMes = porMes(deLaVista, cuentas, vista)
-        val resumen = resumen(porMes, mes, primerMes(deLaVista, cuentas, vista, primeras))
+        val resumen = resumen(porMes, mes, primerMes(deLaVista, cuentas, vista, primeras)).copy(recibosQueFaltan = recibosQueFaltan)
         val gastos = deLaVista.filter(::esGasto)
         return AnalisisMes(
             vista = vista,
@@ -121,7 +133,7 @@ object Analisis {
             hoy = hoy,
             resumen = resumen,
             // Con todos los de la vista: lo devuelto y el Bizum recibido restan, como en la cifra de gastos.
-            acumulado = Acumulado.calcular(deLaVista, mes, hoy, resumen.mediaGastos),
+            acumulado = Acumulado.calcular(deLaVista, mes, hoy, resumen.mediaGastos, resumen.recibosQueFaltan(null)),
             comercios = Comercios.top(gastos.filter { YearMonth.from(it.fecha) == mes }),
             evolucion = Evolucion.calcular(porMes, mes),
             recurrentes = Recurrentes.detectar(gastos, hoy),
@@ -138,9 +150,10 @@ object Analisis {
         vista: Vista,
         mes: YearMonth,
         primeras: Map<String, LocalDate>? = null,
+        recibosQueFaltan: Map<Categoria, Dinero> = emptyMap(),
     ): ResumenMes {
         val deLaVista = Totales.deLaVista(movimientos, cuentas, vista)
-        return resumen(porMes(deLaVista, cuentas, vista), mes, primerMes(deLaVista, cuentas, vista, primeras))
+        return resumen(porMes(deLaVista, cuentas, vista), mes, primerMes(deLaVista, cuentas, vista, primeras)).copy(recibosQueFaltan = recibosQueFaltan)
     }
 
     private fun porMes(deLaVista: List<Movimiento>, cuentas: List<Cuenta>, vista: Vista): Map<YearMonth, TotalesMes> =

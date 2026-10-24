@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import es.carteraconjunta.app.sincronizacion.Emparejados
@@ -77,6 +78,39 @@ class CapturasInicioTest : CapturasBase() {
             pulsar("Personalizar Inicio")
             esperar("Volver a lo de fábrica")
             foto("inicio-personalizar", alta = true)
+        }
+    }
+
+    /**
+     * «Este mes» antes de cobrar, con la frase del ahorro previsto (la nómina del 28 y la previsión de gasto del presupuesto)
+     * y su (i) abierta, con la letra al 130 %: que la frase se lea entera y no parezca un enlace.
+     */
+    @Test
+    fun esteMesAntesDeCobrarConLetraGrande() {
+        val mes = java.time.YearMonth.of(2026, 10)
+        val totales = es.carteraconjunta.core.categorias.TotalesMes(
+            mes, es.carteraconjunta.core.Dinero(105_289), es.carteraconjunta.core.Dinero(248_567), es.carteraconjunta.core.Dinero(10_000), emptyMap(), emptyMap(),
+        )
+        val nomina = es.carteraconjunta.core.analisis.Previsto(
+            es.carteraconjunta.core.analisis.ClasePrevisto.INGRESO, "ana", "NOMINA TALLERES INVENTADOS", "nomina talleres",
+            es.carteraconjunta.core.modelo.Categoria.NOMINA, mes.atDay(28), es.carteraconjunta.core.Dinero(224_000), true, false, 1, false,
+        )
+        val prevision = es.carteraconjunta.core.analisis.PrevisionDelMes(
+            es.carteraconjunta.core.modelo.Vista.TOTAL, mes, mes.atDay(23), emptyList(), listOf(nomina), emptyList(), emptyList(), emptyList(), emptyList(),
+            gastoPrevisto = es.carteraconjunta.core.Dinero(280_000),
+        )
+        escena(contenido = {
+            LetraAl130 {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(es.carteraconjunta.app.ui.Espacio.margen)) {
+                    es.carteraconjunta.app.movimientos.TarjetaEsteMes(mes, totales, null, prevision = prevision)
+                }
+            }
+        }) {
+            esperar("Cómo se cuenta")
+            foto("inicio-este-mes-previsto-letra-130")
+            pulsar("Cómo se cuenta")
+            esperar("No es el saldo previsto", subcadena = true)
+            foto("inicio-este-mes-previsto-ayuda-letra-130")
         }
     }
 

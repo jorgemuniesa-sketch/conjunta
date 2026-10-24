@@ -111,7 +111,7 @@ object Presupuestos {
         val totales = resumen.totales
         return vigentes(presupuestos, vista, resumen.mes).filter { !it.diaADia }.map { p ->
             val gastado = if (p.categoria == null) totales.gastos else totales.gastosPorCategoria[p.categoria] ?: Dinero.CERO
-            calcular(p, gastado, resumen.mes, hoy, resumen.mediaDeGasto(p.categoria))
+            calcular(p, gastado, resumen.mes, hoy, resumen.mediaDeGasto(p.categoria), resumen.recibosQueFaltan(p.categoria))
         }
     }
 
@@ -119,7 +119,14 @@ object Presupuestos {
      * Progreso de un presupuesto con lo gastado en [mes]. [mediaMensual] es el gasto medio de los meses previos en
      * lo mismo que mide el presupuesto, o null si no hay histórico: entonces la previsión sigue el ritmo del mes.
      */
-    fun calcular(presupuesto: Presupuesto, gastado: Dinero, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?): ProgresoPresupuesto {
+    fun calcular(
+        presupuesto: Presupuesto,
+        gastado: Dinero,
+        mes: YearMonth,
+        hoy: LocalDate,
+        mediaMensual: Dinero?,
+        recibosQueFaltan: Dinero = Dinero.CERO,
+    ): ProgresoPresupuesto {
         val limite = presupuesto.importe
         val restante = limite - gastado
         val diasMes = mes.lengthOfMonth()
@@ -136,7 +143,7 @@ object Presupuestos {
             restante = restante,
             porcentaje = porcentaje(gastado, limite),
             ritmoDiario = ritmo,
-            proyeccion = Prevision.finDeMes(gastado, mes, hoy, mediaMensual)?.estimada ?: gastado,
+            proyeccion = Prevision.finDeMes(gastado, mes, hoy, mediaMensual, recibosQueFaltan)?.estimada ?: gastado,
             diasRestantes = diasRestantes,
             estado = estado(gastado, limite),
         )

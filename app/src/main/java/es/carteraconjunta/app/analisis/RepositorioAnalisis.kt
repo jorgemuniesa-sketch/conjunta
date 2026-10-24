@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.sqlite.db.SimpleSQLiteQuery
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.BaseDatos
+import es.carteraconjunta.app.destacados.destacados
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.Analisis
@@ -41,7 +42,10 @@ import java.util.concurrent.ConcurrentHashMap
  */
 
 val AppConjunta.analisis: RepositorioAnalisis
-    get() = servicio("analisis.repo") { RepositorioAnalisis(db, ambito) { AppConjunta.hoyMadridFecha() } }
+    get() = servicio("analisis.repo") {
+        // Los recibos que faltan, los de «Próximos cargos»: se piden al llamar, cuando los dos repositorios ya existen.
+        RepositorioAnalisis(db, ambito, recibos = { vista, dia -> destacados.recibosQueFaltan(vista, dia) }) { AppConjunta.hoyMadridFecha() }
+    }
 
 /** El análisis de [mes] en [vista], vivo: se recalcula al cambiar movimientos o cuentas. null mientras carga. */
 @Composable
@@ -53,6 +57,11 @@ fun recordarAnalisis(app: AppConjunta, vista: Vista, mes: YearMonth): State<Anal
 class RepositorioAnalisis(
     private val db: BaseDatos,
     private val ambito: CoroutineScope,
+    /**
+     * Los recibos que faltan en el mes de un día en una vista, los de «Próximos cargos», por categoría: la previsión de
+     * fin de mes no baja de lo gastado más ellos (`Prevision.proyectar`). Sin darlos, ninguno.
+     */
+    private val recibos: suspend (Vista, LocalDate) -> Map<Categoria, Dinero> = { _, _ -> emptyMap() },
     private val hoy: () -> LocalDate,
 ) {
     private val vivos = ConcurrentHashMap<Pair<Vista, YearMonth>, StateFlow<AnalisisMes?>>()
@@ -66,11 +75,30 @@ class RepositorioAnalisis(
             .stateIn(ambito, SharingStarted.WhileSubscribed(SEGUIR_MS), null)
     }
 
-    /** Lee lo necesario (los 12 meses hasta [mes] y los 12 hasta hoy) y lo analiza. */
-    suspend fun calcular(vista: Vista, mes: YearMonth): AnalisisMes = withContext(Dispatchers.IO) {
+    /**
+     * Lee lo necesario (los 12 meses hasta [mes] y los 12 hasta hoy) y lo analiza. [recibosQueFaltan], los de «Próximos
+     * cargos» si quien llama ya los tiene; sin darlos, se piden si [mes] es el de hoy.
+     */
+    suspend fun calcular(vista: Vista, mes: YearMonth, recibosQueFaltan: Map<Categoria, Dinero>? = null): AnalisisMes = withContext(Dispatchers.IO) {
         val hoy = hoy()
+        val recibos = recibosQueFaltan ?: recibosDe(vista, mes, hoy)
         // El primer mes completo, con el primer movimiento guardado de cada cuenta, no con el primero de la ventana.
-        Analisis.calcular(movimientosDeLaVentana(mes, hoy), cuentas(), vista, mes, hoy, primerasFechas())
+        Analisis.calcular(movimientosDeLaVentana(mes, hoy), cuentas(), vista, mes, hoy, primerasFechas(), recibos)
+    }
+
+    /**
+     * Los recibos que faltan en [mes] si es el de [dia]; ninguno en otro mes o si no se pueden leer (entonces la previsión
+     * es la de siempre, sin mínimo).
+     */
+    private suspend fun recibosDe(vista: Vista, mes: YearMonth, dia: LocalDate): Map<Categoria, Dinero> {
+        if (mes != YearMonth.from(dia)) return emptyMap()
+        return try {
+            recibos(vista, dia)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
     }
 
     /**
@@ -79,7 +107,7 @@ class RepositorioAnalisis(
      * previsión de fin de mes sea la de esa pantalla.
      */
     suspend fun resumen(vista: Vista, mes: YearMonth, dia: LocalDate): ResumenMes = withContext(Dispatchers.IO) {
-        Analisis.resumen(movimientosDeLaVentana(mes, dia), cuentas(), vista, mes, primerasFechas())
+        Analisis.resumen(movimientosDeLaVentana(mes, dia), cuentas(), vista, mes, primerasFechas(), recibosDe(vista, mes, dia))
     }
 
     /**

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -236,6 +237,15 @@ class DetalleMovimientoTest {
         esperar("Por la regla de la cuenta ···4444")
         assertEquals(0, pantalla.onAllNodesWithText("Esta palabra encaja con cualquier transferencia; mejor una regla por la cuenta.").fetchSemanticsNodes().size)
         assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "es0000000000000000004444" && it.category == "vivienda" && !it.borrado })
+        // La palabra ya no hace nada: se ofrece quitarla ahí mismo, con «Deshacer».
+        fun viva() = runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "transferencia interna" }
+        esperar("Las reglas por cuenta ya hacen lo que hacía «transferencia interna»: quitarla no cambia ningún movimiento.")
+        pantalla.onNodeWithText("Quitar la palabra").performClick()
+        esperar("«transferencia interna» quitada.")
+        pantalla.waitUntil(10_000) { !viva() }
+        pantalla.onAllNodesWithText("Deshacer").onLast().performClick()
+        pantalla.waitUntil(10_000) { viva() }
+        esperar("Quitar la palabra")
     }
 
     @Test

@@ -3,6 +3,7 @@ package es.carteraconjunta.core.inicio
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.Casa
+import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.analisis.ProximosCargos
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
@@ -41,9 +42,20 @@ class AhorroPrevistoTest {
     )
 
     /** La previsión del mes como la arma Inicio: la de «Próximos cargos» con la previsión de gasto del análisis. */
-    private fun prevision(movs: List<Movimiento>, vista: Vista = Vista.P1) =
-        ProximosCargos.calcular(movs, Casa.CUENTAS, vista, hoy)
-            .copy(gastoPrevisto = Analisis.calcular(movs, Casa.CUENTAS, vista, octubre, hoy).acumulado.proyeccion?.estimada)
+    private fun prevision(movs: List<Movimiento>, vista: Vista = Vista.P1): PrevisionDelMes {
+        val sinGasto = ProximosCargos.calcular(movs, Casa.CUENTAS, vista, hoy)
+        return sinGasto.copy(gastoPrevisto = analisis(movs, vista).acumulado.proyeccion?.estimada)
+    }
+
+    /** El análisis de octubre como lo calcula la app: con los recibos que faltan de «Próximos cargos». */
+    private fun analisis(movs: List<Movimiento>, vista: Vista = Vista.P1) = Analisis.calcular(
+        movs, Casa.CUENTAS, vista, octubre, hoy,
+        recibosQueFaltan = ProximosCargos.recibosQueFaltan(ProximosCargos.calcular(movs, Casa.CUENTAS, vista, hoy)),
+    )
+
+    private fun presupuestoTotal(movs: List<Movimiento>) = Presupuestos.progreso(
+        listOf(Presupuesto("total", Vista.P1, null, Dinero(300_000), YearMonth.of(2026, 1))), analisis(movs).resumen, Vista.P1, hoy,
+    ).single()
 
     private fun previsto(movs: List<Movimiento>, vista: Vista = Vista.P1): AhorroPrevisto? =
         AhorroPrevisto.de(Totales.delMes(movs, Casa.CUENTAS, vista, octubre), prevision(movs, vista))
@@ -54,10 +66,13 @@ class AhorroPrevistoTest {
         val ahorro = previsto(movs)
         assertNotNull(ahorro)
         ahorro!!
-        // −1.432,78 € de lo que va de mes, +2.240,00 € de la nómina del 28 y −45,00 € del seguro del 26: la previsión de
-        // gasto solo añadiría 11,61 € (los 45 € de media por los 8 días que faltan), menos que el seguro que falta.
+        // −1.432,78 € de lo que va de mes, +2.240,00 € de la nómina del 28 y −45,00 € del seguro del 26: la media de los
+        // 8 días que faltan solo añadiría 11,61 €, pero la previsión no baja de lo gastado más el seguro que falta.
         assertEquals(Dinero(-143_278), ahorro.ahorro)
         assertEquals(Dinero(4_500), ahorro.gastoQueFalta)
+        // Y la tarjeta cuadra consigo misma: es lo que entra menos la «Previsión a fin de mes» del presupuesto.
+        assertEquals(Dinero(248_567 + 4_500), presupuestoTotal(historia + octubreHastaHoy).proyeccion)
+        assertEquals(Dinero(105_289 + 224_000 - 248_567 - 4_500), ahorro.previsto)
         assertEquals(Dinero(-143_278 + 224_000 - 4_500), ahorro.previsto)
         assertEquals(LocalDate.parse("2026-10-28"), ahorro.unico?.fecha)
         assertTrue(ahorro.soloNominas)
@@ -85,14 +100,27 @@ class AhorroPrevistoTest {
         val totales = Totales.delMes(movs, Casa.CUENTAS, Vista.P1, octubre)
         val prevision = prevision(movs)
         val ahorro = AhorroPrevisto.de(totales, prevision)!!
-        val analisis = Analisis.calcular(movs, Casa.CUENTAS, Vista.P1, octubre, hoy)
-        val presupuesto = Presupuestos.progreso(
-            listOf(Presupuesto("total", Vista.P1, null, Dinero(300_000), YearMonth.of(2026, 1))), analisis.resumen, Vista.P1, hoy,
-        ).single()
+        val presupuesto = presupuestoTotal(movs)
         // La tarjeta cuadra consigo misma: lo que entra en el mes menos la «Previsión a fin de mes» del presupuesto.
         assertEquals(Dinero(26_968), ahorro.gastoQueFalta)
         assertEquals(totales.ingresos + prevision.totalIngresos - presupuesto.proyeccion, ahorro.previsto)
         assertEquals(prevision.ingresos, ahorro.ingresos)
+    }
+
+    @Test
+    fun elAnalisisYElPresupuestoNoBajanDeLoGastadoMasLosRecibosQueFaltan() {
+        val movs = historia + octubreHastaHoy
+        // Sin los recibos, la previsión es la media: 2.485,67 + 11,61 €. Con ellos, el seguro del 26 entero.
+        assertEquals(Dinero(248_567 + 1_161), Analisis.calcular(movs, Casa.CUENTAS, Vista.P1, octubre, hoy).acumulado.proyeccion!!.estimada)
+        assertEquals(Dinero(248_567 + 4_500), analisis(movs).acumulado.proyeccion!!.estimada)
+        // El presupuesto de seguros, igual: no le falta nada gastado este mes, pero el seguro del 26 está por llegar.
+        val seguros = Presupuestos.progreso(
+            listOf(Presupuesto("seguros", Vista.P1, Categoria.SEGUROS, Dinero(10_000), YearMonth.of(2026, 1))), analisis(movs).resumen, Vista.P1, hoy,
+        ).single()
+        assertEquals(Dinero(4_500), seguros.proyeccion)
+        // En un mes ya cerrado no falta nada: lo gastado.
+        val septiembre = Analisis.calcular(movs, Casa.CUENTAS, Vista.P1, YearMonth.of(2026, 9), hoy, recibosQueFaltan = mapOf(Categoria.SEGUROS to Dinero(4_500)))
+        assertEquals(septiembre.resumen.totales.gastos, septiembre.acumulado.proyeccion!!.estimada)
     }
 
     @Test
