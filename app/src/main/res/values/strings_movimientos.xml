@@ -241,12 +241,12 @@
     <string name="movimientos_por_revisar_vacio_titulo">Todo clasificado</string>
     <string name="movimientos_por_revisar_vacio_texto">En los últimos 90 días no hay ningún movimiento de esta vista que la app no haya sabido clasificar.</string>
     <string name="movimientos_por_revisar_sin_concepto">Sin concepto</string>
-    <string name="movimientos_por_revisar_sin_concepto_ayuda">El banco no dice qué son: un Bizum enviado desde Trade Republic no deja ni notificación. Cuentan en otros gastos; tocad uno para elegir su categoría.</string>
+    <string name="movimientos_por_revisar_sin_concepto_ayuda">Trade Republic no dice qué son, y un Bizum enviado no deja notificación. Tocad uno para elegir su categoría.</string>
     <string name="movimientos_por_revisar_sin_concepto_mas">Aquí van los %1$d más recientes de %2$d.</string>
     <string name="movimientos_por_revisar_es_bizum">Es un Bizum</string>
     <string name="movimientos_por_revisar_puesto_bizum">%1$s puesto en Bizum</string>
     <string name="movimientos_por_revisar_supuestos">Compras (supuesto)</string>
-    <string name="movimientos_por_revisar_supuestos_ayuda">Pagos con tarjeta en comercios que la app no conoce y que se repiten o son grandes. Cuentan en compras; si son de otra cosa, elegid su categoría y la app se acordará.</string>
+    <string name="movimientos_por_revisar_supuestos_ayuda">Pagos con tarjeta en comercios que la app no conoce. Cuentan en compras mientras no digáis otra cosa.</string>
 
     <!-- Los movimientos de una categoría o de un comercio, desde el análisis -->
     <string name="movimientos_filtrados_periodo">%1$s · %2$s</string>

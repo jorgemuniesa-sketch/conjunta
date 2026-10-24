@@ -347,7 +347,7 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                             BorradorRegla(
                                 comercio = m.cuentaOtraParte.orEmpty(),
                                 palabra = cuenta,
-                                categoria = m.categoria?.takeIf { it in RepositorioMovimientos.CATEGORIAS_POR_CUENTA },
+                                categoria = m.categoria?.takeIf { it in RepositorioMovimientos.CATEGORIAS_DE_REGLA && it != Categoria.TRASPASO },
                                 dejarEn = null,
                                 porCuenta = true,
                             )
@@ -719,7 +719,7 @@ private fun ConfirmarTraspaso(
                     IconoCategoria(otra.categoria)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            listOfNotNull(pata.cuenta?.let { nombreCuenta(it) }, Fechas.corta(otra.fecha)).joinToString(" · "),
+                            listOfNotNull(pata.cuenta?.let { nombreCuenta(it) }, Formato.fecha(otra.fecha, AppConjunta.hoyMadridFecha())).joinToString(" · "),
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
