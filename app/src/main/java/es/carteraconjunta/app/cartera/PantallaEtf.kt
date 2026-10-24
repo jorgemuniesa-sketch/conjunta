@@ -189,7 +189,11 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
             color = suave,
         )
         TextoImporte(total.valor.formatear(), estilo = MaterialTheme.typography.displaySmall, color = Color.White)
-        ChipVariacion(total.ganancia, total.rentabilidad, sobreDestacado = true)
+        // Vendido entero no queda ganancia de la que hablar, solo la de la venta.
+        if (total.participaciones.signum() != 0 || total.invertido != Dinero.CERO) {
+            ChipVariacion(total.ganancia, total.rentabilidad, sobreDestacado = true)
+        }
+        GanadoAlVender(total.realizada, Modifier.padding(top = Espacio.xs), sobreDestacado = true)
         Box(Modifier.padding(top = Espacio.m, bottom = Espacio.xs).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
         // Tres cifras en una fila; si alguna es muy larga o la letra es grande, la última baja a otra línea entera.
         FlowRow(
@@ -255,6 +259,13 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                                     R.string.cartera_etf_posicion_precio_medio,
                                     posicion.precioMedio?.let { precioRedondo(it) } ?: "—",
                                 ),
+                                when {
+                                    posicion.realizada.centimos > 0 ->
+                                        stringResource(R.string.cartera_etf_posicion_ganado, "+" + posicion.realizada.formatear())
+                                    posicion.realizada.centimos < 0 ->
+                                        stringResource(R.string.cartera_etf_posicion_perdido, posicion.realizada.formatear())
+                                    else -> null
+                                },
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = gris,

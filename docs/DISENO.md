@@ -238,6 +238,10 @@ y lo que se aporta. Eso no es ganar ni perder, y pintarlo en verde o rojo con un
 - **La ganancia de la cartera va junto a «Cartera»**, nunca debajo de la cifra del patrimonio, que no es lo que gana: en
   la portada de Inicio, debajo de su fila (`ComposicionPatrimonio(deLaCartera = …)`), con lo invertido y la rentabilidad
   que cuenta cuándo entró cada euro.
+- **Lo ganado al vender va aparte**, en una línea discreta debajo de la ganancia (`GanadoAlVender`): «Ganado al vender»
+  o «Perdido al vender» en tinta secundaria y el importe con su signo en verde de ganancia o rojo de pérdida (en blanco
+  sobre el panel de tinta). Solo si se ha vendido con ganancia o pérdida. El chip es la ganancia de lo que queda; las
+  dos juntas son la ganancia total, que no se repite. En Inicio va solo en la portada, junto a «Cartera».
 - **La misma fecha de inicio en todas**: un «desde el …» de lo que ha cambiado el patrimonio es siempre el primer día del
   que se sabe todo (el de la pantalla del patrimonio). Lo que cuenta desde el principio de la cartera (su ganancia, su
   rentabilidad) no lleva fecha: es «en total». Así no hay dos «desde» distintos para lo mismo. Dentro de un gráfico de

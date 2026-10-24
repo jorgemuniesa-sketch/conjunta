@@ -253,7 +253,10 @@ class MesDeLaParejaEnLaAppTest {
         val datos: DatosPanel = app.panel.leerDatos()
         val valoracion = Panel.valorar(datos, hoy)
         assertEquals(Dinero(214_000), valoracion.p1.valor)
-        assertEquals(Dinero(184_100), valoracion.p1.invertido)
+        // La venta se lleva de lo invertido el coste medio de sus 2 participaciones (1.020,90 €, no los 1.099 € que
+        // entraron); lo demás es lo ganado al vender (ver `MesDeLaParejaTest`).
+        assertEquals(Dinero(191_910), valoracion.p1.invertido)
+        assertEquals(Dinero(7_810), valoracion.p1.realizada)
         assertEquals(Dinero(50_000), valoracion.p2.valor)
         val patrimonio = RepositorioPatrimonio(db, flowOf(datos), ambito) { hoy }.calcular(datos)
         for (vista in Vista.entries) {

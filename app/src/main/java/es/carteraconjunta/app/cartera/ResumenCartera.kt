@@ -76,7 +76,12 @@ internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
         cifra = cifras.valor.formatear(),
         modifier = Modifier.padding(top = Espacio.xs),
     ) {
-        ChipVariacion(cifras.ganancia, cifras.rentabilidad)
+        // Con todo vendido no queda ganancia de la que hablar, solo la de las ventas.
+        if (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO || cifras.realizada == Dinero.CERO) {
+            ChipVariacion(cifras.ganancia, cifras.rentabilidad)
+        }
+        // La ganancia del chip es la de lo que queda; lo ganado al vender, aparte y solo si se ha vendido.
+        GanadoAlVender(cifras.realizada, Modifier.padding(top = Espacio.xs))
         FlowRow(
             Modifier.padding(top = Espacio.s),
             horizontalArrangement = Arrangement.spacedBy(Espacio.xl),

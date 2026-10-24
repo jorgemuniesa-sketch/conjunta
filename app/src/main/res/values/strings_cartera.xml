@@ -61,6 +61,11 @@
     <string name="cartera_etf_posicion_partes">%1$s part.</string>
     <string name="cartera_etf_posicion_invertido">Invertido %1$s</string>
     <string name="cartera_etf_posicion_precio_medio">precio medio %1$s</string>
+    <string name="cartera_etf_posicion_ganado">ganado al vender %1$s</string>
+    <string name="cartera_etf_posicion_perdido">perdido al vender %1$s</string>
+    <!-- Lo cobrado al vender menos el coste medio de lo vendido, aparte de la ganancia de lo que queda. -->
+    <string name="cartera_ganado_al_vender">Ganado al vender</string>
+    <string name="cartera_perdido_al_vender">Perdido al vender</string>
     <string name="cartera_etf_sin_posicion_titulo">Sin participaciones</string>
     <string name="cartera_etf_sin_posicion_texto">Nadie tiene participaciones de este ETF todavía. Aparecerán con las de partida o con la primera compra de un plan.</string>
     <string name="cartera_precio_grafico">Precio</string>

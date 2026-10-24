@@ -398,6 +398,39 @@ class CapturasCarteraTest : CapturasBase() {
         )
     }
 
+    /**
+     * Luis vende 3 de sus participaciones del S&P 500 (decisión del dueño del 24 de octubre de 2026): de lo invertido
+     * sale el coste medio de lo vendido y lo ganado con la venta se ve aparte, en Inicio, en Cartera y en el ETF.
+     */
+    @Test
+    fun conVenta() {
+        configurar()
+        sembrar()
+        runBlocking { DatosCapturas.conVentaDeLuis(app) }
+        escena {
+            esperar("Patrimonio · Total")
+            foto("venta-inicio")
+            pulsar("Luis")
+            esperar("Patrimonio · Luis")
+            foto("venta-inicio-luis")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            foto("venta-cartera", alta = true)
+            pulsar("Luis")
+            esperar("ETF de Luis")
+            foto("venta-cartera-luis")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("S&P 500 Acc")
+            esperar("Posición · Total")
+            foto("venta-un-etf", alta = true)
+        }
+    }
+
     @Test
     fun recienInstalada() {
         configurar()

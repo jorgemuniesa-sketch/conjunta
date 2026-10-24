@@ -130,6 +130,31 @@ internal object DatosCapturas {
         )
     }
 
+    /**
+     * Luis vende 3 de sus 8,25 participaciones del S&P 500 (a 530,10 € de media) hace 10 días, al cierre de ese día y con
+     * el euro de comisión: de lo invertido salen 1.590,30 € y lo demás de lo cobrado es lo ganado al vender. Devuelve lo
+     * cobrado, en céntimos.
+     */
+    suspend fun conVentaDeLuis(app: AppConjunta, hoy: LocalDate = AppConjunta.hoyMadridFecha()): Long {
+        val ahora = System.currentTimeMillis()
+        val dia = hoy.minusDays(10).toString()
+        val precio = app.db.cartera().leerPrecios().filter { it.isin == SP500.isin && it.date <= dia }.maxBy { it.date }
+        val cobrado = BigDecimal(precio.price).multiply(BigDecimal(3)).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong() - 100
+        app.db.bancos().guardarMovimientos(
+            listOf(
+                MovimientoE(
+                    BROKER, "cap-venta", dia, cobrado,
+                    "Venta de valores · ${SP500.isin} iShares Core S&P 500, 3 participaciones a ${precio.price.replace('.', ',')} €",
+                    null, "banco", "inversion", "auto", null, ahora, ORIGEN,
+                ),
+            ),
+        )
+        app.db.cartera().guardarCompras(
+            listOf(CompraE("cap-venta", "p2", SP500.isin, null, dia, -cobrado, precio.price, dia, "-3.000000", "plan", ahora, ORIGEN)),
+        )
+        return cobrado
+    }
+
     /** El permiso de la cuenta de Trade Republic caduca en [dias] días: toca renovarlo. */
     suspend fun conPermisoPorCaducar(app: AppConjunta, dias: Long = 6) {
         val cuenta = app.db.bancos().cuenta(BROKER) ?: return

@@ -100,6 +100,8 @@ internal data class PosicionDeEtf(
     val datoReal: LocalDate? = null,
     /** Hay que cuadrar con Trade Republic ([hayQueCuadrar]). */
     val porCuadrar: Boolean = false,
+    /** Lo ganado (o perdido) al vender participaciones de este ETF ([es.carteraconjunta.core.inversiones.Cifras.realizada]). */
+    val realizada: Dinero = Dinero.CERO,
 )
 
 /** Todo lo de un ETF para su pantalla. */
@@ -403,7 +405,8 @@ internal data class EstadoCartera(
             val susCompras = compras.filter { it.isin == fondo.isin }
             val susCuadres = datos.cuadres.filter { it.isin == fondo.isin }
             fun posicion(etf: ValoracionEtf?, personas: Set<Persona>): PosicionDeEtf? {
-                if (etf == null || (etf.participaciones.signum() == 0 && etf.invertido == Dinero.CERO)) return null
+                // Vendido entero, sigue saliendo si dejó ganancia o pérdida: es lo único que queda que contar.
+                if (etf == null || (etf.participaciones.signum() == 0 && etf.invertido == Dinero.CERO && etf.realizada == Dinero.CERO)) return null
                 val real = datoReal(datos, personas, hoy, fondo.isin)
                 val split = splits.any { s -> s.fondo.isin == fondo.isin && s.personas.any { it in personas } }
                 return PosicionDeEtf(
@@ -422,6 +425,7 @@ internal data class EstadoCartera(
                     conCompras = etf.estimada,
                     datoReal = real,
                     porCuadrar = hayQueCuadrar(etf.estimada, real, hoy, split),
+                    realizada = etf.realizada,
                 )
             }
             val total = posicion(valoracion.etfs.firstOrNull { it.isin == fondo.isin }, Persona.entries.toSet())
