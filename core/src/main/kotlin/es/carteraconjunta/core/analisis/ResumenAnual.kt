@@ -41,7 +41,10 @@ data class ResumenAnual(
      * curso, hasta el último mes cerrado. Si aún no hay ninguno cerrado, el mes en curso.
      */
     val mesesContados: List<YearMonth>,
-    /** Medias al mes de [mesesContados]; null si no hay ninguno. */
+    /**
+     * Medias al mes de [mesesContados]; null si no hay ninguno. La de ingresos, sin las devoluciones que entran como
+     * ingreso ([TotalesMes.ingresosSinDevoluciones]): son extraordinarias y no dicen lo que entra un mes cualquiera.
+     */
     val mediaIngresos: Dinero?,
     val mediaGastos: Dinero?,
     /** El mes de [mesesContados] con más gasto; null si hay menos de dos o ninguno tiene gastos. */
@@ -106,7 +109,7 @@ data class ResumenAnual(
                     .map { (c, d) -> CategoriaAnual(c, d, Analisis.porcentaje(d, deCategorias) ?: BigDecimal.ZERO.setScale(1)) }
                     .sortedWith(compareByDescending<CategoriaAnual> { it.gasto }.thenBy { it.categoria.ordinal }),
                 mesesContados = contados,
-                mediaIngresos = if (n == 0) null else Analisis.media(deLosContados.map { it.ingresos }, n),
+                mediaIngresos = if (n == 0) null else Analisis.media(deLosContados.map { it.ingresosSinDevoluciones }, n),
                 mediaGastos = if (n == 0) null else Analisis.media(deLosContados.map { it.gastos }, n),
                 mesMasGasto = masGasto,
                 mesMenosGasto = menosGasto,

@@ -47,8 +47,10 @@ data class ResumenMes(
     val mesesMedia: Int,
     /** Medias de los [mesesMedia] meses previos; null si no hay ninguno. */
     val mediaGastos: Dinero?,
+    /** Sin las devoluciones que entran como ingreso ([TotalesMes.ingresosSinDevoluciones]): son extraordinarias. */
     val mediaIngresos: Dinero?,
     val gastosVsAnterior: Variacion,
+    /** Los dos meses sin las devoluciones que entran como ingreso, como [mediaIngresos]. */
     val ingresosVsAnterior: Variacion,
     val ahorroVsAnterior: Variacion,
     val gastosVsMedia: Variacion?,
@@ -212,7 +214,8 @@ object Analisis {
             .map { porMes[it] ?: vacio(it) }
         val n = previos.size
         val mediaGastos = if (n == 0) null else media(previos.map { it.gastos }, n)
-        val mediaIngresos = if (n == 0) null else media(previos.map { it.ingresos }, n)
+        // Una devolución que entra como ingreso (la de un seguro de otro mes) es extraordinaria: no sube la media.
+        val mediaIngresos = if (n == 0) null else media(previos.map { it.ingresosSinDevoluciones }, n)
 
         val categoriasVistas = (actual.gastosPorCategoria.keys + anterior.gastosPorCategoria.keys +
             previos.flatMap { it.gastosPorCategoria.keys }).toSet()
@@ -236,7 +239,7 @@ object Analisis {
             mediaGastos = mediaGastos,
             mediaIngresos = mediaIngresos,
             gastosVsAnterior = Variacion(actual.gastos, anterior.gastos),
-            ingresosVsAnterior = Variacion(actual.ingresos, anterior.ingresos),
+            ingresosVsAnterior = Variacion(actual.ingresosSinDevoluciones, anterior.ingresosSinDevoluciones),
             ahorroVsAnterior = Variacion(actual.ahorro, anterior.ahorro),
             gastosVsMedia = mediaGastos?.let { Variacion(actual.gastos, it) },
             categorias = categorias,

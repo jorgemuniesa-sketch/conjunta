@@ -289,7 +289,8 @@ internal fun IngresosYGastos(porMes: List<TotalesMes>, mes: YearMonth, alElegir:
                 pluralStringResource(
                     R.plurals.diseno_medias,
                     conDatos.size,
-                    Meses.media(conDatos.map { it.ingresos }).formatear(),
+                    // Sin las devoluciones que entran como ingreso: son extraordinarias y no dicen lo que entra al mes.
+                    Meses.media(conDatos.map { it.ingresosSinDevoluciones }).formatear(),
                     Meses.media(conDatos.map { it.gastos }).formatear(),
                     conDatos.size,
                 ),
