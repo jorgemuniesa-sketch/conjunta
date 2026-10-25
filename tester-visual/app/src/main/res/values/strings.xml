@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tester visual</string>
+    <string name="servicio_nombre">Tester visual</string>
+    <string name="servicio_resumen">Revisa Cartera conjunta con Claude: capturas y navegación.</string>
+    <string name="servicio_descripcion">Hace capturas de Cartera conjunta, lee lo que hay en pantalla y pulsa por ella para revisarla con Claude (API de Anthropic). Solo actúa sobre Cartera conjunta y Cartera (pruebas), nunca escribe en campos de texto y no pulsa nada que cambie datos, ajustes, bancos o la sincronización.</string>
+</resources>

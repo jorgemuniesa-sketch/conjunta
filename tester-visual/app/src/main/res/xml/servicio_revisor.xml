@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El servicio de accesibilidad del tester: capturas (canTakeScreenshot, Android 11+), lectura del árbol y gestos.
+  Solo para los dos paquetes de Cartera conjunta; al empezar una revisión se limita, además, al elegido.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/servicio_descripcion"
+    android:notificationTimeout="200"
+    android:packageNames="es.carteraconjunta.app,es.carteraconjunta.app.prueba"
+    android:summary="@string/servicio_resumen" />

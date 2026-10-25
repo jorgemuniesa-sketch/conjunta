@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una lupa con una marca de visto: revisar. Dentro de la zona segura de 66 dp del icono adaptable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/icono_frente"
+        android:strokeWidth="5"
+        android:pathData="M49,49m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/icono_frente"
+        android:strokeLineCap="round"
+        android:strokeWidth="6"
+        android:pathData="M61,61L74,74" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/icono_frente"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4"
+        android:pathData="M41,49L47,55L57,43" />
+</vector>

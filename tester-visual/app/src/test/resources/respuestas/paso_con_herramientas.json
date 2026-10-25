@@ -1,0 +1,63 @@
+{
+  "id": "msg_01InventadoPaso0001",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "Veo Inicio en la vista Conjunta. El total del mes tiene poco contraste.",
+      "signature": "firma-inventada"
+    },
+    {
+      "type": "text",
+      "text": "Anoto lo de Inicio y bajo para ver el resto."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Inventado0001",
+      "name": "anotar",
+      "input": {
+        "pantalla": "Inicio · vista Conjunta",
+        "gravedad": "alta",
+        "categoria": "colores_contraste",
+        "titulo": "El subtítulo gris claro del total no llega a 4,5:1",
+        "detalle": "El texto «este mes» bajo el total, en gris sobre la tarjeta blanca.",
+        "esperado": "Contraste de al menos 4,5:1.",
+        "sugerencia": "Usar onSurfaceVariant (#55625B)."
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Inventado0002",
+      "name": "anotar",
+      "input": {
+        "pantalla": "Inicio · vista Conjunta",
+        "gravedad": "baja",
+        "categoria": "textos",
+        "titulo": "«Proximos» sin tilde",
+        "detalle": "La tarjeta dice «Proximos cargos»."
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Inventado0003",
+      "name": "desplazar",
+      "input": {
+        "direccion": "abajo",
+        "pantalla": "Inicio · vista Conjunta",
+        "motivo": "Ver las tarjetas de abajo"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 5120,
+    "cache_creation_input_tokens": 2048,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 812,
+    "output_tokens_details": { "thinking_tokens": 400 },
+    "service_tier": "standard"
+  }
+}
