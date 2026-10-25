@@ -191,7 +191,7 @@ private fun LazyListScope.contenidoDe(
         CifraDelMes.AHORRO -> {
             item(key = "como-sale") { ComoSaleElAhorro(d, antesDeCobrar, alVerCifra) }
             if (d.invertido.isNotEmpty() || d.traspasos.isNotEmpty() || d.vuelveDeLaCartera.isNotEmpty()) {
-                item(key = "no-cuenta") { NoCuentaEnElAhorro(d, alVerCifra) }
+                item(key = "no-cuenta") { NoEsGasto(datos, alVerCifra) }
             }
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_que_cuentan, alTocar)
         }
@@ -325,9 +325,14 @@ private fun ComoSaleElAhorro(d: DesgloseDelMes, antesDeCobrar: Boolean, alVerCif
     }
 }
 
-/** Lo que mueve dinero sin ser ingreso ni gasto: lo invertido, los traspasos y lo que vuelve de la cartera. */
+/**
+ * Lo que mueve dinero sin ser ingreso ni gasto: lo invertido, los traspasos y lo que vuelve de la cartera. No baja el
+ * ahorro; lo invertido sale de él, y su fila dice de qué cuenta y cuántas compras (decidido por el dueño el 25 de
+ * octubre de 2026: el título decía «No cuenta en el ahorro» y parecía que lo invertido no era ahorro).
+ */
 @Composable
-private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Unit) {
+private fun NoEsGasto(datos: CifraEnVista, alVerCifra: (CifraDelMes) -> Unit) {
+    val d = datos.desglose
     val neutro = MaterialTheme.colorScheme.onSurfaceVariant
     Tarjeta(separacion = Espacio.s) {
         CabeceraSeccion(stringResource(R.string.movimientos_cifra_no_cuenta))
@@ -337,7 +342,7 @@ private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> U
                 R.drawable.ic_cat_inversion,
                 Conjunta.colores.neutro,
                 stringResource(R.string.movimientos_invertido),
-                stringResource(R.string.movimientos_cifra_invertido_detalle),
+                stringResource(R.string.movimientos_cifra_invertido_detalle, deDondeSaleLoInvertido(d.invertido, datos.cuentasPorId)),
                 d.totales.invertido.formatear(),
                 neutro,
                 stringResource(R.string.movimientos_cifra_abrir_invertido),
@@ -366,6 +371,15 @@ private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> U
             ) { alVerCifra(CifraDelMes.TRASPASOS) }
         }
     }
+}
+
+/** De qué cuenta sale lo invertido (o de cuántas) y cuántas compras son: «Trade Republic de Ana · 4 compras». */
+@Composable
+private fun deDondeSaleLoInvertido(invertido: List<Movimiento>, cuentas: Map<String, Cuenta>): String {
+    val deCuentas = invertido.map { it.cuentaId }.distinct()
+    val origen = deCuentas.singleOrNull()?.let { id -> cuentas[id]?.let(::nombreCuenta) }
+        ?: pluralStringResource(R.plurals.movimientos_cifra_de_cuentas, deCuentas.size, deCuentas.size)
+    return origen + " · " + pluralStringResource(R.plurals.movimientos_cifra_compras, invertido.size, invertido.size)
 }
 
 @Composable
