@@ -229,9 +229,9 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
 // ---- La frase de arriba ----
 
 /**
- * La respuesta a «¿llega hasta la nómina?»: con lo que queda al llegar la nómina (o a los 60 días), grande; la frase; y
- * lo más bajo. Si no baja de cero, en el panel de tinta; si se quedaría en negativo, en una tarjeta con el aviso en rojo
- * y la cifra con su signo: se ve sin leer, y se entiende leyendo.
+ * La respuesta a «¿llega hasta la nómina?»: con lo que queda al llegar la nómina (o a los 60 días), grande; la frase; el
+ * saldo de hoy y lo más bajo ([FilasDelSaldo]). Si no baja de cero, en el panel de tinta; si se quedaría en negativo, en
+ * una tarjeta con el aviso en rojo y la cifra con su signo: se ve sin leer, y se entiende leyendo.
  */
 @Composable
 private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, todas: Map<String, Cuenta>, sujeto: String) {
@@ -247,32 +247,24 @@ private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, t
     val nominaFuera = calendario.nomina?.takeIf { !calendario.nominaEnLaVista }?.let { n ->
         stringResource(R.string.calendario_nomina_fuera, nombreDeCuenta(todas[n.cuentaId]))
     }
-    // Si lo más bajo es con lo que se llega, ya está dicho.
-    val minimo = if (resumen.minimo != final) {
-        Triple(
-            stringResource(R.string.calendario_lo_mas_bajo),
-            aproximado(resumen.minimo.formatear(), resumen.aproximado),
-            fechaCorta(resumen.diaMinimo, hoy).takeIf { resumen.diaMinimo != hoy } ?: stringResource(R.string.calendario_hoy),
-        )
-    } else {
-        null
-    }
+    // Debajo, el saldo de hoy y, si cae otro día que el de la cifra grande, lo más bajo con su día (decidido por el
+    // dueño el 25 de octubre de 2026): sin el de hoy no se sabía de dónde se parte.
+    val filas = FilasDelSaldo.de(calendario)
+    val etiquetaHoy = stringResource(R.string.calendario_resumen_hoy)
+    val etiquetaMinimo = stringResource(R.string.calendario_lo_mas_bajo)
+    val diaMinimo = filas?.diaMinimo?.let { dia -> if (dia == hoy) stringResource(R.string.calendario_hoy) else fechaCorta(dia, hoy) }
     val contenido: @Composable (Color, Color, Color, Color) -> Unit = { principal, secundario, cifra, raya ->
         Text(etiquetaFinal, style = MaterialTheme.typography.labelLarge, color = secundario)
         TextoImporte(aproximado(final.formatear(), resumen.aproximado), estilo = MaterialTheme.typography.displaySmall, color = cifra)
         Text(frase, style = MaterialTheme.typography.bodyMedium, color = principal, modifier = Modifier.padding(top = Espacio.xs))
         if (nominaFuera != null) Text(nominaFuera, style = MaterialTheme.typography.bodySmall, color = secundario)
-        if (minimo != null) {
+        if (filas != null) {
             Box(Modifier.padding(top = Espacio.s).fillMaxWidth().height(1.dp).background(raya))
-            Row(
-                Modifier.fillMaxWidth().padding(top = Espacio.xs).semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(minimo.first, style = MaterialTheme.typography.labelMedium, color = secundario)
-                    Text(minimo.third, style = MaterialTheme.typography.bodySmall, color = secundario)
-                }
-                Text(minimo.second, style = MaterialTheme.typography.titleMedium, color = cifra)
+            // En la tarjeta roja, el saldo de hoy va en rojo solo si ya es negativo.
+            val colorHoy = if (resumen.enNegativo && !filas.hoy.esNegativo) principal else cifra
+            FilaDelResumen(etiquetaHoy, null, filas.hoy.formatear(), secundario, colorHoy)
+            if (filas.minimo != null && diaMinimo != null) {
+                FilaDelResumen(etiquetaMinimo, diaMinimo, aproximado(filas.minimo.formatear(), resumen.aproximado), secundario, cifra)
             }
         }
     }
@@ -292,6 +284,21 @@ private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, t
     } else {
         val blanco = Color.White
         TarjetaDestacada { contenido(blanco.copy(alpha = 0.92f), blanco.copy(alpha = 0.75f), blanco, blanco.copy(alpha = 0.14f)) }
+    }
+}
+
+/** Una fila bajo la cifra grande: la etiqueta (y, debajo, su día) a la izquierda y el importe a la derecha. */
+@Composable
+private fun FilaDelResumen(etiqueta: String, detalle: String?, importe: String, secundario: Color, colorImporte: Color) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = Espacio.xs).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = Espacio.m)) {
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = secundario)
+            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = secundario)
+        }
+        Text(importe, style = MaterialTheme.typography.titleMedium, color = colorImporte)
     }
 }
 
@@ -578,7 +585,11 @@ private fun descripcionCasilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: Lo
     return stringResource(R.string.calendario_casilla, fechaLarga(fecha), partes.joinToString(", "))
 }
 
-/** Qué es cada marca de la cuadrícula: hoy, el día elegido y, si lo hay, el saldo en negativo. Decorativa para TalkBack: cada casilla ya lo dice. */
+/**
+ * Qué es cada marca de la cuadrícula: los días pasados (lo que llegó, sin fondo) y los que vienen (lo previsto, con el
+ * fondo de las baldosas), con el mismo estilo que los días; hoy, el día elegido y, si lo hay, el saldo en negativo.
+ * Decorativa para TalkBack: cada casilla ya lo dice.
+ */
 @Composable
 private fun LeyendaMes(conNegativo: Boolean) {
     val esquema = MaterialTheme.colorScheme
@@ -587,6 +598,8 @@ private fun LeyendaMes(conNegativo: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(Espacio.l),
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
+        MarcaLeyenda(stringResource(R.string.calendario_leyenda_llego)) { MuestraDia(pasado = true) }
+        MarcaLeyenda(stringResource(R.string.calendario_leyenda_previsto)) { MuestraDia(pasado = false) }
         MarcaLeyenda(stringResource(R.string.calendario_casilla_hoy)) {
             Box(Modifier.size(12.dp).border(1.5.dp, esquema.primary, MaterialTheme.shapes.extraSmall))
         }
@@ -598,6 +611,28 @@ private fun LeyendaMes(conNegativo: Boolean) {
                 Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Conjunta.colores.negativoSuave))
             }
         }
+    }
+}
+
+/**
+ * Un día en pequeño para la leyenda, con el estilo de [Casilla]: la forma de la baldosa, su fondo solo si el día está
+ * por venir, y una cifra (el €) con la letra y el color de los importes de ese día.
+ */
+@Composable
+private fun MuestraDia(pasado: Boolean) {
+    val esquema = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .clip(MaterialTheme.shapes.small)
+            .background(if (pasado) Color.Transparent else colorBaldosa())
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "€",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (pasado) esquema.onSurfaceVariant.copy(alpha = 0.75f) else esquema.onSurface,
+        )
     }
 }
 

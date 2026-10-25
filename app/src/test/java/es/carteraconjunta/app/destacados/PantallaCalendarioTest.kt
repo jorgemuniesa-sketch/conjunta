@@ -104,6 +104,43 @@ class PantallaCalendarioTest {
         casilla(alquiler, "Previsto -800,00\u00A0€")
     }
 
+    /**
+     * La tarjeta del saldo previsto dice el saldo de hoy y, si cae otro día que el de la cifra grande, lo más bajo con su
+     * día (decidido por el dueño el 25 de octubre de 2026). La leyenda del mes es decorativa para TalkBack (cada casilla
+     * ya dice si llegó o es previsto): se ve en las capturas.
+     */
+    @Test
+    fun laTarjetaDiceElSaldoDeHoyYLoMasBajo() {
+        // Sin nómina, 10.000 € en la cuenta de casa: los dos alquileres de los 60 días la dejan en 8.400 € tras el
+        // segundo, y así se queda hasta el último día, que es la cifra grande.
+        cuenta("casa", "conjunta", "Cuenta de casa inventada", 1_000_000)
+        (1L..5L).forEach { movimiento("casa", alquiler.minusMonths(it), -80_000, "RECIBO ALQUILER INVENTADO", "vivienda") }
+        pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
+        hay("Calendario")
+        hay("Saldo previsto el " + fechaCorta(hoy.plusDays(60), hoy))
+        // Las filas se leen enteras, cada una de una vez (el día de lo más bajo lo prueba ResumenCalendarioTest).
+        fila("Hoy", "10.000,00\u00A0€")
+        fila("Lo más bajo", "8.400,00\u00A0€")
+    }
+
+    @Test
+    fun conNominaLoMasBajoDeOtroDiaSeDiceAunqueSeaLaMismaCifra() {
+        // Llega a la nómina con 200 €, que es lo más bajo desde el alquiler, cinco días antes: se dice con su día.
+        sembrar(saldoCasa = 100_000)
+        pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
+        hay("La conjunta llega a la nómina", subcadena = true)
+        fila("Hoy", "1.000,00\u00A0€")
+        fila("Lo más bajo", fechaCorta(alquiler, hoy), "200,00\u00A0€")
+    }
+
+    /** Una fila de la tarjeta de arriba, con todos sus [textos] en el mismo nodo (lo que lee TalkBack de una vez). */
+    private fun fila(vararg textos: String) {
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodes(textos.map { androidx.compose.ui.test.hasText(it) }.reduce { a, b -> a and b }, useUnmergedTree = false)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     /** Espera la casilla de [fecha] y comprueba que lo que lee TalkBack lleva [texto]. */
     private fun casilla(fecha: LocalDate, texto: String) {
         val dia = FormatoDestacados.diaDeLaSemana(fecha) + ", " + fecha.dayOfMonth + " de " + FormatoDestacados.mes(YearMonth.from(fecha)).lowercase()
