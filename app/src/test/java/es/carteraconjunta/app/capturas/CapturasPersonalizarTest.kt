@@ -37,7 +37,8 @@ class CapturasPersonalizarTest : CapturasBase() {
             pulsar("Qué se ve en cada pantalla")
             esperar("Al abrir la app")
             foto("personalizar-pantallas", alta = true)
-            pulsar("Como viene la app")
+            // Inicio va entero (`inicioEntero`), ya no como viene la app: su fila es la primera de «Todo a la vista».
+            pulsar("Todo a la vista, en vuestro orden")
             esperar("Personalizar Inicio")
             foto("personalizar-editor-inicio")
         }
@@ -54,7 +55,7 @@ class CapturasPersonalizarTest : CapturasBase() {
             pulsar("Personalizar Cartera")
             esperar("Volver a lo de fábrica")
             foto("personalizar-editor-cartera")
-            pulsar("¿Y si sigo así?")
+            pulsar("¿Y si seguimos así?")
             pulsar("Subir Lista de ETF")
             pulsar("Subir Lista de ETF")
             foto("personalizar-editor-cartera-cambiado")

@@ -11,6 +11,8 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.movimientos.IrAMovimientos
 import es.carteraconjunta.app.movimientos.irAMovimientos
+import es.carteraconjunta.app.ui.recordarDisposicion
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.modelo.Vista
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -31,14 +33,17 @@ fun recordarDestacadosDeInicio(app: AppConjunta): State<Map<Vista, InicioDeVista
     app.destacados.inicio.collectAsStateWithLifecycle()
 
 /**
- * Tarjeta «Destacado» de Inicio: lo más importante del mes de [vista] dicho en una frase cada cosa. Si no hay nada
- * que destacar, no pinta nada. Tocar un destacado de gasto, de ingresos o de inversión lleva a esos movimientos: lo
+ * Tarjeta «Destacado» de Inicio: lo más importante del mes de [vista] dicho en una frase cada cosa, sin lo que ya
+ * dice otra tarjeta de Inicio que se ve ([sinRepetir]). Si no hay nada que destacar, no pinta nada. Tocar un destacado de gasto, de ingresos o de inversión lleva a esos movimientos: lo
  * apunta para Movimientos ([IrAMovimientos]) y llama a [alAbrirMovimientos], que cambia de pestaña.
  */
 @Composable
 fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alAbrirMovimientos: (() -> Unit)? = null) {
     val inicio by recordarDestacadosDeInicio(app)
-    val datos = inicio?.get(vista) ?: return
+    val deVista = inicio?.get(vista) ?: return
+    // Lo que ya dice otra tarjeta de Inicio que se ve no se repite aquí.
+    val visibles = recordarDisposicion(app, PantallaPersonalizable.INICIO).visibles
+    val datos = deVista.copy(destacados = sinRepetir(deVista.destacados, visibles, enNegativoEnProximos(deVista)))
     val alAbrir: ((DestinoMovimientos) -> Unit)? = alAbrirMovimientos?.let { abrir ->
         { destino ->
             app.irAMovimientos.pedir(destino)

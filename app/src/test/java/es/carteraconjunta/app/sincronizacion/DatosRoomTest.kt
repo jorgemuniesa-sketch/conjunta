@@ -3,6 +3,7 @@ package es.carteraconjunta.app.sincronizacion
 import es.carteraconjunta.core.sincronizacion.MarcaDeAgua
 import es.carteraconjunta.core.sincronizacion.Registro
 import es.carteraconjunta.core.sincronizacion.Secreto
+import es.carteraconjunta.core.sincronizacion.Union
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
@@ -209,7 +210,8 @@ class DatosRoomTest {
     @Test
     fun rechazaFechasDeCambioEnElFuturo() {
         val futuro = Registro("people", "p1", Long.MAX_VALUE, a.id, false, JsonObject(mapOf("name" to JsonPrimitive("Ana"))))
-        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        // Es la hora de un móvil, no la versión: se dice así (antes salía como «versiones distintas»).
+        assertThrows(RelojAdelantado::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
         assertNull(b.datos.leer("people", "p1"))
     }
 
@@ -265,7 +267,43 @@ class DatosRoomTest {
         val futuro = recibido.copy(
             datos = JsonObject(recibido.datos + mapOf("alias" to JsonPrimitive("Para siempre"), "ajustes_en" to JsonPrimitive(Long.MAX_VALUE), "ajustes_origen" to JsonPrimitive(a.id))),
         )
-        assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        assertThrows(RelojAdelantado::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
         assertEquals(antes, b.volcar("accounts"))
+    }
+
+    /**
+     * Lo que se envía se lee tabla a tabla: una lectura del banco que se guarda a medio envío deja sus movimientos en una
+     * tabla ya leída y el saldo apuntado en una posterior. Con el corte de A, la marca de B no pasa de la hora a la que A
+     * empezó a enviar (menos el margen) y los movimientos llegan la vez siguiente; con la marca en lo más reciente
+     * recibido, no llegarían nunca.
+     */
+    @Test
+    fun loQueSeGuardaAMedioEnvioLlegaLaVezSiguiente() {
+        a.reloj = 10_000_000L
+        val datosA = DatosRoom(a.db, a.secretos, a.emparejados, { a.id }, horaDeCambios = { a.reloj++ })
+        a.insertar("movements", filaInventada(a, "movements", 1, 9_000_000L, a.id) + mapOf("categoria_en" to 0L, "categoria_origen" to ""))
+        a.insertar("category_rules", filaInventada(a, "category_rules", 1, 9_000_000L, a.id))
+
+        val corte = datosA.corteDeEnvio()!!
+        assertEquals(10_000_000L - DatosRoom.MARGEN_ENVIO_MS, corte)
+        val enviados = ArrayList<Registro>()
+        val lectura = datosA.registrosDesde(MarcaDeAgua()).iterator()
+        // Hasta la primera fila de una tabla de después de `movements`: esa ya está leída.
+        while (enviados.lastOrNull()?.tabla != "category_rules") enviados += lectura.next()
+        // La lectura del banco se guarda ahora: el movimiento y, con una hora posterior, el saldo apuntado.
+        a.insertar("movements", filaInventada(a, "movements", 2, a.reloj++, a.id) + mapOf("categoria_en" to 0L, "categoria_origen" to ""))
+        a.insertar("shared_settings", filaInventada(a, "shared_settings", 1, a.reloj++, a.id))
+        lectura.forEachRemaining { enviados += it }
+        assertEquals(listOf("movements", "category_rules", "shared_settings"), enviados.map { it.tabla })
+
+        b.datos.aplicar(a.id, enviados, emptyMap(), MarcaDeAgua().avanzar(enviados, a.id, corte))
+        val marcaDeB = b.datos.marcaDeAgua(a.id)
+        assertEquals(corte, marcaDeB.porOrigen[a.id])
+        val siguiente = Union.paraEnviar(datosA.registrosDesde(marcaDeB), marcaDeB, b.id)
+        assertTrue(siguiente.any { it.tabla == "movements" && it.actualizadoEn > 9_000_000L })
+
+        // Sin el corte, la marca de B se iría al saldo y el movimiento ya no le llegaría.
+        val sinCorte = MarcaDeAgua().avanzar(enviados)
+        assertTrue(Union.paraEnviar(datosA.registrosDesde(sinCorte), sinCorte, b.id).none { it.tabla == "movements" })
     }
 }

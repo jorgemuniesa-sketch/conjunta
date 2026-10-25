@@ -129,14 +129,22 @@ data class ColoresConjunta(
     val destacadoFin: Color,
     /** El borde finísimo de las tarjetas y las líneas que separan filas. */
     val trazo: Color,
-    /** El efectivo de las cuentas en los gráficos de composición (cuentas frente a cartera). */
+    /**
+     * Lo que hay en las cuentas («Cuentas»), en todas partes: la barra y el punto de la portada de Inicio, los de la
+     * pantalla del patrimonio y su línea en los gráficos. Salvia apagada, con al menos 3:1 sobre la tarjeta para la línea.
+     */
     val cuentas: Color,
-    /** La cartera de ETF en los gráficos de composición. */
+    /** La cartera de ETF («Cartera»), en todas partes: el pino de la marca. Lo aportado va siempre en [serie] (2), ámbar. */
     val cartera: Color,
+    /** El patrimonio entero (cuentas más cartera) en los gráficos: la tinta, porque no es ni lo uno ni lo otro. */
+    val patrimonio: Color,
     /** Lo que no es ni ganancia ni pérdida: traspasos, inversión, lo neutro. */
     val neutro: Color,
 ) {
     fun serie(indice: Int): Color = series[indice % series.size]
+
+    /** Lo aportado (o invertido) en los gráficos, frente al valor: siempre el mismo ámbar. */
+    val aportado: Color get() = serie(2)
 
     /** Lo mismo que [estimado], con el nombre de lo que es hoy. */
     val atencion: Color get() = estimado
@@ -157,8 +165,9 @@ data class ColoresConjunta(
             destacadoInicio = Color(0xFF235F4C),
             destacadoFin = Color(0xFF143A2F),
             trazo = Color(0xFFDDE3DE),
-            cuentas = Color(0xFF9FB8AC),
+            cuentas = Color(0xFF74917F),
             cartera = Color(0xFF1E5A47),
+            patrimonio = Color(0xFF14201A),
             neutro = Color(0xFF55625B),
         )
         val OSCUROS = ColoresConjunta(
@@ -175,8 +184,9 @@ data class ColoresConjunta(
             destacadoInicio = Color(0xFF1D4A3C),
             destacadoFin = Color(0xFF0F2A22),
             trazo = Color(0xFF232C28),
-            cuentas = Color(0xFF4F675C),
+            cuentas = Color(0xFF6A8478),
             cartera = Color(0xFF8FD4BA),
+            patrimonio = Color(0xFFE6ECE8),
             neutro = Color(0xFFA3AFA8),
         )
     }

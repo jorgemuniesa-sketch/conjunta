@@ -203,6 +203,75 @@ class CopiasTest {
     }
 
     @Test
+    fun conContrasenaVaCifradaYSoloSeAbreConElla() {
+        sembrar(origen)
+        val contrasena = "pino y salvia".toCharArray()
+        val cifrada = ByteArrayOutputStream().also {
+            Copias(origen.db).exportar(it, mapOf("yo" to "p1"), MIERCOLES, contrasena)
+        }.toByteArray()
+        // Ni es un ZIP ni deja leer nada: ni un concepto, ni un IBAN, ni un nombre.
+        assertFalse(cifrada[0] == 'P'.code.toByte() && cifrada[1] == 'K'.code.toByte())
+        val enClaro = String(cifrada, Charsets.ISO_8859_1)
+        listOf("supermercado", "IE00B4L5Y983", "Ana Inventada", "datos.json").forEach { assertFalse(it, enClaro.contains(it)) }
+        // La contraseña que se pasa no se toca (la borra quien la escribió).
+        assertEquals("pino y salvia", String(contrasena))
+
+        // Sin contraseña, se pide; con otra, se dice que no la abre; y nada cambia en el destino.
+        destino.cuenta("mia")
+        val antes = volcado(destino)
+        try {
+            leer(cifrada)
+            fail("Tenía que pedir la contraseña")
+        } catch (e: CopiaConContrasena) {
+            assertFalse(e.incorrecta)
+        }
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada), MIERCOLES, "pino y salvia!".toCharArray())
+            fail("Otra contraseña no la abre")
+        } catch (e: CopiaConContrasena) {
+            assertTrue(e.incorrecta)
+            assertEquals(Copias.CONTRASENA_INCORRECTA, e.message)
+        }
+        assertEquals(antes, volcado(destino))
+
+        // Con la suya, se restaura igual que la que va sin contraseña.
+        Copias(destino.db).restaurar(Copias(destino.db).leer(ByteArrayInputStream(cifrada), MIERCOLES, contrasena))
+        assertEquals(volcado(origen), volcado(destino))
+    }
+
+    @Test
+    fun unaCopiaCifradaCortadaSeRechaza() {
+        sembrar(origen)
+        val cifrada = ByteArrayOutputStream().also {
+            Copias(origen.db).exportar(it, emptyMap(), MIERCOLES, "pino y salvia".toCharArray())
+        }.toByteArray()
+        // Caso: la copia se subió a medias a la nube. Con su contraseña no se vuelve a pedir otra (se seguiría probando
+        // sin fin): se dice que el archivo está cortado y nada cambia aquí.
+        destino.cuenta("mia")
+        val antes = volcado(destino)
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(cifrada.size - 10)), MIERCOLES, "pino y salvia".toCharArray())
+            fail("Cortada no se abre")
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.CIFRADA_DANADA, e.message)
+        }
+        // Con otra contraseña, aunque esté cortada, lo que se dice es que la contraseña no es.
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(cifrada.size - 10)), MIERCOLES, "otra contraseña".toCharArray())
+            fail("Con otra contraseña no se abre")
+        } catch (e: CopiaConContrasena) {
+            assertTrue(e.incorrecta)
+        }
+        assertEquals(antes, volcado(destino))
+        try {
+            Copias(destino.db).leer(ByteArrayInputStream(cifrada.copyOf(20)), MIERCOLES, "pino y salvia".toCharArray())
+            fail("Solo la cabecera no es una copia")
+        } catch (e: ExportacionNoValida) {
+            assertEquals(Copias.NO_VALIDA, e.message)
+        }
+    }
+
+    @Test
     fun aceptaElJsonSuelto() {
         sembrar(origen)
         val json = entradas(exportar(origen)).getValue(Copias.DATOS).toByteArray()
@@ -376,6 +445,35 @@ class CopiasTest {
         }
     }
 
+    /**
+     * Una copia de la versión 9, sin el sello aparte de la categoría: lo puesto a mano se sella con su fila al restaurar,
+     * como al actualizar, para que al sincronizar siga ganando a lo automático del otro móvil. Una de la versión 10 se
+     * restaura tal cual, con sus sellos.
+     */
+    @Test
+    fun unaCopiaDeLaVersion9SellaLaCategoriaPuestaAMano() {
+        sembrar(origen)
+        // m1 y m2 llevan categoría puesta a mano (hora 1.000); m4, una automática, sin sello.
+        origen.sql.execSQL(
+            "INSERT INTO movements (account_id, id, date, amount_cents, description, source, category, category_source, " +
+                "actualizado_en, origen, borrado) VALUES ('c1', 'm4', '2026-10-04', -900, 'COMPRA INVENTADA', 'banco', " +
+                "'ocio', 'regla', 2000, '${DatosDePrueba.ORIGEN}', 0)",
+        )
+        val esquema = origen.db.openHelper.writableDatabase.version
+        val json = entradas(exportar(origen)).getValue(Copias.DATOS)
+        val sello = setOf("categoria_en", "categoria_origen")
+        val anterior = sinColumnas(json, "movements", sello).toString().replace("\"esquema\":$esquema", "\"esquema\":${esquema - 1}")
+
+        Copias(destino.db).restaurar(leer(anterior.toByteArray()))
+        assertEquals(4, destino.contar("movements"))
+        assertEquals(2, destino.contar("movements", "category_source = 'manual' AND categoria_en = 1000 AND categoria_origen = '${DatosDePrueba.ORIGEN}'"))
+        assertEquals(1, destino.contar("movements", "id = 'm4' AND categoria_en = 0 AND categoria_origen = ''"))
+
+        // De la versión 10, el sello que trae (aquí, ninguno) se respeta: no se vuelve a sellar.
+        Copias(destino.db).restaurar(leer(json.toByteArray()))
+        assertEquals(0, destino.contar("movements", "categoria_en != 0"))
+    }
+
     @Test
     fun rechazaUnCambioDeAliasConFechaDelFuturo() {
         sembrar(origen)
@@ -449,6 +547,55 @@ class CopiasTest {
         runBlocking { CopiasApp.exportarYApuntar(app, salida) }
         assertTrue(salida.size() > 0)
         assertTrue(Preferencias(app).ultimaExportacion >= antes)
+    }
+
+    @Test
+    fun unaExportacionQueFallaNoDejaElArchivo() {
+        // Caso: el móvil se queda sin sitio a medias. Antes quedaba un archivo cortado con nombre de copia, que al
+        // restaurarlo meses después no se abría.
+        val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+        var borrados = 0
+        val borrar = { borrados++; Unit }
+        val rota = object : OutputStream() {
+            private var escritos = 0
+            override fun write(b: Int) {
+                if (++escritos > 100) throw IOException("sin sitio")
+            }
+        }
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { rota }, borrar) })
+        assertEquals(1, borrados)
+        // Con contraseña, igual (y la contraseña se puede seguir borrando: no se ha tocado).
+        val conContrasena = "pino y salvia".toCharArray()
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { throw IOException("sin sitio") }, borrar, conContrasena) })
+        assertEquals(2, borrados)
+        // Si Android no da dónde escribir, el archivo vacío que creó el selector también se quita.
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { null }, borrar) })
+        assertEquals(3, borrados)
+        // Si no se puede quitar, no pasa nada más: se dice que no se pudo guardar.
+        assertFalse(runBlocking { CopiasApp.exportarA(app, { null }, { throw SecurityException("sin permiso") }) })
+        assertEquals(0L, app.preferencias.ultimaExportacion)
+
+        // Bien exportada, no se quita nada.
+        val salida = ByteArrayOutputStream()
+        assertTrue(runBlocking { CopiasApp.exportarA(app, { salida }, borrar) })
+        assertEquals(3, borrados)
+        assertTrue(salida.size() > 0)
+    }
+
+    @Test
+    fun alAbrirUnaCopiaSinPermisoSePideVolverAElegirla() {
+        val app = ApplicationProvider.getApplicationContext<AppConjunta>()
+        // Caso: Android cerró la app mientras se escribía la contraseña; al volver, el permiso sobre el archivo ya no está.
+        assertEquals(CopiasApp.Apertura.SinPermiso, runBlocking { CopiasApp.abrir(app, { throw SecurityException("sin permiso") }) })
+        // Lo demás, como siempre.
+        val cifrada = ByteArrayOutputStream().also { runBlocking { CopiasApp.exportar(app, it, "pino y salvia".toCharArray()) } }.toByteArray()
+        val pide = runBlocking { CopiasApp.abrir(app, { ByteArrayInputStream(cifrada) }) }
+        assertFalse((pide as CopiasApp.Apertura.PideContrasena).incorrecta)
+        val lista = runBlocking { CopiasApp.abrir(app, { ByteArrayInputStream(cifrada) }, "pino y salvia".toCharArray()) }
+        assertTrue(lista is CopiasApp.Apertura.Lista)
+        val mala = runBlocking { CopiasApp.abrir(app, { ByteArrayInputStream("no es una copia".toByteArray()) }) }
+        assertEquals(Copias.NO_VALIDA, (mala as CopiasApp.Apertura.NoValida).mensaje)
+        assertEquals(Copias.NO_VALIDA, (runBlocking { CopiasApp.abrir(app, { null }) } as CopiasApp.Apertura.NoValida).mensaje)
     }
 
     @Test

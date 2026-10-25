@@ -9,7 +9,11 @@ import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.avisos.Atasco
+import es.carteraconjunta.core.banco.MotivoLectura
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -98,7 +102,7 @@ class NotificadorTest {
             // Con el móvil bloqueado: «Cartera conjunta: tienes un aviso», y nada más.
             val publica = checkNotNull(n.publicVersion).extras
             assertEquals("Cartera conjunta", publica.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
-            assertEquals("Tienes un aviso", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+            assertEquals("Hay un aviso nuevo", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
             assertNull(publica.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT))
         }
         // El canal obliga a ocultar el detalle aunque el móvil enseñe el contenido de las demás notificaciones.
@@ -195,17 +199,93 @@ class NotificadorTest {
             notificador.texto(Aviso.SinSincronizar("k", 9)),
             notificador.texto(Aviso.CuentaConError("k", "Nómina")),
         )
-        assertEquals("El permiso de Nómina caduca en 1 día. Toca la cuenta en Inicio y pulsa Reconectar.", r[0])
+        assertEquals("El permiso de Nómina caduca en 1 día. Tocad la cuenta en Inicio y pulsad Reconectar.", r[0])
         assertTrue(r[1].contains("ha caducado"))
         assertTrue(r[2].contains("3 veces"))
         assertTrue(r[3].contains("9 días"))
         // Los avisos de cuentas dicen dónde se arregla: la cuenta se abre tocándola en Inicio y ahí está «Reconectar».
-        for (deCuenta in listOf(r[0], r[1])) assertTrue(deCuenta, deCuenta.endsWith("Toca la cuenta en Inicio y pulsa Reconectar."))
+        for (deCuenta in listOf(r[0], r[1])) assertTrue(deCuenta, deCuenta.endsWith("Tocad la cuenta en Inicio y pulsad Reconectar."))
         // La que da error dice ahí mismo por qué (la clave o la aplicación de Enable Banking) antes de reconectar.
-        assertEquals("Nómina da error al leerse. Toca la cuenta en Inicio para ver por qué y reconectarla.", r[4])
+        assertEquals("Nómina da error al leerse. Tocad la cuenta en Inicio para ver por qué y reconectarla.", r[4])
         for (deCuenta in listOf(r[0], r[1], r[4])) assertFalse(deCuenta, deCuenta.contains("Gestionar"))
         // La app habla de tú, también en el aviso que es cosa de los dos.
-        assertTrue(r[3].contains("Abre la app en los dos"))
+        assertTrue(r[3].contains("Abrid la app en los dos"))
         assertFalse(r[3].contains("Conectad") || r[3].contains("usad"))
+    }
+
+    @Test
+    fun enElMovilDeQuienNoConectoLaCuentaDiceQuienTieneQueRenovarla() {
+        assertEquals(
+            "El permiso de Casa caduca en 3 días. Luis tiene que renovarlo en su móvil.",
+            notificador.texto(Aviso.PermisoCaduca("k", "Casa", 3, renueva = "Luis")),
+        )
+        assertEquals(
+            "El permiso de Casa ha caducado. Luis tiene que renovarlo en su móvil.",
+            notificador.texto(Aviso.CuentaCaducada("k", "Casa", renueva = "Luis")),
+        )
+    }
+
+    @Test
+    fun lasLecturasFallidasDicenPorQueEnPalabras() {
+        assertEquals(
+            "La lectura de los bancos ha fallado 2 veces seguidas. Casa ···9999: El banco no dejaba leer más por ahora. " +
+                "Se vuelve a intentar en la lectura siguiente.",
+            notificador.texto(Aviso.LecturasFallidas("k", 2, MotivoLectura.LIMITE_BANCO, "Casa ···9999")),
+        )
+        assertEquals(
+            "La lectura de los bancos ha fallado 3 veces seguidas. Falta en Ajustes la clave de Enable Banking de quien conectó la cuenta.",
+            notificador.texto(Aviso.LecturasFallidas("k", 3, MotivoLectura.FALTA_CLAVE)),
+        )
+        // Un motivo que esta versión no sabe decir: lo de siempre.
+        assertTrue(notificador.texto(Aviso.LecturasFallidas("k", 2, MotivoLectura.OTRO)).endsWith("Abrid la app para reintentarlo."))
+    }
+
+    @Test
+    fun losDelEstadoDeLosMovilesDicenQuéHacerYQuién() {
+        assertEquals(
+            "El móvil de Luis tiene una versión anterior (la 1.0.40): que instale la última. Hasta entonces no os pasáis los cambios.",
+            notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis", "1.0.40", 1)),
+        )
+        assertEquals(
+            "Este móvil tiene una versión anterior a la del móvil de Luis (la 1.0.43): instalad la última. Hasta entonces no os pasáis los cambios.",
+            notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis", "1.0.43", -1)),
+        )
+        assertEquals(
+            "El móvil de Luis tiene otra versión de la app: instalad la última en los dos. Hasta entonces no os pasáis los cambios.",
+            notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.VERSION, "Luis")),
+        )
+        assertTrue(notificador.texto(Aviso.SincronizacionAtascada("k", Atasco.RELOJ, "Luis")).contains("la hora automáticas en los dos"))
+        assertEquals(
+            "Casa lleva 3 días sin leerse. La conectó Luis: que abra la app en su móvil con internet.",
+            notificador.texto(Aviso.CuentaSinLeer("k", "Casa", 3, "Luis")),
+        )
+        assertEquals("Nómina lleva 2 días sin leerse. Abrid la app con internet y se lee sola.", notificador.texto(Aviso.CuentaSinLeer("k", "Nómina", 2)))
+        assertEquals(
+            "Este móvil lleva 4 días sin leer ninguna y a la Trade Republic de este móvil han llegado 3 movimientos sin concepto. " +
+                "En Ajustes → Notificaciones de Trade Republic, quitad el permiso y volved a darlo.",
+            notificador.texto(Aviso.NotificacionesParadas("k", 4, 3)),
+        )
+        assertEquals(
+            "El último dato real de la cartera es del 1\u00A0sept 2026 y desde entonces la app ha calculado 1 compra. " +
+                "Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.",
+            notificador.texto(Aviso.CarteraPorCuadrar("k", Persona.P1, LocalDate.parse("2026-09-01"), 1)),
+        )
+    }
+
+    @Test
+    fun elDeCuadrarAbreLaPantallaDeCuadrarYConElMovilBloqueadoNoDiceNada() {
+        conPermiso()
+        notificador.publicar(listOf(Aviso.CarteraPorCuadrar("k", Persona.P2, LocalDate.parse("2026-09-01"), 4)))
+        val n = shadowOf(gestor).allNotifications.single()
+        val intent = shadowOf(n.contentIntent).savedIntent
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals("cartera", intent.getStringExtra(AperturaDesdeWidget.EXTRA_DESTINO))
+        AperturaDesdeAviso.recoger(intent)
+        assertEquals(Persona.P2, AperturaDesdeAviso.cuadre.value)
+        AperturaDesdeAviso.atendido()
+        assertNull(AperturaDesdeAviso.cuadre.value)
+        // Con el móvil bloqueado, solo «Hay un aviso nuevo».
+        val publica = checkNotNull(n.publicVersion).extras
+        assertEquals("Hay un aviso nuevo", publica.getCharSequence(Notification.EXTRA_TEXT).toString())
     }
 }

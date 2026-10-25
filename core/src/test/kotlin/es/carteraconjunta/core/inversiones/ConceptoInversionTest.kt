@@ -152,6 +152,24 @@ class ConceptoInversionTest {
     }
 
     @Test
+    fun elNombreDeTradeRepublicDentroDelDeLaApp() {
+        // El nombre de la app es más largo que el de Trade Republic: antes, sin el nombre entero en el texto, no había ETF.
+        val sp = sp500.copy(nombre = "iShares Core S&P 500 UCITS ETF USD (Acc)")
+        val wo = world.copy(nombre = "iShares Core MSCI World UCITS ETF USD (Acc)")
+        val plan = mov("m", "2026-01-05", "-30.00", descripcion = "Plan de inversión · Core S&P 500 USD (Acc)")
+        assertEquals(ConceptoInversion.EtfDelConcepto(SP500, Via.NOMBRE, true), ConceptoInversion.etf(plan, listOf(sp, wo)))
+        // «MSCI World» está en el World de una persona y en el World SRI de la otra: vale el de la persona de la salida.
+        val sri = Fondo("IE00BYX2JD69", "SUSW", "iShares MSCI World SRI UCITS ETF", Indice.WORLD, null)
+        val delWorld = mov("m", "2026-01-05", "-30.00", descripcion = "Plan de inversión · MSCI World")
+        assertNull(ConceptoInversion.etf(delWorld, listOf(sp, wo, sri)))
+        assertEquals(WORLD, ConceptoInversion.etf(delWorld, listOf(sp, wo, sri), suyos = listOf(sp, wo))?.isin)
+        assertEquals(sri.isin, ConceptoInversion.etf(delWorld, listOf(sp, wo, sri), suyos = listOf(sri))?.isin)
+        // Una palabra suelta o la operación sola no son un nombre.
+        assertNull(ConceptoInversion.etf(mov("m", "2026-01-05", "-30.00", descripcion = "Plan de inversión · World"), listOf(wo)))
+        assertNull(ConceptoInversion.etf(mov("m", "2026-01-05", "-30.00", descripcion = "Plan de inversión ejecutado"), listOf(wo)))
+    }
+
+    @Test
     fun lasCifrasDelConceptoSoloValenSiCuadran() {
         val l = leer("Kauf IE00B5BMR087 3 Stk. zu 512,40 EUR")
         // 3 × 512,40 = 1.537,20: lo que salió (1.538,20) menos el euro de comisión.

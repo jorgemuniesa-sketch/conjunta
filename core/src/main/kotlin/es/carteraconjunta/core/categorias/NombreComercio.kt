@@ -50,6 +50,8 @@ object NombreComercio {
             when {
                 prefijo != null -> inicio += prefijo.size
                 esRuido(trozos[inicio]) || trozos[inicio].clave in RELLENO -> inicio++
+                // «Transferencia enviada · NEREA», «TRANSF. INTERNA 0000…»: lo que dice de qué clase es la operación.
+                trozos[inicio].clave in CLASES_DE_OPERACION && inicio + 1 < trozos.size -> inicio++
                 else -> break
             }
         }
@@ -64,7 +66,7 @@ object NombreComercio {
             cambia = false
             val ultimo = nombre.last()
             val anterior = nombre[nombre.size - 2].clave
-            val quitar = ultimo.clave in SOCIEDADES || ultimo.clave in RELLENO || ultimo.clave in DETRAS ||
+            val quitar = ultimo.clave in SOCIEDADES || ultimo.clave in RELLENO || ultimo.clave in DETRAS || ultimo.clave in CLASES_DE_OPERACION ||
                 (ultimo.clave in PAISES && ultimo.original.all { !it.isLetter() || it.isUpperCase() }) ||
                 // «AYUNTAMIENTO DE ZARAGOZA» es el nombre entero; «MERCADONA ZARAGOZA», no.
                 (ultimo.clave in CIUDADES && anterior !in setOf("de", "del"))
@@ -112,6 +114,8 @@ object NombreComercio {
         val cifras = c.count(Char::isDigit)
         if (cifras >= 3) return true
         if (TAPADO.matches(c)) return true
+        // El principio de un IBAN («ES12» de «ES12 3456 …»): el país y los dígitos de control.
+        if (INICIO_IBAN.matches(c)) return true
         return c.none { it.isLetter() } && cifras > 0
     }
 
@@ -147,6 +151,7 @@ object NombreComercio {
     private val TROZO = Regex("[^\\s*/|;·]+")
     private val SIGLAS_CON_PUNTOS = Regex("([A-Z]\\.)+[A-Z]?[,;:]?")
     private val TAPADO = Regex("[x*]{3,}[0-9]*|[0-9]*[x*]{3,}")
+    private val INICIO_IBAN = Regex("[a-z]{2}[0-9]{2}")
     private val IBAN = Regex("[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}")
     private val WEB_DELANTE = Regex("^(?i)www\\.")
     private val WEB_DETRAS = Regex("(?i)\\.(com|es|eu|net|org|de|fr|it|co\\.uk|io)$")
@@ -188,12 +193,24 @@ object NombreComercio {
         "numero", "n", "no", "nº", "fecha", "fec", "concepto", "tarj", "tarjeta", "card", "pos", "tpv", "op", "oper",
     )
 
+    /**
+     * Lo que los bancos ponen detrás de «Transferencia» para decir de qué clase es: «Transferencia Interna» (Ibercaja se
+     * lo pone a todo), «enviada», «emitida», «inmediata», «SEPA»… No nombra a nadie: no es un comercio ni una palabra
+     * clave que se pueda aprender.
+     */
+    val CLASES_DE_OPERACION: Set<String> = setOf(
+        "interna", "internas", "interno", "externa", "externas", "enviada", "enviadas", "enviado", "emitida", "emitidas",
+        "emitido", "recibida", "recibidas", "recibido", "inmediata", "inmediatas", "instantanea", "nacional", "nacionales",
+        "internacional", "internacionales", "periodica", "periodicas", "ordinaria", "ordinarias", "urgente", "sepa",
+        "ordenada",
+    )
+
     /** Palabras de los bancos que dicen qué operación es y no quién cobra: solas no son un comercio. */
     private val GENERICAS = setOf(
         "compra", "compras", "pago", "pagos", "recibo", "recibos", "adeudo", "cargo", "abono", "ingreso", "transferencia",
         "transf", "traspaso", "bizum", "devolucion", "anulacion", "liquidacion", "reintegro", "retirada", "efectivo",
-        "cajero", "operacion", "movimiento", "domiciliacion", "tarjeta", "sepa", "inmediata", "emitida", "recibida",
-    )
+        "cajero", "operacion", "movimiento", "domiciliacion", "tarjeta", "traspasos", "transferencias", "favor", "cuenta",
+    ) + CLASES_DE_OPERACION
 
     /** Formas de sociedad. */
     private val SOCIEDADES = setOf(

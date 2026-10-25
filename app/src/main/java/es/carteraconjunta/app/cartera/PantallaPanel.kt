@@ -5,9 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -37,8 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -48,7 +44,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -56,6 +51,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.TarjetaCuentasInicio
 import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
+import es.carteraconjunta.app.bancos.cuentaQueRepiteElPatrimonio
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.destacados.TarjetaDestacados
 import es.carteraconjunta.app.destacados.TarjetaProximosCargos
@@ -69,14 +65,15 @@ import es.carteraconjunta.app.objetivos.objetivosDeInicioListos
 import es.carteraconjunta.app.pareja.PantallaConjunta
 import es.carteraconjunta.app.pareja.TarjetaConjunta
 import es.carteraconjunta.app.pareja.recordarConjuntaDeInicio
+import es.carteraconjunta.app.patrimonio.patrimonio
 import es.carteraconjunta.app.ui.BotonPersonalizar
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.EditorDePantalla
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.SeccionAjustes
-import es.carteraconjunta.app.ui.componentes.BarraComposicion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
+import es.carteraconjunta.app.ui.componentes.ComposicionPatrimonio
 import es.carteraconjunta.app.ui.componentes.ConInterior
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
@@ -97,6 +94,7 @@ import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.textoHace
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Graficas
+import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.app.ui.inicio.EstadoActualizacion
@@ -108,7 +106,6 @@ import es.carteraconjunta.app.ui.inicio.lecturaDeBancosEnMarcha
 import es.carteraconjunta.app.ui.inicio.recordarPrimerosPasos
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.OrigenPlan
@@ -232,9 +229,20 @@ internal fun PanelInicio(
     // la transición a las pantallas interiores, para que al volver de una ya estén y no se vea otra vez el esqueleto.
     val visibles = disposicion.visibles
     val faltaPresupuesto = TarjetaInicio.ESTE_MES in visibles && presupuestosDelMes == null
-    val faltaDestacados = (TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles) &&
-        recordarDestacadosDeInicio(app).value == null
-    val faltaConjunta = TarjetaInicio.CONJUNTA in visibles && recordarConjuntaDeInicio(app).value == null
+    // Lo que falta por llegar este mes: lo pintan «Destacado» y «Próximos cargos», y «Este mes» cuenta con ello para
+    // el ahorro previsto. Una sola previsión para las tres.
+    val conPrevision = TarjetaInicio.DESTACADOS in visibles || TarjetaInicio.PROXIMOS in visibles || TarjetaInicio.ESTE_MES in visibles
+    val deDestacados = if (conPrevision) recordarDestacadosDeInicio(app).value else null
+    val faltaDestacados = conPrevision && deDestacados == null
+    val conjunta = if (TarjetaInicio.CONJUNTA in visibles) recordarConjuntaDeInicio(app).value else null
+    val faltaConjunta = TarjetaInicio.CONJUNTA in visibles && conjunta == null
+    // La evolución del patrimonio es la de su pantalla (semana a semana, con los saldos rehechos con los movimientos): la
+    // misma cifra y el mismo «desde» en las dos. Solo se calcula si la tarjeta está a la vista.
+    val patrimonios = if (TarjetaInicio.EVOLUCION in visibles) app.patrimonio.estado.collectAsStateWithLifecycle().value else null
+    val faltaPatrimonio = TarjetaInicio.EVOLUCION in visibles && patrimonios == null
+    val evolucionPatrimonio = remember(patrimonios) {
+        patrimonios?.get(Vista.TOTAL)?.evolucion.orEmpty().map { PuntoEvolucion(it.fecha, listOf(it.total)) }
+    }
     val faltanObjetivos = (TarjetaInicio.OBJETIVOS in visibles && !objetivosDeInicioListos(app)) ||
         (TarjetaInicio.COLCHON in visibles && !es.carteraconjunta.app.objetivos.colchonDeInicioListo(app))
     var esperaAgotada by remember { mutableStateOf(false) }
@@ -242,10 +250,18 @@ internal fun PanelInicio(
         delay(ESPERA_TARJETAS_MS)
         esperaAgotada = true
     }
-    val faltanTarjetas = !esperaAgotada && (faltaPresupuesto || faltaDestacados || faltaConjunta || faltanObjetivos)
+    val faltanTarjetas = !esperaAgotada && (faltaPresupuesto || faltaDestacados || faltaConjunta || faltanObjetivos || faltaPatrimonio)
     val pasosALaVista = susPasos?.takeIf { !it.completos && !pasosCerrados }
     val tirar = rememberPullToRefreshState()
     val actualizando = actualizacion is EstadoActualizacion.EnCurso
+    // Un desplazamiento que no es de un dedo (el de TalkBack, «subir» estando arriba) puede dejar el indicador a medio
+    // tirar: nadie lo suelta, y se quedaba asomando bajo el selector. Al pararse la lista sin actualizar, vuelve a su sitio.
+    // Un dedo que suelta ya lo devuelve él (está animándose) o actualiza.
+    LaunchedEffect(desplazamiento.isScrollInProgress, actualizando) {
+        if (!desplazamiento.isScrollInProgress && !actualizando && !tirar.isAnimating && tirar.distanceFraction > 0f) {
+            tirar.animateToHidden()
+        }
+    }
     val haptico = LocalHapticFeedback.current
 
     // Las pantallas interiores de Inicio se pintan en su lugar y entran desde la derecha: al volver, Inicio sigue donde
@@ -325,11 +341,19 @@ internal fun PanelInicio(
                             ) { v ->
                                 // Todo lo de la vista ya está calculado: aquí solo se elige, y el fundido no enseña nada a medias.
                                 val cifras = listo.cifras.getValue(v)
-                                // Las tres tarjetas de la cartera comparten un aviso cuando no hay nada que pintar (la vista
-                                // conjunta no tiene cartera, o aún no hay ETF): sale una sola vez, en el sitio de la primera de
-                                // ellas que se vea.
-                                val sinDatosDeCartera = !cifras.conCartera || (cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO)
+                                // Las tres tarjetas de la cartera comparten un aviso cuando aún no hay ETF: sale una sola vez, en
+                                // el sitio de la primera de ellas que se vea.
+                                val sinDatosDeCartera = cifras.etfs.isEmpty() && cifras.sinAsignar == Dinero.CERO
                                 val primeraDeCartera = visibles.firstOrNull { it in TARJETAS_DE_CARTERA }
+                                // En la vista conjunta, «Cuenta conjunta» va en el sitio de «Este mes»: cuenta el mes en bruto
+                                // (con los traspasos que la llenan) y lleva su presupuesto, y «Este mes», sin traspasos, solo
+                                // diría que sale más de lo que entra. Si esa tarjeta está oculta o aún no hay cuenta conjunta,
+                                // sale «Este mes».
+                                val mesEnLaConjunta = v == Vista.CONJUNTA && conjunta?.hayConjunta == true
+                                // En una vista sin cartera con una sola cuenta, el patrimonio ya es su saldo: «Cuentas» solo
+                                // repetiría la cifra de la portada y no sale, y la portada abre esa cuenta en su lugar.
+                                val cuentaDeLaPortada = cuentaQueRepiteElPatrimonio(cuentas, v)
+                                    ?.takeIf { !cifras.conCartera && TarjetaInicio.PATRIMONIO in visibles }
                                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas)) {
                                     visibles.forEach { tarjeta ->
                                         when (tarjeta) {
@@ -338,42 +362,76 @@ internal fun PanelInicio(
                                                 nombres.getValue(v),
                                                 listo.rentabilidad[v],
                                                 calculandoTir = v !in listo.rentabilidad,
-                                                alAbrir = { interior = InteriorInicio.PATRIMONIO },
-                                            )
-                                            TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), alAbrir = alAbrirCartera)
-                                            TarjetaInicio.ESTE_MES -> TarjetaEsteMes(
-                                                mes,
-                                                totalesDelMes?.get(v),
-                                                presupuestosDelMes?.get(v),
-                                                alAbrir = alAbrirMovimientos,
-                                            )
-                                            TarjetaInicio.CUENTAS -> TarjetaCuentasInicio(
-                                                cuentas,
-                                                v,
-                                                alAbrirCuenta = {
-                                                    cuentaInterior = it
-                                                    interior = InteriorInicio.CUENTAS
+                                                alAbrir = {
+                                                    if (cuentaDeLaPortada != null) {
+                                                        cuentaInterior = cuentaDeLaPortada
+                                                        interior = InteriorInicio.CUENTAS
+                                                    } else {
+                                                        interior = InteriorInicio.PATRIMONIO
+                                                    }
                                                 },
-                                                alGestionar = {
-                                                    cuentaInterior = null
-                                                    interior = InteriorInicio.CUENTAS
-                                                },
+                                                abreLaCuenta = cuentaDeLaPortada != null,
                                             )
+                                            TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), nombres.getValue(v), alAbrir = alAbrirCartera)
+                                            TarjetaInicio.ESTE_MES -> if (mesEnLaConjunta) {
+                                                // En su sitio, la de la conjunta, con el presupuesto del mes.
+                                                TarjetaConjunta(
+                                                    app,
+                                                    v,
+                                                    alAbrir = { interior = InteriorInicio.CONJUNTA },
+                                                    presupuesto = presupuestosDelMes?.get(v),
+                                                )
+                                            } else {
+                                                TarjetaEsteMes(
+                                                    mes,
+                                                    totalesDelMes?.get(v),
+                                                    presupuestosDelMes?.get(v),
+                                                    alAbrir = alAbrirMovimientos,
+                                                    prevision = deDestacados?.get(v)?.prevision,
+                                                )
+                                            }
+                                            TarjetaInicio.CUENTAS -> if (cuentaDeLaPortada == null) {
+                                                TarjetaCuentasInicio(
+                                                    cuentas,
+                                                    v,
+                                                    alAbrirCuenta = {
+                                                        cuentaInterior = it
+                                                        interior = InteriorInicio.CUENTAS
+                                                    },
+                                                    alGestionar = {
+                                                        cuentaInterior = null
+                                                        interior = InteriorInicio.CUENTAS
+                                                    },
+                                                )
+                                            }
                                             TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
                                             TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
-                                            TarjetaInicio.CONJUNTA -> TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
+                                            TarjetaInicio.CONJUNTA -> if (!mesEnLaConjunta || TarjetaInicio.ESTE_MES !in visibles) {
+                                                TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
+                                            }
                                             TarjetaInicio.OBJETIVOS -> TarjetaObjetivos(app, v, alAbrir = { interior = InteriorInicio.OBJETIVOS })
                                             TarjetaInicio.COLCHON -> es.carteraconjunta.app.objetivos.TarjetaColchon(app, v, alAbrir = { interior = InteriorInicio.COLCHON })
-                                            TarjetaInicio.EVOLUCION -> Evolucion(listo, v, nombres.getValue(v), hoy)
+                                            TarjetaInicio.EVOLUCION -> Evolucion(listo, evolucionPatrimonio, v, nombres.getValue(v), hoy)
                                             TarjetaInicio.REPARTO, TarjetaInicio.GANANCIA, TarjetaInicio.DETALLE -> {
+                                                // Una vista que no puede tener cartera (la conjunta) no pinta nada de ella:
+                                                // ni las tarjetas ni un aviso de que no la tiene.
+                                                if (!cifras.conCartera) return@forEach
                                                 if (sinDatosDeCartera) {
-                                                    if (tarjeta == primeraDeCartera) SinCartera(cifras.conCartera)
+                                                    if (tarjeta == primeraDeCartera) SinCartera()
                                                 } else if (tarjeta == TarjetaInicio.REPARTO) {
-                                                    RepartoCartera(cifras, fondos)
+                                                    // Cada cifra en una sola tarjeta: lo que vale cada ETF lo dice «Por ETF»
+                                                    // y lo que vale la cartera, la portada.
+                                                    RepartoCartera(
+                                                        cifras,
+                                                        fondos,
+                                                        conImportes = TarjetaInicio.DETALLE !in visibles,
+                                                        conTotal = TarjetaInicio.PATRIMONIO !in visibles,
+                                                    )
                                                 } else if (tarjeta == TarjetaInicio.GANANCIA) {
                                                     GananciaPorEtf(cifras)
                                                 } else {
-                                                    DetalleEtf(cifras)
+                                                    // La ganancia de cada ETF, si se ve, la dice su tarjeta.
+                                                    DetalleEtf(cifras, conGanancia = TarjetaInicio.GANANCIA !in visibles)
                                                 }
                                             }
                                         }
@@ -521,23 +579,20 @@ internal fun EsqueletoInicio() {
     }
 }
 
-/** Aviso en lugar de las tarjetas de la cartera: la vista conjunta no tiene cartera, o aún no hay ningún ETF. */
+/** Aviso en lugar de las tarjetas de la cartera de una vista que puede tenerla y aún no tiene ningún ETF. */
 @Composable
-private fun SinCartera(conCartera: Boolean) {
+private fun SinCartera() {
     Tarjeta {
-        if (conCartera) {
-            EstadoVacio(stringResource(R.string.panel_sin_etf), stringResource(R.string.diseno_sin_etf_texto), compacto = true)
-        } else {
-            EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera), compacto = true)
-        }
+        EstadoVacio(stringResource(R.string.panel_sin_etf), stringResource(R.string.diseno_sin_etf_texto), compacto = true)
     }
 }
 
 /**
- * La portada de Inicio: el patrimonio de la vista, grande y al aire sobre el lienzo, sin tarjeta. Debajo, la ganancia
- * sobre lo aportado y, si hay base, la rentabilidad que cuenta cuándo entró cada euro: al año con un año de datos o más,
- * y acumulada si hay menos. Al final, de qué está hecho: una barra con lo que hay en cuentas y en cartera, y las dos
- * cifras. Con [calculandoTir] la rentabilidad aún no ha llegado: se guarda su sitio para que nada salte al llegar.
+ * La portada de Inicio: el patrimonio de la vista, grande y al aire sobre el lienzo, sin tarjeta, y debajo de qué está
+ * hecho ([ComposicionPatrimonio]): lo que hay en las cuentas y en la cartera, con los mismos nombres y colores que la
+ * pantalla del patrimonio. La ganancia es de la cartera, no del patrimonio: va con ella, debajo de su fila, con lo
+ * aportado y, si hay base, la rentabilidad que cuenta cuándo entró cada euro (al año con un año de datos o más; en
+ * total si hay menos). Con [calculandoTir] la rentabilidad aún no ha llegado: se guarda su sitio para que nada salte.
  * Con los importes ocultos se quedan los porcentajes y la forma de la barra, que no dicen cuánto hay.
  */
 @Composable
@@ -547,72 +602,55 @@ private fun Resumen(
     tir: RentabilidadCartera?,
     calculandoTir: Boolean,
     alAbrir: () -> Unit,
+    abreLaCuenta: Boolean = false,
 ) {
-    val c = Conjunta.colores
-    // Al tocarla se abre vuestro patrimonio: su evolución y en qué está, por tipo o por cuenta.
+    // Al tocarla se abre vuestro patrimonio: su evolución y en qué está, por tipo o por cuenta. Con [abreLaCuenta] (una
+    // vista sin cartera con una sola cuenta), la pantalla de esa cuenta, que dice lo mismo y más.
     Portada(
         etiqueta = stringResource(R.string.diseno_patrimonio_de, nombreVista),
         cifra = cifras.patrimonio.enPantalla(),
         alTocar = alAbrir,
-        accion = stringResource(R.string.inicio_ver_patrimonio),
+        accion = stringResource(if (abreLaCuenta) R.string.bancos_abrir_cuenta else R.string.inicio_ver_patrimonio),
         modifier = Modifier.padding(bottom = Espacio.xs),
     ) {
-        // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba.
-        if (cifras.conCartera && (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO)) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                ChipVariacion(cifras.ganancia, cifras.rentabilidad)
-                Text(
-                    stringResource(R.string.diseno_sobre_invertido, importeEnPantalla(cifras.invertido.formatear())),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val textoTir = when {
-                tir != null -> tir.anual?.let { stringResource(R.string.inicio_tir_anual, Panel.porcentaje(it)) }
-                    ?: stringResource(R.string.inicio_tir_periodo, Fechas.corta(tir.desde), Panel.porcentaje(tir.periodo))
-                // Sin valor en la cartera no hay rentabilidad que esperar: ahí no se guarda el sitio.
-                calculandoTir && cifras.valor.centimos > 0 -> stringResource(R.string.inicio_tir_anual, "…")
-                else -> null
-            }
-            if (textoTir != null) {
-                Text(textoTir, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        // De qué está hecho: la barra no lleva cifras, así que con los importes ocultos se queda.
-        val efectivo = cifras.efectivo.centimos.coerceAtLeast(0)
-        val cartera = if (cifras.conCartera) cifras.valor.centimos.coerceAtLeast(0) else 0
-        val total = (efectivo + cartera).toFloat()
-        Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            if (cifras.conCartera && total > 0f) {
-                BarraComposicion(listOf(efectivo / total to c.cuentas, cartera / total to c.cartera))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                MiniCifra(stringResource(R.string.panel_cuentas), cifras.efectivo.enPantalla(), c.cuentas.takeIf { cifras.conCartera }, Modifier.weight(1f))
-                if (cifras.conCartera) MiniCifra(stringResource(R.string.panel_cartera), cifras.valor.enPantalla(), c.cartera, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** Una parte de la portada: su punto de color (el de la barra), su nombre y su cifra. */
-@Composable
-private fun MiniCifra(etiqueta: String, valor: String, punto: Color?, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (punto != null) Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
-            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        // En medio peso: acompañan a la cifra grande, no compiten con ella.
-        Text(
-            valor,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+        // Sin nada invertido no hay ganancia de la que hablar: un «0,00 € sobre 0,00 € invertidos» solo estorba. Con
+        // todo vendido, solo lo ganado al vender.
+        val queda = cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO
+        val conGanancia = cifras.conCartera && (queda || cifras.realizada != Dinero.CERO)
+        ComposicionPatrimonio(
+            cuentas = cifras.efectivo,
+            cartera = cifras.valor.takeIf { cifras.conCartera },
+            modifier = Modifier.padding(top = Espacio.s),
+            deLaCartera = if (!conGanancia) null else {
+                {
+                    if (queda) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ChipVariacion(cifras.ganancia, cifras.rentabilidad)
+                            Text(
+                                stringResource(R.string.diseno_sobre_invertido, importeEnPantalla(cifras.invertido.formatear())),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    // La ganancia de arriba es la de lo que queda; lo ganado al vender ya volvió a las cuentas.
+                    GanadoAlVender(cifras.realizada)
+                    val textoTir = when {
+                        tir != null -> tir.anual?.let { stringResource(R.string.inicio_tir_anual, Panel.porcentaje(it)) }
+                            ?: stringResource(R.string.diseno_tir_total, Panel.porcentaje(tir.periodo))
+                        // Sin valor en la cartera no hay rentabilidad que esperar: ahí no se guarda el sitio.
+                        calculandoTir && cifras.valor.centimos > 0 -> stringResource(R.string.inicio_tir_anual, "…")
+                        else -> null
+                    }
+                    if (textoTir != null) {
+                        Text(textoTir, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            },
         )
     }
 }
@@ -620,22 +658,26 @@ private fun MiniCifra(etiqueta: String, valor: String, punto: Color?, modifier: 
 private enum class ModoEvolucion { PATRIMONIO, CARTERA }
 
 /**
- * Evolución con las fotos diarias. En el total, patrimonio o cartera (con lo invertido); en cada persona, su cartera.
- * Los puntos llegan ya ordenados y montados en [estado]: aquí solo se eligen y se les pone nombre y color.
+ * Evolución. En el total, patrimonio o cartera (con lo invertido); en cada persona, su cartera. La del patrimonio es la
+ * de su pantalla ([patrimonio], semana a semana), para que las dos digan lo mismo desde el mismo día; la de la cartera,
+ * la de las fotos diarias, ya montada en [estado]. Aquí solo se eligen y se les pone nombre y color.
  */
 @Composable
-private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, hoy: LocalDate) {
+private fun Evolucion(estado: EstadoInicio, patrimonio: List<PuntoEvolucion>, vista: Vista, nombreVista: String, hoy: LocalDate) {
     if (vista == Vista.CONJUNTA) return
     var modo by rememberSaveable { mutableStateOf(ModoEvolucion.PATRIMONIO) }
     val modoReal = if (vista == Vista.TOTAL) modo else ModoEvolucion.CARTERA
-    val principal = MaterialTheme.colorScheme.primary
-    val invertido = Conjunta.colores.serie(2)
+    // Los colores de cada cosa, los mismos en todas las pantallas: el patrimonio en tinta, la cartera en pino y lo
+    // aportado en ámbar.
+    val colorPatrimonio = Conjunta.colores.patrimonio
+    val principal = Conjunta.colores.cartera
+    val invertido = Conjunta.colores.aportado
     val textoValor = stringResource(R.string.diseno_valor)
     val textoInvertido = stringResource(R.string.panel_invertido)
     val textoPatrimonio = stringResource(R.string.panel_patrimonio)
-    val series = remember(vista, modoReal, principal, invertido, textoValor, textoInvertido, textoPatrimonio) {
+    val series = remember(vista, modoReal, colorPatrimonio, principal, invertido, textoValor, textoInvertido, textoPatrimonio) {
         when {
-            modoReal == ModoEvolucion.PATRIMONIO -> listOf(SerieEvolucion(textoPatrimonio, principal))
+            modoReal == ModoEvolucion.PATRIMONIO -> listOf(SerieEvolucion(textoPatrimonio, colorPatrimonio))
             vista == Vista.TOTAL -> listOf(
                 SerieEvolucion(textoValor, principal),
                 SerieEvolucion(textoInvertido, invertido, conArea = false, discontinua = true),
@@ -643,11 +685,12 @@ private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, h
             else -> listOf(SerieEvolucion(textoValor, principal))
         }
     }
-    val puntos = if (modoReal == ModoEvolucion.PATRIMONIO) estado.evolucionPatrimonio else estado.evolucionCartera.getValue(vista)
+    val puntos = if (modoReal == ModoEvolucion.PATRIMONIO) patrimonio else estado.evolucionCartera.getValue(vista)
     val nombresModo = listOf(stringResource(R.string.panel_patrimonio), stringResource(R.string.panel_cartera))
     TarjetaEvolucion(
         titulo = stringResource(if (modoReal == ModoEvolucion.PATRIMONIO) R.string.diseno_evolucion_patrimonio else R.string.panel_evolucion),
-        subtitulo = nombreVista,
+        // La del patrimonio es semanal, como en su pantalla: se dice.
+        subtitulo = if (modoReal == ModoEvolucion.PATRIMONIO) stringResource(R.string.patrimonio_evolucion_ayuda) + " · " + nombreVista else nombreVista,
         series = series,
         puntos = puntos,
         hoy = hoy,
@@ -655,6 +698,9 @@ private fun Evolucion(estado: EstadoInicio, vista: Vista, nombreVista: String, h
             { Segmentado(nombresModo, modo.ordinal, { modo = ModoEvolucion.entries[it] }) }
         },
         clavePeriodo = Graficas.INICIO,
+        // La cifra de hoy ya está grande en la portada (el patrimonio) o junto a «Cartera»: aquí, pequeña.
+        cifraGrande = false,
+        detalleCambio = if (modoReal == ModoEvolucion.PATRIMONIO) stringResource(R.string.diseno_cambio_cuentas) else null,
     )
 }
 

@@ -21,10 +21,31 @@
     <string name="diseno_igual">Sin cambios, %1$s</string>
 
     <string name="diseno_sin_datos_titulo">Aún no hay datos suficientes</string>
-    <string name="diseno_sin_datos_periodo">El gráfico aparece cuando hay fotos diarias de al menos dos días en el periodo elegido. Prueba con «Todo».</string>
+    <string name="diseno_sin_datos_periodo">El gráfico aparece cuando hay fotos diarias de al menos dos días en el periodo elegido. Probad con «Todo».</string>
     <string name="diseno_ultimo_dato">Último dato · %1$s</string>
     <string name="diseno_desde">desde el %1$s</string>
-    <string name="diseno_grafico_resumen">%1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Máximo %7$s y mínimo %8$s. Toca el gráfico para ver el valor de un día.</string>
+    <!-- Lo que ha cambiado un saldo, un patrimonio o un valor: en tinta, no es una ganancia (ver textoCambio). -->
+    <string name="diseno_cambio_sube">Ha subido %1$s desde el %2$s</string>
+    <string name="diseno_cambio_baja">Ha bajado %1$s desde el %2$s</string>
+    <string name="diseno_cambio_igual">Igual que el %1$s</string>
+    <!-- Lo mismo dentro de un gráfico: las fechas ya van en su eje («en este periodo») o, con un día elegido, del primero
+         del periodo a ese día. Así no hay otro «desde el…» distinto del de la portada. -->
+    <string name="diseno_cambio_sube_periodo">Ha subido %1$s en este periodo</string>
+    <string name="diseno_cambio_baja_periodo">Ha bajado %1$s en este periodo</string>
+    <string name="diseno_cambio_igual_periodo">Igual que al principio del periodo</string>
+    <string name="diseno_cambio_sube_entre">Ha subido %1$s del %2$s al %3$s</string>
+    <string name="diseno_cambio_baja_entre">Ha bajado %1$s del %2$s al %3$s</string>
+    <string name="diseno_cambio_igual_entre">Igual el %2$s que el %1$s</string>
+    <string name="diseno_cambio_con_aportado">con %1$s aportados</string>
+    <string name="diseno_cambio_cuentas">con lo que ha entrado y salido de las cuentas</string>
+    <!-- La ayuda plegada detrás de una (i) -->
+    <string name="diseno_ayuda_como">Cómo se cuenta</string>
+    <string name="diseno_ayuda_abierta">Desplegada</string>
+    <string name="diseno_ayuda_cerrada">Plegada</string>
+    <!-- Las dos partes de un patrimonio: el mismo nombre en Inicio, en Patrimonio y en los gráficos -->
+    <string name="diseno_parte_cuentas">Cuentas</string>
+    <string name="diseno_parte_cartera">Cartera</string>
+    <string name="diseno_grafico_resumen">%1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Máximo %7$s y mínimo %8$s. Al tocar el gráfico se ve el valor de un día.</string>
     <string name="diseno_grafico_resumen_oculto">%1$s en %2$s, del %3$s al %4$s. Los importes están ocultos.</string>
     <string name="diseno_valor">Valor</string>
     <string name="diseno_otros">Otros</string>
@@ -32,9 +53,11 @@
     <!-- Inicio -->
     <string name="diseno_patrimonio_de">Patrimonio · %1$s</string>
     <string name="diseno_sobre_invertido">sobre %1$s invertidos</string>
+    <!-- La rentabilidad de la cartera contando cuándo entró cada euro (TIR), con su ganancia, debajo de «Cartera». -->
+    <string name="diseno_tir_total">Rentabilidad (TIR): %1$s en total; con menos de un año de datos no se anualiza.</string>
     <string name="diseno_evolucion_patrimonio">Evolución del patrimonio</string>
     <string name="diseno_conjunta_sin_cartera">En la vista conjunta solo cuentan los saldos de la cuenta compartida: los ETF son de cada uno.</string>
-    <string name="diseno_sin_etf_texto">Añade los ETF y los planes en la pestaña Cartera; las compras se deducen solas de las salidas de Trade Republic.</string>
+    <string name="diseno_sin_etf_texto">Añadid los ETF y los planes en la pestaña Cartera; las compras se deducen solas de las salidas de Trade Republic.</string>
     <string name="diseno_reparto">Reparto de la cartera</string>
     <string name="diseno_por_etf">Por ETF</string>
     <string name="diseno_por_indice">Por índice</string>
@@ -70,13 +93,13 @@
     <!-- Movimientos -->
     <string name="diseno_movimientos_del_mes">Movimientos (%1$d)</string>
     <string name="diseno_ingresos_gastos">Ingresos y gastos</string>
-    <string name="diseno_ingresos_gastos_ayuda">Últimos 12 meses · toca un mes para verlo</string>
+    <string name="diseno_ingresos_gastos_ayuda">Últimos 12 meses · tocad un mes para verlo</string>
     <plurals name="diseno_medias">
         <item quantity="one">Media del único mes con datos: %1$s de ingresos y %2$s de gastos</item>
         <item quantity="other">Media de %3$d meses con datos: %1$s de ingresos y %2$s de gastos</item>
     </plurals>
     <string name="diseno_barras_resumen">Ingresos y gastos de los últimos 12 meses. %1$s.</string>
     <string name="diseno_categorias_resumen">Gastos del mes por categoría: %1$s.</string>
-    <string name="diseno_arranque_falta_nombres">Escribe los dos nombres para seguir.</string>
-    <string name="diseno_arranque_falta_movil">Elige de quién es este móvil para seguir.</string>
+    <string name="diseno_arranque_falta_nombres">Escribid los dos nombres para seguir.</string>
+    <string name="diseno_arranque_falta_movil">Elegid de quién es este móvil para seguir.</string>
 </resources>

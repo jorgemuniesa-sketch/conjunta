@@ -328,8 +328,19 @@ internal class ConexionNearby(
         /** Mensaje máximo de la sincronización por Nearby: que la trama cifrada quepa en un payload. */
         const val MAXIMO_MENSAJE = MAXIMO_BYTES - Limites.SOBRECARGA_CIFRADO
 
-        const val SERVICIO_EMPAREJAR = "es.carteraconjunta.app.emparejar"
-        const val SERVICIO_SINCRONIZAR = "es.carteraconjunta.app.sincronizar"
+        /** El paquete de la app que se publica (`applicationId`): sus servicios son los de siempre. */
+        const val PAQUETE_PUBLICADO = "es.carteraconjunta.app"
+
+        /** Los servicios de Nearby de la app que se publica ([servicio] con [PAQUETE_PUBLICADO]). */
+        const val SERVICIO_EMPAREJAR = "$PAQUETE_PUBLICADO.emparejar"
+        const val SERVICIO_SINCRONIZAR = "$PAQUETE_PUBLICADO.sincronizar"
+
+        /**
+         * El servicio de Nearby para emparejar ([emparejar]) o sincronizar de la app con el paquete [paquete]
+         * (`context.packageName`). Cada paquete tiene el suyo: la versión de pruebas (`.prueba`) nunca encuentra a la de
+         * verdad, así que no se empareja ni se sincroniza con ella. El de la que se publica es el de siempre.
+         */
+        fun servicio(paquete: String, emparejar: Boolean): String = "$paquete." + if (emparejar) "emparejar" else "sincronizar"
 
         /** Espera por defecto de cada mensaje y de cada operación de Nearby. */
         const val ESPERA_MS = 30_000L

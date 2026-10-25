@@ -138,6 +138,19 @@ class LectorNotificacionesTest {
         assertEquals("iShares Core MSCI World", en.comercio)
         assertEquals(Dinero(2_500), en.importe)
 
+        // «Plan de inversión ejecutado»: el «de» es el del plan; sin nombre del ETF, sin comercio (no «inversión»).
+        val sinNombre = leida("Plan de inversión ejecutado", "Plan de inversión ejecutado: 30,00 €")
+        assertEquals(PLAN, sinNombre.tipo)
+        assertEquals(Dinero(3_000), sinNombre.importe)
+        assertNull(sinNombre.comercio)
+        assertEquals("Plan de inversión", ConceptoDeNotificacion.de(sinNombre))
+        val conNombre = leida("Plan de inversión ejecutado", "Se han invertido 30,00 € en Core S&P 500")
+        assertEquals("Core S&P 500", conNombre.comercio)
+        val ahorro = leida(null, "Tu plan de ahorro de 30,00 € se ha ejecutado")
+        assertEquals(PLAN, ahorro.tipo)
+        assertEquals(Dinero(3_000), ahorro.importe)
+        assertNull(ahorro.comercio)
+
         val de = leida(null, "Sparplan ausgeführt: 50,00 € in Vanguard FTSE All-World")
         assertEquals(PLAN, de.tipo)
         assertEquals("Vanguard FTSE All-World", de.comercio)
@@ -177,6 +190,18 @@ class LectorNotificacionesTest {
         assertEquals(DIVIDENDO, dividendo.tipo)
         assertEquals(Dinero(456), dividendo.importe)
         assertEquals("Vanguard FTSE All-World", dividendo.comercio)
+    }
+
+    @Test
+    fun soloCuentaElSavebackYaInvertido() {
+        // Lo que la cartera puede apuntar como compra: dice que se ha invertido, con su importe.
+        comprobar("Saveback", "Tu Saveback de 15,00 € se ha invertido en iShares Core MSCI World", SAVEBACK, 1_500, null)
+        comprobar(null, "Your Saveback of €3.21 has been invested", SAVEBACK, 321, null)
+        comprobar(null, "Dein Saveback von 3,21 € wurde investiert", SAVEBACK, 321, null)
+        // Lo que se acumula o se invertirá más adelante aún no es una compra.
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(TRADE_REPUBLIC, "Saveback", "Llevas 12,40 € de Saveback este mes"))
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(TRADE_REPUBLIC, null, "Tu Saveback de 12,40 € se invertirá el 2 de noviembre"))
+        assertEquals(Lectura.Ignorada, LectorNotificaciones.leer(TRADE_REPUBLIC, null, "Your Saveback of €12.40 will be invested next month"))
     }
 
     // ---- Lo que no se guarda y lo que no se entiende ----

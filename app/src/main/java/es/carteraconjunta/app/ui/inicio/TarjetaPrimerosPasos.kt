@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui.inicio
 
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -27,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -103,18 +103,13 @@ fun TarjetaPrimerosPasos(
             Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.s),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
-            Column(Modifier.semantics(mergeDescendants = true) {}) {
-                Text(
-                    stringResource(R.string.pasos_titulo),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.pasos_progreso, pasos.hechos.size, pasos.total),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            // Con su icono, como la cabecera de cualquier otra tarjeta de Inicio.
+            CabeceraSeccion(
+                stringResource(R.string.pasos_titulo),
+                Modifier.semantics(mergeDescendants = true) {},
+                icono = R.drawable.ic_pasos,
+                subtitulo = stringResource(R.string.pasos_progreso, pasos.hechos.size, pasos.total),
+            )
             BarraProgreso(pasos.hechos.size.toFloat() / pasos.total, MaterialTheme.colorScheme.primary, alto = 6.dp)
         }
         Paso.entries.filter { !compacta || !pasos.hecho(it) }.forEach { paso ->

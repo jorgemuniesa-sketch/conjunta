@@ -23,7 +23,8 @@ object Posicion {
      * participaciones, con [DECIMALES_PRECIO] decimales (HALF_UP). Las de partida cuentan a su precio medio y las
      * compradas por su importe; una compra que aún cuenta a coste (sin precio, y por tanto sin participaciones) no
      * entra. Con un cuadre, las participaciones son las de verdad y lo pagado no cambia, salvo que el cuadre traiga el
-     * precio medio de Trade Republic ([Tenencia]). null si no hay participaciones.
+     * precio medio de Trade Republic ([Tenencia]). Vender no lo cambia: sale el coste medio de lo vendido. null si no hay
+     * participaciones.
      */
     fun precioMedio(partida: Iterable<Participaciones>, compras: Iterable<Compra>, cuadres: Iterable<Cuadre> = emptyList()): BigDecimal? {
         var participaciones = BigDecimal.ZERO
@@ -40,7 +41,7 @@ object Posicion {
     /**
      * Lo aportado hasta [fecha], con la misma cuenta que el invertido de la valoración ([Valoracion]): las
      * participaciones de partida a su precio medio (cada una redondeada a céntimos) más el importe de las compras
-     * hechas hasta ese día, tengan ETF o no.
+     * hechas hasta ese día, tengan ETF o no, menos el coste medio de lo vendido ([Tenencia]).
      */
     fun aportadoHasta(
         fecha: LocalDate,

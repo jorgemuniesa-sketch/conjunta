@@ -15,7 +15,12 @@ import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.datos.db.ParticipacionesE
 import es.carteraconjunta.app.datos.db.PrecioE
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.analisis.ClasePrevisto
+import es.carteraconjunta.core.analisis.Previsto
+import es.carteraconjunta.core.inicio.AhorroPrevisto
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PestanaEntrada
 import kotlinx.coroutines.runBlocking
@@ -28,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.YearMonth
 import java.time.ZonedDateTime
 
 /**
@@ -123,7 +129,8 @@ class WidgetsTest {
         desbloquear()
         pintar()
 
-        assertEquals("150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        // Lo gastado con su signo, como «Gastos» en la tarjeta «Este mes» de Inicio.
+        assertEquals("\u2212150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("50\u00A0% más que en septiembre", texto(mes, R.id.escritorio_comparacion_texto))
         assertEquals("Octubre · Total", texto(mes, R.id.escritorio_subtitulo))
 
@@ -143,7 +150,7 @@ class WidgetsTest {
         pintar()
         ids.forEach { id ->
             val vistos = textos(vista(id))
-            assertTrue(vistos.toString(), "Toca para ver las cifras" in vistos)
+            assertTrue(vistos.toString(), "Tocad para ver las cifras" in vistos)
             assertFalse("Se ve una cifra: $vistos", vistos.any { t -> t.any(Char::isDigit) })
             assertTrue(vista(id).contentDescription.toString().contains("cifras tapadas"))
         }
@@ -156,12 +163,12 @@ class WidgetsTest {
         servicio.ventana.alSalir(reloj, desbloqueada = true)
         reloj += 4 * 60_000L
         pintar()
-        assertEquals("150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("\u2212150,00\u00A0€", texto(mes, R.id.escritorio_cifra))
 
         reloj += 2 * 60_000L
         pintar()
         assertEquals("••••", texto(mes, R.id.escritorio_cifra))
-        assertTrue("Toca para ver las cifras" in textos(vista(mes)))
+        assertTrue("Tocad para ver las cifras" in textos(vista(mes)))
     }
 
     @Test
@@ -188,13 +195,13 @@ class WidgetsTest {
         desbloquear()
         app.preferencias.elegirVista(Vista.P1)
         pintar()
-        assertEquals("50,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("\u221250,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("Octubre · Ana", texto(mes, R.id.escritorio_subtitulo))
 
         // La conjunta no tiene cartera: el widget enseña la total y lo dice.
         app.preferencias.elegirVista(Vista.CONJUNTA)
         pintar()
-        assertEquals("100,00\u00A0€", texto(mes, R.id.escritorio_cifra))
+        assertEquals("\u2212100,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("1.010,00\u00A0€", texto(cartera, R.id.escritorio_cifra))
         assertEquals("Total", texto(cartera, R.id.escritorio_subtitulo_derecha))
     }
@@ -205,7 +212,7 @@ class WidgetsTest {
         val mes = poner(TipoWidget.ESTE_MES)
         desbloquear()
         pintar()
-        assertEquals("Toca para abrir la app y empezar.", texto(mes, R.id.escritorio_vacio_texto))
+        assertEquals("Tocad para abrir la app y empezar.", texto(mes, R.id.escritorio_vacio_texto))
     }
 
     @Test
@@ -218,7 +225,7 @@ class WidgetsTest {
             PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(ancho, alto)).apply(app, FrameLayout(app))
 
         val pequeno = montar(110f, 110f)
-        assertEquals("150,00\u00A0€", pequeno.findViewById<TextView>(R.id.escritorio_cifra).text.toString())
+        assertEquals("\u2212150,00\u00A0€", pequeno.findViewById<TextView>(R.id.escritorio_cifra).text.toString())
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_pie).visibility)
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_cifra_etiqueta).visibility)
         assertEquals(View.GONE, pequeno.findViewById<View>(R.id.escritorio_columna_derecha).visibility)
@@ -227,6 +234,67 @@ class WidgetsTest {
         assertEquals(View.VISIBLE, grande.findViewById<View>(R.id.escritorio_columna_derecha).visibility)
         assertEquals("Septiembre a día 9: 100,00\u00A0€ · entero: 400,00\u00A0€", grande.findViewById<TextView>(R.id.escritorio_pie).text.toString())
         assertEquals("+1.850,00\u00A0€", grande.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
+    }
+
+    @Test
+    fun antesDeCobrarElAhorroNoSaleEnRojoYDiceLoPrevisto() {
+        desbloquear()
+        val aspecto = servicio.aspecto()
+        val mes = YearMonth.of(2026, 10)
+        val nomina = Previsto(
+            ClasePrevisto.INGRESO, "c-ana", "NOMINA INVENTADA", "nomina inventada", Categoria.NOMINA, mes.atDay(28),
+            Dinero(224_000), true, false, 1, false,
+        )
+        fun cifras(previsto: AhorroPrevisto?) = ContenidoWidget.EsteMes(
+            CifrasEsteMes(Vista.TOTAL, mes, Dinero(248_567), Dinero(105_289), Dinero.CERO, null, previsto),
+        )
+        fun montar(contenido: ContenidoWidget): View =
+            PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(320f, 220f)).apply(app, FrameLayout(app))
+
+        // Sin nada por entrar: «Sale más de lo que entra», en rojo.
+        val sinPrevision = montar(cifras(null))
+        assertEquals(app.getColor(R.color.escritorio_negativo), sinPrevision.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
+        assertEquals(View.GONE, sinPrevision.findViewById<View>(R.id.escritorio_ahorro_previsto).visibility)
+
+        // Con la nómina del 28 por llegar, la misma previsión que «Este mes» de Inicio: en tinta y con lo previsto.
+        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina))
+        val conPrevision = montar(cifras(previsto))
+        assertEquals("\u2212" + "1.432,78\u00A0€", conPrevision.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
+        assertEquals(app.getColor(R.color.escritorio_texto), conPrevision.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
+        assertEquals(View.VISIBLE, conPrevision.findViewById<View>(R.id.escritorio_ahorro_previsto).visibility)
+        assertEquals("Previsto +807,22\u00A0€", conPrevision.findViewById<TextView>(R.id.escritorio_ahorro_previsto).text.toString())
+        // A lo ancho no cabe más; TalkBack lo dice entero, como la tarjeta de Inicio: con el gasto previsto.
+        val voz = conPrevision.findViewById<View>(android.R.id.background).contentDescription.toString()
+        assertTrue(voz, voz.contains("Con lo que falta por entrar y el gasto previsto, el ahorro del mes acabaría en +807,22"))
+
+        // Si aun con la nómina acaba en negativo, sí es motivo de rojo.
+        val malo = montar(cifras(AhorroPrevisto(Dinero(-143_278), Dinero(-20_000), listOf(nomina))))
+        assertEquals(app.getColor(R.color.escritorio_negativo), malo.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
+        assertEquals("Previsto \u2212" + "200,00\u00A0€", malo.findViewById<TextView>(R.id.escritorio_ahorro_previsto).text.toString())
+    }
+
+    @Test
+    fun aCuatroPorDosLoPrevistoNoDejaElPieCortado() {
+        // A 4 × 2 (352 × 180 dp) la línea de lo previsto alarga la columna de la derecha y el pie («Septiembre a día 24…»)
+        // salía cortado por abajo: con lo previsto, el pie solo va si hay el alto que pide en estrecho.
+        desbloquear()
+        val aspecto = servicio.aspecto()
+        val mes = YearMonth.of(2026, 10)
+        val nomina = Previsto(
+            ClasePrevisto.INGRESO, "c-ana", "NOMINA INVENTADA", "nomina inventada", Categoria.NOMINA, mes.atDay(28),
+            Dinero(224_000), true, false, 1, false,
+        )
+        fun pie(previsto: AhorroPrevisto?, alto: Float): Int {
+            val contenido = ContenidoWidget.EsteMes(
+                CifrasEsteMes(Vista.TOTAL, mes, Dinero(248_567), Dinero(105_289), Dinero.CERO, null, previsto),
+            )
+            val vista = PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(352f, alto)).apply(app, FrameLayout(app))
+            return vista.findViewById<View>(R.id.escritorio_pie).visibility
+        }
+        val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina))
+        assertEquals(View.VISIBLE, pie(null, 180f))
+        assertEquals(View.GONE, pie(previsto, 180f))
+        assertEquals(View.VISIBLE, pie(previsto, 220f))
     }
 
     @Test

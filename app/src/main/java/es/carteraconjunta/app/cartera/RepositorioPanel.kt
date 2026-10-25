@@ -2,6 +2,8 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.EjecucionE
+import es.carteraconjunta.core.inversiones.FotoDiaria
+import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Cuenta
@@ -79,7 +81,28 @@ class RepositorioPanel(
         return foto
     }
 
+    /**
+     * Rehace las fotos ya hechas de los [dias] pasados con los cierres que han llegado después ([FotoDiaria.rehacer]): la
+     * cartera se valora otra vez a su fecha y el efectivo de entonces se queda. Solo las de la última semana, que son las
+     * que pueden haberse hecho sin su cierre; si no cambia nada, no se escribe.
+     */
+    suspend fun rehacerFotos(dias: Collection<LocalDate>) {
+        val hoy = FotoDiaria.fecha(reloj())
+        val pasados = dias.filter { it.isBefore(hoy) && !it.isBefore(hoy.minusDays(DIAS_REHACER)) }.toSortedSet()
+        if (pasados.isEmpty()) return
+        val datos = leerDatos()
+        val historico = HistoricoPrecios(datos.precios)
+        for (dia in pasados) {
+            val guardada = dao.foto(dia.toString())?.takeIf { !it.borrado } ?: continue
+            val fila = FotoDiaria.rehacer(guardada.aModelo(), datos.partida, datos.compras, historico, datos.cuadres).aFila()
+            if (!guardada.mismasCifras(fila)) dao.guardarFoto(fila.copy(actualizadoEn = ahora(), origen = origen()))
+        }
+    }
+
     companion object {
         const val TIPO_FOTO = "foto"
+
+        /** Hasta cuántos días atrás se rehace una foto al llegar un cierre. */
+        const val DIAS_REHACER = 7L
     }
 }

@@ -28,7 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +55,7 @@ import androidx.core.net.toUri
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 
 /**
@@ -157,7 +157,7 @@ private fun CodigoAComparar(codigo: String, alResponder: (Boolean) -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            OutlinedButton(onClick = { alResponder(false) }, modifier = Modifier.weight(1f).then(ALTO)) {
+            BotonContorno(onClick = { alResponder(false) }, modifier = Modifier.weight(1f).then(ALTO)) {
                 Text(stringResource(R.string.sinc_no_coincide))
             }
             Button(
@@ -297,7 +297,7 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
                 TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) }
                 if (estado.motivo != MotivoFallo.VERSION) {
                     if (arreglo != null) {
-                        OutlinedButton(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
+                        BotonContorno(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
                     } else {
                         Button(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
                     }
@@ -388,6 +388,7 @@ internal fun tituloFallo(motivo: MotivoFallo): Int = when (motivo) {
     MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro_titulo
     MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado_titulo
     MotivoFallo.VERSION -> R.string.sinc_fallo_version_titulo
+    MotivoFallo.RELOJ -> R.string.sinc_fallo_reloj_titulo
     MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado_titulo
     MotivoFallo.CONEXION -> R.string.sinc_fallo_conexion_titulo
 }
@@ -413,6 +414,7 @@ internal fun textoFallo(e: EstadoNearby.Fallo, modo: Modo): String = when (e.mot
             MotivoFallo.CANCELADO_OTRO -> R.string.sinc_fallo_cancelado_otro
             MotivoFallo.NO_EMPAREJADO -> R.string.sinc_fallo_no_emparejado
             MotivoFallo.VERSION -> R.string.sinc_fallo_version
+            MotivoFallo.RELOJ -> R.string.sinc_fallo_reloj
             MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado
             MotivoFallo.CONEXION, MotivoFallo.NO_ENCONTRADO -> R.string.sinc_fallo_conexion
         },

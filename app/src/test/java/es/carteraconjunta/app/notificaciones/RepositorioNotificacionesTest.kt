@@ -12,6 +12,7 @@ import es.carteraconjunta.app.notificaciones.DatosNotificaciones.leida
 import es.carteraconjunta.app.notificaciones.DatosNotificaciones.sinTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.VentanaBajas
+import es.carteraconjunta.core.notificaciones.Capturas
 import es.carteraconjunta.core.notificaciones.ConceptoPuesto
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
 import kotlinx.coroutines.runBlocking
@@ -56,6 +57,21 @@ class RepositorioNotificacionesTest {
 
     private fun puesto(cuenta: String, id: String) =
         runBlocking { db.ajustesCompartidos().buscar(ConceptoPuesto.id(cuenta, id))?.takeIf { !it.borrado } }?.let { ConceptoPuesto.deTexto(it.value) }
+
+    @Test
+    fun dosPagosIgualesConLaMismaClaveSonDosSiSuTextoCambia() {
+        // Dos viajes de metro en cinco minutos que la app avisa con la misma clave: con otro texto, dos; el mismo texto
+        // otra vez (la app actualiza la notificación), uno.
+        fun metro(cuando: String, texto: String) = repo.anotar(
+            FuenteNotificacion.TRADE_REPUBLIC, "k-metro", hora(cuando), leida("Trade Republic", "Has pagado 1,50 € en METRO"),
+            Capturas.huella(texto),
+        )
+        metro("2026-10-10T08:01", "Has pagado 1,50 € en METRO · 8:01")
+        metro("2026-10-10T08:03", "Has pagado 1,50 € en METRO · 8:01")
+        assertEquals(1, repo.capturas.value.entendidas.size)
+        metro("2026-10-10T08:06", "Has pagado 1,50 € en METRO · 8:06")
+        assertEquals(2, repo.capturas.value.entendidas.size)
+    }
 
     private fun pagoEnMercadona(cuando: String = "2026-10-10T13:42", clave: String = "k1") =
         repo.anotar(FuenteNotificacion.TRADE_REPUBLIC, clave, hora(cuando), leida("Trade Republic", "Has pagado 12,50 € en MERCADONA"))
@@ -158,6 +174,30 @@ class RepositorioNotificacionesTest {
         assertEquals(2, repo.ponerConceptos())
         assertEquals(hora("2026-10-10T09:00"), puesto(TR_ANA, "h:cerca")!!.hora)
         assertEquals(hora("2026-10-10T18:00"), puesto(TR_ANA, "h:lejos")!!.hora)
+    }
+
+    @Test
+    fun unaNotificacionQueNoSeEmparejaSolaSePoneAManoComoSiSeHubieraEmparejado() = runBlocking {
+        // El movimiento lleva fecha de ocho días antes del aviso: solo no se empareja, pero en su detalle se ofrece.
+        pagoEnMercadona()
+        bancos.guardarMovimientos(TR_ANA, listOf(sinTexto(TR_ANA, "h:antes", "2026-10-02", -1_250)))
+        bancos.guardarMovimientos(TR_LUIS, listOf(sinTexto(TR_LUIS, "h:luis", "2026-10-02", -1_250)))
+        assertEquals(0, repo.ponerConceptos())
+        val espera = repo.capturas.value
+        val candidata = repo.candidatas(espera, TR_ANA, "h:antes").single()
+        // En la cuenta de Luis no: sus notificaciones llegan a su móvil.
+        assertTrue(repo.candidatas(espera, TR_LUIS, "h:luis").isEmpty())
+        assertEquals(false, repo.asignar(candidata.id, TR_LUIS, "h:luis"))
+
+        assertTrue(repo.asignar(candidata.id, TR_ANA, "h:antes"))
+        val m = movimiento(TR_ANA, "h:antes")!!
+        assertEquals("Pago con tarjeta · MERCADONA", m.description)
+        assertEquals("movil-ana", m.origen)
+        assertEquals(hora("2026-10-10T13:42"), puesto(TR_ANA, "h:antes")!!.hora)
+        // Ya no espera, y con texto el movimiento ya no tiene candidatas; ponerla otra vez no hace nada.
+        assertTrue(repo.capturas.value.entendidas.isEmpty())
+        assertTrue(repo.candidatas(espera, TR_ANA, "h:antes").isEmpty())
+        assertEquals(false, repo.asignar(candidata.id, TR_ANA, "h:antes"))
     }
 
     @Test

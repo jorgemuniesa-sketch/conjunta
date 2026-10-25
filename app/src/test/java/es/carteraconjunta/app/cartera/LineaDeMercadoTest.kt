@@ -45,7 +45,7 @@ class LineaDeMercadoTest {
         pantalla.onNode(hasContentDescription("", substring = true)).performTouchInput { click(Offset(width * 0.25f, centerY)) }
         pantalla.waitForIdle()
 
-        val nodo = pantalla.onNodeWithText("1 ene 2026: +1,50\u00A0%").assertIsDisplayed().fetchSemanticsNode()
+        val nodo = pantalla.onNodeWithText("1\u00A0ene 2026: +1,50\u00A0%").assertIsDisplayed().fetchSemanticsNode()
         val medidas = mutableListOf<TextLayoutResult>()
         nodo.config[SemanticsActions.GetTextLayoutResult].action?.invoke(medidas)
         assertFalse("El día elegido se corta", medidas.single().hasVisualOverflow)

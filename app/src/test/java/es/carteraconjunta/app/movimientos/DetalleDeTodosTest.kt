@@ -26,6 +26,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -81,10 +82,22 @@ class DetalleDeTodosTest {
     }
 
     @Test
+    fun elBizumDiceQuienLoMandaSinJerga() {
+        abrir()
+        abrirMovimiento("bizum")
+        esperar("Quién lo manda")
+        esperar("LUIS INVENTADO")
+        assertEquals(0, pantalla.onAllNodesWithText("Contraparte").fetchSemanticsNodes().size)
+        // Por qué es Bizum, en su fila; lo que resta de los gastos lo dice la línea de debajo, una sola vez.
+        esperar("Es un Bizum: todos van a Bizum")
+        assertEquals(0, pantalla.onAllNodesWithText("si entra, resta de lo gastado", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun cambiarLaCategoriaAprendeYSeDeshace() {
         abrir()
         abrirMovimiento("aprender")
-        pantalla.onNodeWithText("Cambiar la categoría").performScrollTo().performClick()
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performScrollTo().performClick()
         esperar("Mascotas")
         pantalla.onNode(hasText("Mascotas") and hasClickAction()).performScrollTo().performClick()
         esperar("Puesta a mano")
@@ -99,22 +112,22 @@ class DetalleDeTodosTest {
         abrir()
         claves.forEach { clave ->
             abrirMovimiento(clave)
-            if (pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty()) return@forEach
+            if (pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isEmpty()) return@forEach
             // Cambiar la categoría: la rejilla y vuelta.
-            pantalla.onNodeWithText("Cambiar la categoría").performScrollTo().performClick()
+            pantalla.onNode(hasText("Categoría") and hasClickAction()).performScrollTo().performClick()
             esperar("Mascotas")
             pantalla.onNode(hasContentDescription("Volver al detalle") and hasClickAction()).performClick()
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             // La nota: su página y vuelta.
             pantalla.onNode(hasText("Nota") and hasClickAction()).performScrollTo().performClick()
             esperar("Listo")
             pantalla.onNodeWithText("Listo").performClick()
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             // Las etiquetas: su página y vuelta.
             pantalla.onNode((hasText("Añadir etiqueta") or hasText("Añadir")) and hasClickAction()).performScrollTo().performClick()
             esperar("En este movimiento")
             pantalla.onNodeWithText("Listo").performClick()
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             cerrarLaHoja()
         }
     }
@@ -138,13 +151,13 @@ class DetalleDeTodosTest {
     private fun abrirMovimiento(clave: String) {
         pantalla.onNodeWithText("abrir $clave").performScrollTo().performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isNotEmpty()
+            pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     private fun cerrarLaHoja() {
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun esperar(texto: String, subcadena: Boolean = false, opcional: Boolean = false) {

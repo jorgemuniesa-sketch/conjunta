@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -105,7 +106,12 @@ fun TextoImporte(
     // mano en vez de con el autoSize de BasicText, que dentro de una fila con IntrinsicSize.Min se quedaba en el mínimo.
     Box(
         modifier
-            .semantics { text = anotado }
+            // Como un Text, da lo medido a quien lo pida (TalkBack, las pruebas): así se puede comprobar que la cifra
+            // cabe en lo que ocupa, también con la letra grande.
+            .semantics {
+                text = anotado
+                getTextLayoutResult { lista -> medida?.let { lista += it } != null }
+            }
             .layout { medible, restricciones ->
                 val r = ajustarCifra(medidor, anotado, estiloFinal, restricciones.maxWidth)
                 medida = r

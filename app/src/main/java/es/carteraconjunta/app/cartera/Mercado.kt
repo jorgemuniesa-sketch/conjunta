@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.cartera
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,12 +21,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
@@ -75,8 +83,6 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
     // El periodo elegido se recuerda en este móvil. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
     val (periodo, elegir) = recordarPeriodo(Graficas.MERCADO, PeriodoMercado.entries.filter { it in mercado }, deFabrica) { it.name }
     val datos = mercado.getValue(periodo)
-    // De quién se habla lo dice el nombre de la vista: en el total son los dos.
-    val deLosDos = nombreVista == stringResource(R.string.diseno_vista_total)
     val (desde, hasta) = TextosMercado.extremos(datos.desde, datos.hasta)
 
     Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
@@ -84,21 +90,26 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             stringResource(R.string.mercado_titulo),
             Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno),
             icono = R.drawable.ic_cat_intereses,
-            subtitulo = if (deLosDos) {
-                stringResource(R.string.mercado_subtitulo_vuestros)
-            } else {
-                stringResource(R.string.mercado_subtitulo_de, nombreVista)
-            },
+            subtitulo = subtituloMercado(nombreVista),
         )
         // Los periodos llegan hasta el borde de la tarjeta: así se ve que la fila sigue y se desplaza.
+        val fila = rememberScrollState()
+        var elegido by remember { mutableStateOf<IntRange?>(null) }
         Row(
-            Modifier.fillMaxWidth().padding(top = Espacio.m).horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.relleno),
+            Modifier.fillMaxWidth().padding(top = Espacio.m).horizontalScroll(fila).padding(horizontal = Espacio.relleno),
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
             PeriodoMercado.entries.filter { it in mercado }.forEach { p ->
-                ChipOpcion(nombrePeriodo(p), p == periodo, { elegir(p) })
+                val modificador = if (p == periodo) {
+                    Modifier.onPlaced { c -> c.positionInParent().x.toInt().let { x -> elegido = x..(x + c.size.width) } }
+                } else {
+                    Modifier
+                }
+                ChipOpcion(nombrePeriodo(p), p == periodo, { elegir(p) }, modificador)
             }
         }
+        // El periodo elegido, a la vista: el recordado («Este año», «Todo») quedaba fuera, a la derecha de la fila.
+        PeriodoALaVista(fila, elegido)
         Column(
             Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.l, bottom = Espacio.relleno),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
@@ -109,7 +120,12 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                 val valia = if (periodo == PeriodoMercado.DIA) R.string.mercado_valor_anterior else R.string.mercado_valor_inicial
                 Detalle(stringResource(valia, datos.valorInicial.formatear()))
-                if (datos.aportado.centimos > 0) Detalle(stringResource(R.string.mercado_aportado, datos.aportado.formatear()))
+                // Lo aportado de vuestro bolsillo, o lo que ha vuelto con las ventas si pasa de lo comprado, y aparte lo que
+                // regaló Trade Republic: con todo eso, el valor de hoy es el inicial más lo aportado más la ganancia.
+                val vuestro = datos.aportadoVuestro
+                if (vuestro.centimos > 0) Detalle(stringResource(R.string.mercado_aportado, vuestro.formatear()))
+                if (vuestro.centimos < 0) Detalle(stringResource(R.string.mercado_sacado, (-vuestro).formatear()))
+                if (datos.regalado.centimos > 0) Detalle(stringResource(R.string.mercado_saveback, datos.regalado.formatear()))
             }
             Separador()
             val filas = cartera.filas.associateBy { it.etf.isin }
@@ -130,8 +146,9 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
             }
             Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Detalle(stringResource(R.string.mercado_nota))
                 Detalle(stringResource(R.string.mercado_cierres, hasta))
+                // Cómo se cuentan los porcentajes: la misma explicación siempre, plegada detrás de su (i).
+                AyudaPlegada(stringResource(R.string.mercado_nota))
             }
         }
     }
@@ -142,7 +159,12 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
  * que contar no pinta nada.
  */
 @Composable
-internal fun TarjetaMercado(mercado: Map<PeriodoMercado, MercadoDePeriodo>, modifier: Modifier = Modifier, alAbrir: (() -> Unit)? = null) {
+internal fun TarjetaMercado(
+    mercado: Map<PeriodoMercado, MercadoDePeriodo>,
+    nombreVista: String,
+    modifier: Modifier = Modifier,
+    alAbrir: (() -> Unit)? = null,
+) {
     val celdas = PERIODOS_DE_INICIO.mapNotNull { mercado[it] }
     if (celdas.isEmpty()) return
     val flecha: (@Composable () -> Unit)? = if (alAbrir == null) {
@@ -158,7 +180,13 @@ internal fun TarjetaMercado(mercado: Map<PeriodoMercado, MercadoDePeriodo>, modi
         }
     }
     Tarjeta(modifier, alTocar = alAbrir) {
-        CabeceraSeccion(stringResource(R.string.mercado_titulo), subtitulo = stringResource(R.string.mercado_inicio_subtitulo), accion = flecha)
+        // La misma cabecera que en Cartera: su icono y de quién son los ETF.
+        CabeceraSeccion(
+            stringResource(R.string.mercado_titulo),
+            icono = R.drawable.ic_cat_intereses,
+            subtitulo = subtituloMercado(nombreVista),
+            accion = flecha,
+        )
         // Con una o dos celdas, cada una se queda con su parte del ancho; todas miden lo mismo de alto.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             celdas.forEach { CeldaDeMercado(it, Modifier.weight(1f).fillMaxHeight()) }
@@ -166,8 +194,43 @@ internal fun TarjetaMercado(mercado: Map<PeriodoMercado, MercadoDePeriodo>, modi
     }
 }
 
+/** De quién son los ETF de los que se habla, lo mismo en Inicio y en Cartera: en el total son los dos. */
+@Composable
+private fun subtituloMercado(nombreVista: String): String =
+    if (nombreVista == stringResource(R.string.diseno_vista_total)) {
+        stringResource(R.string.mercado_subtitulo_vuestros)
+    } else {
+        stringResource(R.string.mercado_subtitulo_de, nombreVista)
+    }
+
 /** Lo que Inicio enseña de un vistazo, por su orden. */
 private val PERIODOS_DE_INICIO = listOf(PeriodoMercado.DIA, PeriodoMercado.MES, PeriodoMercado.ANO_EN_CURSO)
+
+/**
+ * Desplaza [fila] lo justo para que se vea entero el chip que ocupa [elegido] (en píxeles, dentro del relleno de la fila),
+ * con el relleno de la tarjeta de aire. La primera vez sin animación: no responde a ningún gesto.
+ */
+@Composable
+private fun PeriodoALaVista(fila: ScrollState, elegido: IntRange?) {
+    val aire = with(LocalDensity.current) { Espacio.relleno.roundToPx() }
+    var primera by remember { mutableStateOf(true) }
+    LaunchedEffect(elegido, fila.viewportSize) {
+        val chip = elegido ?: return@LaunchedEffect
+        if (fila.viewportSize == 0) return@LaunchedEffect
+        // Las posiciones de los chips van dentro del relleno de la fila, que también se desplaza.
+        val izquierda = chip.first + aire
+        val derecha = chip.last + aire
+        val destino = when {
+            derecha + aire > fila.value + fila.viewportSize -> derecha + aire - fila.viewportSize
+            izquierda - aire < fila.value -> izquierda - aire
+            else -> null
+        }?.coerceIn(0, fila.maxValue)
+        if (destino != null) {
+            if (primera) fila.scrollTo(destino) else fila.animateScrollTo(destino)
+        }
+        primera = false
+    }
+}
 
 @Composable
 private fun nombrePeriodo(periodo: PeriodoMercado): String = stringResource(
@@ -331,13 +394,9 @@ private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
     ) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         TextoImporte(Panel.porcentaje(datos.rentabilidad), estilo = MaterialTheme.typography.headlineSmall, color = colorDeSigno(signo))
-        Text(
-            importeEnPantalla(Panel.conSigno(datos.ganancia)),
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        TextoImporte(importeEnPantalla(Panel.conSigno(datos.ganancia)), estilo = MaterialTheme.typography.bodySmall, proporcion = 1f)
+        // En dos líneas si hace falta: en una, con tres baldosas a lo ancho, «desde el 23 sept» se cortaba en «desde el 23».
+        Text(fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
     }
 }
 

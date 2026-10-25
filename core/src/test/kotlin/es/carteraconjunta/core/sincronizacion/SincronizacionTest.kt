@@ -8,14 +8,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Los datos de un móvil, en memoria. */
-class DatosEnMemoria : DatosSincronizacion {
+open class DatosEnMemoria : DatosSincronizacion {
     val registros = linkedMapOf<Pair<String, String>, Registro>()
     val secretos = linkedMapOf<String, Secreto>()
     val marcas = mutableMapOf<String, MarcaDeAgua>()
 
     fun poner(vararg rs: Registro) = rs.forEach { registros[it.tabla to it.clave] = it }
 
-    override fun registrosDesde(marca: MarcaDeAgua) = registros.values.toList().asSequence()
+    override fun registrosDesde(marca: MarcaDeAgua): Sequence<Registro> = registros.values.toList().asSequence()
     override fun leer(tabla: String, clave: String) = registros[tabla to clave]
     override fun marcaDeAgua(idOtro: String) = marcas[idOtro] ?: MarcaDeAgua()
     override fun secretos(): Map<String, Secreto> = secretos.toMap()
@@ -23,6 +23,25 @@ class DatosEnMemoria : DatosSincronizacion {
         poner(*registros.toTypedArray())
         this.secretos.putAll(secretos)
         marcas[idOtro] = marca
+    }
+}
+
+/**
+ * Como la app sobre Room: lee tabla a tabla mientras envía, sin una foto de toda la base de datos, y otra parte de la
+ * app puede guardar algo entre una tabla y la siguiente ([entreTablas], una sola vez). [corte] es lo que devuelve
+ * [corteDeEnvio].
+ */
+class DatosTablaATabla : DatosEnMemoria() {
+    var entreTablas: (() -> Unit)? = null
+    var corte: Long? = null
+
+    override fun corteDeEnvio(): Long? = corte
+
+    override fun registrosDesde(marca: MarcaDeAgua): Sequence<Registro> = sequence {
+        for (tabla in listOf("accounts", "movements", "shared_settings")) {
+            yieldAll(registros.values.filter { it.tabla == tabla }.toList())
+            if (tabla == "movements") entreTablas?.also { entreTablas = null }?.invoke()
+        }
     }
 }
 
@@ -44,9 +63,11 @@ class SincronizacionTest {
         clavesB: (String) -> ClaveEmparejamiento? = { if (it == idA) clave else null },
         esquemaA: Int = 0,
         esquemaB: Int = 0,
+        appA: String = "",
+        appB: String = "",
     ): Pair<Result<ResultadoSincronizacion>, Result<ResultadoSincronizacion>> {
-        val sa = Sincronizacion(a, idA, maximo, esquema = esquemaA)
-        val sb = Sincronizacion(b, idB, maximo, esquema = esquemaB)
+        val sa = Sincronizacion(a, idA, maximo, esquema = esquemaA, app = appA)
+        val sb = Sincronizacion(b, idB, maximo, esquema = esquemaB, app = appB)
         val clavesA: (String) -> ClaveEmparejamiento? = { if (it == idB) clave else null }
         return if (iniciaA) {
             enParalelo(canales, { sa.comoIniciador(it, clavesA) }, { sb.comoRespondedor(it, clavesB) })
@@ -145,6 +166,39 @@ class SincronizacionTest {
         assertEquals(1, ra.getOrThrow().recibidos)
     }
 
+    /**
+     * Una lectura del banco que se guarda mientras A envía: los movimientos (hora 100) caen en una tabla ya leída y el
+     * saldo apuntado (101), en una que aún no. B recibe el saldo; con su marca de A en 101, los movimientos no le
+     * llegarían nunca. Con el corte de A (la hora a la que empezó a enviar, menos un margen) la marca de B se queda en
+     * él y la siguiente vez llegan. Después, sin cambios, la marca alcanza lo recibido y no se reenvía de más.
+     */
+    @Test
+    fun loQueSeGuardaMientrasSeEnviaLlegaLaVezSiguiente() {
+        val a = DatosTablaATabla()
+        a.poner(r("movements", "m1", 50, idA))
+        a.corte = 90
+        a.entreTablas = { a.poner(r("movements", "m2", 100, idA), r("shared_settings", "saldos", 101, idA)) }
+        fun sincronizarCon(): ResultadoSincronizacion = enParalelo(
+            CanalEnMemoria.par(),
+            { Sincronizacion(a, idA).comoIniciador(it) { clave } },
+            { Sincronizacion(b, idB).comoRespondedor(it) { clave } },
+        ).first.getOrThrow()
+
+        sincronizarCon()
+        assertEquals(null, b.leer("movements", "m2"))
+        assertEquals(90L, b.marcaDeAgua(idA).porOrigen[idA])
+
+        val segunda = sincronizarCon()
+        assertEquals(a.registros, b.registros)
+        assertEquals(2, segunda.enviados) // m2 y el saldo, los de la marca en adelante.
+
+        // Sin nada nuevo y con el corte ya por delante, solo lo que cae justo en la marca.
+        a.corte = 500
+        sincronizarCon()
+        assertEquals(101L, b.marcaDeAgua(idA).porOrigen[idA])
+        assertEquals(1, sincronizarCon().enviados)
+    }
+
     @Test
     fun muchosCambiosViajanEnVariosLotes() {
         repeat(300) { a.poner(r("movements", "m$it", 1000L + it, idA, valor = "movimiento inventado número $it ".repeat(4))) }
@@ -210,6 +264,25 @@ class SincronizacionTest {
         val (ra, rb) = sincronizar(esquemaA = 8, esquemaB = 8)
         assertTrue(ra.isSuccess && rb.isSuccess)
         assertIguales()
+    }
+
+    @Test
+    fun conVersionesDistintasCadaUnoSabeLaVersionDeLaAppDelOtro() {
+        // Desde la base de datos 10, antes de cortar cada uno dice el nombre de la versión de su app.
+        for (iniciaA in listOf(true, false)) {
+            val (ra, rb) = sincronizar(iniciaA = iniciaA, esquemaA = 11, esquemaB = 10, appA = "1.0.130", appB = "1.0.120")
+            assertEquals("1.0.120", (ra.exceptionOrNull() as ErrorSincronizacion.VersionDistinta).appOtro)
+            assertEquals("1.0.130", (rb.exceptionOrNull() as ErrorSincronizacion.VersionDistinta).appOtro)
+            assertTrue(a.marcas.isEmpty() && b.marcas.isEmpty())
+        }
+        // Con una app anterior a la base de datos 10, que no la dice, no se sabe, pero sí que es la versión.
+        for (iniciaA in listOf(true, false)) {
+            val (ra, rb) = sincronizar(iniciaA = iniciaA, esquemaA = 10, esquemaB = 9, appA = "1.0.120")
+            val deA = ra.exceptionOrNull() as ErrorSincronizacion.VersionDistinta
+            assertEquals(9, deA.remota)
+            assertEquals(null, deA.appOtro)
+            assertTrue(rb.exceptionOrNull() is ErrorSincronizacion.VersionDistinta)
+        }
     }
 
     @Test

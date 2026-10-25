@@ -254,7 +254,7 @@ class TarjetasDestacadosTest {
         pantalla.setContent { TemaConjunta { ProximosCargosDeVista(vista()) } }
 
         hay("Próximos cargos")
-        hay("Hasta el 31 oct")
+        hay("Hasta el 31\u00A0oct")
         hay("Quedan 6 cargos")
         // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
         hay("≈ 229,48\u00A0€")
@@ -330,10 +330,11 @@ class TarjetasDestacadosTest {
                 }
             }
         }
-        hay("Cuenta inventada está en negativo")
         hay("Queda 1 cargo")
         hay("Telefono Inventado")
         hay(frase("Cuenta inventada está en negativo: -25,00\u00A0€"))
+        // Lo dice el pie de «Próximos cargos», que está a la vista: «Destacado» no lo repite.
+        noHay("Cuenta inventada está en negativo")
 
         vista = Vista.P1
         noHay("Destacado")

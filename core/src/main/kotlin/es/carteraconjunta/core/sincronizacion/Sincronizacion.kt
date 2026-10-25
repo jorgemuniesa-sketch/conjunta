@@ -32,6 +32,17 @@ interface DatosSincronizacion {
      * la siguiente sincronización lo repite.
      */
     fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua)
+
+    /**
+     * Hasta dónde puede avanzar el otro su marca de este móvil con lo que se le envía ahora: la hora con la que este móvil
+     * sella sus cambios al empezar a enviar, menos lo que puede tardar en guardarse un cambio ya sellado. Se lee una vez,
+     * antes de [registrosDesde]. null: sin tope, la marca llega a lo más reciente recibido.
+     *
+     * Hace falta porque [registrosDesde] lee tabla a tabla mientras envía y otra parte de la app puede guardar a la vez:
+     * un cambio sellado antes que otro puede quedar en una tabla ya leída mientras el otro llega en una posterior. Con
+     * la marca del otro en el más reciente, el primero no le llegaría nunca; con el tope, va en la siguiente.
+     */
+    fun corteDeEnvio(): Long? = null
 }
 
 /** Resumen de una sincronización, para `sync_runs` y la pantalla. No incluye contenido. */
@@ -54,14 +65,28 @@ internal sealed class MensajeSesion {
     @SerialName("inicio")
     data class Inicio(val marca: MarcaDeAgua, val esquema: Int = 0) : MensajeSesion()
 
+    /**
+     * Solo si las versiones de la base de datos no coinciden, antes de cortar: el nombre de la versión de la app de quien
+     * lo envía ([app], por ejemplo `1.0.120`), para decir en pantalla cuál tiene el otro móvil. Va aparte de [Inicio]
+     * para que una app anterior, que no conoce este campo, siga entendiendo el inicio y diga que las versiones no son
+     * la misma.
+     */
+    @Serializable
+    @SerialName("version")
+    data class Version(val app: String) : MensajeSesion()
+
     @Serializable
     @SerialName("lote")
     data class Lote(val registros: List<Registro>) : MensajeSesion()
 
-    /** Cierra el envío de cambios. Los secretos van en este apartado aparte, nunca mezclados con los registros. */
+    /**
+     * Cierra el envío de cambios. Los secretos van en este apartado aparte, nunca mezclados con los registros. [hasta]
+     * es hasta dónde puede avanzar quien lo recibe su marca de quien lo envía ([DatosSincronizacion.corteDeEnvio]); null,
+     * sin tope.
+     */
     @Serializable
     @SerialName("fin")
-    data class Fin(val total: Int, val secretos: Map<String, Secreto>) : MensajeSesion() {
+    data class Fin(val total: Int, val secretos: Map<String, Secreto>, val hasta: Long? = null) : MensajeSesion() {
         override fun toString() = "Fin(total=$total, secretos=${secretos.size})"
     }
 
@@ -95,6 +120,8 @@ class Sincronizacion(
     private val alAutenticar: () -> Unit = {},
     /** La versión de la base de datos de este móvil; la del otro tiene que ser la misma. */
     private val esquema: Int = 0,
+    /** El nombre de la versión de la app de este móvil, que se dice al otro si las bases de datos no coinciden. */
+    private val app: String = "",
 ) {
     init {
         require(IdMovil.valido(idPropio)) { "Identificador de móvil no válido" }
@@ -115,13 +142,13 @@ class Sincronizacion(
         val suMarca: MarcaDeAgua
         if (rol == Rol.INICIADOR) {
             enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
-            suMarca = mismoEsquema(recibir(sesion))
+            suMarca = mismoEsquema(sesion, recibir(sesion))
         } else {
             // Primero se contesta con la versión propia y después se comprueba la del otro: así el que empezó también
             // sabe que es cosa de la versión y lo dice, en vez de quedarse con que se cortó la conexión.
             val suInicio = recibir<MensajeSesion.Inicio>(sesion)
             enviar(sesion, MensajeSesion.Inicio(miMarca, esquema))
-            suMarca = mismoEsquema(suInicio)
+            suMarca = mismoEsquema(sesion, suInicio)
         }
 
         val enviados: Int
@@ -147,19 +174,36 @@ class Sincronizacion(
         return ResultadoSincronizacion(otro, enviados, aplicado.recibidos, aplicado.cambiados, aplicado.secretosCambiados)
     }
 
-    /** La marca del otro, si su base de datos es de la misma versión que la nuestra. */
-    private fun mismoEsquema(inicio: MensajeSesion.Inicio): MarcaDeAgua {
-        if (inicio.esquema != esquema) throw ErrorSincronizacion.VersionDistinta(esquema, inicio.esquema)
-        return inicio.marca
+    /**
+     * La marca del otro, si su base de datos es de la misma versión que la nuestra. Si no, antes de cortar cada uno dice
+     * el nombre de la versión de su app ([MensajeSesion.Version]), para decirlo en pantalla. Una app anterior a la versión
+     * 10 de la base de datos no lo manda: corta en cuanto ve la otra versión, y aquí se sigue sin saber cuál es.
+     */
+    private fun mismoEsquema(sesion: SesionCifrada, inicio: MensajeSesion.Inicio): MarcaDeAgua {
+        if (inicio.esquema == esquema) return inicio.marca
+        val suApp = if (inicio.esquema < ESQUEMA_CON_VERSION_APP) {
+            null
+        } else {
+            try {
+                enviar(sesion, MensajeSesion.Version(app.take(MAXIMO_VERSION_APP)))
+                recibir<MensajeSesion.Version>(sesion).app.take(MAXIMO_VERSION_APP).takeIf { it.isNotBlank() }
+            } catch (e: Exception) {
+                // El otro cortó antes de decirla: la versión distinta es lo que importa.
+                null
+            }
+        }
+        throw ErrorSincronizacion.VersionDistinta(esquema, inicio.esquema, suApp)
     }
 
-    private class Recibido(val registros: List<Registro>, val secretos: Map<String, Secreto>)
+    private class Recibido(val registros: List<Registro>, val secretos: Map<String, Secreto>, val hasta: Long?)
 
     private class Aplicado(val recibidos: Int, val cambiados: Int, val secretosCambiados: Int)
 
     private fun enviarCambios(sesion: SesionCifrada, suMarca: MarcaDeAgua, otro: String): Int {
         // Margen para el envoltorio del lote: {"tipo":"lote","registros":[...]} y las comas.
         val limite = maximoMensaje - 64
+        // Antes de leer nada: lo que se guarde mientras se lee y se envía queda por encima del corte.
+        val corte = datos.corteDeEnvio()
         val lote = ArrayList<Registro>()
         var tamano = 0
         var total = 0
@@ -176,7 +220,7 @@ class Sincronizacion(
             total++
         }
         if (lote.isNotEmpty()) enviar(sesion, MensajeSesion.Lote(lote))
-        enviar(sesion, MensajeSesion.Fin(total, datos.secretos()))
+        enviar(sesion, MensajeSesion.Fin(total, datos.secretos(), corte))
         return total
     }
 
@@ -194,7 +238,7 @@ class Sincronizacion(
                 is MensajeSesion.Fin -> {
                     if (m.total != registros.size) throw ErrorSincronizacion.ProtocoloInvalido("faltan registros")
                     validarSecretos(m.secretos)
-                    return Recibido(registros, m.secretos)
+                    return Recibido(registros, m.secretos, m.hasta)
                 }
                 else -> throw ErrorSincronizacion.ProtocoloInvalido("se esperaban cambios")
             }
@@ -204,7 +248,7 @@ class Sincronizacion(
     private fun aplicar(otro: String, miMarca: MarcaDeAgua, recibido: Recibido): Aplicado {
         val cambios = Union.aplicar(recibido.registros, datos::leer)
         val secretos = Union.unirSecretos(datos.secretos(), recibido.secretos)
-        datos.aplicar(otro, cambios, secretos, miMarca.avanzar(recibido.registros))
+        datos.aplicar(otro, cambios, secretos, miMarca.avanzar(recibido.registros, otro, recibido.hasta))
         return Aplicado(recibido.registros.size, cambios.size, secretos.size)
     }
 
@@ -238,6 +282,12 @@ class Sincronizacion(
 
     private companion object {
         const val MAXIMO_SECRETOS = 1000
+
+        /** Desde esta versión de la base de datos, con versiones distintas cada móvil dice la de su app. */
+        const val ESQUEMA_CON_VERSION_APP = 10
+
+        /** Largo máximo del nombre de una versión de la app (`1.0.120`): lo que llegue de más no se enseña. */
+        const val MAXIMO_VERSION_APP = 32
         val json = Json { classDiscriminator = "tipo" }
     }
 }

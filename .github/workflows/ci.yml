@@ -1,9 +1,18 @@
 name: CI
 
+# Los minutos de Actions son pocos (2.000 al mes): nada se ejecuta dos veces ni para lo que no va en la APK.
+# - En cada PR (no en borrador), `check` pasa todas las pruebas, lint y las dos compilaciones. Un PR que solo cambia
+#   documentación o herramientas no lo lanza: no cambia la APK.
+# - Al fusionar a main, `publicar` mira si lo fusionado es justo lo que el PR probó en verde
+#   (.github/scripts/ya_probado.sh). Si lo es, solo compila y publica la APK firmada; si no lo es o no se puede saber,
+#   pasa antes las mismas pruebas que el PR, también la de estabilidad si toca (lo seguro). Nada se publica sin probar.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['docs/**', '**/*.md', 'herramientas/**']
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'herramientas/**']
 
 permissions:
   contents: read
@@ -18,26 +27,46 @@ defaults:
     shell: bash
 
 jobs:
+  # Los pasos, uno a uno, son los de herramientas/ci-local.sh: si cambias unos, cambia los otros.
   check:
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Unos 20 min con la prueba de estabilidad (pruebas, lint, APK, versión que se publica y estabilidad): margen para
+    # que un PR grande no se corte a mitad de la última prueba.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # El commit de prueba de la fusión y sus dos padres: así se sabe qué cambia el PR sin preguntar a la API.
+          fetch-depth: 2
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-      # Los mismos pasos que `./gradlew check` en local, separados para ver cuál falla.
+      # Las versiones de Android que Robolectric descarga la primera vez (cientos de MB), guardadas aparte.
+      - name: Clave de la caché de Robolectric
+        id: robolectric
+        run: bash .github/scripts/clave_robolectric.sh >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.clave }}
+      # Si el PR cambia algo de lo que pintan las pantallas (el código de la app o de core, las versiones o la
+      # configuración de Gradle, la propia prueba), también pasa la prueba de estabilidad. Si no se puede saber, también:
+      # lo seguro. HEAD^1 es main en el commit de prueba de la fusión.
+      - name: ¿Cambia lo que pintan las pantallas?
+        id: cambios
+        run: bash .github/scripts/cambia_la_app.sh HEAD^1 >> "$GITHUB_OUTPUT"
+      # Los mismos pasos que `herramientas/ci-local.sh`, separados para ver cuál falla.
       # La salida se guarda también en un archivo para resumir el fallo al final.
       - name: Pruebas de core (Kotlin puro)
         run: ./gradlew :core:test --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       # Con su propio límite, por debajo del del trabajo: si una prueba se cuelga, el paso falla y el resumen dice cuál
       # era la última que empezó (si se agotara el del trabajo, GitHub lo cancelaría sin resumen).
       - name: Pruebas unitarias de la app
-        timeout-minutes: 20
+        timeout-minutes: 12
         run: ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       - name: Lint
         run: ./gradlew :app:lintDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
@@ -47,6 +76,12 @@ jobs:
       # Aquí va sin firmar; la firmada solo se compila al publicar.
       - name: Compilación de la versión que se publica
         run: ./gradlew :app:assembleRelease --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      - name: Prueba de estabilidad (todas las pantallas)
+        if: steps.cambios.outputs.app == 'si'
+        timeout-minutes: 8
+        env:
+          ESTABILIDAD: '1'
+        run: ./gradlew :app:testDebugUnitTest --tests 'es.carteraconjunta.app.estabilidad.EstabilidadTest' --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       # Los errores de compilación, de pruebas y de lint, como anotaciones del PR: se leen sin descargar el log.
       - name: Resumen del fallo
         if: failure()
@@ -54,21 +89,77 @@ jobs:
 
   # Cada fusión a main publica una APK firmada en Releases para instalarla en los móviles.
   publicar:
-    needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Si el PR no lo probó, pasa todo lo de `check`: el mismo margen.
+    timeout-minutes: 35
     permissions:
       contents: write
+      # Para preguntar a la API por el PR fusionado y por su CI (ya_probado.sh).
+      actions: read
+      pull-requests: read
+    env:
+      # La caché de Gradle de main es la que leen los PR (`check`): con el mismo nombre de trabajo, la encuentran.
+      GRADLE_BUILD_ACTION_CACHE_KEY_JOB: check
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # El commit de main y el anterior (el de antes de una fusión): para saber, si no lo probó el PR, si toca la
+          # prueba de estabilidad.
+          fetch-depth: 2
+      - name: ¿Lo probó ya el PR?
+        id: probado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/ya_probado.sh
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          # Sin pruebas, la limpieza quitaría de la caché lo que solo usan pruebas y lint, y los PR lo volverían a bajar.
+          cache-cleanup: ${{ steps.probado.outputs.probado == 'si' && 'never' || 'on-success' }}
+      # Solo si el PR no lo probó: los mismos pasos que `check`, salvo la versión sin firmar (la firmada de abajo ya pasa
+      # por R8). Lo fusionado nunca se ha probado entero, así que la de estabilidad va si cambia lo que pintan las
+      # pantallas respecto al main de antes.
+      - name: Clave de la caché de Robolectric
+        id: robolectric
+        if: steps.probado.outputs.probado != 'si'
+        run: bash .github/scripts/clave_robolectric.sh >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.probado.outputs.probado != 'si'
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.clave }}
+      - name: Pruebas de core (Kotlin puro)
+        if: steps.probado.outputs.probado != 'si'
+        run: ./gradlew :core:test --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      - name: Pruebas unitarias de la app
+        if: steps.probado.outputs.probado != 'si'
+        timeout-minutes: 12
+        run: ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      - name: Lint
+        if: steps.probado.outputs.probado != 'si'
+        run: ./gradlew :app:lintDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      - name: Compilación de la APK
+        if: steps.probado.outputs.probado != 'si'
+        run: ./gradlew :app:assembleDebug --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+      # Comparado con el main de antes del push (`before`): si el push trae varios commits y ese no se ha descargado, el
+      # script no lo encuentra y dice que sí (lo seguro).
+      - name: ¿Cambia lo que pintan las pantallas?
+        id: cambios
+        if: steps.probado.outputs.probado != 'si'
+        env:
+          ANTES: ${{ github.event.before }}
+        run: bash .github/scripts/cambia_la_app.sh "$ANTES" >> "$GITHUB_OUTPUT"
+      - name: Prueba de estabilidad (todas las pantallas)
+        if: steps.probado.outputs.probado != 'si' && steps.cambios.outputs.app != 'no'
+        timeout-minutes: 8
+        env:
+          ESTABILIDAD: '1'
+        run: ./gradlew :app:testDebugUnitTest --tests 'es.carteraconjunta.app.estabilidad.EstabilidadTest' --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       - name: Clave de firma
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -84,7 +175,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --console=plain
+        run: ./gradlew :app:assembleRelease --console=plain 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
       - name: Borrar la clave del disco
         if: always()
         run: rm -f "$RUNNER_TEMP/firma.jks"
@@ -100,3 +191,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Cartera conjunta ${version}" \
             --notes "$(git log -1 --pretty=%B)"
+      - name: Resumen del fallo
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/ci.log" ]; then python3 .github/scripts/resumen_fallo.py "$RUNNER_TEMP/ci.log" "App"; fi

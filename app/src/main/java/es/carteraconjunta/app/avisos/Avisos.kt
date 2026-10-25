@@ -2,6 +2,7 @@ package es.carteraconjunta.app.avisos
 
 import androidx.work.WorkManager
 import es.carteraconjunta.app.AppConjunta
+import kotlinx.coroutines.launch
 
 /*
  * Puntos de enganche del módulo de avisos y copias (fase 11). Este paquete es del agente "app-avisos". Sus pantallas
@@ -15,5 +16,7 @@ object ProgramacionAvisos {
         // En las pruebas con Robolectric WorkManager no está inicializado; en el móvil lo inicializa androidx.startup.
         if (!WorkManager.isInitialized()) return
         TrabajoAvisos.programar(app)
+        // La versión de este móvil, para que el otro la vea en *Estado de este móvil*: solo se escribe si ha cambiado.
+        if (app.preferencias.configurada) app.ambito.launch { runCatching { VersionesDeLaApp.anotar(app) } }
     }
 }

@@ -82,6 +82,17 @@ class MemoriaInteligente(context: Context) {
         putString(LINEAS_MAS, dia.lineasMas.joinToString(SALTO))
     }
 
+    /**
+     * Suma [cuantos] a los avisos sueltos de [hoy]: los del estado del móvil (`RevisionAvisos`) gastan el mismo tope que
+     * los inteligentes. Se llama con el turno de las revisiones ([turnoDeAvisos]) cogido: ninguna otra lee el día a la vez.
+     */
+    @Synchronized
+    fun sumarEnviados(hoy: LocalDate, cuantos: Int) {
+        if (cuantos <= 0) return
+        val dia = delDia(hoy)
+        guardarDia(hoy, dia.copy(enviados = dia.enviados + cuantos))
+    }
+
     /** Un id de notificación para un aviso suelto: van rotando para que uno nuevo no tape a uno sin leer. */
     fun siguienteId(): Int {
         val n = prefs.getInt(SIGUIENTE_ID, 0)

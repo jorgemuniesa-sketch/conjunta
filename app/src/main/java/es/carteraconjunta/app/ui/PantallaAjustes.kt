@@ -30,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.sincronizacion.PantallaSincronizacion
 import es.carteraconjunta.app.sincronizacion.emparejado
+import es.carteraconjunta.app.sincronizacion.falloEnPalabras
 import es.carteraconjunta.app.sincronizacion.sincronizador
 import es.carteraconjunta.app.sincronizacion.SincronizacionBreve
 import es.carteraconjunta.app.sincronizacion.cuandoDicho
@@ -78,6 +80,8 @@ import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.seguridad.EstadoClave
 import es.carteraconjunta.core.seguridad.Secretos
 import es.carteraconjunta.core.seguridad.SecretosIlegibles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Las pantallas a las que lleva el menú de Ajustes. */
 enum class SeccionAjustes {
@@ -92,6 +96,7 @@ enum class SeccionAjustes {
     AVISOS,
     PRIMEROS_PASOS,
     NOTIFICACIONES,
+    ESTADO,
 }
 
 /** Pestaña Ajustes que lleva ella sola la cuenta de en qué pantalla está. */
@@ -169,6 +174,12 @@ fun PantallaAjustes(
             SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu)
             SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, ajustes, alMenu, abrirPaso)
             SeccionAjustes.NOTIFICACIONES -> es.carteraconjunta.app.notificaciones.PantallaNotificaciones(app, ajustes, alMenu)
+            SeccionAjustes.ESTADO -> PantallaInterior(
+                ajustes,
+                alMenu,
+                titulo = stringResource(R.string.estado_titulo),
+                descripcion = stringResource(R.string.estado_descripcion),
+            ) { es.carteraconjunta.app.avisos.PantallaEstadoMovil(app) }
         }
     }
 }
@@ -188,11 +199,19 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
     AlVolverALaPantalla {
         vueltas++
     }
-    val claves = remember(vueltas) { ClavesGuardadas.leer(secretos) }
+    // Leer las claves descifra el almacén, y saber si está emparejado también lo lee: fuera del hilo de la pantalla.
+    // Mientras se leen (null), sus filas no dicen nada todavía.
+    val leidas by produceState<ClavesLeidas?>(null, vueltas) {
+        value = withContext(Dispatchers.IO) { ClavesLeidas(ClavesGuardadas.leer(secretos)) }
+    }
+    val claves = leidas?.claves
     val cuentas by app.bancos.repo.cuentas.collectAsStateWithLifecycle(null)
     val presupuestos by app.presupuestos.presupuestos.collectAsStateWithLifecycle(null)
     val emparejamientos by app.sincronizador.emparejamientos.collectAsStateWithLifecycle()
-    val emparejado = remember(emparejamientos, vueltas) { app.emparejado() }
+    val emparejadoLeido by produceState<Boolean?>(null, emparejamientos, vueltas) {
+        value = withContext(Dispatchers.IO) { app.emparejado() }
+    }
+    val emparejado = emparejadoLeido == true
     val ultimaSincronizacion by app.sincronizador.ultima.collectAsStateWithLifecycle()
     val breve = recordarSincronizacionBreve(app)
     val conAvisos = remember(vueltas) { Notificador(app).puedeAvisar() }
@@ -200,6 +219,8 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
     val tema by preferencias.tema.collectAsStateWithLifecycle()
     val importesOcultos by preferencias.importesOcultos.collectAsStateWithLifecycle()
     val pasos by recordarPrimerosPasos(app)
+    // Lo que Android deja hacer a la app y cómo van sus tareas: su fila y la de las notificaciones de Trade Republic.
+    val estadoMovil = es.carteraconjunta.app.avisos.recordarEstadoMovil(app, ultimaSincronizacion)
     val ahora by horaDeAhora()
     val yo = preferencias.yo
     val nombre = preferencias::nombre
@@ -212,7 +233,7 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
             .padding(top = Espacio.s, bottom = Espacio.xxl),
         verticalArrangement = Arrangement.spacedBy(Espacio.xl),
     ) {
-        if (claves == null) AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); vueltas++ })
+        if (leidas != null && claves == null) AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); vueltas++ })
 
         GrupoConTitulo(stringResource(R.string.ajustes_grupo_vosotros)) {
             TarjetaPareja(nombre(Persona.P1), nombre(Persona.P2), yo?.let(nombre)) { alIrA(SeccionAjustes.NOMBRES) }
@@ -267,9 +288,11 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                     val falloLaUltima = emparejado && ultimaSincronizacion?.ok == false
                     val atrasada = emparejado && breve is SincronizacionBreve.Atrasada
                     val estado = when {
+                        emparejadoLeido == null -> SIN_SABER
                         !emparejado -> stringResource(R.string.ajustes_sinc_sin_emparejar)
                         otra == null -> stringResource(R.string.ajustes_sinc_emparejado_otro)
-                        falloLaUltima -> stringResource(R.string.ajustes_sinc_emparejado_fallo, nombre(otra))
+                        // El motivo en palabras (otra versión, la hora, la conexión); si no lo hay, solo que falló.
+                        falloLaUltima -> falloEnPalabras(ultimaSincronizacion) ?: stringResource(R.string.ajustes_sinc_emparejado_fallo, nombre(otra))
                         breve is SincronizacionBreve.AlDia -> stringResource(R.string.ajustes_sinc_ultima, nombre(otra), cuandoDicho(breve.cuando, ahora))
                         breve is SincronizacionBreve.Atrasada -> stringResource(R.string.ajustes_sinc_atrasada, nombre(otra), cuandoDicho(breve.desde, ahora))
                         else -> stringResource(R.string.ajustes_sinc_emparejado, nombre(otra))
@@ -296,31 +319,38 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                 run {
                     val conClave = claves?.bancos?.filterValues { it.presente }?.keys?.map(nombre).orEmpty()
                     val estado = when {
+                        leidas == null -> SIN_SABER
                         claves == null -> stringResource(R.string.ajustes_claves_ilegibles)
                         conClave.isEmpty() -> stringResource(R.string.ajustes_claves_ninguna)
                         conClave.size == 1 -> stringResource(R.string.ajustes_claves_una, conClave[0])
                         else -> stringResource(R.string.ajustes_claves_dos, conClave[0], conClave[1])
                     }
-                    EntradaMenu(stringResource(R.string.ajustes_bancos), estado, R.drawable.ic_llave, atencion = conClave.isEmpty()) {
+                    EntradaMenu(stringResource(R.string.ajustes_bancos), estado, R.drawable.ic_llave, atencion = leidas != null && conClave.isEmpty()) {
                         alIrA(SeccionAjustes.CLAVES)
                     }
                 },
                 EntradaMenu(
                     stringResource(R.string.ajustes_precios),
                     when {
+                        leidas == null -> SIN_SABER
                         claves == null -> stringResource(R.string.ajustes_claves_ilegibles)
                         claves.eodhd.presente -> stringResource(R.string.ajustes_precios_con_clave)
                         else -> stringResource(R.string.ajustes_precios_sin_clave)
                     },
                     R.drawable.ic_grafico,
                     // Sin la clave no llegan los precios de cierre: la cartera se queda sin valorar.
-                    atencion = claves?.eodhd?.presente != true,
+                    atencion = leidas != null && claves?.eodhd?.presente != true,
                 ) { alIrA(SeccionAjustes.PRECIOS) },
-                EntradaMenu(
-                    stringResource(R.string.notificaciones_titulo),
-                    es.carteraconjunta.app.notificaciones.estadoEnAjustes(app),
-                    R.drawable.ic_bancos_tarjeta,
-                ) { alIrA(SeccionAjustes.NOTIFICACIONES) },
+                run {
+                    // Si Android las ha dejado de pasar, eso es lo que se dice, en ámbar; si no, cómo están.
+                    val parado = es.carteraconjunta.app.avisos.estadoLectorEnAjustes(estadoMovil)
+                    EntradaMenu(
+                        stringResource(R.string.notificaciones_titulo),
+                        parado ?: es.carteraconjunta.app.notificaciones.estadoEnAjustes(app),
+                        R.drawable.ic_bancos_tarjeta,
+                        atencion = parado != null,
+                    ) { alIrA(SeccionAjustes.NOTIFICACIONES) }
+                },
             ),
         )
 
@@ -332,6 +362,11 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                     stringResource(if (conAvisos) R.string.ajustes_avisos_activados else R.string.ajustes_avisos_desactivados),
                     R.drawable.ic_avisos,
                 ) { alIrA(SeccionAjustes.AVISOS) },
+                es.carteraconjunta.app.avisos.resumenEstadoMovil(estadoMovil).let { (estado, atencion) ->
+                    EntradaMenu(stringResource(R.string.estado_titulo), estado, R.drawable.ic_cat_telefono, atencion) {
+                        alIrA(SeccionAjustes.ESTADO)
+                    }
+                },
                 run {
                     val suTema = stringResource(nombreDeTema(tema))
                     EntradaMenu(
@@ -345,6 +380,8 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
 
         // Solo si la app se cerró por un error: el informe, para copiarlo o borrarlo.
         es.carteraconjunta.app.cierres.FilaUltimoCierre()
+        // Y si algo que hacía por detrás falló sin cerrarla.
+        es.carteraconjunta.app.cierres.FilaUltimoFallo()
 
         // El pie: el icono de la app, lo que la app promete y su versión, para cuando haya que decir cuál se tiene.
         Column(
@@ -469,6 +506,9 @@ internal fun nombreDeTema(tema: ModoTema): Int = when (tema) {
     ModoTema.CLARO -> R.string.ajustes_tema_claro
     ModoTema.OSCURO -> R.string.ajustes_tema_oscuro
 }
+
+/** Lo leído del almacén de claves: [claves] es null si ya no se puede descifrar ([ClavesGuardadas.leer]). */
+private class ClavesLeidas(val claves: ClavesGuardadas?)
 
 /** Qué claves hay guardadas en este móvil: nunca la clave, solo si está y desde cuándo. */
 internal class ClavesGuardadas(val bancos: Map<Persona, EstadoClave>, val eodhd: EstadoClave) {

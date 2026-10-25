@@ -7,11 +7,14 @@ import es.carteraconjunta.core.banco.ClienteEnableBanking
 import es.carteraconjunta.core.banco.ErrorBanco
 import es.carteraconjunta.core.banco.LectorCuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 
 /**
  * Una pasada de lectura de todas las cuentas: saldo y movimientos recientes de cada una, con la sesión de quien la
@@ -56,41 +59,49 @@ class LectorBancos(
     )
 
     /**
-     * [presencia] solo con el usuario delante (al abrir la app o tocar *Actualizar*). Devuelve null si no hay
-     * cuentas que leer; si las hay, deja la pasada en `sync_runs`.
+     * [presencia] solo con el usuario delante (al abrir la app o tocar *Actualizar*). Con [antiguedad] (al abrir la app)
+     * solo lee las cuentas que nadie ha leído en ese tiempo: `last_sync` viaja entre los móviles, así que una cuenta que
+     * el otro móvil acaba de leer no se vuelve a pedir al banco. Devuelve null si no hay cuentas que leer; si las hay,
+     * deja la pasada en `sync_runs`.
      */
-    suspend fun leerTodas(presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES): Resultado? =
-        leer(presencia, maxPeticiones, soloCuenta = null)
+    suspend fun leerTodas(presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES, antiguedad: Duration? = null): Resultado? =
+        leer(presencia, maxPeticiones, soloCuenta = null, antiguedad = antiguedad)
 
     /**
      * Lee solo la cuenta [cuentaId] (*Leer ahora* en su pantalla), con las mismas reglas y el mismo tope de peticiones
      * que [leerTodas]. Queda en `sync_runs` con su propio tipo ([TIPO_EJECUCION_CUENTA]): no cuenta como la lectura de
      * todas, así que no retrasa la que hace la app al abrirse ni cambia los avisos de lecturas fallidas.
      *
-     * null si la cuenta no existe. Si está caducada no se pide nada al banco, y el resultado lo
-     * dice en [Resultado.problemas].
+     * null si la cuenta no existe. Si está caducada y este móvil no tiene una sesión renovada ([sesionRenovada]), no se
+     * pide nada al banco, y el resultado lo dice en [Resultado.problemas].
      */
     suspend fun leerCuenta(cuentaId: String, presencia: CabecerasPsu?, maxPeticiones: Int = MAX_PETICIONES): Resultado? =
-        leer(presencia, maxPeticiones, soloCuenta = cuentaId)
+        leer(presencia, maxPeticiones, soloCuenta = cuentaId, antiguedad = null)
 
-    private suspend fun leer(presencia: CabecerasPsu?, maxPeticiones: Int, soloCuenta: String?): Resultado? {
+    private suspend fun leer(presencia: CabecerasPsu?, maxPeticiones: Int, soloCuenta: String?, antiguedad: Duration?): Resultado? {
         val inicio = ahora()
+        val tipo = if (soloCuenta == null) TIPO_EJECUCION else TIPO_EJECUCION_CUENTA
         // Las que llevan más tiempo sin leerse, primero: si no caben todas, la siguiente pasada sigue por las demás.
         // Una cuenta sin sesión en este móvil se avisa aunque la lea el otro: hasta que los móviles se junten o
         // coincidan en casa no llega nada de ella.
         val quien = yo()
         fun ajena(c: CuentaE) = quien != null && c.connectedBy != quien.id
         val todas = repo.leerCuentas().filter { soloCuenta == null || it.id == soloCuenta }
+        // Una cuenta caducada vuelve a leerse en cuanto este móvil tiene una sesión vigente más nueva que el permiso con
+        // el que se marcó (la renovó el otro móvil y ha llegado al sincronizar).
+        val instante = reloj.instant()
+        fun leible(c: CuentaE) = c.status != EstadoCuenta.CADUCADA.id || sesionRenovada(c, sesiones.leer(c.id), instante)
         if (soloCuenta != null) {
             val sola = todas.singleOrNull() ?: return null
-            if (sola.status == EstadoCuenta.CADUCADA.id) {
+            if (!leible(sola)) {
                 val nota = "${nombreCuenta(sola)}: $PERMISO_CADUCADO"
-                repo.registrar(inicio, false, nota, TIPO_EJECUCION_CUENTA)
+                repo.registrar(inicio, false, nota, tipo)
                 return Resultado(0, 1, 0, false, nota, listOf(PERMISO_CADUCADO))
             }
         }
         val cuentas = todas
-            .filter { it.status != EstadoCuenta.CADUCADA.id }
+            .filter { leible(it) }
+            .filter { c -> antiguedad == null || c.lastSync.let { it == null || inicio - it > antiguedad.toMillis() } }
             .sortedWith(compareBy(nullsFirst()) { it.lastSync })
         if (cuentas.isEmpty()) return null
 
@@ -106,111 +117,144 @@ class LectorBancos(
         var cambiados = 0
         var fallos = 0
         var aplazadas = 0
-        var incompletas = 0
+        var cortada: String? = null
 
         // Antes de guardar nada: si Android cierra la app con media pasada guardada, el siguiente arranque recategoriza
         // lo que llegó (la pasada siguiente puede no traer nada nuevo y no lo haría).
         val pedido = apunte?.apuntar()
         try {
-            for (c in cuentas) {
-                val nombre = nombreCuenta(c)
-                val sesion = sesiones.leer(c.id)
-                if (sesion == null) {
-                    avisar(nombre, "no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla")
-                    fallos++
-                    continue
-                }
-                if (!sesion.validaHasta.isAfter(reloj.instant())) {
-                    // El estado de la cuenta viaja al otro móvil. Si la conectó la otra persona, la sesión de este móvil
-                    // puede ser una copia antigua (ella ya la renovó en el suyo): aquí no se da la cuenta por caducada.
-                    if (ajena(c)) {
-                        avisar(nombre, "la copia del permiso en este móvil ha caducado; la lee el otro móvil")
+            suspend fun cadaCuenta() {
+                for (c in cuentas) {
+                    val nombre = nombreCuenta(c)
+                    val sesion = sesiones.leer(c.id)
+                    if (sesion == null) {
+                        // La de la otra persona la lee su móvil: aquí se dice, pero no es un fallo de este.
+                        if (ajena(c)) {
+                            avisar(nombre, SIN_SESION_AJENA)
+                        } else {
+                            avisar(nombre, "no hay sesión en este móvil; se arregla sincronizando con el otro móvil o volviendo a conectarla")
+                            fallos++
+                        }
                         continue
                     }
-                    repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
-                    avisar(nombre, "el permiso ha caducado; hay que volver a conectarla")
-                    fallos++
-                    continue
-                }
-                val cliente = usados.getOrPut(sesion.conectadaPor) { clientes(sesion.conectadaPor) }
-                if (cliente == null) {
-                    val quien = if (sesion.conectadaPor == Persona.P1) "la persona 1" else "la persona 2"
-                    avisar(nombre, "falta en Ajustes la clave de Enable Banking de $quien")
-                    fallos++
-                    continue
-                }
-                val requeridas = RepositorioBancos.cabeceras(c)
-                val conCabeceras = presencia?.paraBanco(requeridas).orEmpty().isNotEmpty()
-                // Una petición para el saldo, otra de más si el banco rechaza las cabeceras, y el resto para páginas.
-                val paginas = maxPeticiones - peticiones() - 1 - (if (conCabeceras) 1 else 0)
-                if (paginas < 1) {
-                    aplazadas++
-                    continue
-                }
-                try {
-                    val lectura = withContext(Dispatchers.IO) {
-                        LectorCuenta(cliente, reloj).leer(
-                            cuentaId = c.id,
-                            uid = sesion.uid,
-                            dias = if (releerEntera?.falta(c.id) == true) DIAS_MAXIMOS else diasALeer(c.lastSync),
-                            moneda = c.currency,
-                            presencia = presencia,
-                            cabecerasRequeridas = requeridas,
-                            maxPaginas = minOf(paginas, ClienteEnableBanking.MAX_PAGINAS),
-                        )
+                    if (!sesion.validaHasta.isAfter(instante)) {
+                        // El estado de la cuenta viaja al otro móvil. Si la conectó la otra persona, la sesión de este
+                        // móvil puede ser una copia antigua (ella ya la renovó en el suyo): aquí no se da la cuenta por
+                        // caducada. Tampoco si la fila ya dice un permiso más largo que el de esta sesión: se renovó en
+                        // el otro móvil y la sesión nueva aún no ha llegado.
+                        when {
+                            ajena(c) -> avisar(nombre, "la copia del permiso en este móvil ha caducado; la lee el otro móvil")
+                            renovadaEnElOtro(c, sesion) -> avisar(nombre, PERMISO_RENOVADO_EN_EL_OTRO)
+                            else -> {
+                                repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                                avisar(nombre, PERMISO_CADUCADO)
+                                fallos++
+                            }
+                        }
+                        continue
                     }
-                    cambiados += repo.guardarLectura(c.id, lectura)
-                    if (lectura.completa) {
-                        releerEntera?.hecha(c.id)
-                        leidas++
-                    } else {
-                        // Se quedó sin páginas (o sin peticiones de la pasada): lo que llegó se guarda, pero la cuenta
-                        // no cuenta como leída y su `last_sync` no avanza. La siguiente pasada empieza por ella, con
-                        // todas las páginas, y vuelve a pedir la misma ventana.
-                        incompletas++
-                        avisar(nombre, "quedaron páginas sin leer; la siguiente pasada vuelve a pedirla entera")
+                    val cliente = usados.getOrPut(sesion.conectadaPor) { clientes(sesion.conectadaPor) }
+                    if (cliente == null) {
+                        val quienConecto = if (sesion.conectadaPor == Persona.P1) "la persona 1" else "la persona 2"
+                        avisar(nombre, "falta en Ajustes la clave de Enable Banking de $quienConecto")
+                        fallos++
+                        continue
                     }
-                } catch (e: ErrorBanco.SesionCaducada) {
-                    if (ajena(c)) {
-                        avisar(nombre, "la copia del permiso en este móvil ya no vale; la lee el otro móvil")
-                    } else {
-                        repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                    val requeridas = RepositorioBancos.cabeceras(c)
+                    val conCabeceras = presencia?.paraBanco(requeridas).orEmpty().isNotEmpty()
+                    // Una petición para el saldo, otra de más si el banco rechaza las cabeceras, y el resto para páginas.
+                    val paginas = maxPeticiones - peticiones() - 1 - (if (conCabeceras) 1 else 0)
+                    if (paginas < 1) {
+                        aplazadas++
+                        continue
+                    }
+                    try {
+                        val lectura = withContext(Dispatchers.IO) {
+                            LectorCuenta(cliente, reloj).leer(
+                                cuentaId = c.id,
+                                uid = sesion.uid,
+                                dias = if (releerEntera?.falta(c.id) == true) DIAS_MAXIMOS else diasALeer(c.lastSync),
+                                moneda = c.currency,
+                                presencia = presencia,
+                                cabecerasRequeridas = requeridas,
+                                maxPaginas = minOf(paginas, ClienteEnableBanking.MAX_PAGINAS),
+                            )
+                        }
+                        cambiados += repo.guardarLectura(c.id, lectura, sesion)
+                        if (lectura.completa) {
+                            releerEntera?.hecha(c.id)
+                            leidas++
+                        } else {
+                            // Se quedó sin páginas (o sin peticiones de la pasada): lo que llegó se guarda, pero la cuenta
+                            // no cuenta como leída y su `last_sync` no avanza. La siguiente pasada empieza por ella, con
+                            // todas las páginas, y vuelve a pedir la misma ventana. No es un fallo.
+                            avisar(nombre, "quedaron páginas sin leer; la siguiente pasada vuelve a pedirla entera")
+                        }
+                    } catch (e: ErrorBanco.SesionCaducada) {
+                        when {
+                            ajena(c) -> avisar(nombre, "la copia del permiso en este móvil ya no vale; la lee el otro móvil")
+                            renovadaEnElOtro(c, sesion) -> avisar(nombre, PERMISO_RENOVADO_EN_EL_OTRO)
+                            else -> {
+                                repo.marcarEstado(c.id, EstadoCuenta.CADUCADA)
+                                avisar(nombre, e.message.orEmpty())
+                                fallos++
+                            }
+                        }
+                    } catch (e: ErrorBanco.LimiteBanco) {
+                        // Se queda activa: la siguiente pasada lo vuelve a intentar.
+                        avisar(nombre, e.message.orEmpty())
+                        fallos++
+                    } catch (e: ErrorBanco.AplicacionNoValida) {
+                        repo.marcarEstado(c.id, EstadoCuenta.ERROR)
+                        avisar(nombre, e.message.orEmpty())
+                        fallos++
+                    } catch (e: ErrorBanco) {
                         avisar(nombre, e.message.orEmpty())
                         fallos++
                     }
-                } catch (e: ErrorBanco.LimiteBanco) {
-                    // Se queda activa: la siguiente pasada lo vuelve a intentar.
-                    avisar(nombre, e.message.orEmpty())
-                    fallos++
-                } catch (e: ErrorBanco.AplicacionNoValida) {
-                    repo.marcarEstado(c.id, EstadoCuenta.ERROR)
-                    avisar(nombre, e.message.orEmpty())
-                    fallos++
-                } catch (e: ErrorBanco) {
-                    avisar(nombre, e.message.orEmpty())
-                    fallos++
                 }
             }
+            // Con un tope de tiempo de verdad (en Default, y no con el reloj de quien llama, que en las pruebas es virtual y
+            // se adelanta mientras se espera al banco).
+            val terminada = withContext(Dispatchers.Default) { withTimeoutOrNull(TOPE_PASADA.toMillis()) { cadaCuenta() } }
+            if (terminada == null) cortada = "La pasada se cortó al llegar a ${TOPE_PASADA.toMinutes()} minutos; $SE_LEE_EN_LA_SIGUIENTE"
+        } catch (e: CancellationException) {
+            cortada = "La pasada se cortó porque Android paró la tarea; $SE_LEE_EN_LA_SIGUIENTE"
+            throw e
+        } catch (e: RuntimeException) {
+            cortada = "La pasada se cortó por un error inesperado; $SE_LEE_EN_LA_SIGUIENTE"
+            fallos++
+            throw e
         } finally {
-            // También si la pasada se corta a medias (se cancela o falla algo inesperado): lo ya guardado no se queda
-            // sin categoría ni sin sus compras hasta la siguiente lectura.
-            if (cambiados > 0) {
-                withContext(NonCancellable) { alCambiarMovimientos() }
-            } else if (pedido != null) {
-                apunte.hecho(pedido)
+            withContext(NonCancellable) {
+                // También si la pasada se corta a medias (se cancela o falla algo inesperado): lo ya guardado no se
+                // queda sin categoría ni sin sus compras hasta la siguiente lectura. Cortada, se recalcula aunque no se
+                // haya contado nada: el corte puede llegar justo después de guardar una cuenta y antes de sumarla, y la
+                // siguiente pasada, sin nada nuevo que guardar, ya no recalcularía.
+                if (cambiados > 0 || cortada != null) {
+                    alCambiarMovimientos()
+                } else if (pedido != null) {
+                    apunte.hecho(pedido)
+                }
+                if (aplazadas > 0) {
+                    avisos += "Se llegó al máximo de $maxPeticiones peticiones: $aplazadas cuentas quedan para la siguiente pasada"
+                }
+                cortada?.let { avisos += it }
+                // La pasada queda siempre apuntada, también si Android la corta o se pasa de tiempo.
+                repo.registrar(inicio, fallos == 0, nota(leidas, cuentas.size, cambiados, avisos), tipo)
             }
         }
-        if (aplazadas > 0) {
-            avisos += "Se llegó al máximo de $maxPeticiones peticiones: $aplazadas cuentas quedan para la siguiente pasada"
-        }
-        // Un aviso por línea, con el nombre de su cuenta delante: así el historial de lecturas sabe de qué cuenta es cada
-        // uno (ver `HistorialLecturas`) aunque el nombre lleve espacios.
-        val nota = (listOf("Leídas $leidas de ${cuentas.size} cuentas; $cambiados movimientos nuevos o cambiados.") + avisos)
-            .joinToString("\n")
-        val ok = fallos == 0 && aplazadas == 0 && incompletas == 0
-        repo.registrar(inicio, ok, nota, if (soloCuenta == null) TIPO_EJECUCION else TIPO_EJECUCION_CUENTA)
-        return Resultado(leidas, cuentas.size, cambiados, ok, nota, problemas)
+        // Las páginas que faltan, el tope de peticiones, el corte por tiempo y la cuenta de la otra persona sin sesión
+        // aquí no son fallos: la pasada siguiente sigue donde se quedó (ver el aviso de lecturas fallidas).
+        return Resultado(leidas, cuentas.size, cambiados, fallos == 0, nota(leidas, cuentas.size, cambiados, avisos), problemas)
     }
+
+    /**
+     * La nota de `sync_runs`: el resumen y un aviso por línea, con el nombre de su cuenta delante. Así el historial de
+     * lecturas sabe de qué cuenta es cada uno (ver `HistorialLecturas`) aunque el nombre lleve espacios.
+     */
+    private fun nota(leidas: Int, total: Int, cambiados: Int, avisos: List<String>) =
+        (listOf("Leídas $leidas de $total cuentas; $cambiados movimientos nuevos o cambiados.") + avisos).joinToString("\n")
 
     /**
      * Los últimos 10 días o, si hace más que no se lee la cuenta, desde la última lectura (hasta 90 días). Una cuenta que
@@ -232,6 +276,29 @@ class LectorBancos(
         const val DIAS_MAXIMOS = 90
 
         const val PERMISO_CADUCADO = "el permiso ha caducado; hay que volver a conectarla"
+
+        /** La cuenta de la otra persona sin sesión en este móvil: la lee el suyo. No es un fallo de este móvil. */
+        const val SIN_SESION_AJENA = "no hay sesión en este móvil; la lee el otro móvil y sus movimientos llegan al sincronizar"
+
+        /** La sesión de este móvil es anterior al permiso que dice la cuenta: se renovó en el otro y llega al sincronizar. */
+        const val PERMISO_RENOVADO_EN_EL_OTRO = "el permiso se renovó en el otro móvil; la sesión nueva llega al sincronizar"
+
+        /** Lo más que dura una pasada: WorkManager para una tarea a los 10 minutos y entonces no queda apuntada. */
+        val TOPE_PASADA: Duration = Duration.ofMinutes(8)
+
+        private const val SE_LEE_EN_LA_SIGUIENTE = "lo que faltaba se lee en la siguiente"
+
+        /**
+         * Si [sesion] es una sesión vigente más nueva que el permiso con el que se marcó caducada la cuenta [c]: llegó
+         * del otro móvil (la renovó él) o se volvió a conectar. Con ella, la cuenta caducada se vuelve a leer.
+         */
+        fun sesionRenovada(c: CuentaE, sesion: SesionCuenta?, ahora: Instant): Boolean =
+            sesion != null && sesion.validaHasta.isAfter(ahora) &&
+                (c.consentUntil == null || sesion.validaHasta.toEpochMilli() > c.consentUntil)
+
+        /** Si la fila de la cuenta dice un permiso más largo que el de [sesion]: el otro móvil ya lo renovó. */
+        fun renovadaEnElOtro(c: CuentaE, sesion: SesionCuenta): Boolean =
+            c.consentUntil != null && c.consentUntil > sesion.validaHasta.toEpochMilli()
 
         /** Nombre para notas y avisos: el alias o el banco, con las últimas cifras de la cuenta. Nunca el IBAN entero. */
         fun nombreCuenta(c: CuentaE): String =

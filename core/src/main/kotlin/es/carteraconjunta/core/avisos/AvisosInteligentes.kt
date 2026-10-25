@@ -10,6 +10,7 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.Presupuesto
 import es.carteraconjunta.core.presupuestos.Presupuestos
+import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -206,6 +207,11 @@ data class DatosRevision(
     val saldosAvisadosSiguiente: Map<String, SaldoAvisado> = emptyMap(),
     /** Los recibos marcados como «No es un recibo» en los dos móviles: no se esperan, como en Inicio. */
     val recibosOcultos: Set<String> = emptySet(),
+    /**
+     * La fecha del primer movimiento guardado de cada cuenta: de ella sale el primer mes completo de cada vista
+     * (`Analisis.primerMes`), como en el análisis y los presupuestos. null: el primero de [movimientos].
+     */
+    val primeras: Map<String, LocalDate>? = null,
 )
 
 /** Qué se hace con los avisos de una revisión: los que se publican y los que se dan por dichos sin publicarlos. */
@@ -260,11 +266,21 @@ object AvisosInteligentes {
         }
         if (TipoInteligente.PRESUPUESTO in activos && d.presupuestos.isNotEmpty()) {
             for (vista in Vista.entries.filter { it in d.vistasDeInteres }) {
-                val resumen = Analisis.resumen(d.movimientos, d.cuentas, vista, mesActual)
-                lista += ReglasInteligentes.presupuestos(Presupuestos.progreso(d.presupuestos, resumen, vista, d.hoy), vista, mesActual, d.hoy)
+                // Con los recibos que faltan, como la pantalla de presupuestos: la previsión no baja de lo gastado más ellos.
+                lista += ReglasInteligentes.presupuestos(progresos(d, vista), vista, mesActual, d.hoy)
             }
         }
         return lista.distinctBy { it.clave }.sortedWith(ORDEN)
+    }
+
+    /**
+     * Cómo van los presupuestos de [vista] este mes, igual que en su pantalla: con los recibos que faltan (la previsión no
+     * baja de lo gastado más ellos) y el primer mes completo del primer movimiento guardado de cada cuenta.
+     */
+    internal fun progresos(d: DatosRevision, vista: Vista): List<ProgresoPresupuesto> {
+        val recibos = ProximosCargos.recibosQueFaltan(ProximosCargos.calcular(d.movimientos, d.cuentas, vista, d.hoy, emptyList(), d.recibosOcultos))
+        val resumen = Analisis.resumen(d.movimientos, d.cuentas, vista, YearMonth.from(d.hoy), d.primeras, recibos)
+        return Presupuestos.progreso(d.presupuestos, resumen, vista, d.hoy)
     }
 
     private fun prever(d: DatosRevision, dia: LocalDate): PrevisionDelMes =

@@ -1,6 +1,7 @@
 package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.categorias.NombreComercio
 import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
@@ -25,12 +26,15 @@ object Comercios {
 
     const val TOP = 5
 
-    /** Palabras de los bancos que no dicen quién cobra: se quitan antes de agrupar. */
-    private val RUIDO = setOf(
+    /**
+     * Palabras de los bancos que no dicen quién cobra: se quitan antes de agrupar. También la clase de la transferencia
+     * («Transferencia Interna», «enviada», «SEPA»…: [NombreComercio.CLASES_DE_OPERACION]), que no nombra a nadie.
+     */
+    internal val RUIDO: Set<String> = setOf(
         "compra", "compras", "tarj", "tarjeta", "pago", "pagos", "recibo", "adeudo", "cargo", "card", "transaccion",
         "transferencia", "de", "del", "el", "la", "los", "las", "en", "con", "a", "y", "sa", "sl", "slu", "s", "l", "u",
-        "www", "com", "es", "eu", "ref", "num", "n", "mensual", "domiciliacion",
-    )
+        "www", "com", "es", "eu", "ref", "num", "n", "mensual", "domiciliacion", "transf", "trf", "favor", "un", "una",
+    ) + NombreComercio.CLASES_DE_OPERACION
     private val NO_LETRAS = Regex("[^a-z ]+")
     private val ESPACIOS = Regex("\\s+")
 
@@ -59,12 +63,19 @@ object Comercios {
             .joinToString(" ")
 
     /**
+     * La clave con la que [m] va en «Dónde más gastáis» ([top]) y en la lista de su comercio: [clave] y, si su texto solo
+     * dice qué operación es («Transferencia Interna»), el texto entero normalizado, para que no se junte con los que no
+     * traen texto.
+     */
+    fun claveDeGrupo(m: Movimiento): String = texto(m).let { t -> clave(t).ifEmpty { Texto.normalizar(t) } }
+
+    /**
      * Los [cuantos] comercios con más gasto en [gastos] (gastos ya filtrados de la vista y el periodo), de mayor a
      * menor; a igual gasto, por nombre. Los movimientos sin texto útil van juntos bajo su descripción vacía.
      */
     fun top(gastos: List<Movimiento>, cuantos: Int = TOP): List<Comercio> {
         val totalPeriodo = gastos.map { -it.importe }.suma()
-        return gastos.groupBy { clave(texto(it)) }
+        return gastos.groupBy(::claveDeGrupo)
             .map { (clave, grupo) -> comercio(clave, grupo, totalPeriodo) }
             .sortedWith(compareByDescending<Comercio> { it.total }.thenBy { it.nombre })
             .take(cuantos)

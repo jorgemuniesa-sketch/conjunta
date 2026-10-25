@@ -13,6 +13,16 @@ import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.movimientos.movimientos
 import es.carteraconjunta.core.modelo.Categoria
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import es.carteraconjunta.app.notificaciones.notificaciones
+import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.notificaciones.FuenteNotificacion
+import es.carteraconjunta.core.notificaciones.LectorNotificaciones
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,9 +60,9 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("sin saber de qué", subcadena = true)
             foto("movimientos-con-por-revisar")
             pulsar("Restaurante Casa Pascual", enLista = true)
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             foto("movimientos-detalle")
-            pulsar("Cambiar la categoría")
+            pulsar("Categoría")
             esperar("Bizum")
             foto("movimientos-detalle-categorias")
         }
@@ -102,20 +112,20 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Bar la Esquina", enLista = true)
             foto("movimientos-extracto", alta = true)
             pulsar("Bizum de Marta Gil", enLista = true)
-            esperar("Es un Bizum: va a Bizum", subcadena = true)
+            esperar("Es un Bizum: todos van a Bizum")
             foto("movimientos-detalle-bizum")
         }
         escena {
             pestana("Movimientos")
             pulsar("Transferencia enviada · ES91 2100 0418 4502 0005 1332", enLista = true)
-            esperar("Cambiar la categoría")
+            esperar("Categoría")
             foto("movimientos-detalle-sin-concepto")
         }
         escena {
             // Poner a mano la categoría de un comercio que la app no conocía: lo aprende para los siguientes.
             pestana("Movimientos")
             pulsar("Artesania el Torno", enLista = true)
-            pulsar("Cambiar la categoría")
+            pulsar("Categoría")
             esperar("Bizum")
             pulsar("Regalos y donaciones")
             esperar("A partir de ahora", subcadena = true)
@@ -316,6 +326,34 @@ class CapturasMovimientosTest : CapturasBase() {
         }
     }
 
+    /** La pantalla de una categoría con una devolución: la cifra grande es la del análisis, con lo devuelto restado. */
+    @Test
+    fun categoriaConDevolucion() {
+        datos()
+        runBlocking {
+            val finDelAnterior = AppConjunta.hoyMadridFecha().withDayOfMonth(1).minusDays(1)
+            app.db.bancos().guardarMovimientos(
+                listOf(
+                    MovimientoE(
+                        DatosCapturas.CASA, "devolucion-ikea", finDelAnterior.toString(), 1_000, "DEVOLUCION COMPRA TARJ. IKEA",
+                        null, "banco", null, null, null, System.currentTimeMillis(), "movil-capturas",
+                    ),
+                ),
+            )
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("Mes anterior")
+            pulsar("Análisis")
+            esperar("Dónde más gastáis")
+            pulsar("Hogar")
+            esperar("devuelto", subcadena = true)
+            foto("movimientos-categoria-con-devolucion")
+        }
+    }
+
     @Test
     fun resumenDelAno() {
         datos()
@@ -339,6 +377,177 @@ class CapturasMovimientosTest : CapturasBase() {
         }
     }
 
+    // ---- Mejoras de octubre ----
+
+    /**
+     * Las dos salidas sin concepto de Trade Republic (un Bizum enviado desde allí no deja notificación) y las compras
+     * supuestas de un comercio que se repite y de una compra grande, además de lo que la app no sabe de qué es. También
+     * con la letra al 130 %.
+     */
+    private fun conSinConceptoYCompras() = runBlocking {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        fun mov(cuenta: String, id: String, dias: Long, centimos: Long, texto: String) = MovimientoE(
+            cuenta, id, hoy.minusDays(dias).toString(), centimos, texto, null, "banco", null, null, null, ahora, "movil-capturas",
+        )
+        app.db.bancos().guardarMovimientos(
+            listOf(
+                mov(DatosCapturas.BROKER, "cap-sin-1", 1, -2_500, ""),
+                mov(DatosCapturas.BROKER, "cap-sin-2", 3, -1_200, ""),
+                mov(DatosCapturas.CASA, "cap-sup-1", 2, -1_850, "COMPRA TARJ. 5402XXXX ZOQUETE INVENTADO 02/10"),
+                mov(DatosCapturas.CASA, "cap-sup-2", 9, -2_240, "PAGO MOVIL EN ZOQUETE INVENTADO"),
+                mov(DatosCapturas.CASA, "cap-sup-3", 5, -6_490, "COMPRA TARJ. 5402XXXX ROLDAN Y GIL"),
+            ),
+        )
+        app.alCambiarMovimientos()
+    }
+
+    @Test
+    fun porRevisarConSinConceptoYComprasSupuestas() {
+        datos()
+        conSinConceptoYCompras()
+        escena {
+            pestana("Movimientos")
+            // La fila de la lista dice aparte las compras supuestas, que ya cuentan en compras.
+            esperar("compras supuestas", subcadena = true)
+            foto("movimientos-fila-por-revisar")
+            pulsarLoQueContiene("sin saber de qué")
+            esperar("Compras supuestas", enLista = true)
+            foto("movimientos-por-revisar-todo", alta = true)
+        }
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            pestana("Movimientos")
+            pulsarLoQueContiene("sin saber de qué")
+            esperar("Es un Bizum", enLista = true)
+            arriba("Sin concepto")
+            foto("movimientos-por-revisar-sin-concepto-130")
+        }
+    }
+
+    /** En el móvil de Luis, una salida de su Trade Republic con la notificación de su importe de hace ocho días. */
+    @Test
+    fun detalleConUnaNotificacionEnEspera() {
+        datos()
+        app.preferencias.guardarPrimerArranque(Persona.P2, "Ana", "Luis")
+        runBlocking {
+            val hoy = AppConjunta.hoyMadridFecha()
+            app.db.bancos().guardarMovimientos(
+                listOf(
+                    MovimientoE(
+                        DatosCapturas.BROKER, "cap-espera", hoy.toString(), -1_890, "", null, "banco", null, null, null,
+                        System.currentTimeMillis(), "movil-capturas",
+                    ),
+                ),
+            )
+            val cuando = hoy.minusDays(8).atTime(18, 5).atZone(ZoneId.of("Europe/Madrid")).toInstant().toEpochMilli()
+            app.notificaciones.anotar(
+                FuenteNotificacion.TRADE_REPUBLIC, "k-libro", cuando,
+                LectorNotificaciones.leer(FuenteNotificacion.TRADE_REPUBLIC, "Trade Republic", "Has pagado 18,90\u00A0€ en Casa del Libro"),
+            )
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Sin concepto", enLista = true)
+            esperar("¿Es de esta notificación?")
+            foto("movimientos-detalle-notificacion-en-espera")
+        }
+    }
+
+    /** Cambiar a mano una pata de un traspaso: antes se dice cómo quedaría la otra. */
+    @Test
+    fun cambiarUnaPataDeUnTraspaso() {
+        datos()
+        escena {
+            pestana("Movimientos")
+            pulsar("Traspaso a Cuenta de Casa", enLista = true)
+            esperar("Es un traspaso con", subcadena = true)
+            pulsar("Categoría")
+            esperar("Bizum")
+            pulsar("Vivienda")
+            esperar("Es parte de un traspaso")
+            foto("movimientos-detalle-traspaso-pregunta")
+        }
+    }
+
+    /**
+     * Lo que va a una cuenta de fuera de la app (la de la hipoteca, inventada): ponerlo a mano en vivienda aprende la cuenta,
+     * y el detalle ofrece crear la regla con ella. Todas las cuentas de la app tienen sus últimas cifras.
+     */
+    @Test
+    fun reglaPorLaCuentaDeDestino() {
+        datos()
+        runBlocking {
+            val broker = app.db.bancos().cuenta(DatosCapturas.BROKER)!!
+            app.db.bancos().guardarCuenta(broker.copy(ibanLast4 = "3104"))
+            val hoy = AppConjunta.hoyMadridFecha()
+            app.db.bancos().guardarMovimientos(
+                listOf(
+                    MovimientoE(
+                        DatosCapturas.CASA, "cap-hipoteca", hoy.minusDays(1).toString(), -40_000, "Transferencia Interna", null, "banco",
+                        null, null, null, System.currentTimeMillis(), "movil-capturas", counterpartyAccount = "ES12 2085 0000 0000 0000 4444",
+                    ),
+                ),
+            )
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Transferencia Interna", enLista = true)
+            esperar("Crear una regla con esta cuenta")
+            foto("movimientos-detalle-cuenta-de-fuera")
+            pulsar("Categoría")
+            esperar("Bizum")
+            pulsar("Vivienda")
+            esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda")
+            foto("movimientos-regla-por-cuenta-aprendida")
+            // Se deshace y se vuelve a la automática para que la pasada en oscuro empiece igual.
+            pulsar("Deshacer")
+            pulsar("Volver a automática")
+            esperar("Crear una regla con esta cuenta")
+            pulsar("Crear una regla con esta cuenta")
+            esperar("Regla nueva")
+            foto("movimientos-regla-por-cuenta")
+        }
+    }
+
+    /**
+     * La palabra «Transferencia Interna → Vivienda» que puso el dueño, que encaja con cualquier transferencia: en ámbar en el
+     * detalle de la de la hipoteca (inventada), con «Pasar a regla por cuenta», y en *Palabras clave*.
+     */
+    @Test
+    fun palabraQueEncajaConCualquierTransferencia() {
+        datos()
+        runBlocking {
+            val broker = app.db.bancos().cuenta(DatosCapturas.BROKER)!!
+            app.db.bancos().guardarCuenta(broker.copy(ibanLast4 = "3104"))
+            val hoy = AppConjunta.hoyMadridFecha()
+            app.db.bancos().guardarMovimientos(
+                listOf(
+                    MovimientoE(
+                        DatosCapturas.CASA, "cap-hipoteca", hoy.minusDays(1).toString(), -40_000, "Transferencia Interna", null, "banco",
+                        null, null, null, System.currentTimeMillis(), "movil-capturas", counterpartyAccount = "ES12 2085 0000 0000 0000 4444",
+                    ),
+                ),
+            )
+            app.movimientos.anadirPalabra(Categoria.VIVIENDA, "Transferencia Interna")
+            app.alCambiarMovimientos()
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Transferencia Interna", enLista = true)
+            esperar("Pasar a regla por cuenta")
+            foto("movimientos-detalle-palabra-generica")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Palabras clave", enLista = true)
+            esperar("mercadona")
+            arriba("Vivienda", enLista = true)
+            foto("movimientos-palabras-clave-generica")
+        }
+    }
+
     /** Pulsa lo que se puede pulsar y lleva ese trozo de texto (la fila de «por revisar» lleva delante cuántos son). */
     private fun pulsarLoQueContiene(texto: String) {
         val candidatos = pantalla.onAllNodes(hasText(texto, substring = true) and hasClickAction())
@@ -348,4 +557,11 @@ class CapturasMovimientosTest : CapturasBase() {
         }
         candidatos.onFirst().performClick()
     }
+}
+
+/** La letra del móvil al 130 %, como la pone quien la tiene grande en Accesibilidad. */
+@Composable
+private fun LetraGrande(contenido: @Composable () -> Unit) {
+    val densidad = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidad.density, fontScale = 1.3f)) { contenido() }
 }

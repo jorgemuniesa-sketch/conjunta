@@ -3,6 +3,12 @@
     <!-- El editor común: el mismo para Inicio y para cualquier otra pantalla. -->
     <string name="personalizar_volver_fabrica">Volver a lo de fábrica</string>
     <string name="personalizar_siempre">Siempre a la vista</string>
+    <!-- Debajo de la ayuda del editor, si hay alguna oculta. -->
+    <plurals name="personalizar_ocultas">
+        <item quantity="one">Hay %1$d oculta: se enseña con su interruptor.</item>
+        <item quantity="many">Hay %1$d ocultas: se enseñan con su interruptor.</item>
+        <item quantity="other">Hay %1$d ocultas: se enseñan con su interruptor.</item>
+    </plurals>
     <string name="personalizar_esta_pantalla">Personalizar esta pantalla</string>
 
     <!-- Lo que dice el acceso de cada pantalla y el título de su editor. -->
@@ -13,24 +19,24 @@
     <string name="personalizar_cuenta">Personalizar la pantalla de una cuenta</string>
 
     <!-- La ayuda de debajo del título del editor. -->
-    <string name="personalizar_ayuda_movimientos">Elige qué sale en Movimientos y en qué orden. Se guarda en este móvil.</string>
-    <string name="personalizar_ayuda_analisis">Elige qué tarjetas salen en el análisis del mes y en qué orden. Se guarda en este móvil.</string>
-    <string name="personalizar_ayuda_cartera">Elige qué sale en Cartera y en qué orden. Se guarda en este móvil.</string>
-    <string name="personalizar_ayuda_etf">Elige qué apartados salen en la pantalla de un ETF y en qué orden. Vale para todos los ETF y se guarda en este móvil.</string>
-    <string name="personalizar_ayuda_cuenta">Elige qué apartados salen en la pantalla de una cuenta y en qué orden. Vale para todas las cuentas y se guarda en este móvil.</string>
+    <string name="personalizar_ayuda_movimientos">Elegid qué sale en Movimientos y en qué orden. Se guarda en este móvil.</string>
+    <string name="personalizar_ayuda_analisis">Elegid qué tarjetas salen en el análisis del mes y en qué orden. Se guarda en este móvil.</string>
+    <string name="personalizar_ayuda_cartera">Elegid qué sale en Cartera y en qué orden. Se guarda en este móvil.</string>
+    <string name="personalizar_ayuda_etf">Elegid qué apartados salen en la pantalla de un ETF y en qué orden. Vale para todos los ETF y se guarda en este móvil.</string>
+    <string name="personalizar_ayuda_cuenta">Elegid qué apartados salen en la pantalla de una cuenta y en qué orden. Vale para todas las cuentas y se guarda en este móvil.</string>
 
     <!-- Ajustes > Apariencia > Qué se ve en cada pantalla. -->
     <string name="personalizar_ajustes_titulo">Qué se ve en cada pantalla</string>
-    <string name="personalizar_ajustes_descripcion">Cada pantalla, a tu gusto: qué sale y en qué orden. Lo que elijas se queda en este móvil; el de %1$s tiene lo suyo.</string>
-    <string name="personalizar_ajustes_descripcion_sin_nombre">Cada pantalla, a tu gusto: qué sale y en qué orden. Lo que elijas se queda en este móvil.</string>
+    <string name="personalizar_ajustes_descripcion">Cada pantalla, a vuestro gusto: qué sale y en qué orden. Lo que elijáis se queda en este móvil; el de %1$s tiene lo suyo.</string>
+    <string name="personalizar_ajustes_descripcion_sin_nombre">Cada pantalla, a vuestro gusto: qué sale y en qué orden. Lo que elijáis se queda en este móvil.</string>
     <string name="personalizar_ajustes_entrada_todo">Todo a la vista, como viene la app</string>
-    <string name="personalizar_ajustes_entrada_cambiado">A tu gusto en %1$s</string>
+    <string name="personalizar_ajustes_entrada_cambiado">A vuestro gusto en %1$s</string>
     <string name="personalizar_al_abrir">Al abrir la app</string>
     <string name="personalizar_al_abrir_ayuda">La pestaña que se ve nada más entrar. El botón atrás del móvil vuelve a ella.</string>
     <string name="personalizar_pantallas">Pantallas</string>
     <string name="personalizar_pantallas_interiores">Dentro de las pestañas</string>
     <string name="personalizar_estado_fabrica">Como viene la app</string>
-    <string name="personalizar_estado_orden">Todo a la vista, en tu orden</string>
+    <string name="personalizar_estado_orden">Todo a la vista, en vuestro orden</string>
     <plurals name="personalizar_estado_ocultas">
         <item quantity="one">%1$d de %2$d oculta</item>
         <item quantity="many">%1$d de %2$d ocultas</item>
@@ -76,7 +82,7 @@
     <string name="personalizar_car_mercado">Cómo va la bolsa</string>
     <string name="personalizar_car_grafico">Aportado y valor</string>
     <string name="personalizar_car_coste">Lo que cuesta al año</string>
-    <string name="personalizar_car_proyeccion">¿Y si sigo así?</string>
+    <string name="personalizar_car_proyeccion">¿Y si seguimos así?</string>
     <string name="personalizar_car_gestion">Gestión</string>
 
     <!-- Las de la pantalla de un ETF. -->

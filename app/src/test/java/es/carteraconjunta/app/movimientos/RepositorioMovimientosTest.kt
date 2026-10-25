@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -168,13 +169,17 @@ class RepositorioMovimientosTest {
     }
 
     @Test
-    fun cadaCambioSellaOrigenYHora() = runTest {
+    fun elRecalculoNoSellaNada() = runTest {
+        // Ni la fila (lo del banco) ni la categoría aparte (lo puesto a mano): cada móvil recalcula lo mismo tras unir.
         datosDeSeptiembre()
         reloj = 7_777L
         repo.recalcular()
         val fila = dao.buscarMovimiento("ibercaja", "m1")!!
-        assertEquals(7_777L, fila.actualizadoEn)
+        assertNotNull(fila.category)
+        assertEquals(1L, fila.actualizadoEn)
         assertEquals("movil-a", fila.origen)
+        assertEquals(0L, fila.categoriaEn)
+        assertEquals("", fila.categoriaOrigen)
     }
 
     @Test
@@ -189,7 +194,8 @@ class RepositorioMovimientosTest {
         val manual = dao.buscarMovimiento("ibercaja", "m1")!!
         assertEquals(Categoria.COMPRAS.id, manual.category)
         assertEquals("manual", manual.categorySource)
-        assertEquals(2_000L, manual.actualizadoEn)
+        // Desde la versión 10, el cambio a mano sella la categoría aparte (y no la fila, que es lo del banco).
+        assertEquals(2_000L, manual.categoriaEn)
 
         repo.quitarManual("ibercaja", "m1")
         repo.recalcular()
@@ -572,6 +578,105 @@ class RepositorioMovimientosTest {
         assertNull(repo.aprender("ibercaja", "o1", Categoria.OTROS_GASTOS))
     }
 
+    @Test
+    fun noSeAprendeUnTraspasoNiUnaInversionDeUnCambioAMano() = runTest {
+        // «Transferencia Interna» va igual a Trade Republic que a la hipoteca: lo puesto a mano es de ese movimiento.
+        movimiento("ibercaja", "i1", "2026-09-03", -100_000, "TRANSFERENCIA INTERNA HIPOTECA INVENTADA")
+        movimiento("ibercaja", "i2", "2026-09-04", -40_000, "TRANSFERENCIA INTERNA HIPOTECA INVENTADA")
+        repo.recalcular()
+        repo.ponerManual("ibercaja", "i1", Categoria.TRASPASO)
+        assertNull(repo.aprender("ibercaja", "i1", Categoria.TRASPASO))
+        repo.ponerManual("ibercaja", "i1", Categoria.INVERSION)
+        assertNull(repo.aprender("ibercaja", "i1", Categoria.INVERSION))
+        assertTrue(dao.reglas().none { it.category == Categoria.TRASPASO.id || it.category == Categoria.INVERSION.id })
+        repo.recalcular()
+        assertCategoria("i2", "ibercaja", Categoria.VIVIENDA, "regla")
+    }
+
+    // ---- Reglas por la cuenta de destino y patas de un traspaso (mejoras de octubre) ----
+
+    @Test
+    fun alPonerAManoLoQueVaAUnaCuentaDeFueraSeAprendeLaCuentaYGanaALaPalabraGenerica() = runTest {
+        // IBAN inventados: la conjunta acaba en 1111 y los Trade Republic en 2222 y 3333; la hipoteca (···4444) y la
+        // academia (···5555) no están en la app. El dueño puso «Transferencia Interna → Vivienda».
+        finales("ibercaja" to "1111", "tr-p1" to "2222", "tr-p2" to "3333")
+        repo.anadirPalabra(Categoria.VIVIENDA, "Transferencia Interna")
+        movimiento("ibercaja", "h1", "2026-09-02", -40_000, "Transferencia Interna", cuentaOtraParte = HIPOTECA)
+        movimiento("ibercaja", "h2", "2026-10-02", -40_000, "Transferencia Interna", cuentaOtraParte = HIPOTECA)
+        movimiento("ibercaja", "a1", "2026-09-05", -6_000, "Transferencia Interna", cuentaOtraParte = ACADEMIA)
+        movimiento("ibercaja", "a2", "2026-10-05", -6_000, "Transferencia Interna", cuentaOtraParte = ACADEMIA)
+        repo.recalcular()
+        assertCategoria("a2", "ibercaja", Categoria.VIVIENDA, "regla")
+        // El detalle ofrece la regla por la cuenta.
+        assertEquals("es0000000000000000005555", repo.leerDetalle("ibercaja", "a1")!!.cuentaDeFuera)
+
+        repo.ponerManual("ibercaja", "a1", Categoria.EDUCACION)
+        val academia = repo.aprender("ibercaja", "a1", Categoria.EDUCACION)!!
+        assertEquals("es0000000000000000005555", academia.palabra)
+        assertEquals("5555", academia.cuenta)
+        assertFalse(academia.entra)
+        assertEquals(1, academia.cambian)
+        repo.recalcular()
+        assertCategoria("a2", "ibercaja", Categoria.EDUCACION, "regla")
+        assertCategoria("h2", "ibercaja", Categoria.VIVIENDA, "regla")
+        assertTrue(repo.leerDetalle("ibercaja", "a2")!!.motivo.let { it is Motivo.PorPalabra && it.regla.palabra == academia.palabra })
+
+        // La hipoteca ya va a vivienda por la palabra genérica: ponerla ahí a mano aprende su cuenta igual, y la palabra
+        // del dueño deja de hacer falta.
+        repo.ponerManual("ibercaja", "h1", Categoria.VIVIENDA)
+        val hipoteca = repo.aprender("ibercaja", "h1", Categoria.VIVIENDA)!!
+        assertEquals("4444", hipoteca.cuenta)
+        assertEquals(0, hipoteca.cambian)
+        assertNull(repo.aprender("ibercaja", "h1", Categoria.VIVIENDA))
+        repo.borrarRegla(dao.reglas().single { it.keyword == "transferencia interna" }.id)
+        repo.recalcular()
+        assertCategoria("h2", "ibercaja", Categoria.VIVIENDA, "regla")
+
+        // Lo que va a una cuenta de la app no se aprende por cuenta: es un traspaso.
+        movimiento("ibercaja", "t1", "2026-10-07", -10_000, "Transferencia Interna", cuentaOtraParte = "ES00 0000 0000 0000 0000 2222")
+        repo.recalcular()
+        assertNull(repo.leerDetalle("ibercaja", "t1")!!.cuentaDeFuera)
+    }
+
+    @Test
+    fun unaReglaPorCuentaSeEscribeComoSeQuieraYSeDeshace() = runTest {
+        finales("ibercaja" to "1111", "tr-p1" to "2222", "tr-p2" to "3333")
+        // Desde «Palabras clave», con espacios: se guarda junta.
+        assertEquals(ResultadoPalabra.Anadida, repo.anadirPalabra(Categoria.VIVIENDA, HIPOTECA))
+        assertEquals("es0000000000000000004444", dao.reglas().single { it.category == Categoria.VIVIENDA.id && it.keyword.startsWith("es") }.keyword)
+        movimiento("ibercaja", "h1", "2026-09-02", -40_000, "Transferencia Interna", cuentaOtraParte = HIPOTECA)
+        repo.recalcular()
+        assertCategoria("h1", "ibercaja", Categoria.VIVIENDA, "regla")
+        // Cambiarla a mano a otra categoría la mueve de sitio, y deshacer devuelve la de antes.
+        repo.ponerManual("ibercaja", "h1", Categoria.OTROS_GASTOS)
+        val aprendida = repo.aprender("ibercaja", "h1", Categoria.OTROS_GASTOS)!!
+        assertEquals("propia-vivienda-es0000000000000000004444", aprendida.desplazada)
+        repo.deshacer(aprendida)
+        assertFalse(dao.buscarRegla("propia-vivienda-es0000000000000000004444")!!.borrado)
+    }
+
+    @Test
+    fun cambiarUnaPataDeUnTraspasoDiceComoQuedaLaOtraYPuedeCambiarLasDos() = runTest {
+        datosDeSeptiembre()
+        repo.recalcular()
+        // m2 (conjunta) y m3 (Trade Republic de p1) son un traspaso: si m2 va a mano a vivienda, m3 queda en otros ingresos.
+        val sueltas = repo.patasSueltas("ibercaja", "m2", Categoria.VIVIENDA)
+        assertEquals(listOf("m3"), sueltas.map { it.movimiento.id })
+        assertEquals(Categoria.OTROS_INGRESOS, sueltas.single().movimiento.categoria)
+        assertEquals("tr-p1", sueltas.single().cuenta?.id)
+        // Un movimiento que no es un traspaso no tiene otras patas.
+        assertTrue(repo.patasSueltas("ibercaja", "m1", Categoria.VIVIENDA).isEmpty())
+
+        repo.ponerManual(listOf("ibercaja" to "m2", "tr-p1" to "m3"), Categoria.TRASPASO)
+        repo.recalcular()
+        assertCategoria("m2", "ibercaja", Categoria.TRASPASO, "manual")
+        assertCategoria("m3", "tr-p1", Categoria.TRASPASO, "manual")
+    }
+
+    private fun finales(vararg cuentas: Pair<String, String>) {
+        cuentas.forEach { (id, fin) -> sql.execSQL("UPDATE accounts SET iban_last4 = ? WHERE id = ?", arrayOf<Any>(fin, id)) }
+    }
+
     private suspend fun datosDeSeptiembre() {
         db.planes().guardar(PlanE("plan-p1", "p1", "IE00B4L5Y983", 5_000, 1, "2026-01-05", null, "manual", 1, "movil-a"))
         movimiento("ibercaja", "m1", "2026-09-03", -3_045, "COMPRA MERCADONA VALENCIA")
@@ -606,12 +711,18 @@ class RepositorioMovimientosTest {
         actualizadoEn: Long = 1,
         origen: String = "movil-a",
         borrado: Boolean = false,
+        cuentaOtraParte: String? = null,
     ) {
         sql.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, ?, NULL, ?, ?, ?)",
-            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, origenCategoria, actualizadoEn, origen, if (borrado) 1 else 0),
+                "category_source, pair_id, actualizado_en, origen, borrado, counterparty_account) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, ?, NULL, ?, ?, ?, ?)",
+            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, origenCategoria, actualizadoEn, origen, if (borrado) 1 else 0, cuentaOtraParte),
         )
+    }
+
+    private companion object {
+        const val HIPOTECA = "ES00 0000 0000 0000 0000 4444"
+        const val ACADEMIA = "ES00 0000 0000 0000 0000 5555"
     }
 
     private suspend fun assertCategoria(id: String, cuenta: String, categoria: Categoria, origen: String) {

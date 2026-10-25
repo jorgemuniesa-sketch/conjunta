@@ -20,7 +20,7 @@ sealed class ErrorBanco(mensaje: String) : Exception(mensaje) {
 
     /** La clave o el ID de la aplicación no valen, o la aplicación no tiene permiso para lo pedido. */
     class AplicacionNoValida(override val codigo: String?, val estadoHttp: Int) :
-        ErrorBanco("Enable Banking rechaza la clave o la aplicación (${codigo ?: "HTTP $estadoHttp"}); revisa la clave en Ajustes")
+        ErrorBanco("Enable Banking rechaza la clave o la aplicación (${codigo ?: "HTTP $estadoHttp"}); hay que revisar la clave en Ajustes")
 
     /** Sin conexión, tiempo agotado o conexión cortada. */
     class ErrorRed(tipo: String) : ErrorBanco("No se pudo conectar con Enable Banking ($tipo)") {

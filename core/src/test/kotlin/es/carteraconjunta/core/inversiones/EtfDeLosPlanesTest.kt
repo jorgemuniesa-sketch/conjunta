@@ -141,6 +141,27 @@ class EtfDeLosPlanesTest {
     }
 
     @Test
+    fun dosPlanesIgualesRecibenSuEtfDeFormaEstable() {
+        // Dos planes de 30 € los viernes que Trade Republic ejecuta a la vez, sin concepto: cada viernes salen dos
+        // salidas iguales. Repartir el World y el S&P 500 de una forma o de la otra dice lo mismo; antes no se elegía
+        // ninguna y los dos planes se quedaban sin ETF (y fuera de la proyección).
+        val a = detectado("d-a", "30.00", 5, "2026-01-09")
+        val b = detectado("d-b", "30.00", 5, "2026-01-09")
+        val movimientos = listOf("2026-01-09", "2026-01-16", "2026-01-23").flatMap { f ->
+            listOf(mov("x$f", f, "-30.00"), mov("y$f", f, "-30.00"))
+        }
+        val partida = listOf(partida(WORLD, "10", "80", "2026-01-02"), partida(SP500, "2", "400", "2026-01-02"))
+        // Tres viernes de 30 € a 100 € son 0,9 del World, y a 500 €, 0,18 del S&P 500.
+        val cuadres = listOf(cuadre(WORLD, "2026-01-23", "10.9"), cuadre(SP500, "2026-01-23", "2.18"))
+        val esperado = setOf(Decision("d-a", WORLD, Por.CUADRES), Decision("d-b", SP500, Por.CUADRES))
+        assertEquals(esperado, decidir(movimientos, listOf(a, b), partida, cuadres).decisiones.toSet())
+        // En otro orden de la lista, lo mismo: decide el orden de los planes (inicio e id) y el de los ISIN.
+        assertEquals(esperado, decidir(movimientos.reversed(), listOf(b, a), partida, cuadres).decisiones.toSet())
+        // Sin los cuadres que los confirmen, nada.
+        assertTrue(decidir(movimientos, listOf(a, b), partida).decisiones.isEmpty())
+    }
+
+    @Test
     fun soloDecideSobreLosPlanesDetectadosSinEtf() {
         val manual = Datos.plan("a-mano", null, "50.00", 1, "2026-01-05")
         assertTrue(decidir(salidas().take(3), listOf(manual), listOf(partida(WORLD, "10", "80", "2026-01-02"))).decisiones.isEmpty())

@@ -9,8 +9,10 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -79,8 +81,12 @@ class DetalleMovimientoTest {
         // El concepto entero (en la lista se corta), la fecha, la cuenta y las acciones.
         esperar(fechaLarga(hoy))
         esperar("Banco Inventado")
-        esperar("Cambiar la categoría")
+        esperar("Categoría")
         esperar("Crear una regla con este comercio")
+        // La fila de la categoría ya se toca para cambiarla: no hay además un botón que diga lo mismo.
+        assertEquals(0, pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().size)
+        // Y dice en qué vistas cuenta, y cómo: es de la cuenta conjunta.
+        esperar("Cuenta como gasto en Total y Conjunta.")
         // No se cambió a mano: no hay nada que devolver a la automática.
         assertEquals(0, pantalla.onAllNodesWithText("Volver a automática").fetchSemanticsNodes().size)
     }
@@ -89,13 +95,18 @@ class DetalleMovimientoTest {
     fun elDetalleDeUnTraspasoDiceConQueCuentaYElDeUnaCompraElEtfYLasParticipaciones() {
         abrir()
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
-        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy)}")
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
+        // La categoría se llama «Traspaso» y la línea de debajo dice por qué no cuenta, sin repetir «no cuenta» dos veces.
+        esperar("No cuenta como gasto ni ingreso: el dinero pasa de una cuenta vuestra a otra.")
+        esperar("Traspaso")
+        assertEquals(0, pantalla.onAllNodesWithText("Traspaso, no cuenta").fetchSemanticsNodes().size)
         cerrarLaHoja()
 
         pantalla.onNodeWithText("Sin concepto").performClick()
         esperar("Por el plan de 50\u00A0€ de los ${diasEnPlural(hoy.dayOfWeek.value)}")
         esperar("ETF Inventado (INVE)")
         esperar("0,5 participaciones a 100\u00A0€ (cierre del ${Fechas.corta(hoy)})")
+        esperar("No es un gasto: cuenta como invertido en Total y Benito.")
         // Sin texto del banco no hay comercio con el que hacer una regla.
         assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
     }
@@ -106,7 +117,7 @@ class DetalleMovimientoTest {
         pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
         esperar("Automática: ninguna palabra clave la reconoce")
 
-        pantalla.onNodeWithText("Cambiar la categoría").performClick()
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Bizum")
         pantalla.onNodeWithText("Salud").performClick()
         // De vuelta en el detalle, ya con la categoría nueva y su motivo.
@@ -128,6 +139,31 @@ class DetalleMovimientoTest {
     }
 
     @Test
+    fun laReglaNuevaApartaLaCabeceraDeLaPestana() {
+        // Abierta desde la lista del mes es una pantalla interior más: la cabecera «Movimientos» se aparta, como con
+        // las palabras clave, y queda solo «‹ Movimientos».
+        val interiores = es.carteraconjunta.app.ui.componentes.InterioresAbiertos()
+        pantalla.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(es.carteraconjunta.app.ui.componentes.LocalInterioresAbiertos provides interiores) {
+                TemaConjunta { PantallaMovimientos(app) }
+            }
+        }
+        esperar("Buscar")
+        assertEquals(0, interiores.cuantos)
+        pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
+        esperar("Crear una regla con este comercio")
+        pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
+        esperar("Regla nueva")
+        assertEquals(1, interiores.cuantos)
+        // Lo que dio el banco se llama igual que en el detalle, no «Comercio».
+        esperar("Texto del banco")
+        assertEquals(0, pantalla.onAllNodesWithText("Comercio").fetchSemanticsNodes().size)
+        pantalla.onNode(hasText("Movimientos") and hasClickAction()).performClick()
+        esperar("Buscar")
+        assertEquals(0, interiores.cuantos)
+    }
+
+    @Test
     fun desdeElDetalleSeCreaUnaReglaViendoAntesCuantosMovimientosCambia() {
         abrir()
         pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
@@ -137,7 +173,7 @@ class DetalleMovimientoTest {
         // La palabra que se propone sale del texto, sin el número de operación, y se puede cambiar.
         esperar("Regla nueva")
         pantalla.onNode(hasSetTextAction()).assertTextContains("artesania inventada")
-        esperar("Elige una categoría")
+        esperar("Elegid una categoría")
         botonGuardar().assertIsNotEnabled()
 
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performClick()
@@ -159,6 +195,143 @@ class DetalleMovimientoTest {
         pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("m2") == ("supermercado" to "regla") }
         assertEquals("supermercado" to "regla", categoriaDe("m3"))
         assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "artesania inventada" && it.category == "supermercado" })
+    }
+
+    @Test
+    fun cambiarUnaPataDeUnTraspasoPreguntaSiCambiarLasDos() {
+        abrir()
+        pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
+        esperar("Vivienda")
+        pantalla.onNodeWithText("Vivienda").performClick()
+        // Lo puesto a mano no se empareja: la otra pata contaría como un ingreso suelto. Se dice antes de cambiar nada.
+        esperar("Es parte de un traspaso")
+        esperar("Pasaría a Otros ingresos")
+        assertEquals("traspaso" to "traspaso", categoriaDe("m4"))
+        pantalla.onNodeWithText("Poner los dos en Vivienda").performClick()
+        pantalla.waitUntil(10_000) { categoriaDe("m4") == "vivienda" to "manual" && categoriaDe("m5") == "vivienda" to "manual" }
+    }
+
+    @Test
+    fun laPreguntaDelTraspasoSigueAlGirarElMovil() {
+        val recreacion = StateRestorationTester(pantalla)
+        recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
+        esperar("Buscar")
+        pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
+        esperar("Vivienda")
+        pantalla.onNodeWithText("Vivienda").performClick()
+        esperar("Es parte de un traspaso")
+
+        // Como al girar el móvil: la pregunta sigue, con la otra pata contada otra vez, y se puede contestar.
+        recreacion.emulateSavedInstanceStateRestore()
+        esperar("Es parte de un traspaso")
+        esperar("Pasaría a Otros ingresos")
+        pantalla.onNodeWithText("Solo este").performClick()
+        pantalla.waitUntil(10_000) { categoriaDe("m4") == "vivienda" to "manual" && categoriaDe("m5") == "otros_ingresos" to "auto" }
+    }
+
+    @Test
+    fun unaPalabraQueEncajaConCualquierTransferenciaSeAvisaYSePasaARegla() {
+        // IBAN inventados: las cuentas de la app acaban en 1111, 2222 y 3333; la de la hipoteca (···4444) no está en ella.
+        val sql = app.db.openHelper.writableDatabase
+        listOf("conjunta" to "1111", "de-ana" to "2222", "broker" to "3333").forEach { (id, fin) ->
+            sql.execSQL("UPDATE accounts SET iban_last4 = ? WHERE id = ?", arrayOf<Any>(fin, id))
+        }
+        movimiento("conjunta", "h1", -40_000, "Transferencia Interna")
+        sql.execSQL("UPDATE movements SET counterparty_account = 'ES00 0000 0000 0000 0000 4444' WHERE id = 'h1'")
+        runBlocking {
+            app.movimientos.anadirPalabra(es.carteraconjunta.core.modelo.Categoria.VIVIENDA, "Transferencia Interna")
+            app.alCambiarMovimientos()
+        }
+        abrir()
+        // En «Palabras clave», en ámbar y con lo que conviene hacer.
+        pantalla.onNodeWithText("Palabras clave").performClick()
+        esperar("«transferencia interna» encaja con cualquier transferencia; mejor una regla por la cuenta. Abrid una de esas transferencias y tocad «Pasar a regla por cuenta».")
+        pantalla.onNodeWithText("Movimientos").performClick()
+        esperar("Buscar")
+
+        pantalla.onNodeWithText("Transferencia Interna").performClick()
+        esperar("Por la palabra «transferencia interna»")
+        esperar("Encaja con cualquier transferencia")
+        // Que cuenta como gasto se dice una vez, bajo la categoría; la cuenta de destino solo dice que es de fuera.
+        assertEquals(1, pantalla.onAllNodesWithText("como gasto", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+        esperar("Fuera de la app")
+        // El motivo ya no va en ámbar con una frase larga: la única línea de aviso es la corta.
+        assertEquals(0, pantalla.onAllNodesWithText("mejor una regla por la cuenta", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con esta cuenta").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Pasar a regla por cuenta").performClick()
+        esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda")
+        esperar("Por la regla de la cuenta ···4444")
+        assertEquals(0, pantalla.onAllNodesWithText("Encaja con cualquier transferencia").fetchSemanticsNodes().size)
+        assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "es0000000000000000004444" && it.category == "vivienda" && !it.borrado })
+        // La palabra ya no hace nada: se ofrece quitarla ahí mismo, con «Deshacer».
+        fun viva() = runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "transferencia interna" }
+        esperar("Las reglas por cuenta ya hacen lo que hacía «transferencia interna»: quitarla no cambia ningún movimiento.")
+        pantalla.onNodeWithText("Quitar la palabra").performClick()
+        esperar("«transferencia interna» quitada.")
+        pantalla.waitUntil(10_000) { !viva() }
+        pantalla.onAllNodesWithText("Deshacer").onLast().performClick()
+        pantalla.waitUntil(10_000) { viva() }
+        esperar("Quitar la palabra")
+    }
+
+    @Test
+    fun cambiarSoloUnaPataDejaLaOtraConSuCategoriaAutomatica() {
+        abrir()
+        pantalla.onNodeWithText("Envio Recibido").performClick()
+        esperar("Es un traspaso con Cuenta inventada del ${Fechas.corta(hoy, hoy)}")
+        pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
+        esperar("Nómina")
+        pantalla.onNodeWithText("Nómina").performClick()
+        esperar("Pasaría a Otros gastos")
+        // Con una categoría de ingresos no se ofrece ponerlas las dos: la salida sería un gasto llamado «Nómina».
+        assertEquals(0, pantalla.onAllNodesWithText("Poner los dos en Nómina").fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("Solo este").performClick()
+        pantalla.waitUntil(10_000) { categoriaDe("m5") == "nomina" to "manual" && categoriaDe("m4") == "otros_gastos" to "auto" }
+    }
+
+    @Test
+    fun unaPalabraGenericaQueYaSobraSePuedeQuitarYDeshacer() {
+        // IBAN inventados, como arriba. La hipoteca ya tiene su regla por cuenta: «transferencia interna» no hace nada.
+        val sql = app.db.openHelper.writableDatabase
+        listOf("conjunta" to "1111", "de-ana" to "2222", "broker" to "3333").forEach { (id, fin) ->
+            sql.execSQL("UPDATE accounts SET iban_last4 = ? WHERE id = ?", arrayOf<Any>(fin, id))
+        }
+        movimiento("conjunta", "h1", -40_000, "Transferencia Interna")
+        sql.execSQL("UPDATE movements SET counterparty_account = 'ES00 0000 0000 0000 0000 4444' WHERE id = 'h1'")
+        runBlocking {
+            app.movimientos.anadirPalabra(es.carteraconjunta.core.modelo.Categoria.VIVIENDA, "Transferencia Interna")
+            app.movimientos.anadirPalabra(es.carteraconjunta.core.modelo.Categoria.VIVIENDA, "ES00 0000 0000 0000 0000 4444")
+            app.alCambiarMovimientos()
+        }
+        fun viva() = runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "transferencia interna" }
+        abrir()
+        pantalla.onNodeWithText("Palabras clave").performClick()
+        esperar("Las reglas por cuenta ya hacen lo que hacía «transferencia interna»: quitarla no cambia ningún movimiento.")
+        pantalla.onNodeWithText("Quitar la palabra").performClick()
+        esperar("«transferencia interna» quitada.")
+        pantalla.waitUntil(10_000) { !viva() }
+        // La hipoteca sigue en vivienda, por su cuenta.
+        pantalla.waitUntil(10_000) { categoriaDe("h1").first == "vivienda" }
+        pantalla.onNodeWithText("Deshacer").performClick()
+        pantalla.waitUntil(10_000) { viva() }
+        esperar("Las reglas por cuenta ya hacen lo que hacía «transferencia interna»: quitarla no cambia ningún movimiento.")
+    }
+
+    @Test
+    fun conUnBizumNoSeOfreceUnaReglaConSuComercio() {
+        movimiento("de-ana", "b1", 1_500, "BIZUM DE LUIS INVENTADO CENA")
+        runBlocking { app.alCambiarMovimientos() }
+        abrir()
+        esperar("Bizum de Luis Inventado Cena")
+        pantalla.onNodeWithText("Bizum de Luis Inventado Cena").performClick()
+        esperar("Categoría")
+        esperar("Bizum, devolución")
+        // La otra parte es una persona, y un Bizum va siempre a Bizum: una regla con su nombre no serviría de nada.
+        assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -186,11 +359,11 @@ class DetalleMovimientoTest {
     /** Cierra la hoja como al deslizarla hacia abajo. */
     private fun cerrarLaHoja() {
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun categoriaDe(id: String): Pair<String?, String?> =
-        runBlocking { app.db.movimientos().buscarMovimiento(if (id == "m5") "de-ana" else "conjunta", id) }!!.let { it.category to it.categorySource }
+        runBlocking { app.db.movimientos().buscarMovimiento(if (id == "m5" || id == "b1") "de-ana" else "conjunta", id) }!!.let { it.category to it.categorySource }
 
     private fun cuenta(id: String, banco: String, nombre: String, titular: String) {
         app.db.openHelper.writableDatabase.execSQL(

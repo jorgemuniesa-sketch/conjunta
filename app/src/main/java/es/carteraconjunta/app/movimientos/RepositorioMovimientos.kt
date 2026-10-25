@@ -75,7 +75,18 @@ data class DetalleMovimiento(
     val palabra: String,
     /** La cuenta de la otra parte, si el banco la da: a dónde fue o de dónde vino el dinero. */
     val otraParte: OtraParte? = null,
+    /**
+     * La cuenta de la otra parte si no es de la app, como palabra de una regla por cuenta
+     * ([Categorizador.cuentaDeFuera]): con ella se puede hacer una regla. null si el banco no la da o es vuestra.
+     */
+    val cuentaDeFuera: String? = null,
 )
+
+/**
+ * Una pata de un traspaso que dejaría de serlo al cambiar a mano la categoría de otra ([RepositorioMovimientos.patasSueltas]):
+ * el movimiento con la categoría que tendría entonces, y su cuenta.
+ */
+data class PataSuelta(val movimiento: Movimiento, val cuenta: Cuenta?)
 
 /**
  * La cuenta de la otra parte de un movimiento ([iban], en grupos de cuatro): [nuestra] si es una cuenta de la app, y
@@ -99,6 +110,13 @@ data class ReglaAprendida(
     val desplazada: String?,
     /** Cuántos otros movimientos ya guardados cambian de categoría con ella. */
     val cambian: Int,
+    /**
+     * Si es una regla por cuenta ([Categorizador.esPalabraDeCuenta]): las cuatro últimas cifras de esa cuenta, para el aviso
+     * («lo que vaya a la cuenta ···4444»). null si es la de un comercio.
+     */
+    val cuenta: String? = null,
+    /** Si el movimiento del que se aprendió entra dinero: «lo que llegue de la cuenta» en vez de «lo que vaya a». */
+    val entra: Boolean = false,
 )
 
 /** Lo que pasaría al guardar una palabra clave: se enseña antes de guardarla. */
@@ -116,8 +134,8 @@ data class Simulacion(
 
 /**
  * Categorías de los movimientos y palabras clave (`category_rules`). Este módulo solo escribe
- * `movements.category`, `category_source` y `pair_id`, y `category_rules`; cada escritura sella
- * `actualizado_en` y `origen`, y borrar una regla es marcarla.
+ * `movements.category`, `category_source` y `pair_id`, y `category_rules`. Una regla sella `actualizado_en` y `origen`,
+ * y borrarla es marcarla; lo puesto a mano sella `categoria_en` y `categoria_origen`; el recálculo no sella nada.
  */
 /** Un recálculo de categorías cada vez en todo el proceso (ver [RepositorioMovimientos.recalcular]). */
 private val TURNO_RECALCULO = Mutex()
@@ -134,6 +152,14 @@ class RepositorioMovimientos(
     val hayMovimientos: Flow<Boolean> = dao.hayMovimientos()
 
     val cuentas: Flow<List<Cuenta>> = dao.cuentasVivas().map { filas -> filas.mapNotNull(::aCuenta) }
+
+    /**
+     * La fecha del primer movimiento guardado de cada cuenta viva: de ella sale el primer mes completo de cada vista
+     * (`Analisis.primerMes`), aunque se lean solo unos meses de movimientos.
+     */
+    val primerasFechas: Flow<Map<String, LocalDate>> = dao.primerosMovimientos().map { filas ->
+        filas.mapNotNull { f -> fecha(f.fecha)?.let { f.cuenta to it } }.toMap()
+    }
 
     fun movimientosDelMes(mes: YearMonth): Flow<List<Movimiento>> =
         dao.delPeriodo(mes.atDay(1).toString(), mes.atEndOfMonth().toString())
@@ -201,6 +227,7 @@ class RepositorioMovimientos(
                 val nuestra = cuentas.firstOrNull { it.id != cuentaId && it.ibanUltimos4?.uppercase() == fin }
                 OtraParte(iban, nuestra, Categorizador.esDeFuera(m, cuentas))
             },
+            cuentaDeFuera = Categorizador.cuentaDeFuera(m, cuentas),
         )
     }
 
@@ -255,8 +282,12 @@ class RepositorioMovimientos(
         return ResultadoPalabra.Anadida
     }
 
-    /** La palabra como se guarda: sin mayúsculas ni tildes y con el largo máximo. */
-    private fun palabraDe(texto: String): String = Texto.normalizar(texto).take(LARGO_MAXIMO).trim()
+    /**
+     * La palabra como se guarda: sin mayúsculas ni tildes y con el largo máximo. Un IBAN, junto: es una regla por cuenta
+     * ([Categorizador.esPalabraDeCuenta]), escrito como se escriba.
+     */
+    private fun palabraDe(texto: String): String =
+        Categorizador.palabraDeCuenta(texto) ?: Texto.normalizar(texto).take(LARGO_MAXIMO).trim()
 
     /** El id de la regla: el de la inicial si la palabra es una de las iniciales de esa categoría; si no, el propio. */
     private fun idDe(categoria: Categoria, palabra: String): String =
@@ -317,6 +348,28 @@ class RepositorioMovimientos(
         dao.guardarRegla(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen()))
     }
 
+    /** Deshace [borrarRegla]: la palabra vuelve tal cual estaba. Quien llama recalcula después las categorías. */
+    suspend fun restaurarRegla(id: String) {
+        val fila = dao.buscarRegla(id) ?: return
+        if (!fila.borrado) return
+        dao.guardarRegla(fila.copy(borrado = false, actualizadoEn = ahora(), origen = origen()))
+    }
+
+    /**
+     * Los ids de las palabras vuestras que encajan con cualquier transferencia y ya sobran ([ReglaNueva.sobra]): las reglas
+     * por cuenta se llevan lo que ellas se llevaban y quitarlas no cambia ningún movimiento. *Palabras clave* ofrece
+     * quitarlas; no se borran solas. Recorre todos los movimientos: fuera del hilo de la pantalla.
+     */
+    suspend fun palabrasQueSobran(): Set<String> {
+        val reglas = dao.reglas().mapNotNull(::aRegla)
+        val genericas = reglas.filter(Categorizador::encajaConCualquierTransferencia)
+        if (genericas.isEmpty() || reglas.none { Categorizador.esPalabraDeCuenta(Texto.normalizar(it.palabra)) }) return emptySet()
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val movimientos = movimientosVivos(cuentas)
+        val planes = dao.planes().mapNotNull(::aPlan)
+        return genericas.filter { ReglaNueva.sobra(movimientos, cuentas, planes, reglas, it) }.mapTo(HashSet()) { it.id }
+    }
+
     // ---- Categorías de los movimientos ----
 
     /** Cambio a mano: gana siempre y ningún recálculo lo toca. Deja de ser pata de un traspaso. */
@@ -331,13 +384,19 @@ class RepositorioMovimientos(
      * viaja al otro móvil, se ve y se borra en *Palabras clave*, y lo puesto a mano en un movimiento le sigue ganando.
      *
      * No aprende nada (null) de un movimiento sin comercio, de un Bizum (cada uno es de una cosa distinta), si la
-     * categoría es otros gastos u otros ingresos (no dicen nada) o si las palabras clave ya lo llevan a esa categoría.
-     * Llamarla dos veces seguidas da null la segunda.
+     * categoría es otros gastos u otros ingresos (no dicen nada), traspaso o inversión (lo es ese movimiento, no todo lo
+     * que lleve su texto: «Transferencia Interna» va igual a Trade Republic que a la hipoteca) o si las palabras clave ya
+     * lo llevan a esa categoría. Llamarla dos veces seguidas da null la segunda.
+     *
+     * Si el banco dice que el dinero va a (o viene de) una cuenta que no está en la app, aprende de esa cuenta y no del
+     * comercio ([aprenderCuenta]): «Transferencia Interna» lo pone Ibercaja a todo, la cuenta de destino no engaña.
      */
     suspend fun aprender(cuentaId: String, id: String, categoria: Categoria): ReglaAprendida? = db.withTransaction {
-        if (categoria !in CATEGORIAS_DE_REGLA) return@withTransaction null
         val m = dao.buscarMovimiento(cuentaId, id)?.takeIf { !it.borrado }?.let(::aMovimiento) ?: return@withTransaction null
         if (BizumRecibido.esBizum(m)) return@withTransaction null
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        Categorizador.cuentaDeFuera(m, cuentas)?.let { return@withTransaction aprenderCuenta(m, it, categoria, cuentas) }
+        if (categoria !in CATEGORIAS_QUE_SE_APRENDEN) return@withTransaction null
         val reconocido = NombreComercio.de(m) ?: return@withTransaction null
         val palabra = palabraDe(reconocido.palabra)
         if (palabra.length < NombreComercio.LARGO_MINIMO) return@withTransaction null
@@ -349,11 +408,54 @@ class RepositorioMovimientos(
         if (actual != null && Categorizador.categoriaPorPalabra(sinMano, actual) == categoria) return@withTransaction null
         val existente = filas.firstOrNull { it.mismaPalabra(palabra, categoria) }
         if (existente?.category == categoria.id) return@withTransaction null
-        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
         val nueva = ReglaCategoria(idDe(categoria, palabra), palabra, categoria, prioridadDe(categoria))
         val cambian = ReglaNueva.cambios(movimientosVivos(cuentas), cuentas, dao.planes().mapNotNull(::aPlan), reglas, nueva).size
         if (ponerPalabra(categoria, palabra) != ResultadoPalabra.Anadida) return@withTransaction null
         ReglaAprendida(reconocido.nombre, palabra, categoria, nueva.id, existente?.id, cambian)
+    }
+
+    /**
+     * «Pasar a regla por cuenta»: el movimiento [id] está en su categoría por una palabra genérica
+     * ([Categorizador.encajaConCualquierTransferencia]) y va a una cuenta de fuera de la app; guarda la regla por esa cuenta
+     * en la categoría que ya tiene, para que no dependa de la palabra, con lo que hace falta para deshacerla. La palabra
+     * genérica se queda (es vuestra): se puede borrar en *Palabras clave*. null si no hay cuenta de fuera o ya lo hace una
+     * regla por cuenta. Quien llama recalcula después las categorías.
+     */
+    suspend fun pasarACuenta(cuentaId: String, id: String): ReglaAprendida? = db.withTransaction {
+        val m = dao.buscarMovimiento(cuentaId, id)?.takeIf { !it.borrado }?.let(::aMovimiento) ?: return@withTransaction null
+        val categoria = m.categoria ?: return@withTransaction null
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val cuenta = Categorizador.cuentaDeFuera(m, cuentas) ?: return@withTransaction null
+        aprenderCuenta(m, cuenta, categoria, cuentas)
+    }
+
+    /**
+     * [aprender] de la cuenta de fuera de [m] ([cuenta], ya como palabra): una regla por cuenta en [categoria], para que lo
+     * que vaya a (o venga de) esa cuenta vaya solo ahí. Vale cualquier categoría menos traspaso (lo que va fuera de la app
+     * nunca lo es): también otros gastos u otros ingresos, que saca esa cuenta de una palabra genérica que no le toca, e
+     * inversión (un bróker que no está en la app). Se aprende aunque una palabra genérica ya lo lleve a esa categoría:
+     * «Transferencia Interna → Vivienda» deja de hacer falta para la hipoteca. No, si ya lo hace una regla por cuenta.
+     */
+    private suspend fun aprenderCuenta(m: Movimiento, cuenta: String, categoria: Categoria, cuentas: List<Cuenta>): ReglaAprendida? {
+        if (categoria !in CATEGORIAS_POR_CUENTA) return null
+        val filas = dao.reglas()
+        val reglas = filas.mapNotNull(::aRegla)
+        val sinMano = m.copy(categoria = null, origenCategoria = null)
+        val actual = Categorizador.porPalabras(sinMano, reglas, cuentas)
+        if (actual != null && Categorizador.esPalabraDeCuenta(palabraDe(actual.palabra)) &&
+            Categorizador.categoriaPorPalabra(sinMano, actual) == categoria
+        ) {
+            return null
+        }
+        val existente = filas.firstOrNull { it.mismaPalabra(cuenta, categoria) }
+        if (existente?.category == categoria.id) return null
+        val nueva = ReglaCategoria(idDe(categoria, cuenta), cuenta, categoria, prioridadDe(categoria))
+        val cambian = ReglaNueva.cambios(movimientosVivos(cuentas), cuentas, dao.planes().mapNotNull(::aPlan), reglas, nueva).size
+        if (ponerPalabra(categoria, cuenta) != ResultadoPalabra.Anadida) return null
+        return ReglaAprendida(
+            comercio = "", palabra = cuenta, categoria = categoria, id = nueva.id, desplazada = existente?.id, cambian = cambian,
+            cuenta = Categorizador.finalDeCuenta(cuenta), entra = m.importe.centimos > 0,
+        )
     }
 
     /**
@@ -364,6 +466,31 @@ class RepositorioMovimientos(
         borrarRegla(aprendida.id)
         val desplazada = aprendida.desplazada?.let { dao.buscarRegla(it) } ?: return@withTransaction
         if (desplazada.borrado) dao.guardarRegla(desplazada.copy(borrado = false, actualizadoEn = ahora(), origen = origen()))
+    }
+
+    /**
+     * Las otras patas del traspaso de [id] que dejarían de serlo si se le pone a mano [categoria]: lo puesto a mano no se
+     * empareja, así que la otra pata se queda suelta y cuenta como ingreso o gasto. Cada una con la categoría que tendría
+     * entonces, contada con el mismo [Categorizador] del recálculo (puede emparejarse con otra o ser una inversión: entonces
+     * no sale). Vacío si no es un traspaso. Recorre todos los movimientos: fuera del hilo de la pantalla.
+     */
+    suspend fun patasSueltas(cuentaId: String, id: String, categoria: Categoria): List<PataSuelta> {
+        val cuentas = dao.cuentas().mapNotNull(::aCuenta)
+        val todos = movimientosVivos(cuentas)
+        val m = todos.firstOrNull { it.cuentaId == cuentaId && it.id == id } ?: return emptyList()
+        val par = m.parId?.takeIf { m.origenCategoria == OrigenCategoria.TRASPASO } ?: return emptyList()
+        val otras = todos.filter { it.parId == par && it !== m }.map { it.cuentaId to it.id }.toSet()
+        if (otras.isEmpty()) return emptyList()
+        val conElCambio = todos.map { if (it === m) it.copy(categoria = categoria, origenCategoria = OrigenCategoria.MANUAL, parId = null) else it }
+        return Categorizador.aplicar(conElCambio, cuentas, dao.planes().mapNotNull(::aPlan), dao.reglas().mapNotNull(::aRegla))
+            .filter { (it.cuentaId to it.id) in otras && it.categoria != Categoria.TRASPASO }
+            .sortedWith(compareBy<Movimiento> { it.fecha }.thenBy { it.cuentaId }.thenBy { it.id })
+            .map { suelta -> PataSuelta(suelta, cuentas.firstOrNull { it.id == suelta.cuentaId }) }
+    }
+
+    /** [ponerManual] en varios movimientos a la vez ([movimientos]: cuenta e id), todos o ninguno. */
+    suspend fun ponerManual(movimientos: List<Pair<String, String>>, categoria: Categoria) = db.withTransaction {
+        movimientos.forEach { (cuentaId, id) -> ponerManual(cuentaId, id, categoria) }
     }
 
     /** Quita el cambio a mano; el siguiente [recalcular] le pone la categoría automática. */
@@ -399,7 +526,7 @@ class RepositorioMovimientos(
                 fila.pairId != nuevo.parId
             if (cambia) nuevo else null
         }
-        if (cambios.isNotEmpty()) dao.ponerCategoriasAutomaticas(cambios, ahora(), origen())
+        if (cambios.isNotEmpty()) dao.ponerCategoriasAutomaticas(cambios)
         return cambios.size
     }
 
@@ -489,6 +616,26 @@ class RepositorioMovimientos(
          */
         val CATEGORIAS_DE_REGLA: List<Categoria> =
             Categoria.entries.filter { it != Categoria.OTROS_INGRESOS && it != Categoria.OTROS_GASTOS }
+
+        /**
+         * Categorías de las que se aprende al cambiar a mano un movimiento ([aprender]): las de [CATEGORIAS_DE_REGLA] sin
+         * traspaso ni inversión, que se eligen solo con «Crear una regla con este comercio».
+         */
+        val CATEGORIAS_QUE_SE_APRENDEN: List<Categoria> =
+            CATEGORIAS_DE_REGLA.filter { it != Categoria.TRASPASO && it != Categoria.INVERSION }
+
+        /**
+         * Categorías de una regla por cuenta (ver [aprender]): todas menos traspaso, que nunca es lo que va a una cuenta de
+         * fuera de la app.
+         */
+        val CATEGORIAS_POR_CUENTA: List<Categoria> = Categoria.entries.filter { it != Categoria.TRASPASO }
+
+        /**
+         * Si al cambiar una pata de un traspaso a [categoria] se ofrece ponerlas todas en ella: en una de gasto (la entrada
+         * devuelve la salida y el total no cambia), en otros gastos o en otros ingresos. En una de ingresos (nómina,
+         * ventas…) o en inversión no: la salida contaría como gasto con ese nombre.
+         */
+        fun todasLasPatasEn(categoria: Categoria): Boolean = categoria.esGasto || categoria == Categoria.OTROS_INGRESOS
 
         /**
          * Las palabras añadidas desde la app van en el bloque de prioridad de su categoría, como las

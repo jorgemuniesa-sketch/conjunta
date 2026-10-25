@@ -15,6 +15,8 @@ import es.carteraconjunta.core.avisos.Hogar.HOY
 import es.carteraconjunta.core.avisos.Hogar.datos
 import es.carteraconjunta.core.avisos.Hogar.hace
 import es.carteraconjunta.core.avisos.Hogar.mov
+import es.carteraconjunta.core.analisis.Analisis
+import es.carteraconjunta.core.analisis.ProximosCargos
 import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
@@ -24,6 +26,7 @@ import es.carteraconjunta.core.presupuestos.Presupuesto
 import es.carteraconjunta.core.presupuestos.Presupuestos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -485,6 +488,25 @@ class ReglasInteligentesTest {
         assertEquals(PresupuestoAlcanzado.SUPERADO, pasado.umbral)
         assertEquals(Dinero(1_000), pasado.exceso)
         assertEquals(setOf(al80.clave), pasado.tambien)
+    }
+
+    @Test
+    fun losPresupuestosCuentanDesdeElPrimerMovimientoGuardadoComoSuPantalla() {
+        // La cuenta de casa tiene movimientos desde 2024, pero de los 24 meses leídos solo hay compras en los dos últimos
+        // meses: sin las primeras fechas, la media de lo leído saldría de dos meses y no de seis, como en su pantalla.
+        val primeras = mapOf(CASA.id to LocalDate.parse("2024-01-02"))
+        val antes = Hogar.compraDeLaSemana(ANTERIORES.takeLast(2))
+        val d = datos(
+            listOf(mov(CASA, HOY, -10_000, mercadona, Categoria.SUPERMERCADO)), antes = antes,
+            activos = setOf(TipoInteligente.PRESUPUESTO), presupuestos = listOf(supermercado),
+        ).copy(primeras = primeras)
+        val recibos = ProximosCargos.recibosQueFaltan(ProximosCargos.calcular(d.movimientos, d.cuentas, Vista.TOTAL, HOY, emptyList()))
+        val pantalla = Presupuestos.progreso(
+            listOf(supermercado), Analisis.resumen(d.movimientos, d.cuentas, Vista.TOTAL, octubre, primeras, recibos), Vista.TOTAL, HOY,
+        ).single()
+        val aviso = AvisosInteligentes.progresos(d, Vista.TOTAL).single()
+        assertEquals(pantalla, aviso)
+        assertNotEquals(pantalla.proyeccion, AvisosInteligentes.progresos(d.copy(primeras = null), Vista.TOTAL).single().proyeccion)
     }
 
     @Test

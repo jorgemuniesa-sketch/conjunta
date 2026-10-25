@@ -35,6 +35,28 @@ object FotoDiaria {
     }
 
     /**
+     * La [foto] de un día pasado con los cierres que han llegado después (el de ese mismo día, si EODHD lo publicó tarde y
+     * la foto de la noche se quedó con el de la víspera): la cartera se vuelve a valorar a su fecha y el efectivo, que es
+     * el saldo de las cuentas de entonces, se queda como estaba.
+     */
+    fun rehacer(
+        foto: Foto,
+        partida: Iterable<Participaciones>,
+        compras: Iterable<Compra>,
+        precios: HistoricoPrecios,
+        cuadres: Iterable<Cuadre> = emptyList(),
+    ): Foto {
+        val valoracion = Valoracion.valorar(foto.fecha, partida, compras, precios, cuadres = cuadres)
+        return foto.copy(
+            valorCartera = valoracion.valor,
+            invertido = valoracion.invertido,
+            valorP1 = valoracion.p1.valor,
+            valorP2 = valoracion.p2.valor,
+            estimada = valoracion.estimada,
+        )
+    }
+
+    /**
      * [valoracion] debe estar hecha a la misma fecha. El efectivo es la suma de los saldos conocidos de todas
      * las cuentas (las de las dos personas y la conjunta); una cuenta sin saldo no suma.
      */

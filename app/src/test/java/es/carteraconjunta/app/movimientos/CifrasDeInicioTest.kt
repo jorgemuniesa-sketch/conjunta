@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -139,10 +140,13 @@ class CifrasDeInicioTest {
     fun loInvertidoLlevaASusMovimientosPorCuenta() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
         esperar("Este mes")
-        // Lo invertido no es un gasto, y la tarjeta lo dice sin cifras; aquí es más de lo ahorrado.
+        // Lo invertido no es un gasto, y la tarjeta lo dice sin cifras detrás de su (i); aquí es más de lo ahorrado.
+        esperar("¿Lo invertido es un gasto?")
+        assertEquals(0, pantalla.onAllNodesWithText("Lo invertido no es un gasto", substring = true).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("¿Lo invertido es un gasto?").performScrollTo().performClick()
         esperar("Lo invertido no es un gasto ni baja el ahorro. Este mes es más de lo ahorrado: sale del saldo de las cuentas.")
         pulsarCifra("Invertido")
-        esperar("No es un gasto: el dinero pasa del efectivo a la cartera y no baja el ahorro.")
+        esperar("No es un gasto: el dinero pasa de las cuentas a la cartera y no baja el ahorro.")
         esperar("Por cuenta")
         esperar("90,00\u00A0€")
         atras()

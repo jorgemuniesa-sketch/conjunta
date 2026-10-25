@@ -37,6 +37,15 @@ object FormatoAnalisis {
         return "$signo$abs\u00A0€"
     }
 
+    /**
+     * Lo que entra o sale en euros redondos, con su signo como en el resto de la app: `+1.053 €`, `-2.486 €`. Lo que
+     * redondea a cero va sin signo (`0 €`): ni entra ni sale.
+     */
+    fun eurosRedondosConSigno(d: Dinero): String = (if (eurosRedondeados(d) > 0) "+" else "") + eurosRedondos(d)
+
+    /** Los euros enteros de [d], redondeados como en [eurosRedondos]. */
+    fun eurosRedondeados(d: Dinero): Long = BigDecimal.valueOf(d.centimos, 2).setScale(0, RoundingMode.HALF_UP).toLong()
+
     /** `12.5` → `+12,5 %`, `-3.0` → `-3,0 %`, `0.0` → `0,0 %`. */
     fun porcentajeConSigno(p: BigDecimal): String {
         val signo = if (p.signum() > 0) "+" else ""
@@ -80,11 +89,16 @@ object ColoresAnalisis {
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    /** El color suave de fondo de [deTono], para las pastillas. */
+    /**
+     * El color de lo que entra (verde) o sale (rojo) en una cifra con signo de [FormatoAnalisis.eurosRedondosConSigno];
+     * lo que redondea a cero, en tinta.
+     */
     @Composable
-    fun suaveDeTono(tono: Int): Color = when {
-        tono > 0 -> Conjunta.colores.positivoSuave
-        tono < 0 -> Conjunta.colores.negativoSuave
-        else -> MaterialTheme.colorScheme.surfaceVariant
+    fun deSigno(d: Dinero): Color = java.lang.Long.signum(FormatoAnalisis.eurosRedondeados(d)).let { s ->
+        when {
+            s > 0 -> mejor()
+            s < 0 -> peor()
+            else -> MaterialTheme.colorScheme.onSurface
+        }
     }
 }

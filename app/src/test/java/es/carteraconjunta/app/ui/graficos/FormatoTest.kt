@@ -39,16 +39,16 @@ class FormatoTest {
         assertEquals("-0,3\u00A0%", Formato.porcentaje(BigDecimal("-0.25")))
         assertEquals("sept", Formato.mesCorto(YearMonth.of(2026, 9)))
         assertEquals("octubre de 2026", Formato.mesLargo(YearMonth.of(2026, 10)))
-        assertEquals("2 oct 2026", Formato.fecha(LocalDate.of(2026, 10, 2)))
-        assertEquals("2 oct", Formato.fechaCorta(LocalDate.of(2026, 10, 2)))
+        assertEquals("2\u00A0oct 2026", Formato.fecha(LocalDate.of(2026, 10, 2)))
+        assertEquals("2\u00A0oct", Formato.fechaCorta(LocalDate.of(2026, 10, 2)))
         assertEquals("Viernes, 2 de octubre", Formato.dia(LocalDate.of(2026, 10, 2)))
     }
 
     @Test
     fun `sin el ano solo si es de este ano`() {
         val hoy = LocalDate.of(2026, 10, 16)
-        assertEquals("2 oct", Formato.fecha(LocalDate.of(2026, 10, 2), hoy))
-        assertEquals("9 oct 2025", Formato.fecha(LocalDate.of(2025, 10, 9), hoy))
+        assertEquals("2\u00A0oct", Formato.fecha(LocalDate.of(2026, 10, 2), hoy))
+        assertEquals("9\u00A0oct 2025", Formato.fecha(LocalDate.of(2025, 10, 9), hoy))
     }
 
     @Test

@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,7 +87,7 @@ fun FilaMovimiento(
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(onClick = alTocar)
+            .clickable(onClickLabel = stringResource(R.string.movimientos_ver_detalle), role = Role.Button, onClick = alTocar)
             .heightIn(min = 64.dp)
             .padding(horizontal = Espacio.relleno, vertical = Espacio.m),
         verticalAlignment = Alignment.CenterVertically,

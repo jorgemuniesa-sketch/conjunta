@@ -115,8 +115,11 @@ class RepositorioDestacados(
         val noSonRecibos = ocultos ?: this.ocultos.first()
         val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
         return Vista.entries.associateWith { vista ->
-            val analisisDelMes = analisis.calcular(vista, mes)
-            val (prevision, calendario) = ProximosCargos.conCalendario(movimientos, cuentas, vista, dia, planes, noSonRecibos)
+            val (sinGasto, calendario) = ProximosCargos.conCalendario(movimientos, cuentas, vista, dia, planes, noSonRecibos)
+            // El análisis con los recibos que faltan de esta misma previsión: su previsión de gasto no baja de lo gastado
+            // más ellos, y «Este mes» la resta del ahorro previsto (`AhorroPrevisto`).
+            val analisisDelMes = analisis.calcular(vista, mes, ProximosCargos.recibosQueFaltan(sinGasto))
+            val prevision = sinGasto.copy(gastoPrevisto = analisisDelMes.acumulado.proyeccion?.estimada)
             InicioDeVista(
                 vista = vista,
                 prevision = prevision,
@@ -130,6 +133,38 @@ class RepositorioDestacados(
                 calendario = calendario,
             )
         }
+    }
+
+    /**
+     * Solo lo que falta por llegar en el mes de [dia] en cada vista: la `prevision` de [calcular], con las mismas
+     * entradas (24 meses de movimientos, cuentas, planes y lo que no es un recibo) y la misma cuenta, sin destacados ni
+     * calendario. Para los widgets, que no tienen Inicio abierto y cuentan con ella en el ahorro previsto
+     * (`AhorroPrevisto`).
+     */
+    suspend fun previsiones(dia: LocalDate = hoy()): Map<Vista, PrevisionDelMes> {
+        val mes = YearMonth.from(dia)
+        val cuentas = this.cuentas.first()
+        val planes = this.planes.first()
+        val noSonRecibos = this.ocultos.first()
+        val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
+        return Vista.entries.associateWith { vista ->
+            val sinGasto = ProximosCargos.calcular(movimientos, cuentas, vista, dia, planes, noSonRecibos)
+            sinGasto.copy(gastoPrevisto = analisis.calcular(vista, mes, ProximosCargos.recibosQueFaltan(sinGasto)).acumulado.proyeccion?.estimada)
+        }
+    }
+
+    /**
+     * Los recibos que faltan en el mes de [dia] en [vista], los de «Próximos cargos» (con las mismas entradas que
+     * [calcular]), por categoría. El análisis y los presupuestos los piden para que su previsión de fin de mes no baje de
+     * lo gastado más ellos. No usa el análisis: se puede pedir desde él.
+     */
+    suspend fun recibosQueFaltan(vista: Vista, dia: LocalDate): Map<Categoria, Dinero> {
+        val mes = YearMonth.from(dia)
+        val cuentas = this.cuentas.first()
+        val planes = this.planes.first()
+        val noSonRecibos = this.ocultos.first()
+        val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
+        return ProximosCargos.recibosQueFaltan(ProximosCargos.calcular(movimientos, cuentas, vista, dia, planes, noSonRecibos))
     }
 
     /** Los movimientos vivos entre dos fechas, con el enlace de los traspasos y lo que dice el banco de cada uno. */

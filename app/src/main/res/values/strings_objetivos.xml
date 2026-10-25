@@ -2,7 +2,7 @@
 <resources>
     <!-- Tarjeta de Inicio -->
     <string name="objetivos_ver">Ver todos</string>
-    <string name="objetivos_invitacion">Ponle nombre y cifra a lo que ahorráis.</string>
+    <string name="objetivos_invitacion">Ponedle nombre y cifra a lo que ahorráis.</string>
     <string name="objetivos_invitacion_vista">Aún no hay objetivos en esta vista.</string>
     <string name="objetivos_crear_corto">Crear</string>
     <string name="objetivos_de">%1$s de %2$s</string>
@@ -14,13 +14,13 @@
         <item quantity="many">y %1$d más</item>
         <item quantity="other">y %1$d más</item>
     </plurals>
-    <string name="objetivos_sin_cuenta">La cuenta de este objetivo ya no está. Edítalo para elegir otra.</string>
+    <string name="objetivos_sin_cuenta">La cuenta de este objetivo ya no está. Editadlo para elegir otra.</string>
 
     <!-- Pantalla -->
     <string name="objetivos_ayuda">Para qué ahorráis, cuánto y para cuándo. La app solo mide lo que ya hay: no mueve ni aparta dinero.</string>
     <string name="objetivos_anadir">Añadir</string>
     <string name="objetivos_vacio_titulo">Aún no hay objetivos</string>
-    <string name="objetivos_vacio_texto">La entrada de un piso, un colchón para imprevistos, un viaje. Ponle nombre y cifra y aquí verás cómo va.</string>
+    <string name="objetivos_vacio_texto">La entrada de un piso, un colchón para imprevistos, un viaje. Ponedle nombre y cifra y aquí veréis cómo va.</string>
     <string name="objetivos_crear">Crear objetivo</string>
     <string name="objetivos_de_quien_y_que">%1$s · %2$s</string>
     <string name="objetivos_de_importe">de %1$s</string>
@@ -79,7 +79,7 @@
     <string name="objetivos_icono_viaje">Viaje</string>
     <string name="objetivos_icono_coche">Coche</string>
     <string name="objetivos_icono_estudios">Estudios</string>
-    <string name="objetivos_revisa">Revisa lo marcado en rojo.</string>
+    <string name="objetivos_revisa">Revisad lo marcado en rojo.</string>
     <string name="objetivos_borrar">Borrar objetivo</string>
     <string name="objetivos_borrar_titulo">¿Borrar «%1$s»?</string>
     <string name="objetivos_borrar_texto">Se borra en los dos móviles. El dinero no se toca.</string>

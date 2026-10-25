@@ -34,6 +34,12 @@ android {
     }
 
     buildTypes {
+        // La versión de pruebas se instala aparte de la de verdad (otro paquete, otro nombre y otra firma): sirve para
+        // probar en el móvil con datos inventados (`herramientas/probar-movil.md`) sin tocar la app ni sus datos.
+        debug {
+            applicationIdSuffix = ".prueba"
+            versionNameSuffix = "-prueba"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -63,7 +69,9 @@ android {
     lint {
         warningsAsErrors = false
         abortOnError = true
-        checkReleaseBuilds = true
+        // Las mismas comprobaciones ya pasan en lintDebug, en CI y antes de cada PR: compilar la versión que se publica
+        // no las repite (lintVitalRelease).
+        checkReleaseBuilds = false
     }
 }
 
@@ -109,7 +117,15 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
+// La prueba de estabilidad recorre todas las pantallas con tres juegos de datos y es casi la mitad del tiempo de las
+// pruebas de la app: solo corre con ESTABILIDAD=1 (CI la pasa en un paso aparte cuando el PR cambia app/src/main). Ver
+// herramientas/ci-local.sh.
+val conEstabilidad = System.getenv("ESTABILIDAD") == "1"
+
 // Cada prueba que empieza y cada una que falla, en la salida: si una se cuelga en CI, la última «STARTED» dice cuál.
 tasks.withType<Test>().configureEach {
     testLogging { events("started", "failed") }
+    // Con y sin ella no es el mismo resultado: cambiar la variable vuelve a ejecutar las pruebas.
+    inputs.property("estabilidad", conEstabilidad)
+    if (!conEstabilidad) filter.excludeTestsMatching("es.carteraconjunta.app.estabilidad.EstabilidadTest")
 }

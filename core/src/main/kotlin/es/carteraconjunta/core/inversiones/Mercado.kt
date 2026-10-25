@@ -58,7 +58,10 @@ data class MercadoDePeriodo(
     val rentabilidad: BigDecimal,
     /** Lo que valían las participaciones en [desde]. */
     val valorInicial: Dinero,
-    /** Lo aportado después de [desde] y hasta [hasta]: no es ganancia y no cuenta en ella. */
+    /**
+     * Lo aportado después de [desde] y hasta [hasta]: no es ganancia y no cuenta en ella. Es lo que ha entrado en la cartera
+     * menos lo que ha salido con las ventas (puede ser negativo), con el Saveback ([regalado]) dentro.
+     */
     val aportado: Dinero,
     /** La posición empieza después del principio del periodo: la cuenta es más corta que el periodo. */
     val recortado: Boolean,
@@ -66,7 +69,15 @@ data class MercadoDePeriodo(
     val etfs: List<EtfEnMercado>,
     /** La línea del periodo, de [desde] (100) a [hasta]. */
     val serie: List<PuntoMercado>,
-)
+    /**
+     * Lo que ha regalado Trade Republic con el Saveback en ese tiempo, que va en [aportado]: no es dinero vuestro, pero
+     * tampoco lo ha hecho el mercado ([SavebackYRedondeos]).
+     */
+    val regalado: Dinero = Dinero.CERO,
+) {
+    /** Lo aportado de vuestro bolsillo: [aportado] sin el Saveback. Negativo si se ha vendido más de lo comprado. */
+    val aportadoVuestro: Dinero get() = aportado - regalado
+}
 
 /**
  * Cómo va la bolsa para una cartera concreta (ver *Cómo va la bolsa* en docs/PLAN.md). Sin efectos secundarios.
@@ -169,7 +180,8 @@ object Mercado {
                 // semana), que va a ese mismo cierre: todo eso se mueve con lo que cambia el precio hasta [dia].
                 alCierre += (t.participacionesEn(ayer)?.takeIf { it.signum() > 0 } ?: BigDecimal.ZERO) * antes
                 val participaciones = t.participacionesEn(dia.minusDays(1))?.takeIf { it.signum() > 0 } ?: continue
-                val cambio = participaciones * (ahora - antes)
+                // Un posible split no es el mercado: ese día el ETF no se mueve, como un día sin su cierre.
+                val cambio = if (precios.esSalto(t.isin, dia)) BigDecimal.ZERO else participaciones * (ahora - antes)
                 base += participaciones * antes
                 movido += cambio
                 porEtf.merge(t.isin, cambio, BigDecimal::add)
@@ -185,6 +197,7 @@ object Mercado {
             serie += PuntoMercado(dia, indice.multiply(CIEN).setScale(2, RoundingMode.HALF_UP))
         }
         val primero = desde ?: return null
+        val delPeriodo = aportaciones.filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(hasta) }
 
         val etfs = porEtf.map { (isin, movido) -> EtfEnMercado(isin, variacion(isin, objetivo, inicio, hasta, precios), Dinero.deEuros(movido)) }
             .sortedWith(compareByDescending<EtfEnMercado> { kotlin.math.abs(it.ganancia.centimos) }.thenBy { it.isin })
@@ -195,10 +208,12 @@ object Mercado {
             ganancia = etfs.map { it.ganancia }.suma(),
             rentabilidad = indice.subtract(BigDecimal.ONE).multiply(CIEN).setScale(2, RoundingMode.HALF_UP),
             valorInicial = Dinero.deEuros(valorInicial),
-            aportado = aportaciones.filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(hasta) }.map { it.importe }.suma(),
+            // El Saveback no es dinero vuestro, pero tampoco lo ha hecho el mercado: va con lo aportado, por lo que regaló.
+            aportado = delPeriodo.map { SavebackYRedondeos.entrado(it) }.suma(),
             recortado = primero.isAfter(inicio),
             etfs = etfs,
             serie = serie,
+            regalado = delPeriodo.mapNotNull { SavebackYRedondeos.importeDe(it) }.suma(),
         )
     }
 
@@ -213,7 +228,10 @@ object Mercado {
             else -> precios.ultimoDiaHasta(uno, inicio) ?: precios.primerDia(uno)?.takeIf { !it.isAfter(objetivo.plusDays(MARGEN_DIAS)) }
         } ?: return null
         val antes = precios.cierreEn(isin, primero)?.precio?.takeIf { it.signum() > 0 } ?: return null
-        val ahora = precios.cierreEnOAntes(isin, hasta)?.takeIf { it.fecha.isAfter(primero) }?.precio ?: return null
+        val ultimo = precios.cierreEnOAntes(isin, hasta)?.takeIf { it.fecha.isAfter(primero) } ?: return null
+        // Sin los posibles splits de en medio: se deshace cada salto con lo que valía la víspera.
+        val ahora = precios.saltos(isin).filter { it.fecha.isAfter(primero) && !it.fecha.isAfter(ultimo.fecha) }
+            .fold(ultimo.precio) { p, s -> p.multiply(s.antes.precio).divide(s.despues.precio, PRECISION) }
         return ahora.subtract(antes).multiply(CIEN).divide(antes, 2, RoundingMode.HALF_UP)
     }
 }

@@ -8,17 +8,24 @@ import java.time.LocalDate
 class FechasTest {
     @Test
     fun laFechaQueSeVeEsDiaMesAbreviadoYAno() {
-        assertEquals("2 oct 2026", Fechas.corta("2026-10-02"))
-        assertEquals("29 feb 2028", Fechas.corta("2028-02-29"))
-        assertEquals("18 sept 2026", Fechas.corta(LocalDate.of(2026, 9, 18)))
+        assertEquals("2\u00A0oct 2026", Fechas.corta("2026-10-02"))
+        assertEquals("29\u00A0feb 2028", Fechas.corta("2028-02-29"))
+        assertEquals("18\u00A0sept 2026", Fechas.corta(LocalDate.of(2026, 9, 18)))
     }
 
     @Test
     fun sinElAnoSoloSiEsDeEsteAno() {
         val hoy = LocalDate.of(2026, 10, 16)
-        assertEquals("18 feb", Fechas.corta(LocalDate.of(2026, 2, 18), hoy))
-        assertEquals("18 feb 2025", Fechas.corta(LocalDate.of(2025, 2, 18), hoy))
-        assertEquals("3 ene 2027", Fechas.corta(LocalDate.of(2027, 1, 3), hoy))
+        assertEquals("18\u00A0feb", Fechas.corta(LocalDate.of(2026, 2, 18), hoy))
+        assertEquals("18\u00A0feb 2025", Fechas.corta(LocalDate.of(2025, 2, 18), hoy))
+        assertEquals("3\u00A0ene 2027", Fechas.corta(LocalDate.of(2027, 1, 3), hoy))
+    }
+
+    @Test
+    fun elDiaYElMesNoSeSeparanAlPartirLaLinea() {
+        // «el último, 1» al final de una línea y «oct» en la siguiente: entre los dos va un espacio que no se parte.
+        assertEquals("1 oct", Fechas.sinAno(LocalDate.of(2026, 10, 1)))
+        assertEquals(LocalDate.of(2026, 10, 1), Fechas.parsearCorta(Fechas.corta(LocalDate.of(2026, 10, 1))))
     }
 
     @Test

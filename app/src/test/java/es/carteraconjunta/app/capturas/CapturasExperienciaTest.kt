@@ -104,15 +104,15 @@ class CapturasExperienciaTest : CapturasBase() {
             pulsar("Ver los primeros pasos")
             esperar("Primeros pasos")
             // Cada paso lleva a donde se hace: la clave, a su pantalla de Ajustes.
-            pulsar("Importa tu clave de Enable Banking")
+            pulsar("Importad vuestra clave de Enable Banking")
             esperar("Clave de Ana")
             foto("exp-ajustes-claves-sin-claves")
             pulsar("Pegar")
             fotoDeDialogoConCampos("exp-ajustes-pegar-clave")
         }
         escena {
-            pulsar("Conecta un banco")
-            esperar("Conecta vuestros bancos")
+            pulsar("Conectad un banco")
+            esperar("Conectad vuestros bancos")
             foto("exp-cuentas-vacio")
         }
         escena {
@@ -120,7 +120,7 @@ class CapturasExperienciaTest : CapturasBase() {
             esperar("Vosotros")
             foto("exp-ajustes-vacio", alta = true)
             pulsar("Primeros pasos")
-            esperar("Activa los avisos")
+            esperar("Activad los avisos")
             foto("exp-ajustes-primeros-pasos")
         }
     }
@@ -164,7 +164,8 @@ class CapturasExperienciaTest : CapturasBase() {
             app.preferencias.ocultarImportes(false)
             esperar("MSCI World Acc")
             pulsar("Conjunta")
-            esperar("La cuenta conjunta no tiene ETF.")
+            // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
+            esperar("Patrimonio · Conjunta")
             foto("exp-inicio-conjunta", alta = true)
             pulsar("Luis")
             esperar("Patrimonio · Luis")

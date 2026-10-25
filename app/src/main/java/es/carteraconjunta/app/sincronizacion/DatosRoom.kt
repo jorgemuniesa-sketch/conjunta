@@ -20,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap
  * genérica con SQL, a partir de la forma real de cada tabla, y aplica lo recibido en una sola transacción.
  *
  * [alCambiar] se llama tras aplicar algún cambio (en la app, `alCambiarMovimientos`) y [alRecibir], con la hora más
- * alta de lo aplicado, para que lo que se cambie aquí después quede por encima.
+ * alta de lo aplicado, para que lo que se cambie aquí después quede por encima. [horaDeCambios] es la hora con la que
+ * este móvil sella sus cambios (`AppConjunta.ahora`), para el corte de lo que se envía ([corteDeEnvio]).
  */
 class DatosRoom(
     private val db: RoomDatabase,
@@ -28,6 +29,7 @@ class DatosRoom(
     private val emparejados: Emparejados,
     private val idPropio: () -> String,
     private val alRecibir: (Long) -> Unit = {},
+    private val horaDeCambios: (() -> Long)? = null,
     private val alCambiar: () -> Unit = {},
 ) : DatosSincronizacion {
 
@@ -42,6 +44,15 @@ class DatosRoom(
         if (tabla !in TABLAS_SINCRONIZADAS) return null
         return descripciones.getOrPut(tabla) { DescripcionTabla.leer(sql, tabla) }
     }
+
+    /**
+     * Lo que se envía se lee tabla a tabla, sin una foto de toda la base de datos, y la lectura de un banco, el recálculo
+     * o una categoría puesta a mano pueden guardar a la vez. Además, un cambio se sella antes de esperar su turno para
+     * guardarse: uno sellado antes puede guardarse después de otro. El otro móvil solo avanza su marca de este hasta la
+     * hora de ahora menos [MARGEN_ENVIO_MS]; lo de después le vuelve a llegar la siguiente vez (unirlo otra vez no cambia
+     * nada) y no se pierde.
+     */
+    override fun corteDeEnvio(): Long? = horaDeCambios?.invoke()?.let { it - MARGEN_ENVIO_MS }
 
     override fun registrosDesde(marca: MarcaDeAgua): Sequence<Registro> = sequence {
         val id = idPropio()
@@ -61,9 +72,9 @@ class DatosRoom(
      * Lo que puede faltarle al otro según su marca: por cada origen que conoce, lo de su marca en adelante; de los
      * orígenes que no conoce, todo. Devuelve de más (nunca de menos): la sincronización vuelve a filtrar.
      *
-     * En las tablas con campos que se unen aparte (el alias y el titular de `accounts`) una fila también viaja por el
-     * cambio de esos campos, que lleva su propia hora y su propio origen: se devuelven todas las que lo tienen y
-     * `Union.paraEnviar` decide. Son las cuentas, unas pocas filas.
+     * En las tablas con campos que se unen aparte (el alias y el titular de `accounts`, la categoría puesta a mano de
+     * `movements`) una fila también viaja por el cambio de esos campos, que lleva su propia hora y su propio origen: se
+     * devuelven las que tienen ese cambio en la marca o después, con la misma regla.
      */
     private fun filtro(marca: MarcaDeAgua, tabla: String): Pair<String, Array<Any?>> {
         if (marca.porOrigen.isEmpty()) return "" to emptyArray()
@@ -78,7 +89,15 @@ class DatosRoom(
             args += origen
             args += desde
         }
-        Union.APARTE[tabla]?.let { partes += "`${it.hora}` > 0" }
+        Union.APARTE[tabla]?.let { g ->
+            partes += "(`${g.hora}` > 0 AND `${g.origen}` NOT IN (" + marca.porOrigen.keys.joinToString(",") { "?" } + "))"
+            args.addAll(marca.porOrigen.keys)
+            for ((origen, desde) in marca.porOrigen) {
+                partes += "(`${g.origen}` = ? AND `${g.hora}` >= ?)"
+                args += origen
+                args += desde
+            }
+        }
         return " WHERE " + partes.joinToString(" OR ") to args.toTypedArray()
     }
 
@@ -114,11 +133,11 @@ class DatosRoom(
      */
     override fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua) {
         // Fechas de cambio imposibles (más de un día en el futuro) harían ganar una fila para siempre: se rechaza todo.
-        // Cuenta también la hora del alias y el titular de una cuenta, que ganan por su cuenta.
+        // Cuenta también la hora de lo que se une aparte (el alias de una cuenta, la categoría puesta a mano), que gana por
+        // su cuenta. Una hora negativa no es de esta app; una en el futuro es de un reloj mal puesto, y se dice así.
+        if (registros.any { it.actualizadoEn < 0 } || secretos.values.any { it.actualizadoEn < 0 }) throw EsquemaDistinto()
         val limite = System.currentTimeMillis() + UN_DIA_MS
-        if (registros.any { it.actualizadoEn < 0 || it.horaMasAlta > limite } || secretos.values.any { it.actualizadoEn !in 0..limite }) {
-            throw EsquemaDistinto()
-        }
+        if (registros.any { it.horaMasAlta > limite } || secretos.values.any { it.actualizadoEn > limite }) throw RelojAdelantado()
         var cambiados = 0
         db.runInTransaction {
             val base = sql
@@ -178,8 +197,14 @@ class DatosRoom(
         return true
     }
 
-    private companion object {
-        const val CONFLICTO_ABORTAR = SQLiteDatabase.CONFLICT_ABORT
+    companion object {
+        private const val CONFLICTO_ABORTAR = SQLiteDatabase.CONFLICT_ABORT
+
+        /**
+         * Lo más que puede pasar entre que un cambio se sella y se guarda: lo que tarda la transacción más larga que
+         * le haga esperar (aplicar una sincronización grande, un recálculo de todos los movimientos). Con holgura.
+         */
+        const val MARGEN_ENVIO_MS = 5 * 60_000L
     }
 }
 

@@ -97,17 +97,17 @@ class PersonalizarTest {
     fun enCarteraUnaSeccionOcultaNoSaleYSeRecuerdaEnElMovil() {
         conCartera()
         pantalla.setContent { TemaConjunta { PantallaCartera(app) } }
-        esperar("¿Y si sigo así?")
+        esperar("¿Y si seguimos así?")
 
         pantalla.onNodeWithText("Personalizar Cartera").performScrollTo().performClick()
         esperar("Volver a lo de fábrica")
         // Lo pendiente se mueve pero no se oculta: Inicio manda aquí a resolverlo.
         esperar("Pendiente de decidir")
         assertTrue(pantalla.onAllNodes(hasContentDescription("Pendiente de decidir") and isToggleable()).fetchSemanticsNodes().isEmpty())
-        pantalla.onNode(hasContentDescription("¿Y si sigo así?") and isToggleable()).performClick()
+        pantalla.onNode(hasContentDescription("¿Y si seguimos así?") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("¿Y si sigo así?").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("¿Y si seguimos así?").fetchSemanticsNodes().isEmpty() }
         // Las demás siguen ahí, sin hueco.
         esperar("Lo que cuesta al año")
         val guardado = Preferencias(app).disposicion("cartera").value
@@ -139,7 +139,10 @@ class PersonalizarTest {
         // La lista es la pestaña: se mueve pero no se oculta.
         esperar("Siempre a la vista")
         assertTrue(pantalla.onAllNodes(hasContentDescription("Movimientos del mes") and isToggleable()).fetchSemanticsNodes().isEmpty())
+        // De fábrica no hay nada oculto y no se dice nada; al ocultar una, una línea lo cuenta.
+        assertTrue(pantalla.onAllNodesWithText("con su interruptor", substring = true).fetchSemanticsNodes().isEmpty())
         pantalla.onNode(hasContentDescription("Buscar y análisis") and isToggleable()).performClick()
+        esperar("Hay 1 oculta: se enseña con su interruptor.")
         pantalla.onNode(hasContentDescription("Subir Movimientos del mes")).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
@@ -154,6 +157,15 @@ class PersonalizarTest {
         pantalla.onNodeWithText("Hecho").performClick()
         esperar("Buscar")
         assertEquals("accesos,resumen,por_revisar,lista", app.preferencias.disposicion("movimientos").value)
+    }
+
+    @Test
+    fun inicioDeFabricaDiceCuantasTarjetasHayOcultas() {
+        // Inicio viene corto: la línea del editor dice cuántas hay ocultas, para que nadie las dé por perdidas.
+        pantalla.setContent { TemaConjunta { EditorDePantalla(app, PantallaPersonalizable.INICIO, alCerrar = {}) } }
+        val ocultas = PantallaPersonalizable.INICIO.deFabrica.ocultas.size
+        assertEquals(7, ocultas)
+        esperar("Hay 7 ocultas: se enseñan con su interruptor.")
     }
 
     @Test

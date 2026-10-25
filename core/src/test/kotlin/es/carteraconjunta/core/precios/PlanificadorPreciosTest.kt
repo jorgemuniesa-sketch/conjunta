@@ -143,4 +143,20 @@ class PlanificadorPreciosTest {
         assertEquals(d("2026-10-01"), PlanificadorPrecios.diaDelContador(madrid("2026-10-02T01:30")))
         assertEquals(d("2026-10-02"), PlanificadorPrecios.diaDelContador(madrid("2026-10-02T02:30")))
     }
+
+    @Test
+    fun unFondoPedidoSinCierreNuevoEsperaDosHoras() {
+        val ultimas = mapOf(a.isin to d("2026-10-01"), b.isin to d("2026-10-01"))
+        // A las 18:40 se pidió el ETF 1 y EODHD aún no tenía el cierre del día 2: hasta las 20:40 no se vuelve a pedir.
+        val pedido = mapOf(a.isin to madrid("2026-10-02T18:40"))
+        val luego = PlanificadorPrecios.planificar(listOf(a, b), ultimas, madrid("2026-10-02T19:30"), 10, pedido)
+        assertEquals(listOf(b), luego.peticiones.map { it.fondo })
+        // Y no se queda para otro día: no es un aplazado.
+        assertTrue(luego.aplazados.isEmpty())
+        val masTarde = PlanificadorPrecios.planificar(listOf(a, b), ultimas, madrid("2026-10-02T20:41"), 10, pedido)
+        assertEquals(listOf(a, b), masTarde.peticiones.map { it.fondo })
+        // La carga inicial de un fondo sin precios no espera.
+        val nuevo = PlanificadorPrecios.planificar(listOf(a), emptyMap(), madrid("2026-10-02T19:30"), 10, pedido)
+        assertTrue(nuevo.peticiones.single().cargaInicial)
+    }
 }

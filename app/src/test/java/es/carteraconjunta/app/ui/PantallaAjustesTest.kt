@@ -92,7 +92,7 @@ class PantallaAjustesTest {
             "Sin clave de EODHD",
             "Tema del móvil",
             "Desactivados",
-            "Llevas 0 de 5 · ahora: Importa tu clave de Enable Banking",
+            "Lleváis 0 de 5 · ahora: Importad vuestra clave de Enable Banking",
         ).forEach { esperar(it) }
     }
 
@@ -131,7 +131,7 @@ class PantallaAjustesTest {
             "Tema oscuro · importes ocultos",
         ).forEach { esperar(it) }
         // Tiene clave, banco y pareja: de los cinco primeros pasos le quedan sus ETF y los avisos.
-        esperar("Llevas 3 de 5 · ahora: Añade tus ETF")
+        esperar("Lleváis 3 de 5 · ahora: Añadid vuestros ETF")
     }
 
     @Test
@@ -150,7 +150,7 @@ class PantallaAjustesTest {
             "Precios de los ETF" to listOf("API token de EODHD", "Guardar"),
             "Apariencia" to listOf("Como el móvil", "Claro", "Oscuro", "Ocultar los importes de Inicio"),
             "Avisos" to listOf("Activar avisos", "Mostrar el detalle con el móvil bloqueado"),
-            "Primeros pasos" to listOf("Importa tu clave de Enable Banking", "Activa los avisos"),
+            "Primeros pasos" to listOf("Importad vuestra clave de Enable Banking", "Activad los avisos"),
         ).forEach { (fila, dentro) ->
             // Algunas filas llegan cuando terminan de cargar (los primeros pasos): se espera a que estén.
             pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText(fila) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
@@ -230,7 +230,7 @@ class PantallaAjustesTest {
         assertEquals(0, pantalla.onAllNodesWithText(APP_ID, substring = true).fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("PRIVATE KEY", substring = true).fetchSemanticsNodes().size)
         // Importar y pegar están para los dos; borrar, solo donde hay clave.
-        assertEquals(2, pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size)
+        assertEquals(2, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
         assertEquals(2, pantalla.onAllNodesWithText("Pegar").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Borrar").fetchSemanticsNodes().size)
 
@@ -263,14 +263,36 @@ class PantallaAjustesTest {
         // Dentro de la pantalla de las claves se dice lo mismo, en vez de dar por buenas unas claves que no se leen.
         pantalla.onNode(hasText("Claves de los bancos") and hasClickAction()).performScrollTo().performClick()
         esperar("Borrar las claves guardadas")
-        assertEquals(0, pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Borrar las claves guardadas").performClick()
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Importar .pem").fetchSemanticsNodes().size == 2 }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size == 2 }
         assertNull(soporte.bloque)
         pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
         esperar("Falta la clave de Enable Banking")
         assertEquals(0, pantalla.onAllNodesWithText("No se pueden leer las claves").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun elMenuLeeLasClavesFueraDelHiloDeLaPantalla() {
+        // Un almacén vacío que apunta en qué hilo se lee: descifrarlo es lento y no debe parar la pantalla.
+        val hilos = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+        val soporte = object : Soporte {
+            override fun leer(): ByteArray? {
+                hilos += android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+                return null
+            }
+            override fun escribir(datos: ByteArray) = Unit
+            override fun borrar() = Unit
+        }
+        val clave = SecretKeySpec(ByteArray(32) { 7 }, "AES")
+        val vacias = Secretos(AlmacenSecretos(CifradorAesGcm({ clave }), soporte)) { AppConjunta.hoyMadrid() }
+        pantalla.setContent { TemaConjunta { PantallaAjustes(app, null, {}, secretos = vacias) } }
+
+        esperar("Falta la clave de Enable Banking")
+        esperar("Sin clave de EODHD")
+        assertTrue("No se ha leído el almacén", hilos.isNotEmpty())
+        assertFalse("Se ha leído en el hilo de la pantalla", hilos.any { it })
     }
 
     @Test

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- La cuenta conjunta, en bruto: lo que entra, lo que sale y lo que queda, con sus movimientos. Sin repartir ni comparar a nadie. -->
+    <!-- La cuenta conjunta, en bruto: lo que entra, lo que sale y la diferencia, con sus movimientos. Sin repartir ni comparar a nadie. -->
     <string name="pareja_titulo">Cuenta conjunta</string>
     <string name="pareja_subtitulo">Todo lo que entra y sale de vuestra cuenta común, tal como lo da el banco.</string>
     <string name="pareja_sin_concepto">Sin concepto</string>
     <string name="pareja_sin_categoria">Sin categoría</string>
     <string name="pareja_entra">Entra</string>
     <string name="pareja_sale">Sale</string>
-    <string name="pareja_queda">Queda</string>
+    <!-- «Diferencia» y no «Queda»: es lo que ha cambiado el saldo, no lo que hay en la cuenta (eso es «Saldo hoy»). -->
+    <string name="pareja_queda">Diferencia</string>
     <string name="pareja_cifra_de">%1$s: %2$s</string>
     <string name="pareja_saldo_hoy">Saldo hoy</string>
 
@@ -16,20 +17,23 @@
     <string name="pareja_salido_parte">Ha salido el %1$s de lo que ha entrado.</string>
     <string name="pareja_salido_mas">Ha salido más de lo que ha entrado.</string>
     <string name="pareja_nada_entra_mes">Este mes aún no ha entrado nada.</string>
+    <!-- Lo que entra, partido: lo que llega de vuestras cuentas (traspasos) y lo de fuera. Explica por qué la conjunta
+         sale distinta de las cifras del mes, que no cuentan los traspasos. -->
+    <string name="pareja_entra_desglose">De lo que entra, %1$s son traspasos de vuestras cuentas y %2$s llega de fuera: los traspasos no cuentan como ingresos.</string>
 
-    <!-- Pantalla: periodo y lo que queda -->
+    <!-- Pantalla: periodo y la diferencia -->
     <string name="pareja_periodo_mes">Este mes</string>
     <string name="pareja_periodo_ano">Este año</string>
     <string name="pareja_periodo_doce">12 meses</string>
-    <string name="pareja_queda_mes">Queda en %1$s</string>
-    <string name="pareja_queda_ano">Queda en %1$d</string>
-    <string name="pareja_queda_doce">Queda en los últimos 12 meses</string>
+    <string name="pareja_queda_mes">Diferencia en %1$s</string>
+    <string name="pareja_queda_ano">Diferencia en %1$d</string>
+    <string name="pareja_queda_doce">Diferencia en los últimos 12 meses</string>
 
     <!-- Pantalla: gráfico -->
     <string name="pareja_mes_a_mes">Mes a mes</string>
-    <string name="pareja_mes_a_mes_ayuda">Toca un mes para ver sus cifras</string>
+    <string name="pareja_mes_a_mes_ayuda">Tocad un mes para ver sus cifras</string>
     <string name="pareja_grafico_descripcion">Lo que entra y lo que sale de la conjunta cada mes. %1$s.</string>
-    <string name="pareja_grafico_mes">%1$s: entra %2$s, sale %3$s, queda %4$s</string>
+    <string name="pareja_grafico_mes">%1$s: entra %2$s, sale %3$s, diferencia %4$s</string>
 
     <!-- Pantalla: por categoría -->
     <string name="pareja_entradas_titulo">De dónde viene</string>
@@ -59,7 +63,7 @@
 
     <!-- Estados vacíos -->
     <string name="pareja_sin_conjunta_titulo">Aún no hay cuenta conjunta</string>
-    <string name="pareja_sin_conjunta_texto">Conecta vuestra cuenta común y ponle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que entra, lo que sale y lo que queda.</string>
+    <string name="pareja_sin_conjunta_texto">Conectad vuestra cuenta común y ponedle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que entra, lo que sale y la diferencia.</string>
     <string name="pareja_sin_movimiento_titulo">Aún no ha entrado ni salido nada</string>
-    <string name="pareja_sin_movimiento_texto">Cuando se mueva dinero en la cuenta conjunta se verá aquí lo que entra, lo que sale y lo que queda, con cada movimiento.</string>
+    <string name="pareja_sin_movimiento_texto">Cuando se mueva dinero en la cuenta conjunta se verá aquí lo que entra, lo que sale y la diferencia, con cada movimiento.</string>
 </resources>

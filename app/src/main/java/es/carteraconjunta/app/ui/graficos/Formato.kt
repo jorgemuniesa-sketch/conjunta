@@ -52,6 +52,13 @@ object Formato {
     /** `28 sept` (sin año), para los ejes y las etiquetas de un periodo que ya dice el año. */
     fun fechaCorta(fecha: LocalDate): String = Fechas.sinAno(fecha)
 
+    /**
+     * Las fechas de los dos extremos de un periodo (el eje de un gráfico, un «del … al …»): sin año si los dos son del
+     * mismo año (`24 jul` y `24 oct`), y con él en los dos si el periodo cruza de año (`24 oct 2025` y `24 oct 2026`).
+     */
+    fun extremos(desde: LocalDate, hasta: LocalDate): Pair<String, String> =
+        if (desde.year == hasta.year) fechaCorta(desde) to fechaCorta(hasta) else fecha(desde) to fecha(hasta)
+
     /** `Lunes, 28 de septiembre` para agrupar movimientos por día. */
     fun dia(fecha: LocalDate): String =
         DIAS[fecha.dayOfWeek.value - 1].replaceFirstChar { it.uppercaseChar() } +

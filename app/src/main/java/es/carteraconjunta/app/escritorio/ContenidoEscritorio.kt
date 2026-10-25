@@ -3,6 +3,7 @@ package es.carteraconjunta.app.escritorio
 import es.carteraconjunta.app.cartera.DatosPanel
 import es.carteraconjunta.app.cartera.Panel
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.Mercado
 import es.carteraconjunta.core.inversiones.PeriodoMercado
@@ -60,13 +61,15 @@ internal enum class MotivoVacio {
  *
  * [datos] son los del panel (participaciones de partida, compras, precios, cuentas, cuadres y nombres de los ETF);
  * [movimientos], los vivos del mes pasado y del de [hoy]; [estrenada], si en este móvil ya se ha pasado el primer
- * arranque.
+ * arranque; [previsiones], lo que falta por llegar este mes en cada vista, para el ahorro previsto.
  */
 internal class CalculoEscritorio(
     val hoy: LocalDate,
     private val estrenada: Boolean,
     private val datos: DatosPanel,
     private val movimientos: List<Movimiento>,
+    /** Lo que falta por llegar este mes en cada vista (la previsión de «Próximos cargos»); vacío si no se ha podido leer. */
+    private val previsiones: Map<Vista, PrevisionDelMes> = emptyMap(),
 ) {
     // Con estimaciones, como Inicio al abrirse.
     private val valoracion by lazy { Panel.valorar(datos, hoy) }
@@ -94,7 +97,7 @@ internal class CalculoEscritorio(
     }
 
     /** El mes en curso de [vista] frente al mes pasado. */
-    fun esteMes(vista: Vista): CifrasEsteMes = delMes.getOrPut(vista) { Escritorio.esteMes(vista, movimientos, datos.cuentas, hoy) }
+    fun esteMes(vista: Vista): CifrasEsteMes = delMes.getOrPut(vista) { Escritorio.esteMes(vista, movimientos, datos.cuentas, hoy, previsiones[vista]) }
 
     /** La cartera de [vista]; la conjunta no tiene, y con ella se enseña la total. */
     fun cartera(vista: Vista): CifrasCartera {

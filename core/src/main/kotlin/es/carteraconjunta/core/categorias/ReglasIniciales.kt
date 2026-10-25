@@ -65,7 +65,7 @@ object ReglasIniciales {
             "gasolinera", "repsol", "cepsa", "galp", "bp", "shell", "parking", "peaje", "estacion de servicio",
             "estacion servicio", "gasoleo", "gasolina", "gasoil", "carburante", "combustible", "petronor", "ballenoil",
             "plenoil", "petroprix", "esclatoil", "avia", "disa", "meroil", "q8", "moeve", "tamoil", "aparcamiento", "saba",
-            "empark", "telpark", "indigo", "zona azul", "autopista", "abertis", "audasa", "itv", "taller", "neumaticos",
+            "empark", "telpark", "indigo", "zona azul", "autopista", "abertis", "audasa", "itv", "taller mecanico", "talleres", "taller de coches", "taller del automovil", "taller de reparacion", "neumaticos",
             "norauto", "feu vert", "midas", "euromaster", "autolavado", "lavado de coches", "car wash",
             "aena", "easypark", "elparking", "parclick", "parkimeter", "aparcamientos", "estacionamiento regulado",
             "plaza de garaje", "alquiler garaje", "alquiler de garaje", "garaje", "via-t", "viat", "bip&drive",
@@ -75,6 +75,7 @@ object ReglasIniciales {
             "point s", "first stop", "vulco", "oscaro", "autodoc", "recambios", "mecanico", "chapa y pintura",
             "elefante azul", "lavadero", "renting", "arval", "ayvens", "leaseplan", "alcampo gasolinera",
             "carrefour gasolinera", "eroski gasolinera", "gasolineras", "low cost gasolinera", "staroil", "bonarea gasolinera",
+            "e.s.", "taller de neumaticos", "electromecanica",
         ),
         Categoria.SUPERMERCADO to listOf(
             "mercadona", "carrefour", "lidl", "alcampo", "eroski", "aldi", "consum", "ahorramas",
@@ -131,7 +132,7 @@ object ReglasIniciales {
             "alquiler", "hipoteca", "comunidad", "administracion de fincas", "administrador de fincas", "arrendamiento",
             "comunidad de propietarios", "comunidad prop", "cdad prop", "cuota comunidad", "derrama", "renta vivienda",
             "alquiler piso", "alquiler vivienda", "mensualidad alquiler", "prestamo hipotecario", "cuota hipoteca",
-            "inmobiliaria", "fianza", "trastero", "fincas",
+            "inmobiliaria", "fianza", "trastero", "fincas", "prestamo", "prestamos",
         ),
         Categoria.TELEFONO to listOf(
             "movistar", "vodafone", "orange", "digi", "simyo", "pepephone", "o2", "masmovil", "lowi",
@@ -223,7 +224,7 @@ object ReglasIniciales {
             "parques reunidos", "warner", "terra mitica", "isla magica", "siam park", "aqualand", "aquopolis", "faunia",
             "selwo", "bioparc", "loro parque", "acuario", "karting", "laser tag", "paintball", "bowling", "billar",
             "recreativos", "salon de juegos", "casino", "bingo", "loteria", "loterias y apuestas", "loteria nacional",
-            "selae", "once", "bet365", "codere", "sportium", "bwin", "william hill", "luckia", "retabet", "pokerstars",
+            "selae", "once", "cupon once", "cupon de la once", "cupones once", "bet365", "codere", "sportium", "bwin", "william hill", "luckia", "retabet", "pokerstars",
             "apuestas", "videojuegos", "epic games", "riot games", "blizzard", "ubisoft", "nintendo eshop", "psn",
             "playstation network", "auditorio", "palau de la musica", "teatro real", "liceu", "opera", "circo",
             "planetario", "cosmocaixa", "caixaforum", "karaoke", "comics", "comic", "vinilos", "ocio", "libros",
@@ -293,6 +294,8 @@ object ReglasIniciales {
             "reclamacion de posiciones", "posicion deudora", "intereses de demora", "demora", "gastos bancarios",
             "gastos de correo", "gastos transferencia", "comision transferencia", "excedido", "exceso de limite",
             "mantenimiento", "gastos de gestion", "cambio de divisa", "tarifa de servicio", "servicio de cuenta",
+            "prestamo personal", "prestamo consumo", "prestamo coche", "credito personal", "credito consumo", "cetelem",
+            "cofidis", "santander consumer", "financiacion", "financiera", "oney", "aplazame", "sequra",
         ),
         Categoria.EFECTIVO to listOf(
             "cajero", "retirada", "atm",
@@ -334,6 +337,8 @@ object ReglasIniciales {
         // Revisión de octubre de 2026: iban dentro de apellidos, pueblos y palabras corrientes («AGUADO», «AGUADULCE»,
         // «INMUEBLES», «INTERESANTE», «ACCIDENTAL», «VALDIVIA», «COCINEROS», «NOMINATIVO»).
         "agua", "aguas", "mueble", "muebles", "interes", "dental", "aldi", "ocine", "nomina", "nominas",
+        // Segunda tanda de la revisión: «E.S.» (estación de servicio) no puede ir pegada a otra palabra («JOSE.S.»).
+        "e.s.", "oney",
     )
 
     /**

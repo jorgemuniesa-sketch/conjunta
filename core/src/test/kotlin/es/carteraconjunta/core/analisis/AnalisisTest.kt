@@ -59,7 +59,7 @@ class AnalisisTest {
     fun resumenComparaConElMesAnteriorYConLaMediaSinTraspasosNiInversion() {
         val movs = listOf(
             // Julio y agosto: los dos únicos meses previos con datos.
-            D.mov("2026-07-10", 300_000, Categoria.NOMINA),
+            D.mov("2026-07-01", 300_000, Categoria.NOMINA),
             D.mov("2026-07-12", -40_000, Categoria.SUPERMERCADO),
             D.mov("2026-08-10", 300_000, Categoria.NOMINA),
             D.mov("2026-08-12", -60_000, Categoria.SUPERMERCADO),
@@ -139,7 +139,7 @@ class AnalisisTest {
     @Test
     fun elAcumuladoYLaPrevisionRestanLoDevueltoYElBizumRecibidoComoLosGastos() {
         val movs = listOf(
-            D.mov("2026-08-12", -60_000, Categoria.SUPERMERCADO),
+            D.mov("2026-08-03", -60_000, Categoria.SUPERMERCADO),
             D.mov("2026-09-02", -50_000, Categoria.ROPA, "COMPRA TARJ. 5402XXXX ZARA"),
             D.mov("2026-09-05", 10_000, Categoria.ROPA, "DEVOLUCION ZARA").copy(parId = "devolucion"),
             D.mov("2026-09-06", 3_000, Categoria.BIZUM, "BIZUM DE LUIS CENA").copy(parId = "devolucion"),
@@ -199,9 +199,23 @@ class AnalisisTest {
     }
 
     @Test
+    fun elUltimoDiaDelMesLaPrevisionCuentaLosRecibosQueAunNoHanLlegado() {
+        val dia30 = LocalDate.parse("2026-09-30")
+        // El último día el mes aún no está cerrado: la hipoteca de 400 € que no ha llegado sigue faltando.
+        val ultimoDia = Prevision.finDeMes(Dinero(10_000), sep, dia30, Dinero(60_000), recibosQueFaltan = Dinero(40_000))!!
+        assertEquals(Dinero(50_000), ultimoDia.estimada)
+        assertEquals(Dinero(40_000), ultimoDia.porRecibos)
+        assertEquals(Dinero(50_000), Prevision.finDeMes(Dinero(10_000), sep, dia30, null, recibosQueFaltan = Dinero(40_000))!!.estimada)
+        // Al día siguiente el mes está cerrado: lo gastado, aunque quien llama diga que faltaban recibos.
+        val cerrado = Prevision.finDeMes(Dinero(10_000), sep, LocalDate.parse("2026-10-01"), Dinero(60_000), recibosQueFaltan = Dinero(40_000))!!
+        assertEquals(Dinero(10_000), cerrado.estimada)
+        assertNull(cerrado.porRecibos)
+    }
+
+    @Test
     fun laMediaDeGastoDeUnaCategoriaSaleDeLosMismosMesesQueLaDelTotal() {
         val movs = listOf(
-            D.mov("2026-07-10", -30_000, Categoria.SUPERMERCADO),
+            D.mov("2026-07-03", -30_000, Categoria.SUPERMERCADO),
             D.mov("2026-08-10", -10_000, Categoria.SUPERMERCADO),
             D.mov("2026-08-12", -20_000, Categoria.HOGAR),
             D.mov("2026-09-02", -5_000, Categoria.SALUD),
@@ -217,6 +231,48 @@ class AnalisisTest {
         val julio = Analisis.resumen(movs, D.CUENTAS, Vista.TOTAL, YearMonth.of(2026, 7))
         assertNull(julio.mediaDeGasto(null))
         assertNull(julio.mediaDeGasto(Categoria.SUPERMERCADO))
+    }
+
+    @Test
+    fun elPrimerMesSoloCuentaSiCadaCuentaTieneSusMovimientosDesdeLosPrimerosDias() {
+        // El banco dio los movimientos de la conjunta desde el 18 de julio (90 días antes de conectar): 50 € al día. Julio
+        // está a medias y no es un mes con menos gasto: la media es la de agosto y septiembre, 1.525 €.
+        val movs = generateSequence(LocalDate.parse("2026-07-18")) { it.plusDays(1) }
+            .takeWhile { it.isBefore(LocalDate.parse("2026-10-23")) }
+            .map { D.mov(it.toString(), -5_000, Categoria.SUPERMERCADO, "COMPRA TARJ. 1234XXXX MERCADONA") }.toList()
+        val r = Analisis.resumen(movs, D.CUENTAS, Vista.CONJUNTA, YearMonth.of(2026, 10))
+        assertEquals(2, r.mesesMedia)
+        assertEquals(Dinero(152_500), r.mediaGastos)
+        assertEquals(YearMonth.of(2026, 8), Analisis.primerMes(movs))
+
+        // El primer movimiento el día 7 o antes: ese mes cuenta.
+        assertEquals(YearMonth.of(2026, 7), Analisis.primerMesCompleto(mapOf("a" to LocalDate.parse("2026-07-07"))))
+        assertEquals(YearMonth.of(2026, 8), Analisis.primerMesCompleto(mapOf("a" to LocalDate.parse("2026-07-08"))))
+        // Con varias cuentas, un mes cuenta solo si cada cuenta lo tiene completo: si una se conectó después, sus meses
+        // de antes no cuentan en la vista que la incluye (les faltaría lo de esa cuenta).
+        val juntas = mapOf("a" to LocalDate.parse("2026-03-02"), "b" to LocalDate.parse("2026-03-06"))
+        assertEquals(YearMonth.of(2026, 3), Analisis.primerMesCompleto(juntas))
+        val dos = mapOf("a" to LocalDate.parse("2026-03-02"), "b" to LocalDate.parse("2026-05-20"))
+        assertEquals(YearMonth.of(2026, 6), Analisis.primerMesCompleto(dos))
+        val enMayo = mapOf("a" to LocalDate.parse("2026-03-02"), "b" to LocalDate.parse("2026-05-07"))
+        assertEquals(YearMonth.of(2026, 5), Analisis.primerMesCompleto(enMayo))
+        assertNull(Analisis.primerMesCompleto(emptyMap()))
+        assertNull(Analisis.primerMes(emptyList()))
+
+        // En el total, la cuenta de Ana empieza a mitad de agosto: ni julio ni agosto están completos en el total, y la
+        // media es la de septiembre (30 días de 50 €).
+        val otra = movs + D.mov("2026-08-14", -1_000, Categoria.ROPA, cuenta = D.P1)
+        val total = Analisis.resumen(otra, D.CUENTAS, Vista.TOTAL, YearMonth.of(2026, 10))
+        assertEquals(1, total.mesesMedia)
+        assertEquals(Dinero(150_000), total.mediaGastos)
+        // Con las primeras fechas de verdad, lo leído no importa: aunque solo se lean septiembre y octubre, la conjunta
+        // empieza en agosto (no en septiembre, el primero leído).
+        val leidos = movs.filter { it.fecha >= LocalDate.parse("2026-09-10") }
+        val primeras = mapOf(D.CONJUNTA.id to LocalDate.parse("2026-07-18"))
+        assertEquals(YearMonth.of(2026, 8), Analisis.primerMes(leidos, D.CUENTAS, Vista.CONJUNTA, primeras))
+        assertEquals(YearMonth.of(2026, 10), Analisis.primerMes(leidos))
+        // Y en la conjunta, la de Ana no cuenta.
+        assertEquals(YearMonth.of(2026, 8), Analisis.primerMes(otra.filter { it.cuentaId == D.CONJUNTA.id }))
     }
 
     @Test

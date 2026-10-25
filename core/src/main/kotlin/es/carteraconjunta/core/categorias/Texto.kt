@@ -18,7 +18,8 @@ object Texto {
 
     /**
      * Busca [palabra] dentro de [texto], los dos ya normalizados. Con [completa], la palabra no puede ir
-     * pegada a otra letra o cifra: `dia` está en `supermercados dia, s.a.` pero no en `diario`.
+     * pegada a otra letra o cifra: `dia` está en `supermercados dia, s.a.` pero no en `diario`. Un borde de la palabra
+     * que ya es un signo no pide nada: `e.s.` está en `e.s.carrefour`.
      */
     fun contiene(texto: String, palabra: String, completa: Boolean): Boolean {
         if (palabra.isEmpty()) return false
@@ -28,8 +29,8 @@ object Texto {
             val inicio = texto.indexOf(palabra, desde)
             if (inicio < 0) return false
             val fin = inicio + palabra.length
-            val libreAntes = inicio == 0 || !texto[inicio - 1].isLetterOrDigit()
-            val libreDespues = fin == texto.length || !texto[fin].isLetterOrDigit()
+            val libreAntes = inicio == 0 || !texto[inicio - 1].isLetterOrDigit() || !palabra.first().isLetterOrDigit()
+            val libreDespues = fin == texto.length || !texto[fin].isLetterOrDigit() || !palabra.last().isLetterOrDigit()
             if (libreAntes && libreDespues) return true
             desde = inicio + 1
         }

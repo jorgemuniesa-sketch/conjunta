@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
@@ -54,7 +56,6 @@ import es.carteraconjunta.app.ui.graficos.Periodo
 import es.carteraconjunta.app.ui.graficos.SelectorPeriodo
 import es.carteraconjunta.app.ui.graficos.SinEncoger
 import es.carteraconjunta.app.ui.graficos.recordarPeriodo
-import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -113,9 +114,9 @@ internal fun PantallaEtf(
                 MarcaEtf(fondo.ticker, color, tamano = 48.dp)
                 Text(fondo.nombre, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             }
+            // El ISIN va abajo del todo: es un dato para buscarlo, no para leerlo cada vez.
             Text(
                 trozos(
-                    fondo.isin,
                     fondo.ticker,
                     indiceDelEtf(fondo.indice),
                     fondo.ter?.let { stringResource(R.string.cartera_etf_ter, porcentajeCorto(it)) }
@@ -137,6 +138,12 @@ internal fun PantallaEtf(
             }
         }
         AccionesDelEtf(fondo, acciones)
+        Text(
+            stringResource(R.string.cartera_etf_isin, fondo.isin),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Espacio.xs),
+        )
         personalizar()
     }
 }
@@ -182,7 +189,11 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
             color = suave,
         )
         TextoImporte(total.valor.formatear(), estilo = MaterialTheme.typography.displaySmall, color = Color.White)
-        ChipVariacion(total.ganancia, total.rentabilidad, sobreDestacado = true)
+        // Vendido entero no queda ganancia de la que hablar, solo la de la venta.
+        if (total.participaciones.signum() != 0 || total.invertido != Dinero.CERO) {
+            ChipVariacion(total.ganancia, total.rentabilidad, sobreDestacado = true)
+        }
+        GanadoAlVender(total.realizada, Modifier.padding(top = Espacio.xs), sobreDestacado = true)
         Box(Modifier.padding(top = Espacio.m, bottom = Espacio.xs).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
         // Tres cifras en una fila; si alguna es muy larga o la letra es grande, la última baja a otra línea entera.
         FlowRow(
@@ -190,15 +201,19 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
             horizontalArrangement = Arrangement.spacedBy(Espacio.xl),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
-            CifraPosicion(stringResource(R.string.cartera_participaciones), textoParticipaciones(total))
+            CifraPosicion(stringResource(R.string.cartera_participaciones), participacionesEnLista(total.participaciones))
             CifraPosicion(stringResource(R.string.panel_invertido), total.invertido.formatear())
             CifraPosicion(
                 stringResource(R.string.cartera_etf_precio_medio),
-                total.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
+                total.precioMedio?.let { precioRedondo(it) } ?: "—",
             )
         }
         if (total.sinPrecio) {
             Text(stringResource(R.string.cartera_etf_a_coste), style = MaterialTheme.typography.bodySmall, color = suave)
+        } else {
+            // El tanto por ciento de arriba no es la rentabilidad anual de Inicio: en qué se diferencian, plegado (es
+            // siempre lo mismo).
+            AyudaPlegada(stringResource(R.string.cartera_etf_rentabilidad_explicacion), color = suave)
         }
     }
     if (unica == null) {
@@ -230,7 +245,7 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                stringResource(R.string.cartera_etf_posicion_partes, textoParticipaciones(posicion)),
+                                stringResource(R.string.cartera_etf_posicion_partes, participacionesEnLista(posicion.participaciones)),
                                 Modifier.padding(end = Espacio.s),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = gris,
@@ -242,8 +257,15 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                                 stringResource(R.string.cartera_etf_posicion_invertido, posicion.invertido.formatear()),
                                 stringResource(
                                     R.string.cartera_etf_posicion_precio_medio,
-                                    posicion.precioMedio?.let { precioEnEuros(it.setScale(2, RoundingMode.HALF_UP)) } ?: "—",
+                                    posicion.precioMedio?.let { precioRedondo(it) } ?: "—",
                                 ),
+                                when {
+                                    posicion.realizada.centimos > 0 ->
+                                        stringResource(R.string.cartera_etf_posicion_ganado, "+" + posicion.realizada.formatear())
+                                    posicion.realizada.centimos < 0 ->
+                                        stringResource(R.string.cartera_etf_posicion_perdido, posicion.realizada.formatear())
+                                    else -> null
+                                },
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = gris,
@@ -256,22 +278,23 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
     }
     val cuadre = total.cuadre
     if (total.conCompras || cuadre != null) {
-        val conCompras = total.conCompras || cuadre == null
+        val desde = total.datoReal
+        val estado = when {
+            total.porCuadrar -> EstadoCuadre.POR_CUADRAR
+            total.conCompras || cuadre == null -> EstadoCuadre.AL_DIA
+            else -> EstadoCuadre.EXACTAS
+        }
         TarjetaCuadre(
-            conCompras = conCompras,
-            detalle = if (conCompras) {
-                stringResource(R.string.cartera_etf_con_compras)
-            } else {
-                stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre!!))
+            estado = estado,
+            detalle = when {
+                estado == EstadoCuadre.EXACTAS && cuadre != null -> stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre))
+                estado == EstadoCuadre.AL_DIA && desde != null -> stringResource(R.string.cartera_etf_al_dia, Fechas.corta(desde))
+                else -> stringResource(R.string.cartera_etf_con_compras)
             },
             alCuadrar = { alCuadrar(unica) },
         )
     }
 }
-
-/** Las participaciones con seis decimales como mucho: las compradas se calculan con seis. */
-private fun textoParticipaciones(posicion: PosicionDeEtf): String =
-    Decimales.formatear(posicion.participaciones.setScale(6, RoundingMode.HALF_UP))
 
 @Composable
 private fun CifraPosicion(etiqueta: String, valor: String) {
@@ -322,7 +345,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
     SinEncoger(visibles, Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             Text(
-                if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha)) else Formato.fecha(punto.fecha),
+                if (punto === ultimo) stringResource(R.string.cartera_ultimo_cierre, Formato.fecha(punto.fecha, hoy)) else Formato.fecha(punto.fecha, hoy),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -331,7 +354,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
                 verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                TextoImporte(precioEnEuros(punto.precio), estilo = MaterialTheme.typography.headlineMedium)
+                TextoImporte(precioRedondo(punto.precio), estilo = MaterialTheme.typography.headlineMedium)
                 if (punto.fuente == FuentePrecio.MANUAL) {
                     Text(
                         stringResource(R.string.cartera_precio_puesto_a_mano),
@@ -350,7 +373,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
                     val (cambio, porcentaje) = variacion(inicio, punto)
                     ChipVariacion(cambio, porcentaje)
                     Text(
-                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha)),
+                        stringResource(R.string.diseno_desde, Formato.fecha(inicio.fecha, hoy)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -377,19 +400,16 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
             descripcion = stringResource(
                 R.string.cartera_precio_grafico_resumen,
                 ficha.fondo.nombre, periodo.nombre,
-                precioEnEuros(visibles.first().precio), Formato.fecha(visibles.first().fecha),
-                precioEnEuros(visibles.last().precio), Formato.fecha(visibles.last().fecha),
+                precioRedondo(visibles.first().precio), Formato.fecha(visibles.first().fecha),
+                precioRedondo(visibles.last().precio), Formato.fecha(visibles.last().fecha),
             ),
             altura = 200.dp,
         )
+        // Las fechas del eje, sin año salvo si el periodo cruza de año.
+        val (desdeEje, hastaEje) = Formato.extremos(visibles.first().fecha, visibles.last().fecha)
         Row(Modifier.fillMaxWidth()) {
-            Text(
-                Formato.fecha(visibles.first().fecha),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(Formato.fecha(visibles.last().fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(desdeEje, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(hastaEje, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     SelectorPeriodo(periodo, elegirPeriodo)
@@ -423,11 +443,7 @@ private fun variacion(inicio: Precio, fin: Precio): Pair<Dinero, BigDecimal?> {
 private fun ComprasDelEtf(ficha: FichaEtf, nombre: (Persona) -> String, acciones: AccionesCartera, motivo: (Compra) -> MotivoEtf?) {
     Tarjeta(separacion = Espacio.m) {
         CabeceraSeccion(stringResource(R.string.cartera_etf_compras), icono = R.drawable.ic_cat_inversion)
-        Text(
-            stringResource(R.string.cartera_etf_compras_ayuda),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        AyudaPlegada(stringResource(R.string.cartera_etf_compras_ayuda), etiqueta = stringResource(R.string.cartera_etf_compras_ayuda_etiqueta))
         if (ficha.compras.isEmpty()) {
             Text(
                 stringResource(R.string.cartera_etf_sin_compras),
@@ -450,7 +466,13 @@ private fun PlanesDelEtf(ficha: FichaEtf, hoy: LocalDate, nombre: (Persona) -> S
             stringResource(R.string.cartera_etf_planes),
             icono = R.drawable.ic_calendario,
             accion = {
-                BotonAnadir(stringResource(R.string.anadir), { acciones.anadirPlan(ficha.fondo.isin) }, stringResource(R.string.cartera_plan_anadir))
+                // El texto acaba en el borde del contenido, como «Añadir» en «Vuestros ETF»: el botón lleva 12 dp de relleno.
+                BotonAnadir(
+                    stringResource(R.string.anadir),
+                    { acciones.anadirPlan(ficha.fondo.isin) },
+                    stringResource(R.string.cartera_plan_anadir),
+                    Modifier.offset(x = Espacio.m),
+                )
             },
         )
         if (ficha.planes.isEmpty()) {
@@ -491,15 +513,8 @@ private fun CosteDelEtf(ficha: FichaEtf) {
         when {
             ter == null -> Text(stringResource(R.string.cartera_coste_etf_sin_ter), style = MaterialTheme.typography.bodyMedium)
             coste != null && total != null -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    TextoImporte(coste.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        stringResource(R.string.cartera_coste_al_ano_minuscula),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 5.dp),
-                    )
-                }
+                // Sin «al año» al lado: ya lo dice el título de la tarjeta, «Lo que cuesta al año».
+                TextoImporte(coste.formatear(), estilo = MaterialTheme.typography.headlineMedium)
                 Text(
                     stringResource(R.string.cartera_coste_etf_detalle, porcentajeCorto(ter), total.valor.formatear()),
                     style = MaterialTheme.typography.bodyMedium,
@@ -515,11 +530,8 @@ private fun CosteDelEtf(ficha: FichaEtf) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Text(
-            stringResource(R.string.cartera_coste_explicacion),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // La explicación es siempre la misma: plegada detrás de su (i), como en la tarjeta del coste de la cartera.
+        AyudaPlegada(stringResource(R.string.cartera_coste_explicacion), etiqueta = stringResource(R.string.cartera_coste_ayuda))
     }
 }
 

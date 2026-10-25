@@ -10,7 +10,8 @@ import kotlin.math.abs
 /**
  * Traspasos entre vuestras cuentas (regla 2 de *Categorías*): una salida en una cuenta y una entrada
  * en otra, del mismo importe y a [DIAS_HABILES_MAXIMOS] días o menos sin contar sábados ni domingos, porque una
- * transferencia que no es inmediata no se mueve en fin de semana: la que sale un viernes puede llegar el martes.
+ * transferencia que no es inmediata no se mueve en fin de semana: la que sale un viernes puede llegar el martes. Si el
+ * banco dice que el dinero va a esa otra cuenta (su IBAN), el plazo es de [DIAS_HABILES_CONFIRMADO] días.
  *
  * El margen de medio céntimo del plan, con importes en céntimos enteros, es la igualdad exacta.
  * El emparejado depende solo del conjunto de movimientos, nunca de cómo se emparejaron antes, para que
@@ -23,27 +24,41 @@ object Traspasos {
     /** Lo más que pueden separarse las dos patas en días naturales: [DIAS_HABILES_MAXIMOS] y un fin de semana. */
     const val DIAS_MAXIMOS = 5L
 
+    /**
+     * Días de lunes a viernes que puede tardar la otra pata si el banco dice que el dinero va a esa cuenta: una
+     * transferencia que se retrasa, o una lectura que llega tarde, sigue siendo el mismo traspaso.
+     */
+    const val DIAS_HABILES_CONFIRMADO = 10
+
+    /** Lo más que pueden separarse las dos patas en días naturales con la cuenta confirmada: dos semanas y un par de festivos. */
+    const val DIAS_MAXIMOS_CONFIRMADO = 16L
+
     data class Par(val salida: Movimiento, val entrada: Movimiento, val parId: String)
 
     /**
      * Empareja salidas con entradas. Si hay varios candidatos gana el más cercano en fecha (en días naturales) y, a
-     * igual distancia, el orden por cuenta e id; cada movimiento queda como mucho en un par. Se supone que
+     * igual distancia, el que el banco confirma ([confirmado]) y después el orden por cuenta e id; cada movimiento queda
+     * como mucho en un par. Se supone que
      * todos los movimientos son de cuentas vuestras. [puedenSerPar] descarta parejas que no pueden serlo aunque cuadren
      * en importe y fecha (ver `Categorizador`: una transferencia interna de un banco solo va a otra cuenta del mismo).
+     * Con [confirmado] (el banco dice que el dinero va de una a otra) el plazo es [DIAS_HABILES_CONFIRMADO].
      */
     fun emparejar(
         movimientos: List<Movimiento>,
         puedenSerPar: (salida: Movimiento, entrada: Movimiento) -> Boolean = { _, _ -> true },
+        confirmado: (salida: Movimiento, entrada: Movimiento) -> Boolean = { _, _ -> false },
     ): List<Par> {
         val entradasPorImporte = movimientos.filter { it.importe.centimos > 0 }.groupBy { it.importe.centimos }
         val candidatos = movimientos.filter { it.importe.centimos < 0 }.flatMap { salida ->
             entradasPorImporte[-salida.importe.centimos].orEmpty()
                 .filter { it.cuentaId != salida.cuentaId }
-                .filter { entrada -> diasHabiles(salida.fecha, entrada.fecha) <= DIAS_HABILES_MAXIMOS }
-                .filter { entrada -> puedenSerPar(salida, entrada) }
-                .map { entrada -> Candidato(salida, entrada, abs(ChronoUnit.DAYS.between(salida.fecha, entrada.fecha))) }
+                .map { entrada -> entrada to confirmado(salida, entrada) }
+                .filter { (entrada, seguro) -> enPlazo(salida, entrada, seguro) }
+                .filter { (entrada, _) -> puedenSerPar(salida, entrada) }
+                .map { (entrada, seguro) -> Candidato(salida, entrada, abs(ChronoUnit.DAYS.between(salida.fecha, entrada.fecha)), seguro) }
         }.sortedWith(
             compareBy<Candidato> { it.dias }
+                .thenBy { !it.confirmado }
                 .thenBy { it.salida.fecha }
                 .thenBy { it.salida.cuentaId }
                 .thenBy { it.salida.id }
@@ -143,6 +158,20 @@ object Traspasos {
         return mejor
     }
 
+    /** Si la otra pata llega a tiempo: [DIAS_HABILES_MAXIMOS] o, si el banco confirma la cuenta, [DIAS_HABILES_CONFIRMADO]. */
+    private fun enPlazo(salida: Movimiento, entrada: Movimiento, confirmado: Boolean): Boolean =
+        if (confirmado) {
+            diasHabiles(salida.fecha, entrada.fecha, DIAS_MAXIMOS_CONFIRMADO) <= DIAS_HABILES_CONFIRMADO
+        } else {
+            diasHabiles(salida.fecha, entrada.fecha) <= DIAS_HABILES_MAXIMOS
+        }
+
+    /**
+     * Identificador de un traspaso al que aún le falta su otra pata (el banco dice que va a otra cuenta de la app, pero
+     * no ha llegado): hash de esa sola pata, igual en los dos móviles. Al llegar la otra, el par lleva el de [parId].
+     */
+    fun parIdSinPareja(m: Movimiento): String = parIdDe(listOf(m))
+
     /** Identificador de un traspaso repartido, igual en los dos móviles: hash de todas sus patas, en orden de cuenta e id. */
     fun parIdDe(patas: List<Movimiento>): String {
         val texto = patas.sortedWith(compareBy({ it.cuentaId }, { it.id })).joinToString("\u0001") { "${it.cuentaId}\u0000${it.id}" }
@@ -152,13 +181,13 @@ object Traspasos {
 
     /**
      * Los días de lunes a viernes que hay que esperar para ir de una fecha a la otra, en el orden que sea: del viernes
-     * al lunes va uno, y del sábado al domingo, ninguno. Con más de [DIAS_MAXIMOS] días naturales no se cuenta: es más
-     * de lo que admite un traspaso.
+     * al lunes va uno, y del sábado al domingo, ninguno. Con más de [naturales] días naturales ([DIAS_MAXIMOS] si no se
+     * dice) no se cuenta: es más de lo que admite un traspaso.
      */
-    fun diasHabiles(una: LocalDate, otra: LocalDate): Int {
+    fun diasHabiles(una: LocalDate, otra: LocalDate, naturales: Long = DIAS_MAXIMOS): Int {
         val desde = minOf(una, otra)
         val hasta = maxOf(una, otra)
-        if (ChronoUnit.DAYS.between(desde, hasta) > DIAS_MAXIMOS) return Int.MAX_VALUE
+        if (ChronoUnit.DAYS.between(desde, hasta) > naturales) return Int.MAX_VALUE
         return generateSequence(desde.plusDays(1)) { it.plusDays(1) }
             .takeWhile { !it.isAfter(hasta) }
             .count { it.dayOfWeek != DayOfWeek.SATURDAY && it.dayOfWeek != DayOfWeek.SUNDAY }
@@ -173,5 +202,5 @@ object Traspasos {
 
     internal fun clave(m: Movimiento) = m.cuentaId to m.id
 
-    private data class Candidato(val salida: Movimiento, val entrada: Movimiento, val dias: Long)
+    private data class Candidato(val salida: Movimiento, val entrada: Movimiento, val dias: Long, val confirmado: Boolean)
 }

@@ -145,7 +145,9 @@ fun FilaMenu(entrada: EntradaMenu, modifier: Modifier = Modifier) {
                         entrada.estado,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (entrada.atencion) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        // Con la letra al 130 % el paso que toca («Importad vuestra clave de Enable Banking») no cabía en
+                        // dos líneas y acababa en «…»: el estado se deja partir.
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

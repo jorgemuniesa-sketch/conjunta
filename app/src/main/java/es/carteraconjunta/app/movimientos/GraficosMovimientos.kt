@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -70,23 +71,35 @@ import java.time.YearMonth
 /**
  * Ingresos, gastos, ahorro e invertido del mes, en cuatro baldosas, para ir dentro de una tarjeta. El ahorro dice en
  * una línea qué quiere decir (lo que queda de lo que entra, o que sale más de lo que entra) y, si hay inversión, debajo
- * se aclara que no es un gasto ni baja el ahorro, también cuando es más de lo ahorrado.
+ * se puede desplegar ([AyudaPlegada]) que no es un gasto ni baja el ahorro, también cuando es más de lo ahorrado.
  *
  * Con [alAbrir], cada baldosa es un botón (con su chevron) que lleva a los movimientos de esa cifra. Con [ocultos] los
  * importes van tapados y se quedan las frases, que no llevan cifras.
+ *
+ * Con [antesDeCobrar] (lo dice «Este mes» de Inicio cuando lo que falta por entrar deja el mes en positivo), un ahorro
+ * negativo no es motivo de rojo: va en tinta y su línea es esa frase en vez de «Sale más de lo que entra». [previsto]
+ * va justo debajo de las baldosas (la previsión del ahorro de «Este mes»).
  */
 @Composable
-internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((CifraDelMes) -> Unit)? = null) {
-    val c = Conjunta.colores
+internal fun ResumenMes(
+    t: TotalesMes,
+    ocultos: Boolean = false,
+    alAbrir: ((CifraDelMes) -> Unit)? = null,
+    antesDeCobrar: String? = null,
+    previsto: (@Composable () -> Unit)? = null,
+) {
     fun valor(texto: String) = if (ocultos) IMPORTE_OCULTO else texto
+    // Con el signo y el color solo si hay algo, como en el resumen de la lista: un mes sin gastos dice «0,00 €» en tinta,
+    // no «-0,00 €» en rojo.
+    val tinta = MaterialTheme.colorScheme.onSurface
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Baldosa(
-                stringResource(R.string.movimientos_ingresos), valor("+" + t.ingresos.formatear()), c.positivo, R.drawable.ic_flecha_subida,
+                stringResource(R.string.movimientos_ingresos), valor(conSigno(t.ingresos)), colorImporte(t.ingresos) ?: tinta, R.drawable.ic_flecha_subida,
                 Modifier.weight(1f).fillMaxHeight(), accion = accionDe(CifraDelMes.INGRESOS), alTocar = alAbrir?.let { { it(CifraDelMes.INGRESOS) } },
             )
             Baldosa(
-                stringResource(R.string.movimientos_gastos), valor("-" + t.gastos.formatear()), c.negativo, R.drawable.ic_flecha_bajada,
+                stringResource(R.string.movimientos_gastos), valor(conSigno(-t.gastos)), colorImporte(-t.gastos) ?: tinta, R.drawable.ic_flecha_bajada,
                 Modifier.weight(1f).fillMaxHeight(), accion = accionDe(CifraDelMes.GASTOS), alTocar = alAbrir?.let { { it(CifraDelMes.GASTOS) } },
             )
         }
@@ -94,29 +107,29 @@ internal fun ResumenMes(t: TotalesMes, ocultos: Boolean = false, alAbrir: ((Cifr
             Baldosa(
                 stringResource(R.string.movimientos_ahorro),
                 valor(conSigno(t.ahorro)),
-                colorAhorro(t.ahorro),
+                if (antesDeCobrar != null || t.ahorro.centimos == 0L) tinta else colorAhorro(t.ahorro),
                 R.drawable.ic_cat_efectivo,
                 Modifier.weight(1f).fillMaxHeight(),
-                detalle = detalleAhorro(t),
+                detalle = antesDeCobrar ?: detalleAhorro(t),
                 accion = accionDe(CifraDelMes.AHORRO),
                 alTocar = alAbrir?.let { { it(CifraDelMes.AHORRO) } },
             )
             Baldosa(
                 stringResource(R.string.movimientos_invertido),
                 valor(t.invertido.formatear()),
-                c.neutro,
+                Conjunta.colores.neutro,
                 R.drawable.ic_cat_inversion,
                 Modifier.weight(1f).fillMaxHeight(),
                 accion = accionDe(CifraDelMes.INVERTIDO),
                 alTocar = alAbrir?.let { { it(CifraDelMes.INVERTIDO) } },
             )
         }
+        previsto?.invoke()
         if (t.invertido.centimos > 0) {
-            Text(
+            // Es la misma explicación cada mes: plegada detrás de su (i), a un toque.
+            AyudaPlegada(
                 stringResource(if (t.ahorro >= t.invertido) R.string.movimientos_invertido_no_resta else R.string.movimientos_invertido_mas_que_ahorro),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = Espacio.xs),
+                etiqueta = stringResource(R.string.movimientos_invertido_ayuda),
             )
         }
     }
@@ -140,7 +153,7 @@ private fun detalleAhorro(t: TotalesMes): String? {
  * desglose, los presupuestos y los gráficos.
  */
 @Composable
-internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
+internal fun ResumenCompacto(t: TotalesMes, antesDeCobrar: Boolean = false, alAbrir: () -> Unit) {
     val c = Conjunta.colores
     Tarjeta(alTocar = alAbrir, relleno = Espacio.l, separacion = Espacio.xs) {
         // Arriba las tres etiquetas a la misma altura, aunque una cifra se encoja para caber.
@@ -154,7 +167,8 @@ internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
             Cifra(
                 stringResource(R.string.movimientos_ahorro),
                 conSigno(t.ahorro),
-                if (t.ahorro.centimos == 0L) tinta else colorAhorro(t.ahorro),
+                // Negativo solo porque aún falta la nómina: en tinta, como en «Este mes» de Inicio ([ahorroAntesDeCobrar]).
+                if (t.ahorro.centimos == 0L || antesDeCobrar) tinta else colorAhorro(t.ahorro),
                 Modifier.weight(1f),
             )
             Icon(

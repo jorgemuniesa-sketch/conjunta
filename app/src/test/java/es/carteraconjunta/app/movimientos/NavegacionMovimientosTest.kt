@@ -47,6 +47,9 @@ class NavegacionMovimientosTest {
 
     @Before
     fun datos() {
+        // Las reparaciones del arranque escriben en Room en segundo plano: que acaben antes de poner los datos, para que
+        // nada cambie la base (ni repinte el análisis) a mitad de una prueba.
+        runBlocking { app.reparaciones?.join() }
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
         val sql = app.db.openHelper.writableDatabase
         sql.execSQL(
@@ -191,7 +194,7 @@ class NavegacionMovimientosTest {
         abrir()
         esperar("Super Inventado")
         pantalla.onNodeWithText("Super Inventado").performClick()
-        esperar("Cambiar la categoría")
+        esperar("Categoría")
         esperar("Crear una regla con este comercio")
         esperar("Cuenta inventada")
         cerrarLaHoja()
@@ -215,7 +218,7 @@ class NavegacionMovimientosTest {
         assertEquals(2, pantalla.onAllNodesWithText("-12,50\u00A0€", substring = true).fetchSemanticsNodes().size)
         // Desde ahí, el detalle de cada uno.
         pantalla.onNodeWithText("Super Inventado").performClick()
-        esperar("Cambiar la categoría")
+        esperar("Categoría")
         cerrarLaHoja()
 
         pantalla.onNodeWithText("Análisis").performClick()
@@ -312,7 +315,7 @@ class NavegacionMovimientosTest {
     /** Cierra la hoja del detalle como al deslizarla hacia abajo. */
     private fun cerrarLaHoja() {
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isEmpty() }
     }
 
     /**

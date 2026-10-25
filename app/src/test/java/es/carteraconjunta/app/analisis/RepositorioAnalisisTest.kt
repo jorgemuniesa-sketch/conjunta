@@ -41,6 +41,8 @@ class RepositorioAnalisisTest {
         listOf("2026-06-15", "2026-07-15", "2026-08-15", "2026-09-15").forEachIndexed { i, fecha ->
             movimiento("conjunta", "s$i", fecha, -1_299, "STREAMFLIX.COM $i", "suscripciones")
         }
+        // El primer día de junio, un traspaso (no cuenta en las cifras): junio, el primer mes leído, está completo.
+        movimiento("conjunta", "t0", "2026-06-01", -5_000, "TRASPASO A OTRA CUENTA", "traspaso")
         movimiento("conjunta", "n1", "2026-08-01", 250_000, "NOMINA EMPRESA INVENTADA", "nomina")
         movimiento("conjunta", "n2", "2026-09-01", 260_000, "NOMINA EMPRESA INVENTADA", "nomina")
         movimiento("conjunta", "a1", "2026-08-10", -40_000, "COMPRA TARJ. 1111 SUPER INVENTADO", "supermercado")
@@ -50,7 +52,7 @@ class RepositorioAnalisisTest {
         movimiento("conjunta", "b1", "2026-09-13", -77_700, "BORRADO", "compras", borrado = true)
         movimiento("p1", "p1", "2026-09-14", -3_000, "BAR INVENTADO", "restaurantes")
         movimiento("vieja", "v1", "2026-09-14", -8_800, "CUENTA BORRADA", "compras")
-        movimiento("conjunta", "x1", "2025-01-10", -9_900, "MUY ANTIGUO", "compras")
+        movimiento("conjunta", "x1", "2025-01-03", -9_900, "MUY ANTIGUO", "compras")
     }
 
     @After
@@ -88,11 +90,13 @@ class RepositorioAnalisisTest {
         val repo = RepositorioAnalisis(db, backgroundScope) { hoy }
         val resumen = repo.resumen(Vista.CONJUNTA, sep, hoy)
         assertEquals(repo.calcular(Vista.CONJUNTA, sep).resumen, resumen)
-        // Meses previos con datos: junio, julio y agosto. (12,99 + 12,99 + 412,99) / 3 = 146,32 €.
-        assertEquals(3, resumen.mesesMedia)
-        assertEquals(Dinero(14_632), resumen.mediaDeGasto(null))
-        assertEquals(Dinero(13_333), resumen.mediaDeGasto(Categoria.SUPERMERCADO))
-        assertEquals(Dinero(1_299), resumen.mediaDeGasto(Categoria.SUSCRIPCIONES))
+        // La conjunta tiene datos desde enero de 2025 (su primer movimiento guardado, aunque el análisis solo lea los
+        // últimos doce meses): los seis meses previos cuentan, también marzo, abril y mayo, sin gastos.
+        // (12,99 + 12,99 + 412,99) / 6 = 73,16 €.
+        assertEquals(6, resumen.mesesMedia)
+        assertEquals(Dinero(7_316), resumen.mediaDeGasto(null))
+        assertEquals(Dinero(6_667), resumen.mediaDeGasto(Categoria.SUPERMERCADO))
+        assertEquals(Dinero(650), resumen.mediaDeGasto(Categoria.SUSCRIPCIONES))
         assertEquals(Dinero.CERO, resumen.mediaDeGasto(Categoria.SALUD))
     }
 
@@ -175,8 +179,8 @@ class RepositorioAnalisisTest {
         db.runInTransaction { movimiento("p1", "p2", "2026-03-15", -2_000, "OTRO BAR INVENTADO", "restaurantes") }
         val despues = flujo.first { it.gastos != Dinero(3_000) }
         assertEquals(Dinero(5_000), despues.gastos)
-        // Ahora la cuenta tiene datos desde marzo: cuentan los meses cerrados desde entonces.
-        assertEquals((3..8).map { YearMonth.of(2026, it) }, despues.mesesContados)
+        // Ahora la cuenta tiene datos desde el 15 de marzo: marzo está a medias y cuentan los meses cerrados desde abril.
+        assertEquals((4..8).map { YearMonth.of(2026, it) }, despues.mesesContados)
     }
 
     private fun cuenta(id: String, titular: String, borrado: Boolean = false) {

@@ -10,7 +10,7 @@ sealed class ErrorEodhd(mensaje: String) : Exception(mensaje) {
     abstract val detieneLaPasada: Boolean
 
     /** HTTP 401: falta la clave o no es válida. Hay que cambiarla en Ajustes. */
-    class TokenInvalido : ErrorEodhd("La clave de EODHD no es válida. Revísala en Ajustes → Precios.") {
+    class TokenInvalido : ErrorEodhd("La clave de EODHD no es válida. Hay que revisarla en Ajustes → Precios.") {
         override val detieneLaPasada = true
     }
 
@@ -22,7 +22,7 @@ sealed class ErrorEodhd(mensaje: String) : Exception(mensaje) {
 
     /** HTTP 404 o ticker vacío o con caracteres no válidos. */
     class FondoNoEncontrado(val ticker: String) :
-        ErrorEodhd("EODHD no encuentra el fondo $ticker en Xetra. Revisa su ticker.") {
+        ErrorEodhd("EODHD no encuentra el fondo $ticker en Xetra. Revisad su ticker.") {
         override val detieneLaPasada = false
     }
 

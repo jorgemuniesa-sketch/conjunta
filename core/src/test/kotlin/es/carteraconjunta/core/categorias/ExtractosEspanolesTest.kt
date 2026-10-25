@@ -343,8 +343,12 @@ class ExtractosEspanolesTest {
         )
         // Un ISIN con el dígito de control mal no es un ISIN.
         assertNotEquals(Categoria.INVERSION, categoria("REF IE00B4L5Y984 PEDIDO"))
-        // Una entrada con un ISIN no es una inversión: es lo que vuelve de la cartera, y eso lo decide quien la marca.
-        assertNotEquals(Categoria.INVERSION, categoria("Sell trade IE00B4L5Y983", 12_000))
+        // Una entrada con un ISIN, o que dice que es una venta, es lo que vuelve de la cartera: inversión, no un ingreso.
+        assertEquals(Categoria.INVERSION, categoria("Sell trade IE00B4L5Y983", 12_000))
+        assertEquals(Categoria.INVERSION, categoria("Venta de valores · IE00B4L5Y983 iShares Core MSCI World", 50_000))
+        assertEquals(Categoria.INVERSION, categoria("WERTPAPIERVERKAUF", 50_000))
+        // Un dividendo con su ISIN es un dividendo.
+        assertEquals(Categoria.INTERESES, categoria("Dividendo · US0378331005 Apple", 321))
     }
 
     @Test

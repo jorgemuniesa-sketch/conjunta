@@ -60,6 +60,8 @@ class RecorridoTest {
         KeystoreDePrueba.poner()
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Luis")
         app.sembrarNombres()
+        // Todas las tarjetas de Inicio a la vista (de fábrica viene corto): el recorrido pasa por todas.
+        app.inicioEntero()
         runBlocking {
             DatosCapturas.sembrar(app)
             app.objetivos.guardar(
@@ -118,10 +120,10 @@ class RecorridoTest {
             runCatching { pantalla.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(concepto)) }.isSuccess
         }
         pantalla.onNode(hasText(concepto) and hasClickAction()).performClick()
-        esperar("Cambiar la categoría")
+        esperar("Categoría")
         esperar("Cuenta de casa", subcadena = true)
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().isEmpty() }
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) { pantalla.onAllNodesWithText("Categoría").fetchSemanticsNodes().isEmpty() }
 
         pestana("Cartera")
         esperar("Vuestros ETF")
@@ -150,7 +152,7 @@ class RecorridoTest {
             "Precios de los ETF" to "API token de EODHD",
             "Apariencia" to "Ocultar los importes de Inicio",
             "Avisos" to "Mostrar el detalle con el móvil bloqueado",
-            "Primeros pasos" to "Activa los avisos",
+            "Primeros pasos" to "Activad los avisos",
         ).forEach { (fila, dentro) ->
             pantalla.onNode(hasText(fila) and hasClickAction() and !ES_PESTANA).performScrollTo().performClick()
             esperar(dentro)

@@ -3,19 +3,20 @@ package es.carteraconjunta.app.cierres
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -100,9 +102,29 @@ fun AvisoUltimoCierre(modifier: Modifier = Modifier) {
  */
 @Composable
 fun FilaUltimoCierre(modifier: Modifier = Modifier) {
+    FilaInforme(R.string.cierres_titulo, R.string.cierres_ayuda, RegistroCierres::leer, RegistroCierres::borrar, modifier)
+}
+
+/**
+ * La fila «Último fallo en segundo plano» de Ajustes, debajo de la del último cierre: algo que la app hacía por detrás
+ * falló sin cerrarla ([RegistroCierres.guardarFallo]). Igual que la del cierre: cuándo, «Copiar» y «Borrar».
+ */
+@Composable
+fun FilaUltimoFallo(modifier: Modifier = Modifier) {
+    FilaInforme(R.string.cierres_fallo_titulo, R.string.cierres_fallo_ayuda, RegistroCierres::leerFallo, RegistroCierres::borrarFallo, modifier)
+}
+
+@Composable
+private fun FilaInforme(
+    @StringRes titulo: Int,
+    @StringRes ayuda: Int,
+    leer: (Context) -> UltimoCierre?,
+    borrar: (Context) -> Unit,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     var cierre by remember { mutableStateOf<UltimoCierre?>(null) }
-    LaunchedEffect(Unit) { cierre = withContext(Dispatchers.IO) { RegistroCierres.leer(context) } }
+    LaunchedEffect(Unit) { cierre = withContext(Dispatchers.IO) { leer(context) } }
     val actual = cierre ?: return
     val copiado = stringResource(R.string.cierres_copiado)
     Tarjeta(modifier, separacion = Espacio.s) {
@@ -110,7 +132,7 @@ fun FilaUltimoCierre(modifier: Modifier = Modifier) {
             IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.negativo)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    stringResource(R.string.cierres_titulo),
+                    stringResource(titulo),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -122,16 +144,19 @@ fun FilaUltimoCierre(modifier: Modifier = Modifier) {
             }
         }
         Text(
-            stringResource(R.string.cierres_ayuda),
+            stringResource(ayuda),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End)) {
+            // 48 dp para el dedo, como todo lo que se toca.
             TextButton(onClick = {
-                RegistroCierres.borrar(context)
+                borrar(context)
                 cierre = null
-            }) { Text(stringResource(R.string.cierres_borrar)) }
-            OutlinedButton(onClick = { copiar(context, actual, copiado) }) { Text(stringResource(R.string.cierres_copiar)) }
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cierres_borrar)) }
+            BotonContorno(onClick = { copiar(context, actual, copiado) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.cierres_copiar))
+            }
         }
     }
 }

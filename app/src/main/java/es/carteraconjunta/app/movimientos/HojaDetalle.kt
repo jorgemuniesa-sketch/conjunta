@@ -5,14 +5,26 @@ import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.app.cartera.textoMotivoEtf
 import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.clickable
+import es.carteraconjunta.core.categorias.BizumRecibido
+import es.carteraconjunta.core.categorias.Categorizador
 import es.carteraconjunta.core.categorias.Concepto
+import es.carteraconjunta.core.categorias.NombreComercio
+import es.carteraconjunta.core.notificaciones.Capturada
+import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
+import es.carteraconjunta.app.notificaciones.FormatoNotificaciones
+import es.carteraconjunta.app.notificaciones.notificaciones
+import es.carteraconjunta.app.notificaciones.recordarEnEspera
+import es.carteraconjunta.app.ui.componentes.AvisarInterior
+import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.app.ui.componentes.nombresVista
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.font.FontWeight
 import es.carteraconjunta.app.ui.componentes.Esqueleto
@@ -37,7 +49,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,6 +81,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.DatosDelBanco
 import es.carteraconjunta.app.bancos.hayDatosDelBanco
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -77,6 +89,8 @@ import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Motivo
+import es.carteraconjunta.core.modelo.ReglaCategoria
+import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
@@ -123,6 +137,9 @@ fun ConDetalle(
     val borrador = regla
 
     if (borrador != null) {
+        // Es una pantalla interior: la cabecera de la pestaña se aparta, como en las demás (abierta desde la lista del
+        // mes, salía «Movimientos» encima de «‹ Movimientos»).
+        AvisarInterior(true)
         PantallaRegla(app, borrador, volverA, modifier, alCerrar = { regla = null })
         return
     }
@@ -146,8 +163,11 @@ fun ConDetalle(
 /** Lo leído de un movimiento: [detalle] es null si ya no está (lo dio de baja el banco mientras se miraba). */
 private class Leido(val detalle: DetalleMovimiento?)
 
-/** Lo que enseña la hoja: el detalle o una de sus páginas para cambiar algo. */
-private enum class PaginaDetalle { DETALLE, CATEGORIA, NOTA, ETIQUETAS }
+/**
+ * Lo que enseña la hoja: el detalle o una de sus páginas para cambiar algo. [TRASPASO]: la categoría elegida para una pata
+ * de un traspaso dejaría suelta la otra; se pregunta si cambiar las dos.
+ */
+private enum class PaginaDetalle { DETALLE, CATEGORIA, TRASPASO, NOTA, ETIQUETAS }
 
 @Composable
 private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar: () -> Unit, alCrearRegla: (BorradorRegla) -> Unit) {
@@ -189,7 +209,38 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
     val textoQuitada = stringResource(R.string.movimientos_aprendida_quitada)
     // La palabra clave que se acaba de aprender del cambio a mano, para el aviso con «Deshacer».
     var aprendida by remember(cuentaId, id) { mutableStateOf<ReglaAprendida?>(null) }
+    // Tras «Pasar a regla por cuenta», la palabra genérica que ya sobra (para ofrecer quitarla) y la que se ha quitado
+    // (para «Deshacer»).
+    var sobrante by remember(cuentaId, id) { mutableStateOf<ReglaCategoria?>(null) }
+    var quitada by remember(cuentaId, id) { mutableStateOf<ReglaCategoria?>(null) }
     val ambitoUi = rememberCoroutineScope()
+    // La categoría elegida para una pata de un traspaso y las otras patas que se quedarían sueltas, mientras se pregunta.
+    var elegidaId by rememberSaveable(cuentaId, id) { mutableStateOf<String?>(null) }
+    var sueltas by remember(cuentaId, id) { mutableStateOf<List<PataSuelta>>(emptyList()) }
+    // Las notificaciones de este móvil que pueden ser de este movimiento, si es de Trade Republic y llegó sin texto.
+    val movimiento = leido?.detalle?.movimiento
+    val enEspera = recordarEnEspera(
+        app, cuentaId, id, sinTexto = movimiento != null && movimiento.descripcion.isBlank() && movimiento.contraparte.isNullOrBlank(),
+    )
+
+    /**
+     * Pone [categoria] a mano en este movimiento y en [otras] (las otras patas de su traspaso, si se cambian todas) y
+     * aprende del cambio de este: la palabra de su comercio o la regla por su cuenta, con «Deshacer».
+     */
+    fun cambiar(categoria: Categoria, otras: List<Pair<String, String>>) {
+        aprendida = null
+        ambitoUi.launch {
+            // Lo que se escribe no se corta aunque se cierre la hoja.
+            val nueva = withContext(NonCancellable + Dispatchers.IO) {
+                repo.ponerManual(listOf(cuentaId to id) + otras, categoria)
+                repo.aprender(cuentaId, id, categoria)
+            }
+            app.ambito.launch { app.alCambiarMovimientos() }
+            withContext(Dispatchers.Main) {
+                if (nueva == null) Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show() else aprendida = nueva
+            }
+        }
+    }
 
     HojaInferior(alCerrar = alCerrar) {
         val detalle = leido?.detalle
@@ -203,21 +254,57 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                     entra = detalle.movimiento.importe.centimos > 0,
                     alVolver = { pagina = PaginaDetalle.DETALLE },
                     alElegir = { categoria ->
-                        pagina = PaginaDetalle.DETALLE
-                        aprendida = null
-                        ambitoUi.launch {
-                            // Lo que se escribe no se corta aunque se cierre la hoja.
-                            val nueva = withContext(NonCancellable + Dispatchers.IO) {
-                                repo.ponerManual(cuentaId, id, categoria)
-                                repo.aprender(cuentaId, id, categoria)
-                            }
-                            app.ambito.launch { app.alCambiarMovimientos() }
-                            withContext(Dispatchers.Main) {
-                                if (nueva == null) Toast.makeText(contexto, textoCambiada, Toast.LENGTH_SHORT).show() else aprendida = nueva
+                        val m = detalle.movimiento
+                        if (m.origenCategoria != OrigenCategoria.TRASPASO || m.parId == null) {
+                            pagina = PaginaDetalle.DETALLE
+                            cambiar(categoria, emptyList())
+                        } else {
+                            // Una pata de un traspaso: lo puesto a mano no se empareja, así que la otra se quedaría suelta y
+                            // contaría como ingreso o gasto. Si es así, se pregunta antes.
+                            ambitoUi.launch {
+                                val patas = withContext(Dispatchers.IO) { repo.patasSueltas(cuentaId, id, categoria) }
+                                if (patas.isEmpty()) {
+                                    pagina = PaginaDetalle.DETALLE
+                                    cambiar(categoria, emptyList())
+                                } else {
+                                    sueltas = patas
+                                    elegidaId = categoria.id
+                                    pagina = PaginaDetalle.TRASPASO
+                                }
                             }
                         }
                     },
                 )
+            }
+            pagina == PaginaDetalle.TRASPASO -> {
+                val elegida = Categoria.deId(elegidaId)
+                if (elegida == null) {
+                    LaunchedEffect(Unit) { pagina = PaginaDetalle.CATEGORIA }
+                } else if (sueltas.isEmpty()) {
+                    // Tras girar el móvil (o recrear la pantalla) solo se guarda la categoría elegida: las patas que se
+                    // quedarían sueltas se vuelven a contar. Si ya no queda ninguna (llegó un cambio del otro móvil), se
+                    // vuelve a elegir.
+                    EsqueletoDetalle()
+                    LaunchedEffect(elegida) {
+                        val patas = withContext(Dispatchers.IO) { repo.patasSueltas(cuentaId, id, elegida) }
+                        if (patas.isEmpty()) pagina = PaginaDetalle.CATEGORIA else sueltas = patas
+                    }
+                } else {
+                    BackHandler { pagina = PaginaDetalle.CATEGORIA }
+                    ConfirmarTraspaso(
+                        categoria = elegida,
+                        sueltas = sueltas,
+                        alCambiarTodas = {
+                            pagina = PaginaDetalle.DETALLE
+                            cambiar(elegida, sueltas.map { it.movimiento.cuentaId to it.movimiento.id })
+                        },
+                        alCambiarSolo = {
+                            pagina = PaginaDetalle.DETALLE
+                            cambiar(elegida, emptyList())
+                        },
+                        alVolver = { pagina = PaginaDetalle.CATEGORIA },
+                    )
+                }
             }
             pagina == PaginaDetalle.NOTA -> PaginaNota(
                 inicial = notaEscrita ?: anotacion?.nota.orEmpty(),
@@ -239,13 +326,39 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
             )
             else -> ContenidoDetalle(
                 detalle = detalle,
+                nombres = nombresVista { app.preferencias.nombre(it) },
                 motivoEtf = motivoEtf,
                 conceptoPuesto = conceptoPuesto,
                 aprendida = aprendida,
+                sobrante = sobrante,
+                quitada = quitada,
+                alQuitarPalabra = { regla ->
+                    sobrante = null
+                    quitada = regla
+                    app.ambito.launch {
+                        repo.borrarRegla(regla.id)
+                        app.alCambiarMovimientos()
+                    }
+                },
+                alRestaurarPalabra = { regla ->
+                    quitada = null
+                    sobrante = regla
+                    app.ambito.launch {
+                        repo.restaurarRegla(regla.id)
+                        app.alCambiarMovimientos()
+                    }
+                },
                 alDeshacer = { a ->
                     aprendida = null
+                    sobrante = null
+                    // Sin la regla por cuenta, la palabra quitada vuelve a hacer falta: vuelve con ella.
+                    val devolver = quitada
+                    quitada = null
                     ambitoUi.launch {
-                        withContext(NonCancellable + Dispatchers.IO) { repo.deshacer(a) }
+                        withContext(NonCancellable + Dispatchers.IO) {
+                            repo.deshacer(a)
+                            devolver?.let { repo.restaurarRegla(it.id) }
+                        }
                         app.ambito.launch { app.alCambiarMovimientos() }
                         withContext(Dispatchers.Main) { Toast.makeText(contexto, textoQuitada, Toast.LENGTH_SHORT).show() }
                     }
@@ -263,18 +376,53 @@ private fun HojaDetalle(app: AppConjunta, cuentaId: String, id: String, alCerrar
                         app.alCambiarMovimientos()
                     }
                 },
+                alPasarACuenta = {
+                    aprendida = null
+                    sobrante = null
+                    quitada = null
+                    // La palabra genérica que lo llevaba a su categoría: si con la regla nueva ya sobra, se ofrece quitarla.
+                    val generica = (detalle.motivo as? Motivo.PorPalabra)?.regla?.takeIf(Categorizador::encajaConCualquierTransferencia)
+                    ambitoUi.launch {
+                        val (nueva, sobra) = withContext(NonCancellable + Dispatchers.IO) {
+                            val nueva = repo.pasarACuenta(cuentaId, id)
+                            nueva to generica?.takeIf { nueva != null && it.id in repo.palabrasQueSobran() }
+                        }
+                        app.ambito.launch { app.alCambiarMovimientos() }
+                        withContext(Dispatchers.Main) {
+                            aprendida = nueva
+                            sobrante = sobra
+                        }
+                    }
+                },
+                enEspera = enEspera,
+                alPonerNotificacion = { capturada ->
+                    app.ambito.launch { if (app.notificaciones.asignar(capturada.id, cuentaId, id)) app.alCambiarMovimientos() }
+                },
                 alCrearRegla = {
                     val m = detalle.movimiento
+                    val cuenta = detalle.cuentaDeFuera
                     alCrearRegla(
-                        BorradorRegla(
-                            comercio = textoDelBanco(m),
-                            palabra = detalle.palabra,
-                            // Si ya se le puso una categoría a mano, lo normal es querer esa misma para la regla.
-                            categoria = m.categoria?.takeIf {
-                                m.origenCategoria == OrigenCategoria.MANUAL && it in RepositorioMovimientos.CATEGORIAS_DE_REGLA
-                            },
-                            dejarEn = null,
-                        ),
+                        if (cuenta != null) {
+                            // Con la cuenta de fuera, la categoría que ya tiene suele ser la buena: la hipoteca, en vivienda
+                            // por una palabra genérica, pasa a ir ahí por su cuenta.
+                            BorradorRegla(
+                                comercio = m.cuentaOtraParte.orEmpty(),
+                                palabra = cuenta,
+                                categoria = m.categoria?.takeIf { it in RepositorioMovimientos.CATEGORIAS_DE_REGLA && it != Categoria.TRASPASO },
+                                dejarEn = null,
+                                porCuenta = true,
+                            )
+                        } else {
+                            BorradorRegla(
+                                comercio = textoDelBanco(m),
+                                palabra = detalle.palabra,
+                                // Si ya se le puso una categoría a mano, lo normal es querer esa misma para la regla.
+                                categoria = m.categoria?.takeIf {
+                                    m.origenCategoria == OrigenCategoria.MANUAL && it in RepositorioMovimientos.CATEGORIAS_DE_REGLA
+                                },
+                                dejarEn = null,
+                            )
+                        },
                     )
                 },
             )
@@ -290,8 +438,13 @@ internal fun textoDelBanco(m: Movimiento): String =
 @Composable
 private fun ContenidoDetalle(
     detalle: DetalleMovimiento,
+    nombres: Map<Vista, String>,
     aprendida: ReglaAprendida?,
     alDeshacer: (ReglaAprendida) -> Unit,
+    sobrante: ReglaCategoria? = null,
+    quitada: ReglaCategoria? = null,
+    alQuitarPalabra: (ReglaCategoria) -> Unit = {},
+    alRestaurarPalabra: (ReglaCategoria) -> Unit = {},
     anotacion: Anotacion?,
     anotaciones: Anotaciones,
     alEditarNota: () -> Unit,
@@ -301,11 +454,16 @@ private fun ContenidoDetalle(
     alCambiar: () -> Unit,
     alVolverAAutomatica: () -> Unit,
     alCrearRegla: () -> Unit,
+    alPasarACuenta: () -> Unit = {},
     motivoEtf: MotivoEtf? = null,
     conceptoPuesto: es.carteraconjunta.core.notificaciones.ConceptoPuesto? = null,
+    enEspera: List<Capturada> = emptyList(),
+    alPonerNotificacion: (Capturada) -> Unit = {},
 ) {
     val m = detalle.movimiento
-    val esTraspaso = m.categoria == Categoria.TRASPASO
+    // Por una palabra vuestra que encaja con cualquier transferencia («transferencia interna»): se avisa en ámbar y, si
+    // el banco dice a qué cuenta de fuera va, se propone pasarla a una regla por esa cuenta.
+    val generica = (detalle.motivo as? Motivo.PorPalabra)?.regla?.let(Categorizador::encajaConCualquierTransferencia) == true
     Column(
         Modifier
             .fillMaxWidth()
@@ -341,41 +499,77 @@ private fun ContenidoDetalle(
 
         // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
         aprendida?.let { AvisoAprendida(it, alDeshacer = { alDeshacer(it) }) }
-
-        // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla, y debajo los botones.
-        BloqueHoja {
-            DatoCategoria(
-                valor = when {
-                    esTraspaso -> stringResource(R.string.movimientos_traspaso)
-                    else -> m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria)
-                },
-                motivo = textoMotivo(detalle),
-                alCambiar = alCambiar,
-            ) { IconoCategoria(m.categoria) }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Button(onClick = alCambiar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.movimientos_detalle_cambiar), Modifier.padding(start = Espacio.s))
-            }
-            // Sin texto del banco (Trade Republic no lo da) no hay comercio con el que hacer una regla.
-            if (textoDelBanco(m).isNotEmpty()) {
-                OutlinedButton(
-                    onClick = alCrearRegla,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Icon(painterResource(R.drawable.ic_etiqueta), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.movimientos_detalle_regla), Modifier.padding(start = Espacio.s))
+        // Con la regla por cuenta, la palabra genérica ya no hace nada: se ofrece quitarla, con «Deshacer».
+        sobrante?.let { regla ->
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Text(
+                    stringResource(R.string.movimientos_palabra_sobra, regla.palabra),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                BotonContorno(onClick = { alQuitarPalabra(regla) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.movimientos_palabra_quitar))
                 }
+            }
+        }
+        quitada?.let { regla ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.movimientos_palabra_quitada, regla.palabra),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { alRestaurarPalabra(regla) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.movimientos_deshacer))
+                }
+            }
+        }
+
+        // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla (con su flecha, como
+        // toda fila que abre algo; un botón «Cambiar la categoría» debajo decía lo mismo otra vez). Debajo, en una línea,
+        // cómo cuenta en las cifras del mes, y lo que se puede hacer además, en enlaces discretos.
+        // Cómo cuenta en las cifras del mes: se dice aquí, debajo de la categoría, y la cuenta de destino ya no lo repite.
+        val comoCuenta = textoComoCuenta(m, detalle.cuenta?.titular, nombres)
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            BloqueHoja {
+                // Un traspaso se llama «Traspaso», sin más: que no cuenta lo dice la línea de debajo (antes, «Traspaso, no
+                // cuenta» y debajo «Traspaso: no cuenta como gasto ni ingreso»).
+                DatoCategoria(
+                    valor = m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria),
+                    motivo = textoMotivo(detalle),
+                    alCambiar = alCambiar,
+                    aviso = if (generica) stringResource(R.string.movimientos_palabra_generica) else null,
+                ) { IconoCategoria(m.categoria) }
+            }
+            comoCuenta?.let { como ->
+                Text(
+                    como,
+                    Modifier.padding(horizontal = Espacio.l, vertical = Espacio.xs),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Una regla solo tiene sentido con un comercio o con una cuenta de fuera de la app que dé el banco: sin texto
+            // del banco (Trade Republic no lo da) o si lo que hay es un número de cuenta, no se ofrece. Con la cuenta, por
+            // ella: dice a quién va el dinero mejor que el texto («Transferencia Interna» lo pone Ibercaja a todo). Ni con un
+            // Bizum: la otra parte es una persona, y un Bizum va siempre a Bizum, diga lo que diga su texto.
+            when {
+                BizumRecibido.esBizum(m) -> Unit
+                generica && detalle.cuentaDeFuera != null ->
+                    EnlaceHoja(stringResource(R.string.movimientos_pasar_a_cuenta), R.drawable.ic_etiqueta, alPasarACuenta)
+                detalle.cuentaDeFuera != null ->
+                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla_cuenta), R.drawable.ic_etiqueta, alCrearRegla)
+                NombreComercio.de(m) != null ->
+                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla), R.drawable.ic_etiqueta, alCrearRegla)
             }
             if (m.origenCategoria == OrigenCategoria.MANUAL) {
-                TextButton(onClick = alVolverAAutomatica, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(painterResource(R.drawable.ic_refrescar), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.movimientos_volver_automatica), Modifier.padding(start = Espacio.s))
-                }
+                EnlaceHoja(stringResource(R.string.movimientos_volver_automatica), R.drawable.ic_refrescar, alVolverAAutomatica)
             }
         }
+
+        // Trade Republic no da el concepto: si en este móvil espera una notificación de su importe, se pone con un toque.
+        if (enEspera.isNotEmpty()) NotificacionesEnEspera(enEspera, alPonerNotificacion)
 
         BloqueHoja {
             var primero = true
@@ -413,6 +607,8 @@ private fun ContenidoDetalle(
                     valor = otra.iban,
                     detalle = when {
                         otra.nuestra != null -> nombreCuenta(otra.nuestra)
+                        // «Cuenta como gasto en …» ya va bajo la categoría: aquí basta con decir que es de fuera.
+                        otra.fuera && comoCuenta != null -> stringResource(R.string.movimientos_detalle_fuera)
                         otra.fuera && m.importe.centimos < 0 -> stringResource(R.string.movimientos_detalle_fuera_gasto)
                         otra.fuera -> stringResource(R.string.movimientos_detalle_fuera_ingreso)
                         else -> null
@@ -427,7 +623,9 @@ private fun ContenidoDetalle(
             // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
             m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
                 separar()
-                Dato(stringResource(R.string.movimientos_detalle_contraparte), contraparte, null) { IconoDato(R.drawable.ic_persona) }
+                // «Contraparte» es palabra de banco: se dice quién lo manda o a quién va.
+                val etiqueta = if (m.importe.centimos > 0) R.string.movimientos_detalle_de_quien else R.string.movimientos_detalle_a_quien
+                Dato(stringResource(etiqueta), contraparte, null) { IconoDato(R.drawable.ic_persona) }
             }
         }
 
@@ -437,11 +635,54 @@ private fun ContenidoDetalle(
 }
 
 /**
- * La categoría del movimiento en su bloque: el icono, «Categoría», su nombre y por qué la tiene, y a la derecha una
- * flecha. La fila entera se toca para cambiarla (lo que más se hace en esta hoja), como el botón de debajo.
+ * Lo que se puede hacer con el movimiento además de cambiar su categoría (crear una regla, volver a la automática): un
+ * enlace en el verde de la marca, con su icono, alineado con el texto de los bloques. Secundario: no compite con la fila
+ * de la categoría, que es lo que más se toca. 48 dp de alto.
  */
 @Composable
-private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, icono: @Composable () -> Unit) {
+private fun EnlaceHoja(texto: String, @DrawableRes icono: Int, alPulsar: () -> Unit) {
+    TextButton(
+        onClick = alPulsar,
+        modifier = Modifier.heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = Espacio.l),
+    ) {
+        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(texto, Modifier.padding(start = Espacio.s))
+    }
+}
+
+/**
+ * Cómo cuenta [m] en las cifras del mes, en una línea: «Cuenta como gasto en Total y Conjunta», «Traspaso: no cuenta
+ * como gasto ni ingreso» ([ComoCuenta]). Las vistas son las de su cuenta ([titular]); sin cuenta conocida, la línea que
+ * las necesita no sale. Un importe a cero no dice nada.
+ */
+@Composable
+private fun textoComoCuenta(m: Movimiento, titular: Titular?, nombres: Map<Vista, String>): String? {
+    val vistas = titular?.let { ComoCuenta.vistas(it).joinToVistas(nombres) }
+    return when (ComoCuenta.de(m)) {
+        ComoCuenta.NADA -> null
+        ComoCuenta.TRASPASO -> stringResource(R.string.movimientos_cuenta_traspaso)
+        ComoCuenta.INVERSION_VUELVE -> stringResource(R.string.movimientos_cuenta_inversion_vuelve)
+        ComoCuenta.GASTO -> vistas?.let { stringResource(R.string.movimientos_cuenta_gasto, it) }
+        ComoCuenta.INGRESO -> vistas?.let { stringResource(R.string.movimientos_cuenta_ingreso, it) }
+        ComoCuenta.DEVOLUCION -> vistas?.let { stringResource(R.string.movimientos_cuenta_devolucion, it) }
+        ComoCuenta.INVERSION -> vistas?.let { stringResource(R.string.movimientos_cuenta_inversion, it) }
+    }
+}
+
+/** «Total y Conjunta»: los nombres de las vistas, como se dicen. */
+@Composable
+private fun List<Vista>.joinToVistas(nombres: Map<Vista, String>): String {
+    val dichos = map { nombres[it] ?: it.name }
+    return if (dichos.size < 2) dichos.joinToString() else stringResource(R.string.movimientos_vistas_y, dichos.dropLast(1).joinToString(", "), dichos.last())
+}
+
+/**
+ * La categoría del movimiento en su bloque: el icono, «Categoría», su nombre y por qué la tiene, y a la derecha una
+ * flecha. La fila entera se toca para cambiarla: es lo que más se hace en esta hoja.
+ */
+@Composable
+private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, aviso: String? = null, icono: @Composable () -> Unit) {
     val cambiar = stringResource(R.string.movimientos_detalle_cambiar)
     Row(
         Modifier
@@ -456,7 +697,20 @@ private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.movimientos_elegir_categoria), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(valor, style = MaterialTheme.typography.titleMedium)
+            // El motivo, siempre en tinta secundaria; con [aviso], una sola línea corta en ámbar con su icono (no depende
+            // solo del color). Qué hacer lo dice el enlace de debajo de la fila.
             Text(motivo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (aviso != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs), verticalAlignment = Alignment.Top) {
+                    Icon(
+                        painterResource(R.drawable.ic_info),
+                        contentDescription = null,
+                        tint = Conjunta.colores.atencion,
+                        modifier = Modifier.padding(top = 1.dp).size(14.dp),
+                    )
+                    Text(aviso, style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.atencion)
+                }
+            }
         }
         Icon(
             painterResource(R.drawable.ic_chevron_derecha),
@@ -507,8 +761,122 @@ internal fun SeparadorHoja() {
 private val SANGRIA_BLOQUE = Espacio.l + 40.dp + Espacio.m
 
 /**
+ * Las notificaciones de este móvil que esperan su movimiento y pueden ser de este, que llegó sin concepto: de cada una, el
+ * concepto que pondrá y cuándo llegó, con «Poner». Ponerla deja el movimiento como si se hubieran emparejado solos.
+ */
+@Composable
+private fun NotificacionesEnEspera(enEspera: List<Capturada>, alPoner: (Capturada) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Text(
+            pluralStringResource(R.plurals.movimientos_detalle_en_espera, enEspera.size),
+            Modifier.padding(horizontal = Espacio.l).semantics { heading() },
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        BloqueHoja {
+            enEspera.forEachIndexed { i, c ->
+                if (i > 0) SeparadorHoja()
+                val concepto = c.leida()?.let(ConceptoDeNotificacion::de) ?: c.comercio.orEmpty()
+                Row(
+                    Modifier.fillMaxWidth().padding(start = Espacio.l, end = Espacio.xs, top = Espacio.s, bottom = Espacio.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+                ) {
+                    IconoDato(R.drawable.ic_avisos)
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(concepto, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.movimientos_detalle_notificacion_del, FormatoNotificaciones.diaYHora(c.hora)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { alPoner(c) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.movimientos_detalle_poner_notificacion))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Antes de cambiar a mano una pata de un traspaso: lo que se pone a mano deja de emparejarse, y las otras patas
+ * ([sueltas], con la categoría que tendrían) contarían sueltas como ingreso o gasto. Se dice cuáles y se elige entre
+ * cambiarlas todas a [categoria] o solo esta.
+ */
+@Composable
+private fun ConfirmarTraspaso(
+    categoria: Categoria,
+    sueltas: List<PataSuelta>,
+    alCambiarTodas: () -> Unit,
+    alCambiarSolo: () -> Unit,
+    alVolver: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+    ) {
+        CabeceraPagina(stringResource(R.string.movimientos_traspaso_titulo), alVolver)
+        Text(
+            pluralStringResource(R.plurals.movimientos_traspaso_texto, sueltas.size, categoria.nombre),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        BloqueHoja {
+            sueltas.forEachIndexed { i, pata ->
+                if (i > 0) SeparadorHoja()
+                val otra = pata.movimiento
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m).semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+                ) {
+                    IconoCategoria(otra.categoria)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            listOfNotNull(pata.cuenta?.let { nombreCuenta(it) }, Formato.fecha(otra.fecha, AppConjunta.hoyMadridFecha())).joinToString(" · "),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            stringResource(R.string.movimientos_traspaso_pasaria, otra.categoria?.let { nombreDeCategoria(otra, it) }.orEmpty()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextoImporte(
+                        conSigno(otra.importe),
+                        estilo = MaterialTheme.typography.titleSmall,
+                        color = colorImporte(otra.importe) ?: MaterialTheme.colorScheme.onSurface,
+                        proporcion = 1f,
+                    )
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            // Las dos patas en la misma categoría solo tienen sentido en una de gasto (la entrada devuelve la salida) o en
+            // otros gastos u otros ingresos: con una de ingresos, la salida sería un gasto con nombre de ingreso.
+            if (RepositorioMovimientos.todasLasPatasEn(categoria)) {
+                BotonContorno(onClick = alCambiarTodas, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(
+                        if (sueltas.size == 1) {
+                            stringResource(R.string.movimientos_traspaso_los_dos, categoria.nombre)
+                        } else {
+                            stringResource(R.string.movimientos_traspaso_todos, sueltas.size + 1, categoria.nombre)
+                        },
+                    )
+                }
+            }
+            BotonContorno(onClick = alCambiarSolo, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.movimientos_traspaso_solo))
+            }
+        }
+    }
+}
+
+/**
  * El aviso de una palabra clave aprendida de un cambio a mano: «A partir de ahora, Mercadona irá a Supermercado», cuántos
- * movimientos ya guardados cambian con ella y «Deshacer». Los lectores de pantalla lo leen en cuanto sale.
+ * movimientos ya guardados cambian con ella y «Deshacer». Los lectores de pantalla lo leen en cuanto sale. Si es una regla
+ * por cuenta: «A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda».
  */
 @Composable
 private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
@@ -525,8 +893,13 @@ private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
     ) {
         IconoCategoria(aprendida.categoria, tamano = 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val cuenta = aprendida.cuenta
             Text(
-                stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre),
+                when {
+                    cuenta == null -> stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre)
+                    aprendida.entra -> stringResource(R.string.movimientos_aprendida_cuenta_entra, cuenta, aprendida.categoria.nombre)
+                    else -> stringResource(R.string.movimientos_aprendida_cuenta, cuenta, aprendida.categoria.nombre)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = colores.onPrimaryContainer,
             )
@@ -623,19 +996,26 @@ private fun textoMotivo(detalle: DetalleMovimiento): String = when (val motivo =
     Motivo.PorTextoDeInversion -> stringResource(R.string.movimientos_motivo_texto_inversion)
     Motivo.PorBizum -> stringResource(R.string.movimientos_motivo_bizum)
     Motivo.PorCuentaDeInversion -> stringResource(R.string.movimientos_motivo_cuenta_inversion)
-    is Motivo.PorPalabra -> stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
+    is Motivo.PorPalabra -> Texto.normalizar(motivo.regla.palabra).let { palabra ->
+        if (Categorizador.esPalabraDeCuenta(palabra)) {
+            stringResource(R.string.movimientos_motivo_cuenta, Categorizador.finalDeCuenta(palabra))
+        } else {
+            stringResource(R.string.movimientos_motivo_palabra, motivo.regla.palabra)
+        }
+    }
     is Motivo.PorPlan -> textoPlan(motivo.plan)
     // Las dos de lo que dice el banco las pone el módulo de bancos (textos en strings_bancos.xml).
     is Motivo.PorTipoDeComercio -> motivo.descripcion?.let { stringResource(R.string.bancos_motivo_comercio, motivo.mcc, it) }
         ?: stringResource(R.string.bancos_motivo_comercio_sin_nombre, motivo.mcc)
     is Motivo.PorCodigoDelBanco -> stringResource(R.string.bancos_motivo_codigo, motivo.operacion.enFrase(detalle.movimiento.importe.centimos > 0))
-    is Motivo.PorDevolucion -> motivo.gasto?.let { stringResource(R.string.bancos_motivo_devolucion, Fechas.corta(it.fecha)) }
+    is Motivo.PorDevolucion -> motivo.gasto?.let { stringResource(R.string.bancos_motivo_devolucion, Fechas.corta(it.fecha, AppConjunta.hoyMadridFecha())) }
         ?: stringResource(R.string.bancos_motivo_devolucion_sin_gasto)
     is Motivo.Traspaso -> {
         val otra = motivo.otra
         val cuenta = detalle.otraCuenta
         if (otra != null && cuenta != null) {
-            stringResource(R.string.movimientos_motivo_traspaso, nombreCuenta(cuenta), Fechas.corta(otra.fecha))
+            // Cuándo pasó: sin año si es de este año, como en el resto de la app («del 1 oct»).
+            stringResource(R.string.movimientos_motivo_traspaso, nombreCuenta(cuenta), Fechas.corta(otra.fecha, AppConjunta.hoyMadridFecha()))
         } else {
             stringResource(R.string.movimientos_motivo_traspaso_sin_par)
         }

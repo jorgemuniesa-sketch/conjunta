@@ -23,7 +23,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,9 +46,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.notificaciones.Notificaciones
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
@@ -128,7 +129,7 @@ internal fun PantallaAvisos(app: AppConjunta) {
                 }
             }, modifier = alto) { Text(stringResource(R.string.avisos_activar)) }
         } else {
-            OutlinedButton(onClick = {
+            BotonContorno(onClick = {
                 mensaje = if (notificador.prueba()) null else textoDenegado
             }, modifier = alto) {
                 Icon(painterResource(R.drawable.ic_avisos), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -140,7 +141,8 @@ internal fun PantallaAvisos(app: AppConjunta) {
             BandaAviso(
                 stringResource(R.string.avisos_bateria),
                 gravedad = Gravedad.INFORMACION,
-                accion = stringResource(R.string.avisos_bateria_abrir) to { abrirAjustesBateria(context) },
+                // El mismo botón y el mismo camino que la fila de la batería de «Estado de este móvil».
+                accion = stringResource(R.string.estado_bateria_arreglar) to { Notificaciones.abrirInformacionDeLaApp(context); Unit },
             )
         }
     }
@@ -268,9 +270,4 @@ private fun sinOptimizacionBateria(context: Context): Boolean {
 private fun abrirAjustesAvisos(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
     runCatching { context.startActivity(intent) }
-}
-
-/** Lista de apps sin optimización de batería: el usuario elige; la app no pide el permiso de saltársela. */
-private fun abrirAjustesBateria(context: Context) {
-    runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
 }

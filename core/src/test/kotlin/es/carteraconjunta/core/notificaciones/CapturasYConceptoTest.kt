@@ -21,8 +21,15 @@ import java.time.LocalDate
 
 class CapturasYConceptoTest {
 
-    private fun capturada(id: String, hora: Long, fuente: FuenteNotificacion, comercio: String?, centimos: Long = 1_250, clave: String = "k-$id") =
-        Capturada(id, clave, hora, fuente.id, TipoNotificacion.PAGO.id, centimos, "EUR", comercio)
+    private fun capturada(
+        id: String,
+        hora: Long,
+        fuente: FuenteNotificacion,
+        comercio: String?,
+        centimos: Long = 1_250,
+        clave: String = "k-$id",
+        texto: String = "Has pagado 12,50 € en $comercio",
+    ) = Capturada(id, clave, hora, fuente.id, TipoNotificacion.PAGO.id, centimos, "EUR", comercio, huella = Capturas.huella(texto))
 
     // ---- Lo que se guarda ----
 
@@ -34,6 +41,59 @@ class CapturasYConceptoTest {
         // Otra notificación (otra clave) del mismo importe sí: son dos cafés.
         val otroCafe = capturada("c", 5_000, FuenteNotificacion.TRADE_REPUBLIC, "MERCADONA", clave = "k2")
         assertEquals(2, Capturas().anadir(una).anadir(otroCafe).entendidas.size)
+    }
+
+    @Test
+    fun dosPagosIgualesConLaMismaClaveYOtroTextoSonDos() {
+        // Caso del arreglo: dos viajes de metro de 1,50 € en diez minutos que Trade Republic avisa con la misma clave.
+        // Antes se quedaba uno y el segundo movimiento, sin concepto. Con otro texto (otra huella), son dos.
+        val ida = capturada("a", 1_000, FuenteNotificacion.TRADE_REPUBLIC, "METRO", 150, clave = "k", texto = "Has pagado 1,50 € en METRO · 8:01")
+        val vuelta = capturada("b", 300_000, FuenteNotificacion.TRADE_REPUBLIC, "METRO", 150, clave = "k", texto = "Has pagado 1,50 € en METRO · 8:06")
+        assertEquals(listOf(ida, vuelta), Capturas().anadir(ida).anadir(vuelta).entendidas)
+        // Sin huella (guardada con una versión anterior) tampoco se juntan por la clave.
+        val antigua = ida.copy(huella = null)
+        assertEquals(2, Capturas().anadir(antigua).anadir(vuelta.copy(huella = null)).entendidas.size)
+        // Lo guardado no lleva el texto, solo su huella.
+        assertTrue(Capturas().anadir(ida).aTexto().let { !it.contains("METRO · 8:01") && it.contains(ida.huella!!) })
+    }
+
+    @Test
+    fun conGooglePayDosCafesSonDosAunqueCadaUnoSeAviseEnLasDosApps() {
+        val walletUno = capturada("w1", 1_000, FuenteNotificacion.GOOGLE_WALLET, "Cafetería", 250)
+        val trUno = capturada("t1", 2_000, FuenteNotificacion.TRADE_REPUBLIC, "CAFETERIA", 250, texto = "uno")
+        val walletDos = capturada("w2", 120_000, FuenteNotificacion.GOOGLE_WALLET, "Cafetería", 250)
+        // El primero ya junta las dos apps: el segundo café, del que solo avisa Google Wallet, no se mete en él.
+        val juntas = Capturas().anadir(walletUno).anadir(trUno).anadir(walletDos).entendidas
+        assertEquals(listOf("t1", "w2"), juntas.map { it.id })
+        // Y cuando avisa Trade Republic del segundo, se junta con el suyo.
+        val trDos = capturada("t2", 121_000, FuenteNotificacion.TRADE_REPUBLIC, "CAFETERIA", 250, texto = "dos")
+        assertEquals(listOf("t1", "t2"), Capturas().anadir(walletUno).anadir(trUno).anadir(walletDos).anadir(trDos).entendidas.map { it.id })
+    }
+
+    @Test
+    fun dosPlanesQueSeEjecutanALaVezSonDosAunqueTradeRepublicSustituyaLaNotificacion() {
+        // Dos planes de 30 € el mismo viernes: Trade Republic avisa del segundo sustituyendo la notificación del primero
+        // (la misma clave), sin nombre del ETF. Son dos ejecuciones y dos movimientos.
+        fun plan(id: String, hora: Long) = Capturada(id, "k-tr", hora, FuenteNotificacion.TRADE_REPUBLIC.id, TipoNotificacion.PLAN.id, 3_000, "EUR")
+        val primero = plan("p1", 1_000)
+        val segundo = plan("p2", 3_000)
+        val capturas = Capturas().anadir(primero).anadir(segundo)
+        assertEquals(listOf(primero, segundo), capturas.entendidas)
+        // La misma que Android vuelve a dar (mismo id) sigue sin repetirse.
+        assertEquals(capturas, capturas.anadir(segundo))
+
+        val dia = LocalDate.of(1970, 1, 1)
+        val libres = listOf(EmparejarNotificaciones.Libre("tr", "m1", dia, -3_000), EmparejarNotificaciones.Libre("tr", "m2", dia, -3_000))
+        assertEquals(setOf("m1", "m2"), EmparejarNotificaciones.emparejar(capturas.entendidas, libres).map { it.movimiento.id }.toSet())
+    }
+
+    @Test
+    fun unPagoActualizadoMuchoDespuesConOtroComercioEsOtroPago() {
+        val una = capturada("a", 1_000, FuenteNotificacion.TRADE_REPUBLIC, "MERCADONA", clave = "k")
+        val luego = capturada("b", 1_000 + 11 * 60_000L, FuenteNotificacion.TRADE_REPUBLIC, "MERCADONA", clave = "k")
+        assertEquals(2, Capturas().anadir(una).anadir(luego).entendidas.size)
+        val otroComercio = capturada("c", 5_000, FuenteNotificacion.TRADE_REPUBLIC, "LIDL", clave = "k")
+        assertEquals(2, Capturas().anadir(una).anadir(otroComercio).entendidas.size)
     }
 
     @Test

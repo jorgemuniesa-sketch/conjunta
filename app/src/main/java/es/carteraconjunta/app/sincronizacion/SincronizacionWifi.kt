@@ -88,7 +88,7 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         val nsd = app.getSystemService(NsdManager::class.java) ?: return false
         // El turno vecino también vale, por si los relojes de los dos móviles no coinciden al segundo.
         val turno = turnoActual()
-        val presencias = (turno - 1..turno + 1).map { nombrePresencia(idOtro, clave, it) }.toSet()
+        val presencias = (turno - 1..turno + 1).map { nombrePresencia(idOtro, clave, it, app.packageName) }.toSet()
         descubrir(nsd, wifi, presencias, hasta - System.currentTimeMillis()) ?: return false
 
         // Solo en la dirección de la wifi, puerto elegido por el sistema y una conexión en cola.
@@ -96,7 +96,7 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         val escucha = EscuchaLocal(servidor)
         val alCancelar = currentCoroutineContext().job.invokeOnCompletion { escucha.cerrar() }
         val anuncio = try {
-            anunciar(nsd, wifi, nombreServicio(idPropio, clave, turno), servidor.localPort, wifi.direccion)
+            anunciar(nsd, wifi, nombreServicio(idPropio, clave, turno, app.packageName), servidor.localPort, wifi.direccion)
         } catch (e: Exception) {
             alCancelar.dispose()
             escucha.cerrar()
@@ -129,8 +129,8 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
     private suspend fun conectar(wifi: RedWifi, idPropio: String, idOtro: String, clave: String, hasta: Long): Boolean {
         val nsd = app.getSystemService(NsdManager::class.java) ?: return false
         val turno = turnoActual()
-        val buscados = (turno - 1..turno + 1).map { nombreServicio(idOtro, clave, it) }.toSet()
-        val presencia = anunciar(nsd, wifi, nombrePresencia(idPropio, clave, turno), PUERTO_PRESENCIA, null)
+        val buscados = (turno - 1..turno + 1).map { nombreServicio(idOtro, clave, it, app.packageName) }.toSet()
+        val presencia = anunciar(nsd, wifi, nombrePresencia(idPropio, clave, turno, app.packageName), PUERTO_PRESENCIA, null)
         try {
             val servicio = descubrir(nsd, wifi, buscados, hasta - System.currentTimeMillis()) ?: return false
             val destino = withTimeoutOrNull(RESOLVER_MS) { resolver(nsd, servicio) } ?: return false
@@ -175,6 +175,9 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
                 socket.close()
             }
         }
+        // Se ha visto al otro móvil en la wifi y no ha habido forma de conectar: queda dicho en Ajustes (la conexión). Lo
+        // que falla ya conectados lo apunta la propia sincronización, con su motivo (la versión, la hora…).
+        if (ultimo !is SincronizacionOcupada) app.sincronizador.anotarFallo(Via.WIFI, ultimo)
         throw ultimo
     }
 
@@ -301,16 +304,22 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         /**
          * Nombre NSD del servicio de un móvil en un turno: HMAC con la clave de emparejamiento. Solo el móvil emparejado
          * lo sabe calcular, no revela el id y cambia en cada turno, así que no sirve para seguir al móvil de red en red.
+         * Con otro [paquete] (la versión de pruebas) el nombre es otro: no encuentra a la de verdad en la wifi. El de la
+         * que se publica es el de siempre.
          */
-        fun nombreServicio(idMovil: String, claveBase64: String, turno: Long): String =
-            nombre("cartera-conjunta nsd v2", idMovil, claveBase64, turno)
+        fun nombreServicio(idMovil: String, claveBase64: String, turno: Long, paquete: String = ConexionNearby.PAQUETE_PUBLICADO): String =
+            nombre(dominio("cartera-conjunta nsd v2", paquete), idMovil, claveBase64, turno)
 
         /**
          * Nombre NSD con el que un móvil dice «estoy en esta red» sin ofrecer ningún servicio. Es otro HMAC, distinto
          * del de [nombreServicio]: ver uno no ayuda a calcular el otro.
          */
-        fun nombrePresencia(idMovil: String, claveBase64: String, turno: Long): String =
-            nombre("cartera-conjunta nsd presencia v1", idMovil, claveBase64, turno)
+        fun nombrePresencia(idMovil: String, claveBase64: String, turno: Long, paquete: String = ConexionNearby.PAQUETE_PUBLICADO): String =
+            nombre(dominio("cartera-conjunta nsd presencia v1", paquete), idMovil, claveBase64, turno)
+
+        /** El dominio del HMAC: el de siempre para la app que se publica; con el paquete detrás para cualquier otra. */
+        private fun dominio(base: String, paquete: String): String =
+            if (paquete == ConexionNearby.PAQUETE_PUBLICADO) base else "$base|$paquete"
 
         private fun nombre(dominio: String, idMovil: String, claveBase64: String, turno: Long): String {
             val mac = Mac.getInstance("HmacSHA256")
@@ -391,7 +400,7 @@ internal class WifiAlAbrir(private val app: AppConjunta) : Application.ActivityL
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Si llegó a hablar con el otro móvil, ya queda anotado; si no, no hay nada que contar.
+                // Si llegó a ver al otro móvil, el fallo ya queda anotado con su motivo; si no, no hay nada que contar.
             }
         }
     }

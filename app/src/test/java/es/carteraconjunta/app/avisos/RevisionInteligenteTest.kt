@@ -99,7 +99,7 @@ class RevisionInteligenteTest {
         assertEquals(listOf(CargoRepetido::class, GastoFueraDeLoNormal::class), r.sueltos.map { it::class })
         assertEquals(listOf("Cargo repetido", "Gasto fuera de lo normal"), sueltos.map { it.titulo })
         assertEquals(
-            "Lidl Supermercados ha cobrado 2 veces 37,85\u00A0€ en Cuenta de casa, el 6 oct 2026 y el 7 oct 2026.",
+            "Lidl Supermercados ha cobrado 2 veces 37,85\u00A0€ en Cuenta de casa, el 6\u00A0oct 2026 y el 7\u00A0oct 2026.",
             sueltos[0].texto,
         )
         assertEquals(
@@ -231,6 +231,25 @@ class RevisionInteligenteTest {
     }
 
     @Test
+    fun siLosRecibosOcultosNoSeLeenNoSeQuedaConElTurno() = runTest {
+        // Caso: `shared_settings` no se llega a leer. Antes, la revisión esperaba sin fin con el turno cogido, y con ella
+        // la diaria de avisos y cada recálculo. Ahora no revisa, no mueve la marca y suelta el turno.
+        casaConHistoria()
+        val marca = memoria.marca
+        gasto("casa", hoy, 16_000, "COMPRA TARJ. 1234 MERCADONA AVDA. GOYA")
+        val atascada = RevisionInteligente(
+            datos.db, memoria, ajustes, { Persona.P1 }, { ahora },
+            ocultos = { kotlinx.coroutines.awaitCancellation() },
+            esperaOcultosMs = 50,
+        ) { cuentas -> TextosInteligentes(contexto, cuentas, Persona.P1) { if (it == Persona.P1) "Ana" else "Luis" } }
+        assertTrue(atascada.revisar(true, publicador).sueltos.isEmpty())
+        assertFalse(turnoDeAvisos.isLocked)
+        assertEquals(marca, memoria.marca)
+        // La siguiente, con los recibos leídos, ve el gasto.
+        assertEquals(1, revisar().sueltos.size)
+    }
+
+    @Test
     fun siAndroidNoDejaAvisarNoSeDaNadaPorVisto() = runTest {
         casaConHistoria()
         gasto("casa", hoy, 16_000, "COMPRA TARJ. 1234 MERCADONA AVDA. GOYA")
@@ -253,10 +272,10 @@ class RevisionInteligenteTest {
         val n = shadowOf(gestor).allNotifications.single()
         assertEquals("Gasto fuera de lo normal", n.extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
         assertTrue(n.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().contains("160,00\u00A0€"))
-        // Con el móvil bloqueado: «Tienes un aviso» y nada más.
+        // Con el móvil bloqueado: «Hay un aviso nuevo» y nada más.
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         val publica = checkNotNull(n.publicVersion).extras
-        assertEquals("Tienes un aviso", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+        assertEquals("Hay un aviso nuevo", publica.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
         assertNull(publica.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT))
         assertFalse(publica.toString().contains("160"))
 

@@ -263,7 +263,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                     mes = mes,
                     mesActual = mesActual,
                     delMes = delMes,
-                    porRevisar = bandeja?.takeIf { it.vista == vista }?.cantidad ?: 0,
+                    porRevisar = bandeja?.takeIf { it.vista == vista },
                     estadoLista = estadoLista,
                     alCambiarVista = alCambiarVista,
                     alCambiarMes = { mesTexto = it.toString() },
@@ -554,7 +554,7 @@ private fun ListaMovimientos(
     mes: YearMonth,
     mesActual: YearMonth,
     delMes: MesEnVista?,
-    porRevisar: Int,
+    porRevisar: Bandeja?,
     estadoLista: LazyListState,
     alCambiarVista: (Vista) -> Unit,
     alCambiarMes: (YearMonth) -> Unit,
@@ -607,10 +607,12 @@ private fun ListaMovimientos(
             when (seccion) {
                 SeccionMovimientos.ACCESOS -> item(key = "accesos") { AccionesLista(alAbrir) }
                 // Las cifras del mes en una línea: el desglose, los presupuestos y los gráficos están en Análisis.
-                SeccionMovimientos.RESUMEN -> item(key = "resumen") { ResumenCompacto(delMes.totales) { alAbrir(Subpantalla.ANALISIS) } }
+                SeccionMovimientos.RESUMEN -> item(key = "resumen") {
+                    ResumenCompacto(delMes.totales, ahorroAntesDeCobrar(app, vista, delMes.totales)) { alAbrir(Subpantalla.ANALISIS) }
+                }
                 // Lo que la app no ha sabido clasificar: una fila discreta que desaparece cuando no queda nada.
-                SeccionMovimientos.POR_REVISAR -> if (porRevisar > 0) {
-                    item(key = "por-revisar") { FilaPorRevisar(porRevisar) { alAbrir(Subpantalla.POR_REVISAR) } }
+                SeccionMovimientos.POR_REVISAR -> if (porRevisar != null && porRevisar.cantidad > 0) {
+                    item(key = "por-revisar") { FilaPorRevisar(porRevisar.sinSaber, porRevisar.compras) { alAbrir(Subpantalla.POR_REVISAR) } }
                 }
                 SeccionMovimientos.LISTA -> listaDelMes(delMes, alAbrir, alTocar)
             }

@@ -13,6 +13,9 @@
     <string name="analisis_tasa_ahorro">Tasa de ahorro</string>
     <string name="analisis_invertido">Invertido aparte: %1$s</string>
     <string name="analisis_prevision_texto">Previsión a fin de mes: %1$s</string>
+    <!-- Cuando la previsión es lo gastado más los recibos que faltan (la media de los días que quedan se quedaba corta). -->
+    <string name="analisis_prevision_recibos">Incluye los recibos que faltan: %1$s</string>
+    <string name="analisis_prevision_recibos_ayuda">Lo que se suele gastar en los días que quedan no llegaba a cubrir los recibos que aún faltan este mes, los de «Próximos cargos»: la previsión es lo gastado más ellos.</string>
     <string name="analisis_mismo_dia">A estas alturas del mes pasado: %1$s</string>
     <string name="analisis_fijos_al_mes">Gastos fijos detectados: %1$s al mes</string>
 
@@ -53,7 +56,7 @@
     <string name="analisis_ano_tasa">Tasa de ahorro: %1$s</string>
     <string name="analisis_ano_invertido">Invertido</string>
     <string name="analisis_ano_meses">Mes a mes</string>
-    <string name="analisis_ano_meses_ayuda">Toca un mes para ver sus cifras</string>
+    <string name="analisis_ano_meses_ayuda">Tocad un mes para ver sus cifras</string>
     <string name="analisis_ano_barras">Ingresos y gastos de cada mes de %1$d. %2$s.</string>
     <string name="analisis_ano_ver_mes">Ver el mes</string>
     <string name="analisis_ano_media">Media mensual</string>
@@ -66,7 +69,7 @@
     <string name="analisis_ano_mes_mas">El mes de más gasto</string>
     <string name="analisis_ano_mes_menos">El mes de menos gasto</string>
     <string name="analisis_ano_categorias">Categorías del año</string>
-    <string name="analisis_ano_categorias_ayuda">De mayor a menor · toca una para ver sus movimientos</string>
+    <string name="analisis_ano_categorias_ayuda">De mayor a menor · tocad una para ver sus movimientos</string>
 
     <string name="analisis_sin_suscripciones">Aún no se ve ningún gasto que se repita cada mes. Aparece aquí cuando el mismo cobro llega, con un importe parecido, en al menos tres meses.</string>
 </resources>

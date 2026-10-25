@@ -111,7 +111,7 @@ object Presupuestos {
         val totales = resumen.totales
         return vigentes(presupuestos, vista, resumen.mes).filter { !it.diaADia }.map { p ->
             val gastado = if (p.categoria == null) totales.gastos else totales.gastosPorCategoria[p.categoria] ?: Dinero.CERO
-            calcular(p, gastado, resumen.mes, hoy, resumen.mediaDeGasto(p.categoria))
+            calcular(p, gastado, resumen.mes, hoy, resumen.mediaDeGasto(p.categoria), resumen.recibosQueFaltan(p.categoria))
         }
     }
 
@@ -119,7 +119,14 @@ object Presupuestos {
      * Progreso de un presupuesto con lo gastado en [mes]. [mediaMensual] es el gasto medio de los meses previos en
      * lo mismo que mide el presupuesto, o null si no hay histórico: entonces la previsión sigue el ritmo del mes.
      */
-    fun calcular(presupuesto: Presupuesto, gastado: Dinero, mes: YearMonth, hoy: LocalDate, mediaMensual: Dinero?): ProgresoPresupuesto {
+    fun calcular(
+        presupuesto: Presupuesto,
+        gastado: Dinero,
+        mes: YearMonth,
+        hoy: LocalDate,
+        mediaMensual: Dinero?,
+        recibosQueFaltan: Dinero = Dinero.CERO,
+    ): ProgresoPresupuesto {
         val limite = presupuesto.importe
         val restante = limite - gastado
         val diasMes = mes.lengthOfMonth()
@@ -136,7 +143,7 @@ object Presupuestos {
             restante = restante,
             porcentaje = porcentaje(gastado, limite),
             ritmoDiario = ritmo,
-            proyeccion = Prevision.finDeMes(gastado, mes, hoy, mediaMensual)?.estimada ?: gastado,
+            proyeccion = Prevision.finDeMes(gastado, mes, hoy, mediaMensual, recibosQueFaltan)?.estimada ?: gastado,
             diasRestantes = diasRestantes,
             estado = estado(gastado, limite),
         )
@@ -151,12 +158,17 @@ object Presupuestos {
         else -> EstadoPresupuesto.ROJO
     }
 
-    /** Tanto por ciento gastado redondeado hacia abajo; con un límite de cero, 0 si no se gastó nada y 100 si sí. */
+    /**
+     * Tanto por ciento gastado, redondeado hacia abajo; pasado el límite, 101 como poco, para que «100 %» sea solo justo
+     * el límite (con 1.498,03 € de 1.485,95 € salía «100 %» junto a «Os habéis pasado»). Con un límite de cero, 0 si no
+     * se gastó nada y 100 si sí.
+     */
     fun porcentaje(gastado: Dinero, limite: Dinero): Int {
         if (limite.centimos <= 0) return if (gastado.centimos > 0) 100 else 0
         val p = BigDecimal.valueOf(gastado.centimos).multiply(BigDecimal(100))
             .divide(BigDecimal.valueOf(limite.centimos), 0, RoundingMode.DOWN)
-        return p.toInt().coerceAtLeast(0)
+            .toInt().coerceAtLeast(0)
+        return if (gastado > limite) p.coerceAtLeast(101) else p
     }
 
     /** Suma de lo presupuestado por categorías (sin el del total ni el del día a día), para comparar con el total. */

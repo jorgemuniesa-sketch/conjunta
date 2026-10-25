@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Avisos -->
-    <string name="avisos_explicacion">Te avisa de lo que importa y de lo que hay que arreglar: un permiso de banco que caduca, una lectura que falla o los móviles sin sincronizar. Y cada domingo, el resumen de la semana.</string>
+    <string name="avisos_explicacion">Os avisa de lo que importa y de lo que hay que arreglar: un permiso de banco que caduca, una cuenta que nadie lee, los móviles sin sincronizar o la cartera por cuadrar. Y cada lunes por la mañana, el resumen de la semana anterior.</string>
     <string name="avisos_detalle_bloqueado">Mostrar el detalle con el móvil bloqueado</string>
-    <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Tienes un aviso»: el banco, la cuenta y los importes salen al desbloquear.</string>
+    <string name="avisos_detalle_bloqueado_ayuda">Apagado, con el móvil bloqueado solo se ve «Hay un aviso nuevo»: el banco, la cuenta y los importes salen al desbloquear.</string>
     <string name="avisos_activados">Avisos activados</string>
     <string name="avisos_desactivados">Avisos desactivados</string>
-    <string name="avisos_activados_detalle">Te llegan a este móvil. Cada uno elige los suyos.</string>
-    <string name="avisos_desactivados_detalle">Android no deja a la app avisarte. Actívalos para enterarte a tiempo.</string>
-    <string name="avisos_int_sin_permiso">No te llegarán hasta que actives los avisos, arriba.</string>
+    <string name="avisos_activados_detalle">Llegan a este móvil. Cada uno elige los suyos en su móvil.</string>
+    <string name="avisos_desactivados_detalle">Android no deja a la app avisaros. Activadlos para enteraros a tiempo.</string>
+    <string name="avisos_int_sin_permiso">No llegarán hasta que activéis los avisos, arriba.</string>
     <string name="avisos_activar">Activar avisos</string>
     <string name="avisos_probar">Enviar aviso de prueba</string>
-    <string name="avisos_denegado">Android no deja enviar avisos a la app. Actívalos en los ajustes del móvil.</string>
+    <string name="avisos_denegado">Android no deja enviar avisos a la app. Activadlos en los ajustes del móvil.</string>
     <string name="avisos_abrir_ajustes">Abrir ajustes de avisos</string>
-    <string name="avisos_bateria">Para que las lecturas y los avisos no se retrasen, quita Cartera conjunta de la optimización de batería.</string>
-    <string name="avisos_bateria_abrir">Abrir ajustes de batería</string>
+    <string name="avisos_bateria">Para que las lecturas y los avisos no se retrasen, la batería de la app tiene que ir «Sin\u00A0restricciones»: entrad en Batería y elegidlo.</string>
 
     <string name="avisos_canal">Avisos</string>
     <string name="avisos_canal_descripcion">Gastos fuera de lo normal, cargos repetidos, recibos, saldos y presupuestos; permisos de banco, lecturas, sincronización y resumen semanal</string>
     <string name="avisos_canal_detalle">Avisos con detalle</string>
     <string name="avisos_canal_detalle_descripcion">Los mismos avisos, con el banco, la cuenta y los importes a la vista con el móvil bloqueado</string>
-    <string name="avisos_publico">Tienes un aviso</string>
+    <string name="avisos_publico">Hay un aviso nuevo</string>
 
     <string name="avisos_prueba_titulo">Aviso de prueba</string>
     <string name="avisos_prueba_texto">Los avisos de Cartera conjunta funcionan.</string>
@@ -32,23 +31,129 @@
     <string name="avisos_titulo_resumen">Resumen de la semana</string>
 
     <plurals name="avisos_permiso">
-        <item quantity="one">El permiso de %1$s caduca en %2$d día. Toca la cuenta en Inicio y pulsa Reconectar.</item>
-        <item quantity="many">El permiso de %1$s caduca en %2$d días. Toca la cuenta en Inicio y pulsa Reconectar.</item>
-        <item quantity="other">El permiso de %1$s caduca en %2$d días. Toca la cuenta en Inicio y pulsa Reconectar.</item>
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
     </plurals>
-    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Toca la cuenta en Inicio y pulsa Reconectar.</string>
-    <string name="avisos_cuenta_error">%1$s da error al leerse. Toca la cuenta en Inicio para ver por qué y reconectarla.</string>
+    <plurals name="avisos_permiso_otro">
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. %3$s tiene que renovarlo en su móvil.</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
+    </plurals>
+    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Tocad la cuenta en Inicio y pulsad Reconectar.</string>
+    <string name="avisos_cuenta_caducada_otro">El permiso de %1$s ha caducado. %2$s tiene que renovarlo en su móvil.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Tocad la cuenta en Inicio para ver por qué y reconectarla.</string>
     <plurals name="avisos_lecturas">
-        <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abre la app para reintentarlo.</item>
-        <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
-        <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. Abre la app para reintentarlo.</item>
+        <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abrid la app para reintentarlo.</item>
+        <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abrid la app para reintentarlo.</item>
+        <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. Abrid la app para reintentarlo.</item>
     </plurals>
+    <plurals name="avisos_lecturas_motivo">
+        <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. %2$s</item>
+        <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. %2$s</item>
+        <item quantity="other">La lectura de los bancos ha fallado %1$d veces seguidas. %2$s</item>
+    </plurals>
+    <string name="avisos_lecturas_cuenta">%1$s: %2$s</string>
     <plurals name="avisos_sin_sincronizar">
-        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
-        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
-        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abre la app en los dos con la misma wifi; si sigue igual, júntalos y toca Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad Sincronizar ahora en Ajustes → Sincronizar.</item>
     </plurals>
     <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
+
+    <string name="avisos_titulo_notificaciones">No llegan las notificaciones de Trade Republic</string>
+    <string name="avisos_titulo_cuadrar">Cuadrad la cartera con Trade Republic</string>
+    <string name="avisos_el_otro">la otra persona</string>
+    <string name="avisos_atasco_reloj">La hora de uno de los dos móviles está mal y no os pasáis los cambios. Poned la fecha y la hora automáticas en los dos.</string>
+    <string name="avisos_atasco_version">El móvil de %1$s tiene otra versión de la app: instalad la última en los dos. Hasta entonces no os pasáis los cambios.</string>
+    <string name="avisos_atasco_version_otro">El móvil de %1$s tiene una versión anterior (la %2$s): que instale la última. Hasta entonces no os pasáis los cambios.</string>
+    <string name="avisos_atasco_version_este">Este móvil tiene una versión anterior a la del móvil de %1$s (la %2$s): instalad la última. Hasta entonces no os pasáis los cambios.</string>
+    <plurals name="avisos_sin_leer">
+        <item quantity="one">%1$s lleva %2$d día sin leerse. Abrid la app con internet y se lee sola.</item>
+        <item quantity="many">%1$s lleva %2$d días sin leerse. Abrid la app con internet y se lee sola.</item>
+        <item quantity="other">%1$s lleva %2$d días sin leerse. Abrid la app con internet y se lee sola.</item>
+    </plurals>
+    <plurals name="avisos_sin_leer_otro">
+        <item quantity="one">%1$s lleva %2$d día sin leerse. La conectó %3$s: que abra la app en su móvil con internet.</item>
+        <item quantity="many">%1$s lleva %2$d días sin leerse. La conectó %3$s: que abra la app en su móvil con internet.</item>
+        <item quantity="other">%1$s lleva %2$d días sin leerse. La conectó %3$s: que abra la app en su móvil con internet.</item>
+    </plurals>
+    <plurals name="avisos_dias">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="avisos_movimientos_sin_concepto">
+        <item quantity="one">%1$d movimiento sin concepto</item>
+        <item quantity="many">%1$d movimientos sin concepto</item>
+        <item quantity="other">%1$d movimientos sin concepto</item>
+    </plurals>
+    <string name="avisos_notificaciones_paradas">Este móvil lleva %1$s sin leer ninguna y a la Trade Republic de este móvil han llegado %2$s. En Ajustes → Notificaciones de Trade Republic, quitad el permiso y volved a darlo.</string>
+    <plurals name="avisos_cuadrar">
+        <item quantity="one">El último dato real de la cartera es del %1$s y desde entonces la app ha calculado %2$d compra. Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.</item>
+        <item quantity="many">El último dato real de la cartera es del %1$s y desde entonces la app ha calculado %2$d compras. Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.</item>
+        <item quantity="other">El último dato real de la cartera es del %1$s y desde entonces la app ha calculado %2$d compras. Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.</item>
+    </plurals>
+
+    <!-- Estado de este móvil -->
+    <string name="estado_titulo">Estado de este móvil</string>
+    <string name="estado_descripcion">Lo que Android deja hacer a la app cuando no está abierta y cuándo han corrido de verdad sus tareas. Si algo falla, cada fila dice cómo arreglarlo.</string>
+    <string name="estado_todo_bien">Todo en orden</string>
+    <string name="estado_resumen_version">Otra versión en el móvil de %1$s</string>
+    <string name="estado_resumen_version_sin_nombre">Otra versión en el otro móvil</string>
+    <string name="estado_resumen_vpn">Hay una VPN activa</string>
+    <string name="estado_resumen_bateria">Android retrasa sus tareas</string>
+    <string name="estado_resumen_lectura">La lectura de los bancos llega tarde</string>
+    <string name="estado_resumen_turno">La búsqueda en la wifi de casa llega tarde</string>
+    <string name="estado_resumen_lector">No lee las notificaciones</string>
+    <string name="estado_bien">Bien</string>
+    <string name="estado_atencion">Pide atención</string>
+    <string name="estado_info">Para saber</string>
+    <string name="estado_bateria">Batería</string>
+    <string name="estado_bateria_libre">Sin restricciones: Android deja correr las tareas a su hora.</string>
+    <string name="estado_bateria_restringida">Restringida: Android no deja a la app hacer nada sin abrirla, ni leer los bancos ni buscar el otro móvil.</string>
+    <string name="estado_bateria_optimizada">Optimizada. De momento las tareas corren a su hora; si empiezan a llegar tarde, quitadle la restricción.</string>
+    <string name="estado_bateria_optimizada_retrasa">Optimizada, y Android ya está retrasando las tareas de la app.</string>
+    <string name="estado_bateria_nivel">Cuando no está abierta, Android la trata como una app %1$s.</string>
+    <string name="estado_nivel_diaria">de uso diario</string>
+    <string name="estado_nivel_frecuente">de uso frecuente</string>
+    <string name="estado_nivel_ocasional">de uso ocasional, y retrasa sus tareas varias horas</string>
+    <string name="estado_nivel_restringida">que casi no se usa, y solo le deja una tarea al día</string>
+    <string name="estado_bateria_arreglar">Quitar la restricción</string>
+    <string name="estado_bateria_como">Se abre la información de la app: entrad en Batería y elegid «Sin\u00A0restricciones».</string>
+    <string name="estado_lectura">Lectura de los bancos</string>
+    <string name="estado_lectura_nunca">Aún no ha corrido ninguna lectura automática en este móvil.</string>
+    <string name="estado_lectura_bien">La última automática fue %1$s, a su hora.</string>
+    <string name="estado_lectura_tarde">La última automática fue %1$s, %2$s tarde: tocaba a las %3$s.</string>
+    <string name="estado_lectura_parada">La última automática fue %1$s: desde entonces Android no la ha dejado correr.</string>
+    <string name="estado_wifi">Wifi de casa</string>
+    <string name="estado_wifi_turno_nunca">Aún no ha buscado al otro móvil en la wifi de casa.</string>
+    <string name="estado_wifi_turno_bien">La última búsqueda del otro móvil fue %1$s, a su hora.</string>
+    <string name="estado_wifi_turno_tarde">La última búsqueda fue %1$s y llegó tarde: el otro móvil ya había dejado de buscar.</string>
+    <string name="estado_wifi_casa">Os encontrasteis en casa %1$s.</string>
+    <string name="estado_wifi_casa_nunca">Aún no os habéis encontrado en casa.</string>
+    <string name="estado_wifi_vpn">Hay una VPN activa: mientras esté puesta, los móviles no se encuentran en la wifi de casa.</string>
+    <string name="estado_wifi_vpn_abrir">Abrir ajustes de VPN</string>
+    <string name="estado_lector_sin_permiso">Sin permiso: la app no lee las notificaciones de la Trade Republic de este móvil.</string>
+    <string name="estado_lector_dar">Dar el permiso</string>
+    <string name="estado_lector_abrir">Abrir el permiso</string>
+    <string name="estado_lector_arrancando">Tiene permiso. Android lo está poniendo en marcha: tarda unos segundos al abrir la app.</string>
+    <string name="estado_lector_parado">Tiene permiso, pero Android ha parado el servicio que las lee.</string>
+    <string name="estado_lector_parado_breve">Android ha parado su lectura</string>
+    <string name="estado_lector_reenganchar">Volver a ponerlo en marcha</string>
+    <string name="estado_lector_si_no_vuelve">Si no vuelve, quitadle el permiso y volved a dárselo.</string>
+    <string name="estado_lector_callado">No lee ninguna desde hace %1$s y a la Trade Republic de este móvil han llegado %2$s.</string>
+    <string name="estado_lector_callado_breve">No llegan desde hace días</string>
+    <string name="estado_lector_como">Quitadle el permiso a Cartera conjunta y volved a dárselo.</string>
+    <string name="estado_lector_bien">Funciona. La última que leyó llegó %1$s.</string>
+    <string name="estado_lector_bien_ninguna">Funciona. Aún no ha llegado ninguna.</string>
+    <string name="estado_version">Versión de la app</string>
+    <string name="estado_version_este">Este móvil tiene la %1$s.</string>
+    <string name="estado_version_igual">Este móvil y el de %2$s tienen la misma, la %1$s.</string>
+    <string name="estado_version_distinta">Este móvil tiene la %1$s y el de %2$s, la %3$s: instalad la última en los dos para pasaros los cambios.</string>
+    <string name="estado_version_distinta_sin_saber">Este móvil tiene la %1$s y el de %2$s, otra: instalad la última en los dos para pasaros los cambios.</string>
+    <string name="estado_ayuda_etiqueta">¿Qué es todo esto?</string>
+    <string name="estado_ayuda">Android ahorra batería retrasando lo que hacen las apps sin abrirlas, más cuanto menos se usan. Cartera conjunta lee los bancos una vez al día en cada móvil y busca al otro móvil en la wifi de casa cada dos horas; si Android lo retrasa, los datos llegan tarde. «Sin\u00A0restricciones» en la batería lo evita y apenas gasta: cada tarea dura unos segundos.</string>
 
     <!-- Avisos inteligentes -->
     <string name="avisos_int_seccion">Avisos inteligentes</string>
@@ -68,7 +173,7 @@
     <string name="avisos_int_cuentas">De qué cuentas</string>
     <string name="avisos_int_cuentas_mias">Las mías y la conjunta</string>
     <string name="avisos_int_cuentas_todas">Todas</string>
-    <string name="avisos_int_cuentas_ayuda_mias">De las cuentas de %1$s y de la conjunta, y de los presupuestos tuyos, de la conjunta y del total.</string>
+    <string name="avisos_int_cuentas_ayuda_mias">De las cuentas de %1$s y de la conjunta, y de los presupuestos de %1$s, de la conjunta y del total.</string>
     <string name="avisos_int_cuentas_ayuda_todas">De todas las cuentas y todos los presupuestos, también los de %1$s.</string>
     <string name="avisos_int_tope">Como mucho 3 al día; si hay más, se juntan en uno.</string>
     <string name="avisos_bloqueo">En la pantalla de bloqueo</string>
@@ -109,8 +214,8 @@
     <string name="avisos_int_presupuesto_total_pasado">Lleváis %1$s de %2$s este mes: %3$s por encima.</string>
     <string name="avisos_int_presupuesto_conjunta">En la cuenta conjunta lleváis %1$s de %2$s este mes.</string>
     <string name="avisos_int_presupuesto_conjunta_pasado">En la cuenta conjunta lleváis %1$s de %2$s este mes: %3$s por encima.</string>
-    <string name="avisos_int_presupuesto_tuyo">Llevas %1$s de %2$s este mes.</string>
-    <string name="avisos_int_presupuesto_tuyo_pasado">Llevas %1$s de %2$s este mes: %3$s por encima.</string>
+    <string name="avisos_int_presupuesto_tuyo">Van %1$s de %2$s este mes.</string>
+    <string name="avisos_int_presupuesto_tuyo_pasado">Van %1$s de %2$s este mes: %3$s por encima.</string>
     <string name="avisos_int_presupuesto_otra">En las cuentas de %1$s van %2$s de %3$s este mes.</string>
     <string name="avisos_int_presupuesto_otra_pasado">En las cuentas de %1$s van %2$s de %3$s este mes: %4$s por encima.</string>
     <string name="avisos_int_nomina">Han entrado %1$s en %2$s.</string>
@@ -129,8 +234,24 @@
     </plurals>
 
     <!-- Copias -->
-    <string name="copias_explicacion">Un archivo .zip con todos los datos de la app, para restaurarlos o abrirlos en una hoja de cálculo.</string>
-    <string name="copias_sin_cifrar">Va sin cifrar y lleva vuestros movimientos y saldos: guárdalo en un sitio seguro.</string>
+    <string name="copias_explicacion">Un archivo con todos los datos de la app, para restaurarlos o, si va sin contraseña, abrirlos en una hoja de cálculo.</string>
+    <string name="copias_con_contrasena_nota">Lleva vuestros movimientos, saldos e IBAN. Ponedle contraseña para que solo se pueda abrir con ella.</string>
+    <string name="copias_contrasena_titulo">¿Con contraseña?</string>
+    <string name="copias_contrasena_poner">Ponerle contraseña</string>
+    <string name="copias_contrasena_explicacion">La copia va cifrada y solo se abre con esta contraseña. Si la olvidáis, no hay forma de recuperarla: apuntadla en un sitio seguro.</string>
+    <string name="copias_sin_contrasena_aviso">Sin contraseña, cualquiera que tenga el archivo puede leer vuestros movimientos, saldos e IBAN.</string>
+    <string name="copias_contrasena">Contraseña</string>
+    <string name="copias_contrasena_repetir">Repetidla</string>
+    <string name="copias_contrasena_corta">Al menos %1$d caracteres.</string>
+    <string name="copias_contrasena_distinta">No es la misma que arriba.</string>
+    <string name="copias_exportar_con_contrasena">Exportar con contraseña</string>
+    <string name="copias_exportar_sin_contrasena">Exportar sin contraseña</string>
+    <string name="copias_exportada_cifrada">Exportación guardada con contraseña.</string>
+    <string name="copias_contrasena_perdida">No se ha guardado nada: la app se cerró mientras elegíais dónde. Volved a exportar.</string>
+    <string name="copias_vuelve_a_elegir">La app se cerró y Android ya no la deja abrir ese archivo. Volved a elegir el archivo; los datos de este móvil no han cambiado.</string>
+    <string name="copias_pedir_titulo">Esta copia tiene contraseña</string>
+    <string name="copias_pedir_texto">Escribid la contraseña que le pusisteis al exportarla.</string>
+    <string name="copias_abrir">Abrir</string>
     <string name="copias_sin_claves">La exportación no lleva claves ni sesiones de banco: en un móvil nuevo se importan otra vez o llegan al emparejar.</string>
     <string name="copias_exportar_titulo">Guardar una copia</string>
     <string name="copias_restaurar_titulo">Volver a una copia</string>
@@ -140,8 +261,8 @@
     <string name="copias_exportada">Exportación guardada.</string>
     <string name="copias_no_exportada">No se pudo guardar la exportación.</string>
     <string name="copias_restaurada">Datos restaurados.</string>
-    <string name="copias_sincronizando">Los móviles se están sincronizando ahora mismo. Espera un momento y vuelve a restaurar.</string>
-    <string name="copias_no_restaurada">No se ha podido restaurar la copia. Vuelve a probar; si sigue sin salir, abre la app de nuevo y repítelo.</string>
+    <string name="copias_sincronizando">Los móviles se están sincronizando ahora mismo. Esperad un momento y volved a restaurar.</string>
+    <string name="copias_no_restaurada">No se ha podido restaurar la copia. Volved a probar; si sigue sin salir, abrid la app de nuevo y repetidlo.</string>
     <string name="copias_confirmar_titulo">¿Sustituir los datos?</string>
     <string name="copias_confirmar_texto">Todos los datos de este móvil se sustituyen por los de la exportación del %1$s (%2$d movimientos y %3$d cuentas). Las claves no cambian.</string>
     <string name="copias_sustituir">Sustituir</string>

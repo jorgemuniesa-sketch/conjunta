@@ -54,16 +54,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.core.categorias.Categorizador
+import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.categorias.ReglasIniciales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.ReglaCategoria
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 
 /**
  * Palabras clave por categoría: se añaden y se borran (con marca), y cada cambio recategoriza. Debajo de las categorías
@@ -85,6 +92,12 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
     // Las categorías con todas sus palabras de fábrica a la vista.
     var abiertas by rememberSaveable { mutableStateOf(setOf<String>()) }
     var borrando by remember { mutableStateOf<ReglaCategoria?>(null) }
+    // Las palabras que encajan con cualquier transferencia y ya sobran: las reglas por cuenta hacen lo que hacían.
+    val sobran by produceState(emptySet<String>(), leidas) {
+        value = if (leidas == null) emptySet() else withContext(Dispatchers.IO) { repo.palabrasQueSobran() }
+    }
+    // La que se acaba de quitar con «Quitar la palabra», para «Deshacer».
+    var quitada by remember { mutableStateOf<ReglaCategoria?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -122,15 +135,25 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                 if (categoria == Categoria.OTROS_GASTOS || categoria == Categoria.OTROS_INGRESOS) {
                     TextoSuave(stringResource(R.string.movimientos_palabras_dejadas))
                 }
+                // Las vuestras que encajan con cualquier transferencia («transferencia interna»), en ámbar y con su aviso.
+                val genericas = vuestras.filter(Categorizador::encajaConCualquierTransferencia)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                     aLaVista.forEach { regla ->
                         val vuestra = regla in vuestras
+                        val generica = regla in genericas
                         AssistChip(
                             onClick = { borrando = regla },
-                            label = { Text(regla.palabra) },
+                            label = { Text(palabraVisible(regla.palabra)) },
                             shape = CircleShape,
                             // Las vuestras, resaltadas: se ven de un vistazo entre las de fábrica.
-                            colors = if (vuestra) {
+                            leadingIcon = if (generica) {
+                                { Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = Conjunta.colores.atencion, modifier = Modifier.size(16.dp)) }
+                            } else {
+                                null
+                            },
+                            colors = if (generica) {
+                                AssistChipDefaults.assistChipColors(containerColor = Conjunta.colores.atencionSuave, labelColor = MaterialTheme.colorScheme.onSurface)
+                            } else if (vuestra) {
                                 AssistChipDefaults.assistChipColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -138,8 +161,62 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                             } else {
                                 AssistChipDefaults.assistChipColors(containerColor = colorTarjeta())
                             },
-                            border = if (vuestra) null else AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outlineVariant),
+                            border = when {
+                                generica -> AssistChipDefaults.assistChipBorder(enabled = true, borderColor = Conjunta.colores.atencion)
+                                vuestra -> null
+                                else -> AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outlineVariant)
+                            },
                         )
+                    }
+                }
+                genericas.forEach { regla ->
+                    if (regla.id in sobran) {
+                        // Ya no hace nada: las reglas por cuenta se llevan lo suyo. Se ofrece quitarla, con «Deshacer».
+                        Text(
+                            stringResource(R.string.movimientos_palabra_sobra, regla.palabra),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Conjunta.colores.atencion,
+                        )
+                        BotonContorno(
+                            onClick = {
+                                quitada = regla
+                                app.ambito.launch {
+                                    repo.borrarRegla(regla.id)
+                                    app.alCambiarMovimientos()
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.movimientos_palabra_quitar))
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.movimientos_palabra_generica_editor, regla.palabra),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Conjunta.colores.atencion,
+                        )
+                    }
+                }
+                quitada?.takeIf { it.categoria == categoria }?.let { regla ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.movimientos_palabra_quitada, regla.palabra),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = {
+                                quitada = null
+                                app.ambito.launch {
+                                    repo.restaurarRegla(regla.id)
+                                    app.alCambiarMovimientos()
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.movimientos_deshacer))
+                        }
                     }
                 }
                 if (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA) {
@@ -172,7 +249,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
     borrando?.let { regla ->
         val haptico = LocalHapticFeedback.current
         DialogoConfirmar(
-            titulo = stringResource(R.string.movimientos_borrar_palabra, regla.palabra, regla.categoria.nombre),
+            titulo = stringResource(R.string.movimientos_borrar_palabra, palabraVisible(regla.palabra), regla.categoria.nombre),
             texto = stringResource(R.string.movimientos_borrar_palabra_texto),
             confirmar = stringResource(R.string.borrar),
             alConfirmar = {
@@ -187,6 +264,20 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
             alCancelar = { borrando = null },
             destructivo = true,
         )
+    }
+}
+
+/**
+ * Una palabra clave como se enseña: tal cual, salvo la de una regla por cuenta (un IBAN junto), que se dice como la cuenta:
+ * «Cuenta ···4444».
+ */
+@Composable
+internal fun palabraVisible(palabra: String): String {
+    val normal = Texto.normalizar(palabra)
+    return if (Categorizador.esPalabraDeCuenta(normal)) {
+        stringResource(R.string.movimientos_palabra_cuenta, Categorizador.finalDeCuenta(normal))
+    } else {
+        palabra
     }
 }
 

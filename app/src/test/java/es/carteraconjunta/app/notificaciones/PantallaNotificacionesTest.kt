@@ -83,7 +83,7 @@ class PantallaNotificacionesTest {
             "Desactivadas",
             "Los movimientos de Trade Republic siguen llegando sin concepto",
             "Nunca el texto entero",
-            "no necesita tu PIN",
+            "no necesita el PIN",
             "Dónde se queda",
             "Nada sale a internet.",
             "Si el móvil dice «Ajuste restringido»",
@@ -107,7 +107,7 @@ class PantallaNotificacionesTest {
         esperar("1 notificación espera a que el banco traiga su movimiento")
         esperar("Abrir el ajuste del móvil")
         // Sin cuenta de Trade Republic a su nombre, lo dice.
-        esperar("Aún no tienes una cuenta de Trade Republic")
+        esperar("Aún no hay una cuenta de Trade Republic")
         assertTrue(pantalla.onAllNodesWithText("Si el móvil dice «Ajuste restringido»").fetchSemanticsNodes().isEmpty())
     }
 

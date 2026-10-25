@@ -30,6 +30,10 @@ class Sincronizador(
     private val ahora: () -> Long,
     private val estado: EstadoSincronizacion? = null,
     private val registrar: (EjecucionE) -> Unit = {},
+    /** El nombre de la versión de la app de este móvil: se dice al otro si las bases de datos no coinciden. */
+    private val versionApp: String = "",
+    /** Se llama cuando un fallo es de los que no se arreglan solos (otra versión de la app, la hora): para avisar ya. */
+    private val alAtascarse: () -> Unit = {},
 ) {
     private val enCurso = Semaphore(1)
     private val _ultima = MutableStateFlow(estado?.ultima())
@@ -112,6 +116,7 @@ class Sincronizador(
                 },
                 // Con versiones distintas de la base de datos no se pasan cambios, tampoco por Nearby ni por la wifi.
                 esquema = datos.versionEsquema,
+                app = versionApp,
             )
             val resultado = try {
                 when (rol) {
@@ -119,9 +124,7 @@ class Sincronizador(
                     Rol.RESPONDEDOR -> sincronizacion.comoRespondedor(canal, emparejados::claveDe)
                 }
             } catch (e: Exception) {
-                if (autenticado || anotarSinAutenticar) {
-                    anotar(UltimaSincronizacion(ahora(), via, false, 0, 0), "fallo: ${tipoDeFallo(e)}")
-                }
+                if (autenticado || anotarSinAutenticar) anotarFallo(via, e)
                 throw e
             }
             anotar(
@@ -149,6 +152,17 @@ class Sincronizador(
         }
     }
 
+    /**
+     * Apunta que la última sincronización falló por [e], con el motivo en palabras para Ajustes (otra versión de la app,
+     * la hora de un móvil, la conexión). La wifi lo usa también cuando ve al otro móvil y no llega a conectar.
+     */
+    fun anotarFallo(via: Via, e: Throwable) {
+        val appOtro = (e as? ErrorSincronizacion.VersionDistinta)?.appOtro
+        val motivo = ControladorNearby.motivo(e, false)
+        anotar(UltimaSincronizacion(ahora(), via, false, 0, 0, motivo, appOtro), "fallo: ${tipoDeFallo(e)}")
+        if (motivo == MotivoFallo.VERSION || motivo == MotivoFallo.RELOJ) runCatching(alAtascarse)
+    }
+
     private fun anotar(u: UltimaSincronizacion, nota: String) {
         estado?.guardar(u)
         _ultima.value = u
@@ -164,7 +178,7 @@ class Sincronizador(
 
         /** Nombre del tipo de fallo, sin el mensaje: un error de red puede citar direcciones y uno de datos, contenido. */
         fun tipoDeFallo(e: Throwable): String = when (e) {
-            is ErrorSincronizacion, is EsquemaDistinto, is SincronizacionOcupada -> e.javaClass.simpleName
+            is ErrorSincronizacion, is EsquemaDistinto, is RelojAdelantado, is SincronizacionOcupada -> e.javaClass.simpleName
             is java.io.IOException -> "red"
             else -> "error"
         }

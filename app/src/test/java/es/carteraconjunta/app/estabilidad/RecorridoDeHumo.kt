@@ -145,8 +145,8 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             }
             pantalla.onAllNodes(FILA_CON_IMPORTE)[abiertos].apply { runCatching { performScrollTo() } }.performClick()
             abiertos++
-            if (!esperar("Cambiar la categoría", ESPERA_MS)) continue
-            if (tocar("Cambiar la categoría")) {
+            if (!esperar("Categoría", ESPERA_MS)) continue
+            if (tocar("Categoría")) {
                 esperar("Mascotas", ESPERA_MS)
                 tocar("#Volver al detalle")
             }
@@ -159,7 +159,7 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             pantalla.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).fetchSemanticsNodes().indices.firstOrNull()?.let {
                 pantalla.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))[it].performSemanticsAction(SemanticsActions.Dismiss)
             }
-            esperarQueNoEste("Cambiar la categoría")
+            esperarQueNoEste("Categoría")
         }
         return abiertos > 0
     }
@@ -183,8 +183,9 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
         val ES_PESTANA = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
         private val DESPLAZABLE_EN_VERTICAL = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         private val IMPORTE = Regex("""\d[\d.,]*[\s\u00A0]*€""")
+        // Las filas dicen a TalkBack que son botones (rol Button): se distinguen de un botón suelto porque llevan al menos
+        // dos textos, uno de ellos un importe.
         private val FILA_CON_IMPORTE = hasClickAction() and !ES_PESTANA and
-            !SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button) and
             SemanticsMatcher("con un importe") { nodo ->
                 nodo.config.getOrNull(SemanticsProperties.Text).orEmpty().any { IMPORTE.containsMatchIn(it.text) } &&
                     nodo.config.getOrNull(SemanticsProperties.Text).orEmpty().size >= 2
@@ -247,7 +248,7 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             Paso("Cartera", "~Planes"),
             Paso("Cartera", "~Compras deducidas"),
             Paso("Cartera", "~Participaciones de partida"),
-            // «¿Y si sigo así?» y «Cómo va la bolsa» son tarjetas de la pestaña: se cambian sus supuestos.
+            // «¿Y si seguimos así?» y «Cómo va la bolsa» son tarjetas de la pestaña: se cambian sus supuestos.
             Paso("Cartera", "#30 años"),
             Paso("Cartera", "7\u00A0%"),
             Paso("Cartera", "~iShares Core MSCI World"),

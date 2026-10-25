@@ -7,16 +7,16 @@
     <string name="presupuestos_porcentaje">%1$d\u00A0%%</string>
     <string name="presupuestos_quedan_ritmo">Quedan %1$s: %2$s al día</string>
     <string name="presupuestos_quedan">Quedan %1$s</string>
-    <string name="presupuestos_pasado">Te has pasado en %1$s</string>
+    <string name="presupuestos_pasado">Os habéis pasado en %1$s</string>
     <string name="presupuestos_aviso_ritmo">Previsión a fin de mes: %1$s</string>
-    <string name="presupuestos_editor_ayuda">Pon un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
+    <string name="presupuestos_editor_ayuda">Poned un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
     <string name="presupuestos_sin_limite">Sin límite</string>
     <string name="presupuestos_editar_limite">Cambiar el límite</string>
     <string name="presupuestos_al_mes">%1$s al mes</string>
     <string name="presupuestos_suma_categorias">Las categorías suman %1$s al mes</string>
     <string name="presupuestos_dialogo_titulo">Límite de %1$s</string>
     <string name="presupuestos_importe">Euros al mes</string>
-    <string name="presupuestos_importe_no_valido">Escribe un importe mayor que cero, con hasta dos decimales</string>
+    <string name="presupuestos_importe_no_valido">Escribid un importe mayor que cero, con hasta dos decimales</string>
     <string name="presupuestos_guardar">Guardar</string>
     <string name="presupuestos_quitar">Quitar límite</string>
     <string name="presupuestos_cancelar">Cancelar</string>
@@ -47,6 +47,6 @@
     <string name="dia_a_dia_los_movimientos">Los gastos</string>
     <string name="dia_a_dia_vacio">Este mes aún no hay gastos del día a día.</string>
     <string name="dia_a_dia_periodo">%1$s · %2$s</string>
-    <string name="presupuestos_hogar_revisar">El presupuesto de Hogar es de cuando incluía la luz, el agua y el gas. Como ya había uno de Luz, agua y gas, no se ha movido: mira si sigue valiendo para muebles, limpieza y demás.</string>
+    <string name="presupuestos_hogar_revisar">El presupuesto de Hogar es de cuando incluía la luz, el agua y el gas. Como ya había uno de Luz, agua y gas, no se ha movido: mirad si sigue valiendo para muebles, limpieza y demás.</string>
     <string name="presupuestos_hogar_entendido">Entendido</string>
 </resources>

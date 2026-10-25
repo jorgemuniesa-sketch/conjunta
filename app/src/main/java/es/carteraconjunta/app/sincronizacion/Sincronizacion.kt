@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.work.WorkManager
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.avisos.avisarAtascoDeSincronizacion
 import es.carteraconjunta.app.datos.Reparaciones
 import es.carteraconjunta.app.datos.db.EjecucionE
 import kotlinx.coroutines.launch
@@ -27,13 +28,19 @@ interface SincronizacionDao {
 val AppConjunta.sincronizador: Sincronizador
     get() = servicio("sincronizacion.sincronizador") {
         val emparejados = Emparejados(secretos)
-        val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }, ::alRecibirCambios) {
+        val datos = DatosRoom(db, secretos, emparejados, { preferencias.origen }, ::alRecibirCambios, ::ahora) {
             // Lo recibido puede traer movimientos, reglas o planes: se recalcula fuera del hilo de la sincronización. Se
             // apunta ya, antes de soltar este hilo: si Android cierra la app antes de recalcular, lo hace el arranque.
             Reparaciones.pedirRecalculo(this)
             ambito.launch { alCambiarMovimientos() }
         }
-        Sincronizador(datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar)
+        // El nombre de la versión de la app, para decírselo al otro móvil si sus bases de datos no coinciden.
+        val version = runCatching { es.carteraconjunta.app.BuildInfo.versionName(this) }.getOrDefault("")
+        Sincronizador(
+            datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar, version,
+            // Otra versión de la app o la hora de un móvil: el aviso sale ya, en los dos móviles, sin esperar a las 9:30.
+            alAtascarse = { ambito.launch { avisarAtascoDeSincronizacion() } },
+        )
     }
 
 /**

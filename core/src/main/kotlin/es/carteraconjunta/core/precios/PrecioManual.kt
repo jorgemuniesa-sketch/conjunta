@@ -19,7 +19,7 @@ object PrecioManual {
 
     /** Valida el texto que escribe el usuario (`98,25` o `98.25`) y construye el precio. */
     fun crear(isin: String, fecha: LocalDate, texto: String, hoy: LocalDate): Resultado {
-        val valor = Decimales.parsear(texto) ?: return Resultado.Invalido("Escribe un número, por ejemplo 98,25.")
+        val valor = Decimales.parsear(texto) ?: return Resultado.Invalido("Escribid un número, por ejemplo 98,25.")
         return crear(isin, fecha, valor, hoy)
     }
 

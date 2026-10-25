@@ -2,6 +2,7 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -42,12 +43,23 @@ interface MovimientosDao {
     @Query("SELECT EXISTS(SELECT 1 FROM movements WHERE borrado = 0)")
     fun hayMovimientos(): Flow<Boolean>
 
+    /** La fecha del primer movimiento vivo de cada cuenta viva: desde ella hay datos de esa cuenta. */
+    @Query(
+        "SELECT account_id AS cuenta, MIN(date) AS fecha FROM movements WHERE borrado = 0 " +
+            "AND account_id IN (SELECT id FROM accounts WHERE borrado = 0) GROUP BY account_id",
+    )
+    fun primerosMovimientos(): Flow<List<PrimerMovimiento>>
+
     @Query("SELECT * FROM movements WHERE account_id = :cuentaId AND id = :id")
     suspend fun buscarMovimiento(cuentaId: String, id: String): MovimientoE?
 
+    /**
+     * Cambio hecho por una persona: sella la categoría aparte (`categoria_en`, `categoria_origen`) y no la fila, que es
+     * lo del banco. Al juntar los móviles gana a lo automático del otro (ver `Union.APARTE`); igual [quitarManual].
+     */
     @Query(
         "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId, " +
-            "actualizado_en = :ahora, origen = :origen WHERE account_id = :cuentaId AND id = :id",
+            "categoria_en = :ahora, categoria_origen = :origen WHERE account_id = :cuentaId AND id = :id",
     )
     suspend fun ponerCategoria(
         cuentaId: String,
@@ -59,11 +71,15 @@ interface MovimientosDao {
         origen: String,
     ): Int
 
-    /** Como [ponerCategoria], pero sin tocar nunca un cambio manual (por si llegó mientras se calculaba). */
+    /**
+     * Lo que decide el recálculo, sin tocar nunca un cambio manual (por si llegó mientras se calculaba). No sella nada: ni
+     * la fila, que es lo del banco, ni la categoría aparte, que es lo puesto a mano. Cada móvil recalcula lo mismo con los
+     * mismos datos tras recibirlos (`alCambiarMovimientos`), así que no hace falta que viaje; con el sello de la fila, la
+     * copia vieja de un móvil que solo recategorizó ganaba a la relectura del banco del otro y se perdían sus datos.
+     */
     @Query(
-        "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId, " +
-            "actualizado_en = :ahora, origen = :origen WHERE account_id = :cuentaId AND id = :id " +
-            "AND (category_source IS NULL OR category_source != 'manual')",
+        "UPDATE movements SET category = :categoria, category_source = :origenCategoria, pair_id = :parId " +
+            "WHERE account_id = :cuentaId AND id = :id AND (category_source IS NULL OR category_source != 'manual')",
     )
     suspend fun ponerCategoriaAutomatica(
         cuentaId: String,
@@ -71,21 +87,19 @@ interface MovimientosDao {
         categoria: String?,
         origenCategoria: String?,
         parId: String?,
-        ahora: Long,
-        origen: String,
     ): Int
 
     @Query(
-        "UPDATE movements SET category = NULL, category_source = NULL, pair_id = NULL, actualizado_en = :ahora, " +
-            "origen = :origen WHERE account_id = :cuentaId AND id = :id AND category_source = 'manual'",
+        "UPDATE movements SET category = NULL, category_source = NULL, pair_id = NULL, categoria_en = :ahora, " +
+            "categoria_origen = :origen WHERE account_id = :cuentaId AND id = :id AND category_source = 'manual'",
     )
     suspend fun quitarManual(cuentaId: String, id: String, ahora: Long, origen: String): Int
 
     /** Todas las categorías recalculadas en una sola transacción: rápido aunque sean miles. */
     @Transaction
-    suspend fun ponerCategoriasAutomaticas(cambios: List<Movimiento>, ahora: Long, origen: String) {
+    suspend fun ponerCategoriasAutomaticas(cambios: List<Movimiento>) {
         cambios.forEach { m ->
-            ponerCategoriaAutomatica(m.cuentaId, m.id, m.categoria?.id, m.origenCategoria?.id, m.parId, ahora, origen)
+            ponerCategoriaAutomatica(m.cuentaId, m.id, m.categoria?.id, m.origenCategoria?.id, m.parId)
         }
     }
 
@@ -151,6 +165,12 @@ interface MovimientosDao {
         return insertarSiFaltan(faltan).count { it != -1L }
     }
 }
+
+/** El primer movimiento de una cuenta ([MovimientosDao.primerosMovimientos]). */
+data class PrimerMovimiento(
+    @ColumnInfo(name = "cuenta") val cuenta: String,
+    @ColumnInfo(name = "fecha") val fecha: String,
+)
 
 /** Recategoriza todos los movimientos con core.categorias. Lo llama AppConjunta.alCambiarMovimientos. */
 object Categorizacion {

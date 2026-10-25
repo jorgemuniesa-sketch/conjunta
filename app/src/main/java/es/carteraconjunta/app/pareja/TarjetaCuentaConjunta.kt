@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.pareja
 
+import es.carteraconjunta.app.ui.componentes.TextoImporte
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -27,26 +27,42 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.movimientos.PresupuestoDelMes
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
 import es.carteraconjunta.core.pareja.CifrasPeriodo
 import es.carteraconjunta.core.pareja.Periodo
 import es.carteraconjunta.core.pareja.ResumenConjunta
 
 /**
- * La tarjeta de Inicio: lo que ha entrado, salido y quedado este mes en las cuentas conjuntas, en bruto (todo lo que se
- * mueve, también los traspasos), una barra con lo que ha salido frente a lo que ha entrado, lo que ha quedado en el año
- * y el saldo de hoy. Son las cifras del banco: no dice de quién es el dinero. Toda la tarjeta abre la pantalla
- * ([alAbrir]).
+ * La tarjeta de Inicio: lo que ha entrado y salido este mes en las cuentas conjuntas y la diferencia, en bruto (todo lo
+ * que se mueve, también los traspasos), una barra con lo que ha salido frente a lo que ha entrado, de lo que entra qué
+ * llega de vuestras cuentas y qué de fuera (por eso no sale lo mismo que «Este mes», que no cuenta los traspasos), la
+ * diferencia del año y el saldo de hoy. Son las cifras del banco: no dice de quién es el dinero. Toda la tarjeta abre
+ * la pantalla ([alAbrir]).
+ *
+ * La diferencia es lo que ha cambiado el saldo: va con su signo y en tinta, como todo cambio de un saldo (no es una
+ * ganancia ni una pérdida), y se llama «Diferencia» para que no se confunda con lo que hay en la cuenta («Saldo hoy»).
  *
  * Con los importes ocultos se tapan las cifras y se queda el tanto por ciento de lo que ha salido, que no delata ninguna.
+ *
+ * Con [presupuesto] (en la vista conjunta, donde esta tarjeta va en lugar de «Este mes») lleva el del gasto total, como
+ * «Este mes». Sin [conSaldo] no dice el saldo de hoy: ya lo dice la tarjeta de las cuentas.
  */
 @Composable
-internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier = Modifier, alAbrir: () -> Unit) {
+internal fun TarjetaCuentaConjunta(
+    resumen: ResumenConjunta,
+    modifier: Modifier = Modifier,
+    alAbrir: () -> Unit,
+    presupuesto: ProgresoPresupuesto? = null,
+    conSaldo: Boolean = true,
+) {
     val mes = resumen.de(Periodo.ESTE_MES)
     val ano = resumen.de(Periodo.ESTE_ANO)
     Tarjeta(modifier, alTocar = alAbrir) {
         CabeceraSeccion(
             stringResource(R.string.pareja_titulo),
+            icono = R.drawable.ic_inicio,
             subtitulo = Formato.mesLargo(resumen.mes).replaceFirstChar { it.uppercaseChar() },
             accion = {
                 Icon(
@@ -66,9 +82,13 @@ internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier 
         } else {
             EntraSaleQueda(mes)
         }
-        // Debajo, dos filas al pie: lo que ha quedado en el año (con su signo y su color, como «Queda» del mes) y el saldo.
+        if (presupuesto != null) {
+            Separador()
+            PresupuestoDelMes(presupuesto)
+        }
+        // Debajo, dos filas al pie: la diferencia del año (con su signo, como la del mes) y el saldo.
         val conAno = ano.conMovimiento
-        val saldo = resumen.saldo
+        val saldo = resumen.saldo?.takeIf { conSaldo }
         if (conAno || saldo != null) {
             Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -76,7 +96,6 @@ internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier 
                     FilaDato(
                         stringResource(R.string.pareja_queda_ano, resumen.mes.year),
                         importeEnPantalla(conSigno(ano.queda)),
-                        color = colorDeSigno(ano.queda),
                     )
                 }
                 if (saldo != null) FilaDato(stringResource(R.string.pareja_saldo_hoy), saldo.enPantalla())
@@ -86,8 +105,8 @@ internal fun TarjetaCuentaConjunta(resumen: ResumenConjunta, modifier: Modifier 
 }
 
 /**
- * Las tres cifras del mes, cada una con su nombre, y debajo una barra con lo que ha salido frente a lo que ha entrado y
- * esa misma parte dicha en una frase.
+ * Las tres cifras del mes, cada una con su nombre, y debajo una barra con lo que ha salido frente a lo que ha entrado,
+ * esa misma parte dicha en una frase y, si han entrado traspasos, de dónde viene lo que entra.
  */
 @Composable
 private fun EntraSaleQueda(mes: CifrasPeriodo) {
@@ -96,7 +115,7 @@ private fun EntraSaleQueda(mes: CifrasPeriodo) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             Cifra(stringResource(R.string.pareja_entra), mes.entra.enPantalla(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
             Cifra(stringResource(R.string.pareja_sale), mes.sale.enPantalla(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
-            Cifra(stringResource(R.string.pareja_queda), importeEnPantalla(conSigno(mes.queda)), colorDeSigno(mes.queda), Modifier.weight(1f))
+            Cifra(stringResource(R.string.pareja_queda), importeEnPantalla(conSigno(mes.queda)), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
         }
         BarraProporcion(mes.sale.centimos, mes.entra.centimos, c.negativo, alto = 8.dp)
         Text(
@@ -108,6 +127,7 @@ private fun EntraSaleQueda(mes: CifrasPeriodo) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        DesgloseEntra(mes)
     }
 }
 
@@ -117,6 +137,7 @@ private fun Cifra(etiqueta: String, valor: String, color: Color, modifier: Modif
     val descripcion = stringResource(R.string.pareja_cifra_de, etiqueta, valor)
     Column(modifier.clearAndSetSemantics { contentDescription = descripcion }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Tres en una fila: con la letra grande no caben enteras y se encogen (TextoImporte), nunca se cortan con «…».
+        TextoImporte(valor, estilo = MaterialTheme.typography.titleMedium, color = color, proporcion = 1f)
     }
 }

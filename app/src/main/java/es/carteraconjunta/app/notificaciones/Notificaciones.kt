@@ -6,17 +6,22 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.core.content.edit
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.cartera.SavebackApp
+import es.carteraconjunta.core.notificaciones.Capturas
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
 import es.carteraconjunta.core.notificaciones.LectorNotificaciones
+import es.carteraconjunta.core.notificaciones.Lectura
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +58,9 @@ object Notificaciones {
      */
     private const val ESPERA_S = 20L
 
+    /** Lo más que se espera a WorkManager al pedir la pasada (es una consulta a su base de datos). */
+    private const val ESPERA_WORKMANAGER_S = 10L
+
     /**
      * Lo que hace el servicio con una notificación de Trade Republic o de Google Wallet: la lee, guarda lo justo y deja
      * a WorkManager el emparejado. Sin la app configurada no hace nada.
@@ -61,16 +69,53 @@ object Notificaciones {
         if (!app.preferencias.configurada) return
         app.ambito.launch {
             val lectura = LectorNotificaciones.leer(fuente, titulo, texto)
-            app.notificaciones.anotar(fuente, claveAndroid, hora, lectura)
+            // Solo una huella del texto, nunca el texto: distingue dos pagos iguales que la app avisa con la misma clave.
+            app.notificaciones.anotar(fuente, claveAndroid, hora, lectura, Capturas.huella("${titulo.orEmpty()}\n${texto.orEmpty()}"))
+            // Un Saveback invertido no tiene movimiento: lo apunta la cartera (si su persona elige ETF, es una compra).
+            (lectura as? Lectura.Entendida)?.let { runCatching { SavebackApp.alLeerNotificacion(app, it.leida, hora) } }
             programar(app)
         }
     }
 
-    /** Pide la pasada que pone los conceptos, en segundo plano y sin necesitar red. */
+    /**
+     * Pide la pasada que pone los conceptos, en segundo plano y sin necesitar red. Nunca hay más de una esperando: si
+     * ya hay una que no ha empezado, esa verá también lo que acaba de llegar (se guarda antes de llamar aquí); si hay
+     * una en marcha, que pudo leer antes de que llegara, va otra detrás. Así no se encadena una por notificación y
+     * ninguna se queda sin su pasada. Mira el estado de WorkManager: fuera del hilo de la pantalla.
+     */
     fun programar(context: Context) {
-        val peticion = OneTimeWorkRequestBuilder<TrabajoConceptos>().setInitialDelay(ESPERA_S, TimeUnit.SECONDS).build()
+        val app = context.applicationContext
+        if (Looper.myLooper() == Looper.getMainLooper() && app is AppConjunta) {
+            app.ambito.launch { pedirPasada(app) }
+        } else {
+            pedirPasada(app ?: context)
+        }
+    }
+
+    /** De una en una: dos notificaciones a la vez no ven las dos «ninguna esperando» y piden dos. */
+    @Synchronized
+    private fun pedirPasada(context: Context) {
         // Si WorkManager aún no está listo (una prueba sin él), lo hará la siguiente lectura del banco.
-        runCatching { WorkManager.getInstance(context).enqueueUniqueWork(TRABAJO, ExistingWorkPolicy.APPEND_OR_REPLACE, peticion) }
+        runCatching {
+            val trabajos = WorkManager.getInstance(context)
+            // Si no se puede saber cómo están, una detrás de lo que haya: puede sobrar una pasada, pero no falta ninguna.
+            val estados = runCatching {
+                trabajos.getWorkInfosForUniqueWork(TRABAJO).get(ESPERA_WORKMANAGER_S, TimeUnit.SECONDS).map { it.state }
+            }.getOrNull()
+            val politica = if (estados == null) ExistingWorkPolicy.APPEND_OR_REPLACE else politicaPara(estados) ?: return
+            val peticion = OneTimeWorkRequestBuilder<TrabajoConceptos>().setInitialDelay(ESPERA_S, TimeUnit.SECONDS).build()
+            trabajos.enqueueUniqueWork(TRABAJO, politica, peticion).result.get(ESPERA_WORKMANAGER_S, TimeUnit.SECONDS)
+        }
+    }
+
+    /**
+     * Qué hacer con una pasada nueva según cómo están las de antes: nada si alguna aún no ha empezado (la verá), una
+     * detrás si solo hay una en marcha, y una nueva si no queda ninguna por hacer.
+     */
+    internal fun politicaPara(estados: List<WorkInfo.State>): ExistingWorkPolicy? = when {
+        estados.any { it == WorkInfo.State.ENQUEUED || it == WorkInfo.State.BLOCKED } -> null
+        estados.any { it == WorkInfo.State.RUNNING } -> ExistingWorkPolicy.APPEND_OR_REPLACE
+        else -> ExistingWorkPolicy.REPLACE
     }
 
     /** Pone los conceptos que falten antes de recategorizar. Lo llama `Categorizacion.recalcular`. */

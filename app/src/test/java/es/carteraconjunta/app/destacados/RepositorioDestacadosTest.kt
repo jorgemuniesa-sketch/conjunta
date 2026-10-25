@@ -87,6 +87,10 @@ class RepositorioDestacadosTest {
             movimiento("ana", "f-$mes", "$mes-20", -1_299, "STREAMFLIX.COM", "suscripciones")
             movimiento("ana", "n-$mes", "$mes-28", 224_000, "NOMINA EMPRESA INVENTADA SL", "nomina")
         }
+        // El 1 de junio, un traspaso en las cuentas de Ana y del bróker (no cuenta en las cifras): así cada cuenta tiene
+        // movimientos desde los primeros días de junio y ese mes cuenta en las medias.
+        movimiento("ana", "t-ana", "2026-06-01", 5_000, "TRASPASO INVENTADO", "traspaso")
+        movimiento("broker", "t-broker", "2026-06-01", -5_000, "TRASPASO INVENTADO", "traspaso")
         // Octubre hasta el 15.
         movimiento("casa", "s-oct-03", "2026-10-03", -10_000, "SUPER INVENTADO", "supermercado")
         movimiento("casa", "s-oct-10", "2026-10-10", -10_000, "SUPER INVENTADO", "supermercado")
@@ -218,6 +222,55 @@ class RepositorioDestacadosTest {
     }
 
     @Test
+    fun laPrevisionDeGastoNoBajaDeLoGastadoMasLosRecibosQueFaltanYEsLaDelPresupuesto() = runTest {
+        // Como en la app: el análisis pide los recibos que faltan a «Próximos cargos». En la vista de Ana, la media de los
+        // 16 días que quedan (6,70 € de los 12,99 € de la suscripción) se quedaría corta: la suscripción del 20 entera.
+        lateinit var repo: RepositorioDestacados
+        val conRecibos = RepositorioAnalisis(db, backgroundScope, recibos = { vista, dia -> repo.recibosQueFaltan(vista, dia) }) { hoy }
+        repo = RepositorioDestacados(db, backgroundScope, conRecibos, presupuestos.presupuestos, movimientos.cuentas, cartera.planes, flowOf(emptySet())) { hoy }
+        val ana = repo.calcular().getValue(Vista.P1)
+        val gastado = conRecibos.calcular(Vista.P1, octubre).resumen.totales.gastos
+        assertEquals(Dinero(1_299), ana.prevision.totalCargos)
+        assertEquals(gastado + Dinero(1_299), ana.prevision.gastoPrevisto)
+        // El presupuesto del gasto total de Ana da la misma «Previsión a fin de mes».
+        val conPresupuesto = RepositorioPresupuestos(db, { "movil-a" }, { reloj++ }, movimientos, conRecibos)
+        conPresupuesto.guardar(Vista.P1, null, Dinero(100_000), octubre)
+        val total = conPresupuesto.progreso(Vista.P1, octubre) { hoy }.first().single()
+        assertEquals(ana.prevision.gastoPrevisto, total.proyeccion)
+        // El widget lee lo mismo.
+        assertEquals(ana.prevision, repo.previsiones(hoy).getValue(Vista.P1))
+    }
+
+    @Test
+    fun laPrevisionDeLosWidgetsEsLaMismaQueLaDeInicio() = runTest {
+        // Una sola previsión: la que leen los widgets para el ahorro previsto es, vista a vista, la de «Próximos cargos».
+        val repo = repositorio(backgroundScope)
+        val deInicio = repo.calcular().mapValues { it.value.prevision }
+        assertEquals(deInicio, repo.previsiones(hoy))
+    }
+
+    @Test
+    fun unBizumQueEntraCadaMesNoSeEsperaNiEnInicioNiEnElWidget() = runTest {
+        // Luis le pasa a Ana 30 € por Bizum cada día 10, guardado como lo categoriza la app: devolución en Bizum. El 15 el
+        // de octubre aún no ha llegado; ni así es un ingreso que falte (decidido por el dueño el 24 de octubre de 2026).
+        listOf("2026-06", "2026-07", "2026-08", "2026-09").forEach { mes ->
+            movimiento("ana", "bz-$mes", "$mes-10", 3_000, "BIZUM ABONO DE LUIS GIMNASIO", "bizum", par = "devolucion")
+        }
+        val repo = repositorio(backgroundScope)
+        val inicio = repo.calcular()
+        val ana = inicio.getValue(Vista.P1)
+        // Solo falta la nómina, que se sigue esperando como siempre; el saldo previsto no cuenta con los 30 €.
+        assertEquals(listOf(Categoria.NOMINA), ana.prevision.ingresos.map { it.categoria })
+        assertEquals(Dinero(224_000), ana.prevision.totalIngresos)
+        assertEquals(Dinero(200_000 - 1_299 + 224_000), ana.prevision.saldoFinDeMes)
+        assertTrue(ana.prevision.series.none { it.categoria == Categoria.BIZUM })
+        assertTrue(ana.destacados.none { it is Destacado.IngresoRetrasado })
+        assertTrue(ana.calendario!!.previstos.none { it.categoria == Categoria.BIZUM })
+        // El widget lee la misma previsión, vista a vista.
+        assertEquals(inicio.mapValues { it.value.prevision }, repo.previsiones(hoy))
+    }
+
+    @Test
     fun unaCuentaQueSeQuedariaEnNegativoEsLoPrimero() = runTest {
         // Con 10 € en la cuenta de la persona 1, la suscripción del día 20 la deja en negativo hasta que llega la nómina.
         sql.execSQL("UPDATE accounts SET balance_cents = 1000 WHERE id = 'ana'")
@@ -254,11 +307,20 @@ class RepositorioDestacadosTest {
         )
     }
 
-    private fun movimiento(cuenta: String, id: String, fecha: String, centimos: Long, descripcion: String, categoria: String?, borrado: Boolean = false) {
+    private fun movimiento(
+        cuenta: String,
+        id: String,
+        fecha: String,
+        centimos: Long,
+        descripcion: String,
+        categoria: String?,
+        borrado: Boolean = false,
+        par: String? = null,
+    ) {
         sql.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, 'auto', NULL, 1, 'movil-a', ?)",
-            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, if (borrado) 1 else 0),
+                "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, 'auto', ?, 1, 'movil-a', ?)",
+            arrayOf<Any?>(cuenta, id, fecha, centimos, descripcion, categoria, par, if (borrado) 1 else 0),
         )
     }
 }

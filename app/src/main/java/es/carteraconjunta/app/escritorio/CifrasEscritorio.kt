@@ -2,7 +2,9 @@ package es.carteraconjunta.app.escritorio
 
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.inicio.AhorroPrevisto
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
@@ -34,6 +36,11 @@ internal data class CifrasEsteMes(
     val invertido: Dinero,
     /** Lo gastado frente al mes pasado; null si la vista no tiene ningún movimiento el mes pasado. */
     val frenteAlPasado: FrenteAlMesPasado?,
+    /**
+     * El ahorro con lo que falta por entrar y los recibos que faltan, como «Este mes» de Inicio ([AhorroPrevisto], con la
+     * previsión de «Próximos cargos»); null si no falta ningún ingreso.
+     */
+    val previsto: AhorroPrevisto? = null,
 ) {
     /** Lo ingresado menos lo gastado. Lo invertido no lo baja. */
     val ahorro: Dinero get() = ingresado - gastado
@@ -142,9 +149,15 @@ internal object Escritorio {
     /**
      * El mes de [hoy] en [vista], con [movimientos] de, al menos, el mes pasado y el de [hoy]. Las cifras del mes son
      * las de `Totales.delMes`, como la tarjeta «Este mes» de Inicio; lo del mes pasado, las mismas cuentas con sus
-     * movimientos hasta el mismo día.
+     * movimientos hasta el mismo día. Con [prevision] (la de «Próximos cargos» de la vista), el ahorro previsto.
      */
-    fun esteMes(vista: Vista, movimientos: List<Movimiento>, cuentas: List<Cuenta>, hoy: LocalDate): CifrasEsteMes {
+    fun esteMes(
+        vista: Vista,
+        movimientos: List<Movimiento>,
+        cuentas: List<Cuenta>,
+        hoy: LocalDate,
+        prevision: PrevisionDelMes? = null,
+    ): CifrasEsteMes {
         val mes = YearMonth.from(hoy)
         val pasado = mes.minusMonths(1)
         val esteMes = Totales.delMes(movimientos, cuentas, vista, mes)
@@ -157,7 +170,7 @@ internal object Escritorio {
             val alturas = Totales.delMes(delPasado.filter { it.fecha.dayOfMonth <= hastaDia }, cuentas, vista, pasado).gastos
             FrenteAlMesPasado(pasado, hastaDia, alturas, total, esteMes.gastos)
         }
-        return CifrasEsteMes(vista, mes, esteMes.gastos, esteMes.ingresos, esteMes.invertido, frente)
+        return CifrasEsteMes(vista, mes, esteMes.gastos, esteMes.ingresos, esteMes.invertido, frente, AhorroPrevisto.de(esteMes, prevision))
     }
 
     /** Las cuentas de [vista] en el orden de la app, con su saldo tal cual. */
@@ -218,6 +231,9 @@ internal object Escritorio {
         }
         return signo + redondeado.abs().toPlainString().replace('.', ',') + Formato.POR_CIENTO
     }
+
+    /** Lo gastado como en la tarjeta «Este mes» de Inicio, con su signo: `−2.416,47 €` (y `0,00 €` sin gastos). */
+    fun gasto(gastado: Dinero): String = conMenos(if (gastado.centimos > 0) "-" + gastado.formatear() else gastado.formatear())
 
     /**
      * Para pintar en un widget: el guion de delante de una cifra (`-97,12 €`, `· -1,20 %`) pasa a ser el signo menos de

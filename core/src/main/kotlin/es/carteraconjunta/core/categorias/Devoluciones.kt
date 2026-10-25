@@ -17,11 +17,14 @@ import java.time.temporal.ChronoUnit
  *   un pago con tarjeta, un recibo devuelto).
  *
  * El comercio es el de «Dónde más gastáis» ([Comercios.clave]) sin las palabras de devolución; sin texto (Trade
- * Republic), el mismo tipo de comercio que da el banco. Cada gasto se devuelve una vez: las entradas van por fecha e
- * identificador y a cada una le toca el gasto del mismo importe antes que uno mayor y, a igualdad, el más cercano.
+ * Republic), el mismo tipo de comercio que da el banco. Una entrada que dice que es una devolución pero no nombra el
+ * comercio («Devolución de un pago con tarjeta», de las notificaciones de Trade Republic) devuelve un gasto del mismo
+ * importe exacto, sea del comercio que sea. Cada gasto se devuelve una vez: las entradas van por fecha e identificador y
+ * a cada una le toca el gasto del mismo importe antes que uno mayor y, a igualdad, el más cercano.
  *
  * Una entrada que dice que es una devolución pero no encuentra su gasto (es de antes de lo guardado) también lo es si
- * su categoría es de gasto: «DEVOLUCION AMAZON» resta de compras.
+ * su categoría es de gasto: «DEVOLUCION AMAZON» resta de compras; y la de un pago con tarjeta que nada reconoce, de
+ * compras ([devuelveUnPagoConTarjeta]).
  *
  * Lo marca el `pair_id` de la entrada, que empieza por [PREFIJO] (el de un traspaso empieza por `traspaso-`).
  */
@@ -72,6 +75,21 @@ object Devoluciones {
     }
 
     /**
+     * Si [m] dice que devuelve un pago con tarjeta en un comercio que nada reconoce: una entrada que dice que es una
+     * devolución ([diceQueLoEs]) y que el banco o su texto dicen que es de una tarjeta. Como en el paso 5 bis
+     * ([Categorizador.esPagoConTarjetaSinCategoria]), un tipo de comercio que la tabla conoce y deja sin categoría (un
+     * banco, un cambio de divisa) no es una compra.
+     */
+    fun devuelveUnPagoConTarjeta(m: Movimiento): Boolean {
+        if (!diceQueLoEs(m) || SegunElBanco.tipoDeComercio(m) != null) return false
+        return esPagoConTarjeta(m)
+    }
+
+    private fun esPagoConTarjeta(m: Movimiento): Boolean =
+        SegunElBanco.operacion(m) == TipoOperacion.PAGO_TARJETA ||
+            Categorizador.TEXTOS_TARJETA.any { Texto.normalizar(Categorizador.textoDe(m)).contains(it) }
+
+    /**
      * El gasto que devuelve cada entrada de [movimientos] que lo devuelve, por la clave (cuenta, id) de la entrada. No
      * mira las categorías: las entradas y los gastos puestos a mano también cuentan (una devolución de un gasto puesto a
      * mano lleva esa categoría), salvo las entradas puestas a mano, que no se tocan.
@@ -85,14 +103,18 @@ object Devoluciones {
         for (e in entradas) {
             val comercio = comercio(e)
             val dice = diceQueLoEs(e)
+            // Dice que es una devolución sin decir de qué comercio: vale cualquier gasto, pero solo del mismo importe.
+            val deCualquiera = dice && comercio.isEmpty() && e.mcc.isNullOrBlank()
             val gasto = gastosPorCuenta[e.cuentaId].orEmpty()
                 .asSequence()
                 .filter { Traspasos.clave(it) !in usados }
                 .filter { g -> !g.fecha.isAfter(e.fecha) && ChronoUnit.DAYS.between(g.fecha, e.fecha) <= DIAS }
-                .filter { g -> -g.importe.centimos == e.importe.centimos || (dice && -g.importe.centimos > e.importe.centimos) }
-                .filter { g -> mismoComercio(comercio, e, g) }
+                .filter { g -> -g.importe.centimos == e.importe.centimos || (dice && !deCualquiera && -g.importe.centimos > e.importe.centimos) }
+                .filter { g -> deCualquiera || mismoComercio(comercio, e, g) }
                 .minWithOrNull(
                     compareBy<Movimiento> { if (-it.importe.centimos == e.importe.centimos) 0 else 1 }
+                        // Sin comercio, antes un pago con tarjeta que otra cosa: es lo que se devuelve así.
+                        .thenBy { if (deCualquiera && !esPagoConTarjeta(it)) 1 else 0 }
                         .thenBy { ChronoUnit.DAYS.between(it.fecha, e.fecha) }
                         .thenBy { it.id },
                 ) ?: continue

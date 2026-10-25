@@ -23,6 +23,10 @@ captures/
 *.sqlite
 *.sqlite3
 *.db
+# Las copias de la app (Ajustes > Copias) son un ZIP con datos.json dentro: llevan todos los datos de verdad.
+# Ningún ZIP tiene que entrar en el repo (las pruebas de las copias los crean al vuelo).
+*.zip
+datos.json
 
 # Worktrees de los agentes de Claude Code
 .claude/worktrees/

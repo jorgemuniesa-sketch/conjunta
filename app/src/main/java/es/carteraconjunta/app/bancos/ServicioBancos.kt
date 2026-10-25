@@ -65,9 +65,9 @@ class ServicioBancos(private val app: AppConjunta) {
     private val _estadoConexion = MutableStateFlow<EstadoConexion>(EstadoConexion.Inactiva)
     val estadoConexion: StateFlow<EstadoConexion> = _estadoConexion
 
-    suspend fun leerTodas(presencia: CabecerasPsu?): LectorBancos.Resultado? = turno.withLock {
+    suspend fun leerTodas(presencia: CabecerasPsu?, antiguedad: java.time.Duration? = null): LectorBancos.Resultado? = turno.withLock {
         try {
-            lector.leerTodas(presencia)
+            lector.leerTodas(presencia, antiguedad = antiguedad)
         } catch (e: SecretosIlegibles) {
             repo.registrar(app.ahora(), false, e.message.orEmpty())
             null
@@ -102,7 +102,7 @@ class ServicioBancos(private val app: AppConjunta) {
             } catch (e: Exception) {
                 // Cualquier otro fallo: sin esto la pantalla se quedaría en «conectando» para siempre. Sin el mensaje
                 // original, que podría citar datos de la respuesta del banco.
-                EstadoConexion.Fallo("No se pudo terminar la conexión. Vuelve a intentarlo.")
+                EstadoConexion.Fallo("No se pudo terminar la conexión. Volved a intentarlo.")
             }
         }
     }

@@ -82,8 +82,8 @@ class HistorialLecturasTest {
     fun losMotivosSeReconocenPorSuTexto() {
         val casos = mapOf(
             "la copia del permiso en este móvil ha caducado; la lee el otro móvil" to MotivoLectura.COPIA_DEL_OTRO,
-            "no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla" to MotivoLectura.SIN_SESION,
-            "Enable Banking rechaza la clave o la aplicación (HTTP 401); revisa la clave en Ajustes" to MotivoLectura.CLAVE_RECHAZADA,
+            "no hay sesión en este móvil; se arregla sincronizando con el otro móvil o volviendo a conectarla" to MotivoLectura.SIN_SESION,
+            "Enable Banking rechaza la clave o la aplicación (HTTP 401); hay que revisar la clave en Ajustes" to MotivoLectura.CLAVE_RECHAZADA,
             "Respuesta de Enable Banking no válida: saldo" to MotivoLectura.RESPUESTA_NO_VALIDA,
             "Error de Enable Banking (sin código, HTTP 500)" to MotivoLectura.ERROR_BANCO,
             "algo que esta versión no conoce" to MotivoLectura.OTRO,
@@ -111,7 +111,7 @@ class HistorialLecturasTest {
     fun losFallosDeUnaCuentaNoCuentanLosDeLaCopiaDelOtroMovil() {
         val lecturas = listOf(
             pasada("2026-10-14T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$broker: No se pudo conectar con Enable Banking (sin red)"),
-            pasada("2026-10-15T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: no hay sesión en este móvil; sincroniza con el otro móvil o vuelve a conectarla"),
+            pasada("2026-10-15T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: no hay sesión en este móvil; se arregla sincronizando con el otro móvil o volviendo a conectarla"),
             pasada("2026-10-16T08:00:00Z", true, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$broker: la copia del permiso en este móvil ha caducado; la lee el otro móvil"),
         ).map { HistorialLecturas.leer(it, nombres) }
         assertEquals(1, HistorialLecturas.fallosDe(broker, lecturas))
@@ -119,6 +119,46 @@ class HistorialLecturasTest {
         assertEquals(2, HistorialLecturas.fallos(lecturas))
         // La de la copia fue bien, pero tiene algo que decir: no va entre las que no tienen novedad.
         assertFalse(lecturas[2].sinNovedad)
+    }
+
+    @Test
+    fun loQueNoEsUnFalloDeLaPasadaSeDiceConSuMotivoYNoCuentaComoFallo() {
+        val nota = "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n" +
+            "$casa: no hay sesión en este móvil; la lee el otro móvil y sus movimientos llegan al sincronizar\n" +
+            "$broker: el permiso se renovó en el otro móvil; la sesión nueva llega al sincronizar\n" +
+            "La pasada se cortó porque Android paró la tarea; lo que faltaba se lee en la siguiente"
+        val l = HistorialLecturas.leer(pasada("2026-10-16T07:14:00Z", true, nota), nombres)
+        assertEquals(
+            listOf(MotivoLectura.SIN_SESION_AJENA, MotivoLectura.PERMISO_RENOVADO, MotivoLectura.CORTADA),
+            l.problemas.map { it.motivo },
+        )
+        assertTrue(l.problemas.all { it.motivo.noEsFallo })
+        assertEquals(listOf(casa, broker, null), l.problemas.map { it.cuenta })
+        assertEquals(0, HistorialLecturas.fallosDe(casa, listOf(l)))
+    }
+
+    /** Una pasada cortada por un error de la app sí es un fallo, con su motivo, aunque empiece igual que un corte. */
+    @Test
+    fun unErrorInesperadoEsUnFalloConSuMotivo() {
+        val nota = "Leídas 0 de 2 cuentas; 0 movimientos nuevos o cambiados.\n" +
+            "La pasada se cortó por un error inesperado; lo que faltaba se lee en la siguiente"
+        val l = HistorialLecturas.leer(pasada("2026-10-16T07:14:00Z", false, nota), nombres)
+        assertEquals(MotivoLectura.ERROR_INESPERADO, l.problemas.single().motivo)
+        assertFalse(l.problemas.single().motivo.noEsFallo)
+        assertEquals(1, HistorialLecturas.fallos(listOf(l)))
+        assertEquals(MotivoLectura.CORTADA, HistorialLecturas.motivo("La pasada se cortó porque Android paró la tarea; lo que faltaba se lee en la siguiente"))
+    }
+
+    @Test
+    fun cuentaLasVecesQueElBancoNoDejoLeerCadaCuenta() {
+        val limite = "El banco no permite más lecturas por ahora; se reintentará más tarde"
+        val lecturas = listOf(
+            pasada("2026-10-14T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: $limite"),
+            pasada("2026-10-15T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$casa: $limite"),
+            pasada("2026-10-16T08:00:00Z", false, "Leídas 1 de 2 cuentas; 0 movimientos nuevos o cambiados.\n$broker: No se pudo conectar con Enable Banking (sin red)"),
+        ).map { HistorialLecturas.leer(it, nombres) }
+        assertEquals(2, HistorialLecturas.limitesDe(casa, lecturas))
+        assertEquals(0, HistorialLecturas.limitesDe(broker, lecturas))
     }
 
     @Test

@@ -12,6 +12,8 @@ El código del sistema está en `app/src/main/java/es/carteraconjunta/app/ui/`:
 | `Tema.kt` | `TemaConjunta`, letras (`LetraTexto`, `LetraCifras`), escala, formas, `Espacio` y `Movimiento` |
 | `componentes/Componentes.kt` | `Tarjeta`, `TarjetaDestacada`, `CabeceraSeccion`, `BotonVolver`, `IconoCirculo`, `ChipVariacion`, `FilaDato`, `Separador`, `Segmentado`, `SelectorVista`, `ChipOpcion`, `BarraComposicion`, `BarraProgreso`, `colorTarjeta`, `colorBaldosa`, `pulsable`, `alineadoConPrimeraLinea` |
 | `componentes/Cifras.kt` | `TextoImporte`, `textoConCentimos`, `Portada` |
+| `componentes/Composicion.kt` | `ComposicionPatrimonio`: de qué está hecho un patrimonio (cuentas y cartera) |
+| `componentes/Ayuda.kt` | `AyudaPlegada` (un texto de ayuda detrás de una (i)) y `BotonContorno` (el botón con borde) |
 | `componentes/Hojas.kt` | `HojaInferior`, `DialogoConfirmar`, `AvisoBreve`, `Asa` |
 | `componentes/Transiciones.kt` | `ConInterior`, `transicionInterior` |
 | `componentes/Calculo.kt` | `Cargando`, `Esqueleto`, `Hueso`, `HuesoDeFila`, `animacionesReducidas` |
@@ -20,7 +22,7 @@ El código del sistema está en `app/src/main/java/es/carteraconjunta/app/ui/`:
 | `componentes/Menu.kt` | `PantallaInterior`, `TituloPantalla`, `GrupoMenu`, `FilaMenu` |
 | `componentes/Logo.kt` | `LogoConjunta`, `ArosConjunta` |
 | `componentes/Importes.kt` | `enPantalla()`, `importeEnPantalla()`, `LocalImportesOcultos` |
-| `graficos/` | `GraficoLineas`, `GraficoBarras` (`BarrasMensuales`, `BarrasDivergentes`), `GraficoDonut`, `TarjetaEvolucion`, `SelectorPeriodo` |
+| `graficos/` | `GraficoLineas`, `GraficoBarras` (`BarrasMensuales`, `BarrasDivergentes`), `GraficoDonut`, `TarjetaEvolucion`, `SelectorPeriodo`, `textoCambio` (`Cambio.kt`) |
 
 Las capturas del sistema están en `CapturasRedisenoTest` (fotos `dis-*`): Inicio en las cuatro vistas, con los
 importes tapados y con la letra al 130 %, el bloqueo, el primer arranque, la escala de letra (`dis-letra`, también al
@@ -57,11 +59,14 @@ claridad (las cifras se leen sin esfuerzo).
 4. **Una forma por jerarquía.** Lienzo, tarjeta (24 dp), baldosa dentro de la tarjeta (16 dp), pastilla (redonda).
    No se inventan radios ni sombras.
 5. **Lo mismo se ve igual.** Un importe, una fecha, una variación, una categoría y un botón de volver se pintan
-   siempre con el mismo componente. Si dos pantallas lo pintan distinto, una de las dos está mal.
+   siempre con el mismo componente. Si dos pantallas lo pintan distinto, una de las dos está mal. Y lo mismo se llama
+   igual y tiene el mismo color en todas partes (ver *Un nombre y un color por cosa*).
 6. **Sin plantilla.** Nada de `TopAppBar`, `NavigationBar`, `SegmentedButton`, `FilterChip` sueltos ni
    `HorizontalDivider` a pelo: el sistema tiene los suyos.
 7. **Accesible de serie.** 48 dp para tocar, contraste AA en los dos temas, letra grande sin cortes, encabezados
    marcados y nada que dependa solo del color.
+8. **Cada cosa se dice una vez.** Lo que ya dice una tarjeta a la vista no lo repite otra (ver *Inicio sin
+   repeticiones*), y una explicación que es siempre la misma va plegada detrás de una (i) (`AyudaPlegada`).
 
 ## Paleta
 
@@ -91,9 +96,12 @@ pantalla.** La única excepción es `Color.White` dentro del panel de tinta (`Ta
 | `Conjunta.colores.negativo` / `negativoSuave` | `#B3363B` / `#FBE4E2` | `#FF8F87` / `#3A1A1A` | Gastos y pérdidas (con `-` o flecha abajo) |
 | `Conjunta.colores.atencion` / `atencionSuave` | `#8F5A06` / `#FBEBD0` | `#EDB45E` / `#35270F` | Lo que pide atención: permisos que caducan, pendientes, presupuesto al límite. (`estimado` es el mismo color con su nombre antiguo) |
 | `Conjunta.colores.neutro` | `#55625B` | `#A3AFA8` | Lo que cambia de sitio: traspasos e inversión |
-| `Conjunta.colores.cuentas` / `cartera` | `#9FB8AC` / `#1E5A47` | `#4F675C` / `#8FD4BA` | Las dos partes de un patrimonio en una `BarraComposicion` |
+| `Conjunta.colores.cuentas` | `#74917F` | `#6A8478` | «Cuentas», lo que hay en los bancos: su punto, su parte de la barra y su línea, en Inicio, en Patrimonio y en los gráficos (3:1 o más sobre la tarjeta, para la línea) |
+| `Conjunta.colores.cartera` | `#1E5A47` | `#8FD4BA` | «Cartera», lo que valen los ETF: el pino, en todas partes |
+| `Conjunta.colores.patrimonio` | `#14201A` | `#E6ECE8` | El patrimonio entero (cuentas más cartera) en los gráficos: la tinta, porque no es ni lo uno ni lo otro |
+| `Conjunta.colores.aportado` | = `serie(2)` | = `serie(2)` | Lo aportado o invertido frente al valor: siempre el ámbar, y el ámbar en un gráfico no es nunca otra cosa |
 | `Conjunta.colores.destacadoInicio` / `destacadoFin` | `#235F4C` → `#143A2F` | `#1D4A3C` → `#0F2A22` | El panel de tinta, el bloqueo y el logo |
-| `Conjunta.colores.serie(i)` | 8 colores | 8 colores | Series de reparto (donut, leyendas). El 0 es siempre el pino |
+| `Conjunta.colores.serie(i)` | 8 colores | 8 colores | Series de reparto (donut, leyendas). El 0 es siempre el pino; en un reparto que se pinta junto a la cartera o a lo aportado (el patrimonio por cuenta) se saltan el 0 y el 2 |
 
 Las categorías tienen su color en `VisualCategoria.color` (por familias: comida en naranjas, casa en marrones,
 moverse en azules…), legible en los dos temas.
@@ -111,6 +119,22 @@ moverse en azules…), legible en los dos temas.
 | Blanco sobre el panel de tinta | 8,1 a 11,7 | — |
 
 Todo pasa AA para texto normal (4,5:1). `outline` y `trazo` son decorativos: nunca llevan texto.
+
+### Un nombre y un color por cosa
+
+| Cosa | Se llama | Color |
+| --- | --- | --- |
+| Lo que hay en los bancos | «Cuentas» (nunca «Efectivo», que es la categoría del cajero) | `cuentas` |
+| Lo que valen los ETF | «Cartera» | `cartera` (pino) |
+| Las dos cosas juntas | «Patrimonio» | `patrimonio` (tinta) en los gráficos |
+| Lo metido en ETF | «Aportado» (en un gráfico) o «Invertido» (una cifra del mes) | `aportado` (ámbar) |
+| Lo que ha cambiado el saldo de la conjunta | «Diferencia» (nunca «Queda», que parece lo que hay en la cuenta: eso es «Saldo hoy») | tinta, con su signo |
+| Gastos e ingresos | «Gastos», «Ingresos», con su signo `−` / `+` también en los widgets | `negativo` / `positivo` |
+
+La app habla a los dos: «¿Y si seguimos así?», «vuestras cuentas», nunca en primera persona del singular. También al
+pedir algo: «Tocad», «Elegid», «Volved a probar», nunca «Toca» o «Elige». Lo que es de quien usa el móvil se dice
+«este móvil» o con su nombre («la Trade Republic de este móvil»), no «tu». Las descripciones para TalkBack que dicen
+qué hace un gesto van sin persona: «Al tocar el gráfico se ve el saldo de un día».
 
 ## Tipografía
 
@@ -172,9 +196,11 @@ Reglas:
   ponen `formatear()` y los formateadores de `Formato`; en un texto nuevo con una cifra, `Formato.EUROS` o
   `Formato.POR_CIENTO`, o `\u00A0` en `strings_*.xml`. Los lectores de importes aceptan los dos espacios.
 - **Fechas**: «18 feb 2026» (`Fechas.corta` / `Formato.fecha`), con los meses ene, feb, mar, abr, may, jun, jul, ago,
-  sept, oct, nov, dic. Sin año («18 feb») solo al decir cuándo pasó o pasará algo y si es de este año
+  sept, oct, nov, dic. Entre el día y el mes va también el espacio que no se parte (lo pone `Fechas.sinAno`): «el
+  último, 1» no se queda al final de una línea con «oct» en la siguiente. Sin año («18 feb») solo al decir cuándo pasó o pasará algo y si es de este año
   (`Formato.fecha(fecha, hoy)`); en un «del … al …», el año en los dos extremos o en ninguno. Ejes y etiquetas de
-  periodo, sin año (`Formato.fechaCorta`). Los encabezados con día de la semana («Viernes, 2 de octubre») y la voz de
+  periodo, sin año (`Formato.fechaCorta`), salvo si el periodo cruza de año: entonces en los dos extremos
+  (`Formato.extremos`). Los encabezados con día de la semana («Viernes, 2 de octubre») y la voz de
   TalkBack, con el mes entero. Nunca «18/02/2026» en pantalla: dd/mm/aaaa solo en los campos que se escriben y en el CSV
   (`Fechas.escrita`, que lee `Fechas.parsearCorta`).
 - **Se formatean siempre igual**: `Dinero.formatear()` (`1.234,56 €`), `Formato.porcentaje` (`12,5 %`),
@@ -192,8 +218,36 @@ Reglas:
   (ver *Tipografía*). Con color y, si cabe, flecha.
 - **Una cifra grande nunca se corta**: `TextoImporte` encoge la letra hasta que cabe en una línea (millones, letra al
   200 %).
-- **Variaciones con `ChipVariacion`**: flecha, signo, importe y tanto por ciento en una pastilla de su color suave.
+- **Variaciones con `ChipVariacion`**: flecha, signo, importe y tanto por ciento en una pastilla de su color suave. Solo
+  para una ganancia o una pérdida de verdad de la cartera (o de un ETF): lo que vale menos lo que costó. Ver
+  *Ganancias y cambios*.
 - **Aproximado** con `≈` delante y leído «unos …» (ver `TarjetaProximosCargos.Importe`).
+
+### Ganancias y cambios
+
+Un saldo, un patrimonio o el valor de la cartera cambian también con lo que entra (las nóminas), lo que sale (los gastos)
+y lo que se aporta. Eso no es ganar ni perder, y pintarlo en verde o rojo con un tanto por ciento lo parece. Por eso:
+
+- **`ChipVariacion` (verde o rojo, con flecha) solo para la ganancia o la pérdida real de la cartera**: la de la cartera
+  de una vista, la de cada ETF, lo que ha hecho la bolsa. Nunca para un saldo, un patrimonio o un «valor de la cartera
+  desde el día X» que lleva dentro lo aportado.
+- **Un cambio de saldo o de patrimonio va en una frase en tinta secundaria** (`textoCambio`): «Ha subido 3.819,88 €
+  desde el 23 jul 2026, con lo que ha entrado y salido de las cuentas.» Si lleva dentro lo aportado, lo dice: «…, con
+  100,00 € aportados.» Sin tanto por ciento: el de un patrimonio con las nóminas dentro no dice nada. Lo usan
+  `TarjetaEvolucion` (en Inicio, en Patrimonio y en «Aportado y valor») y la portada de Patrimonio.
+- **La ganancia de la cartera va junto a «Cartera»**, nunca debajo de la cifra del patrimonio, que no es lo que gana: en
+  la portada de Inicio, debajo de su fila (`ComposicionPatrimonio(deLaCartera = …)`), con lo invertido y la rentabilidad
+  que cuenta cuándo entró cada euro.
+- **Lo ganado al vender va aparte**, en una línea discreta debajo de la ganancia (`GanadoAlVender`): «Ganado al vender»
+  o «Perdido al vender» en tinta secundaria y el importe con su signo en verde de ganancia o rojo de pérdida (en blanco
+  sobre el panel de tinta). Solo si se ha vendido con ganancia o pérdida. El chip es la ganancia de lo que queda; las
+  dos juntas son la ganancia total, que no se repite. En Inicio va solo en la portada, junto a «Cartera».
+- **La misma fecha de inicio en todas**: un «desde el …» de lo que ha cambiado el patrimonio es siempre el primer día del
+  que se sabe todo (el de la pantalla del patrimonio). Lo que cuenta desde el principio de la cartera (su ganancia, su
+  rentabilidad) no lleva fecha: es «en total». Así no hay dos «desde» distintos para lo mismo. Dentro de un gráfico de
+  evolución la frase dice «en este periodo» (las fechas van en su eje) o, con un día elegido, «del 24 jul al 15 sept»
+  (`textoCambioEnPeriodo`).
+- Un cambio de saldo no se colorea tampoco en una cifra suelta: la diferencia de la conjunta va en tinta, con su signo.
 
 ## Espaciado y rejilla
 
@@ -222,9 +276,11 @@ Anatomía de una pestaña:
 │                                      │
 │ Patrimonio · Total ›                 │  Portada: al aire, sin tarjeta
 │ 39.320,04 €                          │  displayLarge, céntimos al 60 %
-│ (↑ +5.042 € · +21,4 %) sobre …       │
-│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬     │  BarraComposicion
-│ ● Cuentas 10.663 €   ● Cartera 28.656 €│
+│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬     │  ComposicionPatrimonio: la barra
+│ ● Cuentas              10.663,63 €   │  y una fila por parte
+│ ● Cartera              28.658,45 €   │
+│   (↑ +5.044 € · +21,4 %) sobre …     │  la ganancia, con la cartera
+│   Rentabilidad anual (TIR): …        │
 │ ┌──────────────────────────────────┐ │
 │ │ Título de tarjeta            ›   │ │  Tarjeta: 24 dp de radio, 20 de relleno
 │ │ ┌────────────┐ ┌────────────┐    │ │  Baldosas: 16 dp de radio
@@ -238,8 +294,9 @@ Anatomía de una pestaña:
 En Inicio, la línea de frescura («Actualizado hace 35 min»), la `Portada` y los títulos de las tarjetas empiezan en la
 misma vertical que el texto de las tarjetas o en el margen, nunca a 4 dp de él: un desajuste de unos pocos dp se ve más
 que uno grande. La portada va 24 dp por debajo de la frescura, sin relleno propio arriba; el saludo de una app recién
-instalada, alineado con el margen. Las cifras de debajo de la portada (cuentas y cartera) van en `titleMedium` 500:
-acompañan a la cifra grande, no compiten con ella. Los primeros pasos usan el mismo relleno de 20 dp que el resto de
+instalada, alineado con el margen. Las cifras de debajo de la portada (cuentas y cartera) van en `titleMedium` 500,
+alineadas a la derecha: acompañan a la cifra grande, no compiten con ella. En una vista sin cartera (la conjunta) todo
+está en las cuentas y no hay composición: debajo de la cifra no se repite la misma cifra. Los primeros pasos usan el mismo relleno de 20 dp que el resto de
 tarjetas y la `BarraProgreso` del sistema.
 
 Anatomía de una pantalla interior: `BotonVolver` arriba (alineado con el borde del contenido), título en
@@ -270,8 +327,9 @@ No hay sombras en la app (salvo el `AvisoBreve`, que flota sobre todo). La profu
    oscuro, pizarra verdosa sobre casi negro.
 3. **Baldosa** (`colorBaldosa()`, sin borde): un bloque dentro de una tarjeta.
 4. **Panel de tinta** (`TarjetaDestacada`): el verde de la marca con una luz arriba. Solo para la cifra principal de
-   una pantalla interior que necesite destacar sobre otras tarjetas (cuenta, ETF, patrimonio, colchón). En Inicio la
-   cifra principal va al aire, en `Portada`.
+   una pantalla interior que necesite destacar sobre otras tarjetas (cuenta, ETF, colchón). En Inicio la cifra principal
+   va al aire, en `Portada`, y en la pantalla del patrimonio también (`Portada` en `displaySmall`): es la misma cifra y
+   se ve igual, con los mismos colores de cuentas y cartera que no se podrían pintar sobre el verde.
 5. **Lo que flota** (hojas, diálogos, aviso): la superficie de las tarjetas sobre un velo `scrim` al 42 %.
 
 ## Iconografía
@@ -288,6 +346,13 @@ No hay sombras en la app (salvo el `AvisoBreve`, que flota sobre todo). La profu
   bandeja, tres puntos) y «Resto» lleva cuatro cuadros.
 - Tamaños: 22 dp en la barra de pestañas, 18 en una `CabeceraSeccion`, 16 en etiquetas y chevrons, y el 52 % del lado
   dentro de `IconoCirculo`.
+- **Toda cabecera de tarjeta lleva su icono**, también las de Inicio, y la misma tarjeta lleva el mismo icono y el mismo
+  subtítulo donde salga («Cómo va la bolsa», monedas, en Inicio y en Cartera). En Inicio: Cómo va la bolsa
+  `ic_cat_intereses`, Destacado `ic_avisos`, Este mes `ic_movimientos`, Próximos cargos `ic_calendario`, Cuentas
+  `ic_cuentas`, Cuenta conjunta `ic_inicio`, Objetivos `ic_objetivo_meta`, Vuestro colchón `ic_objetivo_colchon`,
+  Evolución `ic_grafico`, Reparto `ic_cartera`, Ganancia por ETF `ic_grafico`, Por ETF `ic_cat_inversion`. Las tarjetas
+  que son una sola fila (un aviso pendiente, la invitación a crear un objetivo) llevan su `IconoCirculo` en vez de
+  cabecera.
 - Un icono delante de un texto que se puede partir en dos líneas va arriba y centrado en la primera línea, no en medio
   del bloque: fila con `Alignment.Top` y `Modifier.alineadoConPrimeraLinea(estiloDelTexto, ladoDelIcono)`, que sigue a
   la letra grande.
@@ -320,8 +385,13 @@ Los de `ui/graficos/`, siempre. Reglas comunes:
   izquierda a derecha, un poco escalonadas. Solo la primera vez y al cambiar los datos, nunca en bucle.
 - **Tocar y arrastrar** elige el día más cercano, con una guía vertical y un punto; cada día nuevo da un toque háptico
   muy leve.
-- **Colores**: la serie principal en `primary`; las de reparto en `Conjunta.colores.serie(i)`; ingresos y gastos en
+- **Colores**: el de cada cosa, el mismo en todas las pantallas (ver *Un nombre y un color por cosa*): el patrimonio en
+  `patrimonio` (tinta), la cartera en `cartera` (pino), las cuentas en `cuentas` (salvia) y lo aportado en `aportado`
+  (ámbar); un saldo sin más, en `primary`; las de reparto en `Conjunta.colores.serie(i)`; ingresos y gastos en
   `positivo` y `negativo`. Cada serie tiene su nombre en la leyenda.
+- **Lo que ha cambiado en el periodo**, en una frase en tinta debajo de la cifra (`textoCambio`), nunca en
+  `ChipVariacion`. Si la cifra del último día ya está grande encima (la portada de Inicio o de Patrimonio),
+  `TarjetaEvolucion(cifraGrande = false)` la pone pequeña: no se repite en grande.
 - **Para lectores de pantalla**, cada gráfico lleva una descripción con lo que enseña (inicio, fin, máximo y mínimo).
 - **Con los importes ocultos** se queda la forma y desaparecen las cifras de los ejes.
 
@@ -393,7 +463,8 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
 ## Accesibilidad
 
 - **48 dp** de alto para todo lo que se toca (`heightIn(min = 48.dp)`); filas de lista de 64 dp.
-- **Letra grande**: se comprueba al 130 % (`dis-inicio-letra-130`). Nada de alturas fijas con texto; las cifras
+- **Letra grande**: se comprueba al 130 % (`dis-inicio-letra-130` y, en cada pasada de las pruebas, Inicio entero en las
+  cuatro vistas, vuestro patrimonio, la cuenta conjunta y la pantalla de un ETF con `CifrasConLetraGrandeTest`, que falla si una cifra no cabe, acaba en «…» o se parte). Nada de alturas fijas con texto; las cifras
   grandes se encogen solas, los nombres de las pestañas también; el resto se parte en dos líneas.
 - **TalkBack**: encabezados con `semantics { heading() }` (ya lo hacen `CabeceraSeccion`, `TituloPantalla` y la
   cabecera de cada pestaña); filas con `mergeDescendants`; `contentDescription` en iconos que significan algo y en
@@ -435,7 +506,9 @@ las tarjetas de una pantalla caen en la misma vertical (a 20 dp del borde de la 
 se nota en cuanto hay dos seguidas.
 
 La tarjeta pone su contenido en tinta (`LocalContentColor` = `onSurface`), como una `Surface`: un `Text` sin color
-dentro de una tarjeta se lee igual sobre el lienzo, en una hoja o en un diálogo.
+dentro de una tarjeta se lee igual sobre el lienzo, en una hoja o en un diálogo. Fuera de una tarjeta, sobre el lienzo,
+un título o una cifra fijan su color (`onSurface`): sin él heredan el de lo que los envuelve, y en oscuro salía negro
+sobre negro (el nombre de una cuenta en su pantalla).
 
 `CabeceraSeccion` mide lo que su título si no tiene acción, y 32 dp si la tiene (para centrar título y botón). Su
 título es lo único en seminegrita de la cabecera; el subtítulo, en `bodySmall` y tinta secundaria.
@@ -449,22 +522,26 @@ Portada(
     alTocar = { abrirPatrimonio() },
     accion = stringResource(R.string.inicio_ver_patrimonio),
 ) {
-    ChipVariacion(cifras.ganancia, cifras.rentabilidad)
-    BarraComposicion(listOf(0.27f to Conjunta.colores.cuentas, 0.73f to Conjunta.colores.cartera))
+    ComposicionPatrimonio(cuentas = cifras.efectivo, cartera = cifras.valor) {
+        ChipVariacion(cifras.ganancia, cifras.rentabilidad)   // la ganancia es de la cartera: con ella
+    }
 }
 ```
 
-En pantallas interiores, `estilo = MaterialTheme.typography.displaySmall`.
+En pantallas interiores, `estilo = MaterialTheme.typography.displaySmall`. Lo de debajo de la cifra explica la cifra: si
+es un cambio, en una frase (`textoCambio`); si es una ganancia, solo la de la cartera y junto a «Cartera».
 
 ### Panel de tinta
 
 ```kotlin
 TarjetaDestacada {
-    Text(stringResource(R.string.cuenta_saldo), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.8f))
-    TextoImporte(saldo.formatear(), estilo = MaterialTheme.typography.displaySmall)
-    ChipVariacion(cambio, porcentaje, sobreDestacado = true)
+    Text(stringResource(R.string.etf_valor), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.8f))
+    TextoImporte(valor.formatear(), estilo = MaterialTheme.typography.displaySmall)
+    ChipVariacion(ganancia, rentabilidad, sobreDestacado = true)   // la ganancia de un ETF
 }
 ```
+
+Sobre el panel de una cuenta, lo que ha cambiado el saldo va en una frase (`textoCambio`), no en `ChipVariacion`.
 
 ### Cifras
 
@@ -502,6 +579,23 @@ ChipOpcion("Este año", elegida = periodo == ANO, alElegir = { periodo = ANO }) 
 
 `Segmentado` para 2–4 opciones hermanas que caben en una línea; `ChipOpcion` para filtros que se desplazan o se
 combinan.
+
+### Ayuda y botones con borde
+
+```kotlin
+AyudaPlegada(stringResource(R.string.mercado_nota))                                // «(i) Cómo se cuenta»
+AyudaPlegada(texto, etiqueta = "¿Lo invertido es un gasto?")
+BotonContorno(onClick = abrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Abrir el ajuste del móvil") }
+```
+
+Un texto de ayuda que es siempre el mismo («Lo invertido no es un gasto…», «El porcentaje de cada ETF es…», «El TER ya va
+descontado…») no se repite cada día en la tarjeta: va plegado detrás de su (i), que dice de qué trata y lo despliega
+al tocarla. Lo que cambia con los datos (un aviso, lo que falta) sí se dice entero.
+
+El botón con borde es `BotonContorno`, nunca `OutlinedButton` a pelo: el de Material lleva el texto en la tinta
+secundaria, que en oscuro parece un botón apagado. El nuestro lo lleva en el pino. Una acción secundaria dentro de una
+hoja (crear una regla, volver a la automática) es un enlace (`TextButton`, pino, con su icono), no un botón grande: lo
+principal de la hoja es la fila que se toca.
 
 ### Iconos y categorías
 
@@ -598,7 +692,31 @@ estado debajo en tinta secundaria (en ámbar y con icono si pide atención) y el
 
 ### Widgets
 
-Los widgets no son Compose: copian a mano los tokens en `colors_escritorio.xml` (claro y noche) y usan la letra del sistema, porque `RemoteViews` no carga fuentes propias. El logo es el mismo que el icono de la app.
+Los widgets no son Compose: copian a mano los tokens en `colors_escritorio.xml` (claro y noche) y usan la letra del sistema, porque `RemoteViews` no carga fuentes propias. El logo es el mismo que el icono de la app. Las cifras van como en Inicio: lo gastado con su `−` y en `negativo`, lo ingresado con su `+` y en `positivo`.
+
+## Inicio sin repeticiones
+
+Inicio se mira a diario: cada cosa sale una vez, en la tarjeta que le toca.
+
+- **Destacado no repite lo que dice otra tarjeta a la vista** (`sinRepetir`): con «Este mes», ni la previsión del
+  presupuesto del gasto total ni lo invertido; con «Próximos cargos», ni la cuenta que se quedaría en negativo que su
+  pie ya avisa. Si esa otra tarjeta está oculta, el destacado sí sale.
+- **La evolución no repite en grande la cifra de la portada**: su valor va pequeño (`cifraGrande = false`).
+- **Una vista que no puede tener cartera (la conjunta) no pinta tarjetas de cartera**, ni un aviso de que no la tiene;
+  una que puede tenerla y aún no tiene ETF lleva un solo aviso, en el sitio de la primera.
+- **Las explicaciones fijas, plegadas** detrás de su (i) (`AyudaPlegada`).
+- **La conjunta, en bruto**: «Entra» dice qué llega de vuestras cuentas (traspasos) y qué de fuera, que es lo que explica
+  que no dé lo mismo que «Este mes», que no cuenta los traspasos. En la vista conjunta va en lugar de «Este mes», con su
+  presupuesto: el mismo mes no se cuenta dos veces. Su «Saldo hoy» solo sale si «Cuentas» está oculta.
+- **Cada cifra de la cartera, en una tarjeta**: con «Por ETF» a la vista el reparto va en tantos por ciento y su centro
+  dice cuántos ETF hay (el valor de la cartera ya lo dice la portada); con «Ganancia o pérdida por ETF» a la vista, «Por
+  ETF» no repite la ganancia. Si la otra está oculta, la cifra vuelve.
+- **Inicio corto de fábrica**: patrimonio, «Este mes», «Destacado», «Próximos cargos», «Cuentas» y «Cuenta conjunta»; lo
+  demás, en su sitio y oculto, se enseña en Personalizar, cuyo editor dice cuántas hay ocultas («Hay 7 ocultas: se
+  enseñan con su interruptor.»).
+- **Una sola cuenta sin cartera no se repite**: en una vista sin cartera con una sola cuenta (la conjunta con su
+  Ibercaja), el patrimonio ya es su saldo y «Cuentas» no sale, salvo que esa cuenta tenga algo que avisar; la portada
+  abre entonces la pantalla de esa cuenta.
 
 ## Cómo pasar una pantalla al sistema nuevo
 

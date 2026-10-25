@@ -114,8 +114,28 @@ private val VERSION_9 = listOf(
     "ALTER TABLE `movements` ADD COLUMN `counterparty_account` TEXT",
 )
 
+/**
+ * Lo puesto a mano que no tiene su sello aparte (de antes de la versión 10, o de una copia de entonces) lo recibe de su
+ * fila: la hora y el móvil del último cambio que se conoce. Así, al juntar los dos móviles, gana a la categoría
+ * automática del otro aunque su fila sea más reciente.
+ */
+const val SELLAR_MANUALES =
+    "UPDATE `movements` SET `categoria_en` = `actualizado_en`, `categoria_origen` = `origen` " +
+        "WHERE `category_source` = 'manual' AND `categoria_en` = 0 AND `actualizado_en` > 0 AND `origen` != ''"
+
+/**
+ * Versión 10, tal como la crea Room (ver `schemas/.../10.json`): en `movements`, la hora y el móvil del último cambio de
+ * la categoría hecho por una persona (`categoria_en` y `categoria_origen`, ver [MovimientoE]). Lo puesto a mano que ya
+ * había se sella con su fila ([SELLAR_MANUALES]); el resto empieza en 0 y vacío.
+ */
+private val VERSION_10 = listOf(
+    "ALTER TABLE `movements` ADD COLUMN `categoria_en` INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE `movements` ADD COLUMN `categoria_origen` TEXT NOT NULL DEFAULT ''",
+    SELLAR_MANUALES,
+)
+
 @Database(
-    version = 9,
+    version = 10,
     exportSchema = true,
     entities = [
         PersonaE::class, FondoE::class, PrecioE::class, PlanE::class, CompraE::class, FilaTrE::class,
@@ -218,10 +238,19 @@ abstract class BaseDatos : RoomDatabase() {
             override fun migrate(connection: SQLiteConnection) = VERSION_9.forEach { connection.execSQL(it) }
         }
 
+        /**
+         * Versión 10: columnas `movements.categoria_en` y `movements.categoria_origen`, para que la categoría puesta a
+         * mano se una entre los móviles aparte del resto de la fila. Lo puesto a mano que había se sella con su fila.
+         */
+        val MIGRACION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) = VERSION_10.forEach { db.execSQL(it) }
+            override fun migrate(connection: SQLiteConnection) = VERSION_10.forEach { connection.execSQL(it) }
+        }
+
         /** Las migraciones de cada versión nueva se añaden aquí y se prueban con los esquemas de `app/schemas`. */
         val MIGRACIONES = arrayOf<Migration>(
             MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
-            MIGRACION_8_9,
+            MIGRACION_8_9, MIGRACION_9_10,
         )
 
         fun crear(context: Context): BaseDatos =

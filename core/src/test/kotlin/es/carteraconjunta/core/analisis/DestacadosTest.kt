@@ -27,8 +27,18 @@ class DestacadosTest {
 
     private fun dia(texto: String): LocalDate = LocalDate.parse(texto)
 
-    /** De junio a septiembre: la compra los días 3, 10, 17 y 24 (100 €), el alquiler el 5 (890 €) y la nómina el 28. */
-    private fun historia(): List<Movimiento> = Casa.DE_JUNIO_A_SEPTIEMBRE.flatMap { mes -> compra(mes, 3, 10, 17, 24) + alquiler(mes) + nomina(mes) }
+    /**
+     * De junio a septiembre: la compra los días 3, 10, 17 y 24 (100 €), el alquiler el 5 (890 €) y la nómina el 28; y el
+     * traspaso de [inicioDeAna].
+     */
+    private fun historia(): List<Movimiento> =
+        inicioDeAna() + Casa.DE_JUNIO_A_SEPTIEMBRE.flatMap { mes -> compra(mes, 3, 10, 17, 24) + alquiler(mes) + nomina(mes) }
+
+    /**
+     * Un traspaso el 1 de junio en la cuenta de Ana, que no cuenta en las cifras: así su cuenta tiene movimientos desde los
+     * primeros días de junio y ese mes cuenta en las medias ([Analisis.primerMes]).
+     */
+    private fun inicioDeAna() = listOf(Casa.mov(Casa.ANA, "2026-06-01", 5_000, "TRASPASO INVENTADO", Categoria.TRASPASO))
 
     private fun compra(mes: String, vararg dias: Int): List<Movimiento> =
         dias.map { Casa.mov(Casa.CONJUNTA, "$mes-${it.toString().padStart(2, '0')}", -10_000, "SUPER INVENTADO", Categoria.SUPERMERCADO) }
@@ -441,7 +451,7 @@ class DestacadosTest {
             )
         }
         val octubre = (1..10).map { d -> Casa.mov(Casa.CONJUNTA, "2026-10-${d.toString().padStart(2, '0')}", if (d == 1) -4_514 else -4_510, "COMPRA INVENTADA $d") }
-        val lista = destacados(antes + octubre, dia("2026-10-11"))
+        val lista = destacados(inicioDeAna() + antes + octubre, dia("2026-10-11"))
         assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, sobreTodo = Categoria.OTROS_GASTOS)), lista.de<Destacado.RitmoDeGasto>())
         assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
         // Y ningún par de destacados dice el mismo importe frente al mismo importe.
@@ -464,7 +474,7 @@ class DestacadosTest {
             Casa.mov(Casa.CONJUNTA, "2026-10-04", -8_000, "BAR INVENTADO", Categoria.RESTAURANTES),
             Casa.mov(Casa.CONJUNTA, "2026-10-06", -7_900, "BAR INVENTADO", Categoria.RESTAURANTES),
         )
-        val lista = destacados(antes + octubre, dia("2026-10-11"))
+        val lista = destacados(inicioDeAna() + antes + octubre, dia("2026-10-11"))
         // El gasto se aparta 199 €: 100 por el súper y 99 por los bares. Ninguna explica casi todo.
         assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(35_900), Dinero(16_000), 4)), lista.de<Destacado.RitmoDeGasto>())
         assertEquals(listOf(Destacado.CategoriaDesviada(Categoria.SUPERMERCADO, Dinero(20_000), Dinero(10_000))), lista.de<Destacado.CategoriaDesviada>())

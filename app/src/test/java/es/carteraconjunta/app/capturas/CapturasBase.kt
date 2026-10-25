@@ -26,6 +26,7 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.inicioEntero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClavePrivada
 import es.carteraconjunta.core.modelo.Vista
@@ -78,9 +79,14 @@ abstract class CapturasBase {
 
     // ---- Lo que hace falta para montar la app y hacer las fotos ----
 
+    /**
+     * Ana y Luis, y su Inicio con todas las tarjetas a la vista ([inicioEntero]): las capturas de cada módulo buscan la
+     * suya. Las de Inicio como viene de fábrica lo vuelven a dejar así ([CapturasInicioTest]).
+     */
     protected fun configurar() {
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Luis")
         app.sembrarNombres()
+        app.inicioEntero()
     }
 
     protected fun sembrar() = runBlocking { DatosCapturas.sembrar(app) }

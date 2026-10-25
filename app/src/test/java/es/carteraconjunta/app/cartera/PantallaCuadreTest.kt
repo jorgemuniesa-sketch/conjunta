@@ -168,7 +168,7 @@ class PantallaCuadreTest {
     fun sinEscribirNadaOConUnNumeroQueNoValeNoSeGuarda() {
         abrirCuadre()
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
-        esperar("Escribe las participaciones de algún ETF")
+        esperar("Escribid las participaciones de algún ETF")
         campo().performTextInput("muchas")
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
         esperar("Número de participaciones no válido, por ejemplo 147,1016")
@@ -225,12 +225,12 @@ class PantallaCuadreTest {
         abrir()
         esperar("ETF de Ana")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performScrollTo().performClick()
-        esperar("Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.")
+        esperar("Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuadradlas con lo que pone Trade Republic.")
         pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadrar con Trade Republic")
         pantalla.onNodeWithText("La app calcula 10,5").assertExists()
         pantalla.onNodeWithText("Cartera").performClick()
         // Se vuelve al ETF, que es donde se estaba.
-        esperar("Las compras desde el último dato cuentan con el cierre de Xetra de su día. Cuádralas con lo que pone Trade Republic.")
+        esperar("Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuadradlas con lo que pone Trade Republic.")
     }
 }

@@ -16,6 +16,9 @@ import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,11 +47,11 @@ class CapturasCarteraTest : CapturasBase() {
             foto("cartera-etf")
             arriba("Lo que cuesta al año")
             foto("cartera-coste")
-            arriba("¿Y si sigo así?")
+            arriba("¿Y si seguimos así?")
             foto("cartera-proyeccion")
             pulsar("30 años")
             pulsar("7\u00A0%")
-            arriba("¿Y si sigo así?")
+            arriba("¿Y si seguimos así?")
             foto("cartera-proyeccion-30-anos")
         }
     }
@@ -87,7 +90,7 @@ class CapturasCarteraTest : CapturasBase() {
             esperar("ETF de Ana")
             foto("cartera-ana", alta = true)
             pulsar("Conjunta")
-            esperar("La cuenta conjunta no tiene ETF.")
+            esperar("La cuenta conjunta no tiene ETF")
             foto("cartera-conjunta", alta = true)
         }
     }
@@ -276,6 +279,100 @@ class CapturasCarteraTest : CapturasBase() {
         }
     }
 
+    /**
+     * El Saveback y los redondeos de Luis van al MSCI World (mejoras de octubre): su ajuste en los planes, la hoja para
+     * elegirlo y las compras, con un Saveback (invertido 0) y un redondeo.
+     */
+    @Test
+    fun savebackYRedondeos() {
+        configurar()
+        sembrar()
+        runBlocking { conSavebackYRedondeo() }
+        escena {
+            irAGestion()
+            abrirSeccion("Planes semanales", "Saveback y redondeos")
+            arriba("Saveback y redondeos")
+            foto("cartera-saveback-ajuste")
+            pulsar("Van a MSCI World Acc")
+            esperar("Saveback y redondeos de Luis")
+            foto("cartera-saveback-elegir")
+        }
+        escena {
+            irAGestion()
+            pulsar("Compras deducidas")
+            esperar("Saveback: lo regala Trade Republic", subcadena = true)
+            arriba("Compras deducidas")
+            foto("cartera-compras-saveback")
+        }
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            irAGestion()
+            abrirSeccion("Planes semanales", "Saveback y redondeos")
+            arriba("Saveback y redondeos")
+            pulsar("Van a MSCI World Acc")
+            esperar("Saveback y redondeos de Luis")
+            foto("cartera-saveback-elegir-letra-130")
+        }
+    }
+
+    private suspend fun conSavebackYRedondeo() {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        val mundo = "IE00B4L5Y983"
+        val dia = hoy.minusDays(3).toString()
+        val precio = app.db.cartera().leerPrecios().filter { it.isin == mundo && it.date <= dia }.maxBy { it.date }
+        val saveback = SavebackYRedondeos.Saveback(Persona.P2, java.time.LocalDate.parse(dia), Dinero(1_237))
+        app.ajustesCompartidos.guardar(SavebackYRedondeos.idEtf(Persona.P2), mundo)
+        app.ajustesCompartidos.guardar(saveback.id, "1237")
+        app.ajustesCompartidos.asentar()
+        app.db.bancos().guardarMovimientos(
+            listOf(MovimientoE(DatosCapturas.BROKER, "cap-redondeo", dia, -73L, "Redondeo del plan de inversión", null, "banco", "inversion", "auto", null, ahora, "movil-capturas")),
+        )
+        fun partes(centimos: Long) = java.math.BigDecimal.valueOf(centimos, 2).divide(java.math.BigDecimal(precio.price), 6, java.math.RoundingMode.HALF_UP).toPlainString()
+        app.db.cartera().guardarCompras(
+            listOf(
+                CompraE(saveback.compraId, "p2", mundo, null, dia, 0, precio.price, precio.date, partes(1_237), "plan", ahora, "movil-capturas"),
+                CompraE("cap-redondeo", "p2", mundo, null, dia, 73, precio.price, precio.date, partes(73), "plan", ahora, "movil-capturas"),
+            ),
+        )
+    }
+
+    /**
+     * Lo que pide atención arriba de Cartera tras los arreglos de octubre: un posible split del World (su último cierre es
+     * la décima parte del anterior) y un plan dado de alta a mano que lleva semanas sin ejecutarse.
+     */
+    @Test
+    fun splitYPlanParado() {
+        configurar()
+        sembrar()
+        runBlocking { conSplitYPlanParado() }
+        escena {
+            pestana("Cartera")
+            esperar("Hay que cuadrar: el precio ha dado un salto")
+            esperar("Planes que ya no se ejecutan")
+            foto("cartera-split-y-plan-parado", alta = true)
+        }
+    }
+
+    private suspend fun conSplitYPlanParado() {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        val ultimo = app.db.cartera().leerPrecios().filter { it.isin == "IE00B4L5Y983" }.maxBy { it.date }
+        app.db.cartera().guardarPrecios(
+            listOf(ultimo.copy(price = java.math.BigDecimal(ultimo.price).divide(java.math.BigDecimal(10)).toPlainString(), actualizadoEn = ahora)),
+        )
+        // Un plan de 30 € los viernes que se ejecutó cinco semanas y lleva otras cinco parado.
+        val ultimoViernes = hoy.minusDays(35).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.FRIDAY))
+        val viernes = (0L..4L).map { ultimoViernes.minusWeeks(it) }
+        app.db.planes().guardar(
+            es.carteraconjunta.app.datos.db.PlanE(
+                "cap-plan-parado", "p2", "IE00B5BMR087", 3_000, 5, viernes.last().toString(), null, "manual", ahora, "movil-capturas",
+            ),
+        )
+        app.db.bancos().guardarMovimientos(
+            viernes.map { MovimientoE(DatosCapturas.BROKER, "cap-parado-$it", it.toString(), -3_000L, "", null, "banco", "inversion", "auto", null, ahora, "movil-capturas") },
+        )
+    }
+
     private suspend fun conComprasPorConcepto() {
         val hoy = AppConjunta.hoyMadridFecha()
         val ahora = System.currentTimeMillis()
@@ -299,6 +396,39 @@ class CapturasCarteraTest : CapturasBase() {
                 CompraE("cap-sp-mano", "p2", "IE00B5BMR087", null, dia(20), 20_000, "590.12", dia(20), "0.337219", "manual", ahora, "movil-capturas"),
             ),
         )
+    }
+
+    /**
+     * Luis vende 3 de sus participaciones del S&P 500 (decisión del dueño del 24 de octubre de 2026): de lo invertido
+     * sale el coste medio de lo vendido y lo ganado con la venta se ve aparte, en Inicio, en Cartera y en el ETF.
+     */
+    @Test
+    fun conVenta() {
+        configurar()
+        sembrar()
+        runBlocking { DatosCapturas.conVentaDeLuis(app) }
+        escena {
+            esperar("Patrimonio · Total")
+            foto("venta-inicio")
+            pulsar("Luis")
+            esperar("Patrimonio · Luis")
+            foto("venta-inicio-luis")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            foto("venta-cartera", alta = true)
+            pulsar("Luis")
+            esperar("ETF de Luis")
+            foto("venta-cartera-luis")
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("S&P 500 Acc")
+            esperar("Posición · Total")
+            foto("venta-un-etf", alta = true)
+        }
     }
 
     @Test

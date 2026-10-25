@@ -15,8 +15,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.recursoMotivo
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.avisos.Atasco
+import es.carteraconjunta.core.pantallas.PestanaEntrada
 
 /**
  * Notificaciones locales del módulo. De fábrica son discretas: con el móvil bloqueado solo se ve una versión pública
@@ -73,7 +78,10 @@ class Notificador(private val context: Context) {
     /** Publica los avisos agrupados por tipo: una notificación por tipo, con una línea por aviso. */
     fun publicar(avisos: List<Aviso>) {
         for ((tipo, delTipo) in avisos.groupBy { it.tipo }) {
-            publicar(tipo, titulo(tipo), delTipo.joinToString("\n", transform = ::texto))
+            // El de cuadrar la cartera abre la pantalla de cuadrar de quien usa el móvil; los demás, la app.
+            val cuadrar = delTipo.filterIsInstance<Aviso.CarteraPorCuadrar>().firstOrNull()?.persona
+            val texto = delTipo.joinToString("\n", transform = ::texto)
+            publicar(tipo.idNotificacion) { construir(titulo(tipo), texto, cuadrar = cuadrar) }
         }
     }
 
@@ -116,7 +124,7 @@ class Notificador(private val context: Context) {
      * La notificación de un aviso. Suena también cuando sustituye a otra del mismo tipo que sigue en la barra: solo se
      * publica lo nuevo, y el aviso de los 3 días no debe llegar en silencio porque el de los 14 siga sin leer.
      */
-    internal fun construir(titulo: String, texto: String, lineas: List<String>? = null): Notification {
+    internal fun construir(titulo: String, texto: String, lineas: List<String>? = null, cuadrar: Persona? = null): Notification {
         val conDetalle = preferencias.avisosConDetalle
         val estilo = if (lineas == null) {
             NotificationCompat.BigTextStyle().bigText(texto)
@@ -128,7 +136,7 @@ class Notificador(private val context: Context) {
             .setContentTitle(titulo)
             .setContentText(texto.lineSequence().first())
             .setStyle(estilo)
-            .setContentIntent(abrirApp())
+            .setContentIntent(if (cuadrar != null) abrirCuadre(cuadrar) else abrirApp())
             .setAutoCancel(true)
             // El de «Y N avisos más» se rehace al llegar otro: si sigue a la vista, no vuelve a sonar.
             .setOnlyAlertOnce(lineas != null)
@@ -159,6 +167,23 @@ class Notificador(private val context: Context) {
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
+    /**
+     * Abre la app en Cartera con la pantalla de cuadrar de [persona], tras la huella como siempre (ver
+     * [AperturaDesdeAviso]). Con su propio código de petición: si compartiera el 0 con [abrirApp], uno pisaría los
+     * extras del otro.
+     */
+    private fun abrirCuadre(persona: Persona): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            .putExtra(AperturaDesdeWidget.EXTRA_DESTINO, PestanaEntrada.CARTERA.id)
+            .putExtra(AperturaDesdeAviso.EXTRA_CUADRAR, persona.id)
+        return PendingIntent.getActivity(
+            context, TipoAviso.CUADRAR.idNotificacion, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
     internal fun titulo(tipo: TipoAviso): String = context.getString(
         when (tipo) {
             TipoAviso.PERMISO -> R.string.avisos_titulo_permiso
@@ -167,17 +192,49 @@ class Notificador(private val context: Context) {
             TipoAviso.SINCRONIZAR -> R.string.avisos_titulo_sincronizar
             TipoAviso.RESUMEN -> R.string.avisos_titulo_resumen
             TipoAviso.PRUEBA -> R.string.avisos_prueba_titulo
+            TipoAviso.NOTIFICACIONES -> R.string.avisos_titulo_notificaciones
+            TipoAviso.CUADRAR -> R.string.avisos_titulo_cuadrar
         },
     )
 
     internal fun texto(aviso: Aviso): String {
         val r = context.resources
         return when (aviso) {
-            is Aviso.PermisoCaduca -> r.getQuantityString(R.plurals.avisos_permiso, aviso.dias, aviso.cuenta, aviso.dias)
-            is Aviso.CuentaCaducada -> r.getString(R.string.avisos_cuenta_caducada, aviso.cuenta)
+            // En el móvil de quien no conectó la cuenta no se pide reconectar: lo tiene que hacer la otra persona en el suyo.
+            is Aviso.PermisoCaduca -> if (aviso.renueva == null) {
+                r.getQuantityString(R.plurals.avisos_permiso, aviso.dias, aviso.cuenta, aviso.dias)
+            } else {
+                r.getQuantityString(R.plurals.avisos_permiso_otro, aviso.dias, aviso.cuenta, aviso.dias, aviso.renueva)
+            }
+            is Aviso.CuentaCaducada -> if (aviso.renueva == null) {
+                r.getString(R.string.avisos_cuenta_caducada, aviso.cuenta)
+            } else {
+                r.getString(R.string.avisos_cuenta_caducada_otro, aviso.cuenta, aviso.renueva)
+            }
             is Aviso.CuentaConError -> r.getString(R.string.avisos_cuenta_error, aviso.cuenta)
-            is Aviso.LecturasFallidas -> r.getQuantityString(R.plurals.avisos_lecturas, aviso.veces, aviso.veces)
+            is Aviso.LecturasFallidas -> {
+                val motivo = aviso.motivo?.let(::recursoMotivo)?.let(r::getString)
+                if (motivo == null) {
+                    r.getQuantityString(R.plurals.avisos_lecturas, aviso.veces, aviso.veces)
+                } else {
+                    val porque = aviso.cuenta?.let { r.getString(R.string.avisos_lecturas_cuenta, it, motivo) } ?: motivo
+                    r.getQuantityString(R.plurals.avisos_lecturas_motivo, aviso.veces, aviso.veces, porque)
+                }
+            }
             is Aviso.SinSincronizar -> r.getQuantityString(R.plurals.avisos_sin_sincronizar, aviso.dias, aviso.dias)
+            is Aviso.SincronizacionAtascada -> textoAtasco(aviso)
+            is Aviso.CuentaSinLeer -> if (aviso.lee == null) {
+                r.getQuantityString(R.plurals.avisos_sin_leer, aviso.dias, aviso.cuenta, aviso.dias)
+            } else {
+                r.getQuantityString(R.plurals.avisos_sin_leer_otro, aviso.dias, aviso.cuenta, aviso.dias, aviso.lee)
+            }
+            is Aviso.NotificacionesParadas -> r.getString(
+                R.string.avisos_notificaciones_paradas,
+                r.getQuantityString(R.plurals.avisos_dias, aviso.dias, aviso.dias),
+                r.getQuantityString(R.plurals.avisos_movimientos_sin_concepto, aviso.sinConcepto, aviso.sinConcepto),
+            )
+            is Aviso.CarteraPorCuadrar ->
+                r.getQuantityString(R.plurals.avisos_cuadrar, aviso.compras, Fechas.corta(aviso.desde), aviso.compras)
             is Aviso.ResumenSemanal -> r.getString(
                 R.string.avisos_resumen,
                 Fechas.corta(aviso.desde),
@@ -186,6 +243,27 @@ class Notificador(private val context: Context) {
                 aviso.gastos.formatear(),
                 aviso.ahorro.formatear(),
             )
+        }
+    }
+
+    /**
+     * Qué atasca la sincronización y qué hacer, dicho a los dos: con otra versión, cuál va por detrás si se sabe (los
+     * dos tienen que acabar con la última); con la hora, ponerla automática en los dos.
+     */
+    private fun textoAtasco(aviso: Aviso.SincronizacionAtascada): String {
+        val r = context.resources
+        val otro = aviso.otro ?: r.getString(R.string.avisos_el_otro)
+        return when (aviso.atasco) {
+            Atasco.RELOJ -> r.getString(R.string.avisos_atasco_reloj)
+            Atasco.VERSION -> {
+                val su = aviso.suVersion
+                val comparada = aviso.comparada
+                when {
+                    su == null || comparada == null -> r.getString(R.string.avisos_atasco_version, otro)
+                    comparada < 0 -> r.getString(R.string.avisos_atasco_version_este, otro, su)
+                    else -> r.getString(R.string.avisos_atasco_version_otro, otro, su)
+                }
+            }
         }
     }
 

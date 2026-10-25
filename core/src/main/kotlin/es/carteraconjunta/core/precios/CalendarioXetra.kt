@@ -80,6 +80,9 @@ object CalendarioXetra {
         return dia
     }
 
+    /** Primer día de negociación igual o posterior a [fecha]. */
+    fun siguienteOIgual(fecha: LocalDate): LocalDate = if (esDiaDeNegociacion(fecha)) fecha else siguiente(fecha)
+
     /** Primer día de negociación posterior a [fecha]. */
     fun siguiente(fecha: LocalDate): LocalDate {
         var dia = fecha.plusDays(1)

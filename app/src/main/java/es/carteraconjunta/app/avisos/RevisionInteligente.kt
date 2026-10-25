@@ -20,9 +20,9 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.OrigenMovimiento
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -58,9 +58,12 @@ internal class RevisionInteligente(
     private val ahora: () -> Long,
     /** Los recibos marcados como «No es un recibo»: no se esperan, igual que en Inicio. */
     private val ocultos: suspend () -> Set<String> = { emptySet() },
+    /** Lo que se espera a leer [ocultos] (de `shared_settings`); si no llegan, esta revisión no se hace. */
+    private val esperaOcultosMs: Long = ESPERA_OCULTOS_MS,
     private val textos: (List<Cuenta>) -> TextosInteligentes,
 ) {
-    private val turno = Mutex()
+    /** Compartido con la revisión diaria ([turnoDeAvisos]): las dos gastan el mismo tope del día. */
+    private val turno = turnoDeAvisos
 
     /** Lo que hizo una revisión: lo que salió suelto, lo que fue al de «Y N avisos más» y lo que se dio por dicho callado. */
     data class Resultado(
@@ -69,11 +72,19 @@ internal class RevisionInteligente(
         val callados: List<AvisoInteligente> = emptyList(),
     )
 
-    suspend fun revisar(puedeAvisar: Boolean, publicador: PublicadorInteligente): Resultado = turno.withLock {
-        withContext(Dispatchers.IO) { revisarYa(puedeAvisar, publicador) }
+    /**
+     * Los recibos ocultos se leen antes de coger el turno y con un tope de espera: si `shared_settings` no se llegara a
+     * leer nunca, la revisión se quedaría esperando con el turno cogido, y con ella la diaria de avisos y cada
+     * recálculo (`alCambiarMovimientos` espera a esta revisión). Sin ellos no se revisa nada ni se mueve la marca: lo
+     * verá la siguiente.
+     */
+    suspend fun revisar(puedeAvisar: Boolean, publicador: PublicadorInteligente): Resultado {
+        if (yo() == null || !puedeAvisar) return Resultado()
+        val ocultos = withTimeoutOrNull(esperaOcultosMs) { ocultos() } ?: return Resultado()
+        return turno.withLock { withContext(Dispatchers.IO) { revisarYa(puedeAvisar, publicador, ocultos) } }
     }
 
-    private suspend fun revisarYa(puedeAvisar: Boolean, publicador: PublicadorInteligente): Resultado {
+    private suspend fun revisarYa(puedeAvisar: Boolean, publicador: PublicadorInteligente, ocultos: Set<String>): Resultado {
         val quien = yo() ?: return Resultado()
         if (!puedeAvisar) return Resultado()
         val maximo = maximoRowid()
@@ -108,7 +119,8 @@ internal class RevisionInteligente(
             activos = activos,
             saldosAvisados = memoria.saldos(YearMonth.from(hoy), deInteres),
             saldosAvisadosSiguiente = memoria.saldos(YearMonth.from(hoy).plusMonths(1), deInteres),
-            recibosOcultos = ocultos(),
+            recibosOcultos = ocultos,
+            primeras = primerasFechas(),
         )
         val decision = AvisosInteligentes.decidir(AvisosInteligentes.revisar(datos), primeraVez, historial.isNotEmpty())
         val dia = memoria.delDia(hoy)
@@ -177,6 +189,11 @@ internal class RevisionInteligente(
         }
     }
 
+    /** La fecha del primer movimiento vivo de cada cuenta viva, como el análisis y los presupuestos. */
+    private suspend fun primerasFechas(): Map<String, LocalDate> =
+        db.movimientos().primerosMovimientos().first()
+            .mapNotNull { f -> runCatching { LocalDate.parse(f.fecha) }.getOrNull()?.let { f.cuenta to it } }.toMap()
+
     private fun movimiento(c: android.database.Cursor, i: Int): Movimiento? {
         val fecha = runCatching { LocalDate.parse(c.getString(i + 2)) }.getOrNull() ?: return null
         fun texto(k: Int) = if (c.isNull(i + k)) null else c.getString(i + k)
@@ -197,6 +214,9 @@ internal class RevisionInteligente(
     }
 
     private companion object {
+        /** Lo que se espera a tener leídos los recibos ocultos: se leen en un momento, salvo que algo vaya muy mal. */
+        const val ESPERA_OCULTOS_MS = 10_000L
+
         const val COLUMNAS = "m.account_id, m.id, m.date, m.amount_cents, m.description, m.counterparty, m.category, " +
             "m.category_source, m.pair_id, m.mcc, m.bank_code"
         const val COL_CATEGORIA = 6
@@ -220,7 +240,7 @@ internal val AppConjunta.revisionInteligente: RevisionInteligente
 
 /**
  * Mira si lo que acaba de llegar merece un aviso inteligente y lo publica. **Se llama tras cada cambio de movimientos**:
- * al final de `AppConjunta.alCambiarMovimientos()` (después de recategorizar), que corre tras cada lectura de bancos,
+ * al final de `AppConjunta.alCambiarMovimientos()` (después de recategorizar, aparte: no la espera), que corre tras cada lectura de bancos,
  * cada sincronización que trae cambios, un CSV o una copia restaurada. Si no ha llegado nada nuevo, no hace nada.
  * También la llama la revisión diaria de avisos. No sale a internet ni escribe en Room.
  */

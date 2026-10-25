@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.notificaciones
 
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -18,7 +19,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -173,11 +173,13 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
                     }
                 }
             }
+            // Con el permiso dado, si Android ha parado el servicio o no llega nada desde hace días: el paso que lo arregla.
+            if (activadas) es.carteraconjunta.app.avisos.AvisoLectorParado(app)
             if (activadas && tieneCuenta == false) {
                 Punto(R.drawable.ic_info, Conjunta.colores.atencion, stringResource(R.string.notificaciones_sin_cuenta), pequena = true)
             }
             if (activadas) {
-                OutlinedButton(onClick = abrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                BotonContorno(onClick = abrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.notificaciones_cambiar))
                 }
                 if (sinAjuste) BandaAviso(stringResource(R.string.notificaciones_sin_ajuste))
@@ -195,7 +197,7 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
                     if (sinAjuste) BandaAviso(stringResource(R.string.notificaciones_sin_ajuste))
                 }
                 PasoActivar(2, stringResource(R.string.notificaciones_restringido), stringResource(R.string.notificaciones_restringido_texto)) {
-                    OutlinedButton(
+                    BotonContorno(
                         onClick = { Notificaciones.abrirInformacionDeLaApp(context) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text(stringResource(R.string.notificaciones_restringido_abrir)) }

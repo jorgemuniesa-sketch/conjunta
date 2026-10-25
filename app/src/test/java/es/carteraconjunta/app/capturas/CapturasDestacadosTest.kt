@@ -76,7 +76,8 @@ class CapturasDestacadosTest : CapturasBase() {
         escena {
             esperar("Próximos cargos")
             pulsar("Conjunta")
-            esperar("La cuenta conjunta no tiene ETF.")
+            // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
+            esperar("Patrimonio · Conjunta")
             foto("destacados-inicio-conjunta", alta = true)
             pulsar("Ana")
             esperar("Patrimonio · Ana")
@@ -288,9 +289,16 @@ class CapturasDestacadosTest : CapturasBase() {
             esperar("La conjunta", subcadena = true)
             foto("calendario-justa", alta = true)
         }
+        // En Inicio, «Próximos cargos» solo sale si al mes le queda algo que contar en la vista: a final de mes la conjunta
+        // puede no tener ya ningún recibo (los suyos llegan a primeros), y entonces la foto se hace en la vista total.
+        val inicio = runBlocking { app.destacados.calcular() }
+        val vista = listOf(Vista.CONJUNTA, Vista.TOTAL).firstOrNull { inicio.getValue(it).prevision.hayQueContar } ?: return
         escena {
-            esperar("Próximos cargos")
-            pulsar("Conjunta")
+            esperar("Patrimonio · Total")
+            if (vista == Vista.CONJUNTA) {
+                pulsar("Conjunta")
+                esperar("Patrimonio · Conjunta")
+            }
             arriba("Próximos cargos")
             foto("calendario-inicio-justa")
         }

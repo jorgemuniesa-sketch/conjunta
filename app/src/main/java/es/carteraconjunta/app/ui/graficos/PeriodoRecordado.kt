@@ -29,7 +29,7 @@ object Graficas {
     /** Cómo va la bolsa. */
     const val MERCADO = "mercado"
 
-    /** El plazo de «¿Y si sigo así?». */
+    /** El plazo de «¿Y si seguimos así?». */
     const val PROYECCION = "proyeccion"
 
     /** El periodo de la cuenta conjunta (este mes, este año, 12 meses). */

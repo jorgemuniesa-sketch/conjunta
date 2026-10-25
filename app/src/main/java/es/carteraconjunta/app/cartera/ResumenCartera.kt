@@ -38,6 +38,7 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BarraComposicion
 import es.carteraconjunta.app.ui.componentes.BarraProgreso
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -75,7 +76,12 @@ internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
         cifra = cifras.valor.formatear(),
         modifier = Modifier.padding(top = Espacio.xs),
     ) {
-        ChipVariacion(cifras.ganancia, cifras.rentabilidad)
+        // Con todo vendido no queda ganancia de la que hablar, solo la de las ventas.
+        if (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO || cifras.realizada == Dinero.CERO) {
+            ChipVariacion(cifras.ganancia, cifras.rentabilidad)
+        }
+        // La ganancia del chip es la de lo que queda; lo ganado al vender, aparte y solo si se ha vendido.
+        GanadoAlVender(cifras.realizada, Modifier.padding(top = Espacio.xs))
         FlowRow(
             Modifier.padding(top = Espacio.s),
             horizontalArrangement = Arrangement.spacedBy(Espacio.xl),
@@ -114,8 +120,9 @@ internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
 @Composable
 internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
     if (puntos.size < 2) return
-    val valor = MaterialTheme.colorScheme.primary
-    val aportado = Conjunta.colores.serie(2)
+    // Los colores de cada cosa (DISENO.md, «Un nombre y un color por cosa»): la cartera en pino, lo aportado en ámbar.
+    val valor = Conjunta.colores.cartera
+    val aportado = Conjunta.colores.aportado
     val textoValor = stringResource(R.string.diseno_valor)
     val textoAportado = stringResource(R.string.diseno_aportado)
     val series = remember(valor, aportado, textoValor, textoAportado) {
@@ -128,6 +135,8 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
         puntos = puntos,
         hoy = hoy,
         clavePeriodo = Graficas.CARTERA,
+        // El valor de hoy ya es la cifra grande de la pestaña (el resumen) y lo dice la leyenda: no se repite en grande.
+        cifraGrande = false,
     )
 }
 
@@ -324,15 +333,8 @@ internal fun CosteDeLaCartera(coste: CosteCartera, nombreFondo: (String) -> Stri
         val terMedio = coste.terMedio
         if (terMedio != null) {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    TextoImporte(coste.alAno.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        stringResource(R.string.cartera_coste_al_ano_minuscula),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 5.dp),
-                    )
-                }
+                // Sin «al año» al lado: ya lo dice el título de la tarjeta, «Lo que cuesta al año».
+                TextoImporte(coste.alAno.formatear(), estilo = MaterialTheme.typography.headlineMedium)
                 Text(
                     stringResource(R.string.cartera_coste_ter_medio, porcentajeCorto(terMedio)),
                     style = MaterialTheme.typography.bodyMedium,
@@ -382,10 +384,7 @@ internal fun CosteDeLaCartera(coste: CosteCartera, nombreFondo: (String) -> Stri
                 color = Conjunta.colores.atencion,
             )
         }
-        Text(
-            stringResource(R.string.cartera_coste_explicacion),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // La misma explicación siempre: plegada detrás de su (i).
+        AyudaPlegada(stringResource(R.string.cartera_coste_explicacion), etiqueta = stringResource(R.string.cartera_coste_ayuda))
     }
 }

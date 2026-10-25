@@ -84,11 +84,12 @@ internal object PintorEscritorio {
         val alto = tamano.height
         val v = RemoteViews(context.packageName, R.layout.escritorio_este_mes)
         val ocultos = aspecto.ocultos
-        fun importe(d: Dinero) = if (ocultos) IMPORTE_TAPADO else d.formatear()
 
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_este_mes))
         v.cabecera(context.getString(R.string.escritorio_mes_y_vista, Escritorio.nombreMes(c.mes), aspecto.nombreVista), ancho, alto)
-        v.setTextViewText(R.id.escritorio_cifra, importe(c.gastado))
+        // Con su signo y su color, como «Gastos» e «Ingresos» en la tarjeta «Este mes» de Inicio: la misma cifra se ve igual.
+        v.setTextViewText(R.id.escritorio_cifra, if (ocultos) IMPORTE_TAPADO else Escritorio.gasto(c.gastado))
+        v.colorDeTexto(context, R.id.escritorio_cifra, if (c.gastado.centimos > 0) R.color.escritorio_negativo else R.color.escritorio_texto)
 
         // Frente al mes pasado a estas alturas.
         val frente = c.frenteAlPasado
@@ -125,16 +126,36 @@ internal object PintorEscritorio {
         val pie = textoPieMes(context, c, ocultos, ancho)
         // El importe no se parte entre dos líneas: el espacio antes de «€» no se corta.
         v.setTextViewText(R.id.escritorio_pie, pie.replace(" €", "\u00A0€"))
-        v.visible(R.id.escritorio_pie, alto >= (if (ancho) ALTO_PIE_ANCHO else ALTO_PIE))
+        // A lo ancho, la línea de lo previsto alarga la columna de la derecha: con ella, el pie necesita lo mismo que en
+        // estrecho (a 4 × 2 salía cortado por abajo). Lo previsto importa más que el mes pasado, que ya dice la comparación.
+        val altoPie = if (ancho && c.previsto == null) ALTO_PIE_ANCHO else ALTO_PIE
+        v.visible(R.id.escritorio_pie, alto >= altoPie)
         v.visible(R.id.escritorio_cifra_etiqueta, alto >= (if (ancho) ALTO_ETIQUETA else ALTO_ETIQUETA_ESTRECHO))
 
         // A lo ancho, también lo que ha entrado y lo que queda.
         v.visible(R.id.escritorio_columna_derecha, ancho)
-        v.setTextViewText(R.id.escritorio_ingresado, importe(c.ingresado))
+        v.setTextViewText(R.id.escritorio_ingresado, if (ocultos) IMPORTE_TAPADO else Escritorio.conSigno(c.ingresado))
+        v.colorDeTexto(context, R.id.escritorio_ingresado, colorDeSigno(c.ingresado.centimos))
         v.setTextViewText(R.id.escritorio_ahorro, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(c.ahorro)))
-        v.colorDeTexto(context, R.id.escritorio_ahorro, colorDeSigno(c.ahorro.centimos))
+        // Antes de cobrar, como en Inicio: un ahorro negativo que con lo que falta por entrar acaba en positivo va en tinta,
+        // y debajo, lo previsto.
+        val previsto = c.previsto
+        v.colorDeTexto(
+            context,
+            R.id.escritorio_ahorro,
+            if (previsto?.antesDeCobrar == true) R.color.escritorio_texto else colorDeSigno(c.ahorro.centimos),
+        )
+        val textoPrevisto = previsto?.let {
+            context.getString(R.string.escritorio_ahorro_previsto, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(it.previsto)))
+        }
+        v.visible(R.id.escritorio_ahorro_previsto, textoPrevisto != null)
+        if (textoPrevisto != null) v.setTextViewText(R.id.escritorio_ahorro_previsto, textoPrevisto.replace(" €", "\u00A0€"))
 
-        val detalle = listOfNotNull(comparacion, pie.takeIf { frente != null && !ocultos }).joinToString(". ")
+        val detalle = listOfNotNull(
+            comparacion,
+            pie.takeIf { frente != null && !ocultos },
+            previsto?.takeIf { !ocultos }?.let { context.getString(R.string.escritorio_voz_previsto, Escritorio.conSigno(it.previsto)) },
+        ).joinToString(". ")
         val voz = context.getString(
             R.string.escritorio_voz_este_mes,
             context.getString(R.string.escritorio_mes_y_vista, Escritorio.nombreMes(c.mes), aspecto.nombreVista),

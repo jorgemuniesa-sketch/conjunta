@@ -134,7 +134,7 @@ class PantallaBuscadorTest {
 
         // El mismo detalle que en la lista del mes, con sus acciones.
         pantalla.onNodeWithText("Farmacia Inventada").performClick()
-        esperar("Cambiar la categoría")
+        esperar("Categoría")
         pantalla.onNodeWithText("Crear una regla con este comercio").performClick()
         esperar("Regla nueva")
         pantalla.onNode(hasSetTextAction()).assertTextContains("farmacia inventada")

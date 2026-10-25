@@ -62,7 +62,7 @@ class CapturasObjetivosTest : CapturasBase() {
         configurar()
         sembrar()
         escena {
-            enInicio("Ponle nombre y cifra a lo que ahorráis.")
+            enInicio("Ponedle nombre y cifra a lo que ahorráis.")
             foto("objetivos-inicio-invitacion")
             pulsar("Crear")
             esperar("Nuevo objetivo")
@@ -72,8 +72,8 @@ class CapturasObjetivosTest : CapturasBase() {
             foto("objetivos-nuevo-errores", alta = true)
         }
         escena {
-            enInicio("Ponle nombre y cifra a lo que ahorráis.")
-            pulsar("Ponle nombre y cifra a lo que ahorráis.")
+            enInicio("Ponedle nombre y cifra a lo que ahorráis.")
+            pulsar("Ponedle nombre y cifra a lo que ahorráis.")
             esperar("Aún no hay objetivos")
             foto("objetivos-vacio")
         }
@@ -123,7 +123,8 @@ class CapturasObjetivosTest : CapturasBase() {
             pulsar("Conjunta")
             esperar("Patrimonio · Conjunta")
             esperar("Colchón de la casa")
-            arriba("Gestionar")
+            // La conjunta no tiene la tarjeta «Cuentas» (su portada abre su cuenta): se deja arriba el objetivo.
+            arriba("Colchón de la casa")
             foto("objetivos-inicio-conjunta")
             // La vista elegida se recuerda: se deja en el total para la siguiente pasada.
             pulsar("Total")

@@ -5,6 +5,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Separador
@@ -50,10 +53,14 @@ import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.MotivoEtf
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
+import es.carteraconjunta.core.inversiones.PropuestaCsv
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Precio
 import es.carteraconjunta.core.precios.PrecioManual
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -119,21 +126,24 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
                     Modifier.weight(1f).padding(end = Espacio.s),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
+                // Un Saveback no sale de vuestras cuentas (invertido 0): se dice lo que regaló Trade Republic.
+                Text(SavebackYRedondeos.entrado(c).formatear(), style = MaterialTheme.typography.titleSmall)
             }
             val partes = c.participaciones
             val precio = c.precio
             val fechaPrecio = c.fechaPrecio
             val detalle = when {
                 partes == null || precio == null || fechaPrecio == null -> stringResource(R.string.cartera_compra_sin_precio)
+                // Una venta (por su notificación) es una compra en negativo: se dice lo vendido.
+                c.importe.esNegativo -> stringResource(R.string.cartera_compra_venta, participacionesEnLista(partes.abs()), precioRedondo(precio))
                 porQue is MotivoEtf.PorConcepto && porQue.conSusCifras ->
-                    stringResource(R.string.cartera_compra_precio_concepto, Decimales.formatear(partes), precioEnEuros(precio))
+                    stringResource(R.string.cartera_compra_precio_concepto, participacionesEnLista(partes), precioRedondo(precio))
                 // Con el cierre del mismo día de la compra (lo normal), la fecha ya la dice su baldosa: no se repite.
                 fechaPrecio == c.fecha ->
-                    stringResource(R.string.cartera_compra_con_precio_del_dia, Decimales.formatear(partes), precioEnEuros(precio))
+                    stringResource(R.string.cartera_compra_con_precio_del_dia, participacionesEnLista(partes), precioRedondo(precio))
                 else -> stringResource(
                     R.string.cartera_compra_con_precio,
-                    Decimales.formatear(partes), precioEnEuros(precio), Fechas.corta(fechaPrecio),
+                    participacionesEnLista(partes), precioRedondo(precio), Fechas.corta(fechaPrecio),
                 )
             }
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -168,9 +178,11 @@ internal fun DiaDeCompra(fecha: LocalDate) {
     val entera = Fechas.corta(fecha)
     Column(
         Modifier
-            .size(44.dp)
+            // Al menos 44 dp, pero crece con la letra: con una altura fija, al 130 % el mes se salía de su baldosa.
+            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .clip(MaterialTheme.shapes.small)
             .background(colorBaldosa())
+            .padding(horizontal = Espacio.xs, vertical = Espacio.xs)
             .clearAndSetSemantics { contentDescription = entera },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -202,14 +214,76 @@ internal fun DialogoElegirEtf(titulo: String, fondos: List<Fondo>, alCerrar: () 
     }
 }
 
+/**
+ * A qué ETF lleva [persona] el Saveback y los redondeos: lo que hace y cómo cuenta, la lista de los ETF (el elegido, con
+ * su marca) y, si ya hay uno, dejar de hacerlo. Elegir o quitar cierra la hoja.
+ */
+@Composable
+internal fun DialogoSaveback(
+    nombre: String,
+    fondos: List<Fondo>,
+    elegido: String?,
+    alCerrar: () -> Unit,
+    alElegir: (String?) -> Unit,
+) {
+    HojaInferior(alCerrar = alCerrar, titulo = stringResource(R.string.cartera_saveback_titulo, nombre), desplazable = true) {
+        Text(stringResource(R.string.cartera_saveback_explicacion), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.cartera_saveback_ganancia),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Espacio.xs, bottom = Espacio.s),
+        )
+        Column {
+            fondos.forEachIndexed { i, f ->
+                if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
+                val esEste = f.isin == elegido
+                FilaDeHoja(alPulsar = { alElegir(f.isin) }, seleccionada = esEste) {
+                    MarcaEtf(f.ticker, MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(f.nombre, style = MaterialTheme.typography.titleSmall)
+                        Text(f.ticker, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (esEste) {
+                        Icon(
+                            painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            if (elegido != null) {
+                TextButton(onClick = { alElegir(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_saveback_quitar))
+                }
+            }
+            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+        }
+    }
+}
+
 /** Una fila que se toca dentro de una hoja: 56 dp, con lo que lleve dentro en fila. */
 @Composable
-private fun FilaDeHoja(alPulsar: () -> Unit, contenido: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun FilaDeHoja(
+    alPulsar: () -> Unit,
+    seleccionada: Boolean? = null,
+    contenido: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    // Con [seleccionada], es una opción de una lista (se anuncia si es la elegida); sin ella, un botón.
+    val pulsable = if (seleccionada == null) {
+        Modifier.clickable(role = Role.Button, onClick = alPulsar)
+    } else {
+        Modifier.selectable(selected = seleccionada, role = Role.RadioButton, onClick = alPulsar)
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = alPulsar)
+            .then(pulsable)
             .heightIn(min = 56.dp)
             .padding(vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
@@ -272,6 +346,41 @@ internal fun DialogoPersonaCsv(nombre: (Persona) -> String, alCerrar: () -> Unit
         TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
     }
 }
+
+/**
+ * Lo que hará el CSV con las participaciones de cada ETF que menciona, antes de guardarlo: «antes → después» y si es una
+ * partida nueva, un cuadre o nada. Lo que no menciona no se toca. Solo se guarda al confirmarlo.
+ */
+@Composable
+internal fun DialogoConfirmarCsv(
+    propuesta: PropuestaCsv,
+    nombre: (Persona) -> String,
+    nombreFondo: (String?) -> String,
+    alCerrar: () -> Unit,
+    alConfirmar: () -> Unit,
+) {
+    val lineas = propuesta.lineas.map { l ->
+        val cifras = "${nombreFondo(l.isin)}: ${participacionesExactas(l.antes)} → ${participacionesExactas(l.despues)}"
+        val como = when (l.modo) {
+            PropuestaCsv.Modo.PARTIDA -> stringResource(R.string.cartera_csv_linea_partida, Fechas.corta(l.fecha))
+            PropuestaCsv.Modo.CUADRE -> stringResource(R.string.cartera_csv_linea_cuadre, Fechas.corta(l.fecha))
+            PropuestaCsv.Modo.SE_QUEDA -> stringResource(R.string.cartera_csv_linea_se_queda, Fechas.corta(l.fecha))
+        }
+        "$cifras\n$como"
+    }
+    DialogoConfirmar(
+        titulo = stringResource(R.string.cartera_csv_confirmar_titulo, nombre(propuesta.persona)),
+        texto = (lineas + stringResource(R.string.cartera_csv_confirmar_resto)).joinToString("\n\n"),
+        confirmar = stringResource(R.string.cartera_csv_confirmar),
+        alConfirmar = alConfirmar,
+        cancelar = stringResource(R.string.cancelar),
+        alCancelar = alCerrar,
+    )
+}
+
+/** Unas participaciones con todos sus decimales (seis como mucho), a la española: las del detalle y los cuadres. */
+internal fun participacionesExactas(participaciones: BigDecimal): String =
+    Decimales.formatear(participaciones.setScale(6, RoundingMode.HALF_UP))
 
 /** Lee el archivo elegido sin pasar de [ImportadorCsv.TAMANO_MAXIMO]. null si no se puede leer o es mayor. */
 internal fun leerArchivo(context: Context, uri: Uri): Pair<String, String>? = runCatching {

@@ -102,6 +102,8 @@ internal fun PantallaCifra(
         // Lo calculado para otra vista, otro mes u otra cifra no se enseña como si fuera de esta.
         val datos = leido?.takeIf { it.vista == vista && it.mes == mes && it.cifra == cifra }
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
+        // El ahorro negativo antes de cobrar va en tinta, como en «Este mes» de Inicio.
+        val antesDeCobrar = cifra == CifraDelMes.AHORRO && ahorroAntesDeCobrar(app, vista, datos?.desglose?.totales)
 
         Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
             BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
@@ -112,13 +114,13 @@ internal fun PantallaCifra(
             ) {
                 item(key = "cabecera") {
                     CabeceraDeLista(titulo, stringResource(R.string.movimientos_filtrados_periodo, nombreMes(mes), nombreVista)) {
-                        IconoCirculo(iconoDe(cifra), colorDe(cifra, datos?.desglose), tamano = 48.dp)
+                        IconoCirculo(iconoDe(cifra), if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else colorDe(cifra, datos?.desglose), tamano = 48.dp)
                     }
                 }
                 if (datos == null) {
                     item(key = "cargando") { Cargando() }
                 } else {
-                    contenidoDe(datos, alVerCifra, alVerCategoria, alTocar)
+                    contenidoDe(datos, antesDeCobrar, alVerCifra, alVerCategoria, alTocar)
                 }
             }
         }
@@ -128,6 +130,7 @@ internal fun PantallaCifra(
 /** Lo de debajo de la cabecera, según la cifra. */
 private fun LazyListScope.contenidoDe(
     datos: CifraEnVista,
+    antesDeCobrar: Boolean,
     alVerCifra: (CifraDelMes) -> Unit,
     alVerCategoria: (Categoria) -> Unit,
     alTocar: (Movimiento) -> Unit,
@@ -186,7 +189,7 @@ private fun LazyListScope.contenidoDe(
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_los_movimientos, alTocar)
         }
         CifraDelMes.AHORRO -> {
-            item(key = "como-sale") { ComoSaleElAhorro(d, alVerCifra) }
+            item(key = "como-sale") { ComoSaleElAhorro(d, antesDeCobrar, alVerCifra) }
             if (d.invertido.isNotEmpty() || d.traspasos.isNotEmpty() || d.vuelveDeLaCartera.isNotEmpty()) {
                 item(key = "no-cuenta") { NoCuentaEnElAhorro(d, alVerCifra) }
             }
@@ -194,10 +197,12 @@ private fun LazyListScope.contenidoDe(
         }
         CifraDelMes.INVERTIDO -> {
             item(key = "total") {
+                // En tinta, como los traspasos y la baldosa de «Este mes»: el dinero solo cambia de sitio. Antes iba en el
+                // azul de las series, un color que en el resto de la app no dice «invertido».
                 TotalCifra(
                     datos.cantidad,
                     t.invertido.formatear(),
-                    Conjunta.colores.serie(1),
+                    MaterialTheme.colorScheme.onSurface,
                     listOf(stringResource(R.string.movimientos_cifra_ayuda_invertido)),
                 )
             }
@@ -284,7 +289,7 @@ private fun TotalCifra(cantidad: Int, valor: String, color: Color, notas: List<S
  * quiere decir el resultado.
  */
 @Composable
-private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Unit) {
+private fun ComoSaleElAhorro(d: DesgloseDelMes, antesDeCobrar: Boolean, alVerCifra: (CifraDelMes) -> Unit) {
     val t = d.totales
     val c = Conjunta.colores
     Tarjeta(separacion = Espacio.s) {
@@ -310,7 +315,11 @@ private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Uni
         Separador(Modifier.padding(vertical = Espacio.xs))
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.movimientos_ahorro), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            TextoImporte(conSigno(t.ahorro), estilo = MaterialTheme.typography.headlineSmall, color = colorAhorro(t.ahorro))
+            TextoImporte(
+                conSigno(t.ahorro),
+                estilo = MaterialTheme.typography.headlineSmall,
+                color = if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else colorAhorro(t.ahorro),
+            )
         }
         TextoSuave(fraseAhorro(t.ingresos, t.ahorro))
     }
@@ -326,7 +335,7 @@ private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> U
         if (d.invertido.isNotEmpty()) {
             FilaParte(
                 R.drawable.ic_cat_inversion,
-                Conjunta.colores.serie(1),
+                Conjunta.colores.neutro,
                 stringResource(R.string.movimientos_invertido),
                 stringResource(R.string.movimientos_cifra_invertido_detalle),
                 d.totales.invertido.formatear(),
@@ -337,7 +346,7 @@ private fun NoCuentaEnElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> U
         if (d.vuelveDeLaCartera.isNotEmpty()) {
             FilaParte(
                 R.drawable.ic_cat_inversion,
-                Conjunta.colores.serie(1),
+                Conjunta.colores.neutro,
                 stringResource(R.string.movimientos_cifra_vuelve),
                 stringResource(R.string.movimientos_cifra_vuelve_corto),
                 "+" + d.vuelto.formatear(),
@@ -367,7 +376,7 @@ private fun InvertidoPorCuenta(datos: CifraEnVista) {
             val cuenta: Cuenta? = datos.cuentasPorId[parte.clave]
             FilaParte(
                 R.drawable.ic_cuentas,
-                Conjunta.colores.serie(1),
+                Conjunta.colores.neutro,
                 cuenta?.let(::nombreCuenta) ?: parte.clave,
                 listOfNotNull(cuenta?.banco, pluralStringResource(R.plurals.movimientos_cantidad, parte.movimientos, parte.movimientos)).joinToString(" · "),
                 parte.importe.formatear(),
@@ -385,7 +394,7 @@ private fun InvertidoPorEtf(datos: CifraEnVista) {
             val isin = parte.clave
             FilaParte(
                 R.drawable.ic_cartera,
-                if (isin == null) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.serie(1),
+                if (isin == null) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.neutro,
                 if (isin == null) stringResource(R.string.movimientos_cifra_sin_etf) else datos.nombresEtf[isin] ?: isin,
                 listOfNotNull(
                     isin?.takeIf { datos.nombresEtf.containsKey(it) },
@@ -477,7 +486,7 @@ private fun colorDe(cifra: CifraDelMes, d: DesgloseDelMes?): Color = when (cifra
     CifraDelMes.INGRESOS -> Conjunta.colores.positivo
     CifraDelMes.GASTOS -> Conjunta.colores.negativo
     CifraDelMes.AHORRO -> colorAhorro(d?.totales?.ahorro ?: Dinero.CERO)
-    CifraDelMes.INVERTIDO -> Conjunta.colores.serie(1)
+    CifraDelMes.INVERTIDO -> Conjunta.colores.neutro
     CifraDelMes.TRASPASOS -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 

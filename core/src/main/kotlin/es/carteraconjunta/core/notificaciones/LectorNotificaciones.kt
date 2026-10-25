@@ -76,6 +76,12 @@ object LectorNotificaciones {
         ),
     )
 
+    /** Lo que dice que un Saveback ya se ha invertido («Tu Saveback de 1,23 € se ha invertido», «… was invested»). */
+    private val SAVEBACK_INVERTIDO = Regex("invertid|invertimos|ejecutad|\\binvested|\\bexecuted|investiert|ausgefuhrt|angelegt")
+
+    /** Lo que dice que se invertirá más adelante: aún no es una compra. */
+    private val SAVEBACK_FUTURO = Regex("invertira|ejecutara|will be|\\bwird\\b|proxim|\\bnext\\b|\\bsoon\\b|\\bbald\\b")
+
     /** Lo que dice que no ha pasado: no se guarda nada. */
     private val NO_PASO = Regex(
         "rechazad|denegad|cancelad|caducad|expirad|fallid|no se ha podido|no se pudo|\\bdeclined|\\brejected|cancell?ed|\\bexpired|" +
@@ -117,7 +123,10 @@ object LectorNotificaciones {
             return if (importes.isEmpty() || AVISOS.containsMatchIn(normal)) Lectura.Ignorada else Lectura.SinEntender(completo)
         }
         if (tipo == TipoNotificacion.SAVEBACK) {
-            // El Saveback no mueve dinero de la cuenta: basta con saber que se ha leído.
+            // El Saveback no mueve dinero de la cuenta: no se empareja con nada. Solo cuenta el que dice que ya se ha
+            // invertido, que la cartera puede apuntar como compra (`SavebackYRedondeos`); el que se acumula o se invertirá
+            // más adelante no es aún una compra y se ignora.
+            if (!SAVEBACK_INVERTIDO.containsMatchIn(normal) || SAVEBACK_FUTURO.containsMatchIn(normal)) return Lectura.Ignorada
             val importe = importes.firstOrNull() ?: return Lectura.Ignorada
             return Lectura.Entendida(NotificacionLeida(fuente, tipo, importe.importe, importe.moneda, null))
         }
@@ -271,7 +280,9 @@ object LectorNotificaciones {
 
     // «… plan for iShares Core MSCI World was executed», «… plan de inversión en iShares … se ha ejecutado».
     private val NOMBRE_PLAN = Regex(
-        "(?:plan|sparplan)\\s+(?:de inversión\\s+|de inversion\\s+|de ahorro\\s+)?(?:for|für|fur|para|en|in|de|of)\\s+(.+?)" +
+        "(?:plan|sparplan)\\s+(?:de inversión\\s+|de inversion\\s+|de ahorro\\s+)?(?:for|für|fur|para|en|in|de|of)\\s+" +
+            // «Plan de inversión ejecutado»: el «de» es el del plan, no el del valor.
+            "(?!inversi[oó]n\\b|ahorro\\b)(.+?)" +
             "(?:\\s+(?:was|has|wurde|ist|se ha|ha sido|executed|ejecutado|ausgeführt)\\b|[:(·|]|$)",
         RegexOption.IGNORE_CASE,
     )
@@ -322,8 +333,12 @@ object LectorNotificaciones {
     private fun pareceValor(nombre: String): Boolean {
         val normal = Texto.normalizar(nombre)
         return normal.count(Char::isLetter) >= 3 && !normal.startsWith("tu ") && !normal.startsWith("your ") &&
+            normal !in PALABRAS_DE_AVISO &&
             REGLAS.none { it.tipo != TipoNotificacion.PAGO && it.encaja(normal) }
     }
+
+    /** Palabras sueltas de las notificaciones que nunca son el nombre de un valor. */
+    private val PALABRAS_DE_AVISO = setOf("inversion", "inversiones", "ahorro", "plan", "ejecutado", "ejecutada", "savings plan", "sparplan")
 
     private fun quitarIsin(nombre: String): String? =
         limpiarComercio(nombre.replace(ISIN, " ").replace(Regex("\\(\\s*\\)"), " ").replace(Regex("\\s+"), " "))

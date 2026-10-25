@@ -55,7 +55,14 @@ internal data class Asignaciones(
             val historico = HistoricoPrecios(datos.precios)
             val movimientoDe = movimientoDeCadaCompra(datos, movimientos)
             val compras = datos.compras
-            val motivos = compras.mapNotNull { c -> MotivoEtf.de(c, movimientoDe[c.clave], fondos, planes)?.let { c.clave to it } }.toMap()
+            // Los ETF de cada persona, como en las compras: el nombre de Trade Republic se busca entre los suyos.
+            val suyos = Persona.entries.associateWith { p ->
+                val isins = EtfDeLosPlanes.etfsDe(p, datos.partida, emptyList(), compras, planes)
+                fondos.filter { it.isin in isins }
+            }
+            val motivos = compras.mapNotNull { c ->
+                MotivoEtf.de(c, movimientoDe[c.clave], fondos, planes, suyos[c.persona])?.let { c.clave to it }
+            }.toMap()
             val propuestasCompra = compras.filter { it.isin == null }.mapNotNull { c ->
                 PropuestaEtf.paraCompra(c, datos.partida, datos.cuadres, compras, planes, historico)?.let { c.clave to it }
             }.toMap()

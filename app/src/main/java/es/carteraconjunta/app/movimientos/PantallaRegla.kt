@@ -1,8 +1,8 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +55,7 @@ import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.categorias.Categorizador
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
 import kotlinx.coroutines.delay
@@ -70,15 +70,25 @@ internal data class BorradorRegla(
     val palabra: String,
     /** La categoría ya elegida, si la hay. */
     val categoria: Categoria?,
-    /** En «Por revisar»: otros gastos u otros ingresos, la categoría en la que el comercio se puede dejar como está. */
+    /**
+     * En «Por revisar»: la categoría en la que el comercio se puede dejar como está (otros gastos u otros ingresos, o
+     * compras en una compra supuesta).
+     */
     val dejarEn: Categoria?,
+    /**
+     * Una regla por la cuenta de fuera de la app a la que va (o de la que viene) el dinero: [palabra] es esa cuenta
+     * (`Categorizador.esPalabraDeCuenta`) y no se escribe; [comercio], la cuenta como la da el banco.
+     */
+    val porCuenta: Boolean = false,
 )
 
 /** Guarda el borrador (o que no hay ninguno) entre recreaciones de la pantalla. */
 internal val GuardaBorrador: Saver<BorradorRegla?, Any> = listSaver<BorradorRegla?, String>(
-    save = { b -> if (b == null) emptyList() else listOf(b.comercio, b.palabra, b.categoria?.id.orEmpty(), b.dejarEn?.id.orEmpty()) },
+    save = { b ->
+        if (b == null) emptyList() else listOf(b.comercio, b.palabra, b.categoria?.id.orEmpty(), b.dejarEn?.id.orEmpty(), b.porCuenta.toString())
+    },
     restore = { t ->
-        if (t.size != 4) null else BorradorRegla(t[0], t[1], categoriaDeId(t[2]), categoriaDeId(t[3]))
+        if (t.size != 5) null else BorradorRegla(t[0], t[1], categoriaDeId(t[2]), categoriaDeId(t[3]), t[4].toBoolean())
     },
 )
 
@@ -140,8 +150,28 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.margen).padding(top = Espacio.s, bottom = Espacio.xl),
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
-            TituloPantalla(stringResource(R.string.movimientos_regla_titulo), descripcion = stringResource(R.string.movimientos_regla_ayuda))
-            Tarjeta {
+            TituloPantalla(
+                stringResource(R.string.movimientos_regla_titulo),
+                descripcion = stringResource(if (borrador.porCuenta) R.string.movimientos_regla_cuenta_ayuda else R.string.movimientos_regla_ayuda),
+            )
+            // Una regla por cuenta no tiene palabra que escribir: es la cuenta, tal cual la da el banco.
+            if (borrador.porCuenta) {
+                Tarjeta {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            stringResource(R.string.movimientos_regla_cuenta),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(borrador.comercio, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.movimientos_detalle_fuera),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else Tarjeta {
                 if (borrador.comercio.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -167,7 +197,7 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 CabeceraSeccion(stringResource(R.string.movimientos_elegir_categoria))
                 RejillaCategorias(
-                    RepositorioMovimientos.CATEGORIAS_DE_REGLA,
+                    if (borrador.porCuenta) RepositorioMovimientos.CATEGORIAS_POR_CUENTA else RepositorioMovimientos.CATEGORIAS_DE_REGLA,
                     categoria,
                     { categoriaId = it.id },
                     primeroLosIngresos = borrador.dejarEn == Categoria.OTROS_INGRESOS,
@@ -176,19 +206,24 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
 
             borrador.dejarEn?.let { otros ->
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    OutlinedButton(
+                    BotonContorno(
                         onClick = { guardar(otros, textoDejado) },
                         enabled = texto.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Text(
                             stringResource(
-                                if (otros == Categoria.OTROS_INGRESOS) R.string.movimientos_regla_dejar_ingresos else R.string.movimientos_regla_dejar_gastos,
+                                when (otros) {
+                                    Categoria.OTROS_INGRESOS -> R.string.movimientos_regla_dejar_ingresos
+                                    Categoria.COMPRAS -> R.string.movimientos_regla_dejar_compras
+                                    else -> R.string.movimientos_regla_dejar_gastos
+                                },
                             ),
                         )
                     }
-                    TextoSuave(stringResource(R.string.movimientos_regla_dejar_ayuda))
+                    TextoSuave(
+                        stringResource(if (otros == Categoria.COMPRAS) R.string.movimientos_regla_dejar_compras_ayuda else R.string.movimientos_regla_dejar_ayuda),
+                    )
                 }
             }
 
@@ -230,6 +265,8 @@ private fun recuento(texto: String, categoria: Categoria?, alDia: Simulada?): Pa
         categoria == null -> stringResource(R.string.movimientos_regla_elige) to stringResource(R.string.movimientos_regla_elige_ayuda)
         alDia == null -> stringResource(R.string.movimientos_regla_calculando) to null
         simulacion == null -> stringResource(R.string.movimientos_regla_escribe) to null
+        simulacion.yaEsta && Categorizador.esPalabraDeCuenta(simulacion.palabra) ->
+            stringResource(R.string.movimientos_regla_cuenta_ya_esta, categoria.nombre) to null
         simulacion.yaEsta -> stringResource(R.string.movimientos_regla_ya_esta, simulacion.palabra, categoria.nombre) to null
         simulacion.cambios.isEmpty() ->
             stringResource(R.string.movimientos_regla_ninguno) to stringResource(R.string.movimientos_regla_ninguno_ayuda)
@@ -253,7 +290,15 @@ private fun Cambios(simulacion: Simulacion) {
             )
         }
         simulacion.enOtra?.let { otra ->
-            TextoSuave(stringResource(R.string.movimientos_regla_en_otra, simulacion.palabra, otra.nombre, simulacion.categoria.nombre))
+            TextoSuave(
+                if (Categorizador.esPalabraDeCuenta(simulacion.palabra)) {
+                    stringResource(
+                        R.string.movimientos_regla_cuenta_en_otra, Categorizador.finalDeCuenta(simulacion.palabra), otra.nombre, simulacion.categoria.nombre,
+                    )
+                } else {
+                    stringResource(R.string.movimientos_regla_en_otra, simulacion.palabra, otra.nombre, simulacion.categoria.nombre)
+                },
+            )
         }
         if (simulacion.cambios.isEmpty()) {
             TextoSuave(stringResource(R.string.movimientos_regla_ninguno_explicacion))

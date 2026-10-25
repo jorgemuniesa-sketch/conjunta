@@ -97,17 +97,17 @@ class PantallaPrincipalTest {
         esperar("Primeros pasos")
 
         // La clave se importa en Ajustes > Claves de los bancos: se llega a esa pantalla, no al menú.
-        pantalla.onNodeWithText("Importa tu clave de Enable Banking").performScrollTo().performClick()
+        pantalla.onNodeWithText("Importad vuestra clave de Enable Banking").performScrollTo().performClick()
         esperar("Clave de Ana")
-        esperar("Importar .pem")
+        esperar("Importar la clave")
         // La vuelta de arriba deja en el menú de Ajustes.
         pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
         esperar("Vosotros")
 
         pestana("Inicio")
         // Al volver a Inicio, sus tarjetas tardan un instante en estar: se espera al paso antes de tocarlo.
-        esperar("Empareja con el otro móvil")
-        pantalla.onNodeWithText("Empareja con el otro móvil").performScrollTo().performClick()
+        esperar("Emparejad con el otro móvil")
+        pantalla.onNodeWithText("Emparejad con el otro móvil").performScrollTo().performClick()
         esperar("Emparejar")
         // Tocar la pestaña Ajustes estando ya en ella también vuelve al menú.
         pestana("Ajustes")
@@ -115,14 +115,14 @@ class PantallaPrincipalTest {
 
         pestana("Inicio")
         // Al volver a Inicio, sus tarjetas tardan un instante en estar: se espera al paso antes de tocarlo.
-        esperar("Activa los avisos")
-        pantalla.onNodeWithText("Activa los avisos").performScrollTo().performClick()
+        esperar("Activad los avisos")
+        pantalla.onNodeWithText("Activad los avisos").performScrollTo().performClick()
         esperar("Activar avisos")
 
         pestana("Inicio")
         // Al volver a Inicio, sus tarjetas tardan un instante en estar: se espera al paso antes de tocarlo.
-        esperar("Añade tus ETF")
-        pantalla.onNodeWithText("Añade tus ETF").performScrollTo().performClick()
+        esperar("Añadid vuestros ETF")
+        pantalla.onNodeWithText("Añadid vuestros ETF").performScrollTo().performClick()
         esperar("Planes semanales")
     }
 
@@ -135,13 +135,13 @@ class PantallaPrincipalTest {
         // Su fila llega cuando terminan de calcularse los pasos, fuera del hilo de la pantalla: se espera a que esté.
         pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("Primeros pasos") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         pantalla.onNode(hasText("Primeros pasos") and hasClickAction()).performScrollTo().performClick()
-        esperar("Activa los avisos")
-        pantalla.onNodeWithText("Añade tus ETF").performScrollTo().performClick()
+        esperar("Activad los avisos")
+        pantalla.onNodeWithText("Añadid vuestros ETF").performScrollTo().performClick()
         esperar("Planes semanales")
 
         // Ajustes sigue donde estaba: en sus primeros pasos, desde los que se va a otra de sus pantallas.
         pestana("Ajustes")
-        pantalla.onNodeWithText("Empareja con el otro móvil").performScrollTo().performClick()
+        pantalla.onNodeWithText("Emparejad con el otro móvil").performScrollTo().performClick()
         esperar("Emparejar")
     }
 
