@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -216,6 +217,63 @@ class CapturasCarteraTest : CapturasBase() {
             esperar("Posición · Total")
             pulsar("Editar")
             fotoDeDialogoConCampos("cartera-un-etf-editar")
+        }
+    }
+
+    /**
+     * Lo de la revisión del Tester visual (25/10), con sus cifras inventadas: «Aportado y valor» con la primera foto de
+     * antes de tener cartera (0 €) y 30 € aportados, y un plan detectado de cualquier día con tres ETF de nombre largo.
+     */
+    @Test
+    fun revisionTester() {
+        configurar()
+        escena(contenido = { RevisionTester() }) {
+            esperar("Aportado y valor")
+            foto("cartera-revision-aportado-y-valor")
+            arriba("Planes detectados")
+            foto("cartera-revision-planes-detectados")
+        }
+    }
+
+    @Composable
+    private fun RevisionTester() {
+        val hoy = java.time.LocalDate.of(2026, 10, 25)
+        val dia = { d: Int -> java.time.LocalDate.of(2026, 10, d) }
+        val valores = listOf(13 to 0L, 14 to 453_317L, 15 to 455_210L, 16 to 451_980L, 17 to 451_980L, 18 to 451_980L, 19 to 452_640L,
+            20 to 455_500L, 21 to 453_120L, 22 to 450_870L, 23 to 452_260L, 24 to 451_741L)
+        val datos = es.carteraconjunta.app.cartera.DatosPanel(
+            compras = listOf(
+                es.carteraconjunta.core.modelo.Compra(
+                    "m1", Persona.P1, "IE00B4L5Y983", "plan", dia(20), Dinero(3_000), java.math.BigDecimal("100"), dia(20),
+                    java.math.BigDecimal("0.3"), es.carteraconjunta.core.modelo.AsignacionCompra.PLAN,
+                ),
+            ),
+            fotos = valores.map { (d, v) ->
+                es.carteraconjunta.core.modelo.Foto(dia(d), Dinero(v), Dinero(if (v == 0L) 0 else if (d < 20) 393_107 else 396_107), Dinero(v), Dinero.CERO, Dinero.CERO, false)
+            },
+        )
+        val puntos = es.carteraconjunta.app.cartera.EstadoCartera.de(datos, emptyList(), emptyList(), hoy, java.time.Instant.parse("2026-10-25T10:00:00Z"))
+            .vistas.getValue(es.carteraconjunta.core.modelo.Vista.TOTAL).evolucion
+        val fondos = listOf(
+            es.carteraconjunta.core.modelo.Fondo("IE000BI8OT95", "MWRD", "Amundi Core MSCI World UCITS ETF Acc", es.carteraconjunta.core.modelo.Indice.WORLD, null),
+            es.carteraconjunta.core.modelo.Fondo("IE00B4L5Y983", "EUNL", "iShares Core MSCI World UCITS ETF USD (Acc)", es.carteraconjunta.core.modelo.Indice.WORLD, null),
+            es.carteraconjunta.core.modelo.Fondo("IE00B5BMR087", "SXR8", "iShares Core S&P 500 UCITS ETF USD (Acc)", es.carteraconjunta.core.modelo.Indice.SP500, null),
+        )
+        val plan = es.carteraconjunta.core.modelo.Plan(
+            "detectado", Persona.P1, null, Dinero(3_000), es.carteraconjunta.core.modelo.Plan.CUALQUIER_DIA, dia(1).withMonth(8).plusDays(2), null,
+            es.carteraconjunta.core.modelo.OrigenPlan.DETECTADO,
+        )
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(Espacio.margen),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Espacio.entreTarjetas),
+        ) {
+            es.carteraconjunta.app.cartera.AportadoYValor(puntos, hoy)
+            es.carteraconjunta.app.cartera.PlanesDetectados(
+                listOf(plan), { "Ana" }, { es.carteraconjunta.app.cartera.OpcionesEtf(fondos = fondos) }, { _, _ -> }, {}, {},
+                        salidas = { 12 },
+            )
         }
     }
 

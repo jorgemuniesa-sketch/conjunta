@@ -124,7 +124,7 @@ fun GraficoLineas(
     // Los importes del eje se miden una vez, no en cada fotograma.
     val ocultos = LocalImportesOcultos.current
     val medidas = remember(escala, estiloEje, ocultos) {
-        if (ocultos) emptyList() else escala.marcas.map { medidor.measure(Formato.compacto(Dinero(it)), estiloEje) }
+        if (ocultos) emptyList() else Formato.eje(escala.marcas).map { medidor.measure(it, estiloEje) }
     }
     // Sin cifras queda un margen pequeño, para que el punto del último día no toque el borde.
     val margen = remember(medidas) { (medidas.maxOfOrNull { it.size.width } ?: 0) + 24f }

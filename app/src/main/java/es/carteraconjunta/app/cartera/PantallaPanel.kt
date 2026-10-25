@@ -41,6 +41,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -90,6 +92,7 @@ import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
+import es.carteraconjunta.app.ui.componentes.variacionEnPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.textoHace
 import es.carteraconjunta.app.ui.componentes.vistaElegida
@@ -624,7 +627,20 @@ private fun Resumen(
             deLaCartera = if (!conGanancia) null else {
                 {
                     if (queda) {
+                        // Se lee junto y diciendo qué es: la pastilla sola («Sube +556,34 €») parecía una subida del
+                        // patrimonio, que es la cifra grande de encima.
+                        val invertido = importeEnPantalla(cifras.invertido.formatear())
+                        val voz = stringResource(
+                            when {
+                                cifras.ganancia.centimos > 0 -> R.string.cartera_voz_ganancia
+                                cifras.ganancia.centimos < 0 -> R.string.cartera_voz_perdida
+                                else -> R.string.cartera_voz_ni_gana
+                            },
+                            variacionEnPantalla(cifras.ganancia, cifras.rentabilidad),
+                            invertido,
+                        )
                         FlowRow(
+                            modifier = Modifier.clearAndSetSemantics { contentDescription = voz },
                             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
                             verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                             itemVerticalAlignment = Alignment.CenterVertically,

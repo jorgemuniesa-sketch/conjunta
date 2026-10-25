@@ -346,6 +346,39 @@ class InicioTest {
         assertTrue(pantalla.onAllNodesWithText("+37,5\u00A0%").fetchSemanticsNodes().isNotEmpty())
     }
 
+    /**
+     * Revisión A13: la pastilla de la ganancia de la cartera, en la tarjeta del patrimonio, se leía «Sube +300,00 €» y
+     * parecía una subida del patrimonio. Ahora se lee junto con lo invertido y diciendo qué es; lo que se ve no cambia.
+     */
+    @Test
+    fun laGananciaDeLaCarteraSeLeeComoGananciaDeLaCarteraYNoComoUnaSubida() {
+        // p1: 10 participaciones a 80 € que hoy valen 110 €: gana 300 € sobre 800 € (+37,5 %).
+        val hoy = AppConjunta.hoyMadridFecha()
+        val isin = BaseDePrueba.WORLD.isin
+        runBlocking {
+            app.cartera.guardarFondo(BaseDePrueba.WORLD)
+            app.cartera.guardarParticipaciones(
+                Participaciones(Persona.P1, isin, BigDecimal("10"), BigDecimal("80"), hoy.minusDays(30), OrigenParticipaciones.MANUAL),
+            )
+            app.precios.guardar(listOf(Precio(isin, hoy, BigDecimal("110"), FuentePrecio.EODHD)))
+        }
+        var ocultos by mutableStateOf(false)
+        pantalla.setContent {
+            TemaConjunta { CompositionLocalProvider(LocalImportesOcultos provides ocultos) { PantallaPanel(app) } }
+        }
+        esperar("Patrimonio · Total")
+
+        val voz = "Ganancia de la cartera: +300,00 € · +37,5 % sobre 800,00 € invertidos"
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodes(hasContentDescription(voz)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, pantalla.onAllNodes(hasContentDescription("Sube +300", substring = true)).fetchSemanticsNodes().size)
+
+        // Con los importes ocultos se queda el porcentaje.
+        pantalla.runOnIdle { ocultos = true }
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodes(hasContentDescription("Ganancia de la cartera: +37,5 % sobre •••• invertidos")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun debajoDelSelectorDiceLoFrescosQueEstanLosDatosDeLaVista() {
         val hace35Minutos = System.currentTimeMillis() - 35 * 60_000L

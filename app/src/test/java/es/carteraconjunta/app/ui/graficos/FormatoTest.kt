@@ -15,6 +15,17 @@ import java.time.YearMonth
 class FormatoTest {
 
     @Test
+    fun `un eje estrecho no repite la misma marca`() {
+        // De 4.500 € a 4.600 € de 25 en 25: «4,5 mil €» saldría tres veces.
+        assertEquals(
+            listOf("4.500 €", "4.525 €", "4.550 €", "4.575 €", "4.600 €"),
+            Formato.eje(listOf(450_000L, 452_500L, 455_000L, 457_500L, 460_000L)),
+        )
+        // Si las cortas ya se distinguen, se quedan.
+        assertEquals(listOf("0 €", "2 mil €", "4 mil €"), Formato.eje(listOf(0L, 200_000L, 400_000L)))
+    }
+
+    @Test
     fun `importes cortos de los ejes`() {
         assertEquals("0\u00A0€", Formato.compacto(Dinero.CERO))
         assertEquals("850\u00A0€", Formato.compacto(Dinero(85_000)))

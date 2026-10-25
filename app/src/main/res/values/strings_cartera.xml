@@ -87,6 +87,12 @@
     <string name="cartera_borrar_fondo_titulo">¿Borrar %1$s?</string>
     <string name="cartera_borrar_fondo_texto">Deja de salir en la cartera. Si tiene planes o participaciones de partida, hay que quitarlos antes.</string>
 
+    <!-- Lo que se lee a quien no ve la pastilla de la ganancia en la tarjeta del patrimonio de Inicio: «Ganancia de la
+         cartera: +556,34 € · +14,0 % sobre 3.961,07 € invertidos» -->
+    <string name="cartera_voz_ganancia">Ganancia de la cartera: %1$s sobre %2$s invertidos</string>
+    <string name="cartera_voz_perdida">Pérdida de la cartera: %1$s sobre %2$s invertidos</string>
+    <string name="cartera_voz_ni_gana">La cartera ni gana ni pierde: %1$s sobre %2$s invertidos</string>
+
     <!-- Gestión: secciones plegadas debajo de todo -->
     <string name="cartera_gestion">Gestión</string>
     <string name="cartera_gestion_ayuda">Lo que la app necesita saber para hacer las cuentas</string>
