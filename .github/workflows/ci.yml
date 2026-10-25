@@ -91,7 +91,8 @@ jobs:
   publicar:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Si el PR no lo probó, pasa todo lo de `check`: el mismo margen.
+    timeout-minutes: 35
     permissions:
       contents: write
       # Para preguntar a la API por el PR fusionado y por su CI (ya_probado.sh).
