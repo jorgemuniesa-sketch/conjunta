@@ -93,6 +93,8 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     }
     val estado by flujoEstado.collectAsStateWithLifecycle(null)
     val importaciones by app.db.cartera().importaciones().collectAsStateWithLifecycle(emptyList())
+    // Desde «Pendiente en Cartera» de Inicio: lo pendiente se abre desplegado y a la vista.
+    val pendientePedido by app.pendientePedido().collectAsStateWithLifecycle()
     // La vista es la de toda la app: la que se elija aquí es la de Inicio y Movimientos, y se recuerda.
     val vista = vistaElegida(app)
     val fondos = estado?.fondos.orEmpty()
@@ -300,6 +302,8 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                             acciones = acciones,
                             desplazamiento = desplazamiento,
                             disposicion = disposicion,
+                            pendientePedido = pendientePedido,
+                            alAtenderPedido = { app.pendientePedido().value = false },
                             personalizar = {
                                 PersonalizarAlFinal(app, PantallaPersonalizable.CARTERA, Modifier.align(Alignment.CenterHorizontally))
                             },
@@ -580,6 +584,8 @@ private fun ContenidoCartera(
     acciones: AccionesCartera,
     desplazamiento: ScrollState,
     disposicion: Disposicion<SeccionCartera>,
+    pendientePedido: Boolean,
+    alAtenderPedido: () -> Unit,
     personalizar: @Composable ColumnScope.() -> Unit,
     modifier: Modifier,
 ) {
@@ -608,7 +614,13 @@ private fun ContenidoCartera(
             when (seccion) {
                 // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea. Va plegado en una línea,
                 // para que el resumen se vea sin desplazar, y sus tarjetas se despliegan ahí mismo.
-                SeccionCartera.PENDIENTE -> PorDecidir(estado.porDecidir) {
+                SeccionCartera.PENDIENTE -> PorDecidir(
+                    cuantas = estado.porDecidir,
+                    conSplit = estado.splits.isNotEmpty(),
+                    informativas = estado.gemelos.size,
+                    pedido = pendientePedido,
+                    alAtenderPedido = alAtenderPedido,
+                ) {
                     EtfsPorDarDeAlta(estado.asignaciones.nuevos, nombre, acciones.darDeAlta)
                     AvisosDeSplit(estado.splits, nombre, acciones.cuadrar)
                     PlanesQueYaNoSeEjecutan(

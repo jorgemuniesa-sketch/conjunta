@@ -712,7 +712,9 @@ Inicio se mira a diario: cada cosa sale una vez, en la tarjeta que le toca.
   una línea en ámbar sobre `atencionSuave` («2 cosas por decidir · Ver», «1 cosa por decidir» en singular, con el
   icono (i) y el chevron), que despliega ahí mismo sus tarjetas (`PorDecidir`); es un botón con su estado (plegado o
   desplegado) y sin nada pendiente no sale. El aviso de Inicio («Pendiente en Cartera») dice lo mismo con las mismas
-  palabras y la misma cuenta.
+  palabras y la misma cuenta, y abre Cartera con lo pendiente desplegado. Con un posible split no se pliega y la línea lo
+  nombra («Posible split · 2 cosas por decidir»). Lo que no pide nada (planes iguales de los que la app ya eligió cuál
+  sigue) no cuenta: si es lo único, la línea va en gris sobre la baldosa («1 plan dado por terminado · Ver»).
 - **La conjunta, en bruto**: «Entra» dice qué llega de vuestras cuentas (traspasos) y qué de fuera, que es lo que explica
   que no dé lo mismo que «Este mes», que no cuenta los traspasos. En la vista conjunta va en lugar de «Este mes», con su
   presupuesto: el mismo mes no se cuenta dos veces. Su «Saldo hoy» solo sale si «Cuentas» está oculta.

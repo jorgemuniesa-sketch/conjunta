@@ -106,6 +106,8 @@ class InicioTest {
         esperar("1 cosa por decidir")
         pantalla.onNodeWithText("Pendiente en Cartera").performClick()
         assertEquals(1, abiertas)
+        // Y pide que Cartera lo abra desplegado.
+        assertEquals(true, app.pendientePedido().value)
     }
 
     @Test

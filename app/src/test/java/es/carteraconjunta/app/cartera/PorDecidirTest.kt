@@ -24,7 +24,8 @@ import java.time.LocalDate
 
 /**
  * Lo que espera una decisión en Cartera (revisión del tester, A26): la línea plegada de Cartera y el aviso de Inicio
- * dicen «N cosas por decidir» con la misma cuenta, una por cada fila de las tarjetas de lo pendiente. Cifras inventadas.
+ * dicen «N cosas por decidir» con la misma cuenta, una por cada fila de las tarjetas de lo pendiente que pide algo.
+ * Cifras inventadas.
  */
 class PorDecidirTest {
 
@@ -64,13 +65,14 @@ class PorDecidirTest {
     fun cuentaUnaCosaPorCadaFilaDeLoPendiente() {
         val estado = EstadoCartera.de(datos, fondos, planes, hoy, Instant.parse("2026-10-25T10:00:00Z"))
 
-        // Una de cada: el ETF por dar de alta, el posible split, los dos planes iguales, el plan sin ETF y la compra.
+        // Una de cada: el ETF por dar de alta, el posible split, el plan sin ETF y la compra. Los dos planes iguales están,
+        // pero no cuentan: la app ya ha elegido cuál sigue y no piden nada (decisión del dueño).
         assertEquals(1, estado.asignaciones.nuevos.size)
         assertEquals(1, estado.splits.size)
         assertEquals(1, estado.gemelos.size)
         assertEquals(1, estado.detectados.size)
         assertEquals(1, estado.comprasSinAsignar.size)
-        assertEquals(5, estado.porDecidir)
+        assertEquals(4, estado.porDecidir)
     }
 
     @Test
@@ -80,6 +82,19 @@ class PorDecidirTest {
         assertEquals(enCartera, EstadoCartera.porDecidir(datos, fondos, planes, hoy, emptyList()))
         val inicio = estadosDeInicio(flowOf(datos), hoy, deLaCartera = flowOf(DeLaCartera(fondos, planes))) { Vista.TOTAL }.toList()
         assertEquals(enCartera, inicio.last().porDecidir)
+    }
+
+    @Test
+    fun losPlanesIgualesSolosNoSonNadaPorDecidirNiEnInicio() = runTest {
+        val soloGemelos = DatosPanel(partida = datos.partida)
+        val gemelos = planes.drop(1)
+        val estado = EstadoCartera.de(soloGemelos, fondos, gemelos, hoy, Instant.parse("2026-10-25T10:00:00Z"))
+
+        assertEquals(1, estado.gemelos.size)
+        assertEquals(0, estado.porDecidir)
+        assertEquals(0, EstadoCartera.porDecidir(soloGemelos, fondos, gemelos, hoy, emptyList()))
+        val inicio = estadosDeInicio(flowOf(soloGemelos), hoy, deLaCartera = flowOf(DeLaCartera(fondos, gemelos))) { Vista.TOTAL }.toList()
+        assertEquals(0, inicio.last().porDecidir)
     }
 
     @Test

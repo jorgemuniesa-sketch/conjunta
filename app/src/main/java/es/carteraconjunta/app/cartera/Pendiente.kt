@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +46,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
@@ -58,6 +63,8 @@ import es.carteraconjunta.core.inversiones.PropuestaEtf
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Plan
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
 
 /*
@@ -95,48 +102,104 @@ internal fun EstadoCartera.opciones(compra: Compra): OpcionesEtf = OpcionesEtf(
 )
 
 /**
- * Lo pendiente, plegado: una línea en el ámbar de lo que pide atención, con su icono, cuántas cosas esperan una decisión
- * ([EstadoCartera.porDecidir]) y «Ver»; al tocarla se despliegan debajo, ahí mismo, las [tarjetas] de siempre (y otra vez
- * se pliegan). Sin nada pendiente no sale. Para TalkBack es un botón con su estado, plegado o desplegado. Se recuerda
- * desplegada mientras se va a otra pestaña y se vuelve.
+ * Lo que pide Inicio al tocar «Pendiente en Cartera»: que Cartera se abra con lo pendiente desplegado y a la vista. Lo
+ * atiende [PorDecidir], que lo vuelve a poner a false. Solo vive mientras la app está abierta; no se guarda.
+ */
+internal fun AppConjunta.pendientePedido(): MutableStateFlow<Boolean> = servicio("cartera.pendientePedido") { MutableStateFlow(false) }
+
+/**
+ * Lo pendiente, plegado: una línea con su icono que dice cuántas cosas esperan una decisión ([cuantas],
+ * [EstadoCartera.porDecidir]) y «Ver»; al tocarla se despliegan debajo, ahí mismo, las [tarjetas] de siempre (y otra vez
+ * se pliegan). Para TalkBack es un botón con su estado, plegado o desplegado. Se recuerda desplegada mientras se va a otra
+ * pestaña y se vuelve.
+ *
+ * - Con un posible split ([conSplit]) no se pliega: un split cambia mucho la cifra y no puede quedar escondido. La línea
+ *   lo nombra («Posible split · 2 cosas por decidir») y las tarjetas se ven siempre.
+ * - Lo que pide algo va en el ámbar de lo que pide atención. Si solo hay planes iguales de los que la app ya ha elegido
+ *   cuál sigue ([informativas]), no piden nada: la línea va en gris («1 plan dado por terminado · Ver») y se despliega
+ *   igual. Con otras cosas pendientes, su tarjeta va en el desplegado sin contar.
+ * - Sin nada de eso no sale.
+ *
+ * Con [pedido] (desde Inicio, [pendientePedido]) se despliega y se trae a la vista; después se avisa con [alAtenderPedido].
  */
 @Composable
-internal fun PorDecidir(cuantas: Int, tarjetas: @Composable () -> Unit) {
-    if (cuantas <= 0) return
+internal fun PorDecidir(
+    cuantas: Int,
+    conSplit: Boolean,
+    informativas: Int,
+    pedido: Boolean = false,
+    alAtenderPedido: () -> Unit = {},
+    tarjetas: @Composable () -> Unit,
+) {
+    if (cuantas <= 0 && informativas <= 0) {
+        // Nada que enseñar: el pedido de Inicio ya no tiene a qué llevar.
+        LaunchedEffect(pedido) { if (pedido) alAtenderPedido() }
+        return
+    }
     var abierta by rememberSaveable { mutableStateOf(false) }
-    val giro by animateFloatAsState(if (abierta) -90f else 90f, tween(Movimiento.MEDIO, easing = Movimiento.Estandar), label = "por-decidir")
-    val estado = stringResource(if (abierta) R.string.cartera_por_decidir_desplegado else R.string.cartera_por_decidir_plegado)
-    val accion = stringResource(if (abierta) R.string.cartera_plegar else R.string.cartera_ver)
-    val atencion = Conjunta.colores.atencion
-    Column {
+    val desplegada = abierta || conSplit
+    val traer = remember { BringIntoViewRequester() }
+    LaunchedEffect(pedido) {
+        if (!pedido) return@LaunchedEffect
+        abierta = true
+        // Que termine de desplegarse antes de traerla a la vista, para que se vean también sus tarjetas.
+        delay(Movimiento.MEDIO.toLong())
+        traer.bringIntoView()
+        alAtenderPedido()
+    }
+    val giro by animateFloatAsState(if (desplegada) -90f else 90f, tween(Movimiento.MEDIO, easing = Movimiento.Estandar), label = "por-decidir")
+    val estado = stringResource(if (desplegada) R.string.cartera_por_decidir_desplegado else R.string.cartera_por_decidir_plegado)
+    val accion = stringResource(if (desplegada) R.string.cartera_plegar else R.string.cartera_ver)
+    val pide = cuantas > 0
+    val color = if (pide) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant
+    val cuantasCosas = if (pide) {
+        pluralStringResource(R.plurals.cartera_por_decidir, cuantas, cuantas)
+    } else {
+        pluralStringResource(R.plurals.cartera_gemelos_linea, informativas, informativas)
+    }
+    Column(Modifier.bringIntoViewRequester(traer)) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .clip(CircleShape)
-                .background(Conjunta.colores.atencionSuave)
-                .clickable(onClickLabel = accion, role = Role.Button) { abierta = !abierta }
-                .semantics { stateDescription = estado }
+                .background(if (pide) Conjunta.colores.atencionSuave else colorBaldosa())
+                .then(
+                    if (conSplit) {
+                        // Siempre desplegada: no hay nada que tocar, la línea solo dice lo que hay debajo.
+                        Modifier.semantics(mergeDescendants = true) { heading() }
+                    } else {
+                        Modifier
+                            .clickable(onClickLabel = accion, role = Role.Button) { abierta = !abierta }
+                            .semantics { stateDescription = estado }
+                    },
+                )
                 .heightIn(min = 48.dp)
                 .padding(horizontal = Espacio.l, vertical = Espacio.s),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
-            Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = atencion, modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
             Text(
-                stringResource(R.string.cartera_por_decidir_linea, pluralStringResource(R.plurals.cartera_por_decidir, cuantas, cuantas), accion),
+                if (conSplit) {
+                    stringResource(R.string.cartera_por_decidir_split, cuantasCosas)
+                } else {
+                    stringResource(R.string.cartera_por_decidir_linea, cuantasCosas, accion)
+                },
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge,
-                color = atencion,
+                color = color,
             )
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = atencion,
-                modifier = Modifier.size(18.dp).rotate(giro),
-            )
+            if (!conSplit) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_derecha),
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(18.dp).rotate(giro),
+                )
+            }
         }
         AnimatedVisibility(
-            abierta,
+            desplegada,
             enter = expandVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeIn(tween(Movimiento.MEDIO, delayMillis = 40)),
             exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
         ) {

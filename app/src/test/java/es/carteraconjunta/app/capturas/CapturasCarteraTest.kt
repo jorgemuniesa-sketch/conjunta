@@ -456,11 +456,82 @@ class CapturasCarteraTest : CapturasBase() {
         runBlocking { conSplitYPlanParado() }
         escena {
             pestana("Cartera")
-            desplegarLoPendiente()
+            // Con un posible split, lo pendiente sale ya desplegado.
             esperar("Hay que cuadrar: el precio ha dado un salto")
             esperar("Planes que ya no se ejecutan")
             foto("cartera-split-y-plan-parado", alta = true)
         }
+    }
+
+    /**
+     * Las tres decisiones del dueño sobre lo pendiente: con un posible split sale desplegado y la línea lo nombra; dos
+     * planes iguales de los que la app ya ha elegido cuál sigue no piden nada (línea en gris, sin aviso en Inicio); y al
+     * tocar «Pendiente en Cartera» en Inicio, Cartera se abre con lo pendiente desplegado.
+     */
+    @Test
+    fun loPendienteSegunElDueno() {
+        configurar()
+        sembrar()
+        runBlocking { conSplitYPlanParado() }
+        for (escala in listOf("", "-letra-130")) {
+            escena(contenido = { if (escala.isEmpty()) PantallaPrincipal(app) else LetraGrande { PantallaPrincipal(app) } }) {
+                pestana("Cartera")
+                esperar("Vuestros ETF")
+                foto("dueno-split$escala")
+            }
+        }
+    }
+
+    @Test
+    fun soloPlanesGemelos() {
+        configurar()
+        sembrar()
+        runBlocking { conPlanesGemelos() }
+        escena {
+            esperar("Patrimonio · Total")
+            foto("dueno-gemelos-inicio")
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            foto("dueno-gemelos")
+            pulsar("1 plan dado por terminado · Ver")
+            esperar("Planes que ya no se ejecutan")
+            foto("dueno-gemelos-desplegado")
+        }
+    }
+
+    @Test
+    fun desdeInicio() {
+        configurar()
+        sembrar()
+        runBlocking {
+            DatosCapturas.conPlanDetectado(app)
+            DatosCapturas.conCompraSinAsignar(app)
+        }
+        escena {
+            esperar("Pendiente en Cartera")
+            pulsar("Pendiente en Cartera")
+            esperar("Vuestros ETF")
+            esperar("Planes detectados")
+            foto("dueno-desde-inicio")
+        }
+    }
+
+    /**
+     * Dos planes detectados de Luis iguales (40 € los miércoles): el del World se dio por terminado hace diez días porque
+     * desde entonces solo se ejecuta uno, y sigue el del S&P 500.
+     */
+    private suspend fun conPlanesGemelos() {
+        val hoy = AppConjunta.hoyMadridFecha()
+        val ahora = System.currentTimeMillis()
+        val inicio = hoy.minusDays(120).toString()
+        app.db.planes().guardar(
+            es.carteraconjunta.app.datos.db.PlanE(
+                "cap-gemelo-parado", "p2", "IE00B4L5Y983", 4_000, 3, inicio, hoy.minusDays(10).toString(), "detectado", ahora, "movil-capturas",
+            ),
+        )
+        app.db.planes().guardar(
+            es.carteraconjunta.app.datos.db.PlanE("cap-gemelo-sigue", "p2", "IE00B5BMR087", 4_000, 3, inicio, null, "detectado", ahora, "movil-capturas"),
+        )
     }
 
     private suspend fun conSplitYPlanParado() {
