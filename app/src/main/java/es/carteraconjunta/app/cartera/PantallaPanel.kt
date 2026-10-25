@@ -111,12 +111,11 @@ import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
-import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -176,7 +175,10 @@ internal fun PanelInicio(
     val flujoEstado = remember(app, hoy, calculo) {
         // Al volver a la app se vuelve a leer todo: la rentabilidad que ya se veía sigue hasta que llega la nueva.
         val ultimaRentabilidad = AtomicReference(emptyMap<Vista, RentabilidadCartera?>())
-        estadosDeInicio(app.panel.datos, hoy, { ultimaRentabilidad.get() }) { app.preferencias.vista.value }
+        // Lo que espera una decisión en Cartera se cuenta como allí, con sus ETF, sus planes y las salidas de inversión.
+        val cartera = app.cartera
+        val deLaCartera = combine(cartera.fondos, cartera.planes, cartera.inversiones) { f, p, m -> DeLaCartera(f, p, m) }
+        estadosDeInicio(app.panel.datos, hoy, { ultimaRentabilidad.get() }, deLaCartera) { app.preferencias.vista.value }
             .onEach { ultimaRentabilidad.set(it.rentabilidad) }
             .flowOn(calculo)
     }
@@ -185,12 +187,6 @@ internal fun PanelInicio(
     val totalesDelMes by recordarTotalesDelMes(app, mes)
     val presupuestosDelMes by recordarPresupuestosDelMes(app, mes)
     val cuentas by recordarCuentasDeInicio(app)
-    // Lo que espera una decisión en Cartera: planes detectados sin ETF y compras sin asignar. Se avisa aquí, que es
-    // donde se entra a la app.
-    val planes by app.cartera.planes.collectAsStateWithLifecycle(emptyList())
-    val planesSinEtf = planes.count { it.origen == OrigenPlan.DETECTADO && it.isin == null }
-    val comprasSinEtfFlujo = remember(app, calculo) { app.panel.compras.map { compras -> compras.count { it.isin == null } }.flowOn(calculo) }
-    val comprasSinEtf by comprasSinEtfFlujo.collectAsStateWithLifecycle(0)
     // Lo que falta para dejar la app en marcha, y si la persona ha cerrado su tarjeta («Ya lo haré»).
     val pasos by recordarPrimerosPasos(app)
     val pasosCerrados by app.preferencias.primerosPasosCerrados.collectAsStateWithLifecycle()
@@ -330,9 +326,10 @@ internal fun PanelInicio(
                                 )
                             }
                         } else {
-                            if (alAbrirCartera != null && (planesSinEtf > 0 || comprasSinEtf > 0)) {
-                                PendienteEnCartera(planesSinEtf, comprasSinEtf, alAbrirCartera)
-                            }
+                            // Lo que espera una decisión en Cartera, con las mismas palabras que la línea de allí. Se avisa
+                            // aquí, que es donde se entra a la app.
+                            val porDecidir = estado?.porDecidir ?: 0
+                            if (alAbrirCartera != null && porDecidir > 0) PendienteEnCartera(porDecidir, alAbrirCartera)
 
                             AnimatedContent(
                                 targetState = vista,
@@ -674,12 +671,16 @@ private fun Resumen(
 private enum class ModoEvolucion { PATRIMONIO, CARTERA }
 
 /**
- * Evolución. En el total, patrimonio o cartera (con lo invertido); en cada persona, su cartera. La del patrimonio es la
- * de su pantalla ([patrimonio], semana a semana), para que las dos digan lo mismo desde el mismo día; la de la cartera,
- * la de las fotos diarias, ya montada en [estado]. Aquí solo se eligen y se les pone nombre y color.
+ * Evolución. En el total, patrimonio o cartera; en cada persona, su cartera. La del patrimonio es la de su pantalla
+ * ([patrimonio], semana a semana), para que las dos digan lo mismo desde el mismo día; la de la cartera, la de las fotos
+ * diarias, ya montada en [estado]. Aquí solo se eligen y se les pone nombre y color.
+ *
+ * La de la cartera es la de «Aportado y valor» ([AportadoYValor]), con su mismo criterio: el valor y, en discontinua, lo
+ * que valía el primer día del periodo más lo aportado después, con la misma leyenda y la misma frase. Con el mismo periodo
+ * y la misma vista, las dos dicen las mismas cifras.
  */
 @Composable
-private fun Evolucion(estado: EstadoInicio, patrimonio: List<PuntoEvolucion>, vista: Vista, nombreVista: String, hoy: LocalDate) {
+internal fun Evolucion(estado: EstadoInicio, patrimonio: List<PuntoEvolucion>, vista: Vista, nombreVista: String, hoy: LocalDate) {
     if (vista == Vista.CONJUNTA) return
     var modo by rememberSaveable { mutableStateOf(ModoEvolucion.PATRIMONIO) }
     val modoReal = if (vista == Vista.TOTAL) modo else ModoEvolucion.CARTERA
@@ -687,26 +688,27 @@ private fun Evolucion(estado: EstadoInicio, patrimonio: List<PuntoEvolucion>, vi
     // aportado en ámbar.
     val colorPatrimonio = Conjunta.colores.patrimonio
     val principal = Conjunta.colores.cartera
-    val invertido = Conjunta.colores.aportado
+    val aportado = Conjunta.colores.aportado
     val textoValor = stringResource(R.string.diseno_valor)
-    val textoInvertido = stringResource(R.string.panel_invertido)
+    val textoAportado = stringResource(R.string.diseno_aportado)
     val textoPatrimonio = stringResource(R.string.panel_patrimonio)
-    val series = remember(vista, modoReal, colorPatrimonio, principal, invertido, textoValor, textoInvertido, textoPatrimonio) {
-        when {
-            modoReal == ModoEvolucion.PATRIMONIO -> listOf(SerieEvolucion(textoPatrimonio, colorPatrimonio))
-            vista == Vista.TOTAL -> listOf(
+    val series = remember(modoReal, colorPatrimonio, principal, aportado, textoValor, textoAportado, textoPatrimonio) {
+        when (modoReal) {
+            ModoEvolucion.PATRIMONIO -> listOf(SerieEvolucion(textoPatrimonio, colorPatrimonio))
+            ModoEvolucion.CARTERA -> listOf(
                 SerieEvolucion(textoValor, principal),
-                SerieEvolucion(textoInvertido, invertido, conArea = false, discontinua = true),
+                SerieEvolucion(textoAportado, aportado, conArea = false, discontinua = true, deLoAportado = true),
             )
-            else -> listOf(SerieEvolucion(textoValor, principal))
         }
     }
     val puntos = if (modoReal == ModoEvolucion.PATRIMONIO) patrimonio else estado.evolucionCartera.getValue(vista)
     val nombresModo = listOf(stringResource(R.string.panel_patrimonio), stringResource(R.string.panel_cartera))
     TarjetaEvolucion(
         titulo = stringResource(if (modoReal == ModoEvolucion.PATRIMONIO) R.string.diseno_evolucion_patrimonio else R.string.panel_evolucion),
-        // La del patrimonio es semanal, como en su pantalla: se dice.
-        subtitulo = if (modoReal == ModoEvolucion.PATRIMONIO) stringResource(R.string.patrimonio_evolucion_ayuda) + " · " + nombreVista else nombreVista,
+        // La del patrimonio es semanal, como en su pantalla, y la de la cartera dice qué es su línea discontinua.
+        subtitulo = stringResource(
+            if (modoReal == ModoEvolucion.PATRIMONIO) R.string.patrimonio_evolucion_ayuda else R.string.diseno_aportado_vs_valor_ayuda,
+        ) + " · " + nombreVista,
         series = series,
         puntos = puntos,
         hoy = hoy,
@@ -723,15 +725,13 @@ private fun Evolucion(estado: EstadoInicio, patrimonio: List<PuntoEvolucion>, vi
 }
 
 /**
- * Aviso de lo que espera una decisión en Cartera, en el ámbar de lo que pide atención (lo dice también el texto). Al
- * tocarlo se va a esa pestaña.
+ * Aviso de lo que espera una decisión en Cartera, en el ámbar de lo que pide atención (lo dice también el texto): cuántas
+ * cosas, con las mismas palabras y la misma cuenta que la línea de lo pendiente de allí ([PorDecidir]). Al tocarlo se va
+ * a esa pestaña.
  */
 @Composable
-private fun PendienteEnCartera(planesSinEtf: Int, comprasSinEtf: Int, alAbrir: () -> Unit) {
-    val detalle = listOfNotNull(
-        pluralStringResource(R.plurals.inicio_pendiente_planes, planesSinEtf, planesSinEtf).takeIf { planesSinEtf > 0 },
-        pluralStringResource(R.plurals.inicio_pendiente_compras, comprasSinEtf, comprasSinEtf).takeIf { comprasSinEtf > 0 },
-    ).joinToString(" · ")
+private fun PendienteEnCartera(porDecidir: Int, alAbrir: () -> Unit) {
+    val detalle = pluralStringResource(R.plurals.cartera_por_decidir, porDecidir, porDecidir)
     // Como una fila de lista: el icono a 20 dp del borde, igual que los títulos de las demás tarjetas.
     Tarjeta(alTocar = alAbrir, relleno = 0.dp) {
         Row(

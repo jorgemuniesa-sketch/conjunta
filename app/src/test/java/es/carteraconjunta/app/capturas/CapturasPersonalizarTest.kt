@@ -25,7 +25,7 @@ class CapturasPersonalizarTest : CapturasBase() {
         configurar()
         sembrar()
         escena {
-            disponer("cartera", "pendiente,resumen,cuadre,etf,mercado,-grafico,coste,-proyeccion,gestion")
+            disponer("cartera", "resumen,pendiente,cuadre,etf,mercado,-grafico,coste,-proyeccion,gestion")
             disponer("movimientos", null)
             disponer("etf", "posicion,precio,planes,compras,coste")
             pestana("Ajustes")

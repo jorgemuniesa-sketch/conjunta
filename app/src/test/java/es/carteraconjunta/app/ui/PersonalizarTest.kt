@@ -111,7 +111,7 @@ class PersonalizarTest {
         // Las demás siguen ahí, sin hueco.
         esperar("Lo que cuesta al año")
         val guardado = Preferencias(app).disposicion("cartera").value
-        assertEquals("pendiente,resumen,cuadre,etf,mercado,grafico,coste,-proyeccion,gestion", guardado)
+        assertEquals("resumen,pendiente,cuadre,etf,mercado,grafico,coste,-proyeccion,gestion", guardado)
     }
 
     @Test

@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.EsqueletoCartera
@@ -133,6 +135,14 @@ class CapturasCarteraTest : CapturasBase() {
      * Baja hasta la gestión y espera a que la pantalla se quede quieta (con la foto): un toque dado mientras la pantalla
      * aún se desplaza la para, en vez de pulsar.
      */
+    /** Despliega lo pendiente, que sale plegado en una línea («2 cosas por decidir · Ver»). */
+    private fun Escena.desplegarLoPendiente() {
+        esperar("por decidir · Ver", subcadena = true)
+        val linea = pantalla.onAllNodesWithText("por decidir · Ver", substring = true).fetchSemanticsNodes().first()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+        pulsar(linea)
+    }
+
     private fun Escena.irAGestion() {
         pestana("Cartera")
         esperar("Vuestros ETF")
@@ -287,6 +297,7 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena {
             pestana("Cartera")
+            desplegarLoPendiente()
             esperar("Planes detectados")
             // Al plan de Luis le falta un ETF que no compre ya otro plan suyo: el S&P 500, propuesto. Su compra suelta no
             // tiene propuesta (tiene dos ETF y ningún cuadre): sus ETF salen como chips.
@@ -295,6 +306,45 @@ class CapturasCarteraTest : CapturasBase() {
             pulsar("Otro ETF")
             esperar("¿Qué ETF compra este plan?")
             foto("cartera-plan-detectado-elegir-etf")
+        }
+    }
+
+    /**
+     * Revisión del tester (A26) y la línea discontinua: Cartera con dos cosas pendientes (un plan detectado y una compra
+     * sin ETF), plegadas en una línea debajo del resumen y desplegadas; el aviso de Inicio y los dos gráficos de la
+     * cartera, el de Inicio y «Aportado y valor», con el mismo periodo y la misma vista. También con la letra al 130 %.
+     */
+    @Test
+    fun pendientesYAportado() {
+        configurar()
+        sembrar()
+        runBlocking {
+            DatosCapturas.conPlanDetectado(app)
+            DatosCapturas.conCompraSinAsignar(app)
+        }
+        for (escala in listOf("", "-letra-130")) {
+            escena(contenido = { if (escala.isEmpty()) PantallaPrincipal(app) else LetraGrande { PantallaPrincipal(app) } }) {
+                esperar("Pendiente en Cartera")
+                foto("a26-inicio$escala")
+                arriba("Evolución del patrimonio")
+                pantalla.onNode(
+                    androidx.compose.ui.test.hasText("Cartera") and androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                        androidx.compose.ui.semantics.SemanticsProperties.Role,
+                        androidx.compose.ui.semantics.Role.RadioButton,
+                    ),
+                ).performClick()
+                arriba("Evolución de la cartera")
+                foto("a26-inicio-evolucion$escala")
+                pestana("Cartera")
+                esperar("Vuestros ETF")
+                foto("a26-cartera$escala")
+                // Lo pendiente, desplegado ahí mismo.
+                pulsar("2 cosas por decidir · Ver")
+                esperar("Planes detectados")
+                foto("a26-cartera-desplegada$escala")
+                arriba("Aportado y valor")
+                foto("a26-cartera-aportado$escala")
+            }
         }
     }
 
@@ -309,6 +359,7 @@ class CapturasCarteraTest : CapturasBase() {
         runBlocking { conComprasPorConcepto() }
         escena {
             pestana("Cartera")
+            desplegarLoPendiente()
             esperar("ETF por dar de alta")
             foto("cartera-pendiente-etf-nuevo")
             arriba("Vuestros ETF")
@@ -405,6 +456,7 @@ class CapturasCarteraTest : CapturasBase() {
         runBlocking { conSplitYPlanParado() }
         escena {
             pestana("Cartera")
+            desplegarLoPendiente()
             esperar("Hay que cuadrar: el precio ha dado un salto")
             esperar("Planes que ya no se ejecutan")
             foto("cartera-split-y-plan-parado", alta = true)

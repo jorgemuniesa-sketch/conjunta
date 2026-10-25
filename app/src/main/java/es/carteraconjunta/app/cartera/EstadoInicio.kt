@@ -2,20 +2,21 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
-import es.carteraconjunta.core.inversiones.Aportaciones
-import es.carteraconjunta.core.inversiones.EvolucionCartera
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
-import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.EstadoCuenta
-import es.carteraconjunta.core.modelo.Foto
+import es.carteraconjunta.core.modelo.Fondo
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 
 /*
@@ -35,12 +36,26 @@ internal data class EstadoInicio(
     val rentabilidad: Map<Vista, RentabilidadCartera?>,
     /**
      * Los puntos de la evolución de la cartera de cada vista, del día más antiguo al más reciente (la del patrimonio es
-     * la de su pantalla, `RepositorioPatrimonio`): en el total, valor e invertido; en cada persona, su valor; en la
-     * conjunta, nada. Cada punto lleva lo aportado ese día por las personas de la vista ([Aportaciones]).
+     * la de su pantalla, `RepositorioPatrimonio`): los mismos de «Aportado y valor» ([EstadoCartera.evolucion]), con el
+     * valor y lo aportado desde el primer día; en la conjunta, nada. Cada punto lleva lo aportado ese día por las
+     * personas de la vista.
      */
     val evolucionCartera: Map<Vista, List<PuntoEvolucion>>,
     /** Cómo le ha ido la bolsa a la cartera de cada vista en cada periodo que se puede contar ([Panel.mercado]). */
     val mercado: Map<Vista, Map<PeriodoMercado, MercadoDePeriodo>> = emptyMap(),
+    /**
+     * Cuántas cosas esperan una decisión en Cartera ([EstadoCartera.porDecidir]); null mientras no se sabe. La de antes
+     * se sigue viendo hasta que llega la nueva.
+     */
+    val porDecidir: Int? = null,
+)
+
+/** Lo que, además de [DatosPanel], hace falta para contar lo que espera una decisión en Cartera. */
+internal class DeLaCartera(
+    val fondos: List<Fondo> = emptyList(),
+    val planes: List<Plan> = emptyList(),
+    /** Las salidas de inversión, con su concepto. */
+    val inversiones: List<Movimiento> = emptyList(),
 )
 
 /**
@@ -52,29 +67,38 @@ internal data class EstadoInicio(
  *
  * La rentabilidad anterior se sigue viendo hasta que llega la nueva, para que no desaparezca con cada cambio de los
  * datos. [rentabilidadAnterior] da la que ya se veía cuando se vuelve a empezar a leer (al volver a la app).
+ *
+ * Entre las cifras y la rentabilidad se cuenta lo que espera una decisión en Cartera, con [deLaCartera] y como lo cuenta
+ * la pestaña ([EstadoCartera.porDecidir]).
  */
 internal fun estadosDeInicio(
     datos: Flow<DatosPanel>,
     hoy: LocalDate,
     rentabilidadAnterior: () -> Map<Vista, RentabilidadCartera?> = { emptyMap() },
+    deLaCartera: Flow<DeLaCartera> = flowOf(DeLaCartera()),
     vistaActual: () -> Vista,
 ): Flow<EstadoInicio> = flow {
     var rentabilidad = rentabilidadAnterior()
-    datos.conflate().collect { leidos ->
+    var porDecidir: Int? = null
+    combine(datos, deLaCartera) { leidos, cartera -> leidos to cartera }.conflate().collect { (leidos, cartera) ->
         val valoracion = Panel.valorar(leidos, hoy)
         val ordenadas = leidos.fotos.sortedBy { it.fecha }
         val historico = HistoricoPrecios(leidos.precios)
         val estado = EstadoInicio(
             cifras = Vista.entries.associateWith { Panel.cifras(valoracion, leidos.cuentas, it, leidos.nombres) },
             rentabilidad = rentabilidad,
-            evolucionCartera = Vista.entries.associateWith { puntosDeCartera(ordenadas, it, leidos.compras) },
+            evolucionCartera = Vista.entries.associateWith { EstadoCartera.evolucion(it, ordenadas, leidos.compras) },
             mercado = Vista.entries.associateWith { Panel.mercado(leidos, valoracion, it, historico) },
+            porDecidir = porDecidir,
         )
         emit(estado)
+        porDecidir = EstadoCartera.porDecidir(leidos, cartera.fondos, cartera.planes, hoy, cartera.inversiones)
+        val conPendiente = estado.copy(porDecidir = porDecidir)
+        emit(conPendiente)
         val primera = vistaActual()
         for (vista in listOf(primera) + Vista.entries.filter { it != primera }) {
             rentabilidad = rentabilidad + (vista to Panel.rentabilidadAnual(leidos, valoracion, vista, hoy))
-            emit(estado.copy(rentabilidad = rentabilidad))
+            emit(conPendiente.copy(rentabilidad = rentabilidad))
         }
     }
 }
@@ -88,25 +112,3 @@ internal fun frescura(cuentas: List<CuentaE>, vista: Vista): Long? = cuentas
     .filter { c -> c.status != EstadoCuenta.CADUCADA.id && Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) == true }
     .mapNotNull { it.lastSync }
     .minOrNull()
-
-/**
- * Los puntos de la evolución de la cartera de [vista] con las fotos ya [ordenadas] por fecha, cada uno con lo que
- * aportaron ese día las personas de la vista. Desde el primer día con cartera: las fotos de antes valen cero y no son
- * datos ([EvolucionCartera.desdeElPrimerDato]).
- */
-private fun puntosDeCartera(ordenadas: List<Foto>, vista: Vista, compras: List<Compra>): List<PuntoEvolucion> {
-    if (vista == Vista.CONJUNTA) return emptyList()
-    val valor = { foto: Foto ->
-        when (vista) {
-            Vista.TOTAL -> foto.valorCartera
-            Vista.P1 -> foto.valorP1
-            else -> foto.valorP2
-        }
-    }
-    val conDatos = EvolucionCartera.desdeElPrimerDato(ordenadas, valor)
-    val aportado = Aportaciones.porPunto(conDatos.map { it.fecha }, compras.filter { vista.incluye(Titular.de(it.persona)) })
-    return conDatos.mapIndexed { i, foto ->
-        val valores = if (vista == Vista.TOTAL) listOf(foto.valorCartera, foto.invertido) else listOf(valor(foto))
-        PuntoEvolucion(foto.fecha, valores, aportado[i])
-    }
-}

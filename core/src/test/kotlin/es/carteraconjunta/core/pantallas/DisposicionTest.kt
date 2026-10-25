@@ -82,8 +82,10 @@ class DisposicionTest {
     fun loQueNoSePuedeOcultarSeMuevePeroSeVeSiempre() {
         assertFalse(PENDIENTE.ocultable)
         assertEquals(fabrica, fabrica.mostrar(PENDIENTE, false))
-        val abajo = fabrica.bajar(PENDIENTE)
-        assertEquals(listOf(RESUMEN, PENDIENTE), abajo.orden.take(2))
+        // De fábrica va debajo del resumen; se puede subir por encima.
+        assertEquals(listOf(RESUMEN, PENDIENTE), fabrica.orden.take(2))
+        val arriba = fabrica.subir(PENDIENTE)
+        assertEquals(listOf(PENDIENTE, RESUMEN), arriba.orden.take(2))
         // Ni un texto guardado a mano la oculta.
         val leida = cartera.deTexto("-pendiente,-resumen")
         assertTrue(leida.estaVisible(PENDIENTE))
@@ -93,11 +95,11 @@ class DisposicionTest {
 
     @Test
     fun subirYBajarCambianConLaVecinaYNoSeSalenDeLaLista() {
-        val arriba = fabrica.subir(RESUMEN)
-        assertEquals(listOf(RESUMEN, PENDIENTE) + SeccionCartera.entries.drop(2), arriba.orden)
-        assertFalse(arriba.puedeSubir(RESUMEN))
-        assertEquals(arriba, arriba.subir(RESUMEN))
-        assertEquals(fabrica, arriba.bajar(RESUMEN))
+        val arriba = fabrica.subir(PENDIENTE)
+        assertEquals(listOf(PENDIENTE, RESUMEN) + SeccionCartera.entries.drop(2), arriba.orden)
+        assertFalse(arriba.puedeSubir(PENDIENTE))
+        assertEquals(arriba, arriba.subir(PENDIENTE))
+        assertEquals(fabrica, arriba.bajar(PENDIENTE))
 
         assertFalse(fabrica.puedeBajar(GESTION))
         assertEquals(fabrica, fabrica.bajar(GESTION))
@@ -107,8 +109,8 @@ class DisposicionTest {
 
     @Test
     fun seGuardaComoTextoYVuelveIgual() {
-        val mia = fabrica.subir(ETF).mostrar(GRAFICO, false).bajar(PENDIENTE).mostrar(GESTION, false)
-        assertEquals("resumen,pendiente,etf,cuadre,mercado,-grafico,coste,proyeccion,-gestion", mia.aTexto())
+        val mia = fabrica.subir(ETF).mostrar(GRAFICO, false).subir(PENDIENTE).mostrar(GESTION, false)
+        assertEquals("pendiente,resumen,etf,cuadre,mercado,-grafico,coste,proyeccion,-gestion", mia.aTexto())
         assertEquals(mia, cartera.deTexto(mia.aTexto()))
         assertEquals(fabrica, cartera.deTexto(fabrica.aTexto()))
         assertEquals(fabrica, mia.deFabrica())
@@ -119,14 +121,14 @@ class DisposicionTest {
     fun unTextoRaroNoFallaYLasSeccionesNuevasEntranEnSuSitio() {
         // Ids que ya no existen, repetidos y con espacios.
         val leida = cartera.deTexto(" gestion , seccion_antigua,-resumen,gestion,,-")
-        // La que falta y es la primera de fábrica entra la primera; las demás, detrás de su anterior.
-        assertEquals(listOf(PENDIENTE, GESTION, RESUMEN, CUADRE), leida.orden.take(4))
+        // Las que faltan entran detrás de su anterior de fábrica.
+        assertEquals(listOf(GESTION, RESUMEN, PENDIENTE, CUADRE), leida.orden.take(4))
         assertEquals(setOf(RESUMEN), leida.ocultas)
         assertEquals(SeccionCartera.entries.toSet(), leida.orden.toSet())
 
         // Guardado cuando solo había tres secciones: las que llegaron después entran detrás de su anterior de fábrica.
         val antigua = cartera.deTexto("etf,pendiente,-coste")
-        assertEquals(listOf(ETF, MERCADO, GRAFICO, PENDIENTE, RESUMEN, CUADRE, COSTE, PROYECCION, GESTION), antigua.orden)
+        assertEquals(listOf(RESUMEN, ETF, MERCADO, GRAFICO, PENDIENTE, CUADRE, COSTE, PROYECCION, GESTION), antigua.orden)
         assertEquals(setOf(COSTE), antigua.ocultas)
 
         // La primera de fábrica, si falta, entra la primera.

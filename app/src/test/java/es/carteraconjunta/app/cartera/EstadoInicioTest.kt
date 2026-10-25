@@ -71,10 +71,18 @@ class EstadoInicioTest {
     fun primeroSalenLasCifrasYDespuesLaRentabilidadEmpezandoPorLaVistaQueSeVe() = runTest {
         val estados = estadosDeInicio(flowOf(datos), hoy) { Vista.P1 }.toList()
 
-        // Un estado con las cifras, para pintar cuanto antes, y uno más por cada vista según llega su rentabilidad.
-        assertEquals(5, estados.size)
+        // Un estado con las cifras, para pintar cuanto antes, otro con lo que espera una decisión en Cartera y uno más por
+        // cada vista según llega su rentabilidad.
+        assertEquals(6, estados.size)
         assertTrue(estados[0].rentabilidad.isEmpty())
-        assertEquals(setOf(Vista.P1), estados[1].rentabilidad.keys)
+        assertNull(estados[0].porDecidir)
+        assertTrue(estados[1].rentabilidad.isEmpty())
+        // Como lo cuenta Cartera: aquí, la compra de un ETF que no está dado de alta.
+        val enCartera = EstadoCartera.porDecidir(datos, emptyList(), emptyList(), hoy, emptyList())
+        assertEquals(1, enCartera)
+        assertEquals(enCartera, estados[1].porDecidir)
+        assertEquals(setOf(Vista.P1), estados[2].rentabilidad.keys)
+        assertEquals(enCartera, estados.last().porDecidir)
         assertEquals(Vista.entries.toSet(), estados.last().rentabilidad.keys)
 
         // Las cifras y la rentabilidad de cada vista son las de Panel, y las cifras no cambian mientras llega lo demás.
@@ -114,10 +122,11 @@ class EstadoInicioTest {
             listOf(LocalDate.parse("2026-09-29"), LocalDate.parse("2026-09-30")),
             estado.evolucionCartera.getValue(Vista.TOTAL).map { it.fecha },
         )
-        // En el total, valor e invertido; en cada persona, su valor; la conjunta no tiene cartera.
-        assertEquals(listOf(Dinero(100), Dinero(90)), estado.evolucionCartera.getValue(Vista.TOTAL).first().valores)
-        assertEquals(listOf(Dinero(60)), estado.evolucionCartera.getValue(Vista.P1).first().valores)
-        assertEquals(listOf(Dinero(100)), estado.evolucionCartera.getValue(Vista.P2).last().valores)
+        // En cada vista, su valor y lo aportado desde el primer día, como «Aportado y valor» (la compra de hoy cae después
+        // de la última foto); la conjunta no tiene cartera.
+        assertEquals(listOf(Dinero(100), Dinero.CERO), estado.evolucionCartera.getValue(Vista.TOTAL).first().valores)
+        assertEquals(listOf(Dinero(60), Dinero.CERO), estado.evolucionCartera.getValue(Vista.P1).first().valores)
+        assertEquals(listOf(Dinero(100), Dinero.CERO), estado.evolucionCartera.getValue(Vista.P2).last().valores)
         assertTrue(estado.evolucionCartera.getValue(Vista.CONJUNTA).isEmpty())
     }
 
@@ -147,19 +156,19 @@ class EstadoInicioTest {
         }
         val estados = estadosDeInicio(cambios, hoy) { Vista.P1 }.toList()
 
-        assertEquals(10, estados.size)
+        assertEquals(12, estados.size)
         // El primer estado de los datos nuevos ya trae sus cifras, y de rentabilidad, la que había.
         assertEquals(
             Panel.cifras(Panel.valorar(sinCompra, hoy), sinCompra.cuentas, Vista.P1, sinCompra.nombres),
-            estados[4].cifras[Vista.P1],
+            estados[5].cifras[Vista.P1],
         )
         assertEquals(
             Panel.cifras(Panel.valorar(datos, hoy), datos.cuentas, Vista.P1, datos.nombres),
-            estados[5].cifras[Vista.P1],
+            estados[6].cifras[Vista.P1],
         )
-        assertNotEquals(estados[4].cifras, estados[5].cifras)
-        assertEquals(estados[4].rentabilidad, estados[5].rentabilidad)
-        assertEquals(Vista.entries.toSet(), estados[5].rentabilidad.keys)
+        assertNotEquals(estados[5].cifras, estados[6].cifras)
+        assertEquals(estados[5].rentabilidad, estados[6].rentabilidad)
+        assertEquals(Vista.entries.toSet(), estados[6].rentabilidad.keys)
     }
 
     @Test
@@ -168,7 +177,7 @@ class EstadoInicioTest {
 
         val estados = estadosDeInicio(flowOf(datos), hoy, rentabilidadAnterior = { yaVista }) { Vista.P1 }.toList()
 
-        assertEquals(5, estados.size)
+        assertEquals(6, estados.size)
         assertEquals(yaVista, estados.first().rentabilidad)
         assertEquals(yaVista, estados.last().rentabilidad)
     }

@@ -102,7 +102,8 @@ class InicioTest {
         var abiertas = 0
         pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = { abiertas++ }) } }
         esperar("Pendiente en Cartera")
-        esperar("1 plan detectado sin ETF")
+        // Con las mismas palabras que la línea de lo pendiente de Cartera.
+        esperar("1 cosa por decidir")
         pantalla.onNodeWithText("Pendiente en Cartera").performClick()
         assertEquals(1, abiertas)
     }

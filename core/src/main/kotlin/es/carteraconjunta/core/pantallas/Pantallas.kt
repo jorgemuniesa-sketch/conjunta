@@ -39,9 +39,14 @@ enum class SeccionAnalisis(override val id: String) : SeccionPantalla {
 
 /** La pestaña Cartera, debajo del selector de vista. */
 enum class SeccionCartera(override val id: String, override val ocultable: Boolean = true) : SeccionPantalla {
-    /** Planes detectados y compras sin ETF: Inicio manda aquí a resolverlos, así que no se ocultan. */
-    PENDIENTE("pendiente", ocultable = false),
+    /** Lo que vale la cartera: de fábrica, lo primero, para que se vea sin desplazar aunque haya algo pendiente. */
     RESUMEN("resumen"),
+
+    /**
+     * Planes detectados, compras sin ETF y lo demás que espera una decisión, plegado en una línea debajo del resumen:
+     * Inicio manda aquí a resolverlos, así que no se ocultan.
+     */
+    PENDIENTE("pendiente", ocultable = false),
     CUADRE("cuadre"),
     ETF("etf"),
     MERCADO("mercado"),

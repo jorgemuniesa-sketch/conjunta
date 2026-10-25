@@ -376,8 +376,11 @@ Los de `ui/graficos/`, siempre. Reglas comunes:
 - **Rejilla de líneas finísimas** en `trazo`, sin discontinuas; ejes en `labelSmall`, tinta secundaria, a la derecha.
   Tres marcas como mucho.
 - **Líneas suaves** (`curva()`: cada tramo pasa por el punto medio entre dos días, sin pasarse de lo que hubo), de
-  2,25 dp, con un degradado debajo del 22 % al 0 % de su color. La serie de referencia (lo invertido) va discontinua y
-  sin área.
+  2,25 dp, con un degradado debajo del 22 % al 0 % de su color. La serie de referencia (lo aportado) va discontinua y
+  sin área. En los gráficos de la cartera (la evolución de Inicio y «Aportado y valor») es siempre la misma: lo que
+  valía la cartera al empezar el periodo más lo aportado en él (`SerieEvolucion.deLoAportado`), con la leyenda
+  «Valor» y «Aportado», para que la distancia entre las dos líneas sea lo que ha hecho la bolsa. Lo invertido desde
+  siempre es una cifra suelta (la cabecera de Cartera, la portada), no una línea.
 - **Barras** con las puntas redondas; la elegida entera y las demás al 30 %.
 - **Donut** de 11 % de grosor con huecos de 2,4° entre porciones; la elegida, más gruesa. En el centro, la cifra en
   `headlineSmall` (Inter Display).
@@ -705,6 +708,11 @@ Inicio se mira a diario: cada cosa sale una vez, en la tarjeta que le toca.
 - **Una vista que no puede tener cartera (la conjunta) no pinta tarjetas de cartera**, ni un aviso de que no la tiene;
   una que puede tenerla y aún no tiene ETF lleva un solo aviso, en el sitio de la primera.
 - **Las explicaciones fijas, plegadas** detrás de su (i) (`AyudaPlegada`).
+- **Lo pendiente no tapa la cifra**: en Cartera, el resumen va arriba y lo que espera una decisión, debajo, plegado en
+  una línea en ámbar sobre `atencionSuave` («2 cosas por decidir · Ver», «1 cosa por decidir» en singular, con el
+  icono (i) y el chevron), que despliega ahí mismo sus tarjetas (`PorDecidir`); es un botón con su estado (plegado o
+  desplegado) y sin nada pendiente no sale. El aviso de Inicio («Pendiente en Cartera») dice lo mismo con las mismas
+  palabras y la misma cuenta.
 - **La conjunta, en bruto**: «Entra» dice qué llega de vuestras cuentas (traspasos) y qué de fuera, que es lo que explica
   que no dé lo mismo que «Este mes», que no cuenta los traspasos. En la vista conjunta va en lugar de «Este mes», con su
   presupuesto: el mismo mes no se cuenta dos veces. Su «Saldo hoy» solo sale si «Cuentas» está oculta.

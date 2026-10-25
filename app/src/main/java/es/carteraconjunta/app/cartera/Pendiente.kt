@@ -1,6 +1,13 @@
 package es.carteraconjunta.app.cartera
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,24 +17,35 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -43,9 +61,11 @@ import es.carteraconjunta.core.modelo.Plan
 import java.time.LocalDate
 
 /*
- * Lo pendiente de la pestaña Cartera, arriba del todo y en todas las vistas: los ETF que dicen los conceptos y aún no
- * están dados de alta, los planes detectados a los que la app no ha podido dar su ETF sola y las compras sin ETF. Todo
- * se resuelve con un toque: el ETF más probable ya va propuesto y, si no lo hay, los ETF de la persona salen a mano.
+ * Lo pendiente de la pestaña Cartera, debajo del resumen y en todas las vistas: los ETF que dicen los conceptos y aún no
+ * están dados de alta, los posibles splits, los planes que ya no se ejecutan, los planes detectados a los que la app no
+ * ha podido dar su ETF sola y las compras sin ETF. Va plegado en una línea («2 cosas por decidir · Ver») para que el
+ * valor de la cartera se vea sin desplazar; al tocarla, se despliegan ahí mismo sus tarjetas. Todo se resuelve con un
+ * toque: el ETF más probable ya va propuesto y, si no lo hay, los ETF de la persona salen a mano.
  *
  * No es un error, es una pregunta: cada tarjeta lleva el icono de lo que pregunta (un ETF, un plan, una compra) en el
  * ámbar de lo que pide atención, y la respuesta en el verde de la marca, a un toque.
@@ -73,6 +93,60 @@ internal fun EstadoCartera.opciones(compra: Compra): OpcionesEtf = OpcionesEtf(
     propuesta = asignaciones.propuestasCompra[compra.clave]?.let { p -> fondos.firstOrNull { it.isin == p.isin }?.let { it to p.por } },
     fondos = fondosPara(compra.persona),
 )
+
+/**
+ * Lo pendiente, plegado: una línea en el ámbar de lo que pide atención, con su icono, cuántas cosas esperan una decisión
+ * ([EstadoCartera.porDecidir]) y «Ver»; al tocarla se despliegan debajo, ahí mismo, las [tarjetas] de siempre (y otra vez
+ * se pliegan). Sin nada pendiente no sale. Para TalkBack es un botón con su estado, plegado o desplegado. Se recuerda
+ * desplegada mientras se va a otra pestaña y se vuelve.
+ */
+@Composable
+internal fun PorDecidir(cuantas: Int, tarjetas: @Composable () -> Unit) {
+    if (cuantas <= 0) return
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    val giro by animateFloatAsState(if (abierta) -90f else 90f, tween(Movimiento.MEDIO, easing = Movimiento.Estandar), label = "por-decidir")
+    val estado = stringResource(if (abierta) R.string.cartera_por_decidir_desplegado else R.string.cartera_por_decidir_plegado)
+    val accion = stringResource(if (abierta) R.string.cartera_plegar else R.string.cartera_ver)
+    val atencion = Conjunta.colores.atencion
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(Conjunta.colores.atencionSuave)
+                .clickable(onClickLabel = accion, role = Role.Button) { abierta = !abierta }
+                .semantics { stateDescription = estado }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = Espacio.l, vertical = Espacio.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+        ) {
+            Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = atencion, modifier = Modifier.size(18.dp))
+            Text(
+                stringResource(R.string.cartera_por_decidir_linea, pluralStringResource(R.plurals.cartera_por_decidir, cuantas, cuantas), accion),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                color = atencion,
+            )
+            Icon(
+                painterResource(R.drawable.ic_chevron_derecha),
+                contentDescription = null,
+                tint = atencion,
+                modifier = Modifier.size(18.dp).rotate(giro),
+            )
+        }
+        AnimatedVisibility(
+            abierta,
+            enter = expandVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeIn(tween(Movimiento.MEDIO, delayMillis = 40)),
+            exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
+        ) {
+            // El hueco de encima va dentro: plegada, la línea no deja un hueco de más debajo.
+            Column(Modifier.padding(top = Espacio.entreTarjetas), verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas)) {
+                tarjetas()
+            }
+        }
+    }
+}
 
 /** Cabecera de una tarjeta de lo pendiente: el icono de lo que se pregunta, el título y qué hay que hacer. */
 @Composable

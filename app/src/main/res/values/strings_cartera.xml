@@ -282,16 +282,15 @@
     <string name="panel_sin_asignar">Compras sin ETF asignado (a coste)</string>
     <string name="panel_evolucion">Evolución de la cartera</string>
     <string name="inicio_pendiente_titulo">Pendiente en Cartera</string>
-    <plurals name="inicio_pendiente_planes">
-        <item quantity="one">%1$d plan detectado sin ETF</item>
-        <item quantity="many">%1$d planes detectados sin ETF</item>
-        <item quantity="other">%1$d planes detectados sin ETF</item>
+    <!-- Lo pendiente de Cartera, plegado en una línea; el aviso de Inicio dice lo mismo. -->
+    <plurals name="cartera_por_decidir">
+        <item quantity="one">%1$d cosa por decidir</item>
+        <item quantity="many">%1$d cosas por decidir</item>
+        <item quantity="other">%1$d cosas por decidir</item>
     </plurals>
-    <plurals name="inicio_pendiente_compras">
-        <item quantity="one">%1$d compra sin asignar</item>
-        <item quantity="many">%1$d compras sin asignar</item>
-        <item quantity="other">%1$d compras sin asignar</item>
-    </plurals>
+    <string name="cartera_por_decidir_linea">%1$s · %2$s</string>
+    <string name="cartera_por_decidir_plegado">Plegado</string>
+    <string name="cartera_por_decidir_desplegado">Desplegado</string>
 
     <!-- Cuadrar con Trade Republic -->
     <string name="cartera_cuadrar">Cuadrar</string>

@@ -73,9 +73,9 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
- * Pestaña Cartera: de arriba abajo, lo que espera una decisión (planes detectados y compras sin asignar), el resumen de
- * la cartera de la vista elegida con el gráfico de lo aportado y el valor, sus ETF como filas que abren la pantalla de
- * cada uno ([PantallaEtf]), lo que cuesta al año, la cuenta de «¿Y si seguimos así?» y, debajo y plegada, la gestión. Ese es
+ * Pestaña Cartera: de arriba abajo, el resumen de la cartera de la vista elegida, lo que espera una decisión (planes
+ * detectados, compras sin asignar…) plegado en una línea ([PorDecidir]), sus ETF como filas que abren la pantalla de
+ * cada uno ([PantallaEtf]), el gráfico de lo aportado y el valor, lo que cuesta al año, la cuenta de «¿Y si seguimos así?» y, debajo y plegada, la gestión. Ese es
  * el orden de fábrica: cada persona elige en su móvil qué sale y en qué orden ([SeccionCartera]), y lo mismo en la
  * pantalla de un ETF.
  */
@@ -589,7 +589,7 @@ private fun ContenidoCartera(
     // El aviso de la vista sin nada que enseñar va donde la primera de sus secciones que se vea (o, si se han ocultado
     // todas, donde está la primera de ellas): así no queda un hueco ni se pierde lo que hay que hacer.
     val sitioDelAviso = disposicion.visibles.firstOrNull { it in DE_LA_VISTA } ?: disposicion.orden.first { it in DE_LA_VISTA }
-    // Un posible split ya se avisa arriba, en lo pendiente, con su botón de cuadrar: la tarjeta del cuadre no lo repite.
+    // Un posible split ya se avisa en lo pendiente, con su botón de cuadrar: la tarjeta del cuadre no lo repite.
     val splitAvisado = estado.splits.isNotEmpty() && disposicion.estaVisible(SeccionCartera.PENDIENTE)
     Column(
         modifier = modifier
@@ -606,8 +606,9 @@ private fun ContenidoCartera(
             if (seccion == sitioDelAviso) AvisoDeLaVista(estado, vista, cartera, acciones)
             if (!disposicion.estaVisible(seccion)) return@forEach
             when (seccion) {
-                // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea.
-                SeccionCartera.PENDIENTE -> {
+                // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea. Va plegado en una línea,
+                // para que el resumen se vea sin desplazar, y sus tarjetas se despliegan ahí mismo.
+                SeccionCartera.PENDIENTE -> PorDecidir(estado.porDecidir) {
                     EtfsPorDarDeAlta(estado.asignaciones.nuevos, nombre, acciones.darDeAlta)
                     AvisosDeSplit(estado.splits, nombre, acciones.cuadrar)
                     PlanesQueYaNoSeEjecutan(

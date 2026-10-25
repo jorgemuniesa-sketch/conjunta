@@ -1,5 +1,9 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -124,9 +128,11 @@ class PantallaCarteraTest {
             app.precios.guardar(listOf(Precio(BaseDePrueba.WORLD.isin, hoy, BigDecimal("11.05"), FuentePrecio.EODHD)))
         }
         abrir()
+        // Plegado, lo pendiente ya dice que hay algo; desplegado, el aviso del split.
+        desplegarLoPendiente("1 cosa por decidir · Ver")
         esperar("Hay que cuadrar: el precio ha dado un salto")
         esperar("Vuestros ETF")
-        // El aviso de arriba ya lleva su botón de cuadrar: la tarjeta del cuadre no dice lo mismo debajo.
+        // El aviso de lo pendiente ya lleva su botón de cuadrar: la tarjeta del cuadre no dice lo mismo debajo.
         assertEquals(0, pantalla.onAllNodesWithText("Participaciones por cuadrar").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("dividido las participaciones. Copia", substring = true).fetchSemanticsNodes().size)
     }
@@ -317,8 +323,12 @@ class PantallaCarteraTest {
         runBlocking { Inversiones.recalcular(app) }
     }
 
+    /**
+     * Revisión del tester (A26): lo pendiente ocupaba la primera pantalla y el valor no se veía sin desplazar. Ahora el
+     * resumen va arriba y lo pendiente, debajo y plegado en una línea, que es un botón con su estado para TalkBack.
+     */
     @Test
-    fun loPendienteVaLoPrimeroYSeResuelveDesdeAhi() {
+    fun loPendienteVaPlegadoDebajoDelResumenYSeResuelveDesdeAhi() {
         conPosiciones()
         // Benito tiene dos ETF: la app no puede saber sola cuál compra su plan detectado ni su compra suelta.
         runBlocking {
@@ -329,16 +339,30 @@ class PantallaCarteraTest {
         conPlanDetectado()
         conCompraSinAsignar()
         abrir()
-        esperar("Planes detectados")
-        esperar("Compras sin asignar")
+        esperar("2 cosas por decidir · Ver")
         esperar("Vuestros ETF")
 
-        // Lo pendiente, encima del resumen y de los ETF.
+        // Plegado: el resumen arriba, la línea debajo y sus tarjetas sin pintar.
         fun altura(texto: String) = pantalla.onNodeWithText(texto).fetchSemanticsNode().positionInRoot.y
-        assertTrue(altura("Planes detectados") < altura("Compras sin asignar"))
-        assertTrue(altura("Compras sin asignar") < altura("Cartera · Total"))
-        assertTrue(altura("Cartera · Total") < altura("Vuestros ETF"))
+        assertEquals(0, pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().size)
+        assertTrue(altura("Cartera · Total") < altura("2 cosas por decidir · Ver"))
+        assertTrue(altura("2 cosas por decidir · Ver") < altura("Vuestros ETF"))
         assertTrue(altura("Vuestros ETF") < altura("Gestión"))
+        // Para TalkBack, un botón que dice si está plegado o desplegado.
+        val plegada = pantalla.onNode(hasText("2 cosas por decidir · Ver") and hasClickAction())
+        plegada.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        plegada.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Plegado"))
+
+        // Al tocarla se despliegan ahí mismo las tarjetas de siempre, entre la línea y los ETF.
+        plegada.performClick()
+        esperar("Planes detectados")
+        esperar("Compras sin asignar")
+        pantalla.onNode(hasText("2 cosas por decidir · Cerrar") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Desplegado"))
+        assertTrue(altura("Cartera · Total") < altura("2 cosas por decidir · Cerrar"))
+        assertTrue(altura("2 cosas por decidir · Cerrar") < altura("Planes detectados"))
+        assertTrue(altura("Planes detectados") < altura("Compras sin asignar"))
+        assertTrue(altura("Compras sin asignar") < altura("Vuestros ETF"))
 
         // La compra sin ETF se asigna con un toque desde la tarjeta de lo pendiente: un chip por cada ETF de Benito (el
         // primero es el del plan, que va encima).
@@ -348,12 +372,16 @@ class PantallaCarteraTest {
             runBlocking { app.db.cartera().compra("p2", "suelta") }?.isin == BaseDePrueba.WORLD.isin
         }
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Compras sin asignar").fetchSemanticsNodes().isEmpty() }
+        // Queda una, en singular, y sigue desplegada.
+        esperar("1 cosa por decidir · Cerrar")
 
         // Y al plan detectado, igual: deja de estar pendiente y pasa a ser un plan más.
         pantalla.onNodeWithText("¿Qué ETF compra?").assertExists()
         pantalla.onAllNodes(hasText("S&P 500 inventado") and hasClickAction())[0].performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().isEmpty() }
         assertEquals(BaseDePrueba.SP500.isin, runBlocking { app.db.planes().buscar("plan-detectado") }?.isin)
+        // Sin nada pendiente, la línea no sale.
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("por decidir", substring = true).fetchSemanticsNodes().isEmpty() }
         esperar("2 activos · 75,00\u00A0€ a la semana")
     }
 
@@ -387,6 +415,7 @@ class PantallaCarteraTest {
         )
         runBlocking { Inversiones.recalcular(app) }
         abrir()
+        desplegarLoPendiente("1 cosa por decidir · Ver")
         esperar("ETF por dar de alta")
         // Con el nombre que dice el concepto, su ISIN, la compra que ya va a él y de quién es.
         pantalla.onNodeWithText("IE00BK5BQT80").assertExists()
@@ -410,6 +439,7 @@ class PantallaCarteraTest {
     fun descartarUnPlanDetectadoLoQuitaDeLoPendiente() {
         conPlanDetectado()
         abrir()
+        desplegarLoPendiente("1 cosa por decidir · Ver")
         esperar("Planes detectados")
         pantalla.onNodeWithText("Benito · 25,00\u00A0€").assertExists()
 
@@ -439,6 +469,12 @@ class PantallaCarteraTest {
     }
 
     private fun fecha(dia: LocalDate) = es.carteraconjunta.core.Fechas.corta(dia)
+
+    /** Despliega lo pendiente, que sale plegado en una línea ([linea]: «1 cosa por decidir · Ver»). */
+    private fun desplegarLoPendiente(linea: String) {
+        esperar(linea)
+        pantalla.onNode(hasText(linea) and hasClickAction()).performScrollTo().performClick()
+    }
 
     /** Espera a que haya en pantalla un texto que lo contenga: los datos llegan de Room, fuera del hilo principal. */
     private fun esperar(texto: String) {
