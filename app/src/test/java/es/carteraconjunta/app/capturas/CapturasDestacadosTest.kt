@@ -15,7 +15,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.destacados.CARGOS_A_LA_VISTA
@@ -235,12 +237,33 @@ class CapturasDestacadosTest : CapturasBase() {
         }
     }
 
-    /** Pulsa la casilla del calendario de [fecha] (su descripción empieza por el día de la semana y la fecha). */
+    /**
+     * Pulsa la casilla del calendario de [fecha] (su descripción empieza por el día de la semana y la fecha). No usa
+     * `performScrollTo`: repite hasta que el nodo se ve, pero el desplazamiento va animado y en las capturas el reloj
+     * solo avanza a mano, así que con el día fuera de la pantalla no acababa nunca (y se quedaba sin memoria). Se
+     * desplaza lo justo y se deja correr el reloj.
+     */
     private fun pulsarDia(fecha: LocalDate) {
         val texto = FormatoDestacados.diaDeLaSemana(fecha) + ", " + fecha.dayOfMonth + " de " + FormatoDestacados.mes(YearMonth.from(fecha)).lowercase()
-        val nodo = pantalla.onAllNodes(hasContentDescription(texto, substring = true) and hasClickAction()).onFirst()
-        nodo.performScrollTo()
-        nodo.performClick()
+        val dia = pantalla.onAllNodes(hasContentDescription(texto, substring = true) and hasClickAction()).onFirst()
+        val nodo = dia.fetchSemanticsNode()
+        val contenedor = generateSequence(nodo.parent) { it.parent }.firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }
+        if (contenedor != null) {
+            val arriba = nodo.positionInRoot.y - contenedor.positionInRoot.y
+            val abajo = arriba + nodo.size.height - contenedor.size.height
+            val distancia = when {
+                abajo > 0 -> abajo + MARGEN_PX
+                arriba < 0 -> arriba - MARGEN_PX
+                else -> 0f
+            }
+            if (distancia != 0f) {
+                pantalla.onNode(SemanticsMatcher("el contenedor que se desplaza") { it.id == contenedor.id })
+                    .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distancia) }
+                pantalla.mainClock.advanceTimeBy(DESPLAZAMIENTO_MS)
+                pantalla.waitForIdle()
+            }
+        }
+        dia.performClick()
     }
 
     /** El día 28 que viene: el de la nómina de Ana en [DatosCapturas]. */
@@ -359,6 +382,10 @@ class CapturasDestacadosTest : CapturasBase() {
     }
 
     private companion object {
+        /** Lo que queda por encima del día pulsado al desplazar, y lo que se deja correr el reloj para que acabe. */
+        const val MARGEN_PX = 24f
+        const val DESPLAZAMIENTO_MS = 1_000L
+
         val OCTUBRE: YearMonth = YearMonth.of(2026, 10)
         val HOY: LocalDate = LocalDate.of(2026, 10, 7)
 
