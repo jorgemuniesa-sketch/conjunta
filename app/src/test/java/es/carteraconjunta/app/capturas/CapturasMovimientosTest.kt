@@ -335,7 +335,13 @@ class CapturasMovimientosTest : CapturasBase() {
         }
     }
 
-    /** La pantalla de una categoría con una devolución: la cifra grande es la del análisis, con lo devuelto restado. */
+    /**
+     * La pantalla de una categoría con una devolución: la cifra grande es la del análisis, con lo devuelto restado. La
+     * compra de IKEA del mes anterior va puesta aquí: los datos de siempre cambian con el mes en que se pasa la prueba, y
+     * en algunos el mes anterior no tiene ningún gasto de Hogar (pasada en agosto, septiembre o noviembre de 2026, por
+     * ejemplo). Entonces lo devuelto no tenía de qué restar, contaba como ingreso de Hogar (es la regla) y no salía
+     * «devuelto».
+     */
     @Test
     fun categoriaConDevolucion() {
         datos()
@@ -343,6 +349,10 @@ class CapturasMovimientosTest : CapturasBase() {
             val finDelAnterior = AppConjunta.hoyMadridFecha().withDayOfMonth(1).minusDays(1)
             app.db.bancos().guardarMovimientos(
                 listOf(
+                    MovimientoE(
+                        DatosCapturas.CASA, "compra-ikea", finDelAnterior.withDayOfMonth(10).toString(), -4_590, "IKEA",
+                        null, "banco", null, null, null, System.currentTimeMillis(), "movil-capturas",
+                    ),
                     MovimientoE(
                         DatosCapturas.CASA, "devolucion-ikea", finDelAnterior.toString(), 1_000, "DEVOLUCION COMPRA TARJ. IKEA",
                         null, "banco", null, null, null, System.currentTimeMillis(), "movil-capturas",
