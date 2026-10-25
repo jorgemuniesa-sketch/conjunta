@@ -43,6 +43,17 @@ data class TotalesMes(
 
     /** Lo que suma [gastosPorCategoria]: [gastos] sin restar [bizumSinGasto]. */
     val gastosDeCategorias: Dinero get() = gastos + bizumSinGasto
+
+    /**
+     * Lo de [ingresos] que es de una categoría de gasto: lo que sobra de las devoluciones de gastos de otros meses (la
+     * devolución de un seguro), de lo recibido por Bizum, o una entrada que se ha quedado en una categoría de gasto. Es
+     * extraordinario: cuenta en las cifras del mes, pero no al prever ni al comparar con otros meses (decidido por el
+     * dueño el 25 de octubre de 2026).
+     */
+    val ingresosDevueltos: Dinero get() = ingresosPorCategoria.filterKeys { !it.esIngreso }.values.suma()
+
+    /** [ingresos] sin [ingresosDevueltos]: lo que entra de verdad cada mes, para medias, comparaciones y previsiones. */
+    val ingresosSinDevoluciones: Dinero get() = ingresos - ingresosDevueltos
 }
 
 /** *Totales* de docs/PLAN.md, por vista y por mes. Sin efectos secundarios. */

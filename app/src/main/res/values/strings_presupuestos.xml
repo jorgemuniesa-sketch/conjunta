@@ -3,6 +3,8 @@
     <string name="presupuestos_titulo">Presupuestos</string>
     <string name="presupuestos_total">Gasto total del mes</string>
     <string name="presupuestos_vacio">No hay presupuestos en esta vista.</string>
+    <!-- Bajo la tarjeta del día a día cuando se mide contra lo habitual: no es un presupuesto. -->
+    <string name="presupuestos_vacio_habitual">No habéis puesto ningún presupuesto en esta vista: el día a día se compara con lo habitual.</string>
     <string name="presupuestos_gastado_de">%1$s de %2$s</string>
     <string name="presupuestos_porcentaje">%1$d\u00A0%%</string>
     <string name="presupuestos_quedan_ritmo">Quedan %1$s: %2$s al día</string>
@@ -28,6 +30,10 @@
     <string name="dia_a_dia_frente_habitual">Sin recibos · frente a lo habitual en un mes</string>
     <string name="dia_a_dia_sin_recibos">Sin recibos ni suscripciones</string>
     <string name="dia_a_dia_quedan_ritmo">Quedan %1$s, unos %2$s al día</string>
+    <!-- Sin presupuesto, la barra va contra lo habitual en un mes: no es un límite que pasarse. -->
+    <string name="dia_a_dia_mas_que_habitual_mes">%1$s más que lo habitual en un mes</string>
+    <string name="dia_a_dia_quedan_habitual">Quedan %1$s hasta lo habitual en un mes, unos %2$s al día</string>
+    <string name="dia_a_dia_quedan_habitual_sin_ritmo">Quedan %1$s hasta lo habitual en un mes</string>
     <string name="dia_a_dia_habitual_mas">%1$s más que lo habitual a estas alturas (%2$s)</string>
     <string name="dia_a_dia_habitual_menos">%1$s menos que lo habitual a estas alturas (%2$s)</string>
     <string name="dia_a_dia_habitual_igual">Como lo habitual a estas alturas (%1$s)</string>

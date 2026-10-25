@@ -112,8 +112,8 @@ object Objetivos {
     }
 
     /**
-     * El ritmo de los últimos [MESES_RITMO] meses: lo que hay hoy menos lo que había entonces ([valorHace]), repartido
-     * por mes, y a dónde lleva. null si no se sabe lo que había: no se inventa.
+     * El ritmo de los últimos [MESES_RITMO] meses: lo que hay hoy menos lo que había entonces ([valorHace]) y menos las
+     * devoluciones de gastos de antes ([devueltoDeAntes]), repartido por mes, y a dónde lleva. null si no se sabe lo que había: no se inventa.
      *
      * Con fecha límite por delante, se llega a tiempo si al mismo ritmo lo que falta se cubre antes de ese día; si no,
      * se dice cuánto faltaría ese día. Sin fecha (o ya pasada), se da el mes en que se llegaría.
@@ -122,7 +122,8 @@ object Objetivos {
         val (desde, habia) = valorHace(objetivo, datos, hoy) ?: return null
         val dias = ChronoUnit.DAYS.between(desde, hoy)
         if (dias <= 0) return null
-        val crecido = (hay - habia).centimos
+        // Una devolución de un gasto de antes (la de un seguro pagado hace meses) es extraordinaria: no adelanta el plazo.
+        val crecido = (hay - habia - devueltoDeAntes(objetivo, desde, datos)).centimos
         // Al mes: lo crecido en esos días, llevado a los días de los tres meses y partido entre tres. Con la referencia
         // en su día exacto es lo crecido entre tres.
         val diasVentana = ChronoUnit.DAYS.between(referencia(hoy), hoy)
@@ -218,6 +219,28 @@ object Objetivos {
         val despues = datos.apuntesPorCuenta[cuenta.id].orEmpty()
             .filter { it.fecha.isAfter(fecha) && (hasta == null || !it.fecha.isAfter(hasta)) }
         return saldo - despues.map { it.importe }.suma()
+    }
+
+    /**
+     * Lo que han devuelto, después de [desde], gastos de ese día o anteriores (o de los que no se sabe cuál es) en las
+     * cuentas que cuentan para [objetivo]: un ingreso extraordinario que no dice a qué ritmo se ahorra (decidido por el
+     * dueño el 25 de octubre de 2026). Un Bizum que entra no cuenta aquí, ni lo que devuelve un gasto de después de
+     * [desde], que ya bajó lo que hay. Lo que entra después de la fecha del saldo tampoco: no está en él.
+     */
+    fun devueltoDeAntes(objetivo: Objetivo, desde: LocalDate, datos: DatosObjetivos): Dinero {
+        val cuentas = when (objetivo.queCuenta) {
+            QueCuenta.CARTERA -> return Dinero.CERO
+            QueCuenta.CUENTA -> datos.cuentas.filter { it.id == objetivo.cuentaId }
+            QueCuenta.TODO, QueCuenta.CUENTAS -> cuentasDe(datos.cuentas, objetivo.vista)
+        }
+        val porId = datos.apuntes.associateBy { it.cuentaId to it.id }
+        return cuentas.filter { it.saldo != null }.flatMap { cuenta ->
+            val hasta = cuenta.fechaSaldo
+            datos.apuntesPorCuenta[cuenta.id].orEmpty().filter { a ->
+                a.devolucion && a.importe.centimos > 0 && a.fecha.isAfter(desde) && (hasta == null || !a.fecha.isAfter(hasta)) &&
+                    a.gastoDevuelto?.let { porId[it] }?.fecha?.isAfter(desde) != true
+            }
+        }.map { it.importe }.suma()
     }
 
     private fun big(valor: Long): BigInteger = BigInteger.valueOf(valor)

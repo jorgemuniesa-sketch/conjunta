@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +51,9 @@ import kotlin.math.hypot
 /**
  * Donut de reparto con el total (o la porción elegida) en el centro y la leyenda debajo. Tocar una porción o su fila la
  * resalta; volver a tocarla la suelta. Las porciones crecen en círculo al aparecer. Sin [conImportes] la leyenda dice
- * solo qué parte es cada porción: el importe de cada una ya lo dice otra tarjeta a la vista.
+ * solo qué parte es cada porción: el importe de cada una ya lo dice otra tarjeta a la vista. Con [acciones], las filas
+ * con la suya abren algo al tocarlas (las categorías de los gastos, sus movimientos): para el lector de pantalla son
+ * botones con esa acción, no opciones que se marcan; las demás se marcan y se desmarcan.
  */
 @Composable
 fun GraficoDonut(
@@ -65,6 +68,7 @@ fun GraficoDonut(
     tamano: Dp = 184.dp,
     iconos: List<Int>? = null,
     conImportes: Boolean = true,
+    acciones: List<String?>? = null,
 ) {
     val progreso = remember(porciones) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
@@ -134,7 +138,7 @@ fun GraficoDonut(
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             porciones.forEachIndexed { i, p ->
-                FilaLeyenda(p, colores[i % colores.size], iconos?.getOrNull(i), elegida = seleccion == i, conImporte = conImportes) {
+                FilaLeyenda(p, colores[i % colores.size], iconos?.getOrNull(i), seleccion == i, conImportes, acciones?.getOrNull(i)) {
                     alSeleccionar(if (seleccion == i) null else i)
                 }
             }
@@ -144,17 +148,32 @@ fun GraficoDonut(
 
 /**
  * Fila de leyenda: marca de color (o icono), nombre, porcentaje e importe (sin [conImporte], solo el porcentaje). Toca
- * para resaltar en el donut.
+ * para resaltar en el donut o, con [accion], para abrir lo suyo: entonces es un botón con esa acción y no se anuncia
+ * como marcada o sin marcar.
  */
 @Composable
-private fun FilaLeyenda(p: Porcion, color: Color, @DrawableRes icono: Int?, elegida: Boolean, conImporte: Boolean, alTocar: () -> Unit) {
+private fun FilaLeyenda(
+    p: Porcion,
+    color: Color,
+    @DrawableRes icono: Int?,
+    elegida: Boolean,
+    conImporte: Boolean,
+    accion: String?,
+    alTocar: () -> Unit,
+) {
     val fondo = if (elegida) colorBaldosa() else Color.Transparent
     Row(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
             .background(fondo)
-            .selectable(selected = elegida, onClick = alTocar, role = Role.Button)
+            .then(
+                if (accion != null) {
+                    Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar)
+                } else {
+                    Modifier.selectable(selected = elegida, onClick = alTocar, role = Role.Button)
+                },
+            )
             .heightIn(min = 48.dp)
             .padding(horizontal = Espacio.s, vertical = Espacio.xs),
         verticalAlignment = Alignment.CenterVertically,

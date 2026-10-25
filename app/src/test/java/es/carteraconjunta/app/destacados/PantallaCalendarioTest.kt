@@ -78,6 +78,43 @@ class PantallaCalendarioTest {
     }
 
     @Test
+    fun sinNominaLaCifraGrandeDiceDeQueDiaEs() {
+        // Sin nómina en ninguna cuenta, la cifra grande es el saldo del último de los 60 días: lleva su fecha, para que no
+        // se lea como lo más bajo de la frase de debajo (que aquí es la misma cifra: tras el segundo alquiler no hay más).
+        cuenta("casa", "conjunta", "Cuenta de casa inventada", 1_000_000)
+        (1L..5L).forEach { movimiento("casa", alquiler.minusMonths(it), -80_000, "RECIBO ALQUILER INVENTADO", "vivienda") }
+        pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
+        hay("Calendario")
+        hay("Saldo previsto el " + fechaCorta(hoy.plusDays(60), hoy))
+        hay("lo más bajo llega", subcadena = true)
+        assertEquals(0, pantalla.onAllNodesWithText("Dentro de 60 días").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun losDiasPasadosDicenQueYaLlegoYLosQueVienenQueSonPrevistos() {
+        sembrar(saldoCasa = 100_000)
+        // Lo que ya llegó este mes (si hoy no es el día 1) y el alquiler que viene.
+        val pasado = hoy.withDayOfMonth(1).takeIf { it != hoy }
+        if (pasado != null) movimiento("casa", pasado, -2_000, "COMPRA INVENTADA", "supermercado")
+        pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
+        hay("Calendario")
+        hay("Saldo previsto")
+        if (pasado != null) casilla(pasado, "Llegó -20,00\u00A0€")
+        if (YearMonth.from(alquiler) != YearMonth.from(hoy)) pulsar("Mes siguiente")
+        casilla(alquiler, "Previsto -800,00\u00A0€")
+    }
+
+    /** Espera la casilla de [fecha] y comprueba que lo que lee TalkBack lleva [texto]. */
+    private fun casilla(fecha: LocalDate, texto: String) {
+        val dia = FormatoDestacados.diaDeLaSemana(fecha) + ", " + fecha.dayOfMonth + " de " + FormatoDestacados.mes(YearMonth.from(fecha)).lowercase()
+        pantalla.waitUntil(timeoutMillis = 10_000) {
+            pantalla.onAllNodes(hasContentDescription(dia, substring = true)).fetchSemanticsNodes().any { n ->
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { texto in it }
+            }
+        }
+    }
+
+    @Test
     fun siNoLlegaDiceEnCuantoSeQuedaria() {
         sembrar(saldoCasa = 50_000)
         pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }

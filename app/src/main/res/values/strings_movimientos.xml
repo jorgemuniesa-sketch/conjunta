@@ -20,6 +20,8 @@
     <string name="movimientos_invertido">Invertido</string>
     <string name="movimientos_gastos_por_categoria">Gastos por categoría</string>
     <string name="movimientos_gastos_por_categoria_ayuda">Tocad una categoría para ver sus movimientos</string>
+    <!-- La acción de una categoría del reparto, para el lector de pantalla. -->
+    <string name="movimientos_ver_categoria">Ver sus movimientos</string>
 
     <string name="movimientos_sin_concepto">Sin concepto</string>
     <string name="movimientos_sin_categoria">Sin categoría</string>
@@ -315,9 +317,20 @@
     <string name="movimientos_cifra_ahorro_positivo">Queda el %1$s de lo que ha entrado.</string>
     <string name="movimientos_cifra_ahorro_positivo_sin_tasa">Han quedado %1$s de lo que ha entrado.</string>
     <string name="movimientos_cifra_ahorro_cero">Ha salido lo mismo que ha entrado.</string>
-    <string name="movimientos_cifra_no_cuenta">No cuenta en el ahorro</string>
-    <string name="movimientos_cifra_no_cuenta_ayuda">Es dinero que solo cambia de sitio.</string>
-    <string name="movimientos_cifra_invertido_detalle">Pasa a la cartera</string>
+    <string name="movimientos_cifra_no_cuenta">No es gasto</string>
+    <string name="movimientos_cifra_no_cuenta_ayuda">Es dinero vuestro que cambia de sitio: no baja el ahorro.</string>
+    <!-- Lo invertido sale de lo que ahorráis (no es un gasto): de qué cuenta y cuántas compras. -->
+    <string name="movimientos_cifra_invertido_detalle">Sale de lo que ahorráis · %1$s</string>
+    <plurals name="movimientos_cifra_compras">
+        <item quantity="one">%1$d compra</item>
+        <item quantity="many">%1$d compras</item>
+        <item quantity="other">%1$d compras</item>
+    </plurals>
+    <plurals name="movimientos_cifra_de_cuentas">
+        <item quantity="one">de %1$d cuenta</item>
+        <item quantity="many">de %1$d cuentas</item>
+        <item quantity="other">de %1$d cuentas</item>
+    </plurals>
     <string name="movimientos_cifra_vuelve">Vuelve de la cartera</string>
     <string name="movimientos_cifra_vuelve_corto">No es un ingreso</string>
     <string name="movimientos_cifra_vuelve_detalle">%1$s: no es un ingreso ni resta de lo invertido.</string>

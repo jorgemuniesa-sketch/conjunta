@@ -289,7 +289,8 @@ internal fun IngresosYGastos(porMes: List<TotalesMes>, mes: YearMonth, alElegir:
                 pluralStringResource(
                     R.plurals.diseno_medias,
                     conDatos.size,
-                    Meses.media(conDatos.map { it.ingresos }).formatear(),
+                    // Sin las devoluciones que entran como ingreso: son extraordinarias y no dicen lo que entra al mes.
+                    Meses.media(conDatos.map { it.ingresosSinDevoluciones }).formatear(),
                     Meses.media(conDatos.map { it.gastos }).formatear(),
                     conDatos.size,
                 ),
@@ -351,6 +352,7 @@ internal fun RepartoPorCategoria(
             subtitulo = stringResource(R.string.movimientos_gastos_por_categoria_ayuda),
         )
         val bizum = stringResource(R.string.movimientos_bizum_recibido)
+        val verMovimientos = stringResource(R.string.movimientos_ver_categoria)
         val conBizum = bizumSinGasto.centimos > 0
         // Sin separación de tarjeta entre el donut y la fila de Bizum: va pegada a la leyenda, como una fila más.
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -370,6 +372,8 @@ internal fun RepartoPorCategoria(
                     if (categoria != null) alAbrir(categoria) else seleccion = elegida
                 },
                 iconos = categorias.map { c -> c?.let(VisualCategoria::icono) ?: R.drawable.ic_cat_resto },
+                // Tocar una categoría abre sus movimientos: para el lector, cada fila es un botón con esa acción.
+                acciones = categorias.map { c -> c?.let { verMovimientos } },
             )
             if (conBizum) FilaBizumRecibido(bizum, bizumSinGasto, VisualCategoria.color(Categoria.BIZUM, oscuro)) { alAbrir(Categoria.BIZUM) }
         }
@@ -387,7 +391,7 @@ private fun FilaBizumRecibido(texto: String, importe: Dinero, color: Color, alTo
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = alTocar, role = Role.Button)
+            .clickable(onClickLabel = stringResource(R.string.movimientos_ver_categoria), role = Role.Button, onClick = alTocar)
             .heightIn(min = 48.dp)
             .padding(horizontal = Espacio.s, vertical = Espacio.xs),
         verticalAlignment = Alignment.CenterVertically,

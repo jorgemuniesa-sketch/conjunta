@@ -100,10 +100,12 @@ class CifrasDeInicioTest {
         esperar("Este mes")
         pulsarCifra("Ahorro")
 
-        // Cómo sale: ingresos menos gastos, y lo invertido aparte, que no cuenta.
+        // Cómo sale: ingresos menos gastos, y aparte lo que no es gasto: lo invertido, que sale de lo que ahorráis.
         esperar("Cómo sale")
         esperar("Este mes ha salido 20,61\u00A0€ más de lo que ha entrado.")
-        esperar("No cuenta en el ahorro")
+        esperar("No es gasto")
+        esperar("Sale de lo que ahorráis · ", subcadena = true)
+        assertEquals(0, pantalla.onAllNodesWithText("No cuenta en el ahorro").fetchSemanticsNodes().size)
         esperar("Los movimientos que cuentan")
 
         pantalla.onAllNodes(hasText("Gastos") and hasClickAction()).onFirst().performScrollTo().performClick()
@@ -177,8 +179,8 @@ class CifrasDeInicioTest {
 
     private fun atras() = pantalla.runOnUiThread { pantalla.activity.onBackPressedDispatcher.onBackPressed() }
 
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
+    private fun esperar(texto: String, subcadena: Boolean = false) {
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private companion object {
