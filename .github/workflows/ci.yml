@@ -31,7 +31,9 @@ jobs:
   check:
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Unos 20 min con la prueba de estabilidad (pruebas, lint, APK, versión que se publica y estabilidad): margen para
+    # que un PR grande no se corte a mitad de la última prueba.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
