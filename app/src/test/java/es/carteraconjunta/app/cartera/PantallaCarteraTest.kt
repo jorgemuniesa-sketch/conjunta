@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.cartera
 
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -128,10 +129,14 @@ class PantallaCarteraTest {
             app.precios.guardar(listOf(Precio(BaseDePrueba.WORLD.isin, hoy, BigDecimal("11.05"), FuentePrecio.EODHD)))
         }
         abrir()
-        // Plegado, lo pendiente ya dice que hay algo; desplegado, el aviso del split.
-        desplegarLoPendiente("1 cosa por decidir · Ver")
+        // Un split cambia mucho la cifra: lo pendiente sale desplegado, sin plegarse, y la línea lo nombra.
+        esperar("Posible split · 1 cosa por decidir")
         esperar("Hay que cuadrar: el precio ha dado un salto")
         esperar("Vuestros ETF")
+        val linea = pantalla.onNodeWithText("Posible split · 1 cosa por decidir")
+        linea.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        linea.assert(SemanticsMatcher.expectValue(SemanticsProperties.Heading, Unit))
+        assertEquals(0, pantalla.onAllNodesWithText("Cerrar", substring = true).fetchSemanticsNodes().size)
         // El aviso de lo pendiente ya lleva su botón de cuadrar: la tarjeta del cuadre no dice lo mismo debajo.
         assertEquals(0, pantalla.onAllNodesWithText("Participaciones por cuadrar").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("dividido las participaciones. Copia", substring = true).fetchSemanticsNodes().size)
@@ -433,6 +438,48 @@ class PantallaCarteraTest {
         assertEquals("IE00BK5BQT80", runBlocking { app.db.cartera().compra("p1", "todo") }?.isin)
         // Sus participaciones son las del concepto.
         assertEquals("0.200000", runBlocking { app.db.cartera().compra("p1", "todo") }?.shares)
+    }
+
+    /**
+     * Dos planes iguales de Benito de los que solo sigue uno: la app ya ha elegido cuál, no piden nada. No cuentan como
+     * cosa por decidir: una línea en gris que se despliega igual, sin aviso en Inicio.
+     */
+    @Test
+    fun losPlanesIgualesSolosVanEnUnaLineaInformativa() {
+        conPosiciones()
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL(
+            "INSERT INTO plans (id, person, isin, amount_cents, weekday, start, `end`, source, actualizado_en, origen, borrado) " +
+                "VALUES ('gemelo-parado', 'p2', ?, 4000, 3, ?, ?, 'detectado', 1, 'movil-a', 0)",
+            arrayOf<Any>(BaseDePrueba.WORLD.isin, hoy.minusDays(120).toString(), hoy.minusDays(10).toString()),
+        )
+        sql.execSQL(
+            "INSERT INTO plans (id, person, isin, amount_cents, weekday, start, `end`, source, actualizado_en, origen, borrado) " +
+                "VALUES ('gemelo-sigue', 'p2', ?, 4000, 3, ?, NULL, 'detectado', 1, 'movil-a', 0)",
+            arrayOf<Any>(BaseDePrueba.SP500.isin, hoy.minusDays(120).toString()),
+        )
+        abrir()
+        esperar("1 plan dado por terminado · Ver")
+        assertEquals(0, pantalla.onAllNodesWithText("por decidir", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Planes que ya no se ejecutan").fetchSemanticsNodes().size)
+        // Se despliega igual, con su tarjeta de siempre.
+        desplegarLoPendiente("1 plan dado por terminado · Ver")
+        esperar("Planes que ya no se ejecutan")
+        pantalla.onNode(hasText("1 plan dado por terminado · Cerrar") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Desplegado"))
+    }
+
+    /** Al tocar «Pendiente en Cartera» en Inicio, Cartera se abre con lo pendiente desplegado y a la vista. */
+    @Test
+    fun desdeInicioLoPendienteSaleDesplegado() {
+        conPlanDetectado()
+        app.pendientePedido().value = true
+        abrir()
+        esperar("1 cosa por decidir · Cerrar")
+        esperar("Planes detectados")
+        pantalla.onNodeWithText("Planes detectados").assertIsDisplayed()
+        // Atendido: la próxima vez que se abra Cartera, como siempre.
+        pantalla.waitUntil(timeoutMillis = 10_000) { !app.pendientePedido().value }
     }
 
     @Test

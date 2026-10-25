@@ -329,7 +329,13 @@ internal fun PanelInicio(
                             // Lo que espera una decisión en Cartera, con las mismas palabras que la línea de allí. Se avisa
                             // aquí, que es donde se entra a la app.
                             val porDecidir = estado?.porDecidir ?: 0
-                            if (alAbrirCartera != null && porDecidir > 0) PendienteEnCartera(porDecidir, alAbrirCartera)
+                            if (alAbrirCartera != null && porDecidir > 0) {
+                                // Cartera se abre con lo pendiente ya desplegado y a la vista.
+                                PendienteEnCartera(porDecidir) {
+                                    app.pendientePedido().value = true
+                                    alAbrirCartera()
+                                }
+                            }
 
                             AnimatedContent(
                                 targetState = vista,
@@ -727,7 +733,7 @@ internal fun Evolucion(estado: EstadoInicio, patrimonio: List<PuntoEvolucion>, v
 /**
  * Aviso de lo que espera una decisión en Cartera, en el ámbar de lo que pide atención (lo dice también el texto): cuántas
  * cosas, con las mismas palabras y la misma cuenta que la línea de lo pendiente de allí ([PorDecidir]). Al tocarlo se va
- * a esa pestaña.
+ * a esa pestaña, con lo pendiente desplegado ([pendientePedido]).
  */
 @Composable
 private fun PendienteEnCartera(porDecidir: Int, alAbrir: () -> Unit) {

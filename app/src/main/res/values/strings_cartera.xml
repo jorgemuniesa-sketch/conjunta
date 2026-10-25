@@ -289,6 +289,14 @@
         <item quantity="other">%1$d cosas por decidir</item>
     </plurals>
     <string name="cartera_por_decidir_linea">%1$s · %2$s</string>
+    <!-- Con un posible split, lo pendiente sale desplegado y la línea lo nombra. -->
+    <string name="cartera_por_decidir_split">Posible split · %1$s</string>
+    <!-- Solo planes iguales de los que la app ya ha elegido cuál sigue: no piden nada, en gris. -->
+    <plurals name="cartera_gemelos_linea">
+        <item quantity="one">%1$d plan dado por terminado</item>
+        <item quantity="many">%1$d planes dados por terminados</item>
+        <item quantity="other">%1$d planes dados por terminados</item>
+    </plurals>
     <string name="cartera_por_decidir_plegado">Plegado</string>
     <string name="cartera_por_decidir_desplegado">Desplegado</string>
 

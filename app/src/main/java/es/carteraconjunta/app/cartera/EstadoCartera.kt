@@ -202,12 +202,13 @@ internal data class EstadoCartera(
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
 
     /**
-     * Cuántas cosas esperan una decisión en lo pendiente: una por cada fila de sus tarjetas (ETF por dar de alta, posibles
-     * splits, planes que ya no se ejecutan o que siguen en otro igual, planes detectados y compras sin ETF). Es lo que
-     * dice la línea plegada de Cartera y el aviso de Inicio ([Companion.porDecidir]).
+     * Cuántas cosas esperan una decisión en lo pendiente: una por cada fila de sus tarjetas que pide algo (ETF por dar de
+     * alta, posibles splits, planes que ya no se ejecutan, planes detectados y compras sin ETF). Los [gemelos] no cuentan:
+     * la app ya ha elegido cuál sigue y no piden nada. Es lo que dice la línea plegada de Cartera y el aviso de Inicio
+     * ([Companion.porDecidir]).
      */
     val porDecidir: Int
-        get() = contarPorDecidir(asignaciones.nuevos.size, splits.size, parados.size, gemelos.size, detectados.size, comprasSinAsignar.size)
+        get() = contarPorDecidir(asignaciones.nuevos.size, splits.size, parados.size, detectados.size, comprasSinAsignar.size)
 
     /** El nombre de un ETF; si aún no está dado de alta, el que dice el concepto de sus compras o, si no, su ISIN. */
     fun nombreFondo(isin: String?): String =
@@ -287,14 +288,13 @@ internal data class EstadoCartera(
                 nuevos = Asignaciones.de(datos, fondos, todosLosPlanes, movimientos).nuevos.size,
                 splits = splits(fondos, datos, HistoricoPrecios(datos.precios), hoy).size,
                 parados = parados(datos, movimientos, todosLosPlanes).size,
-                gemelos = gemelos(todosLosPlanes, hoy).size,
                 detectados = detectados(todosLosPlanes).size,
                 compras = datos.compras.count { it.isin == null },
             )
 
-        /** Lo que suma lo pendiente: una cosa por cada fila de sus tarjetas. */
-        private fun contarPorDecidir(nuevos: Int, splits: Int, parados: Int, gemelos: Int, detectados: Int, compras: Int): Int =
-            nuevos + splits + parados + gemelos + detectados + compras
+        /** Lo que suma lo pendiente: una cosa por cada fila de sus tarjetas que pide algo. */
+        private fun contarPorDecidir(nuevos: Int, splits: Int, parados: Int, detectados: Int, compras: Int): Int =
+            nuevos + splits + parados + detectados + compras
 
         /** Los planes que la app ha detectado y esperan que alguien les elija el ETF. */
         private fun detectados(planes: List<Plan>): List<Plan> = planes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
