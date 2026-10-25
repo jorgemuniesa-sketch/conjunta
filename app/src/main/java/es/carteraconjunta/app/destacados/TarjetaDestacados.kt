@@ -192,8 +192,8 @@ internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>): TextoD
             porCiento(FormatoDestacados.enteros(destacado.porcentaje)),
         ),
         destacado.sobreTodo?.let {
-            stringResource(R.string.destacados_ritmo_detalle_categoria, destacado.gastado.enFrase(), destacado.media.enFrase(), it.nombre)
-        } ?: stringResource(R.string.destacados_ritmo_detalle, destacado.gastado.enFrase(), destacado.media.enFrase()),
+            stringResource(R.string.destacados_ritmo_detalle_categoria, destacado.gastado.enFrase(), destacado.habitual.enFrase(), it.nombre)
+        } ?: stringResource(R.string.destacados_ritmo_detalle, destacado.gastado.enFrase(), destacado.habitual.enFrase()),
     )
     is Destacado.CategoriaDesviada -> TextoDestacado(
         stringResource(
@@ -201,7 +201,7 @@ internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>): TextoD
             destacado.categoria.nombre,
             FormatoDestacados.sinSigno(destacado.diferencia).enFrase(),
         ),
-        stringResource(R.string.destacados_categoria_detalle, destacado.gastado.enFrase(), destacado.media.enFrase()),
+        stringResource(R.string.destacados_categoria_detalle, destacado.gastado.enFrase(), destacado.habitual.enFrase()),
     )
     is Destacado.ReciboMasCaro -> TextoDestacado(
         stringResource(

@@ -364,14 +364,14 @@ class DestacadosTest {
     }
 
     @Test
-    fun laMediaHastaElDiaCuentaCadaMesPrevioHastaEseDia() {
+    fun loHabitualHastaElDiaCuentaCadaMesPrevioHastaEseDia() {
         val gastos = Analisis.gastos(historia(), Casa.CUENTAS, Vista.TOTAL)
-        assertEquals(Dinero(109_000), Destacados.mediaHastaElDia(gastos, octubre, 4, 15, null))
-        assertEquals(Dinero(20_000), Destacados.mediaHastaElDia(gastos, octubre, 4, 15, Categoria.SUPERMERCADO))
-        assertEquals(Dinero(129_000), Destacados.mediaHastaElDia(gastos, octubre, 4, 31, null))
-        assertEquals(Dinero.CERO, Destacados.mediaHastaElDia(gastos, octubre, 4, 0, null))
-        // Con dos meses, la media es de esos dos (agosto y septiembre).
-        assertEquals(Dinero(10_000), Destacados.mediaHastaElDia(gastos, octubre, 2, 4, null))
+        assertEquals(Dinero(109_000), Destacados.habitualHastaElDia(gastos, octubre, 4, 15, null))
+        assertEquals(Dinero(20_000), Destacados.habitualHastaElDia(gastos, octubre, 4, 15, Categoria.SUPERMERCADO))
+        assertEquals(Dinero(129_000), Destacados.habitualHastaElDia(gastos, octubre, 4, 31, null))
+        assertEquals(Dinero.CERO, Destacados.habitualHastaElDia(gastos, octubre, 4, 0, null))
+        // Con dos meses, lo habitual es la mediana de esos dos (agosto y septiembre).
+        assertEquals(Dinero(10_000), Destacados.habitualHastaElDia(gastos, octubre, 2, 4, null))
     }
 
     private fun meses(desde: String, hasta: String): List<String> =

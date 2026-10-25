@@ -77,7 +77,7 @@
 
     <string name="destacados_ritmo_mas_titulo">Este mes se gasta un %1$s más de lo habitual</string>
     <string name="destacados_ritmo_menos_titulo">Este mes se gasta un %1$s menos de lo habitual</string>
-    <!-- El gasto total, recibos incluidos, frente a la media de los meses previos: el «día a día» del análisis va sin recibos. -->
+    <!-- El gasto total, recibos incluidos, frente a lo habitual: la mediana de los meses previos, contada como el «día a día» del análisis, que va sin recibos. -->
     <string name="destacados_ritmo_detalle">%1$s hasta hoy, con recibos; lo habitual a estas alturas, %2$s</string>
     <string name="destacados_ritmo_detalle_categoria">%1$s hasta hoy, con recibos; lo habitual a estas alturas, %2$s. Sobre todo en %3$s</string>
 
@@ -228,6 +228,8 @@
     <string name="calendario_sin_saldo">Sin el saldo de las cuentas de esta vista, el calendario enseña lo previsto pero no el saldo de cada día. Se lee al actualizar los bancos.</string>
     <string name="calendario_nomina_fuera">La nómina llega a %1$s, fuera de esta vista.</string>
     <string name="calendario_al_llegar_nomina">Al llegar la nómina</string>
+    <!-- Bajo la cifra grande del calendario: el saldo leído de hoy, para saber de dónde se parte. -->
+    <string name="calendario_resumen_hoy">Hoy</string>
     <string name="calendario_lo_mas_bajo">Lo más bajo</string>
     <!-- La cifra grande sin nómina: el saldo al acabar el último de los 60 días (puede ser también lo más bajo). -->
     <string name="calendario_dentro_de_60">Saldo previsto el %1$s</string>
@@ -237,6 +239,9 @@
     <string name="calendario_mes_siguiente">Mes siguiente</string>
     <string name="calendario_semana">L,M,X,J,V,S,D</string>
     <string name="calendario_leyenda_elegido">Día elegido</string>
+    <!-- La leyenda de los días: los pasados, sin fondo, con lo que llegó; los que vienen, con fondo, con lo previsto. -->
+    <string name="calendario_leyenda_llego">Llegó</string>
+    <string name="calendario_leyenda_previsto">Previsto</string>
     <string name="calendario_aviso_negativo">Se quedaría en negativo</string>
     <string name="calendario_leyenda_negativo">En negativo</string>
     <string name="calendario_casilla">%1$s. %2$s</string>

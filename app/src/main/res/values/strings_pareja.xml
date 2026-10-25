@@ -42,6 +42,9 @@
     <string name="pareja_salidas_titulo">En qué se va</string>
     <string name="pareja_salidas_ayuda">Lo que ha salido, por categoría, con traspasos e inversión</string>
     <string name="pareja_nada_sale">En este periodo no ha salido nada.</string>
+    <!-- Bajo las salidas que no son gasto: la conjunta las cuenta en bruto, pero solo cambian de sitio. -->
+    <string name="pareja_salida_traspaso">Entre vuestras cuentas: no es gasto</string>
+    <string name="pareja_salida_inversion">Pasa a la cartera: no es gasto</string>
     <string name="pareja_ver_todas">Ver las %1$d</string>
     <string name="pareja_ver_menos">Ver menos</string>
 

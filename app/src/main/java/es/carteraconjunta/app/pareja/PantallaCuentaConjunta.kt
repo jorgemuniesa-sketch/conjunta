@@ -162,6 +162,7 @@ private fun Conjunta(app: AppConjunta, alVolver: () -> Unit, alTocar: (Movimient
                         total = cifras.sale,
                         recordar = "sale-${cifras.periodo}",
                         icono = R.drawable.ic_flecha_bajada,
+                        nota = ::notaDeSalida,
                     )
                     MovimientosDelPeriodo(cifras, listo.mes, alTocar)
                 }
@@ -307,6 +308,7 @@ private fun PorCategoria(
     total: Dinero,
     recordar: String,
     icono: Int,
+    nota: (Categoria) -> Int? = { null },
 ) {
     val categorias = porCategoria.toList()
     var todas by rememberSaveable(recordar) { mutableStateOf(false) }
@@ -318,7 +320,7 @@ private fun PorCategoria(
             val mayor = categorias.first().second
             val visibles = if (todas) categorias else categorias.take(CATEGORIAS_VISIBLES)
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                visibles.forEach { (categoria, importe) -> FilaCategoria(categoria, importe, mayor, total) }
+                visibles.forEach { (categoria, importe) -> FilaCategoria(categoria, importe, mayor, total, nota(categoria)?.let { stringResource(it) }) }
             }
             if (categorias.size > CATEGORIAS_VISIBLES) {
                 TextButton(onClick = { todas = !todas }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
@@ -329,9 +331,22 @@ private fun PorCategoria(
     }
 }
 
-/** Una categoría: su icono, su nombre con la barra debajo, el importe y lo que supone del total. */
+/**
+ * Lo que se dice bajo una salida que no es gasto (decidido por el dueño el 25 de octubre de 2026): la conjunta cuenta en
+ * bruto lo que sale, pero un traspaso a vuestras cuentas o lo que va a la cartera no es gasto. null en las demás.
+ */
+internal fun notaDeSalida(categoria: Categoria): Int? = when (categoria) {
+    Categoria.TRASPASO -> R.string.pareja_salida_traspaso
+    Categoria.INVERSION -> R.string.pareja_salida_inversion
+    else -> null
+}
+
+/**
+ * Una categoría: su icono, su nombre con la barra debajo, el importe y lo que supone del total; y, si la hay, una [nota]
+ * pequeña debajo, en texto secundario.
+ */
 @Composable
-private fun FilaCategoria(categoria: Categoria, importe: Dinero, mayor: Dinero, total: Dinero) {
+private fun FilaCategoria(categoria: Categoria, importe: Dinero, mayor: Dinero, total: Dinero, nota: String? = null) {
     // El tanto por ciento va en una columna del ancho de «100,0 %»: así todas las barras acaban en la misma vertical.
     val estiloPorcentaje = MaterialTheme.typography.labelSmall
     val medidor = rememberTextMeasurer()
@@ -360,6 +375,9 @@ private fun FilaCategoria(categoria: Categoria, importe: Dinero, mayor: Dinero, 
                     maxLines = 1,
                     textAlign = TextAlign.End,
                 )
+            }
+            if (nota != null) {
+                Text(nota, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

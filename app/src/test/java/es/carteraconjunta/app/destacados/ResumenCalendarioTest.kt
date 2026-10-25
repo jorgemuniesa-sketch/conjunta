@@ -116,6 +116,44 @@ class ResumenCalendarioTest {
         assertNull(ResumenCalendario.de(calendario(null, nomina, null)))
     }
 
+    /**
+     * Bajo la cifra grande (decidido por el dueño el 25 de octubre de 2026): el saldo de hoy siempre, y lo más bajo con su
+     * día si cae un día distinto del de la cifra grande, aunque sea la misma cifra (el saldo se queda ahí hasta el final).
+     */
+    @Test
+    fun bajoLaCifraGrandeVanElSaldoDeHoyYLoMasBajoSiEsOtroDia() {
+        // Con nómina: el tramo acaba el día antes de ella. Lo más bajo, el 20.
+        val antes = tramo(d("2026-10-27"), 50_000, 34_000, 12_000, d("2026-10-20"))
+        assertEquals(
+            FilasDelSaldo(Dinero(50_000), Dinero(12_000), d("2026-10-20")),
+            FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 5_000, d("2026-11-20")), nomina, antes)),
+        )
+        // Lo más bajo es el último día del tramo: ya lo dice la cifra grande.
+        val alFinal = tramo(d("2026-10-27"), 50_000, 20_000, 20_000, d("2026-10-27"))
+        assertEquals(FilasDelSaldo(Dinero(50_000), null, null), FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 20_000, d("2026-10-27")), nomina, alFinal)))
+        // Sin nómina, los 60 días: lo más bajo llega el 5 de noviembre y se queda así hasta el final (la misma cifra que
+        // la grande, otro día): se dice, con su día.
+        assertEquals(
+            FilasDelSaldo(Dinero(50_000), Dinero(40_000), d("2026-11-05")),
+            FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 40_000, 40_000, d("2026-11-05")), null, null)),
+        )
+        // Lo más bajo es hoy (lo que se espera hoy lo baja): las dos filas.
+        assertEquals(
+            FilasDelSaldo(Dinero(50_000), Dinero(45_000), hoy),
+            FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 45_000, hoy), null, null)),
+        )
+        // Lo más bajo es hoy y es el saldo de hoy (no baja nunca): la fila «Hoy» ya lo dice.
+        assertEquals(
+            FilasDelSaldo(Dinero(50_000), null, null),
+            FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 50_000, 50_000, hoy), null, null)),
+        )
+        // La nómina llega hoy: el tramo no tiene días y solo queda el saldo de hoy.
+        val vacio = TramoDeSaldo(hoy, hoy.minusDays(1), Dinero(50_000), Dinero(50_000), Dinero(50_000), hoy, null, false)
+        assertEquals(FilasDelSaldo(Dinero(50_000), null, null), FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 50_000, hoy), nomina, vacio)))
+        // Sin saldo, nada.
+        assertNull(FilasDelSaldo.de(calendario(null, nomina, null)))
+    }
+
     @Test
     fun lasCifrasDeLasCasillasCabenEnPocoSitio() {
         assertEquals("+2.240", CifraDeDia.corta(Dinero(224_000)))
