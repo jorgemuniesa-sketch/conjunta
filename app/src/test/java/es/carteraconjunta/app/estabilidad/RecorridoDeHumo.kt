@@ -183,8 +183,9 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
         val ES_PESTANA = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
         private val DESPLAZABLE_EN_VERTICAL = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         private val IMPORTE = Regex("""\d[\d.,]*[\s\u00A0]*€""")
+        // Las filas dicen a TalkBack que son botones (rol Button): se distinguen de un botón suelto porque llevan al menos
+        // dos textos, uno de ellos un importe.
         private val FILA_CON_IMPORTE = hasClickAction() and !ES_PESTANA and
-            !SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button) and
             SemanticsMatcher("con un importe") { nodo ->
                 nodo.config.getOrNull(SemanticsProperties.Text).orEmpty().any { IMPORTE.containsMatchIn(it.text) } &&
                     nodo.config.getOrNull(SemanticsProperties.Text).orEmpty().size >= 2

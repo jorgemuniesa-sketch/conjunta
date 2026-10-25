@@ -6,6 +6,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.capturas.DatosCapturas
 import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.app.objetivos.objetivos
+import es.carteraconjunta.app.ui.inicioEntero
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
@@ -66,12 +67,15 @@ class EstabilidadTest {
             )
             app.alCambiarMovimientos()
         }
+        // De fábrica Inicio viene corto: para pasar por todas sus tarjetas, a la vista todas.
+        app.inicioEntero()
         recorrer(minimo = 60)
     }
 
     @Test
     fun conDatosAlLimite() {
         runBlocking { DatosExtremos.sembrar(app) }
+        app.inicioEntero()
         recorrer(minimo = 45)
     }
 
