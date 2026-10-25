@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.cartera
 
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -8,7 +10,10 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
+import es.carteraconjunta.app.ui.Anunciado
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.anunciados
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +36,11 @@ class GestionAccesibleTest {
     fun cadaSeccionSeAnunciaConSuTituloSuResumenYSuEstado() {
         val estado = EstadoCartera.de(DatosPanel(), emptyList(), emptyList(), LocalDate.parse("2026-10-25"), Instant.parse("2026-10-25T10:00:00Z"))
         val acciones = AccionesCartera({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-        pantalla.setContent { TemaConjunta { GestionCartera(estado, emptyList(), null, false, { "Ana" }, acciones) } }
+        var vista: View? = null
+        pantalla.setContent {
+            vista = LocalView.current
+            TemaConjunta { GestionCartera(estado, emptyList(), null, false, { "Ana" }, acciones) }
+        }
 
         listOf(
             "Planes semanales" to "Ninguno todavía",
@@ -45,6 +54,15 @@ class GestionAccesibleTest {
             fila.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             fila.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Plegada"))
         }
+        // Y lo que de verdad le llega a TalkBack, con los nodos de Android: título, resumen, estado y botón.
+        pantalla.waitForIdle()
+        var leidos = emptyList<Anunciado>()
+        pantalla.runOnUiThread { leidos = anunciados(vista!!) }
+        val planes = leidos.single { it.nombre.startsWith("Planes semanales") }
+        assertEquals(planes.toString(), "Planes semanales, Ninguno todavía", planes.nombre)
+        assertEquals(planes.toString(), "Plegada", planes.estado)
+        assertEquals(planes.toString(), "Button", planes.rol)
+        assertEquals(5, leidos.count { it.estado == "Plegada" && it.nombre.contains(", ") })
         pantalla.onNode(hasText("Precios") and hasClickAction()).performClick()
         pantalla.onNode(hasText("Precios") and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Abierta"))

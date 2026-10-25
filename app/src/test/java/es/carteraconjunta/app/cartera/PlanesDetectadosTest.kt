@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.cartera
 
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -11,7 +13,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import es.carteraconjunta.app.ui.Anunciado
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.anunciados
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.PropuestaEtf
@@ -85,7 +89,9 @@ class PlanesDetectadosTest {
     fun cadaEtfSeLeeEnteroConSuTickerYSuIsinYEsUnBoton() {
         val largo = Fondo("IE00B4L5Y983", "EUNL", "iShares Core MSCI World UCITS ETF USD (Acc)", Indice.WORLD, BigDecimal("0.20"))
         val parecido = Fondo("IE00BK5BQT80", "VWCE", "iShares Core MSCI World UCITS ETF USD (Dist)", Indice.WORLD, BigDecimal("0.20"))
+        var vista: View? = null
         pantalla.setContent {
+            vista = LocalView.current
             TemaConjunta {
                 PlanesDetectados(listOf(sinFin), { "Benito" }, { OpcionesEtf(fondos = listOf(largo, parecido)) }, { _, _ -> }, {}, {})
             }
@@ -98,6 +104,18 @@ class PlanesDetectadosTest {
             assertEquals("elegir este ETF", nodo.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
         }
         assertEquals(0, pantalla.onAllNodesWithText("…", substring = true).fetchSemanticsNodes().size)
+
+        // Lo que oye TalkBack, con los nodos de Android: el nombre entero, botón y no casilla, y lo que hace.
+        pantalla.waitForIdle()
+        var leidos = emptyList<Anunciado>()
+        pantalla.runOnUiThread { leidos = anunciados(vista!!) }
+        listOf(largo, parecido).forEach { f ->
+            val opcion = leidos.single { it.nombre.startsWith(f.nombre) }
+            assertEquals(opcion.toString(), "${f.nombre}, ${f.ticker} · ${f.isin}", opcion.nombre)
+            assertEquals(opcion.toString(), "Button", opcion.rol)
+            assertEquals(opcion.toString(), false, opcion.marcable)
+            assertEquals(opcion.toString(), "elegir este ETF", opcion.accionPulsar)
+        }
     }
 
     @Test
