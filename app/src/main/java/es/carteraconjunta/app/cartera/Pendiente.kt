@@ -2,6 +2,7 @@ package es.carteraconjunta.app.cartera
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,13 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -220,6 +221,8 @@ internal fun PlanesQueYaNoSeEjecutan(
 /**
  * Planes detectados a los que la app no ha podido dar su ETF sola. Se elige con un toque: el más probable, si lo hay, o
  * uno de los ETF de la persona. Elegido una vez, vale para todas sus compras. Descartarlo no lo vuelve a proponer.
+ * Debajo de la persona y el importe, cada cuánto es, desde qué día (su primera salida) y cuántas salidas lleva
+ * ([salidas]): «Cada semana · desde el 3 ago 2026 · 12 compras».
  */
 @Composable
 internal fun PlanesDetectados(
@@ -229,6 +232,7 @@ internal fun PlanesDetectados(
     alElegirEtf: (Plan, String) -> Unit,
     alElegirOtro: (Plan) -> Unit,
     alDescartar: (Plan) -> Unit,
+    salidas: (Plan) -> Int = { 0 },
 ) {
     if (planes.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
@@ -238,15 +242,8 @@ internal fun PlanesDetectados(
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
-                    // Una propuesta lleva «hasta» cuando ya hay un plan de ese importe que empieza después: acaba la víspera.
-                    val fin = p.fin
-                    val fechas = if (fin == null) {
-                        Fechas.corta(p.inicio)
-                    } else {
-                        stringResource(R.string.cartera_detectado_hasta, Fechas.corta(p.inicio), Fechas.corta(fin))
-                    }
                     Text(
-                        "${FormularioPlan.nombreDia(p.diaSemana)} · $fechas",
+                        cuandoDetectado(p, salidas(p)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -262,6 +259,28 @@ internal fun PlanesDetectados(
             }
         }
     }
+}
+
+/**
+ * Cada cuánto es un plan detectado, desde su primera salida y cuántas lleva: «Cada lunes · desde el 1 jun 2026 · 13
+ * compras». Una propuesta lleva fin cuando ya hay un plan de ese importe que empieza después (acaba la víspera): «del 1
+ * jun 2026 al 30 ago 2026».
+ */
+@Composable
+private fun cuandoDetectado(plan: Plan, salidas: Int): String {
+    val cada = if (plan.diaFijo) {
+        stringResource(R.string.cartera_detectado_cada_dia, FormularioPlan.nombreDia(plan.diaSemana))
+    } else {
+        stringResource(R.string.cartera_detectado_cada_semana)
+    }
+    val fin = plan.fin
+    val fechas = if (fin == null) {
+        stringResource(R.string.cartera_detectado_desde, Fechas.corta(plan.inicio))
+    } else {
+        stringResource(R.string.cartera_detectado_entre, Fechas.corta(plan.inicio), Fechas.corta(fin))
+    }
+    val cuantas = pluralStringResource(R.plurals.cartera_nuevo_compras, salidas, salidas).takeIf { salidas > 0 }
+    return listOfNotNull(cada, fechas, cuantas).joinToString(" · ")
 }
 
 /**
@@ -308,8 +327,8 @@ internal fun ComprasSinAsignar(
 
 /**
  * Elegir un ETF con un toque. Con una propuesta, la propuesta y por qué en una baldosa con su marca, y debajo «Es este»
- * (el botón principal), «Otro ETF» y, si se puede, «Descartar»; sin ella, la pregunta y un chip por cada ETF (los de la
- * persona delante; si hay muchos, «Otro…» abre la lista entera). Si el concepto dice un ETF que aún no está en Cartera,
+ * (el botón principal), «Otro ETF» y, si se puede, «Descartar»; sin ella, la pregunta y una fila por cada ETF (los de la
+ * persona delante; si hay muchos, «Otro ETF» abre la lista entera). Si el concepto dice un ETF que aún no está en Cartera,
  * solo se dice: hasta darlo de alta no hay nada que elegir.
  */
 @Composable
@@ -379,12 +398,53 @@ private fun ElegirEtfConUnToque(
         }
         else -> {
             Text(pregunta, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                val aMano = opciones.fondos.take(MAXIMO_CHIPS)
-                aMano.forEach { f -> ChipOpcion(nombreCorto(f), elegida = false, alElegir = { alElegir(f.isin) }) }
-                if (opciones.fondos.size > aMano.size) ChipOpcion(stringResource(R.string.cartera_otro_etf_chip), elegida = false, alElegir = alElegirOtro)
+            // Una fila por ETF, con el nombre entero y su ticker e ISIN: lo que distingue dos fondos parecidos (la clase,
+            // la divisa) va al final del nombre y en un chip se cortaba.
+            val aMano = opciones.fondos.take(MAXIMO_A_MANO)
+            Column {
+                aMano.forEachIndexed { i, f ->
+                    if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
+                    OpcionEtf(f) { alElegir(f.isin) }
+                }
             }
-            descartar()
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Espacio.xs),
+                verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (opciones.fondos.size > aMano.size) {
+                    TextButton(onClick = alElegirOtro, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_otro_etf)) }
+                }
+                descartar()
+            }
+        }
+    }
+}
+
+/**
+ * Un ETF que se elige con un toque: su marca, el nombre entero y, debajo, su ticker y su ISIN. Es un botón (elegirlo lo
+ * da por bueno al momento) y se anuncia con su nombre y lo que hace.
+ */
+@Composable
+private fun OpcionEtf(fondo: Fondo, alElegir: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClickLabel = stringResource(R.string.cartera_elegir_este_etf), role = Role.Button, onClick = alElegir)
+            .heightIn(min = 56.dp)
+            .padding(vertical = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        MarcaEtf(fondo.ticker, MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(fondo.nombre, style = MaterialTheme.typography.titleSmall)
+            Text(
+                listOf(fondo.ticker, fondo.isin).filter { it.isNotBlank() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -396,9 +456,5 @@ private fun porQuePropuesta(por: PropuestaEtf.Por, persona: String): String = wh
     PropuestaEtf.Por.CUADRE -> stringResource(R.string.cartera_propuesta_cuadre)
 }
 
-/** El nombre de un ETF para un chip: si es muy largo, cortado. */
-private fun nombreCorto(fondo: Fondo): String =
-    if (fondo.nombre.length <= LARGO_CHIP) fondo.nombre else fondo.nombre.take(LARGO_CHIP - 1).trimEnd() + "…"
-
-private const val MAXIMO_CHIPS = 4
-private const val LARGO_CHIP = 26
+/** Los ETF que se enseñan para elegir con un toque; con más, «Otro ETF» abre la lista entera. */
+private const val MAXIMO_A_MANO = 4

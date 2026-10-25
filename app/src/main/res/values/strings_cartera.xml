@@ -182,7 +182,11 @@
     <!-- Planes detectados y compras (fase 9) -->
     <string name="cartera_detectados">Planes detectados</string>
     <string name="cartera_detectados_ayuda">Salidas iguales cada semana en Trade Republic. Elegid una vez qué ETF compra cada plan y vale para todas sus compras.</string>
-    <string name="cartera_detectado_hasta">%1$s hasta el %2$s</string>
+    <!-- Cada cuánto es un plan detectado: «Cada semana · desde el 3 ago 2026 · 12 compras» -->
+    <string name="cartera_detectado_cada_semana">Cada semana</string>
+    <string name="cartera_detectado_cada_dia">Cada %1$s</string>
+    <string name="cartera_detectado_desde">desde el %1$s</string>
+    <string name="cartera_detectado_entre">del %1$s al %2$s</string>
     <string name="cartera_descartar">Descartar</string>
     <string name="cartera_elegir_etf_titulo">¿Qué ETF compra este plan?</string>
     <string name="cartera_compras">Compras deducidas</string>
@@ -203,7 +207,7 @@
     <string name="cartera_lo_mas_probable">Lo más probable</string>
     <string name="cartera_es_este">Es este</string>
     <string name="cartera_otro_etf">Otro ETF</string>
-    <string name="cartera_otro_etf_chip">Otro…</string>
+    <string name="cartera_elegir_este_etf">elegir este ETF</string>
     <string name="cartera_propuesta_unico">Es el único ETF de %1$s</string>
     <string name="cartera_propuesta_sin_plan">Es el único ETF de %1$s que no compra ningún plan</string>
     <string name="cartera_propuesta_cuadre">Su siguiente cuadre con Trade Republic tiene justo esas participaciones de más</string>

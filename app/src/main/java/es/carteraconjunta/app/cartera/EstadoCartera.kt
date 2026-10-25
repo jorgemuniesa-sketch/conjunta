@@ -5,10 +5,11 @@ import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.Reparto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.inversiones.Aportaciones
+import es.carteraconjunta.core.inversiones.ComprasAutomaticas
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.inversiones.CosteCartera
 import es.carteraconjunta.core.inversiones.EtfDeLosPlanes
+import es.carteraconjunta.core.inversiones.EvolucionCartera
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.MotivoEtf
@@ -194,6 +195,8 @@ internal data class EstadoCartera(
     val splits: List<AvisoSplit> = emptyList(),
     /** El ETF al que cada persona lleva el Saveback y los redondeos; quien no lo ha elegido no sale ([SavebackYRedondeos]). */
     val destinoSaveback: Map<Persona, String> = emptyMap(),
+    /** Cuántas salidas de Trade Republic son la ejecución de cada plan, por su id ([ComprasAutomaticas.repartir]). */
+    val salidasDePlan: Map<String, Int> = emptyMap(),
 ) {
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
@@ -257,6 +260,12 @@ internal data class EstadoCartera(
                 parados = PlanesParados.buscar(datos.cuentas, movimientos, todosLosPlanes, datos.compras)
                     .filter { it.plan.origen == OrigenPlan.MANUAL },
                 gemelos = gemelos(todosLosPlanes, hoy),
+                salidasDePlan = Persona.entries.flatMap { persona ->
+                    ComprasAutomaticas.repartir(
+                        ComprasAutomaticas.salidasDeInversion(persona, datos.cuentas, movimientos),
+                        todosLosPlanes.filter { it.persona == persona },
+                    ) { it.id }.values
+                }.groupingBy { it.id }.eachCount(),
                 splits = splits,
                 destinoSaveback = destinoSaveback,
             )
@@ -366,27 +375,22 @@ internal data class EstadoCartera(
         }
 
         /**
-         * El valor y lo aportado hasta cada día con foto. En el total, lo que guardó la foto; en cada persona, su valor
-         * de la foto y lo que lleva aportado hasta ese día con los datos de ahora ([Posicion.aportadoHasta]), porque
-         * la foto no guarda lo invertido de cada uno. Cada punto lleva lo aportado ese día ([Aportaciones]).
+         * El valor de la cartera de la vista cada día con foto, desde el primero con cartera, y lo aportado desde ese
+         * primer día ([EvolucionCartera]): la misma base que «Cómo va la bolsa». Cada punto lleva también lo comprado ese
+         * día, que se marca en la línea.
          */
         private fun evolucion(vista: Vista, fotos: List<Foto>, datos: DatosPanel): List<PuntoEvolucion> {
-            val persona = when (vista) {
-                Vista.TOTAL -> {
-                    val aportado = Aportaciones.porPunto(fotos.map { it.fecha }, datos.compras)
-                    return fotos.mapIndexed { i, f -> PuntoEvolucion(f.fecha, listOf(f.valorCartera, f.invertido), aportado[i]) }
+            if (vista == Vista.CONJUNTA) return emptyList()
+            val personas = personasDe(vista)
+            val dias = fotos.map { f ->
+                f.fecha to when (vista) {
+                    Vista.P1 -> f.valorP1
+                    Vista.P2 -> f.valorP2
+                    else -> f.valorCartera
                 }
-                Vista.CONJUNTA -> return emptyList()
-                Vista.P1 -> Persona.P1
-                Vista.P2 -> Persona.P2
             }
-            val partida = datos.partida.filter { it.persona == persona }
-            val compras = datos.compras.filter { it.persona == persona }
-            val cuadres = datos.cuadres.filter { it.persona == persona }
-            val aportado = Aportaciones.porPunto(fotos.map { it.fecha }, compras)
-            return fotos.mapIndexed { i, foto ->
-                val valor = if (persona == Persona.P1) foto.valorP1 else foto.valorP2
-                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras, cuadres)), aportado[i])
+            return EvolucionCartera.puntos(dias, datos.compras.filter { it.persona in personas }).map {
+                PuntoEvolucion(it.fecha, listOf(it.valor, it.aportado), it.aportadoDelDia)
             }
         }
 

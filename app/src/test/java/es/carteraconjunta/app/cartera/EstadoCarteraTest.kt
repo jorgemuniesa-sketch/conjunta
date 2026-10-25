@@ -4,6 +4,13 @@ import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.AsignacionCompra
+import es.carteraconjunta.core.modelo.Categoria
+import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.EstadoCuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
+import es.carteraconjunta.core.modelo.OrigenMovimiento
+import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Foto
@@ -158,12 +165,33 @@ class EstadoCarteraTest {
     }
 
     @Test
-    fun aportadoYValorEnElTotalEsLoQueGuardoCadaFoto() {
-        // Las compras del 8 y del 9 (50 € y 25 €, días sin foto) se marcan en el punto del 10: son lo que sube de lo aportado.
+    fun cadaPlanSabeCuantasSalidasLleva() {
+        // La cuenta de Trade Republic de Luis: tres jueves con 25 € (el plan detectado) y una salida de otro importe.
+        val cuenta = Cuenta(
+            id = "tr-luis", banco = "Trade Republic", pais = "DE", nombre = "Trade Republic", ibanUltimos4 = null, moneda = "EUR",
+            titular = Titular.P2, conectadaPor = Persona.P2, alias = null, saldo = null, fechaSaldo = null, permisoHasta = null,
+            estado = EstadoCuenta.ACTIVA, ultimaLectura = null, hashIdentificacion = "hash-tr-luis",
+        )
+        fun salida(id: String, fecha: String, importe: String) = Movimiento(
+            "tr-luis", id, d(fecha), euros(importe), "", null, OrigenMovimiento.BANCO, Categoria.INVERSION, OrigenCategoria.AUTO, null,
+        )
+        val salidas = listOf(
+            salida("s1", "2026-09-03", "-25"), salida("s2", "2026-09-10", "-25"), salida("s3", "2026-09-17", "-25"),
+            salida("s4", "2026-09-18", "-40"),
+        )
+        val conSalidas = EstadoCartera.de(datos.copy(cuentas = listOf(cuenta)), fondos, planes, hoy, ahora, salidas)
+        assertEquals(3, conSalidas.salidasDePlan[planDetectado.id])
+        assertNull(conSalidas.salidasDePlan[planDeLuis.id])
+    }
+
+    @Test
+    fun aportadoYValorEnElTotalEsElValorDeCadaFotoYLoAportadoDesdeElPrimerDia() {
+        // Las compras del 8 y del 9 (50 € y 25 €, días sin foto) se marcan en el punto del 10 y son lo aportado desde el
+        // primer día: la misma base que «Cómo va la bolsa».
         assertEquals(
             listOf(
-                PuntoEvolucion(d("2026-09-07"), listOf(euros("2600"), euros("2320"))),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("2700"), euros("2395")), aportado = euros("75")),
+                PuntoEvolucion(d("2026-09-07"), listOf(euros("2600"), Dinero.CERO)),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("2700"), euros("75")), aportado = euros("75")),
             ),
             estado.vistas.getValue(Vista.TOTAL).evolucion,
         )
@@ -171,19 +199,19 @@ class EstadoCarteraTest {
     }
 
     @Test
-    fun aportadoYValorDeUnaPersonaEsSuValorDeLaFotoYLoQueLlevabaAportadoEseDia() {
-        // Luis: 520 € de partida; el día 8 compra 50 € y el 9, 25 €.
+    fun aportadoYValorDeUnaPersonaEsSuValorDeLaFotoYLoQueHaAportadoDesdeElPrimerDia() {
+        // Luis: el día 8 compra 50 € y el 9, 25 €. Ana no compra nada.
         assertEquals(
             listOf(
-                PuntoEvolucion(d("2026-09-07"), listOf(euros("550"), euros("520"))),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("600"), euros("595")), aportado = euros("75")),
+                PuntoEvolucion(d("2026-09-07"), listOf(euros("550"), Dinero.CERO)),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("600"), euros("75")), aportado = euros("75")),
             ),
             estado.vistas.getValue(Vista.P2).evolucion,
         )
         assertEquals(
             listOf(
-                PuntoEvolucion(d("2026-09-07"), listOf(euros("2050"), euros("1800"))),
-                PuntoEvolucion(d("2026-09-10"), listOf(euros("2100"), euros("1800"))),
+                PuntoEvolucion(d("2026-09-07"), listOf(euros("2050"), Dinero.CERO)),
+                PuntoEvolucion(d("2026-09-10"), listOf(euros("2100"), Dinero.CERO)),
             ),
             estado.vistas.getValue(Vista.P1).evolucion,
         )

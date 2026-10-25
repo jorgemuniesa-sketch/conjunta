@@ -701,6 +701,8 @@ private fun Evolucion(estado: EstadoInicio, patrimonio: List<PuntoEvolucion>, vi
         // La cifra de hoy ya está grande en la portada (el patrimonio) o junto a «Cartera»: aquí, pequeña.
         cifraGrande = false,
         detalleCambio = if (modoReal == ModoEvolucion.PATRIMONIO) stringResource(R.string.diseno_cambio_cuentas) else null,
+        // La cartera empieza el primer día con cartera: si es dentro del periodo, se dice desde cuándo.
+        diceDesdeCuando = modoReal == ModoEvolucion.CARTERA,
     )
 }
 

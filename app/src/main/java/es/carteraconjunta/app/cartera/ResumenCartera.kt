@@ -114,8 +114,11 @@ internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
 }
 
 /**
- * «Aportado y valor» de la vista con las fotos diarias: lo que valía la cartera cada día y lo aportado hasta entonces.
- * No sale hasta que hay fotos de dos días.
+ * «Aportado y valor» de la vista con las fotos diarias: lo que valía la cartera cada día y, en discontinua, lo que valía
+ * el primer día del periodo más lo aportado después ([es.carteraconjunta.core.inversiones.EvolucionCartera]). Es la misma
+ * base que «Cómo va la bolsa»: la frase, la leyenda y la línea dicen lo aportado en el periodo, y la distancia entre las
+ * líneas es lo que ha hecho la bolsa. Si los datos empiezan dentro del periodo, la frase dice desde cuándo cuenta. No sale
+ * hasta que hay fotos de dos días.
  */
 @Composable
 internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
@@ -126,7 +129,10 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
     val textoValor = stringResource(R.string.diseno_valor)
     val textoAportado = stringResource(R.string.diseno_aportado)
     val series = remember(valor, aportado, textoValor, textoAportado) {
-        listOf(SerieEvolucion(textoValor, valor), SerieEvolucion(textoAportado, aportado, conArea = false, discontinua = true))
+        listOf(
+            SerieEvolucion(textoValor, valor),
+            SerieEvolucion(textoAportado, aportado, conArea = false, discontinua = true, deLoAportado = true),
+        )
     }
     TarjetaEvolucion(
         titulo = stringResource(R.string.diseno_aportado_vs_valor),
@@ -137,6 +143,7 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
         clavePeriodo = Graficas.CARTERA,
         // El valor de hoy ya es la cifra grande de la pestaña (el resumen) y lo dice la leyenda: no se repite en grande.
         cifraGrande = false,
+        diceDesdeCuando = true,
     )
 }
 

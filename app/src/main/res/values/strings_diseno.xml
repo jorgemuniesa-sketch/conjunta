@@ -37,6 +37,8 @@
     <string name="diseno_cambio_baja_entre">Ha bajado %1$s del %2$s al %3$s</string>
     <string name="diseno_cambio_igual_entre">Igual el %2$s que el %1$s</string>
     <string name="diseno_cambio_con_aportado">con %1$s aportados</string>
+    <!-- Con ventas que pasan de lo comprado: lo que ha vuelto de la cartera (como en «Cómo va la bolsa»). -->
+    <string name="diseno_cambio_con_vuelto">con %1$s que han vuelto de la cartera</string>
     <string name="diseno_cambio_cuentas">con lo que ha entrado y salido de las cuentas</string>
     <!-- La ayuda plegada detrás de una (i) -->
     <string name="diseno_ayuda_como">Cómo se cuenta</string>
@@ -75,7 +77,7 @@
     <!-- Cartera -->
     <string name="diseno_aportado">Aportado</string>
     <string name="diseno_aportado_vs_valor">Aportado y valor</string>
-    <string name="diseno_aportado_vs_valor_ayuda">Lo invertido hasta cada día frente a lo que valía la cartera</string>
+    <string name="diseno_aportado_vs_valor_ayuda">Lo que vale la cartera frente a lo que valía al empezar más lo aportado</string>
     <!-- Los puntos pequeños de la línea de la cartera: los días con compras de ETF. -->
     <string name="diseno_aportado_dia">Aportado: %1$s</string>
     <string name="diseno_aportacion_leyenda">Aportación</string>

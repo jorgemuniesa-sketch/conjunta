@@ -43,9 +43,21 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.suma
 import java.time.LocalDate
 
-/** Cómo se pinta cada serie de [TarjetaEvolucion]. */
+/**
+ * Cómo se pinta cada serie de [TarjetaEvolucion].
+ *
+ * Con [deLoAportado], sus valores son lo aportado acumulado y la serie cuenta desde el primer día del periodo: la línea
+ * sale del valor de la primera serie ese día y sube con lo aportado después, y la leyenda dice lo aportado en el periodo.
+ * Así la distancia entre las dos líneas es lo que ha hecho la bolsa, con la misma base que «Cómo va la bolsa».
+ */
 @Immutable
-data class SerieEvolucion(val nombre: String, val color: Color, val conArea: Boolean = true, val discontinua: Boolean = false)
+data class SerieEvolucion(
+    val nombre: String,
+    val color: Color,
+    val conArea: Boolean = true,
+    val discontinua: Boolean = false,
+    val deLoAportado: Boolean = false,
+)
 
 /**
  * Un día del gráfico: un valor por serie. [aportado] es lo que se metió en ETF ese día (o desde el punto anterior, si
@@ -66,6 +78,8 @@ data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>, val a
  * patrimonio o el valor de la cartera cambian también con lo que entra, sale o se aporta, y eso no es ganar ni perder.
  * [detalleCambio] dice qué lleva dentro (las cuentas); si no se dice y hubo aportaciones, la frase dice cuánto se aportó.
  * Con [cifraGrande] a false (cuando la cifra del último día ya está grande encima, en la portada), el valor va pequeño.
+ * Con [diceDesdeCuando], si los datos empiezan después del principio del periodo, la frase dice desde qué día cuenta
+ * («Ha bajado 15,76 € desde el 14 oct 2026») en vez de «en este periodo».
  */
 @Composable
 fun TarjetaEvolucion(
@@ -79,6 +93,7 @@ fun TarjetaEvolucion(
     clavePeriodo: String? = null,
     cifraGrande: Boolean = true,
     detalleCambio: String? = null,
+    diceDesdeCuando: Boolean = false,
 ) {
     val (periodo, elegirPeriodo) = recordarPeriodo(clavePeriodo, Periodo.entries, Periodo.TRIMESTRE) { it.name }
     val visibles = remember(puntos, periodo, hoy) { periodo.recortar(puntos, hoy) { it.fecha } }
@@ -86,9 +101,18 @@ fun TarjetaEvolucion(
     val marcas = remember(visibles) { visibles.indices.filter { visibles[it].aportado.centimos > 0 } }
     val lineas = remember(visibles, series) {
         series.mapIndexed { s, serie ->
-            Linea(serie.nombre, visibles.map { it.valores[s].centimos }, serie.color, serie.conArea, serie.discontinua)
+            val valores = if (serie.deLoAportado && visibles.isNotEmpty()) {
+                // Del valor del primer día, subiendo con lo aportado después.
+                val base = visibles.first().valores[0].centimos - visibles.first().valores[s].centimos
+                visibles.map { base + it.valores[s].centimos }
+            } else {
+                visibles.map { it.valores[s].centimos }
+            }
+            Linea(serie.nombre, valores, serie.color, serie.conArea, serie.discontinua)
         }
     }
+    // La serie de lo aportado, si la hay: manda en lo que se dice aportado.
+    val deLoAportado = series.indexOfFirst { it.deLoAportado }.takeIf { it >= 0 }
 
     Tarjeta(modifier) {
         CabeceraSeccion(titulo, icono = R.drawable.ic_grafico, subtitulo = subtitulo)
@@ -128,21 +152,33 @@ fun TarjetaEvolucion(
                             series.size == 1 -> Text(punto.valores[0].enPantalla(), style = MaterialTheme.typography.titleMedium)
                         }
                         // Lo aportado entre el primer día del periodo y el elegido, que va dentro de lo que ha cambiado.
-                        val aportado = visibles.subList(1, i + 1).map { it.aportado }.suma()
+                        val aportado = deLoAportado?.let { punto.valores[it] - inicio.valores[it] }
+                            ?: visibles.subList(1, i + 1).map { it.aportado }.suma()
+                        val detalle = detalleCambio ?: when {
+                            aportado.centimos > 0 -> stringResource(R.string.diseno_cambio_con_aportado, aportado.enPantalla())
+                            aportado.centimos < 0 -> stringResource(R.string.diseno_cambio_con_vuelto, Dinero(-aportado.centimos).enPantalla())
+                            else -> null
+                        }
+                        // Los datos empiezan dentro del periodo: se dice desde cuándo cuenta.
+                        val empiezaDespues = diceDesdeCuando && periodo.desde(hoy)?.let { puntos.first().fecha.isAfter(it) } == true
                         Text(
                             // «En este periodo»: sus fechas van en el eje, y la portada tiene su propio «desde».
-                            textoCambioEnPeriodo(
-                                inicio.valores[0],
-                                punto.valores[0],
-                                inicio.fecha,
-                                hasta = punto.fecha.takeIf { seleccion != null },
-                                detalle = detalleCambio ?: if (aportado.centimos > 0) stringResource(R.string.diseno_cambio_con_aportado, aportado.enPantalla()) else null,
-                            ),
+                            if (empiezaDespues && seleccion == null) {
+                                textoCambio(inicio.valores[0], punto.valores[0], inicio.fecha, detalle)
+                            } else {
+                                textoCambioEnPeriodo(
+                                    inicio.valores[0],
+                                    punto.valores[0],
+                                    inicio.fecha,
+                                    hasta = punto.fecha.takeIf { seleccion != null },
+                                    detalle = detalle,
+                                )
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (series.size > 1) Leyenda(series, punto)
+                    if (series.size > 1) Leyenda(series, punto, inicio)
                 }
             }
             GraficoLineas(
@@ -180,13 +216,14 @@ fun TarjetaEvolucion(
 }
 
 @Composable
-private fun Leyenda(series: List<SerieEvolucion>, punto: PuntoEvolucion) {
+private fun Leyenda(series: List<SerieEvolucion>, punto: PuntoEvolucion, inicio: PuntoEvolucion) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         series.forEachIndexed { s, serie ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(serie.color))
                 Text(serie.nombre, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(punto.valores[s].enPantalla(), style = MaterialTheme.typography.labelLarge)
+                val valor = if (serie.deLoAportado) punto.valores[s] - inicio.valores[s] else punto.valores[s]
+                Text(valor.enPantalla(), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

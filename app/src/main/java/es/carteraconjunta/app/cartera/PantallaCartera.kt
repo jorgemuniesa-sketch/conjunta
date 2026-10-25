@@ -617,6 +617,7 @@ private fun ContenidoCartera(
                     )
                     PlanesDetectados(
                         estado.detectados, nombre, { estado.opciones(it) },
+                        salidas = { estado.salidasDePlan[it.id] ?: 0 },
                         alElegirEtf = acciones.darEtfAPlan,
                         alElegirOtro = acciones.elegirEtfDePlan,
                         alDescartar = acciones.descartarPlan,

@@ -3,6 +3,7 @@ package es.carteraconjunta.app.cartera
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.core.inversiones.Aportaciones
+import es.carteraconjunta.core.inversiones.EvolucionCartera
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
@@ -90,17 +91,22 @@ internal fun frescura(cuentas: List<CuentaE>, vista: Vista): Long? = cuentas
 
 /**
  * Los puntos de la evolución de la cartera de [vista] con las fotos ya [ordenadas] por fecha, cada uno con lo que
- * aportaron ese día las personas de la vista.
+ * aportaron ese día las personas de la vista. Desde el primer día con cartera: las fotos de antes valen cero y no son
+ * datos ([EvolucionCartera.desdeElPrimerDato]).
  */
 private fun puntosDeCartera(ordenadas: List<Foto>, vista: Vista, compras: List<Compra>): List<PuntoEvolucion> {
     if (vista == Vista.CONJUNTA) return emptyList()
-    val aportado = Aportaciones.porPunto(ordenadas.map { it.fecha }, compras.filter { vista.incluye(Titular.de(it.persona)) })
-    return ordenadas.mapIndexed { i, foto ->
-        val valores = when (vista) {
-            Vista.TOTAL -> listOf(foto.valorCartera, foto.invertido)
-            Vista.P1 -> listOf(foto.valorP1)
-            else -> listOf(foto.valorP2)
+    val valor = { foto: Foto ->
+        when (vista) {
+            Vista.TOTAL -> foto.valorCartera
+            Vista.P1 -> foto.valorP1
+            else -> foto.valorP2
         }
+    }
+    val conDatos = EvolucionCartera.desdeElPrimerDato(ordenadas, valor)
+    val aportado = Aportaciones.porPunto(conDatos.map { it.fecha }, compras.filter { vista.incluye(Titular.de(it.persona)) })
+    return conDatos.mapIndexed { i, foto ->
+        val valores = if (vista == Vista.TOTAL) listOf(foto.valorCartera, foto.invertido) else listOf(valor(foto))
         PuntoEvolucion(foto.fecha, valores, aportado[i])
     }
 }
