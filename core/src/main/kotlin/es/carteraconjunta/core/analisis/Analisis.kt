@@ -3,6 +3,7 @@ package es.carteraconjunta.core.analisis
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.categorias.TotalesMes
+import es.carteraconjunta.core.colchon.Colchones
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -252,6 +253,13 @@ object Analisis {
         return BigDecimal.valueOf(parte.centimos).multiply(CIEN)
             .divide(BigDecimal.valueOf(total.centimos).abs(), 1, RoundingMode.HALF_UP)
     }
+
+    /**
+     * Lo habitual de un gasto: la mediana de lo de cada mes previo ([Colchones.mediana]), y no la media, para que un mes
+     * raro, con un gasto enorme, no lo mueva (decidido por el dueño el 25 de octubre de 2026). La misma cuenta para el
+     * día a día del análisis y los destacados de Inicio: la misma comparación da la misma cifra.
+     */
+    fun habitual(porMes: List<Dinero>): Dinero = Colchones.mediana(porMes)
 
     /** Suma de [importes] entre [n], redondeada al céntimo. */
     fun media(importes: List<Dinero>, n: Int): Dinero {

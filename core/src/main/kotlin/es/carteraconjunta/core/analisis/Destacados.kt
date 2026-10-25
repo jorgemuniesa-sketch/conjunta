@@ -7,7 +7,6 @@ import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
-import es.carteraconjunta.core.suma
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -55,22 +54,23 @@ sealed interface Destacado {
     }
 
     /**
-     * Lo gastado en el mes frente a la media de los [meses] meses previos hasta el mismo día del mes. [sobreTodo] es la
+     * Lo gastado en el mes frente a lo habitual a estas alturas: la mediana de lo gastado hasta el mismo día del mes en
+     * los [meses] meses previos ([Analisis.habitual]), la misma cifra que el día a día del análisis. [sobreTodo] es la
      * categoría que explica casi toda la diferencia, si la hay: entonces no se destaca además esa categoría, que diría
      * lo mismo con otras cifras (ver [Destacados.CASI_TODO_POR_CIENTO]).
      */
-    data class RitmoDeGasto(val gastado: Dinero, val media: Dinero, val meses: Int, val sobreTodo: Categoria? = null) : Destacado {
-        override val gravedad: Gravedad get() = if (gastado > media) Gravedad.AVISO else Gravedad.BUENO
-        val diferencia: Dinero get() = gastado - media
+    data class RitmoDeGasto(val gastado: Dinero, val habitual: Dinero, val meses: Int, val sobreTodo: Categoria? = null) : Destacado {
+        override val gravedad: Gravedad get() = if (gastado > habitual) Gravedad.AVISO else Gravedad.BUENO
+        val diferencia: Dinero get() = gastado - habitual
 
-        /** La diferencia sobre la media, en tanto por ciento con un decimal y con su signo. */
-        val porcentaje: BigDecimal get() = Analisis.porcentaje(diferencia, media) ?: BigDecimal.ZERO
+        /** La diferencia sobre lo habitual, en tanto por ciento con un decimal y con su signo. */
+        val porcentaje: BigDecimal get() = Analisis.porcentaje(diferencia, habitual) ?: BigDecimal.ZERO
     }
 
-    /** La categoría que más se aparta de su media hasta el mismo día del mes. */
-    data class CategoriaDesviada(val categoria: Categoria, val gastado: Dinero, val media: Dinero) : Destacado {
-        override val gravedad: Gravedad get() = if (gastado > media) Gravedad.AVISO else Gravedad.BUENO
-        val diferencia: Dinero get() = gastado - media
+    /** La categoría que más se aparta de lo habitual en ella (la mediana, como [RitmoDeGasto]) hasta el mismo día del mes. */
+    data class CategoriaDesviada(val categoria: Categoria, val gastado: Dinero, val habitual: Dinero) : Destacado {
+        override val gravedad: Gravedad get() = if (gastado > habitual) Gravedad.AVISO else Gravedad.BUENO
+        val diferencia: Dinero get() = gastado - habitual
     }
 
     /** Un recibo que se repite ha llegado bastante más caro que de costumbre. */
@@ -143,14 +143,14 @@ object Destacados {
     /** Hasta este día del mes se cuenta cómo cerró el anterior. */
     const val DIAS_DE_CIERRE = 7
 
-    /** Antes de este día, lo gastado no se compara con la media a estas alturas: aún no hay mes que comparar. */
+    /** Antes de este día, lo gastado no se compara con lo habitual a estas alturas: aún no hay mes que comparar. */
     const val DIA_MINIMO_RITMO = 5
 
-    /** Meses previos que hacen falta para hablar de una media. */
+    /** Meses previos que hacen falta para hablar de lo habitual. */
     const val MESES_MINIMOS = 2
 
     /**
-     * Días de margen al comparar con la media a estas alturas: para ir por encima hay que superar también lo que se
+     * Días de margen al comparar con lo habitual a estas alturas: para ir por encima hay que superar también lo que se
      * llevaba gastado tres días después, y para ir por debajo, lo de tres días antes. Así un recibo que llega un par
      * de días antes o después que otros meses no cuenta como desviación.
      */
@@ -221,14 +221,15 @@ object Destacados {
             val previos = (1..resumen.mesesMedia).map { mes.minusMonths(it.toLong()) }.toSet()
             val deLosPrevios = movimientos.filter { YearMonth.from(it.fecha) in previos }
             val hastaElDia = HashMap<Int, List<TotalesMes>>()
-            fun media(categoria: Categoria?, hasta: Int) =
-                mediaDe(hastaElDia.getOrPut(hasta) { totalesHastaElDia(deLosPrevios, mes, resumen.mesesMedia, hasta) }, categoria)
-            fun desvio(gastado: Dinero, categoria: Categoria?, porCiento: Long, minimo: Dinero): Int =
-                sentido(gastado, media(categoria, dia), media(categoria, dia + MARGEN_DIAS), media(categoria, dia - MARGEN_DIAS), porCiento, minimo)
+            fun habitual(categoria: Categoria?, hasta: Int) =
+                habitualDe(hastaElDia.getOrPut(hasta) { totalesHastaElDia(deLosPrevios, mes, resumen.mesesMedia, hasta) }, categoria)
+            fun desvio(gastado: Dinero, categoria: Categoria?, porCiento: Long, minimo: Dinero): Int = sentido(
+                gastado, habitual(categoria, dia), habitual(categoria, dia + MARGEN_DIAS), habitual(categoria, dia - MARGEN_DIAS), porCiento, minimo,
+            )
 
             val gastado = resumen.totales.gastos
             val ritmo = if (desvio(gastado, null, RITMO_POR_CIENTO, RITMO_MINIMO) != 0) {
-                Destacado.RitmoDeGasto(gastado, media(null, dia), resumen.mesesMedia)
+                Destacado.RitmoDeGasto(gastado, habitual(null, dia), resumen.mesesMedia)
             } else {
                 null
             }
@@ -237,7 +238,7 @@ object Destacados {
             val conAviso = presupuestos.filter { it.pasado || it.seVaAPasar }.mapNotNull { it.categoria }.toSet()
             val categoria = resumen.categorias
                 .filter { it.categoria !in conAviso && desvio(it.gasto, it.categoria, CATEGORIA_POR_CIENTO, CATEGORIA_MINIMO) != 0 }
-                .map { Destacado.CategoriaDesviada(it.categoria, it.gasto, media(it.categoria, dia)) }
+                .map { Destacado.CategoriaDesviada(it.categoria, it.gasto, habitual(it.categoria, dia)) }
                 .maxWithOrNull(compareBy<Destacado.CategoriaDesviada> { Math.abs(it.diferencia.centimos) }.thenByDescending { it.categoria.ordinal })
             // Si casi todo lo que se aparta el gasto es de esa categoría (o todo el gasto es de ella, y las dos frases
             // tendrían las mismas cifras), se dice una vez: el gasto total, con la categoría dentro.
@@ -298,8 +299,8 @@ object Destacados {
     internal fun cifras(d: Destacado): Pair<Dinero, Dinero>? = when (d) {
         is Destacado.PresupuestoSuperado -> d.gastado to d.limite
         is Destacado.PresupuestoEnRiesgo -> d.prevision to d.limite
-        is Destacado.RitmoDeGasto -> d.gastado to d.media
-        is Destacado.CategoriaDesviada -> d.gastado to d.media
+        is Destacado.RitmoDeGasto -> d.gastado to d.habitual
+        is Destacado.CategoriaDesviada -> d.gastado to d.habitual
         is Destacado.ReciboMasCaro -> d.importe to d.habitual
         is Destacado.ReciboSube -> d.ahora to d.antes
         is Destacado.CierreDelMesAnterior -> d.ingresos to d.gastos
@@ -321,7 +322,7 @@ object Destacados {
      * buenas noticias y los datos; y al final lo repetido (el segundo presupuesto que se va a superar no tapa lo
      * único que hay de otra cosa). Entre alertas también va antes lo primero de cada tipo. A igualdad, los tipos van
      * en este orden: saldo en negativo, presupuesto superado, presupuesto que se va a superar, ingreso que no llega,
-     * cierre del mes anterior, gasto frente a la media, recibo más caro, recibo que sube de precio, categoría
+     * cierre del mes anterior, gasto frente a lo habitual, recibo más caro, recibo que sube de precio, categoría
      * desviada, cargo nuevo, gasto grande e invertido.
      */
     internal fun ordenar(lista: List<Destacado>): List<Destacado> {
@@ -359,13 +360,14 @@ object Destacados {
     }
 
     /**
-     * Media, en los [meses] meses anteriores a [mes], de lo gastado en cada uno hasta su día [dia] incluido (el mes
-     * entero si [dia] pasa de su final, nada si es menor que 1), en [categoria] o en todo si es null. Lo gastado es lo
-     * de *Totales* con los [movimientos] de cada mes hasta ese día: lo devuelto resta de su categoría y el Bizum
-     * recibido que sobra, del total, como en la cifra de gastos del mes con la que se compara.
+     * Lo habitual a estas alturas: la mediana ([Analisis.habitual]), en los [meses] meses anteriores a [mes], de lo
+     * gastado en cada uno hasta su día [dia] incluido (el mes entero si [dia] pasa de su final, nada si es menor que 1),
+     * en [categoria] o en todo si es null. Lo gastado es lo de *Totales* con los [movimientos] de cada mes hasta ese
+     * día: lo devuelto resta de su categoría y el Bizum recibido que sobra, del total, como en la cifra de gastos del
+     * mes con la que se compara. Un mes raro, con un gasto enorme, no lo mueve.
      */
-    internal fun mediaHastaElDia(movimientos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int, categoria: Categoria?): Dinero =
-        mediaDe(totalesHastaElDia(movimientos, mes, meses, dia), categoria)
+    internal fun habitualHastaElDia(movimientos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int, categoria: Categoria?): Dinero =
+        habitualDe(totalesHastaElDia(movimientos, mes, meses, dia), categoria)
 
     /** Los totales de *Totales* de cada uno de los [meses] meses anteriores a [mes], con sus movimientos hasta el día [dia]. */
     private fun totalesHastaElDia(movimientos: List<Movimiento>, mes: YearMonth, meses: Int, dia: Int): List<TotalesMes> {
@@ -373,22 +375,20 @@ object Destacados {
         return (1..meses).map { mes.minusMonths(it.toLong()) }.map { previo -> Totales.sumar(porMes[previo].orEmpty()) }
     }
 
-    /** La media al mes de lo gastado en [categoria] (o en todo si es null) en [porMes]. */
-    private fun mediaDe(porMes: List<TotalesMes>, categoria: Categoria?): Dinero {
-        val suma = porMes.map { t -> if (categoria == null) t.gastos else t.gastosPorCategoria[categoria] ?: Dinero.CERO }.suma()
-        return Analisis.media(listOf(suma), porMes.size)
-    }
+    /** Lo habitual (la mediana) de lo gastado en [categoria] (o en todo si es null) en los meses de [porMes]. */
+    private fun habitualDe(porMes: List<TotalesMes>, categoria: Categoria?): Dinero =
+        Analisis.habitual(porMes.map { t -> if (categoria == null) t.gastos else t.gastosPorCategoria[categoria] ?: Dinero.CERO })
 
     /**
-     * 1 si [gastado] va por encima de [media], -1 si va por debajo y 0 si no se aparta lo bastante: al menos [minimo]
-     * y un [porCiento] por ciento de la media, y además por encima de [alta] (la media unos días después) o por
-     * debajo de [baja] (la de unos días antes).
+     * 1 si [gastado] va por encima de [habitual], -1 si va por debajo y 0 si no se aparta lo bastante: al menos
+     * [minimo] y un [porCiento] por ciento de lo habitual, y además por encima de [alta] (lo habitual unos días después)
+     * o por debajo de [baja] (lo de unos días antes).
      */
-    internal fun sentido(gastado: Dinero, media: Dinero, alta: Dinero, baja: Dinero, porCiento: Long, minimo: Dinero): Int {
-        if (media.centimos <= 0) return 0
-        val diferencia = gastado - media
+    internal fun sentido(gastado: Dinero, habitual: Dinero, alta: Dinero, baja: Dinero, porCiento: Long, minimo: Dinero): Int {
+        if (habitual.centimos <= 0) return 0
+        val diferencia = gastado - habitual
         val absoluta = Math.abs(diferencia.centimos)
-        if (absoluta < minimo.centimos || absoluta * 100 < media.centimos * porCiento) return 0
+        if (absoluta < minimo.centimos || absoluta * 100 < habitual.centimos * porCiento) return 0
         return when {
             diferencia.centimos > 0 && gastado > alta -> 1
             diferencia.centimos < 0 && gastado < baja -> -1
