@@ -241,6 +241,28 @@ class PantallaConjuntaTest {
         esperar("6 movimientos en el periodo")
     }
 
+    /**
+     * En qué se va cuenta en bruto lo que sale, también los traspasos y lo que va a la cartera; debajo de esas dos filas,
+     * una línea dice que no es gasto (decidido por el dueño el 25 de octubre de 2026). Lo que entra por traspaso no la
+     * lleva: de dónde viene no habla de gastos.
+     */
+    @Test
+    fun enQueSeVaDiceQueElTraspasoYLaInversionNoSonGasto() {
+        DatosDePareja.movimiento(app, CASA, "vuelta-sale", hoy, -10_000, "TRASPASO A ANA", "traspaso", par = "par-vuelta")
+        DatosDePareja.movimiento(app, DE_ANA, "vuelta-entra", hoy, 10_000, "TRASPASO A ANA", "traspaso", par = "par-vuelta")
+        DatosDePareja.movimiento(app, CASA, "fondo", hoy, -5_000, "COMPRA FONDO INVENTADO", "inversion")
+        abrir()
+        esperar("En qué se va")
+        // Cada línea, una vez y dentro de su fila: TalkBack la lee con la categoría y el importe.
+        listOf("Traspaso" to "Entre vuestras cuentas: no es gasto", "Inversión" to "Pasa a la cartera: no es gasto").forEach { (categoria, nota) ->
+            esperar(nota)
+            assertEquals(nota, 1, pantalla.onAllNodesWithText(nota).fetchSemanticsNodes().size)
+            assertEquals(nota, 1, pantalla.onAllNodes(hasText(categoria) and hasText(nota)).fetchSemanticsNodes().size)
+        }
+        // El supermercado sí es gasto: sin línea.
+        assertEquals(0, pantalla.onAllNodes(hasText("Supermercado") and hasText("no es gasto", substring = true)).fetchSemanticsNodes().size)
+    }
+
     @Test
     fun elPeriodoCambiaLasCifras() {
         // El mes pasado solo entró un traspaso; hace catorce meses no cuenta en ningún periodo.
