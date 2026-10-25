@@ -166,14 +166,14 @@ class TarjetasDestacadosTest {
             Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "nomina", Dinero(224_000), false, octubre.atDay(1)) to
                 ("Nomina Empresa Inventada aún no ha llegado" to "Se esperaba el día 1: 2.240,00\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(115_001), Dinero(97_520), 6) to
-                ("Este mes se gasta un 18\u00A0% más de lo habitual" to "1.150,01\u00A0€ hasta hoy; lo habitual a estas alturas, 975,20\u00A0€"),
+                ("Este mes se gasta un 18\u00A0% más de lo habitual" to "1.150,01\u00A0€ hasta hoy, con recibos; lo habitual a estas alturas, 975,20\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(81_200), Dinero(97_520), 6) to
-                ("Este mes se gasta un 17\u00A0% menos de lo habitual" to "812,00\u00A0€ hasta hoy; lo habitual a estas alturas, 975,20\u00A0€"),
+                ("Este mes se gasta un 17\u00A0% menos de lo habitual" to "812,00\u00A0€ hasta hoy, con recibos; lo habitual a estas alturas, 975,20\u00A0€"),
             // Lo que vio el dueño, dicho una sola vez y con la categoría dentro.
             Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Categoria.OTROS_GASTOS) to
                 (
                     "Este mes se gasta un 157\u00A0% más de lo habitual" to
-                        "451,04\u00A0€ hasta hoy; lo habitual a estas alturas, 175,79\u00A0€. Sobre todo en Otros gastos"
+                        "451,04\u00A0€ hasta hoy, con recibos; lo habitual a estas alturas, 175,79\u00A0€. Sobre todo en Otros gastos"
                     ),
             Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(31_250), Dinero(17_230)) to
                 ("Compras: 140,20\u00A0€ más de lo habitual" to "312,50\u00A0€ hasta hoy; lo habitual a estas alturas, 172,30\u00A0€"),

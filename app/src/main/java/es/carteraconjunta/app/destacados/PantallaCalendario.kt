@@ -238,7 +238,12 @@ private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, t
     val hoy = calendario.hoy
     val frase = fraseDelResumen(resumen, sujeto, hoy)
     val final = calendario.hastaLaNomina?.final ?: calendario.total?.final ?: return
-    val etiquetaFinal = stringResource(if (calendario.hastaLaNomina != null) R.string.calendario_al_llegar_nomina else R.string.calendario_dentro_de_60)
+    // Sin nómina, la cifra es el saldo del último día, con su fecha: sin ella se leía como lo más bajo de la frase.
+    val etiquetaFinal = if (calendario.hastaLaNomina != null) {
+        stringResource(R.string.calendario_al_llegar_nomina)
+    } else {
+        stringResource(R.string.calendario_dentro_de_60, fechaCorta(calendario.hasta, hoy))
+    }
     val nominaFuera = calendario.nomina?.takeIf { !calendario.nominaEnLaVista }?.let { n ->
         stringResource(R.string.calendario_nomina_fuera, nombreDeCuenta(todas[n.cuentaId]))
     }
@@ -561,6 +566,9 @@ private fun descripcionCasilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: Lo
         when {
             dia == null -> null
             dia.vacio -> stringResource(R.string.calendario_casilla_nada)
+            // Antes de hoy, lo que llegó; después, lo previsto; hoy, las dos cosas.
+            fecha.isBefore(hoy) -> stringResource(R.string.calendario_casilla_llegado, FormatoDestacados.conSigno(dia.neto))
+            fecha.isAfter(hoy) -> stringResource(R.string.calendario_casilla_previsto, FormatoDestacados.conSigno(dia.neto))
             else -> stringResource(R.string.calendario_casilla_neto, FormatoDestacados.conSigno(dia.neto))
         },
         dia?.saldo?.let { stringResource(R.string.calendario_casilla_saldo, it.formatear()) },

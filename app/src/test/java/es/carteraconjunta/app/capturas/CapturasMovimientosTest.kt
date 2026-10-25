@@ -261,6 +261,15 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Gastos del mes", enLista = false)
             arriba("Gastos del mes")
             foto("movimientos-analisis-resumen")
+            // Los presupuestos: el gasto del día a día, con lo que lo mide, y lo que se dice si no hay más.
+            esperar("Gasto del día a día")
+            arriba("Gasto del día a día")
+            foto("movimientos-analisis-dia-a-dia")
+            // En una vista sin presupuestos, el día a día se mide contra lo habitual y debajo se dice.
+            pulsar("Ana")
+            esperar("Gasto del día a día")
+            arriba("Gasto del día a día")
+            foto("movimientos-analisis-dia-a-dia-sin-presupuestos")
         }
     }
 

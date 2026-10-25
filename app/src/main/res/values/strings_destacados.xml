@@ -77,8 +77,9 @@
 
     <string name="destacados_ritmo_mas_titulo">Este mes se gasta un %1$s más de lo habitual</string>
     <string name="destacados_ritmo_menos_titulo">Este mes se gasta un %1$s menos de lo habitual</string>
-    <string name="destacados_ritmo_detalle">%1$s hasta hoy; lo habitual a estas alturas, %2$s</string>
-    <string name="destacados_ritmo_detalle_categoria">%1$s hasta hoy; lo habitual a estas alturas, %2$s. Sobre todo en %3$s</string>
+    <!-- El gasto total, recibos incluidos, frente a la media de los meses previos: el «día a día» del análisis va sin recibos. -->
+    <string name="destacados_ritmo_detalle">%1$s hasta hoy, con recibos; lo habitual a estas alturas, %2$s</string>
+    <string name="destacados_ritmo_detalle_categoria">%1$s hasta hoy, con recibos; lo habitual a estas alturas, %2$s. Sobre todo en %3$s</string>
 
     <string name="destacados_categoria_mas_titulo">%1$s: %2$s más de lo habitual</string>
     <string name="destacados_categoria_menos_titulo">%1$s: %2$s menos de lo habitual</string>
@@ -228,7 +229,8 @@
     <string name="calendario_nomina_fuera">La nómina llega a %1$s, fuera de esta vista.</string>
     <string name="calendario_al_llegar_nomina">Al llegar la nómina</string>
     <string name="calendario_lo_mas_bajo">Lo más bajo</string>
-    <string name="calendario_dentro_de_60">Dentro de 60 días</string>
+    <!-- La cifra grande sin nómina: el saldo al acabar el último de los 60 días (puede ser también lo más bajo). -->
+    <string name="calendario_dentro_de_60">Saldo previsto el %1$s</string>
     <string name="calendario_cuenta_negativo">%1$s se quedaría en negativo %2$s: hasta %3$s %4$s</string>
     <string name="calendario_cuenta_ya_negativo">%1$s está en negativo: %2$s</string>
     <string name="calendario_mes_anterior">Mes anterior</string>
@@ -239,6 +241,8 @@
     <string name="calendario_leyenda_negativo">En negativo</string>
     <string name="calendario_casilla">%1$s. %2$s</string>
     <string name="calendario_casilla_neto">Cambia %1$s</string>
+    <string name="calendario_casilla_llegado">Llegó %1$s</string>
+    <string name="calendario_casilla_previsto">Previsto %1$s</string>
     <string name="calendario_casilla_saldo">saldo previsto, %1$s</string>
     <string name="calendario_casilla_nada">Nada previsto</string>
     <string name="calendario_casilla_hoy">Hoy</string>

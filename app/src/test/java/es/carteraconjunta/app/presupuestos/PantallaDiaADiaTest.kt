@@ -67,6 +67,10 @@ class PantallaDiaADiaTest {
         esperar("Sin recibos · frente a su presupuesto")
         esperar("55,00\u00A0€ de 200,00\u00A0€")
         esperar("27\u00A0%")
+        // El del día a día es un presupuesto: debajo no se dice que no hay ninguno.
+        pantalla.waitForIdle()
+        assertTrue(pantalla.onAllNodesWithText("No hay presupuestos", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(pantalla.onAllNodesWithText("No habéis puesto ningún presupuesto", substring = true).fetchSemanticsNodes().isEmpty())
         pantalla.onNodeWithText("Gasto del día a día").performClick()
         assertTrue(abierta)
     }
@@ -109,7 +113,9 @@ class PantallaDiaADiaTest {
             diasRestantes = 0,
         )
         pantalla.setContent { TemaConjunta { TarjetaDiaADia(gasto) } }
-        esperar("Os habéis pasado en 12,08\u00A0€")
+        // Sin presupuesto no hay límite del que pasarse: se dice frente a qué.
+        esperar("12,08\u00A0€ más que lo habitual en un mes")
+        assertTrue(pantalla.onAllNodesWithText("Os habéis pasado", substring = true).fetchSemanticsNodes().isEmpty())
         esperar("101\u00A0%")
         assertTrue(pantalla.onAllNodesWithText("a estas alturas", substring = true).fetchSemanticsNodes().isEmpty())
     }
@@ -131,5 +137,7 @@ class PantallaDiaADiaTest {
         )
         pantalla.setContent { TemaConjunta { TarjetaDiaADia(gasto) } }
         esperar("150,00\u00A0€ más que lo habitual a estas alturas (450,00\u00A0€)")
+        // La barra va contra lo habitual en un mes, y lo dice: son dos «lo habitual» distintos.
+        esperar("Quedan 885,95\u00A0€ hasta lo habitual en un mes", subcadena = true)
     }
 }

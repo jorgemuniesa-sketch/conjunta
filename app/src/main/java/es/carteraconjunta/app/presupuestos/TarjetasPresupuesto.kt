@@ -70,9 +70,11 @@ fun TarjetasPresupuesto(
     val lista = progreso ?: return
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         diaADia?.let { TarjetaDiaADia(it, alAbrir = alVerDiaADia) }
-        if (lista.isEmpty()) {
+        // Con un presupuesto del día a día sí hay presupuesto (no está en [lista]); sin él, la tarjeta se mide contra lo
+        // habitual y se dice, para que no parezca que la tarjeta de encima es un presupuesto.
+        if (lista.isEmpty() && diaADia?.conPresupuesto != true) {
             Text(
-                stringResource(R.string.presupuestos_vacio),
+                stringResource(if (diaADia?.limite != null) R.string.presupuestos_vacio_habitual else R.string.presupuestos_vacio),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
