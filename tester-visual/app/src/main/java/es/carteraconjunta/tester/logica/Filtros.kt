@@ -52,10 +52,11 @@ object FiltroAcciones {
         val n = e.nodo
         val arriba = e.pulsableArriba
         if (n.contrasena || arriba?.contrasena == true) return "es un campo de contraseña"
-        if (n.esCampo || arriba?.esCampo == true) return "es un campo de texto: el tester nunca escribe"
-        if (n.esInterruptor || arriba?.esInterruptor == true) return "es un interruptor o una casilla: cambiaría un ajuste"
+        // El rol y la marca pueden venir de un hijo (Compose los reparte): se miran ya juntados.
+        if (e.esCampo || arriba?.esCampo == true) return "es un campo de texto: el tester nunca escribe"
+        if (e.esInterruptor || arriba?.esInterruptor == true) return "es un interruptor o una casilla: cambiaría un ajuste"
         if (!n.activo) return "está inactivo"
-        if (n.esRadio || arriba?.esRadio == true) {
+        if (e.esRadio || arriba?.esRadio == true) {
             if (!e.radioEnFila) return "es una opción de una lista: elegirla cambiaría un dato o un ajuste"
             if (OPCIONES_TEMA.any { empiezaPor(normalizar(e.etiqueta), it) }) return "cambiaría el tema de la app"
         }

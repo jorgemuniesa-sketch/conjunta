@@ -1,0 +1,37 @@
+{
+  "nota": "Inventado, con la forma de la barra de pestañas en Compose: la pestaña elegida no tiene acción de pulsar (Compose se la quita) y su texto va en un hijo.",
+  "limites": [0, 0, 1080, 2400],
+  "clase": "android.view.View",
+  "hijos": [
+    {
+      "limites": [0, 2220, 270, 2400],
+      "clase": "android.view.View",
+      "rolDescripcion": "Pestaña",
+      "seleccionado": true,
+      "posicion": 1,
+      "hijos": [
+        { "limites": [60, 2330, 210, 2380], "texto": "Inicio", "clase": "android.widget.TextView" }
+      ]
+    },
+    {
+      "limites": [270, 2220, 540, 2400],
+      "clase": "android.view.View",
+      "rolDescripcion": "Pestaña",
+      "pulsable": true,
+      "posicion": 2,
+      "hijos": [
+        { "limites": [300, 2330, 510, 2380], "texto": "Movimientos", "clase": "android.widget.TextView" }
+      ]
+    },
+    {
+      "limites": [540, 2220, 810, 2400],
+      "clase": "android.view.View",
+      "rolDescripcion": "Pestaña",
+      "pulsable": true,
+      "posicion": 3,
+      "hijos": [
+        { "limites": [580, 2330, 770, 2380], "texto": "Cartera", "clase": "android.widget.TextView" }
+      ]
+    }
+  ]
+}

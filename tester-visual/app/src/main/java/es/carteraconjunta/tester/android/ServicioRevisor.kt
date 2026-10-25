@@ -156,6 +156,9 @@ class ServicioRevisor : AccessibilityService(), Dispositivo {
             pista = n.hintText?.toString(),
             etiquetaAccion = n.actionList.firstOrNull { it.id == AccessibilityNodeInfo.ACTION_CLICK }?.label?.toString(),
             clase = n.className?.toString(),
+            rolDescripcion = n.extras?.getCharSequence(ROL_DESCRIPCION)?.toString(),
+            enfocableLector = n.isScreenReaderFocusable || n.isFocusable,
+            posicion = n.collectionItemInfo?.let { maxOf(it.rowIndex, it.columnIndex) + 1 },
             visible = n.isVisibleToUser,
             pulsable = n.isClickable,
             desplazable = n.isScrollable,
@@ -302,6 +305,9 @@ class ServicioRevisor : AccessibilityService(), Dispositivo {
         @Volatile
         var instancia: ServicioRevisor? = null
             private set
+
+        /** Donde Compose deja la descripción del rol («Pestaña»…), la misma clave que lee TalkBack. */
+        private const val ROL_DESCRIPCION = "AccessibilityNodeInfo.roleDescription"
 
         private const val LADO_LARGO = 1000
         private const val CALIDAD = 80

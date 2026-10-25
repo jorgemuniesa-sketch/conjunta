@@ -1,0 +1,47 @@
+{
+  "nota": "Inventado, con la forma de Ajustes > Avisos en Compose: la fila es la que se enfoca y se pulsa; el rol de interruptor va en un hijo sin texto y el texto en otro hijo.",
+  "limites": [0, 0, 1080, 2400],
+  "clase": "android.view.View",
+  "hijos": [
+    {
+      "limites": [48, 160, 1032, 240],
+      "texto": "Avisos",
+      "clase": "android.widget.TextView"
+    },
+    {
+      "limites": [0, 300, 1080, 444],
+      "clase": "android.view.View",
+      "pulsable": true,
+      "enfocableLector": true,
+      "estado": "No seleccionado",
+      "hijos": [
+        {
+          "limites": [900, 330, 1032, 414],
+          "clase": "android.widget.Switch"
+        },
+        {
+          "limites": [48, 320, 860, 380],
+          "texto": "Avisos de gastos grandes",
+          "clase": "android.widget.TextView"
+        },
+        {
+          "limites": [48, 384, 860, 424],
+          "texto": "Cuando un cargo pase del límite",
+          "clase": "android.widget.TextView"
+        }
+      ]
+    },
+    {
+      "limites": [0, 460, 1080, 560],
+      "clase": "android.view.View",
+      "pulsable": true,
+      "hijos": [
+        {
+          "limites": [48, 480, 860, 540],
+          "texto": "Ver los avisos de este mes",
+          "clase": "android.widget.TextView"
+        }
+      ]
+    }
+  ]
+}

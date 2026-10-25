@@ -237,6 +237,7 @@ class Agente(
                 val accion = "pulsar [${e.numero}] «${e.etiqueta}»"
                 val bloqueo = FiltroAcciones.motivoBloqueo(e)
                 when {
+                    e.elegido && !e.nodo.pulsable -> accion to "no hace falta: ya está elegida (Compose quita la acción de pulsar a lo elegido)"
                     bloqueo != null -> accion to "BLOQUEADO por el tester: $bloqueo"
                     dispositivo.pulsar(e) -> accion to "hecho"
                     else -> accion to "no respondió a la pulsación"
