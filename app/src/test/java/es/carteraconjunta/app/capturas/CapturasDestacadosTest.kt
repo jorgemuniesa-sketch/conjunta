@@ -275,6 +275,22 @@ class CapturasDestacadosTest : CapturasBase() {
         }
     }
 
+    /**
+     * Sin nómina en los 60 días, la cifra grande es el saldo del último de ellos: la etiqueta dice qué día es (antes decía
+     * «Dentro de 60 días» y, si ese saldo era también lo más bajo, se leía como lo más bajo).
+     */
+    @Test
+    fun calendarioSinNomina() {
+        configurar()
+        sembrar()
+        app.db.openHelper.writableDatabase.execSQL("UPDATE movements SET borrado = 1 WHERE category = 'nomina'")
+        escena(contenido = { Fondo { PantallaCalendario(app, alVolver = {}) } }) {
+            esperar("Calendario")
+            esperar("Saldo previsto")
+            foto("calendario-sin-nomina")
+        }
+    }
+
     @Test
     fun calendarioConLaCuentaDeCasaJusta() {
         configurar()

@@ -149,9 +149,19 @@ private fun FrenteALoHabitual(gasto: GastoDelDiaADia) {
 private fun textoQueda(gasto: GastoDelDiaADia): String {
     val restante = gasto.restante ?: Dinero.CERO
     val ritmo = gasto.ritmoDiario ?: Dinero.CERO
+    val conRitmo = gasto.diasRestantes > 0 && ritmo.centimos > 0
+    // Sin presupuesto se mide contra lo habitual en un mes entero: se dice, que «Os habéis pasado» sonaba a límite y
+    // debajo va otro «lo habitual», el de a estas alturas.
+    if (!gasto.conPresupuesto) {
+        return when {
+            gasto.pasado -> stringResource(R.string.dia_a_dia_mas_que_habitual_mes, (-restante).formatear())
+            conRitmo -> stringResource(R.string.dia_a_dia_quedan_habitual, restante.formatear(), ritmo.formatear())
+            else -> stringResource(R.string.dia_a_dia_quedan_habitual_sin_ritmo, restante.formatear())
+        }
+    }
     return when {
         gasto.pasado -> stringResource(R.string.presupuestos_pasado, (-restante).formatear())
-        gasto.diasRestantes > 0 && ritmo.centimos > 0 -> stringResource(R.string.dia_a_dia_quedan_ritmo, restante.formatear(), ritmo.formatear())
+        conRitmo -> stringResource(R.string.dia_a_dia_quedan_ritmo, restante.formatear(), ritmo.formatear())
         else -> stringResource(R.string.presupuestos_quedan, restante.formatear())
     }
 }
