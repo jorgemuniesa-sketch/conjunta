@@ -107,7 +107,8 @@ internal sealed interface ResumenCalendario {
  * Las filas bajo la cifra grande de la tarjeta del saldo previsto (decidido por el dueño el 25 de octubre de 2026): el
  * saldo de hoy ([hoy], el leído del banco), siempre; y lo más bajo ([minimo] y su [diaMinimo]) si cae un día distinto
  * del último del tramo, que es el de la cifra grande (el día antes de la nómina o el último de los 60). El tramo es el
- * de la cifra grande: hasta la nómina si la hay, y si no, el calendario entero.
+ * de la cifra grande: hasta la nómina si la hay, y si no, el calendario entero. Si lo más bajo es hoy y es el mismo
+ * saldo de hoy, la fila «Hoy» ya lo dice: no se repite.
  */
 internal data class FilasDelSaldo(val hoy: Dinero, val minimo: Dinero?, val diaMinimo: LocalDate?) {
     companion object {
@@ -116,7 +117,8 @@ internal data class FilasDelSaldo(val hoy: Dinero, val minimo: Dinero?, val diaM
             val tramo = calendario.hastaLaNomina ?: calendario.total ?: return null
             // Con la nómina hoy el tramo no tiene días: no hay más bajo que el de hoy.
             val conDias = !tramo.hasta.isBefore(tramo.desde)
-            return if (conDias && tramo.diaMinimo != tramo.hasta) {
+            val yaDicho = tramo.diaMinimo == tramo.desde && tramo.minimo == tramo.inicial
+            return if (conDias && tramo.diaMinimo != tramo.hasta && !yaDicho) {
                 FilasDelSaldo(tramo.inicial, tramo.minimo, tramo.diaMinimo)
             } else {
                 FilasDelSaldo(tramo.inicial, null, null)

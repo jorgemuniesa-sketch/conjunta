@@ -142,6 +142,11 @@ class ResumenCalendarioTest {
             FilasDelSaldo(Dinero(50_000), Dinero(45_000), hoy),
             FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 45_000, hoy), null, null)),
         )
+        // Lo más bajo es hoy y es el saldo de hoy (no baja nunca): la fila «Hoy» ya lo dice.
+        assertEquals(
+            FilasDelSaldo(Dinero(50_000), null, null),
+            FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 50_000, 50_000, hoy), null, null)),
+        )
         // La nómina llega hoy: el tramo no tiene días y solo queda el saldo de hoy.
         val vacio = TramoDeSaldo(hoy, hoy.minusDays(1), Dinero(50_000), Dinero(50_000), Dinero(50_000), hoy, null, false)
         assertEquals(FilasDelSaldo(Dinero(50_000), null, null), FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 50_000, hoy), nomina, vacio)))
