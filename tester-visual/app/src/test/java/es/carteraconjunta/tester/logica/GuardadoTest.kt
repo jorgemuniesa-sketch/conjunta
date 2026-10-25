@@ -22,6 +22,8 @@ class GuardadoTest {
             tokens = Tokens(100, 20, 3, 4),
             motivoFin = "Claude terminó el recorrido",
             deClaude = true,
+            informeLocal = "Informe local",
+            promptLocal = "Prompt local",
         )
         assertEquals(r, Guardado.desdeJson(Guardado.aJson(r)))
     }

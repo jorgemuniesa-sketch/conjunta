@@ -100,12 +100,76 @@ class ApiTest {
     }
 
     @Test
-    fun leeLaEntregaFinal() {
-        val r = Lector.leer(grabada("entrega_final.json"))
-        val entrega = r.llamadas.single()
-        assertEquals("entregar", entrega.nombre)
-        assertTrue(entrega.texto("informe").startsWith("Resumen:"))
-        assertTrue(entrega.texto("prompt_arreglo").contains("Fase 1"))
+    fun leeUnFlujoCompletoYUnoCortado() {
+        val completa = AcumuladorSse.leer(grabada("final_completa.sse").lineSequence())
+        assertEquals("end_turn", completa.motivoFin)
+        // El pensamiento no sale; el texto llega entero, juntando los trozos.
+        assertEquals(
+            listOf("Contexto: revisión visual de Cartera conjunta.\n\nFase 1\nA1. Interruptores sin nombre (Ajustes, Avisos). Hecho cuando: TalkBack los lee."),
+            completa.textos,
+        )
+        assertEquals(Tokens(entrada = 3000, salida = 1500, cacheEscrita = 0, cacheLeida = 200), completa.tokens)
+
+        val cortada = AcumuladorSse.leer(grabada("final_cortada.sse").lineSequence())
+        assertEquals("max_tokens", cortada.motivoFin)
+        assertTrue(cortada.textos.single().endsWith("Hecho cuando: Tal"))
+    }
+
+    @Test
+    fun juntaLaEntradaDeUnaHerramientaPorTrozos() {
+        val a = AcumuladorSse()
+        listOf(
+            """data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"pulsar","input":{}}}""",
+            """data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"elemento\": 3,"}}""",
+            """data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":" \"pantalla\": \"Inicio\"}"}}""",
+            """data: {"type":"content_block_stop","index":0}""",
+            """data: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":20}}""",
+        ).forEach(a::linea)
+        val ll = a.respuesta().llamadas.single()
+        assertEquals("pulsar", ll.nombre)
+        assertEquals(3, ll.entero("elemento"))
+        assertEquals("Inicio", ll.texto("pantalla"))
+    }
+
+    @Test
+    fun unErrorAMitadDelFlujoEsUnErrorApi() {
+        try {
+            AcumuladorSse.leer(grabada("error_en_flujo.sse").lineSequence())
+            fail()
+        } catch (e: ErrorApi) {
+            assertEquals(529, e.codigo)
+            assertTrue(e.reintentable)
+        }
+    }
+
+    @Test
+    fun elClienteLeeEnStreamingYReintentaUnErrorDelFlujo() = runTest {
+        val vistas = mutableListOf<Request>()
+        val flujos = ArrayDeque(listOf(grabada("error_en_flujo.sse"), grabada("final_completa.sse")))
+        val http = OkHttpClient.Builder()
+            .addInterceptor(ClienteAnthropic.soloAnthropic)
+            .addInterceptor { cadena ->
+                vistas += cadena.request()
+                Response.Builder()
+                    .request(cadena.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(flujos.removeFirst().toResponseBody("text/event-stream".toMediaType()))
+                    .build()
+            }
+            .build()
+        val esperas = mutableListOf<Long>()
+        val cliente = ClienteAnthropic({ "sk-ant-inventada-0000000000000000" }, http, { esperas += it })
+        val peticion = Peticiones.mensaje("s", listOf(Bloque.Texto("t")), emptyList(), maxTokens = 64_000, enStreaming = true)
+        assertEquals(true, peticion["stream"]!!.jsonPrimitive.content.toBoolean())
+
+        val r = cliente.enviar(peticion)
+
+        assertEquals("end_turn", r.motivoFin)
+        assertEquals(2, vistas.size)
+        assertEquals(listOf(10_000L), esperas)
+        assertEquals("text/event-stream", vistas.first().header("accept"))
     }
 
     @Test

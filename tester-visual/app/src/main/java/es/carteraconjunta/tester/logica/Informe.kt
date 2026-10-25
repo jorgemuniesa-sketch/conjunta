@@ -33,9 +33,7 @@ object Informe {
         }
         appendLine()
         appendLine("Historial resumido:")
-        appendLine(historial)
-        appendLine()
-        append("Escribe ahora el informe y el prompt de arreglo y entrégalos con la herramienta «entregar».")
+        append(historial.trimEnd())
     }
 
     /** El informe de reserva: los hallazgos tal cual, por gravedad. */
@@ -62,7 +60,7 @@ object Informe {
             deEsta.forEach { hallazgo(it, "- ") }
         }
         appendLine()
-        append("(Informe armado en el móvil con lo anotado: la última llamada a Claude no se hizo o no terminó.)")
+        append("(Informe armado en el móvil con todo lo anotado.)")
     }
 
     /** El prompt de arreglo de reserva, con la misma forma que el que escribe Claude. */
@@ -78,19 +76,22 @@ object Informe {
             "Fase 2: lo medio" to setOf(Gravedad.MEDIA),
             "Fase 3: pulido" to setOf(Gravedad.BAJA),
         )
+        val grupos = agrupar(hallazgos)
         var n = 0
         fases.forEach { (titulo, gravedades) ->
-            val deEsta = ordenados(hallazgos).filter { it.gravedad in gravedades }
+            val deEsta = grupos.filter { it.gravedad in gravedades }
             if (deEsta.isEmpty()) return@forEach
             appendLine()
             appendLine(titulo)
-            deEsta.forEach { h ->
+            deEsta.forEach { g ->
                 n++
-                appendLine("A$n. [${h.gravedad.nombre} · ${h.categoria.nombre}] ${h.pantalla}: ${h.titulo}")
-                if (h.detalle.isNotEmpty()) appendLine("   Qué se ve: ${h.detalle}")
-                appendLine("   Qué se espera: ${h.esperado.ifEmpty { h.sugerencia.ifEmpty { "(por definir)" } }}")
-                appendLine("   Hecho cuando: la captura de esa pantalla, en claro y en oscuro, lo muestra arreglado y hay prueba si aplica.")
-                if (h.categoria == Categoria.MEJORAS || h.categoria == Categoria.TEXTOS) appendLine("   (opinable: proponer antes)")
+                val veces = if (g.hallazgos.size > 1) " (${g.hallazgos.size} veces)" else ""
+                appendLine("A$n. [${g.gravedad.nombre} · ${g.categoria.nombre}] ${g.titulo}$veces")
+                appendLine("   Pantallas: ${g.pantallas.joinToString(", ")}")
+                g.detalle.takeIf { it.isNotEmpty() }?.let { appendLine("   Qué se ve: $it") }
+                appendLine("   Qué se espera: ${g.esperado.ifEmpty { "(por definir)" }}")
+                appendLine("   Hecho cuando: la captura de esas pantallas, en claro y en oscuro, lo muestra arreglado y hay prueba si aplica.")
+                if (g.categoria == Categoria.MEJORAS || g.categoria == Categoria.TEXTOS) appendLine("   (opinable: proponer antes)")
             }
         }
         if (n == 0) {
@@ -98,4 +99,29 @@ object Informe {
             appendLine("No hubo hallazgos.")
         }
     }
+
+    /** Hallazgos del mismo tipo (misma categoría y mismo título) juntos, con todas sus pantallas. */
+    data class Grupo(
+        val gravedad: Gravedad,
+        val categoria: Categoria,
+        val titulo: String,
+        val pantallas: List<String>,
+        val detalle: String,
+        val esperado: String,
+        val hallazgos: List<Hallazgo>,
+    )
+
+    fun agrupar(hallazgos: List<Hallazgo>): List<Grupo> =
+        hallazgos.groupBy { it.categoria to FiltroAcciones.normalizar(it.titulo) }.values.map { hs ->
+            Grupo(
+                gravedad = hs.minOf { it.gravedad },
+                categoria = hs.first().categoria,
+                titulo = hs.first().titulo,
+                pantallas = hs.map { it.pantalla }.distinct(),
+                detalle = hs.firstOrNull { it.detalle.isNotEmpty() }?.detalle.orEmpty(),
+                esperado = hs.firstOrNull { it.esperado.isNotEmpty() }?.esperado
+                    ?: hs.firstOrNull { it.sugerencia.isNotEmpty() }?.sugerencia.orEmpty(),
+                hallazgos = hs,
+            )
+        }.sortedWith(compareBy({ it.gravedad.ordinal }, { it.pantallas.first() }))
 }

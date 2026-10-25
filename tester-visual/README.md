@@ -28,6 +28,9 @@ El servicio solo admite los paquetes `es.carteraconjunta.app` y `es.carteraconju
 3. **Empezar la revisión**. El tester abre la app y Claude la recorre: pestañas, vistas de Inicio, detalles, Cartera, un ETF, Ajustes… anotando hallazgos (colores y contraste, legibilidad, uso, intuitivo, coherencia, textos, accesibilidad, rendimiento percibido y mejoras). Si la app pide la huella, ponla. Si se sale, el tester la vuelve a abrir.
 4. **Progreso**: en la notificación (paso, pantalla, hallazgos y tokens). Abrir el tester pone la revisión en pausa; «Volver a la revisión» la sigue. «Parar» corta y conserva lo hallado.
 5. **Resultado**: informe, prompt de arreglo y hallazgos, con «Copiar prompt», «Compartir» y «Copiar informe». Se guardan las diez últimas revisiones en el almacenamiento privado de la app.
+   - El prompt y el informe salen de dos llamadas finales en streaming, primero el prompt y luego el informe, con un tope de 64.000 tokens cada una. Los hallazgos repetidos van agrupados.
+   - Si una se corta por largo, se repite una vez pidiendo más concisión. Si vuelve a cortarse, acaba con «(cortado: faltan hallazgos; ver informe local)».
+   - La pestaña «Reserva local» siempre tiene el prompt y el informe armados en el móvil, con todos los hallazgos.
 
 Para revisar el tema oscuro, pon el móvil en modo oscuro y haz otra pasada: el tester no cambia ajustes del sistema ni de la app.
 

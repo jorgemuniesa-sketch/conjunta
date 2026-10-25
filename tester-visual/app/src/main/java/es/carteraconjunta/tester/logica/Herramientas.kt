@@ -1,13 +1,12 @@
 package es.carteraconjunta.tester.logica
 
-/** Las herramientas del recorrido y la de la entrega final. */
+/** Las herramientas del recorrido. La entrega final es texto, sin herramientas. */
 object Herramientas {
     const val PULSAR = "pulsar"
     const val DESPLAZAR = "desplazar"
     const val ATRAS = "atras"
     const val ANOTAR = "anotar"
     const val TERMINAR = "terminar"
-    const val ENTREGAR = "entregar"
 
     val NAVEGACION = setOf(PULSAR, DESPLAZAR, ATRAS)
 
@@ -67,20 +66,6 @@ object Herramientas {
             TERMINAR,
             "Termina el recorrido cuando ya has visto todas las pantallas importantes.",
             esquema(listOf("motivo"), mapOf("motivo" to cadena("Por qué terminas y qué ha quedado sin ver, si algo."))),
-        ),
-    )
-
-    val FINAL: List<Herramienta> = listOf(
-        Herramienta(
-            ENTREGAR,
-            "Entrega el resultado final de la revisión: el informe para la persona y el prompt de arreglo para Claude Code.",
-            esquema(
-                listOf("informe", "prompt_arreglo"),
-                mapOf(
-                    "informe" to cadena("El informe legible de la revisión, en español, ordenado por gravedad. Texto plano con títulos sencillos."),
-                    "prompt_arreglo" to cadena("El prompt de arreglo planificado, en español, listo para pegar en Claude Code."),
-                ),
-            ),
         ),
     )
 }

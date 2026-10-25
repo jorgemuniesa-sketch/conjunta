@@ -69,9 +69,12 @@ object Peticiones {
         maxTokens: Int,
         esfuerzo: String = Api.ESFUERZO,
         modelo: String = Api.MODELO,
+        /** Para respuestas largas: la documentación pide streaming con `max_tokens` grandes para no agotar la conexión. */
+        enStreaming: Boolean = false,
     ): JsonObject = buildJsonObject {
         put("model", modelo)
         put("max_tokens", maxTokens)
+        if (enStreaming) put("stream", true)
         putJsonArray("system") {
             addJsonObject {
                 put("type", "text")

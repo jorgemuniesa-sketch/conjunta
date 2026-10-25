@@ -48,6 +48,8 @@ object Guardado {
         }
         put("motivo_fin", r.motivoFin)
         put("de_claude", r.deClaude)
+        put("informe_local", r.informeLocal)
+        put("prompt_local", r.promptLocal)
     }.toString()
 
     fun desdeJson(texto: String): Resultado? = try {
@@ -76,6 +78,8 @@ object Guardado {
             tokens = Tokens(t.num("entrada"), t.num("salida"), t.num("cache_escrita"), t.num("cache_leida")),
             motivoFin = o.txt("motivo_fin"),
             deClaude = (o["de_claude"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            informeLocal = o.txt("informe_local"),
+            promptLocal = o.txt("prompt_local"),
         )
     } catch (_: Exception) {
         null

@@ -93,13 +93,12 @@ object Controlador {
             recorrido?.join()
             fallo?.let { error.value = it.mensajeUsuario }
 
-            var resultado = agente.resultadoLocal()
-            // Con la clave mala o sin saldo, la última llamada fallaría igual.
+            // Con la clave mala o sin saldo, las llamadas finales fallarían igual.
             val sinApi = fallo?.codigo in setOf(0, 401, 402, 403)
             if (!sinApi) {
                 cierre = launch {
                     try {
-                        resultado = agente.cerrar()
+                        agente.cerrar()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: ErrorApi) {
@@ -110,6 +109,8 @@ object Controlador {
                 }
                 cierre?.join()
             }
+            // Lo que Claude haya llegado a escribir y, para lo que falte, la versión local.
+            val resultado = agente.resultadoLocal()
             AlmacenRevisiones(ctx).guardar(resultado)
             ultimo.value = resultado
             val estado = when {

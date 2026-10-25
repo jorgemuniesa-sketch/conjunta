@@ -79,6 +79,9 @@ data class Resultado(
     val motivoFin: String,
     /** El informe y el prompt los escribió Claude (true) o salen de la plantilla local (false). */
     val deClaude: Boolean,
+    /** Las versiones armadas en el móvil, con todos los hallazgos, por si lo de Claude se corta. */
+    val informeLocal: String = "",
+    val promptLocal: String = "",
 )
 
 /**
@@ -293,52 +296,69 @@ class Agente(
         ultimos.forEach { appendLine("- Paso ${it.paso} · ${it.pantalla} · ${it.accion} → ${it.resultado}") }
     }
 
+    /** Lo que ya escribió Claude en el cierre; se conserva aunque el cierre se pare a medias. */
+    private var promptDeClaude: String? = null
+    private var informeDeClaude: String? = null
+
     /**
-     * La última llamada: el informe y el prompt de arreglo escritos por Claude. Si falla, o si se cancela, se usa la
-     * versión local de [Informe], así que lo hallado nunca se pierde.
+     * El cierre, en dos llamadas en streaming para que ninguna arrastre a la otra: primero el prompt de arreglo y
+     * luego el informe. Una respuesta cortada por `max_tokens` no se da por buena: se pide otra vez, más concisa; si
+     * vuelve a cortarse, se queda con una línea visible al final. Si una llamada falla o se para, queda la versión
+     * local de [Informe], que siempre lleva todos los hallazgos.
      */
-    suspend fun cerrar(alProgresarFinal: (String) -> Unit = {}): Resultado {
-        val local = resultadoLocal()
-        if (_hallazgos.isEmpty() && paso == 0) return local
-        avisar(Estado.INFORME, "Escribiendo el informe y el prompt de arreglo…")
-        val peticion = Peticiones.mensaje(
-            Prompts.final(paquete),
-            listOf(Bloque.Texto(Informe.materialFinal(this.paquete, paso, pantallas.keys.toList(), _hallazgos, motivoFin, historialResumido(40)))),
-            Herramientas.FINAL,
-            maxTokens = 20_000,
-        )
-        val respuesta = modelo.enviar(peticion)
-        tokens += respuesta.tokens
-        val entrega = respuesta.llamadas.firstOrNull { it.nombre == Herramientas.ENTREGAR }
-        val informe = entrega?.texto("informe")?.takeIf { it.isNotEmpty() }
-        val prompt = entrega?.texto("prompt_arreglo")?.takeIf { it.isNotEmpty() }
-        alProgresarFinal("Informe listo")
-        return if (informe != null && prompt != null) {
-            local.copy(informe = informe, promptArreglo = prompt, tokens = tokens, deClaude = true)
-        } else {
-            val texto = respuesta.textos.joinToString("\n\n")
-            local.copy(
-                informe = if (texto.isNotBlank()) texto + "\n\n" + local.informe else local.informe,
-                tokens = tokens,
+    suspend fun cerrar(): Resultado {
+        if (_hallazgos.isEmpty() && paso == 0) return resultadoLocal()
+        val material = Informe.materialFinal(paquete, paso, pantallas.keys.toList(), _hallazgos, motivoFin, historialResumido(40))
+        avisar(Estado.INFORME, "Escribiendo el prompt de arreglo…")
+        promptDeClaude = entrega(Prompts.promptArreglo(paquete), material)
+        avisar(Estado.INFORME, "Escribiendo el informe…")
+        informeDeClaude = entrega(Prompts.informe(paquete), material)
+        return resultadoLocal()
+    }
+
+    /** Una entrega de texto con hasta un reintento si se corta. Null si Claude no devolvió nada. */
+    private suspend fun entrega(sistema: String, material: String): String? {
+        var texto = ""
+        for (intento in 1..2) {
+            val contenido = if (intento == 1) material else material + "\n\n" + Prompts.MAS_CONCISO
+            val r = modelo.enviar(
+                Peticiones.mensaje(sistema, listOf(Bloque.Texto(contenido)), emptyList(), maxTokens = MAX_TOKENS_ENTREGA, enStreaming = true),
             )
+            tokens += r.tokens
+            texto = r.textos.joinToString("\n\n").trim()
+            val cortada = r.motivoFin == "max_tokens"
+            if (!cortada && texto.isNotEmpty()) return texto
+            if (intento == 2 && cortada && texto.isNotEmpty()) return texto + "\n\n" + CORTADO
         }
+        return texto.ifEmpty { null }
     }
 
-    private companion object {
+    companion object {
         /** Lo que puede quedar delante un momento sin que la app se haya salido. */
-        val TRANSITORIOS = setOf(null, "com.android.systemui", "android")
+        private val TRANSITORIOS = setOf(null, "com.android.systemui", "android")
+
+        /** Tope de cada llamada final (pensamiento incluido). Opus 5.5 admite hasta 128K de salida; esto deja margen. */
+        const val MAX_TOKENS_ENTREGA = 64_000
+
+        const val CORTADO = "(cortado: faltan hallazgos; ver informe local)"
     }
 
-    fun resultadoLocal(): Resultado = Resultado(
-        fecha = ahora(),
-        paquete = paquete,
-        pasos = paso,
-        pantallas = pantallas.keys.toList(),
-        hallazgos = hallazgos,
-        informe = Informe.local(paquete, paso, pantallas.keys.toList(), _hallazgos, motivoFin, tokens),
-        promptArreglo = Informe.promptLocal(_hallazgos),
-        tokens = tokens,
-        motivoFin = motivoFin,
-        deClaude = false,
-    )
+    fun resultadoLocal(): Resultado {
+        val informeLocal = Informe.local(paquete, paso, pantallas.keys.toList(), _hallazgos, motivoFin, tokens)
+        val promptLocal = Informe.promptLocal(_hallazgos)
+        return Resultado(
+            fecha = ahora(),
+            paquete = paquete,
+            pasos = paso,
+            pantallas = pantallas.keys.toList(),
+            hallazgos = hallazgos,
+            informe = informeDeClaude ?: informeLocal,
+            promptArreglo = promptDeClaude ?: promptLocal,
+            tokens = tokens,
+            motivoFin = motivoFin,
+            deClaude = informeDeClaude != null && promptDeClaude != null,
+            informeLocal = informeLocal,
+            promptLocal = promptLocal,
+        )
+    }
 }

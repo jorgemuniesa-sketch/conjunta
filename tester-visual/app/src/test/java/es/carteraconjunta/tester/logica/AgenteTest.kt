@@ -185,38 +185,110 @@ class AgenteTest {
         Agente(ModeloFalso(emptyList()), MovilFalso(), "com.android.settings", Limites())
     }
 
+    /** Un modelo para el cierre: el recorrido termina al primer paso y luego responde las entregas que toquen. */
+    private class ModeloCierre(private val entregas: List<Respuesta>) : Modelo {
+        val peticiones = mutableListOf<JsonObject>()
+        override suspend fun enviar(peticion: JsonObject): Respuesta {
+            peticiones += peticion
+            if (peticiones.size == 1) {
+                return Respuesta(
+                    emptyList(),
+                    listOf(
+                        ll("anotar", "pantalla" to "Ajustes", "gravedad" to "alta", "categoria" to "accesibilidad", "titulo" to "Interruptor sin nombre", "detalle" to "TalkBack dice «interruptor»"),
+                        ll("anotar", "pantalla" to "Avisos", "gravedad" to "media", "categoria" to "accesibilidad", "titulo" to "Interruptor sin nombre", "detalle" to "x"),
+                        ll("anotar", "pantalla" to "Cartera", "gravedad" to "critica", "categoria" to "uso", "titulo" to "No se ve el total", "detalle" to "x"),
+                        ll("terminar", "motivo" to "ya"),
+                    ),
+                    "tool_use",
+                    Tokens(entrada = 10),
+                )
+            }
+            return entregas[peticiones.size - 2]
+        }
+    }
+
+    private fun texto(t: String, motivo: String = "end_turn") = Respuesta(listOf(t), emptyList(), motivo, Tokens(salida = 100))
+
+    private fun sistema(p: JsonObject) = p["system"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
+
     @Test
-    fun elCierreUsaLaEntregaDeClaude() = runTest {
-        val movil = MovilFalso()
-        val pasos = listOf(
-            listOf(ll("anotar", "pantalla" to "Inicio", "gravedad" to "media", "categoria" to "textos", "titulo" to "Errata", "detalle" to "x"), ll("terminar", "motivo" to "ya")),
-            listOf(ll("entregar", "informe" to "INFORME DE CLAUDE", "prompt_arreglo" to "PROMPT DE CLAUDE")),
-        )
-        val modelo = ModeloFalso(pasos, tokensPorPaso = 10)
-        val agente = Agente(modelo, movil, elegido, Limites(), ahora = { 1_700_000_000_000 })
+    fun cierreCompletoPrimeroElPromptYLuegoElInforme() = runTest {
+        val modelo = ModeloCierre(listOf(texto("PROMPT DE CLAUDE"), texto("INFORME DE CLAUDE")))
+        val agente = Agente(modelo, MovilFalso(), elegido, Limites(), ahora = { 1_700_000_000_000 })
         agente.recorrer()
         val r = agente.cerrar()
+
         assertTrue(r.deClaude)
-        assertEquals("INFORME DE CLAUDE", r.informe)
         assertEquals("PROMPT DE CLAUDE", r.promptArreglo)
-        assertEquals(20, r.tokens.total)
+        assertEquals("INFORME DE CLAUDE", r.informe)
+        assertEquals(210, r.tokens.total)
         assertEquals(1_700_000_000_000, r.fecha)
-        // La última petición va con la herramienta de entrega y los hallazgos en bruto.
-        val final = modelo.peticiones.last()
-        assertEquals("entregar", final["tools"]!!.jsonArray.single().jsonObject["name"]!!.jsonPrimitive.content)
-        assertTrue(texto(final).contains("[Media] Errata"))
-        assertFalse(final["messages"]!!.jsonArray[0].jsonObject["content"]!!.jsonArray.any { it.jsonObject["type"]!!.jsonPrimitive.content == "image" })
+        assertEquals(3, modelo.peticiones.size)
+        val (prompt, informe) = modelo.peticiones[1] to modelo.peticiones[2]
+        assertTrue(sistema(prompt).contains("prompt de arreglo planificado"))
+        assertTrue(sistema(informe).contains("informe legible"))
+        listOf(prompt, informe).forEach { p ->
+            // Cada una en streaming, con un tope alto, sin herramientas ni imágenes y con todos los hallazgos en bruto.
+            assertEquals("true", p["stream"]!!.jsonPrimitive.content)
+            assertEquals(Agente.MAX_TOKENS_ENTREGA, p["max_tokens"]!!.jsonPrimitive.content.toInt())
+            assertFalse("tools" in p)
+            val t = texto(p)
+            assertTrue(t, "[Crítica] No se ve el total" in t && "[Alta] Interruptor sin nombre" in t && "[Media] Interruptor sin nombre" in t)
+            assertFalse(Prompts.MAS_CONCISO in t)
+        }
+        // Lo local siempre lleva todos los hallazgos.
+        assertTrue(r.promptLocal.contains("No se ve el total"))
+        assertTrue(r.informeLocal.contains("Crítica (1)"))
     }
 
     @Test
-    fun sinEntregaQuedaElInformeLocal() = runTest {
-        val modelo = ModeloFalso(listOf(listOf(ll("anotar", "pantalla" to "Cartera", "gravedad" to "critica", "categoria" to "uso", "titulo" to "No se ve el total", "detalle" to "x"), ll("terminar", "motivo" to "ya"))))
+    fun cortadoUnaVezSePideMasConciso() = runTest {
+        val modelo = ModeloCierre(
+            listOf(texto("PROMPT A MEDI", "max_tokens"), texto("PROMPT CONCISO"), texto("INFORME DE CLAUDE")),
+        )
+        val agente = Agente(modelo, MovilFalso(), elegido, Limites())
+        agente.recorrer()
+        val r = agente.cerrar()
+
+        assertEquals(4, modelo.peticiones.size)
+        assertTrue(Prompts.MAS_CONCISO in texto(modelo.peticiones[2]))
+        assertFalse(Prompts.MAS_CONCISO in texto(modelo.peticiones[3]))
+        assertEquals("PROMPT CONCISO", r.promptArreglo)
+        assertEquals("INFORME DE CLAUDE", r.informe)
+        assertTrue(r.deClaude)
+        assertFalse(Agente.CORTADO in r.promptArreglo)
+    }
+
+    @Test
+    fun cortadoDosVecesLoDiceAlFinalYQuedaLaReserva() = runTest {
+        val modelo = ModeloCierre(
+            listOf(texto("PROMPT A MEDI", "max_tokens"), texto("PROMPT CONCISO A MEDI", "max_tokens"), texto("INFORME DE CLAUDE")),
+        )
+        val agente = Agente(modelo, MovilFalso(), elegido, Limites())
+        agente.recorrer()
+        val r = agente.cerrar()
+
+        assertEquals(4, modelo.peticiones.size)
+        assertEquals("PROMPT CONCISO A MEDI\n\n(cortado: faltan hallazgos; ver informe local)", r.promptArreglo)
+        assertTrue(r.promptArreglo.endsWith(Agente.CORTADO))
+        assertEquals("INFORME DE CLAUDE", r.informe)
+        // La reserva local tiene todos, con los repetidos agrupados.
+        assertTrue(r.promptLocal, r.promptLocal.contains("A1. [Crítica · Uso] No se ve el total"))
+        assertTrue(r.promptLocal, r.promptLocal.contains("A2. [Alta · Accesibilidad] Interruptor sin nombre (2 veces)"))
+        assertTrue(r.promptLocal, r.promptLocal.contains("   Pantallas: Ajustes, Avisos"))
+        assertFalse(r.promptLocal, r.promptLocal.contains("A3."))
+    }
+
+    @Test
+    fun sinCierreDeClaudeQuedaLoLocal() = runTest {
+        val modelo = ModeloCierre(listOf(texto(""), texto(""), texto(""), texto("")))
         val agente = Agente(modelo, MovilFalso(), elegido, Limites())
         agente.recorrer()
         val r = agente.cerrar()
         assertFalse(r.deClaude)
+        assertEquals(r.promptLocal, r.promptArreglo)
+        assertEquals(r.informeLocal, r.informe)
         assertTrue(r.informe, r.informe.contains("Crítica (1)"))
-        assertTrue(r.promptArreglo, r.promptArreglo.contains("A1. [Crítica · Uso] Cartera: No se ve el total"))
         assertTrue(r.promptArreglo.contains("docs/DISENO.md"))
     }
 }

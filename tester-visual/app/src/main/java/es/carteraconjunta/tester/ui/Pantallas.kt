@@ -71,6 +71,7 @@ import es.carteraconjunta.tester.android.AlmacenClave
 import es.carteraconjunta.tester.android.AlmacenRevisiones
 import es.carteraconjunta.tester.android.Avisos
 import es.carteraconjunta.tester.android.Controlador
+import es.carteraconjunta.tester.logica.Agente
 import es.carteraconjunta.tester.logica.ClienteAnthropic
 import es.carteraconjunta.tester.logica.ErrorApi
 import es.carteraconjunta.tester.logica.Estado
@@ -465,7 +466,10 @@ private fun ContenidoResultado(r: Resultado) {
         Text("${fecha(r.fecha)} · ${Paquetes.nombre(r.paquete)}", fontWeight = FontWeight.Medium)
         Secundario("${r.pasos} pasos · ${r.hallazgos.size} hallazgos · ${r.motivoFin}")
         Secundario(tokensEnPalabras(r.tokens))
-        if (!r.deClaude) Secundario("Informe y prompt armados en el móvil con lo anotado (la última llamada a Claude no se hizo o no terminó).")
+        if (!r.deClaude) Secundario("Parte del resultado está armado en el móvil con lo anotado (alguna llamada final a Claude no se hizo o no terminó).")
+        if (r.promptArreglo.contains(Agente.CORTADO) || r.informe.contains(Agente.CORTADO)) {
+            Secundario("Lo de Claude salió cortado por largo: en «Reserva local» están todos los hallazgos.")
+        }
         FlowRowBotones {
             Button(onClick = { copiar(ctx, "Prompt de arreglo", r.promptArreglo); copiado = "Prompt copiado." }) { Text("Copiar prompt") }
             OutlinedButton(onClick = {
@@ -477,7 +481,7 @@ private fun ContenidoResultado(r: Resultado) {
         copiado?.let { Secundario(it) }
     }
     PrimaryTabRow(selectedTabIndex = pestana) {
-        listOf("Informe", "Prompt", "Hallazgos").forEachIndexed { i, t ->
+        listOf("Informe", "Prompt", "Hallazgos", "Reserva local").forEachIndexed { i, t ->
             Tab(selected = pestana == i, onClick = { pestana = i }, text = { Text(t) })
         }
     }
@@ -485,6 +489,25 @@ private fun ContenidoResultado(r: Resultado) {
         0 -> Tarjeta(null) { SelectionContainer { Text(r.informe, style = MaterialTheme.typography.bodyMedium) } }
         1 -> Tarjeta(null) {
             SelectionContainer { Text(r.promptArreglo, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, lineHeight = 18.sp) }
+        }
+        3 -> Tarjeta(null) {
+            Secundario("Armado en el móvil con todos los hallazgos, agrupados, por si lo de Claude se corta o falla.")
+            FlowRowBotones {
+                OutlinedButton(onClick = { copiar(ctx, "Prompt local", r.promptLocal); copiado = "Prompt local copiado." }, enabled = r.promptLocal.isNotEmpty()) {
+                    Text("Copiar prompt local")
+                }
+                OutlinedButton(onClick = { copiar(ctx, "Informe local", r.informeLocal); copiado = "Informe local copiado." }, enabled = r.informeLocal.isNotEmpty()) {
+                    Text("Copiar informe local")
+                }
+            }
+            SelectionContainer {
+                Text(
+                    r.promptLocal.ifEmpty { "(Esta revisión es anterior y no guardó la reserva local.)" } + "\n\n" + r.informeLocal,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = 18.sp,
+                )
+            }
         }
         else -> Tarjeta(null) {
             if (r.hallazgos.isEmpty()) Secundario("Sin hallazgos.")
