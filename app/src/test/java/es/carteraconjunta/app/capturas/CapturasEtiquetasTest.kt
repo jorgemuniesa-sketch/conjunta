@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.capturas
 
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
@@ -127,12 +129,28 @@ class CapturasEtiquetasTest : CapturasBase() {
             pulsarLoQueContiene("Etiquetar")
             esperar("En estos movimientos")
             foto("etiquetas-buscador-lote")
-            pulsar("#escapada Bilbao")
+            pulsarEnLaHoja("#escapada Bilbao", "Usadas hace poco")
             esperar("Deshacer")
             foto("etiquetas-buscador-lote-hecho")
             pulsar("Deshacer")
             esperar("Deshacer", falta = true)
         }
+    }
+
+    /**
+     * Pulsa lo que lleva justo ese texto dentro de la hoja abierta, la que enseña [deLaHoja]. Detrás de la hoja sigue el
+     * buscador, y la fila de un movimiento que lleva esa etiqueta sola dice lo mismo («#escapada Bilbao»): con los datos
+     * de un día en el que ese movimiento es de hoy, va arriba de la lista y era lo primero que se encontraba, así que se
+     * abría su detalle en vez de poner la etiqueta. En el móvil no pasa, porque el velo de la hoja tapa la lista, pero la
+     * prueba pulsa por semántica. La hoja va en su propia ventana, con su raíz: se busca entre lo que cuelga de ella.
+     */
+    private fun pulsarEnLaHoja(texto: String, deLaHoja: String) {
+        val candidatos = pantalla.onAllNodes(hasText(texto) and hasClickAction() and hasAnyAncestor(hasAnyDescendant(hasText(deLaHoja))))
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
+            pantalla.mainClock.advanceTimeByFrame()
+            candidatos.fetchSemanticsNodes().size == 1
+        }
+        candidatos.onFirst().performClick()
     }
 
     /** Pulsa lo primero que se puede pulsar y lleva ese trozo de texto. */
