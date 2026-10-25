@@ -199,6 +199,8 @@
     <!-- Debajo de «Al llegar la nómina» y su cifra, que no se repite; lo más bajo, si es otro día, va en su fila. -->
     <string name="calendario_llega">%1$s llega a la nómina %2$s sin quedarse en negativo.</string>
     <string name="calendario_llega_justo">%1$s llega a la nómina %2$s, y es lo más bajo de aquí a entonces.</string>
+    <!-- Llega con lo más bajo, pero ese saldo ya se alcanza antes: desde qué día no baja («desde el 26»). -->
+    <string name="calendario_llega_desde">%1$s llega a la nómina %2$s, sin bajar de esa cifra desde %3$s.</string>
     <string name="calendario_no_llega">%1$s se quedaría en %2$s %3$s, %4$s.</string>
     <string name="calendario_no_llega_y_baja">%1$s se quedaría en negativo %2$s, %3$s, y bajaría hasta %4$s %5$s.</string>
     <string name="calendario_ya_negativo">%1$s está hoy en %2$s y, antes de la nómina %3$s, bajaría hasta %4$s %5$s.</string>

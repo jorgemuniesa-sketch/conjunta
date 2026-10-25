@@ -131,6 +131,9 @@ class PantallaCalendarioTest {
         hay("La conjunta llega a la nómina", subcadena = true)
         fila("Hoy", "1.000,00\u00A0€")
         fila("Lo más bajo", fechaCorta(alquiler, hoy), "200,00\u00A0€")
+        // Y la frase dice desde qué día no baja de esa cifra.
+        val desde = if (YearMonth.from(alquiler) == YearMonth.from(hoy)) "el ${alquiler.dayOfMonth}" else "el " + fechaCorta(alquiler, hoy)
+        hay(", sin bajar de esa cifra desde $desde.", subcadena = true)
     }
 
     /** Una fila de la tarjeta de arriba, con todos sus [textos] en el mismo nodo (lo que lee TalkBack de una vez). */

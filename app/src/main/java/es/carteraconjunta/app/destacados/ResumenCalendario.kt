@@ -32,6 +32,12 @@ internal sealed interface ResumenCalendario {
     ) : ResumenCalendario {
         /** Lo más bajo es con lo que llega (o lo de hoy, si la nómina es hoy): no hace falta decirlo aparte. */
         val minimoAlLlegar: Boolean get() = minimo == conCuanto
+
+        /**
+         * Lo más bajo es con lo que llega, pero se alcanza antes del último día (el saldo se queda ahí): la fila «Lo más
+         * bajo» lo dice con su día, y la frase dice desde cuándo no baja (decidido por el dueño el 25 de octubre de 2026).
+         */
+        val minimoDesdeAntes: Boolean get() = minimoAlLlegar && diaMinimo.isBefore(nomina.minusDays(1))
     }
 
     /** Antes de la nómina de [nomina] se quedaría en negativo: desde [primerDia] y como mucho [minimo]. */

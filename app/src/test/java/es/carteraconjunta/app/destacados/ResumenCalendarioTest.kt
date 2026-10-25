@@ -71,6 +71,13 @@ class ResumenCalendarioTest {
         val r = ResumenCalendario.de(calendario(tramo(hasta, 50_000, 90_000, 20_000, d("2026-10-21")), nomina, antes))
 
         assertTrue((r as ResumenCalendario.Llega).minimoAlLlegar)
+        // Ese saldo se alcanza el 21 y se queda así hasta el 27: la frase dice desde cuándo no baja.
+        assertTrue(r.minimoDesdeAntes)
+        // Si lo más bajo es el mismo día antes de la nómina, no hay «desde».
+        val justo = tramo(d("2026-10-27"), 50_000, 20_000, 20_000, d("2026-10-27"))
+        val alFinal = ResumenCalendario.de(calendario(tramo(hasta, 50_000, 90_000, 20_000, d("2026-10-27")), nomina, justo))
+        assertTrue((alFinal as ResumenCalendario.Llega).minimoAlLlegar)
+        assertFalse(alFinal.minimoDesdeAntes)
     }
 
     @Test

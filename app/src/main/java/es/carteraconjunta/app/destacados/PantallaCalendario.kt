@@ -309,7 +309,9 @@ private fun FilaDelResumen(etiqueta: String, detalle: String?, importe: String, 
  */
 @Composable
 internal fun fraseDelResumen(resumen: ResumenCalendario, sujeto: String, hoy: LocalDate): String = when (resumen) {
-    is ResumenCalendario.Llega -> if (resumen.minimoAlLlegar) {
+    is ResumenCalendario.Llega -> if (resumen.minimoDesdeAntes) {
+        stringResource(R.string.calendario_llega_desde, sujeto, delDia(resumen.nomina, hoy), elDia(resumen.diaMinimo, hoy))
+    } else if (resumen.minimoAlLlegar) {
         stringResource(R.string.calendario_llega_justo, sujeto, delDia(resumen.nomina, hoy))
     } else {
         stringResource(R.string.calendario_llega, sujeto, delDia(resumen.nomina, hoy))
