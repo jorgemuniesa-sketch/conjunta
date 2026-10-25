@@ -509,7 +509,9 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
             )
             .clearAndSetSemantics {
                 contentDescription = descripcion
-                selected = elegida
+                // Solo el día elegido dice «seleccionado»: con el estado en todos, cada día se leía como algo que se
+                // marca y se desmarca («no seleccionado»), cuando es un botón que enseña lo de ese día.
+                if (elegida) selected = true
             }
             .padding(vertical = Espacio.s, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

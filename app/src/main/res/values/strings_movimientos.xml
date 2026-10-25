@@ -20,6 +20,8 @@
     <string name="movimientos_invertido">Invertido</string>
     <string name="movimientos_gastos_por_categoria">Gastos por categoría</string>
     <string name="movimientos_gastos_por_categoria_ayuda">Tocad una categoría para ver sus movimientos</string>
+    <!-- La acción de una categoría del reparto, para el lector de pantalla. -->
+    <string name="movimientos_ver_categoria">Ver sus movimientos</string>
 
     <string name="movimientos_sin_concepto">Sin concepto</string>
     <string name="movimientos_sin_categoria">Sin categoría</string>

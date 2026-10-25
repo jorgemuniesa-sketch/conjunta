@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -68,8 +69,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -1063,7 +1068,8 @@ private fun ElegirCategoria(actual: Categoria?, entra: Boolean, alVolver: () -> 
 /**
  * Las categorías por grupos ([GrupoCategoria]: comida, casa, moverse…), cada grupo con su título y en dos columnas, cada
  * una con su icono; la elegida, resaltada y con su marca. Con [primeroLosIngresos], el grupo de los ingresos va el
- * primero (para una entrada de dinero).
+ * primero (para una entrada de dinero). Para el lector de pantalla, cada grupo es un grupo de opciones que se lee como
+ * una lista («2 de 7»), aunque se vea en dos columnas.
  */
 @Composable
 internal fun RejillaCategorias(
@@ -1083,10 +1089,18 @@ internal fun RejillaCategorias(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = Espacio.s, top = Espacio.s).semantics { heading() },
             )
-            deGrupo.chunked(2).forEach { fila ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    fila.forEach { c -> CeldaCategoria(c, c == elegida, Modifier.weight(1f)) { alElegir(c) } }
-                    if (fila.size == 1) Row(Modifier.weight(1f)) {}
+            Column(
+                Modifier.fillMaxWidth().selectableGroup().semantics { collectionInfo = CollectionInfo(rowCount = deGrupo.size, columnCount = 1) },
+                verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+            ) {
+                deGrupo.chunked(2).forEachIndexed { f, fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                        fila.forEachIndexed { i, c ->
+                            val posicion = Modifier.semantics { collectionItemInfo = CollectionItemInfo(f * 2 + i, 1, 0, 1) }
+                            CeldaCategoria(c, c == elegida, Modifier.weight(1f).then(posicion)) { alElegir(c) }
+                        }
+                        if (fila.size == 1) Row(Modifier.weight(1f)) {}
+                    }
                 }
             }
         }
