@@ -87,6 +87,7 @@ import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
@@ -151,7 +152,8 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
     // La vista es la de toda la app: la que se elija aquí es la de Inicio y el buscador, y se recuerda.
     val vista = vistaElegida(app)
     val alCambiarVista = { nueva: Vista -> app.preferencias.elegirVista(nueva) }
-    var mesTexto by rememberSaveable { mutableStateOf(mesActual.toString()) }
+    // Vacío mientras nadie elija otro mes: así, si la app se recupera al día siguiente, el mes es el de ese día.
+    var mesTexto by rememberSaveable { mutableStateOf("") }
     var ano by rememberSaveable { mutableIntStateOf(mesActual.year) }
     // Los movimientos de una categoría o de un comercio que se han pedido ver, y la pantalla desde la que se pidieron.
     var filtro by rememberSaveable(stateSaver = GuardaFiltroLista) { mutableStateOf<FiltroLista?>(null) }
@@ -193,20 +195,20 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
         when (pedido) {
             null -> Unit
             is DestinoMovimientos.Cifra -> {
-                mesTexto = pedido.mes.toString()
+                mesTexto = textoDelMes(pedido.mes, mesActual)
                 cifrasTexto = pedido.cifra.id
                 cifraDesde = Subpantalla.INICIO
                 subpantalla = Subpantalla.CIFRA
             }
             is DestinoMovimientos.DeCategoria -> {
-                mesTexto = pedido.mes.toString()
+                mesTexto = textoDelMes(pedido.mes, mesActual)
                 filtro = FiltroLista.deCategoria(pedido.categoria, pedido.mes)
                 filtroDesde = Subpantalla.INICIO
                 subpantalla = Subpantalla.FILTRADOS
             }
         }
     }
-    val mes = YearMonth.parse(mesTexto)
+    val mes = mesALaVista(mesTexto, mesActual)
     val cifras = cifrasTexto.split(',').mapNotNull(CifraDelMes::deId)
     // Cada cifra abierta guarda lo suyo (por dónde iba), aunque sean la misma pantalla.
     val clave = claveDe(subpantalla, cifrasTexto)
@@ -266,7 +268,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                     porRevisar = bandeja?.takeIf { it.vista == vista },
                     estadoLista = estadoLista,
                     alCambiarVista = alCambiarVista,
-                    alCambiarMes = { mesTexto = it.toString() },
+                    alCambiarMes = { mesTexto = textoDelMes(it, mesActual) },
                     alAbrir = { destino -> if (destino == Subpantalla.BUSCADOR) abrirBuscador(Subpantalla.LISTA, "") else abrir(destino) },
                     alTocar = alTocar,
                 )
@@ -332,7 +334,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                 mesActual = mesActual,
                 delMes = delMes,
                 alCambiarVista = alCambiarVista,
-                alCambiarMes = { mesTexto = it.toString() },
+                alCambiarMes = { mesTexto = textoDelMes(it, mesActual) },
                 alEditarPresupuestos = { abrir(Subpantalla.PRESUPUESTOS) },
                 alVerDiaADia = { abrir(Subpantalla.DIA_A_DIA) },
                 alVerFiltrados = {
@@ -383,7 +385,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                     abrir(Subpantalla.FILTRADOS)
                 },
                 alVerMes = { elegido ->
-                    mesTexto = elegido.toString()
+                    mesTexto = textoDelMes(elegido, mesActual)
                     // Se vuelve al análisis, pero al de ese mes y desde arriba.
                     estados.removeState(Subpantalla.ANALISIS.name)
                     volver(Subpantalla.ANALISIS)
@@ -498,13 +500,16 @@ private fun AnalisisDelMes(
     // gráfico oculto no se leen.
     val conDoceMeses = disposicion.estaVisible(SeccionAnalisis.INGRESOS_Y_GASTOS)
     val meses = remember(mesActual) { Meses.ultimos(mesActual, 12) }
-    val porMesFlujo = remember<Flow<List<TotalesMes>?>>(repo, meses, vista, calculo, conDoceMeses) {
+    val porMesFlujo = remember<Flow<DoceMeses?>>(repo, meses, vista, calculo, conDoceMeses) {
         if (!conDoceMeses) {
             flowOf(null)
         } else {
             val anual = combine(meses.map { repo.movimientosDelMes(it) }) { porMes -> porMes.toList().flatten() }
-            combine(anual, repo.cuentas) { movimientos, cuentas -> Meses.alinear(Totales.porMes(movimientos, cuentas, vista), meses) }
-                .flowOn(calculo)
+            combine(anual, repo.cuentas, repo.primerasFechas) { movimientos, cuentas, primeras ->
+                val porMes = Meses.alinear(Totales.porMes(movimientos, cuentas, vista), meses)
+                val primerMes = Analisis.primerMes(emptyList(), cuentas, vista, primeras)
+                DoceMeses(porMes, Analisis.mesesParaLaMedia(porMes, meses.last(), primerMes))
+            }.flowOn(calculo)
         }
     }
     val porMes by porMesFlujo.collectAsStateWithLifecycle(null)
@@ -537,7 +542,7 @@ private fun AnalisisDelMes(
                     SeccionAnalisis.GASTOS_POR_CATEGORIA -> if (totales != null && totales.gastosPorCategoria.isNotEmpty()) {
                         GastosPorCategoria(totales) { alVerFiltrados(FiltroLista.deCategoria(it, mes)) }
                     }
-                    SeccionAnalisis.INGRESOS_Y_GASTOS -> porMes?.let { IngresosYGastos(it, mes, alCambiarMes) }
+                    SeccionAnalisis.INGRESOS_Y_GASTOS -> porMes?.let { IngresosYGastos(it.meses, it.paraLaMedia, mes, alCambiarMes) }
                     else -> Unit
                 }
             },
@@ -801,3 +806,13 @@ internal fun nombreMes(mes: YearMonth): String = Formato.mesLargo(mes).replaceFi
 internal fun conSigno(importe: Dinero): String = (if (importe.centimos > 0) "+" else "") + importe.formatear()
 
 internal fun nombreCuenta(cuenta: Cuenta): String = cuenta.alias?.takeIf { it.isNotBlank() } ?: cuenta.nombre
+
+/** Los últimos doce meses del gráfico de ingresos y gastos, y los que cuentan en su media ([Analisis.mesesParaLaMedia]). */
+private class DoceMeses(val meses: List<TotalesMes>, val paraLaMedia: List<TotalesMes>)
+
+/** Cómo se guarda el mes elegido: nada si es el que va en curso, para que siga siendo el de hoy cuando cambie el mes. */
+internal fun textoDelMes(mes: YearMonth, actual: YearMonth): String = if (mes == actual) "" else mes.toString()
+
+/** El mes que se enseña con lo [guardado]: el elegido si se entiende y no es futuro; si no, el que va en curso. */
+internal fun mesALaVista(guardado: String, actual: YearMonth): YearMonth =
+    runCatching { YearMonth.parse(guardado) }.getOrNull()?.takeIf { it <= actual } ?: actual

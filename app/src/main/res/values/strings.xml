@@ -116,7 +116,10 @@
     <string name="ajustes_borrar_titulo">¿Borrar la clave?</string>
     <string name="ajustes_borrar_texto">Se borra de este móvil. Para volver a usarla habrá que importarla otra vez.</string>
     <string name="ajustes_ilegibles_titulo">No se pueden leer las claves</string>
-    <string name="ajustes_ilegibles_texto">Las claves guardadas ya no se pueden descifrar en este móvil. Hay que borrarlas y volver a importarlas.</string>
+    <string name="ajustes_ilegibles_texto">Este móvil ya no puede abrir las claves guardadas. Borradlas y volved a emparejar los móviles: las claves y los permisos de los bancos llegan del otro.</string>
+    <string name="ajustes_ilegibles_confirmar_titulo">¿Borrar las claves de este móvil?</string>
+    <string name="ajustes_ilegibles_confirmar_texto">Se borran las claves, los permisos de los bancos y el emparejamiento de este móvil. Los movimientos y las inversiones no se tocan. Si es la primera vez que lo veis, probad antes a reiniciar el móvil.</string>
+    <string name="ajustes_no_se_guarda">No se ha podido guardar en este móvil. Reiniciadlo y volved a probar.</string>
     <string name="ajustes_ilegibles_borrar">Borrar las claves guardadas</string>
 
     <!-- Inicio -->
@@ -160,6 +163,7 @@
     <string name="actualizar_nada">Aún no hay nada que actualizar</string>
     <string name="actualizar_sin_conexion">Sin conexión: no se ha podido actualizar</string>
     <string name="actualizar_bancos_fallo">Algún banco no se ha podido leer. Miradlo en Cuentas.</string>
+    <string name="actualizar_precios_fallo">Los precios no se han podido leer. Miradlo en Cartera.</string>
     <string name="actualizar_sigue">Tarda más de lo normal: sigue en segundo plano</string>
 
     <!-- Primeros pasos -->

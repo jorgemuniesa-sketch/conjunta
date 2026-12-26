@@ -29,6 +29,12 @@ internal object TextosMercado {
         else -> PeriodoMercado.entries.lastOrNull { it != PeriodoMercado.TODO && it in mercado } ?: mercado.keys.first()
     }
 
+    /**
+     * El año de «Este año» si aún es el pasado: del 1 de enero al primer cierre de la bolsa, el último cierre ([hasta]) es de
+     * diciembre y la cuenta es la del año que acaba de terminar, que se llama por su número. Si no, null.
+     */
+    fun anoPasado(hasta: LocalDate, hoy: LocalDate): Int? = hasta.year.takeIf { it < hoy.year }
+
     /** `2 oct`, o `2 oct 2026` [conAno]: como se ven las fechas en toda la app ([Fechas.corta]). */
     fun dia(fecha: LocalDate, conAno: Boolean = false): String = if (conAno) Fechas.corta(fecha) else Fechas.sinAno(fecha)
 

@@ -2,6 +2,8 @@ package es.carteraconjunta.app.bancos
 
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CabecerasPsu
+import es.carteraconjunta.core.banco.ClaveNoValida
+import es.carteraconjunta.core.seguridad.SecretosIlegibles
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -10,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -593,5 +596,27 @@ class LectorBancosTest {
         val sabado = ZonedDateTime.of(2026, 10, 24, 9, 0, 0, 0, madrid)
         assertEquals(ZonedDateTime.of(2026, 10, 25, 8, 0, 0, 0, madrid), TrabajoBancos.proximaVez(LocalTime.of(8, 0), sabado))
         assertEquals(Duration.ofHours(24), TrabajoBancos.esperaHasta(LocalTime.of(8, 0), sabado))
+    }
+
+    /**
+     * Con las claves que este móvil no puede abrir, la lectura no se apunta como buena: lo apunta, una vez y como fallo,
+     * quien la ha pedido. Si no, el aviso de lecturas fallidas no salía nunca.
+     */
+    @Test
+    fun conLasClavesIlegiblesLaPasadaNoSeApuntaComoBuena() = runTest {
+        conectada()
+        val antes = dao.ultimaEjecucion()?.id
+        val roto = LectorBancos(e.repo, SesionesBanco(e.secretosDeOtroMovil()), { null }, e.ahora, e.reloj) { e.avisosDeCambio++ }
+        assertThrows(SecretosIlegibles::class.java) { runBlocking { roto.leerTodas(null) } }
+        assertEquals(antes, dao.ultimaEjecucion()?.id)
+    }
+
+    /** Una clave guardada que no se entiende corta la pasada, y queda apuntada como fallo. */
+    @Test
+    fun conUnaClaveQueNoSeEntiendeLaPasadaQuedaComoFallo() = runTest {
+        conectada()
+        val roto = LectorBancos(e.repo, e.sesiones, { throw ClaveNoValida("no se entiende") }, e.ahora, e.reloj) { e.avisosDeCambio++ }
+        assertThrows(ClaveNoValida::class.java) { runBlocking { roto.leerTodas(null) } }
+        assertFalse(dao.ultimaEjecucion()!!.ok)
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.ui.Conjunta
@@ -34,6 +36,7 @@ import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Destacados
@@ -84,7 +87,7 @@ internal fun sinRepetir(destacados: List<Destacado>, visibles: Collection<Tarjet
 
 @Composable
 private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>, alTocar: (() -> Unit)?) {
-    val texto = textoDe(destacado, cuentas)
+    val texto = textoDe(destacado, cuentas, remember { YearMonth.from(AppConjunta.hoyMadridFecha()) })
     val base = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
     val accion = stringResource(R.string.destacados_ver_movimientos)
     Row(
@@ -151,7 +154,7 @@ internal data class TextoDestacado(val titulo: String, val detalle: String?)
 /** Redacta [destacado] con sus datos. Los importes pasan por [enPantalla], para que se puedan ocultar. */
 @Composable
 @ReadOnlyComposable
-internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>): TextoDestacado = when (destacado) {
+internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>, mes: YearMonth? = null): TextoDestacado = when (destacado) {
     is Destacado.SaldoNegativo -> {
         val cuenta = nombreDeCuenta(cuentas[destacado.cuentaId])
         when {
@@ -184,7 +187,12 @@ internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>): TextoD
             R.string.destacados_ingreso_retrasado_titulo,
             FormatoDestacados.concepto(destacado.nombre) ?: stringResource(R.string.proximos_ingreso_sin_concepto),
         ),
-        stringResource(R.string.destacados_ingreso_retrasado_detalle, destacado.dia.dayOfMonth, aproximado(destacado.importe.enFrase(), destacado.variable)),
+        // Si se esperaba en otro mes (la nómina del 30, a día 2), con su fecha entera: «el día 30» se leería como el que viene.
+        if (mes == null || YearMonth.from(destacado.dia) == mes) {
+            stringResource(R.string.destacados_ingreso_retrasado_detalle, destacado.dia.dayOfMonth, aproximado(destacado.importe.enFrase(), destacado.variable))
+        } else {
+            stringResource(R.string.destacados_ingreso_retrasado_detalle_fecha, Fechas.corta(destacado.dia), aproximado(destacado.importe.enFrase(), destacado.variable))
+        },
     )
     is Destacado.RitmoDeGasto -> TextoDestacado(
         stringResource(

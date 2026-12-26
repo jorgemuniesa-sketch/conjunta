@@ -351,4 +351,22 @@ class TarjetasDestacadosTest {
     private fun noHay(texto: String) {
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
     }
+
+    /** A primeros de enero, una nómina que se esperaba el 30 de diciembre se dice con su mes: «el día 30» sería el de enero. */
+    @Test
+    fun unIngresoQueSeEsperabaElMesPasadoSeDiceConSuFecha() {
+        val nominaDeDiciembre = Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "nomina", Dinero(224_000), false, LocalDate.of(2026, 12, 30))
+        var enero by mutableStateOf<TextoDestacado?>(null)
+        var diciembre by mutableStateOf<TextoDestacado?>(null)
+        pantalla.setContent {
+            TemaConjunta {
+                enero = textoDe(nominaDeDiciembre, mapOf("nomina" to nomina), mes = YearMonth.of(2027, 1))
+                diciembre = textoDe(nominaDeDiciembre, mapOf("nomina" to nomina), mes = YearMonth.of(2026, 12))
+            }
+        }
+        pantalla.waitForIdle()
+        assertEquals("Se esperaba el 30\u00A0dic 2026: 2.240,00\u00A0€", enero?.detalle)
+        // En su mes, como hasta ahora.
+        assertEquals("Se esperaba el día 30: 2.240,00\u00A0€", diciembre?.detalle)
+    }
 }

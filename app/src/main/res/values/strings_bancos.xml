@@ -37,6 +37,7 @@
     <string name="bancos_conectar_sin_clave">%1$s no tiene clave en este móvil</string>
     <string name="bancos_conectar_ir">Ir al banco</string>
     <string name="bancos_conectando">Abriendo el banco…</string>
+    <string name="bancos_no_se_abre">No se ha podido abrir el banco. Revisad la clave en Ajustes.</string>
     <string name="bancos_url_no_segura">El banco devolvió una dirección que no es https y no se ha abierto. Volved a intentarlo más tarde.</string>
     <string name="bancos_vacio_titulo">Conectad vuestros bancos</string>
     <string name="bancos_saldo_total">Saldo total</string>

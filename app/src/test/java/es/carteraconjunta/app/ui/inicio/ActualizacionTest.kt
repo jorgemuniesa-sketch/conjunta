@@ -107,6 +107,12 @@ class ActualizacionTest {
     }
 
     @Test
+    fun unosPreciosQueNoSeLeenNoEsEstarAlDia() {
+        assertEquals(ResultadoActualizar.PRECIOS_CON_FALLOS, ResultadoActualizar.de(FinPaso.HECHO, FinPaso.FALLO))
+        assertEquals(ResultadoActualizar.PRECIOS_CON_FALLOS, ResultadoActualizar.de(FinPaso.NADA, FinPaso.FALLO))
+    }
+
+    @Test
     fun laFaltaDeConexionDeLosBancosSeDiceAntesQueLoQueSigueEnMarcha() {
         assertEquals(ResultadoActualizar.SIN_CONEXION, ResultadoActualizar.de(FinPaso.SIN_RED, FinPaso.SIGUE))
         assertEquals(ResultadoActualizar.SIN_CONEXION, ResultadoActualizar.de(FinPaso.SIN_RED, FinPaso.HECHO))

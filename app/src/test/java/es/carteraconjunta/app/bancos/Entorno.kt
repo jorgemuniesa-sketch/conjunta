@@ -37,7 +37,14 @@ internal class Entorno : AutoCloseable {
     var t = reloj.millis()
     val ahora: () -> Long = { t++ }
 
-    val secretos = Secretos(AlmacenSecretos(CifradorAesGcm({ CLAVE_AES }), Memoria(), { ORIGEN }, ahora)) { "2026-10-02" }
+    private val guardado = Memoria()
+    val secretos = Secretos(AlmacenSecretos(CifradorAesGcm({ CLAVE_AES }), guardado, { ORIGEN }, ahora)) { "2026-10-02" }
+
+    /** Lo mismo guardado, con una clave del Keystore que ya no es la que lo cifró: no se puede abrir. */
+    fun secretosDeOtroMovil(): Secretos {
+        val otra = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        return Secretos(AlmacenSecretos(CifradorAesGcm({ otra }), guardado, { ORIGEN }, ahora)) { "2026-10-02" }
+    }
     val repo = RepositorioBancos(db, { ORIGEN }, ahora)
     val sesiones = SesionesBanco(secretos)
     var avisosDeCambio = 0

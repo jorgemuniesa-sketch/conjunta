@@ -97,8 +97,8 @@
     <string name="diseno_ingresos_gastos">Ingresos y gastos</string>
     <string name="diseno_ingresos_gastos_ayuda">Últimos 12 meses · tocad un mes para verlo</string>
     <plurals name="diseno_medias">
-        <item quantity="one">Media del único mes con datos: %1$s de ingresos y %2$s de gastos</item>
-        <item quantity="other">Media de %3$d meses con datos: %1$s de ingresos y %2$s de gastos</item>
+        <item quantity="one">Media de %3$d mes completo: %1$s de ingresos y %2$s de gastos</item>
+        <item quantity="other">Media de %3$d meses completos: %1$s de ingresos y %2$s de gastos</item>
     </plurals>
     <string name="diseno_barras_resumen">Ingresos y gastos de los últimos 12 meses. %1$s.</string>
     <string name="diseno_categorias_resumen">Gastos del mes por categoría: %1$s.</string>

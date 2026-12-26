@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui
 
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.app.Activity
 import android.os.Build
@@ -525,6 +526,18 @@ internal class ClavesGuardadas(val bancos: Map<Persona, EstadoClave>, val eodhd:
 /** Las claves guardadas ya no se pueden descifrar: solo queda borrarlas y volver a importarlas. */
 @Composable
 internal fun AvisoClavesIlegibles(alBorrar: () -> Unit) {
+    var confirmando by remember { mutableStateOf(false) }
+    if (confirmando) {
+        DialogoConfirmar(
+            titulo = stringResource(R.string.ajustes_ilegibles_confirmar_titulo),
+            texto = stringResource(R.string.ajustes_ilegibles_confirmar_texto),
+            confirmar = stringResource(R.string.borrar),
+            alConfirmar = { confirmando = false; alBorrar() },
+            cancelar = stringResource(R.string.cancelar),
+            alCancelar = { confirmando = false },
+            destructivo = true,
+        )
+    }
     Tarjeta {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.negativo)
@@ -540,7 +553,7 @@ internal fun AvisoClavesIlegibles(alBorrar: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Button(
-            onClick = alBorrar,
+            onClick = { confirmando = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Conjunta.colores.negativo, contentColor = MaterialTheme.colorScheme.surface),
         ) { Text(stringResource(R.string.ajustes_ilegibles_borrar)) }

@@ -56,6 +56,33 @@ class AlmacenSecretosTest {
         assertNull(error.cause)
     }
 
+    /** El Keystore falla a veces un instante: eso no es haber perdido las claves. */
+    @Test
+    fun unFalloPasajeroAlAbrirNoDaLasClavesPorPerdidas() {
+        almacen().guardar("a", "uno")
+        val bueno = CifradorAesGcm({ claveAes })
+        var fallosQueQuedan = 1
+        val inestable = object : Cifrador {
+            override fun cifrar(datos: ByteArray) = bueno.cifrar(datos)
+            override fun descifrar(cifrado: ByteArray): ByteArray {
+                if (fallosQueQuedan-- > 0) throw java.security.ProviderException("ocupado")
+                return bueno.descifrar(cifrado)
+            }
+        }
+        assertEquals("uno", AlmacenSecretos(inestable, soporte, esperaMs = 0).leer("a"))
+    }
+
+    @Test
+    fun trasDescartarloTodoSePuedeVolverAGuardar() {
+        almacen().guardar("a", "uno")
+        val otra = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val roto = almacen(otra)
+        assertThrows(SecretosIlegibles::class.java) { roto.leer("a") }
+        roto.borrarTodo()
+        roto.guardar("a", "dos")
+        assertEquals("dos", almacen(otra).leer("a"))
+    }
+
     /** Un móvil recién estrenado no se lleva por delante las claves del otro, pero conserva lo que el otro no tenga. */
     @Test
     fun cederDejaLoCompartidoComoLoMasAntiguoYOlvidaLosBorrados() {

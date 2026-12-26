@@ -92,7 +92,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         estadosDeCartera(app.panel.datos, repo.fondos, repo.planes, hoy, repo.inversiones, app.destinoSaveback).flowOn(calculo)
     }
     val estado by flujoEstado.collectAsStateWithLifecycle(null)
-    val importaciones by app.db.cartera().importaciones().collectAsStateWithLifecycle(emptyList())
+    val importaciones by remember(app) { app.db.cartera().importaciones() }.collectAsStateWithLifecycle(emptyList())
     // Desde «Pendiente en Cartera» de Inicio: lo pendiente se abre desplegado y a la vista.
     val pendientePedido by app.pendientePedido().collectAsStateWithLifecycle()
     // La vista es la de toda la app: la que se elija aquí es la de Inicio y Movimientos, y se recuerda.
@@ -702,7 +702,7 @@ private fun SeccionDeLaVista(
         SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo) { isin ->
             acciones.darDeAlta(estado.asignaciones.nuevos.firstOrNull { it.isin == isin } ?: EtfNuevo(isin, null, 0, Dinero.CERO, emptySet(), 0))
         }
-        SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista)
+        SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista, hoy = estado.hoy)
         SeccionCartera.GRAFICO -> if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
         SeccionCartera.COSTE -> {
             val colores = Conjunta.colores

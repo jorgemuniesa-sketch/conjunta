@@ -113,7 +113,14 @@ class DatosRoom(
         }
     }
 
-    override fun marcaDeAgua(idOtro: String): MarcaDeAgua = emparejados.marcaDeAgua(idOtro)
+    /**
+     * Hasta dónde se conoce lo del otro. Con la base vacía no se conoce nada, diga lo que diga la marca guardada: si Android
+     * la borra por estar dañada, la marca sigue en el almacén y el otro no volvería a mandar lo de antes.
+     */
+    override fun marcaDeAgua(idOtro: String): MarcaDeAgua = if (vacia()) MarcaDeAgua() else emparejados.marcaDeAgua(idOtro)
+
+    private fun vacia(): Boolean =
+        sql.query("SELECT EXISTS(SELECT 1 FROM accounts) OR EXISTS(SELECT 1 FROM movements)").use { it.moveToFirst() && it.getInt(0) == 0 }
 
     override fun secretos(): Map<String, Secreto> {
         val id = idPropio()

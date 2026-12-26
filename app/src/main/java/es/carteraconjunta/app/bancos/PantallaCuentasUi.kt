@@ -80,6 +80,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ErrorBanco
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.seguridad.SecretosIlegibles
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -196,6 +197,7 @@ internal fun ContenidoCuentas(
 
     val textoSinNavegador = stringResource(R.string.bancos_sin_navegador)
     val textoNoSegura = stringResource(R.string.bancos_url_no_segura)
+    val textoNoSeAbre = stringResource(R.string.bancos_no_se_abre)
     fun irAlBanco(persona: Persona, banco: BancoConocido) {
         conectar = null
         abriendo = true
@@ -218,6 +220,11 @@ internal fun ContenidoCuentas(
                 mensaje = e.message
             } catch (e: SecretosIlegibles) {
                 mensaje = e.message
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Una clave guardada que no se entiende o el Keystore que falla: se dice, en vez de cerrar la app.
+                mensaje = textoNoSeAbre
             } finally {
                 abriendo = false
                 mirarConexionAMedias()

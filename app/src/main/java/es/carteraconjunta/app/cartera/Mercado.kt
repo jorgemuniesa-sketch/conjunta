@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
@@ -63,6 +64,7 @@ import es.carteraconjunta.core.inversiones.EtfEnMercado
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import java.math.BigDecimal
+import java.time.LocalDate
 
 /*
  * «Cómo va la bolsa»: lo que han hecho los ETF de la cartera de la vista, sin contar lo aportado (ver *Cómo va la
@@ -77,7 +79,7 @@ import java.math.BigDecimal
  * pinta nada.
  */
 @Composable
-internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifier: Modifier = Modifier) {
+internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifier: Modifier = Modifier, hoy: LocalDate = AppConjunta.hoyMadridFecha()) {
     val mercado = cartera.mercado
     val deFabrica = TextosMercado.periodoDeFabrica(mercado) ?: return
     // El periodo elegido se recuerda en este móvil. Si la vista a la que se cambia no lo puede contar, vale el de fábrica.
@@ -105,7 +107,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
                 } else {
                     Modifier
                 }
-                ChipOpcion(nombrePeriodo(p), p == periodo, { elegir(p) }, modificador)
+                ChipOpcion(nombrePeriodo(p, mercado.getValue(p), hoy), p == periodo, { elegir(p) }, modificador)
             }
         }
         // El periodo elegido, a la vista: el recordado («Este año», «Todo») quedaba fuera, a la derecha de la fila.
@@ -164,6 +166,7 @@ internal fun TarjetaMercado(
     nombreVista: String,
     modifier: Modifier = Modifier,
     alAbrir: (() -> Unit)? = null,
+    hoy: LocalDate = AppConjunta.hoyMadridFecha(),
 ) {
     val celdas = PERIODOS_DE_INICIO.mapNotNull { mercado[it] }
     if (celdas.isEmpty()) return
@@ -189,7 +192,7 @@ internal fun TarjetaMercado(
         )
         // Con una o dos celdas, cada una se queda con su parte del ancho; todas miden lo mismo de alto.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            celdas.forEach { CeldaDeMercado(it, Modifier.weight(1f).fillMaxHeight()) }
+            celdas.forEach { CeldaDeMercado(it, hoy, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
 }
@@ -233,7 +236,7 @@ private fun PeriodoALaVista(fila: ScrollState, elegido: IntRange?) {
 }
 
 @Composable
-private fun nombrePeriodo(periodo: PeriodoMercado): String = stringResource(
+private fun nombrePeriodo(periodo: PeriodoMercado, datos: MercadoDePeriodo, hoy: LocalDate): String = anoPasado(datos, hoy) ?: stringResource(
     when (periodo) {
         PeriodoMercado.DIA -> R.string.mercado_periodo_dia
         PeriodoMercado.SEMANA -> R.string.mercado_periodo_semana
@@ -244,6 +247,10 @@ private fun nombrePeriodo(periodo: PeriodoMercado): String = stringResource(
         PeriodoMercado.TODO -> R.string.mercado_periodo_todo
     },
 )
+
+/** «2026» si [datos] es «Este año» y el año ya ha cambiado (ver [TextosMercado.anoPasado]); si no, null. */
+private fun anoPasado(datos: MercadoDePeriodo, hoy: LocalDate): String? =
+    if (datos.periodo == PeriodoMercado.ANO_EN_CURSO) TextosMercado.anoPasado(datos.hasta, hoy)?.toString() else null
 
 /**
  * De cuándo a cuándo va la cuenta: «Del 2 sept al 2 oct» ([dicho], con los meses enteros, para la voz); en el día, el del
@@ -364,9 +371,9 @@ private fun FilaDeMercado(etf: EtfEnMercado, nombre: String, ticker: String?, co
 
 /** Una celda de la tarjeta de Inicio: el tanto por ciento del periodo, grande, y debajo los euros y desde cuándo. */
 @Composable
-private fun CeldaDeMercado(datos: MercadoDePeriodo, modifier: Modifier) {
+private fun CeldaDeMercado(datos: MercadoDePeriodo, hoy: LocalDate, modifier: Modifier) {
     val signo = datos.rentabilidad.signum()
-    val etiqueta = stringResource(
+    val etiqueta = anoPasado(datos, hoy) ?: stringResource(
         when (datos.periodo) {
             PeriodoMercado.DIA -> R.string.mercado_inicio_dia
             PeriodoMercado.MES -> R.string.mercado_inicio_mes

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
+import javax.crypto.AEADBadTagException
 
 /** Dónde se guarda el bloque cifrado: un archivo privado de la app en el móvil, memoria en las pruebas. */
 interface Soporte {
@@ -41,6 +42,8 @@ class AlmacenSecretos(
     private val soporte: Soporte,
     private val origen: () -> String = { "" },
     private val ahora: () -> Long = System::currentTimeMillis,
+    /** Lo que se espera antes de volver a intentar abrir el bloque: el Keystore a veces falla un instante. */
+    private val esperaMs: Long = 200,
 ) {
 
     private var cache: Map<String, EntradaSecreto>? = null
@@ -96,14 +99,26 @@ class AlmacenSecretos(
     private fun cargar(): Map<String, EntradaSecreto> {
         cache?.let { return it }
         val bloque = soporte.leer() ?: return emptyMap<String, EntradaSecreto>().also { cache = it }
-        val texto = try {
-            cifrador.descifrar(bloque).decodeToString()
-        } catch (e: Exception) {
-            // Sin el detalle del error: podría incluir datos. Si la clave del Keystore se perdió,
-            // los secretos hay que volver a importarlos.
-            throw SecretosIlegibles()
-        }
+        val texto = descifrar(bloque)
         return Json.parseToJsonElement(texto).jsonObject.mapValues { (_, v) -> leerEntrada(v) }.also { cache = it }
+    }
+
+    /**
+     * El bloque descifrado. Un fallo pasajero del Keystore (recién encendido el móvil, por ejemplo) no puede parecer que
+     * las claves se han perdido: se vuelve a intentar. Con otra clave que la que lo cifró no hay nada que reintentar.
+     */
+    private fun descifrar(bloque: ByteArray): String {
+        repeat(INTENTOS) { intento ->
+            try {
+                return cifrador.descifrar(bloque).decodeToString()
+            } catch (e: AEADBadTagException) {
+                throw SecretosIlegibles()
+            } catch (e: Exception) {
+                if (intento < INTENTOS - 1) Thread.sleep(esperaMs)
+            }
+        }
+        // Sin el detalle del error: podría incluir datos.
+        throw SecretosIlegibles()
     }
 
     /** Admite el formato de la fase 2 (solo el valor) para no perder lo ya importado. */
@@ -151,6 +166,9 @@ class AlmacenSecretos(
 
         /** La hora de lo que [ceder] deja como lo más antiguo. */
         private const val LO_MAS_ANTIGUO = 1L
+
+        /** Las veces que se intenta abrir el bloque antes de darlo por ilegible. */
+        private const val INTENTOS = 3
     }
 }
 

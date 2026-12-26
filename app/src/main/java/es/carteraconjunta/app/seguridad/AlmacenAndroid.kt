@@ -24,7 +24,7 @@ object AlmacenAndroid {
 
     fun crear(context: Context, origen: () -> String, ahora: () -> Long): AlmacenSecretos {
         val archivo = File(context.noBackupFilesDir, "secretos.bin")
-        return AlmacenSecretos(CifradorAesGcm(::claveKeystore, ivPropio = false), SoporteArchivo(archivo), origen, ahora)
+        return AlmacenSecretos(CifradorAesGcm(::claveKeystore, ivPropio = false), SoporteArchivo(archivo, ::borrarClaveKeystore), origen, ahora)
     }
 
     @Synchronized
@@ -41,9 +41,18 @@ object AlmacenAndroid {
         )
         return generador.generateKey()
     }
+
+    /**
+     * Quita la clave del Keystore al descartar los secretos: si la estropeada es ella, sin esto el siguiente guardado
+     * volvería a fallar para siempre. Se crea otra al guardar. Si no se deja borrar, no pasa nada: ya no cifra nada.
+     */
+    @Synchronized
+    private fun borrarClaveKeystore() {
+        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS) }
+    }
 }
 
-private class SoporteArchivo(archivo: File) : Soporte {
+private class SoporteArchivo(archivo: File, private val alBorrar: () -> Unit) : Soporte {
     private val atomico = AtomicFile(archivo)
 
     override fun leer(): ByteArray? = try {
@@ -63,5 +72,8 @@ private class SoporteArchivo(archivo: File) : Soporte {
         }
     }
 
-    override fun borrar() = atomico.delete()
+    override fun borrar() {
+        atomico.delete()
+        alBorrar()
+    }
 }

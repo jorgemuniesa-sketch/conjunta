@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Looper
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -125,15 +126,34 @@ object Notificaciones {
     }
 
     /**
-     * Al abrir la app: si este móvil deja leer las notificaciones, le pide a Android que vuelva a enganchar el servicio.
-     * Tras actualizar la app, o si el sistema lo ha parado para ahorrar batería, el permiso sigue puesto pero el servicio
-     * puede quedarse sin enganchar y no recibir nada; al volver, repasa las que siguen en la barra. Si ya estaba
-     * enganchado, no cambia nada. Después, pone los conceptos que ya se puedan poner.
+     * Al abrir la app: si este móvil deja leer las notificaciones y el servicio no está enganchado, le pide a Android que
+     * lo enganche. Tras actualizar la app, o si el sistema lo ha parado para ahorrar batería, el permiso sigue puesto pero
+     * el servicio puede quedarse sin enganchar y no recibir nada; al volver, repasa las que siguen en la barra. Después,
+     * pone los conceptos que ya se puedan poner.
      */
     fun alAbrir(app: AppConjunta) {
         if (!app.preferencias.configurada || !activadas(app)) return
-        runCatching { NotificationListenerService.requestRebind(ComponentName(app, EscuchaNotificaciones::class.java)) }
+        if (!EscuchaNotificaciones.enMarcha.value) reenganchar(app)
         programar(app)
+    }
+
+    /**
+     * Si se le puede pedir a Android que vuelva a enganchar el servicio: desde Android 14. Antes solo hacía caso al propio
+     * servicio, y lo que queda es quitar el permiso y volver a darlo.
+     */
+    fun sePuedeReenganchar(api: Int = Build.VERSION.SDK_INT): Boolean = api >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    /**
+     * Le pide a Android que vuelva a enganchar el servicio que lee las notificaciones. Android no hace caso a
+     * `requestRebind` si antes nadie ha pedido soltarlo, así que se piden las dos cosas seguidas.
+     */
+    fun reenganchar(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        val componente = ComponentName(context, EscuchaNotificaciones::class.java)
+        runCatching {
+            NotificationListenerService.requestUnbind(componente)
+            NotificationListenerService.requestRebind(componente)
+        }
     }
 
     /** Si este móvil deja a la app leer las notificaciones (el ajuste del sistema). */

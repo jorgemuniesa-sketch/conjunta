@@ -1,10 +1,8 @@
 package es.carteraconjunta.app.avisos
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.service.notification.NotificationListenerService
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -265,11 +263,15 @@ private fun FilaLector(e: EstadoMovil, alReenganchar: () -> Unit) {
             Como.ATENCION,
             titulo,
             stringResource(R.string.estado_lector_parado),
-            stringResource(R.string.estado_lector_reenganchar) to {
-                reenganchar(context)
-                alReenganchar()
+            if (Notificaciones.sePuedeReenganchar()) {
+                stringResource(R.string.estado_lector_reenganchar) to {
+                    Notificaciones.reenganchar(context)
+                    alReenganchar()
+                }
+            } else {
+                abrirPermiso
             },
-            stringResource(R.string.estado_lector_si_no_vuelve),
+            stringResource(if (Notificaciones.sePuedeReenganchar()) R.string.estado_lector_si_no_vuelve else R.string.estado_lector_como),
         )
         callado != null -> FilaEstado(Como.ATENCION, titulo, textoCallado(callado.dias, callado.sinConcepto), abrirPermiso, stringResource(R.string.estado_lector_como))
         else -> {
@@ -320,10 +322,15 @@ fun AvisoLectorParado(app: AppConjunta) {
     val callado = estado.lectorCallado
     when {
         Problema.LECTOR_PARADO in estado.problemas -> BandaAviso(
-            stringResource(R.string.estado_lector_parado) + " " + stringResource(R.string.estado_lector_si_no_vuelve),
-            accion = stringResource(R.string.estado_lector_reenganchar) to {
-                reenganchar(context)
-                pedidas++
+            stringResource(R.string.estado_lector_parado) + " " +
+                stringResource(if (Notificaciones.sePuedeReenganchar()) R.string.estado_lector_si_no_vuelve else R.string.estado_lector_como),
+            accion = if (Notificaciones.sePuedeReenganchar()) {
+                stringResource(R.string.estado_lector_reenganchar) to {
+                    Notificaciones.reenganchar(context)
+                    pedidas++
+                }
+            } else {
+                stringResource(R.string.estado_lector_abrir) to { Notificaciones.abrirAjusteDelSistema(context); Unit }
             },
         )
         Problema.LECTOR_CALLADO in estado.problemas && callado != null -> BandaAviso(
@@ -331,11 +338,6 @@ fun AvisoLectorParado(app: AppConjunta) {
             accion = stringResource(R.string.estado_lector_abrir) to { Notificaciones.abrirAjusteDelSistema(context); Unit },
         )
     }
-}
-
-/** Le pide a Android que vuelva a enganchar el servicio que lee las notificaciones (lo mismo que al abrir la app). */
-private fun reenganchar(context: Context) {
-    runCatching { NotificationListenerService.requestRebind(ComponentName(context, EscuchaNotificaciones::class.java)) }
 }
 
 private fun abrir(context: Context, intent: Intent) {

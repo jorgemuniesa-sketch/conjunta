@@ -14,7 +14,6 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.precios.PlanificadorPrecios
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -24,6 +23,19 @@ import java.util.concurrent.TimeUnit
 class TrabajoPrecios(context: Context, parametros: WorkerParameters) : CoroutineWorker(context, parametros) {
     override suspend fun doWork(): Result {
         val app = applicationContext as? AppConjunta ?: return Result.failure()
+        var seReintenta = false
+        try {
+            seReintenta = pasar(app) && runAttemptCount < MAX_REINTENTOS
+            return if (seReintenta) Result.retry() else Result.success()
+        } finally {
+            // Una tarea periódica de un día se va retrasando: cada ejecución deja fijada la hora de la siguiente. No si va a
+            // reintentarse, porque la hora fijada manda sobre el reintento, ni la que se pide al abrir la app.
+            if (!seReintenta && AL_ABRIR !in tags) Tareas.programarPrecios(app, desdeLaTarea = true)
+        }
+    }
+
+    /** Lee los cierres que falten y rehace lo que dependa de ellos. true si conviene reintentarlo en un rato. */
+    private suspend fun pasar(app: AppConjunta): Boolean {
         val r = app.pasadaPrecios.ejecutar(Instant.now())
         if (r.guardados > 0) {
             // Las compras sin precio se recalculan cuando llega el cierre de su día, y la foto de hoy pasa a llevarlo:
@@ -34,11 +46,14 @@ class TrabajoPrecios(context: Context, parametros: WorkerParameters) : Coroutine
             app.panel.rehacerFotos(r.dias)
             app.panel.hacerFoto()
         }
-        return if (r.reintentar && runAttemptCount < MAX_REINTENTOS) Result.retry() else Result.success()
+        return r.reintentar
     }
 
-    private companion object {
-        const val MAX_REINTENTOS = 3
+    companion object {
+        private const val MAX_REINTENTOS = 3
+
+        /** La marca de la lectura que se pide al abrir la app, que no es la diaria. */
+        const val AL_ABRIR = "cartera.precios.al_abrir"
     }
 }
 
@@ -50,8 +65,12 @@ class TrabajoPrecios(context: Context, parametros: WorkerParameters) : Coroutine
 class TrabajoFoto(context: Context, parametros: WorkerParameters) : CoroutineWorker(context, parametros) {
     override suspend fun doWork(): Result {
         val app = applicationContext as? AppConjunta ?: return Result.failure()
-        app.panel.hacerFoto()
-        return Result.success()
+        try {
+            app.panel.hacerFoto()
+            return Result.success()
+        } finally {
+            Tareas.programarFoto(app, desdeLaTarea = true)
+        }
     }
 }
 
@@ -60,25 +79,20 @@ object Calendario {
     /** Tras el cierre de Xetra (17:30) y la publicación del cierre en EODHD (ver CalendarioXetra.CIERRE_DISPONIBLE). */
     val HORA_PRECIOS: LocalTime = LocalTime.of(18, 30)
 
-    /**
-     * Por la noche, cuando ya han llegado los precios del día. A las 22:00 y no más tarde: la tarea se repite cada 24
-     * horas de reloj, así que el cambio de hora la mueve una hora (a las 21:00 o a las 23:00). Programada a las 23:00
-     * en invierno, en verano corría a las 00:00 y la foto caía en el día siguiente.
-     */
+    /** Por la noche, cuando ya han llegado los precios del día, y con margen para que un retraso no la pase al día siguiente. */
     val HORA_FOTO: LocalTime = LocalTime.of(22, 0)
 
-    /** Tiempo hasta la próxima vez que el reloj de Madrid marque [hora] (hoy si aún no ha pasado, si no mañana). */
-    fun retrasoHasta(ahora: ZonedDateTime, hora: LocalTime): Duration {
+    /** La próxima vez que el reloj de Madrid marque [hora] (hoy si aún no ha pasado, si no mañana), también con el cambio de hora. */
+    fun proximaVez(ahora: ZonedDateTime, hora: LocalTime): ZonedDateTime {
         val madrid = ahora.withZoneSameInstant(AppConjunta.MADRID)
-        var objetivo = madrid.with(hora)
-        if (!objetivo.isAfter(madrid)) objetivo = objetivo.plusDays(1)
-        return Duration.between(madrid, objetivo)
+        val hoy = madrid.with(hora)
+        return if (hoy.isAfter(madrid)) hoy else madrid.plusDays(1).with(hora)
     }
 }
 
 internal object Tareas {
     const val PRECIOS_DIARIOS = "cartera.precios.diario"
-    const val PRECIOS_AL_ABRIR = "cartera.precios.al_abrir"
+    const val PRECIOS_AL_ABRIR = TrabajoPrecios.AL_ABRIR
     const val FOTO_DIARIA = "cartera.foto.noche"
 
     /** La tarea de la foto de las versiones anteriores, programada a las 23:00: se quita para programar la de ahora. */
@@ -93,20 +107,38 @@ internal object Tareas {
         null
     }
 
+    /** Al arrancar la app: las dos tareas diarias, si no lo estaban ya. */
     fun programarDiarias(context: Context) {
         val wm = gestor(context) ?: return
-        val ahora = ZonedDateTime.now(AppConjunta.MADRID)
-        val precios = PeriodicWorkRequestBuilder<TrabajoPrecios>(1, TimeUnit.DAYS)
-            .setInitialDelay(Calendario.retrasoHasta(ahora, Calendario.HORA_PRECIOS))
+        wm.cancelUniqueWork(FOTO_DIARIA_ANTERIOR)
+        programarPrecios(context)
+        programarFoto(context)
+    }
+
+    /**
+     * Los precios, siempre a [Calendario.HORA_PRECIOS]. La hora se fija con `setNextScheduleTimeOverride` (como
+     * `TrabajoAvisos`): una tarea periódica de un día cuenta desde que termina la anterior, así que un retraso se
+     * quedaba para siempre y los precios de la tarde acababan leyéndose por la mañana. Al arrancar la app no se toca la
+     * que haya; desde la propia tarea ([desdeLaTarea]) se deja fijada la siguiente.
+     */
+    fun programarPrecios(context: Context, ahora: ZonedDateTime = ZonedDateTime.now(AppConjunta.MADRID), desdeLaTarea: Boolean = false) {
+        val peticion = PeriodicWorkRequestBuilder<TrabajoPrecios>(1, TimeUnit.DAYS)
+            .setNextScheduleTimeOverride(Calendario.proximaVez(ahora, Calendario.HORA_PRECIOS).toInstant().toEpochMilli())
             .setConstraints(conRed)
             .build()
-        wm.enqueueUniquePeriodicWork(PRECIOS_DIARIOS, ExistingPeriodicWorkPolicy.KEEP, precios)
-        val foto = PeriodicWorkRequestBuilder<TrabajoFoto>(1, TimeUnit.DAYS)
-            .setInitialDelay(Calendario.retrasoHasta(ahora, Calendario.HORA_FOTO))
-            .build()
-        wm.cancelUniqueWork(FOTO_DIARIA_ANTERIOR)
-        wm.enqueueUniquePeriodicWork(FOTO_DIARIA, ExistingPeriodicWorkPolicy.KEEP, foto)
+        gestor(context)?.enqueueUniquePeriodicWork(PRECIOS_DIARIOS, siYaExiste(desdeLaTarea), peticion)
     }
+
+    /** La foto, siempre a [Calendario.HORA_FOTO], fijada igual que [programarPrecios]. */
+    fun programarFoto(context: Context, ahora: ZonedDateTime = ZonedDateTime.now(AppConjunta.MADRID), desdeLaTarea: Boolean = false) {
+        val peticion = PeriodicWorkRequestBuilder<TrabajoFoto>(1, TimeUnit.DAYS)
+            .setNextScheduleTimeOverride(Calendario.proximaVez(ahora, Calendario.HORA_FOTO).toInstant().toEpochMilli())
+            .build()
+        gestor(context)?.enqueueUniquePeriodicWork(FOTO_DIARIA, siYaExiste(desdeLaTarea), peticion)
+    }
+
+    private fun siYaExiste(desdeLaTarea: Boolean) =
+        if (desdeLaTarea) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP
 
     /**
      * Al abrir la app: precios solo si falta algún cierre y queda cupo, y la foto de hoy, que se rehace con lo que
@@ -131,7 +163,7 @@ internal object Tareas {
                 gestor(app)?.enqueueUniqueWork(
                     PRECIOS_AL_ABRIR,
                     ExistingWorkPolicy.KEEP,
-                    OneTimeWorkRequestBuilder<TrabajoPrecios>().setConstraints(conRed).build(),
+                    OneTimeWorkRequestBuilder<TrabajoPrecios>().setConstraints(conRed).addTag(TrabajoPrecios.AL_ABRIR).build(),
                 )
             }
         }

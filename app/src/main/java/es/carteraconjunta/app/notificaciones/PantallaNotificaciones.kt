@@ -1,5 +1,8 @@
 package es.carteraconjunta.app.notificaciones
 
+import android.content.ClipDescription
+import android.os.Build
+import android.os.PersistableBundle
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.content.ClipData
@@ -328,7 +331,12 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
 
 private fun copiar(context: Context, texto: String) {
     val portapapeles = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    portapapeles.setPrimaryClip(ClipData.newPlainText("notificacion", texto))
+    val copia = ClipData.newPlainText("notificacion", texto)
+    // Lleva un comercio y un importe: que Android no lo enseñe en el aviso de «copiado».
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        copia.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+    }
+    portapapeles.setPrimaryClip(copia)
 }
 
 /** «Trade Republic» o «Google Wallet». */

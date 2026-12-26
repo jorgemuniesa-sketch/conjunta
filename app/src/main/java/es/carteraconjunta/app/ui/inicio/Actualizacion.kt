@@ -35,19 +35,21 @@ enum class ResultadoActualizar {
     NADA_QUE_ACTUALIZAR,
     SIN_CONEXION,
     BANCOS_CON_FALLOS,
+    PRECIOS_CON_FALLOS,
     SIGUE_EN_SEGUNDO_PLANO,
     ;
 
     companion object {
         /**
          * El resumen de las dos partes. Manda lo que la persona tiene que saber primero: un banco que no se ha leído,
-         * después la falta de conexión y después que aún no ha terminado.
+         * después la falta de conexión, después que aún no ha terminado y por último unos precios que no se han podido leer.
          */
         fun de(bancos: FinPaso, precios: FinPaso): ResultadoActualizar = when {
             bancos == FinPaso.FALLO -> BANCOS_CON_FALLOS
             bancos == FinPaso.SIN_RED -> SIN_CONEXION
             // Unos precios que esperan (un reintento, la red) llegan solos: no es un fallo que contar.
             bancos == FinPaso.SIGUE || precios == FinPaso.SIGUE || precios == FinPaso.SIN_RED -> SIGUE_EN_SEGUNDO_PLANO
+            precios == FinPaso.FALLO -> PRECIOS_CON_FALLOS
             bancos == FinPaso.HECHO || precios == FinPaso.HECHO -> AL_DIA
             else -> NADA_QUE_ACTUALIZAR
         }

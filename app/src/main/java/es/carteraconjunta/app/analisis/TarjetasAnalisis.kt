@@ -94,8 +94,13 @@ fun ResumenMensual(
         // Cuánto cambia el gasto frente a otros meses no es una ganancia: va como en las categorías y en el widget, una
         // línea con su flecha y «más» o «menos» en su color, sin la pastilla de las ganancias de la cartera.
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            TextoVariacion(r.gastosVsAnterior, masEsMejor = false, R.string.analisis_vs_mes_anterior)
-            r.gastosVsMedia?.let { TextoVariacion(it, masEsMejor = false, R.string.analisis_vs_media) }
+            // Un mes a medias se compara con el anterior hasta el mismo día; con la media, que es de meses enteros, no.
+            if (analisis.enCurso) {
+                TextoVariacion(analisis.gastosFrenteAlAnterior, masEsMejor = false, R.string.analisis_vs_mismo_dia, FormatoAnalisis.soloMes(r.mes.minusMonths(1)).lowercase())
+            } else {
+                TextoVariacion(r.gastosVsAnterior, masEsMejor = false, R.string.analisis_vs_mes_anterior)
+                r.gastosVsMedia?.let { TextoVariacion(it, masEsMejor = false, R.string.analisis_vs_media) }
+            }
         }
         Separador(Modifier.padding(vertical = Espacio.xs))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -139,10 +144,6 @@ fun ResumenMensual(
                     etiqueta = stringResource(R.string.analisis_prevision_recibos, recibos.formatear()),
                 )
             }
-            Secundario(stringResource(R.string.analisis_mismo_dia, acumulado.anteriorMismoDia.formatear()))
-        }
-        if (analisis.recurrentes.isNotEmpty()) {
-            Secundario(stringResource(R.string.analisis_fijos_al_mes, analisis.recurrentesAlMes.formatear()))
         }
     }
 }
@@ -151,15 +152,23 @@ fun ResumenMensual(
 @Composable
 fun RankingCategorias(app: AppConjunta, vista: Vista, mes: YearMonth, modifier: Modifier = Modifier) {
     val analisis = recordarAnalisis(app, vista, mes).value
-    if (analisis == null) CargandoAnalisis(modifier) else RankingCategorias(analisis.resumen.categorias, modifier)
+    if (analisis == null) CargandoAnalisis(modifier) else RankingCategorias(analisis.resumen.categorias, modifier, enCurso = analisis.enCurso)
 }
 
-/** Con [alVer], tocar una categoría lo llama (en Movimientos abre sus movimientos del mes). */
+/**
+ * Con [alVer], tocar una categoría lo llama (en Movimientos abre sus movimientos del mes). Con el mes [enCurso] no se dice
+ * la variación: la media es de meses enteros, y a día 2 todas saldrían muy por debajo.
+ */
 @Composable
-fun RankingCategorias(categorias: List<GastoCategoria>, modifier: Modifier = Modifier, alVer: ((Categoria) -> Unit)? = null) {
+fun RankingCategorias(
+    categorias: List<GastoCategoria>,
+    modifier: Modifier = Modifier,
+    enCurso: Boolean = false,
+    alVer: ((Categoria) -> Unit)? = null,
+) {
     val conGasto = categorias.filter { it.gasto.centimos > 0 }
     val verMovimientos = stringResource(R.string.analisis_ver_movimientos)
-    TarjetaAnalisis(stringResource(R.string.analisis_categorias_titulo), modifier, icono = R.drawable.ic_grafico) {
+    TarjetaAnalisis(stringResource(if (enCurso) R.string.analisis_categorias_en_curso else R.string.analisis_categorias_titulo), modifier, icono = R.drawable.ic_grafico) {
         if (conGasto.isEmpty()) Secundario(stringResource(R.string.analisis_sin_gastos))
         val maximo = conGasto.maxOfOrNull { it.gasto }
         conGasto.forEach { c ->
@@ -184,7 +193,7 @@ fun RankingCategorias(categorias: List<GastoCategoria>, modifier: Modifier = Mod
                             maxLines = 1,
                             softWrap = false,
                         )
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        if (!enCurso) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                             val (variacion, texto) = c.vsMedia?.let { it to R.string.analisis_vs_media_corto }
                                 ?: (c.vsMesAnterior to R.string.analisis_vs_anterior_corto)
                             TextoVariacion(variacion, masEsMejor = false, texto)
@@ -319,11 +328,11 @@ private fun IconoFlecha(variacion: Variacion, color: Color, tamano: androidx.com
 }
 
 @Composable
-internal fun TextoVariacion(variacion: Variacion, masEsMejor: Boolean, @StringRes texto: Int) {
+internal fun TextoVariacion(variacion: Variacion, masEsMejor: Boolean, @StringRes texto: Int, frenteA: String = "") {
     val color = ColoresAnalisis.deTono(FormatoAnalisis.tono(variacion.diferencia, masEsMejor))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         IconoFlecha(variacion, color, 12.dp)
-        Text(stringResource(texto, cifraVariacion(variacion)), style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.End)
+        Text(stringResource(texto, cifraVariacion(variacion), frenteA), style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.End)
     }
 }
 

@@ -6,6 +6,8 @@
 
     <string name="analisis_resumen_gastos">Gastos del mes</string>
     <string name="analisis_vs_mes_anterior">%1$s frente al mes anterior</string>
+    <!-- Con el mes a medias: «+21,6 % frente a diciembre a estas alturas» -->
+    <string name="analisis_vs_mismo_dia">%1$s frente a %2$s a estas alturas</string>
     <string name="analisis_vs_media">%1$s frente a vuestra media reciente</string>
     <string name="analisis_ingresos">Ingresos</string>
     <string name="analisis_gastos">Gastos</string>
@@ -16,8 +18,6 @@
     <!-- Cuando la previsión es lo gastado más los recibos que faltan (la media de los días que quedan se quedaba corta). -->
     <string name="analisis_prevision_recibos">Incluye los recibos que faltan: %1$s</string>
     <string name="analisis_prevision_recibos_ayuda">Lo que se suele gastar en los días que quedan no llegaba a cubrir los recibos que aún faltan este mes, los de «Próximos cargos»: la previsión es lo gastado más ellos.</string>
-    <string name="analisis_mismo_dia">A estas alturas del mes pasado: %1$s</string>
-    <string name="analisis_fijos_al_mes">Gastos fijos detectados: %1$s al mes</string>
 
     <string name="analisis_ritmo_titulo">Ritmo de gasto</string>
     <string name="analisis_grafico_acumulado_desc">Gasto acumulado: %1$s este mes y %2$s el mes anterior</string>
@@ -26,6 +26,7 @@
     <string name="analisis_prevision">Previsión</string>
 
     <string name="analisis_categorias_titulo">Cada categoría frente a su media</string>
+    <string name="analisis_categorias_en_curso">Lo gastado en cada categoría</string>
     <string name="analisis_peso">%1$s del gasto</string>
     <!-- La variación de una categoría frente a su media: el título de la tarjeta ya lo dice. -->
     <string name="analisis_vs_media_corto">%1$s</string>
@@ -35,14 +36,12 @@
     <string name="analisis_comercios_titulo">Dónde más gastáis</string>
     <string name="analisis_sin_concepto">Sin concepto</string>
 
-    <string name="analisis_evolucion_titulo">Evolución del año</string>
+    <string name="analisis_evolucion_titulo">Últimos 12 meses</string>
     <string name="analisis_evolucion_desc">Últimos doce meses: %1$s de ingresos y %2$s de gastos</string>
     <string name="analisis_mes_mas_caro">Mes con más gasto: %1$s (%2$s)</string>
 
-    <string name="analisis_suscripciones_titulo">Suscripciones y recibos</string>
     <string name="analisis_suscripciones_total">%1$s al mes · %2$s al año</string>
     <string name="analisis_proximo_cobro">Próximo cobro: %1$s</string>
-    <string name="analisis_al_ano">%1$s al año</string>
     <!-- De una categoría o un comercio a sus movimientos -->
     <string name="analisis_ver_movimientos">Ver sus movimientos</string>
 

@@ -83,6 +83,7 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
     var archivoPara by remember { mutableStateOf<Persona?>(null) }
     var borrando by remember { mutableStateOf<Persona?>(null) }
     val claves = remember(version) { ClavesGuardadas.leer(secretos) }
+    val textoNoSeGuarda = stringResource(R.string.ajustes_no_se_guarda)
 
     val textoNoValida = stringResource(R.string.ajustes_archivo_no_legible)
     val elegirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -151,9 +152,12 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
             appIdInicial = imp.appId,
             alCancelar = { importacion = null },
             alAceptar = { appId ->
-                secretos.guardarClaveBanco(imp.persona, appId.trim().lowercase(), imp.clave)
+                if (guardado { secretos.guardarClaveBanco(imp.persona, appId.trim().lowercase(), imp.clave) }) {
+                    version++
+                } else {
+                    fallo = FalloArchivo(imp.persona, textoNoSeGuarda)
+                }
                 importacion = null
-                version++
             },
         )
     }
@@ -170,12 +174,24 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
     }
 }
 
+/**
+ * true si [guardar] ha podido guardar. El Keystore del móvil puede fallar, y eso no puede cerrar la app. Sin el mensaje
+ * original, que no dice nada a quien lo lee.
+ */
+private fun guardado(guardar: () -> Unit): Boolean = try {
+    guardar()
+    true
+} catch (e: Exception) {
+    false
+}
+
 /** La clave de EODHD, de la que salen los precios de cierre de los ETF: guardarla y borrarla. */
 @Composable
 internal fun PantallaPrecios(secretos: Secretos, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     var version by remember { mutableIntStateOf(0) }
     var borrando by remember { mutableStateOf(false) }
     val claves = remember(version) { ClavesGuardadas.leer(secretos) }
+    val textoNoSeGuarda = stringResource(R.string.ajustes_no_se_guarda)
 
     PantallaInterior(
         volverA,
@@ -197,6 +213,8 @@ internal fun PantallaPrecios(secretos: Secretos, volverA: String, alVolver: () -
                             null
                         } catch (e: IllegalArgumentException) {
                             e.message
+                        } catch (e: Exception) {
+                            textoNoSeGuarda
                         }
                     },
                     alBorrar = { borrando = true },

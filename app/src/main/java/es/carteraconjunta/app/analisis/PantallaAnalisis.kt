@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,8 +24,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.destacados.aproximado
+import es.carteraconjunta.app.destacados.cadaCuanto
+import es.carteraconjunta.app.destacados.nombreDeRecibo
+import es.carteraconjunta.app.destacados.recibosOcultos
+import es.carteraconjunta.app.destacados.recordarDestacadosDeInicio
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.TextoImporte
@@ -33,61 +40,65 @@ import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.componentes.colorCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Comercio
-import es.carteraconjunta.core.analisis.GastoRecurrente
+import es.carteraconjunta.core.analisis.Recibo
+import es.carteraconjunta.core.analisis.Recibos
+import es.carteraconjunta.core.analisis.RecibosDeVista
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.SeccionAnalisis
-import es.carteraconjunta.core.suma
+import java.time.LocalDate
 import java.time.YearMonth
 
-/** Suscripciones, recibos y cuotas que se cobran cada mes en la vista, con su próximo cobro y lo que cuestan al año. */
+/**
+ * Los recibos y suscripciones de la vista, con su próximo cobro y lo que cuestan al mes y al año: los mismos, y con las
+ * mismas cifras, que la pantalla «Recibos y suscripciones», sin los que se ha dicho que no lo son.
+ */
 @Composable
 fun ListaSuscripciones(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier) {
-    val mes = remember { YearMonth.from(AppConjunta.hoyMadridFecha()) }
-    val analisis = recordarAnalisis(app, vista, mes).value
-    if (analisis == null) CargandoAnalisis(modifier) else ListaSuscripciones(analisis.recurrentes, modifier)
+    val datos = recordarDestacadosDeInicio(app).value?.get(vista)
+    val ocultos by app.recibosOcultos.claves.collectAsStateWithLifecycle(null)
+    val grupos = remember(datos, ocultos) { if (datos == null) null else ocultos?.let { Recibos.agrupar(datos.prevision.recibos, it) } }
+    if (grupos == null || datos == null) CargandoAnalisis(modifier) else ListaSuscripciones(grupos, datos.prevision.hoy, modifier)
 }
 
 @Composable
-fun ListaSuscripciones(recurrentes: List<GastoRecurrente>, modifier: Modifier = Modifier) {
-    TarjetaAnalisis(stringResource(R.string.analisis_suscripciones_titulo), modifier, icono = R.drawable.ic_cat_suscripciones) {
-        if (recurrentes.isEmpty()) {
+private fun ListaSuscripciones(grupos: RecibosDeVista, hoy: LocalDate, modifier: Modifier) {
+    TarjetaAnalisis(stringResource(R.string.recibos_titulo), modifier, icono = R.drawable.ic_cat_suscripciones) {
+        if (grupos.activos.isEmpty()) {
             Secundario(stringResource(R.string.analisis_sin_suscripciones))
         } else {
-            val alMes = recurrentes.map { it.importe }.suma()
-            val alAno = recurrentes.map { it.costeAnual }.suma()
             Text(
-                stringResource(R.string.analisis_suscripciones_total, alMes.formatear(), alAno.formatear()),
-                style = MaterialTheme.typography.titleSmall, color = ColoresAnalisis.peor(),
+                stringResource(
+                    R.string.analisis_suscripciones_total,
+                    aproximado(grupos.alMes.formatear(), grupos.aproximado),
+                    aproximado(grupos.alAno.formatear(), grupos.aproximado),
+                ),
+                style = MaterialTheme.typography.titleSmall,
             )
-            recurrentes.forEach { r -> FilaRecurrente(r, alMes) }
+            grupos.activos.sortedByDescending { it.alMes }.forEach { FilaRecibo(it, grupos.alMes, hoy) }
         }
     }
 }
 
 @Composable
-private fun FilaRecurrente(r: GastoRecurrente, alMes: Dinero) {
+private fun FilaRecibo(r: Recibo, alMes: Dinero, hoy: LocalDate) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(NombreVisible.de(r.nombre), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(nombreDeRecibo(r), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Secundario(
-                    listOfNotNull(
-                        r.categoria?.nombre,
-                        stringResource(R.string.analisis_proximo_cobro, Formato.fecha(r.proximoCobro, remember { AppConjunta.hoyMadridFecha() })),
-                    ).joinToString(" · "),
+                    listOfNotNull(r.categoria?.nombre, stringResource(R.string.analisis_proximo_cobro, Formato.fecha(r.siguiente, hoy))).joinToString(" · "),
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                TextoImporte(r.importe.formatear(), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
-                Secundario(stringResource(R.string.analisis_al_ano, r.costeAnual.formatear()))
+                TextoImporte(aproximado(r.importe.formatear(), r.variable), estilo = MaterialTheme.typography.titleSmall, proporcion = 1f)
+                Secundario(cadaCuanto(r.cadaMeses))
             }
         }
-        Barra(FormatoAnalisis.fraccion(r.importe, alMes), colorCategoria(r.categoria))
+        Barra(FormatoAnalisis.fraccion(r.alMes, alMes), colorCategoria(r.categoria))
     }
 }
 
@@ -145,7 +156,7 @@ fun PantallaAnalisis(
                         antesDeCobrar = es.carteraconjunta.app.movimientos.ahorroAntesDeCobrar(app, vista, analisis.resumen.totales),
                     )
                     SeccionAnalisis.RITMO -> GraficoGastoAcumulado(analisis.acumulado)
-                    SeccionAnalisis.CATEGORIAS -> RankingCategorias(analisis.resumen.categorias, alVer = alVerCategoria)
+                    SeccionAnalisis.CATEGORIAS -> RankingCategorias(analisis.resumen.categorias, enCurso = analisis.enCurso, alVer = alVerCategoria)
                     SeccionAnalisis.COMERCIOS -> TopComercios(analisis.comercios, alVer = alVerComercio)
                     SeccionAnalisis.EVOLUCION -> EvolucionAnual(analisis.evolucion)
                     SeccionAnalisis.SUSCRIPCIONES -> ListaSuscripciones(app, vista)

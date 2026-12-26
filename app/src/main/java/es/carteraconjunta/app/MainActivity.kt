@@ -1,5 +1,6 @@
 package es.carteraconjunta.app
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import android.content.Intent
 import android.graphics.Color
@@ -95,6 +96,8 @@ class MainActivity : FragmentActivity() {
                     !configurada -> Etapa.PRIMER_ARRANQUE
                     else -> Etapa.APP
                 }
+                // Lo que se estaba haciendo en la app (la pantalla abierta, un formulario a medias) sigue ahí al desbloquearla.
+                val guardado = rememberSaveableStateHolder()
                 // De una etapa a otra (desbloquear, terminar el primer arranque, volver a bloquear), un fundido: la que
                 // llega aparece despacio mientras la que se va se apaga deprisa (ver *Movimiento* en docs/DISENO.md).
                 AnimatedContent(
@@ -123,7 +126,7 @@ class MainActivity : FragmentActivity() {
                             configurada = true
                         }
                         Etapa.APP -> {
-                            PantallaPrincipal(app)
+                            guardado.SaveableStateProvider("app") { PantallaPrincipal(app) }
                             // Si la app se cerró por un error la última vez, un aviso para copiar el informe.
                             es.carteraconjunta.app.cierres.AvisoUltimoCierre()
                         }

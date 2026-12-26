@@ -105,18 +105,24 @@ object Traspasos {
         puedenSerPar: (Movimiento, Movimiento) -> Boolean,
     ): List<Par> {
         val orden = compareBy<Movimiento>({ it.fecha }, { it.cuentaId }, { it.id })
-        fun libres(signo: Int) =
-            movimientos.filter { java.lang.Long.signum(it.importe.centimos) == signo && clave(it) !in usados }.sortedWith(orden)
+        // Cada lado se ordena una sola vez, y de los días cercanos se mira primero la fecha: con años de movimientos,
+        // filtrarlos y ordenarlos todos por cada importe grande era casi todo el tiempo de recategorizar.
+        val salidas = movimientos.filter { it.importe.centimos < 0 }.sortedWith(orden)
+        val entradas = movimientos.filter { it.importe.centimos > 0 }.sortedWith(orden)
+        fun cercanos(uno: Movimiento, lado: List<Movimiento>): List<Movimiento> {
+            fun desde(fecha: LocalDate) = lado.binarySearch { if (it.fecha < fecha) -1 else 1 }.let { -it - 1 }
+            return lado.subList(desde(uno.fecha.minusDays(DIAS_MAXIMOS)), desde(uno.fecha.plusDays(DIAS_MAXIMOS + 1)))
+        }
         val pares = ArrayList<Par>()
         // Primero una salida que se reparte en varias entradas; después una entrada que junta varias salidas.
         for (porSalida in listOf(true, false)) {
-            for (uno in libres(if (porSalida) -1 else 1)) {
+            for (uno in if (porSalida) salidas else entradas) {
                 if (clave(uno) in usados) continue
                 val total = abs(uno.importe.centimos)
                 if (total < MINIMO_REPARTO) continue
-                val otros = libres(if (porSalida) 1 else -1)
+                val otros = cercanos(uno, if (porSalida) entradas else salidas)
                     .filter { o ->
-                        o.cuentaId != uno.cuentaId && abs(o.importe.centimos) < total &&
+                        clave(o) !in usados && o.cuentaId != uno.cuentaId && abs(o.importe.centimos) < total &&
                             diasHabiles(uno.fecha, o.fecha) <= DIAS_HABILES_MAXIMOS &&
                             (if (porSalida) puedenSerPar(uno, o) else puedenSerPar(o, uno))
                     }

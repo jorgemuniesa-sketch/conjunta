@@ -545,6 +545,7 @@ private fun textoResultado(resultado: ResultadoActualizar): String = stringResou
         ResultadoActualizar.NADA_QUE_ACTUALIZAR -> R.string.actualizar_nada
         ResultadoActualizar.SIN_CONEXION -> R.string.actualizar_sin_conexion
         ResultadoActualizar.BANCOS_CON_FALLOS -> R.string.actualizar_bancos_fallo
+        ResultadoActualizar.PRECIOS_CON_FALLOS -> R.string.actualizar_precios_fallo
         ResultadoActualizar.SIGUE_EN_SEGUNDO_PLANO -> R.string.actualizar_sigue
     },
 )

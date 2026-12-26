@@ -258,11 +258,14 @@ private fun Baldosa(
         if (detalle != null) Text(detalle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-/** Barras de ingresos y gastos de los últimos 12 meses; tocar un mes lo abre abajo. Con las medias mensuales. */
+
+/**
+ * Barras de ingresos y gastos de los últimos 12 meses; tocar un mes lo abre abajo. Con la media mensual de
+ * [paraLaMedia], los meses ya acabados.
+ */
 @Composable
-internal fun IngresosYGastos(porMes: List<TotalesMes>, mes: YearMonth, alElegir: (YearMonth) -> Unit) {
+internal fun IngresosYGastos(porMes: List<TotalesMes>, paraLaMedia: List<TotalesMes>, mes: YearMonth, alElegir: (YearMonth) -> Unit) {
     val meses = porMes.map { it.mes }
-    val conDatos = porMes.filter { it.ingresos != Dinero.CERO || it.gastos != Dinero.CERO }
     val descripcion = stringResource(
         R.string.diseno_barras_resumen,
         porMes.joinToString("; ") {
@@ -284,15 +287,15 @@ internal fun IngresosYGastos(porMes: List<TotalesMes>, mes: YearMonth, alElegir:
             alSeleccionar = { alElegir(meses[it]) },
             descripcion = descripcion,
         )
-        if (conDatos.isNotEmpty()) {
+        if (paraLaMedia.any { it.ingresos != Dinero.CERO || it.gastos != Dinero.CERO }) {
             Text(
                 pluralStringResource(
                     R.plurals.diseno_medias,
-                    conDatos.size,
+                    paraLaMedia.size,
                     // Sin las devoluciones que entran como ingreso: son extraordinarias y no dicen lo que entra al mes.
-                    Meses.media(conDatos.map { it.ingresosSinDevoluciones }).formatear(),
-                    Meses.media(conDatos.map { it.gastos }).formatear(),
-                    conDatos.size,
+                    Meses.media(paraLaMedia.map { it.ingresosSinDevoluciones }).formatear(),
+                    Meses.media(paraLaMedia.map { it.gastos }).formatear(),
+                    paraLaMedia.size,
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

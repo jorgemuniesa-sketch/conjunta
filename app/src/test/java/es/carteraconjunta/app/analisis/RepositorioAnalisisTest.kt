@@ -71,11 +71,6 @@ class RepositorioAnalisisTest {
         assertEquals("super inventado", a.comercios.first().clave)
         assertEquals(20, a.acumulado.actual.size)
         assertEquals(12, a.evolucion.meses.size)
-
-        val streamflix = a.recurrentes.single()
-        assertEquals("streamflix", streamflix.clave)
-        assertEquals(LocalDate.parse("2026-10-15"), streamflix.proximoCobro)
-        assertEquals(Dinero(1_299), a.recurrentesAlMes)
     }
 
     @Test

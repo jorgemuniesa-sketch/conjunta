@@ -56,12 +56,14 @@ import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.ClasePrevisto
 import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.analisis.SaldoPrevisto
 import es.carteraconjunta.core.modelo.Cuenta
+import java.time.YearMonth
 
 /** Cuántos cargos enseña la tarjeta antes de «y N más». */
 internal const val CARGOS_A_LA_VISTA = 4
@@ -195,7 +197,11 @@ private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>, cal
         FilaCifra(
             stringResource(R.string.proximos_ingresos),
             detalle = if (unico != null) {
-                stringResource(R.string.proximos_ingreso_dia, concepto(unico), unico.fecha.dayOfMonth)
+                if (YearMonth.from(unico.fecha) == YearMonth.from(prevision.hoy)) {
+                    stringResource(R.string.proximos_ingreso_dia, concepto(unico), unico.fecha.dayOfMonth)
+                } else {
+                    stringResource(R.string.proximos_ingreso_fecha, concepto(unico), Fechas.corta(unico.fecha))
+                }
             } else {
                 pluralStringResource(R.plurals.proximos_ingresos_cuantos, prevision.ingresos.size, prevision.ingresos.size)
             },
