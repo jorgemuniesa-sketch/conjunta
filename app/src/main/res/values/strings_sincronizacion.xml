@@ -19,7 +19,7 @@
     <string name="sinc_emparejar_paso_1">Juntad los dos móviles, con el Bluetooth encendido.</string>
     <string name="sinc_emparejar_paso_2">Tocad Emparejar en los dos.</string>
     <string name="sinc_emparejar_paso_3">Comprobad que sale el mismo código y tocad Coincide.</string>
-    <string name="sinc_emparejar_nota">Se hace una sola vez. Sin ello, ninguna de las dos formas funciona.</string>
+    <string name="sinc_emparejar_nota">Se hace una sola vez, y otra si cambiáis de móvil. Si el otro móvil ya tiene los datos, las claves y los permisos de los bancos, llegan solos.</string>
     <!-- Mientras se empareja: en qué paso va. -->
     <string name="sinc_etapa_buscar">Buscar</string>
     <string name="sinc_etapa_codigo">Código</string>
@@ -27,8 +27,10 @@
     <string name="sinc_etapas_descripcion">Paso %1$d de 3: %2$s</string>
     <string name="sinc_emparejamiento">Emparejamiento</string>
     <string name="sinc_emparejado_con">Emparejado con el móvil de %1$s.</string>
-    <string name="sinc_emparejamiento_texto">Si cambiáis de móvil, volved a emparejar estando juntos: la clave nueva sustituye a la anterior.</string>
+    <string name="sinc_emparejamiento_texto">Si uno cambia de móvil, aquí tocad Volver a emparejar y en el nuevo, Emparejar. Le llegan solos los datos, las claves y los permisos de los bancos que tenga este.</string>
     <string name="sinc_emparejar">Emparejar</string>
+    <!-- La otra forma de emparejar, si el Bluetooth o los servicios de Google fallan: el mismo botón en los dos móviles. -->
+    <string name="sinc_emparejar_wifi">Emparejar por la wifi de casa</string>
     <!-- El título al terminar de emparejar: los dos nombres, como los dos aros ya cruzados. -->
     <string name="sinc_los_dos">%1$s y %2$s</string>
     <string name="sinc_volver_a_emparejar">Volver a emparejar</string>
@@ -61,6 +63,8 @@
     <string name="sinc_desemparejar_no_se_pudo">No se pudo desemparejar ahora. Si hay una sincronización en marcha, esperad a que termine y volved a probar.</string>
 
     <string name="sinc_buscando">Buscando el otro móvil por Bluetooth…</string>
+    <string name="sinc_buscando_wifi">Buscando el otro móvil en la wifi…</string>
+    <string name="sinc_buscando_emparejar_wifi">Tocad Emparejar por la wifi de casa también en el otro móvil, los dos en la misma wifi. No hace falta Bluetooth.</string>
     <string name="sinc_buscando_emparejar">Tocad Emparejar también en el otro móvil y mantenedlos cerca. No hace falta wifi ni datos.</string>
     <string name="sinc_buscando_sincronizar">Tocad Sincronizar ahora también en el otro móvil y mantenedlos cerca. No hace falta wifi ni datos.</string>
     <string name="sinc_buscando_rato">Se sigue buscando durante minuto y medio, así que da igual cuál de los dos lo toque antes.</string>
@@ -80,6 +84,13 @@
     <string name="sinc_fallo_no_conecta">La conexión por Bluetooth no ha llegado a hacerse. Acercad los móviles y volved a probar; si se repite, apagad y encended el Bluetooth de los dos.</string>
     <string name="sinc_fallo_nearby_titulo">No se ha podido empezar a buscar</string>
     <string name="sinc_fallo_nearby">Comprobad que el Bluetooth está activado y que la app tiene los permisos de dispositivos cercanos y de ubicación.</string>
+    <string name="sinc_fallo_google_titulo">Los servicios de Google han fallado</string>
+    <string name="sinc_fallo_google">Son los que buscan el otro móvil por Bluetooth. No es culpa de vuestros ajustes: reiniciad los dos móviles, actualizad los Servicios de Google Play si os lo ofrece y volved a probar.</string>
+    <string name="sinc_fallo_movil_nuevo">¿Uno de los dos ha cambiado de móvil? Entonces no basta con sincronizar: tocad aquí Volver a emparejar y, en el nuevo, Emparejar.</string>
+    <string name="sinc_fallo_sin_wifi_titulo">Este móvil no está en una wifi</string>
+    <string name="sinc_fallo_sin_wifi">Conectad los dos móviles a la misma wifi, sin VPN, y volved a probar.</string>
+    <string name="sinc_fallo_no_encontrado_wifi">Tocad %1$s en los dos, con menos de minuto y medio de diferencia, y comprobad que están en la misma wifi (que no sea la de invitados) y sin VPN.</string>
+    <string name="sinc_fallo_no_conecta_wifi">Se ven, pero la wifi no les deja hablar entre ellos. Pasa en las redes de invitados: probad con otra wifi o con la que comparta uno de los móviles.</string>
     <string name="sinc_fallo_bluetooth_titulo">El Bluetooth está apagado</string>
     <string name="sinc_fallo_bluetooth">Activadlo y volved a probar. No hace falta wifi ni datos.</string>
     <string name="sinc_fallo_bluetooth_error_titulo">El Bluetooth no responde</string>
@@ -118,11 +129,14 @@
     <string name="sinc_abrir_ubicacion">Activar ubicación</string>
     <string name="sinc_abrir_permisos">Abrir permisos de la app</string>
     <string name="sinc_abrir_google_play">Abrir Play Store</string>
+    <string name="sinc_abrir_wifi">Abrir la wifi</string>
 
     <string name="sinc_permiso_titulo">Permiso de dispositivos cercanos</string>
     <string name="sinc_permiso_texto">Para encontrar el otro móvil, Android va a pedir dos permisos: dispositivos cercanos y ubicación (Android la exige para buscar por Bluetooth). La app solo los usa para emparejar y sincronizar con el otro móvil, nunca para saber dónde estáis.</string>
+    <string name="sinc_permiso_texto_wifi">Para encontrar el otro móvil en vuestra wifi, Android va a pedir el permiso de red local. La app solo lo usa para hablar con el otro móvil.</string>
     <string name="sinc_permiso_continuar">Continuar</string>
     <string name="sinc_permiso_denegado">Sin los permisos de dispositivos cercanos y de ubicación no se puede buscar el otro móvil. Podéis darlos en los ajustes de la app, en Permisos.</string>
+    <string name="sinc_permiso_denegado_wifi">Sin el permiso de red local no se puede buscar el otro móvil en la wifi. Podéis darlo en los ajustes de la app, en Permisos.</string>
 
     <!-- Estado breve, para fuera de Ajustes (Inicio) -->
     <string name="sinc_breve_juntos">Sincronizado estando juntos %1$s</string>

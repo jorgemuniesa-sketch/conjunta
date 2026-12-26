@@ -100,10 +100,23 @@ class AireNearby {
         /** Si no es null, empezar a anunciarse falla con este código. */
         var fallarAlAnunciar: Int? = null
 
+        /** Si no es null, empezar a buscar falla con este código. */
+        var fallarAlBuscar: Int? = null
+
+        /** Cuántas veces fallarán aún [fallarAlAnunciar] y [fallarAlBuscar]; después, todo va bien. */
+        @Volatile
+        var vecesQueFalla = Int.MAX_VALUE
+
+        /** Cuántas veces se ha intentado empezar a anunciarse. */
+        @Volatile
+        var anuncios = 0
+            private set
+
         private val nombre get() = anuncio?.first
 
         override fun startAdvertising(nombre: String, servicio: String, ciclo: ConnectionLifecycleCallback, opciones: AdvertisingOptions): Task<Void> {
-            fallarAlAnunciar?.let { return fallo(it) }
+            anuncios++
+            if (anuncios <= vecesQueFalla) fallarAlAnunciar?.let { return fallo(it) }
             anuncio = nombre to (servicio to ciclo)
             for (m in aire.moviles) if (m != this) m.quizaVer(this)
             return Tasks.forResult(null)
@@ -113,6 +126,7 @@ class AireNearby {
             startAdvertising(String(nombre), servicio, ciclo, opciones)
 
         override fun startDiscovery(servicio: String, descubrimiento: EndpointDiscoveryCallback, opciones: DiscoveryOptions): Task<Void> {
+            if (anuncios <= vecesQueFalla) fallarAlBuscar?.let { return fallo(it) }
             busqueda = servicio to descubrimiento
             for (m in aire.moviles) if (m != this) quizaVer(m)
             return Tasks.forResult(null)

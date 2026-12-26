@@ -76,6 +76,7 @@ internal fun ProgresoNearby(
     alCancelar: () -> Unit,
     alAceptar: () -> Unit,
     alReintentar: () -> Unit,
+    alEmparejar: (Via) -> Unit = {},
 ) {
     val enMarcha = estado !is EstadoNearby.Inactivo && estado !is EstadoNearby.Hecho && estado !is EstadoNearby.Fallo
     if (enMarcha) PantallaEncendida()
@@ -86,13 +87,19 @@ internal fun ProgresoNearby(
             FilaPanel(R.drawable.ic_check_circulo, Conjunta.colores.positivo, textoHecho(estado), null)
             BotonesPanel { TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) } }
         }
-        is EstadoNearby.Fallo -> AvisoFallo(estado, modo, alAceptar, alReintentar)
+        is EstadoNearby.Fallo -> AvisoFallo(estado, modo, alAceptar, alReintentar, alEmparejar)
         is EstadoNearby.Buscando -> Panel(colorBaldosa()) {
             FilaPanel(
                 null,
                 MaterialTheme.colorScheme.primary,
-                stringResource(R.string.sinc_buscando),
-                stringResource(if (estado.modo == Modo.EMPAREJAR) R.string.sinc_buscando_emparejar else R.string.sinc_buscando_sincronizar) +
+                stringResource(if (estado.via == Via.WIFI) R.string.sinc_buscando_wifi else R.string.sinc_buscando),
+                stringResource(
+                    when {
+                        estado.via == Via.WIFI -> R.string.sinc_buscando_emparejar_wifi
+                        estado.modo == Modo.EMPAREJAR -> R.string.sinc_buscando_emparejar
+                        else -> R.string.sinc_buscando_sincronizar
+                    },
+                ) +
                     " " + stringResource(R.string.sinc_buscando_rato),
             )
             if (estado.ubicacionApagada) {
@@ -253,7 +260,13 @@ private fun PantallaEncendida() {
 
 /** Un fallo de Nearby: qué ha pasado, qué se puede hacer y los botones para hacerlo. */
 @Composable
-private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> Unit, alReintentar: () -> Unit) {
+private fun AvisoFallo(
+    estado: EstadoNearby.Fallo,
+    modo: Modo,
+    alAceptar: () -> Unit,
+    alReintentar: () -> Unit,
+    alEmparejar: (Via) -> Unit,
+) {
     val context = LocalContext.current
     // Al activar el Bluetooth desde el aviso de Android, se vuelve a probar sola.
     val activarBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -272,6 +285,10 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = SANGRIA_PANEL),
             )
+        }
+        val otroCamino = otroCamino(estado, modo)
+        if (otroCamino == OtroCamino.VOLVER_A_EMPAREJAR) {
+            FilaPanel(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, null, stringResource(R.string.sinc_fallo_movil_nuevo))
         }
         // Lo que lo arregla, ancho y primero; debajo, «Vale» y volver a probar (destacado si no hay nada que arreglar).
         val arreglo = arreglo(estado)
@@ -293,6 +310,11 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
                     modifier = Modifier.fillMaxWidth().then(ALTO),
                 ) { Text(stringResource(arreglo.texto)) }
             }
+            otroCamino?.let { camino ->
+                BotonContorno(onClick = { alEmparejar(camino.via) }, modifier = Modifier.fillMaxWidth().then(ALTO)) {
+                    Text(stringResource(camino.texto))
+                }
+            }
             BotonesPanel(sangria = false) {
                 TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) }
                 if (estado.motivo != MotivoFallo.VERSION) {
@@ -307,16 +329,40 @@ private fun AvisoFallo(estado: EstadoNearby.Fallo, modo: Modo, alAceptar: () -> 
     }
 }
 
-/** Android no ha dado los permisos para buscar el otro móvil: qué falta y el botón que lleva a darlos. */
+/** Lo que queda por hacer cuando ningún ajuste lo arregla: emparejar otra vez, o hacerlo por la wifi de casa. */
+internal enum class OtroCamino(@StringRes val texto: Int, val via: Via) {
+    VOLVER_A_EMPAREJAR(R.string.sinc_volver_a_emparejar, Via.NEARBY),
+    POR_WIFI(R.string.sinc_emparejar_wifi, Via.WIFI),
+}
+
+/**
+ * Qué otro camino se ofrece tras [estado]. Al sincronizar sin dar con el otro móvil, volver a emparejar: es lo que pasa
+ * cuando uno de los dos ha cambiado de móvil, que el nuevo no es el que este conoce. Al emparejar por Bluetooth sin que
+ * salga, hacerlo por la wifi.
+ */
+internal fun otroCamino(estado: EstadoNearby.Fallo, modo: Modo): OtroCamino? = when {
+    modo == Modo.SINCRONIZAR && estado.motivo in SIN_DAR_CON_EL_OTRO -> OtroCamino.VOLVER_A_EMPAREJAR
+    modo == Modo.EMPAREJAR && estado.via == Via.NEARBY && estado.motivo in FALLA_EL_BLUETOOTH -> OtroCamino.POR_WIFI
+    else -> null
+}
+
+private val SIN_DAR_CON_EL_OTRO =
+    setOf(MotivoFallo.NO_ENCONTRADO, MotivoFallo.NO_CONECTA, MotivoFallo.NO_EMPAREJADO, MotivoFallo.FALLO_GOOGLE, MotivoFallo.NEARBY)
+private val FALLA_EL_BLUETOOTH = setOf(
+    MotivoFallo.NO_ENCONTRADO, MotivoFallo.NO_CONECTA, MotivoFallo.NEARBY, MotivoFallo.FALLO_GOOGLE,
+    MotivoFallo.GOOGLE_PLAY, MotivoFallo.BLUETOOTH_ERROR, MotivoFallo.OTRA_APP,
+)
+
+/** Android no ha dado los permisos para buscar el otro móvil por [via]: qué falta y el botón que lleva a darlos. */
 @Composable
-internal fun AvisoSinPermiso() {
+internal fun AvisoSinPermiso(via: Via = Via.NEARBY) {
     val context = LocalContext.current
     Panel(Conjunta.colores.negativoSuave) {
         FilaPanel(
             R.drawable.ic_error_circulo,
             Conjunta.colores.negativo,
             stringResource(R.string.sinc_fallo_permiso_titulo),
-            stringResource(R.string.sinc_permiso_denegado),
+            stringResource(if (via == Via.WIFI) R.string.sinc_permiso_denegado_wifi else R.string.sinc_permiso_denegado),
             tituloEnColor = true,
         )
         Button(
@@ -333,6 +379,7 @@ internal enum class Arreglo(@StringRes val texto: Int) {
     UBICACION(R.string.sinc_abrir_ubicacion),
     PERMISOS(R.string.sinc_abrir_permisos),
     GOOGLE_PLAY(R.string.sinc_abrir_google_play),
+    WIFI(R.string.sinc_abrir_wifi),
 }
 
 /** El ajuste que arregla [estado], o null si no hay uno (entonces basta con volver a probar). */
@@ -342,6 +389,7 @@ internal fun arreglo(estado: EstadoNearby.Fallo): Arreglo? = when (estado.motivo
     MotivoFallo.UBICACION_APAGADA -> Arreglo.UBICACION
     MotivoFallo.SIN_PERMISO, MotivoFallo.NEARBY -> Arreglo.PERMISOS
     MotivoFallo.GOOGLE_PLAY -> Arreglo.GOOGLE_PLAY
+    MotivoFallo.SIN_WIFI -> Arreglo.WIFI
     MotivoFallo.NO_ENCONTRADO, MotivoFallo.NO_CONECTA -> if (estado.ubicacionApagada) Arreglo.UBICACION else null
     else -> null
 }
@@ -352,6 +400,7 @@ internal fun abrir(context: Context, arreglo: Arreglo) {
         Arreglo.ACTIVAR_BLUETOOTH, Arreglo.ABRIR_BLUETOOTH -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
         Arreglo.UBICACION -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
         Arreglo.PERMISOS -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        Arreglo.WIFI -> Intent(Settings.ACTION_WIFI_SETTINGS)
         Arreglo.GOOGLE_PLAY -> Intent(Intent.ACTION_VIEW, "market://details?id=$SERVICIOS_GOOGLE".toUri())
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
@@ -378,6 +427,8 @@ internal fun tituloFallo(motivo: MotivoFallo): Int = when (motivo) {
     MotivoFallo.NO_ENCONTRADO -> R.string.sinc_fallo_no_encontrado_titulo
     MotivoFallo.NO_CONECTA -> R.string.sinc_fallo_no_conecta_titulo
     MotivoFallo.NEARBY -> R.string.sinc_fallo_nearby_titulo
+    MotivoFallo.FALLO_GOOGLE -> R.string.sinc_fallo_google_titulo
+    MotivoFallo.SIN_WIFI -> R.string.sinc_fallo_sin_wifi_titulo
     MotivoFallo.BLUETOOTH_APAGADO -> R.string.sinc_fallo_bluetooth_titulo
     MotivoFallo.BLUETOOTH_ERROR -> R.string.sinc_fallo_bluetooth_error_titulo
     MotivoFallo.UBICACION_APAGADA -> R.string.sinc_fallo_ubicacion_titulo
@@ -397,13 +448,21 @@ internal fun tituloFallo(motivo: MotivoFallo): Int = when (motivo) {
 @Composable
 internal fun textoFallo(e: EstadoNearby.Fallo, modo: Modo): String = when (e.motivo) {
     MotivoFallo.NO_ENCONTRADO -> stringResource(
-        R.string.sinc_fallo_no_encontrado,
-        stringResource(if (modo == Modo.EMPAREJAR) R.string.sinc_emparejar else R.string.sinc_ahora),
+        if (e.via == Via.WIFI) R.string.sinc_fallo_no_encontrado_wifi else R.string.sinc_fallo_no_encontrado,
+        stringResource(
+            when {
+                e.via == Via.WIFI -> R.string.sinc_emparejar_wifi
+                modo == Modo.EMPAREJAR -> R.string.sinc_emparejar
+                else -> R.string.sinc_ahora
+            },
+        ),
     )
     else -> stringResource(
         when (e.motivo) {
-            MotivoFallo.NO_CONECTA -> R.string.sinc_fallo_no_conecta
+            MotivoFallo.NO_CONECTA -> if (e.via == Via.WIFI) R.string.sinc_fallo_no_conecta_wifi else R.string.sinc_fallo_no_conecta
             MotivoFallo.NEARBY -> R.string.sinc_fallo_nearby
+            MotivoFallo.FALLO_GOOGLE -> R.string.sinc_fallo_google
+            MotivoFallo.SIN_WIFI -> R.string.sinc_fallo_sin_wifi
             MotivoFallo.BLUETOOTH_APAGADO -> R.string.sinc_fallo_bluetooth
             MotivoFallo.BLUETOOTH_ERROR -> R.string.sinc_fallo_bluetooth_error
             MotivoFallo.UBICACION_APAGADA -> R.string.sinc_fallo_ubicacion

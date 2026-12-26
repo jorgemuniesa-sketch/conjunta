@@ -110,8 +110,10 @@ private fun falta(context: Context, permiso: String): Boolean =
     seConcedeEnEsteMovil(context, permiso) &&
         ContextCompat.checkSelfPermission(context, permiso) != PackageManager.PERMISSION_GRANTED
 
-/** Lo que falta para poder buscar el otro móvil por Bluetooth. Si está vacío, se empieza. */
-private fun permisosQueFaltan(context: Context): List<String> {
+/** Lo que falta para poder buscar el otro móvil por [via]. Si está vacío, se empieza. */
+private fun permisosQueFaltan(context: Context, via: Via): List<String> {
+    // Por la wifi no hacen falta ni el Bluetooth ni la ubicación: solo, desde Android 17, la red local.
+    if (via == Via.WIFI) return permisosOpcionales(Build.VERSION.SDK_INT).filter { falta(context, it) }
     val faltan = permisosNearby(Build.VERSION.SDK_INT).filter { falta(context, it) }
     return sinPrecisaSiHayAproximada(faltan)
 }
@@ -124,8 +126,11 @@ internal fun sinPrecisaSiHayAproximada(faltan: List<String>): List<String> =
     if (Manifest.permission.ACCESS_COARSE_LOCATION !in faltan) faltan - Manifest.permission.ACCESS_FINE_LOCATION else faltan
 
 /** Lo que se pide al tocar Continuar: lo que falta y, ya puestos, lo opcional que tampoco está. */
-private fun permisosAPedir(context: Context): List<String> =
-    permisosQueFaltan(context) + permisosOpcionales(Build.VERSION.SDK_INT).filter { falta(context, it) }
+private fun permisosAPedir(context: Context, via: Via): List<String> =
+    (permisosQueFaltan(context, via) + permisosOpcionales(Build.VERSION.SDK_INT).filter { falta(context, it) }).distinct()
+
+/** Lo que se ha tocado: qué hacer y por dónde. */
+private data class Peticion(val modo: Modo, val via: Via)
 
 /** `hace 5 minutos`, `ayer a las 20:10`, `el 3 de octubre` ([TiempoDicho]). */
 internal fun cuandoDicho(ms: Long, ahora: Long): String = TiempoDicho.hace(Instant.ofEpochMilli(ms), Instant.ofEpochMilli(ahora))
@@ -150,9 +155,10 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val otro = nombreDelOtro(app)
     val este = app.preferencias.yo?.let(app.preferencias::nombre) ?: stringResource(R.string.sinc_este_movil)
 
-    var explicandoPara by remember { mutableStateOf<Modo?>(null) }
-    var pidiendoPara by remember { mutableStateOf<Modo?>(null) }
-    var sinPermiso by remember { mutableStateOf(false) }
+    var explicandoPara by remember { mutableStateOf<Peticion?>(null) }
+    var pidiendoPara by remember { mutableStateOf<Peticion?>(null) }
+    // Por dónde se quiso buscar sin tener los permisos; null si no faltan.
+    var sinPermiso by remember { mutableStateOf<Via?>(null) }
     var confirmandoDesemparejar by remember { mutableStateOf(false) }
     var desemparejando by remember { mutableStateOf(false) }
     var noSePudoDesemparejar by remember { mutableStateOf(false) }
@@ -161,17 +167,17 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val ambitoPantalla = rememberCoroutineScope()
 
     val pedirPermisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { resultado ->
-        val modo = pidiendoPara ?: return@rememberLauncherForActivityResult
+        val (modo, via) = pidiendoPara ?: return@rememberLauncherForActivityResult
         pidiendoPara = null
         // Lo que decide es lo que hace falta para el Bluetooth, no que se concediera todo lo pedido (lo opcional puede
         // no darse).
-        if (permisosQueFaltan(context).isEmpty()) nearby.empezar(modo) else sinPermiso = true
+        if (permisosQueFaltan(context, via).isEmpty()) nearby.empezar(modo, via) else sinPermiso = via
     }
 
-    fun pulsar(modo: Modo) {
-        sinPermiso = false
+    fun pulsar(modo: Modo, via: Via = Via.NEARBY) {
+        sinPermiso = null
         if (modo == Modo.EMPAREJAR) emparejadoAlEmpezar = emparejado
-        if (permisosQueFaltan(context).isEmpty()) nearby.empezar(modo) else explicandoPara = modo
+        if (permisosQueFaltan(context, via).isEmpty()) nearby.empezar(modo, via) else explicandoPara = Peticion(modo, via)
     }
 
     // El progreso de Nearby sale junto al botón que lo empezó. Un primer emparejamiento se queda arriba hasta «Vale».
@@ -179,10 +185,18 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
     val emparejarArriba = !emparejado || enCursoPara == Modo.EMPAREJAR && emparejadoAlEmpezar == false
     val progreso: @Composable (Modo) -> Unit = { modo ->
         if (enCursoPara == modo) {
-            ProgresoNearby(estadoNearby, modo, nearby::responder, nearby::cancelar, nearby::aceptarAviso) {
-                nearby.aceptarAviso()
-                pulsar(modo)
-            }
+            ProgresoNearby(
+                estadoNearby, modo, nearby::responder, nearby::cancelar, nearby::aceptarAviso,
+                alReintentar = {
+                    val via = (estadoNearby as? EstadoNearby.Fallo)?.via ?: Via.NEARBY
+                    nearby.aceptarAviso()
+                    pulsar(modo, via)
+                },
+                alEmparejar = { via ->
+                    nearby.aceptarAviso()
+                    pulsar(Modo.EMPAREJAR, via)
+                },
+            )
         }
     }
     val tarjetaEmparejar: @Composable () -> Unit = {
@@ -196,8 +210,8 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
             ocupado = enCursoPara != null,
             desemparejando = desemparejando,
             noSePudoDesemparejar = noSePudoDesemparejar,
-            sinPermiso = sinPermiso && pidiendoPara == null,
-            alEmparejar = { pulsar(Modo.EMPAREJAR) },
+            sinPermiso = sinPermiso.takeIf { pidiendoPara == null },
+            alEmparejar = { via -> pulsar(Modo.EMPAREJAR, via) },
             alDesemparejar = {
                 noSePudoDesemparejar = false
                 confirmandoDesemparejar = true
@@ -239,7 +253,7 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
                 )
             }
         }
-        if (sinPermiso && enCursoPara == null && !emparejarArriba) AvisoSinPermiso()
+        sinPermiso?.let { via -> if (enCursoPara == null && !emparejarArriba) AvisoSinPermiso(via) }
     }
 
     TarjetaForma(R.drawable.ic_sinc_wifi, R.string.sinc_casa_titulo, R.string.sinc_casa_subtitulo) {
@@ -269,15 +283,15 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
         )
     }
 
-    explicandoPara?.let { modo ->
+    explicandoPara?.let { peticion ->
         DialogoConfirmar(
             titulo = stringResource(R.string.sinc_permiso_titulo),
-            texto = stringResource(R.string.sinc_permiso_texto),
+            texto = stringResource(if (peticion.via == Via.WIFI) R.string.sinc_permiso_texto_wifi else R.string.sinc_permiso_texto),
             confirmar = stringResource(R.string.sinc_permiso_continuar),
             alConfirmar = {
                 explicandoPara = null
-                pidiendoPara = modo
-                pedirPermisos.launch(permisosAPedir(context).toTypedArray())
+                pidiendoPara = peticion
+                pedirPermisos.launch(permisosAPedir(context, peticion.via).toTypedArray())
             },
             cancelar = stringResource(R.string.sinc_cancelar),
             alCancelar = { explicandoPara = null },
@@ -502,8 +516,8 @@ internal fun TarjetaEmparejamiento(
     ocupado: Boolean,
     desemparejando: Boolean,
     noSePudoDesemparejar: Boolean,
-    sinPermiso: Boolean,
-    alEmparejar: () -> Unit,
+    sinPermiso: Via?,
+    alEmparejar: (Via) -> Unit,
     alDesemparejar: () -> Unit,
     progreso: @Composable () -> Unit,
 ) {
@@ -564,8 +578,11 @@ internal fun TarjetaEmparejamiento(
                     verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BotonContorno(onClick = alEmparejar, modifier = Modifier.heightIn(min = 48.dp)) {
+                    BotonContorno(onClick = { alEmparejar(Via.NEARBY) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.sinc_volver_a_emparejar))
+                    }
+                    TextButton(onClick = { alEmparejar(Via.WIFI) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.sinc_emparejar_wifi))
                     }
                     TextButton(
                         onClick = alDesemparejar,
@@ -575,12 +592,15 @@ internal fun TarjetaEmparejamiento(
                     ) { Text(stringResource(if (desemparejando) R.string.sinc_desemparejando else R.string.sinc_desemparejar)) }
                 }
             } else {
-                Button(onClick = alEmparejar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(onClick = { alEmparejar(Via.NEARBY) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.sinc_emparejar))
+                }
+                TextButton(onClick = { alEmparejar(Via.WIFI) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sinc_emparejar_wifi))
                 }
             }
         }
-        if (sinPermiso && !ocupado) AvisoSinPermiso()
+        if (sinPermiso != null && !ocupado) AvisoSinPermiso(sinPermiso)
         if (noSePudoDesemparejar) AvisoError(stringResource(R.string.sinc_desemparejar_no_se_pudo))
     }
 }

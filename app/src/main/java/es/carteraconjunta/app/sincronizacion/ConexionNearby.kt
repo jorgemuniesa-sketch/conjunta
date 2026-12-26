@@ -3,6 +3,7 @@ package es.carteraconjunta.app.sincronizacion
 import android.os.Handler
 import android.os.Looper
 import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.nearby.connection.AdvertisingOptions
 import com.google.android.gms.nearby.connection.ConnectionInfo
 import com.google.android.gms.nearby.connection.ConnectionLifecycleCallback
@@ -28,8 +29,26 @@ import java.security.SecureRandom
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-/** Un móvil encontrado y conectado por Nearby, con su canal y el papel de este móvil. */
-class ConexionEstablecida(val canal: CanalEnCola, val rol: Rol)
+/** Un móvil encontrado y conectado, por Nearby o por la wifi, con su canal y el papel de este móvil. */
+class ConexionEstablecida(val canal: CanalDeMovil, val rol: Rol)
+
+/** Una búsqueda del otro móvil estando los dos con la app abierta: por Bluetooth o por la wifi de casa. */
+internal interface BusquedaDeMovil {
+    /** Si se ha llegado a ver algún móvil con la app (aunque luego no se pudiera conectar). */
+    val seVioAlOtro: Boolean
+
+    /** El último código de Nearby de algo que falló; null si no ha fallado nada o no lo dio. */
+    val ultimoCodigo: Int?
+
+    /** Empieza a buscar. Bloquea: desde un hilo de fondo. */
+    fun empezar()
+
+    /** Ya conectados: deja de anunciarse y de buscar para no aceptar a nadie más. */
+    fun dejarDeBuscar()
+
+    /** Corta y cierra todo lo que quede. */
+    fun terminar()
+}
 
 /**
  * Nearby no ha podido hacer algo. [codigo] es su código de estado (`ConnectionsStatusCodes`), si lo dio: con él la
@@ -62,8 +81,9 @@ internal class ConexionNearby(
     private val servicio: String,
     private val conectado: CompletableDeferred<ConexionEstablecida>,
     private val nombre: String = nombreAleatorio(),
+    private val reintentoEmpezarMs: Long = REINTENTO_EMPEZAR_MS,
     private val alVerAlOtro: () -> Unit = {},
-) {
+) : BusquedaDeMovil {
     private val principal = Handler(Looper.getMainLooper())
     private val azar = SecureRandom()
 
@@ -94,12 +114,12 @@ internal class ConexionNearby(
 
     /** Si en esta búsqueda se ha llegado a ver algún móvil con la app (aunque luego no se pudiera conectar). */
     @Volatile
-    var seVioAlOtro = false
+    override var seVioAlOtro = false
         private set
 
-    /** El último código de Nearby al pedir o completar una conexión que falló; null si no ha fallado ninguna. */
+    /** El último código de Nearby al empezar, o al pedir o completar una conexión que falló; null si no ha fallado nada. */
     @Volatile
-    var ultimoCodigo: Int? = null
+    override var ultimoCodigo: Int? = null
         private set
 
     private val payloads = object : PayloadCallback() {
@@ -178,13 +198,47 @@ internal class ConexionNearby(
      *
      * La conexión es «no disruptiva»: Nearby no cambia la wifi del móvil para ir más rápido, así que nadie se queda sin
      * su wifi mientras se sincroniza; lo que se pasa cabe de sobra por Bluetooth.
+     *
+     * Un fallo de dentro de los servicios de Google (el 8 y otros [PASAJEROS]) se reintenta: Google dice que suele
+     * arreglarse solo al repetir. Si al final solo sale una de las dos cosas, se sigue con ella: basta con que un móvil
+     * se anuncie y el otro busque.
      */
-    fun empezar() {
+    override fun empezar() {
+        for (intento in 1..INTENTOS_EMPEZAR) {
+            val alAnunciar = anunciarse()
+            val alBuscar = if (alAnunciar.pasajero) buscar() else alAnunciar
+            val fallo = listOf(alAnunciar, alBuscar).firstOrNull { !it.bien } ?: return
+            if (!alAnunciar.pasajero || !alBuscar.pasajero) throw NoEmpieza(listOf(alAnunciar, alBuscar).first { !it.pasajero }.codigo)
+            if (intento == INTENTOS_EMPEZAR) {
+                if (!alAnunciar.bien && !alBuscar.bien) throw NoEmpieza(fallo.codigo)
+                if (ultimoCodigo == null) ultimoCodigo = fallo.codigo
+                return
+            }
+            // Si ya se ha dado con el otro móvil solo con lo que sí ha empezado, no se toca nada.
+            dormir(reintentoEmpezarMs * intento)
+            if (seVioAlOtro) return
+            if (terminada) throw NoEmpieza(fallo.codigo)
+        }
+    }
+
+    /** Espera [ms], o menos si mientras tanto se cancela o aparece el otro móvil. */
+    private fun dormir(ms: Long) {
+        val hasta = System.nanoTime() + ms * 1_000_000
+        while (!terminada && !seVioAlOtro && System.nanoTime() < hasta) Thread.sleep(50)
+    }
+
+    /** Cómo ha ido una de las dos cosas de [empezar]: [codigo] solo cuenta si no ha ido [bien]. */
+    private class Comienzo(val bien: Boolean, val codigo: Int? = null) {
+        /** Ha ido bien o ha fallado por algo que puede arreglarse solo al repetir. */
+        val pasajero get() = bien || codigo == null || codigo in PASAJEROS
+    }
+
+    private fun anunciarse(): Comienzo {
         // Lo que pudiera quedar de una búsqueda anterior que no se cerró bien haría fallar esta.
         cliente.stopAdvertising()
         cliente.stopDiscovery()
         cliente.stopAllEndpoints()
-        empezarTarea(
+        return empezarTarea(
             cliente.startAdvertising(
                 nombre,
                 servicio,
@@ -197,21 +251,22 @@ internal class ConexionNearby(
             ),
             ConnectionsStatusCodes.STATUS_ALREADY_ADVERTISING,
         )
-        empezarTarea(
-            cliente.startDiscovery(servicio, descubrimiento, DiscoveryOptions.Builder().setStrategy(ESTRATEGIA).build()),
-            ConnectionsStatusCodes.STATUS_ALREADY_DISCOVERING,
-        )
     }
 
+    private fun buscar(): Comienzo = empezarTarea(
+        cliente.startDiscovery(servicio, descubrimiento, DiscoveryOptions.Builder().setStrategy(ESTRATEGIA).build()),
+        ConnectionsStatusCodes.STATUS_ALREADY_DISCOVERING,
+    )
+
     /** Espera a que Nearby empiece; si dice que ya estaba en marcha ([yaEnMarcha]), vale igual. */
-    private fun empezarTarea(tarea: Task<Void>, yaEnMarcha: Int) {
-        try {
-            Tasks.await(tarea, ESPERA_MS, TimeUnit.MILLISECONDS)
-        } catch (e: Exception) {
-            val codigo = codigoDe(e)
-            if (codigo == yaEnMarcha) return
-            throw NoEmpieza(codigo)
-        }
+    private fun empezarTarea(tarea: Task<Void>, yaEnMarcha: Int): Comienzo = try {
+        Tasks.await(tarea, ESPERA_MS, TimeUnit.MILLISECONDS)
+        Comienzo(bien = true)
+    } catch (e: InterruptedException) {
+        throw e
+    } catch (e: Exception) {
+        val codigo = codigoDe(e)
+        Comienzo(bien = codigo == yaEnMarcha, codigo)
     }
 
     private fun visto() {
@@ -285,13 +340,12 @@ internal class ConexionNearby(
         else -> Rol.RESPONDEDOR
     }
 
-    /** Ya conectados: deja de anunciarse y de buscar para no aceptar a nadie más. */
-    fun dejarDeBuscar() {
+    override fun dejarDeBuscar() {
         cliente.stopAdvertising()
         cliente.stopDiscovery()
     }
 
-    fun terminar() {
+    override fun terminar() {
         synchronized(this) { terminada = true }
         principal.removeCallbacksAndMessages(turno)
         dejarDeBuscar()
@@ -315,6 +369,19 @@ internal class ConexionNearby(
     class NoEmpieza(val codigo: Int?) : IOException("Nearby no ha podido empezar a buscar")
 
     companion object {
+        /** Cuántas veces se intenta empezar si Google falla por dentro, y la pausa tras la primera (la siguiente, el doble). */
+        const val INTENTOS_EMPEZAR = 3
+        const val REINTENTO_EMPEZAR_MS = 2_000L
+
+        /** Fallos de los servicios de Google que suelen irse al repetir: 7, 8 (error interno), 13, 14 y 15. */
+        private val PASAJEROS = setOf(
+            CommonStatusCodes.NETWORK_ERROR,
+            CommonStatusCodes.INTERNAL_ERROR,
+            CommonStatusCodes.ERROR,
+            CommonStatusCodes.INTERRUPTED,
+            CommonStatusCodes.TIMEOUT,
+        )
+
         /** El código de estado de Nearby de un fallo, si lo trae (directamente o como causa). */
         fun codigoDe(e: Throwable): Int? = generateSequence(e) { it.cause }.take(5)
             .filterIsInstance<ApiException>().firstOrNull()?.statusCode

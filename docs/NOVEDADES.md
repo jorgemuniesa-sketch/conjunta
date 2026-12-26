@@ -1,10 +1,23 @@
-# Novedades de la próxima versión (rama `version-15`)
+# Novedades
 
-Todo lo hecho en octubre de 2026 sin minutos de GitHub. Se publica en noviembre con un solo PR de `version-15` contra
-`main`. Pasa en local el lote de CI (`:core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`) y las
-capturas. La base de datos pasa a la **versión 10**: los dos móviles tienen que actualizar para volver a sincronizar.
+## Diciembre de 2026 (ramas `version-16` y `version-17`)
 
-## Cifras y dinero
+- **Cambiar de móvil:** si sincronizando no se encuentra al otro, la app pregunta si uno ha cambiado de móvil y lleva a
+  *Volver a emparejar*. Al nuevo le llegan solos los datos, las claves y los permisos de los bancos del otro.
+- **Emparejar por la wifi de casa:** otra forma de emparejar que no usa los servicios de Google ni el Bluetooth.
+- **El error 8 de Google** se reintenta solo y, si sigue, se dice qué es y se ofrece la wifi.
+- **Revisión con el Tester visual:** «Aportado y valor» con la misma base que «Cómo va la bolsa», los ETF enteros en los
+  planes detectados, el valor de la cartera arriba y lo pendiente plegado en una línea, «lo habitual» siempre con la
+  mediana, el calendario con el saldo de hoy, lo más bajo y la leyenda, y las devoluciones de otros meses fuera de las
+  medias de ingresos.
+
+La base de datos sigue en la versión 10.
+
+## Octubre de 2026 (`version-15`, publicada como 1.0.160)
+
+Base de datos **versión 10**: los dos móviles tienen que actualizar para volver a sincronizar.
+
+### Cifras y dinero
 - **Ventas de ETF:** de lo invertido se resta el coste medio de lo vendido, y lo ganado (o perdido) al vender se ve
   aparte en Inicio, Cartera y la pantalla del ETF. Una venta total deja lo invertido en 0. La rentabilidad anual sigue
   con el dinero que entra y sale de verdad.
@@ -19,7 +32,7 @@ capturas. La base de datos pasa a la **versión 10**: los dos móviles tienen qu
 - **Cartera:** cuadre del día del plan, posible split, precios sin cierre, festivos largos, planes gemelos y parados, el
   CSV que ya no borra la partida, y Saveback y redondeos a un ETF elegido por persona.
 
-## Bancos, sincronización y avisos
+### Bancos, sincronización y avisos
 - **Base de datos 10:** la categoría puesta a mano viaja con su propio sello y nunca la pisa una relectura del banco.
   El recálculo automático ya no pisa los datos nuevos del banco que leyó el otro móvil.
 - Lo guardado mientras se envía ya no se pierde; el motivo de un fallo de sincronización se dice claro.
@@ -29,17 +42,17 @@ capturas. La base de datos pasa a la **versión 10**: los dos móviles tienen qu
   notificación a mano.
 - Copias con contraseña opcional (cifradas en el móvil) que distinguen un archivo cortado.
 
-## Lo que se ve
+### Lo que se ve
 - Inicio corto de fábrica (lo oculto se cuenta), nada repetido, la conjunta una vez.
 - Verde solo para ganancias; un nombre y un color por cosa; cifras en cero sin signo; ingresos con «+».
 - La app habla a los dos («vuestro», «tenéis») y sin jerga; fechas que no se parten; letra al 130 % sin cortes.
 - TalkBack: filas que dicen qué hacen; el indicador de actualizar que no se queda asomando.
 
-## Para probar en el móvil
+### Para probar en el móvil
 - Versión de pruebas aparte («Cartera (pruebas)», paquete `.prueba`) con datos inventados (`DemoActivity`), que no
   toca la app de verdad.
 
-## Pendiente de datos reales
+### Pendiente de datos reales
 - Textos de la notificación del Saveback (supuestos; hace falta una de verdad).
 - Bizum enviados desde Trade Republic, que no dejan notificación.
 - Una pasada de TalkBack en un móvil real.

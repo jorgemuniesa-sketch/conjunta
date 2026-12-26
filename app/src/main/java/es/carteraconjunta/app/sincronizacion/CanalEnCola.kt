@@ -6,6 +6,17 @@ import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
+/** El [Canal] de una conexión ya hecha con el otro móvil, por Bluetooth o por la wifi: además, se puede cortar. */
+interface CanalDeMovil : Canal {
+    /** Lo más que se espera cada mensaje. */
+    var esperaMs: Long
+
+    fun cerrar()
+
+    /** Espera, como mucho [ms], a que el otro lado cierre, para no cortar antes de que le llegue lo último enviado. */
+    fun esperarCierre(ms: Long)
+}
+
 /**
  * [Canal] de mensajes enteros: lo que llega del transporte entra con [entregar] y [recibir] lo saca en orden.
  * Lo usa Nearby Connections (cada mensaje es un payload de bytes) y, en las pruebas, un par de colas en memoria.
@@ -16,8 +27,8 @@ import java.util.concurrent.TimeUnit
 class CanalEnCola(
     private val enviarAlOtro: (ByteArray) -> Unit,
     private val maximo: Int,
-    @Volatile var esperaMs: Long,
-) : Canal {
+    @Volatile override var esperaMs: Long,
+) : CanalDeMovil {
     private val cola = LinkedBlockingQueue<ByteArray>()
 
     @Volatile
@@ -27,7 +38,7 @@ class CanalEnCola(
         if (!cerrado) cola.put(datos)
     }
 
-    fun cerrar() {
+    override fun cerrar() {
         if (cerrado) return
         cerrado = true
         cola.put(CERRADO)
@@ -37,7 +48,7 @@ class CanalEnCola(
      * Espera, como mucho [ms], a que el otro lado cierre. Sirve para no cortar la conexión antes de que le llegue el
      * último mensaje enviado: el transporte da por enviado un mensaje cuando lo pone en cola, no cuando llega.
      */
-    fun esperarCierre(ms: Long) {
+    override fun esperarCierre(ms: Long) {
         val datos = cola.poll(ms, TimeUnit.MILLISECONDS) ?: return
         if (datos === CERRADO) cola.put(CERRADO)
     }

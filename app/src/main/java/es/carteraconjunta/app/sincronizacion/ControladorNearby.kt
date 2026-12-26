@@ -10,6 +10,7 @@ import com.google.android.gms.nearby.connection.ConnectionsClient
 import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
+import es.carteraconjunta.core.sincronizacion.Limites
 import es.carteraconjunta.core.sincronizacion.Rol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -22,7 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Lo que se hace por Nearby estando juntos. */
+/** Lo que se hace con los dos móviles delante. */
 enum class Modo { EMPAREJAR, SINCRONIZAR }
 
 /** Por qué no salió. La pantalla lo convierte en un texto y, si hay un ajuste que lo arregla, en un botón. */
@@ -35,6 +36,12 @@ enum class MotivoFallo {
 
     /** Nearby no pudo empezar y no dijo por qué. */
     NEARBY,
+
+    /** Los servicios de Google han fallado por dentro (8), también al repetirlo: no es un permiso ni un ajuste. */
+    FALLO_GOOGLE,
+
+    /** Emparejar por la wifi sin estar en ninguna (o con una VPN puesta). */
+    SIN_WIFI,
     BLUETOOTH_APAGADO,
 
     /** El Bluetooth está encendido pero Nearby dice que no responde (8007). */
@@ -57,7 +64,7 @@ enum class MotivoFallo {
 sealed interface EstadoNearby {
     data object Inactivo : EstadoNearby
     /** [ubicacionApagada]: en algunos móviles sin ella no se encuentra al otro, así que la pantalla lo avisa. */
-    data class Buscando(val modo: Modo, val ubicacionApagada: Boolean = false) : EstadoNearby
+    data class Buscando(val modo: Modo, val ubicacionApagada: Boolean = false, val via: Via = Via.NEARBY) : EstadoNearby
 
     /** Ya se ve al otro móvil o ya hay conexión, y se está abriendo la sesión cifrada. */
     data object Conectando : EstadoNearby
@@ -71,21 +78,28 @@ sealed interface EstadoNearby {
      * [ubicacionApagada]: si la ubicación de este móvil estaba apagada al fallar; en algunos móviles sin ella no se
      * encuentra al otro, así que la pantalla lo sugiere.
      */
-    data class Fallo(val motivo: MotivoFallo, val codigo: Int? = null, val ubicacionApagada: Boolean = false) : EstadoNearby
+    data class Fallo(
+        val motivo: MotivoFallo,
+        val codigo: Int? = null,
+        val ubicacionApagada: Boolean = false,
+        val via: Via = Via.NEARBY,
+    ) : EstadoNearby
 }
 
 /**
- * Emparejar y "Sincronizar ahora" por Nearby Connections. Vive con el proceso (no con la pantalla) para que girar el
+ * Emparejar y "Sincronizar ahora" por Nearby Connections, y emparejar por la wifi de casa ([ConexionPorWifi]). Vive con el proceso (no con la pantalla) para que girar el
  * móvil no corte nada. Nunca deja Nearby encendido fuera de una búsqueda: al terminar, fallar o cancelar se para.
  *
  * Antes de buscar mira que el Bluetooth esté encendido; luego busca al otro móvil durante [busquedaMs], así que da
  * igual cuál de los dos toque antes el botón mientras no pase ese rato. Si no sale, dice por qué con un [MotivoFallo]
  * y el código de Nearby.
  */
-class ControladorNearby(
+class ControladorNearby internal constructor(
     private val app: AppConjunta,
     private val crearCliente: () -> ConnectionsClient = { Nearby.getConnectionsClient(app) },
     private val busquedaMs: Long = BUSQUEDA_MS,
+    private val reintentoEmpezarMs: Long = ConexionNearby.REINTENTO_EMPEZAR_MS,
+    private val crearRed: () -> RedDeCasa? = { RedDeCasaNsd.actual(app) },
 ) {
 
     private val _estado = MutableStateFlow<EstadoNearby>(EstadoNearby.Inactivo)
@@ -99,7 +113,7 @@ class ControladorNearby(
     private var decision: CompletableDeferred<Boolean>? = null
 
     @Volatile
-    private var conexion: ConexionNearby? = null
+    private var conexion: BusquedaDeMovil? = null
 
     @Volatile
     private var cancelado = false
@@ -120,19 +134,23 @@ class ControladorNearby(
     /**
      * Empieza a buscar el otro móvil para [modo]. Si hay una búsqueda en marcha no hace nada; si se acaba de cancelar
      * una, esta espera a que la anterior termine de cerrar Nearby y empieza después, sin que la persona note nada.
+     *
+     * [via] es por dónde se busca: por Bluetooth o, para emparejar cuando Nearby no va, por la wifi de casa. Lo eligen
+     * las personas, el mismo botón en los dos móviles: buscar por los dos sitios a la vez podría acabar con cada móvil
+     * conectado por uno.
      */
-    fun empezar(modo: Modo) {
+    fun empezar(modo: Modo, via: Via = Via.NEARBY) {
         synchronized(cerrojo) {
             if (ocupado) return
             cancelado = false
             val este = ++intento
             this.modo = modo
             // Ya buscando desde el primer momento: la pantalla no parpadea entre el botón y el progreso.
-            _estado.value = EstadoNearby.Buscando(modo)
+            _estado.value = EstadoNearby.Buscando(modo, via = via)
             val anterior = trabajo
             trabajo = app.ambito.launch {
                 anterior?.join()
-                ejecutar(modo, este)
+                ejecutar(modo, via, este)
             }
         }
     }
@@ -169,30 +187,37 @@ class ControladorNearby(
         }
     }
 
-    private suspend fun ejecutar(modo: Modo, este: Int) {
+    private suspend fun ejecutar(modo: Modo, via: Via, este: Int) {
         val sincronizador = app.sincronizador
-        // El de este paquete: la versión de pruebas no ve a la de verdad (ver ConexionNearby.servicio).
-        val servicio = ConexionNearby.servicio(app.packageName, emparejar = modo == Modo.EMPAREJAR)
+        val porWifi = via == Via.WIFI
         val conectado = CompletableDeferred<ConexionEstablecida>()
-        val nearby = ConexionNearby(cliente, servicio, conectado) {
-            // Visto el otro móvil: lo que queda es conectar, y la pantalla lo dice.
-            poner(este, EstadoNearby.Conectando) { it is EstadoNearby.Buscando }
+        // Visto el otro móvil: lo que queda es conectar, y la pantalla lo dice.
+        val alVerAlOtro = { poner(este, EstadoNearby.Conectando) { it is EstadoNearby.Buscando } }
+        val nearby: BusquedaDeMovil = if (porWifi) {
+            val red = crearRed() ?: return poner(este, EstadoNearby.Fallo(MotivoFallo.SIN_WIFI, via = via))
+            ConexionPorWifi(red, app.packageName, conectado, alVerAlOtro = alVerAlOtro)
+        } else {
+            // El de este paquete: la versión de pruebas no ve a la de verdad (ver ConexionNearby.servicio).
+            val servicio = ConexionNearby.servicio(app.packageName, emparejar = modo == Modo.EMPAREJAR)
+            ConexionNearby(cliente, servicio, conectado, reintentoEmpezarMs = reintentoEmpezarMs, alVerAlOtro = alVerAlOtro)
         }
         conexion = nearby
         var dijoQueNo = false
         try {
-            if (!bluetoothEncendido()) {
+            if (!porWifi && !bluetoothEncendido()) {
                 poner(este, EstadoNearby.Fallo(MotivoFallo.BLUETOOTH_APAGADO))
                 return
             }
-            poner(este, EstadoNearby.Buscando(modo, ubicacionApagada = !ubicacionEncendida()))
+            if (!porWifi) poner(este, EstadoNearby.Buscando(modo, ubicacionApagada = !ubicacionEncendida()))
             try {
                 withContext(Dispatchers.IO) { nearby.empezar() }
             } catch (e: ConexionNearby.NoEmpieza) {
                 poner(este, EstadoNearby.Fallo(motivoAlEmpezar(e.codigo), e.codigo))
                 return
             } catch (e: java.io.IOException) {
-                poner(este, EstadoNearby.Fallo(motivoAlEmpezar((e as? FalloNearby)?.codigo), (e as? FalloNearby)?.codigo))
+                val codigo = (e as? FalloNearby)?.codigo
+                // Por la wifi solo puede fallar abrir el puerto: el móvil acaba de salir de la red.
+                poner(este, EstadoNearby.Fallo(if (porWifi) MotivoFallo.SIN_WIFI else motivoAlEmpezar(codigo), codigo, via = via))
                 return
             }
             val c = withTimeoutOrNull(busquedaMs) { conectado.await() }
@@ -202,7 +227,8 @@ class ControladorNearby(
                     EstadoNearby.Fallo(
                         if (nearby.seVioAlOtro) MotivoFallo.NO_CONECTA else MotivoFallo.NO_ENCONTRADO,
                         nearby.ultimoCodigo,
-                        ubicacionApagada = !ubicacionEncendida(),
+                        ubicacionApagada = !porWifi && !ubicacionEncendida(),
+                        via = via,
                     ),
                 )
                 return
@@ -230,7 +256,8 @@ class ControladorNearby(
                 // La primera vez viaja todo y el otro móvil puede tardar en guardarlo antes de contestar; si la
                 // conexión se corta, Nearby lo dice al momento y no hace falta esperar tanto.
                 c.canal.esperaMs = ESPERA_SINCRONIZAR_MS
-                val r = sincronizador.sincronizar(c.canal, c.rol, Via.NEARBY, ConexionNearby.MAXIMO_MENSAJE, esperaMs = OCUPADO_MS)
+                val maximo = if (porWifi) Limites.MAXIMO_MENSAJE else ConexionNearby.MAXIMO_MENSAJE
+                val r = sincronizador.sincronizar(c.canal, c.rol, via, maximo, esperaMs = OCUPADO_MS)
                 poner(este, EstadoNearby.Hecho(modo, r.enviados, r.recibidos))
                 // El último mensaje lo envía el respondedor: no se corta hasta que el otro lo tenga y cierre.
                 if (c.rol == Rol.RESPONDEDOR) c.canal.esperarCierre(CIERRE_MS)
@@ -238,7 +265,7 @@ class ControladorNearby(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            poner(este, EstadoNearby.Fallo(motivo(e, dijoQueNo)))
+            poner(este, EstadoNearby.Fallo(motivo(e, dijoQueNo), via = via))
         } finally {
             decision = null
             if (conexion === nearby) conexion = null
@@ -288,6 +315,7 @@ class ControladorNearby(
             CommonStatusCodes.API_NOT_CONNECTED,
             SERVICIOS_ACTUALIZANDOSE,
             -> MotivoFallo.GOOGLE_PLAY
+            CommonStatusCodes.INTERNAL_ERROR -> MotivoFallo.FALLO_GOOGLE
             else -> MotivoFallo.NEARBY
         }
 

@@ -169,7 +169,7 @@
     <string name="pasos_cartera">Añadid vuestros ETF</string>
     <string name="pasos_cartera_detalle">O vuestras participaciones de partida, en Cartera.</string>
     <string name="pasos_emparejar">Emparejad con el otro móvil</string>
-    <string name="pasos_emparejar_detalle">Juntad los dos móviles: se pasan las claves y los datos.</string>
+    <string name="pasos_emparejar_detalle">¿El otro móvil ya tiene la app en marcha? Empezad por aquí: llegan solos los datos, las claves y los bancos.</string>
     <string name="pasos_avisos">Activad los avisos</string>
     <string name="pasos_avisos_detalle">Para enteraros de si un permiso caduca o una lectura falla.</string>
 

@@ -4,10 +4,13 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.location.LocationManager
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
+import es.carteraconjunta.core.sincronizacion.Emparejado
 import es.carteraconjunta.core.sincronizacion.ResultadoSincronizacion
 import es.carteraconjunta.core.sincronizacion.Rol
 import kotlinx.coroutines.CompletableDeferred
@@ -20,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.Base64
 import kotlin.concurrent.thread
 
 /**
@@ -59,7 +63,8 @@ class ControladorNearbyTest {
         shadowOf(adaptador).setEnabled(encendido)
     }
 
-    private fun controlador(busquedaMs: Long = ControladorNearby.BUSQUEDA_MS) = ControladorNearby(app, { esteMovil }, busquedaMs)
+    private fun controlador(busquedaMs: Long = ControladorNearby.BUSQUEDA_MS, red: RedDeCasa? = null) =
+        ControladorNearby(app, { esteMovil }, busquedaMs, reintentoEmpezarMs = 100, crearRed = { red })
 
     /** Avanza el reloj del hilo principal hasta que se cumpla [condicion] (o se rinde a los 30 s de verdad). */
     private fun hasta(condicion: () -> Boolean) {
@@ -182,6 +187,110 @@ class ControladorNearbyTest {
             EstadoNearby.Fallo(MotivoFallo.SIN_PERMISO, ConnectionsStatusCodes.MISSING_PERMISSION_ACCESS_COARSE_LOCATION),
             nearby.estado.value,
         )
+    }
+
+    /** El 8 es un error interno de los servicios de Google: se repite solo y, si se pasa, no se nota nada. */
+    @Test
+    fun siGoogleFallaPorDentroSeReintentaSoloYSeEmpareja() {
+        esteMovil.fallarAlAnunciar = CommonStatusCodes.INTERNAL_ERROR
+        esteMovil.fallarAlBuscar = CommonStatusCodes.INTERNAL_ERROR
+        esteMovil.vecesQueFalla = 2
+        val nearby = controlador()
+        nearby.empezar(Modo.EMPAREJAR)
+        val resultadoPareja = otroMovilToca(ConexionNearby.servicio(app.packageName, emparejar = true), emparejar = true)
+        hasta { nearby.estado.value is EstadoNearby.Codigo }
+        nearby.responder(true)
+        hasta { nearby.estado.value is EstadoNearby.Hecho }
+        resultadoPareja()
+        assertEquals(3, esteMovil.anuncios)
+    }
+
+    /** Basta con que un móvil busque y el otro se anuncie: si solo falla anunciarse, se empareja igual. */
+    @Test
+    fun siGoogleNoDejaAnunciarsePeroSiBuscarSeEmparejaIgual() {
+        esteMovil.fallarAlAnunciar = CommonStatusCodes.INTERNAL_ERROR
+        val nearby = controlador()
+        nearby.empezar(Modo.EMPAREJAR)
+        val resultadoPareja = otroMovilToca(ConexionNearby.servicio(app.packageName, emparejar = true), emparejar = true)
+        hasta { nearby.estado.value is EstadoNearby.Codigo }
+        nearby.responder(true)
+        hasta { nearby.estado.value is EstadoNearby.Hecho }
+        resultadoPareja()
+    }
+
+    @Test
+    fun siGoogleSigueFallandoSeDiceYSeOfreceLaWifi() {
+        esteMovil.fallarAlAnunciar = CommonStatusCodes.INTERNAL_ERROR
+        esteMovil.fallarAlBuscar = CommonStatusCodes.INTERNAL_ERROR
+        val nearby = controlador()
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        val fallo = nearby.estado.value as EstadoNearby.Fallo
+        assertEquals(EstadoNearby.Fallo(MotivoFallo.FALLO_GOOGLE, 8), fallo)
+        assertEquals(ConexionNearby.INTENTOS_EMPEZAR, esteMovil.anuncios)
+        assertEquals(null, arreglo(fallo))
+        assertEquals(OtroCamino.POR_WIFI, otroCamino(fallo, Modo.EMPAREJAR))
+        // Al sincronizar, lo primero es saber si uno ha cambiado de móvil.
+        assertEquals(OtroCamino.VOLVER_A_EMPAREJAR, otroCamino(fallo, Modo.SINCRONIZAR))
+    }
+
+    /**
+     * El caso del móvil roto: este móvil es nuevo, no tiene nada, y el de la pareja seguía emparejado con el viejo y es el
+     * único con las claves. Google no funciona; por la wifi de casa se emparejan y llega todo.
+     */
+    @Test
+    fun elMovilNuevoRecibeTodoDelOtroPorLaWifiAunqueFalleGoogle() {
+        esteMovil.fallarAlAnunciar = CommonStatusCodes.INTERNAL_ERROR
+        esteMovil.fallarAlBuscar = CommonStatusCodes.INTERNAL_ERROR
+        bluetooth(encendido = false)
+        val viejo = Movil("movil-roto")
+        try {
+            pareja.emparejados.guardar(Emparejado(viejo.id, ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { 7 }))))
+            // Un plan que puso el móvil viejo y una clave que importó él: solo quedan en el de la pareja.
+            pareja.insertar("plans", filaInventada(pareja, "plans", 1, 5_000, viejo.id))
+            pareja.insertar("plans", filaInventada(pareja, "plans", 2, 6_000, pareja.id))
+            pareja.secretos.guardar("sesion.ibercaja", "sesion-inventada")
+
+            val casa = RedDeMentira()
+            val nearby = controlador(red = casa.movil())
+            val conectado = CompletableDeferred<ConexionEstablecida>()
+            val suya = ConexionPorWifi(casa.movil(), app.packageName, conectado, esperaSegundoMs = 300, propios = mutableSetOf())
+            nearby.empezar(Modo.EMPAREJAR, Via.WIFI)
+            suya.empezar()
+            var resultado: Result<ResultadoSincronizacion>? = null
+            val hilo = thread {
+                resultado = runCatching {
+                    while (!conectado.isCompleted) Thread.sleep(5)
+                    val e = conectado.getCompleted()
+                    pareja.sincronizador.emparejar(e.canal, e.rol) { true }
+                    pareja.sincronizador.sincronizar(e.canal, e.rol, Via.WIFI)
+                }
+            }
+            hasta { nearby.estado.value is EstadoNearby.Codigo }
+            nearby.responder(true)
+            hasta { nearby.estado.value is EstadoNearby.Hecho || nearby.estado.value is EstadoNearby.Fallo }
+            assertEquals(2, (nearby.estado.value as EstadoNearby.Hecho).recibidos)
+            hilo.join(10_000)
+            resultado!!.getOrThrow()
+            suya.terminar()
+
+            assertEquals(pareja.id, app.sincronizador.emparejados.idOtro())
+            assertEquals("sesion-inventada", app.secretos.leer("sesion.ibercaja"))
+            assertEquals(app.preferencias.origen, pareja.emparejados.idOtro())
+            // Y el móvil roto ya no vale: si alguien lo arreglara, el de la pareja no hablaría con él.
+            assertEquals(null, pareja.emparejados.claveDe(viejo.id))
+        } finally {
+            viejo.cerrar()
+        }
+    }
+
+    @Test
+    fun emparejarPorLaWifiSinWifiLoDice() {
+        val nearby = controlador()
+        nearby.empezar(Modo.EMPAREJAR, Via.WIFI)
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        assertEquals(EstadoNearby.Fallo(MotivoFallo.SIN_WIFI, via = Via.WIFI), nearby.estado.value)
+        assertEquals(Arreglo.WIFI, arreglo(nearby.estado.value as EstadoNearby.Fallo))
     }
 
     @Test

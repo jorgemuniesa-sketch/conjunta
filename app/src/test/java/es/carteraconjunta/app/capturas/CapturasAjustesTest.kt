@@ -21,6 +21,7 @@ import es.carteraconjunta.app.sincronizacion.Modo
 import es.carteraconjunta.app.sincronizacion.MotivoFallo
 import es.carteraconjunta.app.sincronizacion.ProgresoNearby
 import es.carteraconjunta.app.sincronizacion.TarjetaEmparejamiento
+import es.carteraconjunta.app.sincronizacion.Via
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
@@ -136,6 +137,9 @@ class CapturasAjustesTest : CapturasBase() {
                 "Esperando al otro" to EstadoNearby.EsperandoAlOtro,
                 "Hecho" to EstadoNearby.Hecho(Modo.EMPAREJAR, 128, 96),
                 "No coincide" to EstadoNearby.Fallo(MotivoFallo.NO_COINCIDE),
+                "Falla Google" to EstadoNearby.Fallo(MotivoFallo.FALLO_GOOGLE, 8),
+                "Buscando por la wifi" to EstadoNearby.Buscando(Modo.EMPAREJAR, via = Via.WIFI),
+                "Sin wifi" to EstadoNearby.Fallo(MotivoFallo.SIN_WIFI, via = Via.WIFI),
             ).forEach { (titulo, estado) ->
                 Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Tarjeta(emparejado = estado is EstadoNearby.Hecho, estado = estado)
@@ -158,7 +162,7 @@ class CapturasAjustesTest : CapturasBase() {
             ocupado = enCurso,
             desemparejando = false,
             noSePudoDesemparejar = false,
-            sinPermiso = false,
+            sinPermiso = null,
             alEmparejar = {},
             alDesemparejar = {},
             progreso = { ProgresoNearby(estado, Modo.EMPAREJAR, {}, {}, {}, {}) },
