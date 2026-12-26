@@ -24,9 +24,14 @@
     <string name="inicio_bienvenida">Bienvenidos</string>
     <string name="inicio_explicacion">Todo se guarda en este móvil y solo se comparte, cifrado, con el otro móvil.</string>
     <string name="inicio_nombres">Vuestros nombres</string>
-    <string name="inicio_nombres_ayuda">En el mismo orden en los dos móviles</string>
+    <string name="inicio_nombres_ayuda">Si vais a usar dos móviles, en el mismo orden en los dos</string>
     <string name="inicio_nombre_p1">Nombre de la persona 1</string>
     <string name="inicio_nombre_p2">Nombre de la persona 2</string>
+    <string name="inicio_traer_titulo">¿La app ya está en el otro móvil?</string>
+    <string name="inicio_traer_texto">Emparejadlos y llega todo, también las claves y los bancos. No hay que escribir nada.</string>
+    <string name="inicio_traer_accion">Traerlo del otro móvil</string>
+    <string name="inicio_llegado_titulo">Ya está todo aquí</string>
+    <string name="inicio_llegado_texto">Ha llegado lo que tenía el otro móvil. Solo falta una cosa.</string>
     <string name="inicio_quien_eres">¿De quién es este móvil?</string>
     <string name="inicio_empezar">Empezar</string>
     <string name="inicio_despues">Los nombres se pueden cambiar después en Ajustes; de quién es el móvil, no.</string>

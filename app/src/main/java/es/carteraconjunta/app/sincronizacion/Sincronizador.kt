@@ -34,6 +34,8 @@ class Sincronizador(
     private val versionApp: String = "",
     /** Se llama cuando un fallo es de los que no se arreglan solos (otra versión de la app, la hora): para avisar ya. */
     private val alAtascarse: () -> Unit = {},
+    /** Se llama tras cada sincronización que ha ido bien, con lo recibido ya guardado. */
+    private val alIrBien: () -> Unit = {},
 ) {
     private val enCurso = Semaphore(1)
     private val _ultima = MutableStateFlow(estado?.ultima())
@@ -132,6 +134,8 @@ class Sincronizador(
                 "${resultado.enviados} enviados, ${resultado.recibidos} recibidos, ${resultado.cambiados} cambios, " +
                     "${resultado.secretosCambiados} claves",
             )
+            // Lo recibido ya está guardado: un fallo aquí no puede dar por mala la sincronización.
+            runCatching(alIrBien)
             return resultado
         } finally {
             enCurso.release()

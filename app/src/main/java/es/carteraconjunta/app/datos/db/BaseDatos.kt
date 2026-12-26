@@ -270,4 +270,12 @@ interface PersonasDao {
 
     @Upsert
     suspend fun guardar(persona: PersonaE)
+
+    /** Los nombres puestos en este móvil pasan a ser los más antiguos: al sincronizar valen los del otro. */
+    @Query("UPDATE people SET actualizado_en = 1 WHERE actualizado_en > 1")
+    suspend fun ceder()
+
+    /** Si en este móvil no hay ni cuentas ni movimientos: recién estrenado. */
+    @Query("SELECT NOT EXISTS (SELECT 1 FROM accounts WHERE borrado = 0) AND NOT EXISTS (SELECT 1 FROM movements WHERE borrado = 0)")
+    suspend fun movilVacio(): Boolean
 }

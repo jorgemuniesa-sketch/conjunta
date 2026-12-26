@@ -140,9 +140,11 @@ internal fun cuandoDicho(ms: Long, ahora: Long): String = TiempoDicho.hace(Insta
  * estado y su acción: estando juntos (Bluetooth, «Sincronizar ahora») y en casa (la misma wifi, automática). Ninguna
  * pasa por internet. El emparejamiento va aparte, abajo; mientras el móvil no está emparejado va arriba del todo, con
  * los dos aros que se juntan, porque sin él no funciona ninguna. El título lo pone la pantalla interior de Ajustes.
+ *
+ * Con [soloEmparejar], solo lo de emparejar: es lo que se ve al estrenar un móvil trayéndoselo todo del otro.
  */
 @Composable
-internal fun PantallaSincronizacion(app: AppConjunta) {
+internal fun PantallaSincronizacion(app: AppConjunta, soloEmparejar: Boolean = false) {
     val context = LocalContext.current
     val nearby = app.nearby
     val estadoNearby by nearby.estado.collectAsStateWithLifecycle()
@@ -220,7 +222,9 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
         )
     }
 
-    if (emparejarArriba) {
+    if (soloEmparejar) {
+        tarjetaEmparejar()
+    } else if (emparejarArriba) {
         Text(stringResource(R.string.sinc_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         tarjetaEmparejar()
     } else {
@@ -228,7 +232,7 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
         CabeceraEmparejados(otro, recordarSincronizacionBreve(app), ahora)
     }
 
-    TarjetaForma(R.drawable.ic_sinc_bluetooth, R.string.sinc_juntos_titulo, R.string.sinc_juntos_subtitulo) {
+    if (!soloEmparejar) TarjetaForma(R.drawable.ic_sinc_bluetooth, R.string.sinc_juntos_titulo, R.string.sinc_juntos_subtitulo) {
         Texto(stringResource(R.string.sinc_juntos_texto))
         UltimaVez(porVia.getValue(Via.NEARBY), ahora, R.string.sinc_juntos_nunca)
         if (enCursoPara == Modo.SINCRONIZAR) {
@@ -256,12 +260,12 @@ internal fun PantallaSincronizacion(app: AppConjunta) {
         sinPermiso?.let { via -> if (enCursoPara == null && !emparejarArriba) AvisoSinPermiso(via) }
     }
 
-    TarjetaForma(R.drawable.ic_sinc_wifi, R.string.sinc_casa_titulo, R.string.sinc_casa_subtitulo) {
+    if (!soloEmparejar) TarjetaForma(R.drawable.ic_sinc_wifi, R.string.sinc_casa_titulo, R.string.sinc_casa_subtitulo) {
         Texto(stringResource(R.string.sinc_casa_texto))
         UltimaVez(porVia.getValue(Via.WIFI), ahora, R.string.sinc_casa_nunca)
     }
 
-    if (!emparejarArriba) tarjetaEmparejar()
+    if (!emparejarArriba && !soloEmparejar) tarjetaEmparejar()
 
     if (confirmandoDesemparejar) {
         DialogoConfirmar(

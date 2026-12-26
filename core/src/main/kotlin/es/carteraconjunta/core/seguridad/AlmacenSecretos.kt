@@ -78,6 +78,21 @@ class AlmacenSecretos(
         persistir(cargar() + entradas.filterKeys { !it.startsWith(LOCAL) })
     }
 
+    /**
+     * Lo compartido de este móvil cede ante lo del otro: pasa a ser lo más antiguo y sus borrados dejan de contar. Para un
+     * móvil recién estrenado que se empareja con uno que ya tiene las claves: lo que se probara a importar o a borrar en él
+     * no puede llevarse por delante las del otro solo por ser más reciente. Lo que el otro no tenga se conserva.
+     */
+    @Synchronized
+    fun ceder() {
+        val actual = cargar()
+        if (actual.keys.all { it.startsWith(LOCAL) }) return
+        persistir(
+            actual.filter { (k, e) -> k.startsWith(LOCAL) || !e.borrado }
+                .mapValues { (k, e) -> if (k.startsWith(LOCAL)) e else EntradaSecreto(e.valor, LO_MAS_ANTIGUO, e.origen, borrado = false) },
+        )
+    }
+
     private fun cargar(): Map<String, EntradaSecreto> {
         cache?.let { return it }
         val bloque = soporte.leer() ?: return emptyMap<String, EntradaSecreto>().also { cache = it }
@@ -133,6 +148,9 @@ class AlmacenSecretos(
     companion object {
         /** Prefijo de los secretos que nunca salen de este móvil. */
         const val LOCAL = "local."
+
+        /** La hora de lo que [ceder] deja como lo más antiguo. */
+        private const val LO_MAS_ANTIGUO = 1L
     }
 }
 

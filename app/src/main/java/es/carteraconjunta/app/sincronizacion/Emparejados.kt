@@ -108,6 +108,11 @@ class EstadoSincronizacion(context: Context) {
         ?: ultima()?.takeIf { it.ok && it.via == via }?.cuando
         ?: 0L
 
+    /** Si este móvil se emparejó recién estrenado y aún no ha recibido lo del otro (ver [MovilNuevo]). */
+    var esperandoLoDelOtro: Boolean
+        get() = prefs.getBoolean("esperando_lo_del_otro", false)
+        set(valor) = prefs.edit { putBoolean("esperando_lo_del_otro", valor) }
+
     fun guardar(u: UltimaSincronizacion) = prefs.edit {
         putLong("cuando", u.cuando)
         putString("via", u.via.name)

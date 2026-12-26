@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.LogoConjunta
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -58,9 +59,11 @@ import es.carteraconjunta.core.Persona
 /**
  * Primera vez que se abre la app en un móvil: cómo se llama cada uno y de quién es este móvil. La persona 1 tiene que
  * ser la misma en los dos móviles (de eso depende de quién es cada cuenta y cada compra), y la pantalla lo dice.
+ *
+ * Antes de los nombres, el atajo de quien estrena móvil: [alTraerlo] lleva a emparejarlo y todo llega del otro.
  */
 @Composable
-fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2: String) -> Unit) {
+fun PantallaPrimerArranque(alTraerlo: () -> Unit = {}, alTerminar: (yo: Persona, nombreP1: String, nombreP2: String) -> Unit) {
     var nombreP1 by rememberSaveable { mutableStateOf("") }
     var nombreP2 by rememberSaveable { mutableStateOf("") }
     var yo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -90,6 +93,16 @@ fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2:
             }
             Tarjeta {
                 CabeceraSeccion(
+                    stringResource(R.string.inicio_traer_titulo),
+                    icono = R.drawable.ic_sincronizar,
+                    subtitulo = stringResource(R.string.inicio_traer_texto),
+                )
+                BotonContorno(onClick = alTraerlo, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.inicio_traer_accion))
+                }
+            }
+            Tarjeta {
+                CabeceraSeccion(
                     stringResource(R.string.inicio_nombres),
                     icono = R.drawable.ic_persona,
                     subtitulo = stringResource(R.string.inicio_nombres_ayuda),
@@ -111,23 +124,7 @@ fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2:
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Tarjeta {
-                CabeceraSeccion(stringResource(R.string.inicio_quien_eres), icono = R.drawable.ic_cat_telefono)
-                // Dos fichas, una por persona, con su inicial: se elige la de quien tiene el móvil en la mano.
-                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                    Persona.entries.forEach { persona ->
-                        val nombre = if (persona == Persona.P1) nombreP1 else nombreP2
-                        FichaPersona(
-                            nombre.ifBlank { stringResource(if (persona == Persona.P1) R.string.persona_1 else R.string.persona_2) },
-                            inicial = nombre.trim().firstOrNull()?.uppercase() ?: (persona.ordinal + 1).toString(),
-                            color = Conjunta.colores.serie(if (persona == Persona.P1) 0 else 1),
-                            elegida = yo == persona.id,
-                            alElegir = { yo = persona.id },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+            TarjetaQuien({ if (it == Persona.P1) nombreP1 else nombreP2 }, yo) { yo = it.id }
             val faltanNombres = nombreP1.isBlank() || nombreP2.isBlank()
             Button(
                 onClick = { alTerminar(Persona.deId(yo!!), nombreP1, nombreP2) },
@@ -158,6 +155,61 @@ fun PantallaPrimerArranque(alTerminar: (yo: Persona, nombreP1: String, nombreP2:
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+    }
+}
+
+/** ¿De quién es este móvil? Dos fichas, una por persona, con su inicial: se elige la de quien lo tiene en la mano. */
+@Composable
+private fun TarjetaQuien(nombreDe: (Persona) -> String, elegida: String?, alElegir: (Persona) -> Unit) {
+    Tarjeta {
+        CabeceraSeccion(stringResource(R.string.inicio_quien_eres), icono = R.drawable.ic_cat_telefono)
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Persona.entries.forEach { persona ->
+                val nombre = nombreDe(persona)
+                FichaPersona(
+                    nombre.ifBlank { stringResource(if (persona == Persona.P1) R.string.persona_1 else R.string.persona_2) },
+                    inicial = nombre.trim().firstOrNull()?.uppercase() ?: (persona.ordinal + 1).toString(),
+                    color = Conjunta.colores.serie(if (persona == Persona.P1) 0 else 1),
+                    elegida = elegida == persona.id,
+                    alElegir = { alElegir(persona) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Al estrenar un móvil, tras llegar todo del otro: los nombres ya se saben ([nombreDe]) y solo falta decir de quién es este.
+ */
+@Composable
+fun PantallaQuienEs(nombreDe: (Persona) -> String, alElegir: (Persona) -> Unit) {
+    var yo by rememberSaveable { mutableStateOf<String?>(null) }
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { relleno ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(Espacio.xl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        ) {
+            LogoConjunta(56.dp, Modifier.padding(top = Espacio.l))
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Text(
+                    stringResource(R.string.inicio_llegado_titulo),
+                    style = MaterialTheme.typography.displaySmall,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(R.string.inicio_llegado_texto),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TarjetaQuien(nombreDe, yo) { yo = it.id }
+            Button(
+                onClick = { alElegir(Persona.deId(yo!!)) },
+                enabled = yo != null,
+                modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 56.dp),
+            ) { Text(stringResource(R.string.inicio_empezar), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium) }
         }
     }
 }

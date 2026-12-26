@@ -30,12 +30,15 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.carteraconjunta.app.sincronizacion.PantallaTraerDelOtro
+import es.carteraconjunta.app.sincronizacion.nearby
 import es.carteraconjunta.app.ui.EsquemaClaro
 import es.carteraconjunta.app.ui.EsquemaOscuro
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.PantallaBloqueo
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
 import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.app.ui.PantallaQuienEs
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.esTemaOscuro
 
@@ -83,8 +86,12 @@ class MainActivity : FragmentActivity() {
             }
             TemaConjunta(modo = modo) {
                 var configurada by rememberSaveable { mutableStateOf(app.preferencias.configurada) }
+                var trayendolo by rememberSaveable { mutableStateOf(false) }
+                val faltaQuien by app.preferencias.faltaQuien.collectAsStateWithLifecycle()
                 val etapa = when {
                     bloqueada -> Etapa.BLOQUEO
+                    faltaQuien -> Etapa.QUIEN
+                    !configurada && trayendolo -> Etapa.TRAERLO
                     !configurada -> Etapa.PRIMER_ARRANQUE
                     else -> Etapa.APP
                 }
@@ -104,9 +111,15 @@ class MainActivity : FragmentActivity() {
                             alDesbloquear = ::pedirDesbloqueo,
                             alAbrirSeguridad = { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) },
                         )
-                        Etapa.PRIMER_ARRANQUE -> PantallaPrimerArranque { yo, n1, n2 ->
+                        Etapa.PRIMER_ARRANQUE -> PantallaPrimerArranque(alTraerlo = { trayendolo = true }) { yo, n1, n2 ->
                             app.preferencias.guardarPrimerArranque(yo, n1, n2)
                             app.sembrarNombres()
+                            configurada = true
+                        }
+                        Etapa.TRAERLO -> PantallaTraerDelOtro(app, alVolver = { trayendolo = false })
+                        Etapa.QUIEN -> PantallaQuienEs(app.preferencias::nombre) { yo ->
+                            app.nearby.aceptarAviso()
+                            app.preferencias.elegirQuien(yo)
                             configurada = true
                         }
                         Etapa.APP -> {
@@ -120,8 +133,8 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    /** Lo que se ve en la ventana: el bloqueo, el primer arranque o la app. */
-    private enum class Etapa { BLOQUEO, PRIMER_ARRANQUE, APP }
+    /** Lo que se ve en la ventana: el bloqueo, el primer arranque (de cero o trayéndolo todo del otro móvil) o la app. */
+    private enum class Etapa { BLOQUEO, PRIMER_ARRANQUE, TRAERLO, QUIEN, APP }
 
     override fun onStart() {
         super.onStart()

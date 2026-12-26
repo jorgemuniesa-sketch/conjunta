@@ -248,6 +248,8 @@ class ControladorNearby internal constructor(
                         if (coincide) poner(este, EstadoNearby.EsperandoAlOtro)
                         coincide
                     }
+                    // Si este móvil está recién estrenado, lo que manda es lo del otro.
+                    MovilNuevo.ceder(app)
                     // Ya hay con quién hablar: queda programada la tarea automática de la wifi.
                     ProgramacionSincronizacion.reprogramar(app)
                 }

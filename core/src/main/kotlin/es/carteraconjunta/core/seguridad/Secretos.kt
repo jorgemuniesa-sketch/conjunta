@@ -64,6 +64,9 @@ class Secretos(private val almacen: AlmacenSecretos, private val hoy: () -> Stri
 
     fun aplicarCompartidos(entradas: Map<String, EntradaSecreto>) = almacen.aplicarCompartidos(entradas)
 
+    /** Lo de este móvil cede ante lo del otro al sincronizar: ver [AlmacenSecretos.ceder]. */
+    fun ceder() = almacen.ceder()
+
     /** Tras [SecretosIlegibles]: descarta todo para poder volver a importar. */
     fun borrarTodo() = almacen.borrarTodo()
 

@@ -13,11 +13,13 @@ import es.carteraconjunta.app.cartera.EsqueletoInicio
 import es.carteraconjunta.app.datos.ModoTema
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
+import es.carteraconjunta.app.sincronizacion.PantallaTraerDelOtro
 import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
 import es.carteraconjunta.app.sincronizacion.Via
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PantallaBloqueo
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
+import es.carteraconjunta.app.ui.PantallaQuienEs
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.inicio.ActualizadorInicio
@@ -69,6 +71,15 @@ class CapturasExperienciaTest : CapturasBase() {
             escribir("Nombre de la persona 2", "Luis")
             pulsar("Ana")
             foto("exp-primer-arranque-relleno")
+        }
+        escena(contenido = { PantallaTraerDelOtro(app, alVolver = {}) }) {
+            esperar("Traerlo del otro móvil")
+            foto("exp-traer-del-otro")
+        }
+        escena(contenido = { PantallaQuienEs({ if (it == Persona.P1) "Ana" else "Luis" }, alElegir = {}) }) {
+            esperar("Ya está todo aquí")
+            pulsar("Luis")
+            foto("exp-quien-es")
         }
         escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = false, alDesbloquear = {}, alAbrirSeguridad = {}) }) {
             esperar("Desbloquear")

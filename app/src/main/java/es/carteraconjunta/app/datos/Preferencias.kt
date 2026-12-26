@@ -170,6 +170,28 @@ class Preferencias(context: Context) {
         }
     }
 
+    private val sinDueno = MutableStateFlow(prefs.getBoolean(CLAVE_FALTA_QUIEN, false))
+
+    /**
+     * Si falta que la persona diga de quién es este móvil: ha llegado todo del otro al emparejar y con lo escrito aquí no se
+     * sabe (ver `MovilNuevo`). Mientras, la app lo pregunta antes de nada.
+     */
+    val faltaQuien: StateFlow<Boolean> = sinDueno.asStateFlow()
+
+    fun preguntarQuien() {
+        prefs.edit { putBoolean(CLAVE_FALTA_QUIEN, true) }
+        sinDueno.value = true
+    }
+
+    /** Este móvil es de [persona]. */
+    fun elegirQuien(persona: Persona) {
+        prefs.edit {
+            putString("yo", persona.id)
+            remove(CLAVE_FALTA_QUIEN)
+        }
+        sinDueno.value = false
+    }
+
     fun guardarNombre(persona: Persona, nombre: String) {
         prefs.edit { putString("nombre_${persona.id}", nombre.trim()) }
     }
@@ -182,6 +204,7 @@ class Preferencias(context: Context) {
         const val CLAVE_TEMA = "tema"
         const val CLAVE_IMPORTES_OCULTOS = "importes_ocultos"
         const val CLAVE_PASOS_CERRADOS = "primeros_pasos_cerrados"
+        const val CLAVE_FALTA_QUIEN = "falta_quien"
         const val CLAVE_PESTANA_ENTRADA = "pestana_entrada"
 
         /** Inicio fue la primera pantalla que se personalizó y sigue en su clave de siempre. */

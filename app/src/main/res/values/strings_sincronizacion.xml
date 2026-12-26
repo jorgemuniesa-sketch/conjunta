@@ -17,7 +17,7 @@
     <string name="sinc_emparejar_titulo">Primero, emparejad los móviles</string>
     <!-- Los tres pasos de emparejar, numerados en la tarjeta, y debajo para qué es. -->
     <string name="sinc_emparejar_paso_1">Juntad los dos móviles, con el Bluetooth encendido.</string>
-    <string name="sinc_emparejar_paso_2">Tocad Emparejar en los dos.</string>
+    <string name="sinc_emparejar_paso_2">Tocad Emparejar en los dos. Si uno ya lo estaba, en ese pone Volver a emparejar.</string>
     <string name="sinc_emparejar_paso_3">Comprobad que sale el mismo código y tocad Coincide.</string>
     <string name="sinc_emparejar_nota">Se hace una sola vez, y otra si cambiáis de móvil. Si el otro móvil ya tiene los datos, las claves y los permisos de los bancos, llegan solos.</string>
     <!-- Mientras se empareja: en qué paso va. -->
@@ -137,6 +137,11 @@
     <string name="sinc_permiso_continuar">Continuar</string>
     <string name="sinc_permiso_denegado">Sin los permisos de dispositivos cercanos y de ubicación no se puede buscar el otro móvil. Podéis darlos en los ajustes de la app, en Permisos.</string>
     <string name="sinc_permiso_denegado_wifi">Sin el permiso de red local no se puede buscar el otro móvil en la wifi. Podéis darlo en los ajustes de la app, en Permisos.</string>
+
+    <!-- Estrenar un móvil trayéndoselo todo del otro, sin escribir nada -->
+    <string name="sinc_traer_titulo">Traerlo del otro móvil</string>
+    <string name="sinc_traer_texto">En el otro móvil abrid Ajustes, Sincronizar. Llegan los nombres, los datos, las claves y los permisos de los bancos.</string>
+    <string name="sinc_traer_volver">Bienvenidos</string>
 
     <!-- Estado breve, para fuera de Ajustes (Inicio) -->
     <string name="sinc_breve_juntos">Sincronizado estando juntos %1$s</string>

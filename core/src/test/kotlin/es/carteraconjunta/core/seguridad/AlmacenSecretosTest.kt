@@ -56,6 +56,20 @@ class AlmacenSecretosTest {
         assertNull(error.cause)
     }
 
+    /** Un móvil recién estrenado no se lleva por delante las claves del otro, pero conserva lo que el otro no tenga. */
+    @Test
+    fun cederDejaLoCompartidoComoLoMasAntiguoYOlvidaLosBorrados() {
+        val a = almacen()
+        a.guardar(mapOf("eb.p1.pkcs8" to "probada", "eodhd.token" to "x", AlmacenSecretos.LOCAL + "sinc.clave" to "emparejamiento"))
+        a.guardar("eodhd.token", null)
+        val local = a.leer(AlmacenSecretos.LOCAL + "sinc.clave")
+        a.ceder()
+        assertEquals(setOf("eb.p1.pkcs8"), a.compartidos().keys)
+        assertEquals(1L, a.compartidos().getValue("eb.p1.pkcs8").actualizadoEn)
+        assertEquals("probada", almacen().leer("eb.p1.pkcs8"))
+        assertEquals(local, almacen().leer(AlmacenSecretos.LOCAL + "sinc.clave"))
+    }
+
     @Test
     fun borrarDejaUnaMarcaQueViajaAlOtroMovil() {
         val a = AlmacenSecretos(CifradorAesGcm({ claveAes }), soporte, { "movil-a" }, { 42L })
