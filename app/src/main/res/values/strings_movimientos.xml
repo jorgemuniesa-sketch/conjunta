@@ -308,8 +308,8 @@
     <!-- Lo que dice TalkBack al tocar una fila de una lista: abre su detalle. -->
     <string name="movimientos_ver_detalle">Ver el detalle</string>
     <string name="movimientos_ver_etiqueta">Ver sus movimientos</string>
-    <string name="movimientos_cifra_ayuda_ingresos">Lo que ha entrado. No cuentan los traspasos entre cuentas ni lo que vuelve de la cartera.</string>
-    <string name="movimientos_cifra_ayuda_gastos">Lo que ha salido. No cuentan los traspasos entre cuentas ni lo invertido.</string>
+    <string name="movimientos_cifra_ayuda_ingresos">Los traspasos entre cuentas y lo que vuelve de la cartera no son ingresos: no cuentan.</string>
+    <string name="movimientos_cifra_ayuda_gastos">Los traspasos entre cuentas y lo invertido no son gastos: no cuentan.</string>
     <string name="movimientos_cifra_ayuda_invertido">No es un gasto: el dinero pasa de las cuentas a la cartera y no baja el ahorro.</string>
     <string name="movimientos_cifra_ayuda_traspasos">Dinero que pasa de una cuenta a otra de la app: no es gasto ni ingreso.</string>
     <string name="movimientos_cifra_incluye_devuelto">Incluye %1$s devueltos de gastos de otros meses</string>
@@ -317,10 +317,11 @@
     <string name="movimientos_cifra_devuelto_a_ingresos">%1$s devueltos son de gastos de otros meses: cuentan como ingreso</string>
     <string name="movimientos_cifra_ingresos_por_categoria">Ingresos por categoría</string>
     <string name="movimientos_cifra_como_sale">Cómo sale</string>
-    <string name="movimientos_cifra_ahorro_negativo">En %1$s han salido **%2$s más** de lo que ha entrado.</string>
-    <string name="movimientos_cifra_ahorro_positivo">En %1$s han quedado **%2$s**, el **%3$s** de lo que ha entrado.</string>
-    <string name="movimientos_cifra_ahorro_positivo_sin_tasa">En %1$s han quedado **%2$s**.</string>
-    <string name="movimientos_cifra_ahorro_cero">En %1$s ha salido lo mismo que ha entrado.</string>
+    <string name="movimientos_cifra_ahorro_negativo">En %1$s los gastos pasan en **%2$s** a los ingresos.</string>
+    <string name="movimientos_cifra_ahorro_positivo">En %1$s se han ahorrado **%2$s**, el **%3$s** de los ingresos.</string>
+    <string name="movimientos_cifra_ahorro_positivo_sin_tasa">En %1$s se han ahorrado **%2$s**.</string>
+    <string name="movimientos_cifra_ahorro_conjunta">La cuenta conjunta se llena con traspasos, que no son ingresos.</string>
+    <string name="movimientos_cifra_ahorro_cero">En %1$s se ha gastado lo mismo que se ha ingresado.</string>
     <string name="movimientos_cifra_no_cuenta">No es gasto</string>
     <string name="movimientos_cifra_no_cuenta_ayuda">Es dinero vuestro que cambia de sitio: no baja el ahorro.</string>
     <!-- Lo invertido sale de lo que ahorráis (no es un gasto): de qué cuenta y cuántas compras. -->
@@ -349,14 +350,14 @@
     <string name="movimientos_cifra_que_cuenta">Qué cuenta aquí</string>
     <!-- La frase de una cifra, de una categoría o de un comercio. %1$s: «diciembre», «diciembre de 2025» o «2026»; %3$s: «12 movimientos». -->
     <string name="cifra_se_ha_gastado">En %1$s se han gastado **%2$s**, en %3$s.</string>
-    <string name="cifra_ha_entrado">En %1$s han entrado **%2$s**, en %3$s.</string>
+    <string name="cifra_de_ingresos">En %1$s, **%2$s** de ingresos, en %3$s.</string>
     <string name="cifra_se_ha_invertido">En %1$s se han invertido **%2$s**, en %3$s.</string>
     <string name="cifra_nada_gastado">En %1$s no se ha gastado nada.</string>
-    <string name="cifra_nada_entrado">En %1$s no ha entrado nada.</string>
+    <string name="cifra_sin_ingresos">En %1$s no hay ingresos.</string>
     <string name="cifra_nada_invertido">En %1$s no se ha invertido nada.</string>
     <string name="cifra_traspasos">En %1$s, **%2$s** entre vuestras cuentas.</string>
     <string name="etiqueta_se_ha_gastado">Se han gastado **%1$s**, en %2$s.</string>
-    <string name="etiqueta_ha_entrado">Han entrado **%1$s**, en %2$s.</string>
+    <string name="etiqueta_de_ingresos">**%1$s** de ingresos, en %2$s.</string>
     <string name="etiqueta_se_ha_invertido">Se han invertido **%1$s**, en %2$s.</string>
 
     <!-- El mes de la lista, en una frase. Entre ** va lo que se ve en negrita. -->

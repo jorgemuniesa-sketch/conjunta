@@ -341,7 +341,7 @@ private fun TotalEtiqueta(r: ResumenEtiqueta) {
         FraseDeCifra(
             when {
                 soloInvertido -> stringResource(R.string.etiqueta_se_ha_invertido, r.invertido.formatear(), cuantos)
-                !conGastos && r.ingresos != Dinero.CERO -> stringResource(R.string.etiqueta_ha_entrado, r.ingresos.formatear(), cuantos)
+                !conGastos && r.ingresos != Dinero.CERO -> stringResource(R.string.etiqueta_de_ingresos, r.ingresos.formatear(), cuantos)
                 else -> stringResource(R.string.etiqueta_se_ha_gastado, r.gastos.formatear(), cuantos)
             },
             notas = listOf(periodoDe(desde, hasta)),

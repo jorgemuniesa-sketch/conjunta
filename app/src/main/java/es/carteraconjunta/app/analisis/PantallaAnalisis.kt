@@ -124,7 +124,7 @@ fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, nombre:
     val acumulado = analisis.acumulado
     fun abrir(cifra: CifraDelMes): (() -> Unit)? = alVerCifra?.let { { it(cifra) } }
     Tarjeta(modifier, separacion = Espacio.l) {
-        Frase(fraseDelMes(analisis.vista, nombre, t.gastos, analisis.habitual, acumulado.actual.size, analisis.mes.takeUnless { analisis.enCurso }))
+        Frase(fraseDelMes(analisis.vista, nombre, t.gastos, analisis.habitual, acumulado.actual.size, analisis.mes.takeUnless { analisis.enCurso }, t.gastosDeCategorias))
         if (t.gastos.centimos > 0) {
             val ver = accionDe(CifraDelMes.GASTOS)
             val alTocar = abrir(CifraDelMes.GASTOS)

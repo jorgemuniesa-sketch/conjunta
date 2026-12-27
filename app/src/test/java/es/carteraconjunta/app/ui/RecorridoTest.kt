@@ -218,6 +218,6 @@ class RecorridoTest {
         val CON_EL_TITULO_DE_LA_FILA = setOf("Sincronizar", "Copias de los datos", "Claves", "Apariencia", "Avisos")
 
         /** El título de las tarjetas de Inicio que salen siempre con estos datos, sea el día que sea. */
-        val TARJETAS_CON_IMPORTES = listOf("Ha entrado", "Lo que hay", "Cuenta conjunta", "Objetivos", "Cómo va la bolsa")
+        val TARJETAS_CON_IMPORTES = listOf("Ingresos", "Lo que hay", "Cuenta conjunta", "Objetivos", "Cómo va la bolsa")
     }
 }

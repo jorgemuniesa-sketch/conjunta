@@ -126,7 +126,7 @@ class CapturasLoteATest : CapturasBase() {
         }
         escena {
             esperar("Todo lo demás")
-            pulsar("Ha entrado")
+            pulsar("Ingresos")
             foto("a-cifra-ingresos", alta = true)
         }
     }

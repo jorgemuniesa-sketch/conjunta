@@ -93,7 +93,7 @@ class InicioTest {
         var abiertos = 0
         pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirMovimientos = { abiertos++ }) } }
         esperar(MES)
-        pantalla.onNode(hasText("Ha entrado") and hasClickAction()).performScrollTo().performClick()
+        pantalla.onNode(hasText("Ingresos") and hasClickAction()).performScrollTo().performClick()
         assertEquals(1, abiertos)
     }
 

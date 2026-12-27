@@ -155,7 +155,7 @@ private fun LazyListScope.contenidoDe(
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_los_movimientos, alTocar)
         }
         CifraDelMes.AHORRO -> {
-            item(key = "como-sale") { ComoSaleElAhorro(d, alVerCifra) }
+            item(key = "como-sale") { ComoSaleElAhorro(d, datos.vista, alVerCifra) }
             if (d.invertido.isNotEmpty() || d.traspasos.isNotEmpty() || d.vuelveDeLaCartera.isNotEmpty()) {
                 item(key = "no-cuenta") { Column(Modifier.padding(top = Espacio.l)) { NoEsGasto(datos, alVerCifra) } }
             }
@@ -228,15 +228,19 @@ private fun fraseDe(datos: CifraEnVista, importe: Dinero): String {
     if (datos.cantidad == 0) {
         return stringResource(
             when (datos.cifra) {
-                CifraDelMes.INGRESOS -> R.string.cifra_nada_entrado
+                CifraDelMes.INGRESOS -> R.string.cifra_sin_ingresos
                 CifraDelMes.INVERTIDO -> R.string.cifra_nada_invertido
                 else -> R.string.cifra_nada_gastado
             },
             mes,
         )
     }
+    // Se ha gastado, pero lo recibido por Bizum lo cubre: «se han gastado 0,00 €» no sería verdad.
+    if (datos.cifra == CifraDelMes.GASTOS && importe == Dinero.CERO && datos.desglose.totales.gastosDeCategorias.centimos > 0) {
+        return stringResource(R.string.mes_cerrado_cubierto, mes)
+    }
     val frase = when (datos.cifra) {
-        CifraDelMes.INGRESOS -> R.string.cifra_ha_entrado
+        CifraDelMes.INGRESOS -> R.string.cifra_de_ingresos
         CifraDelMes.INVERTIDO -> R.string.cifra_se_ha_invertido
         else -> R.string.cifra_se_ha_gastado
     }
@@ -248,10 +252,13 @@ private fun fraseDe(datos: CifraEnVista, importe: Dinero): String {
  * una frase, qué quiere decir el resultado.
  */
 @Composable
-private fun ComoSaleElAhorro(d: DesgloseDelMes, alVerCifra: (CifraDelMes) -> Unit) {
+private fun ComoSaleElAhorro(d: DesgloseDelMes, vista: Vista, alVerCifra: (CifraDelMes) -> Unit) {
     val t = d.totales
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-        FraseDeCifra(fraseAhorro(d.mes, t.ingresos, t.ahorro))
+        FraseDeCifra(
+            fraseAhorro(d.mes, t.ingresos, t.ahorro),
+            notas = if (vista == Vista.CONJUNTA) listOf(stringResource(R.string.movimientos_cifra_ahorro_conjunta)) else emptyList(),
+        )
         Seccion(stringResource(R.string.movimientos_cifra_como_sale), Modifier.padding(top = Espacio.m)) {
             FilaLibro(
                 stringResource(R.string.movimientos_ingresos),

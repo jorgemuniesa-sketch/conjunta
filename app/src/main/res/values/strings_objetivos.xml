@@ -127,6 +127,7 @@
     <string name="colchon_grafico">Gasto de cada mes, en recibos y día a día: %1$s</string>
     <string name="colchon_grafico_mes">%1$s, recibos %2$s y día a día %3$s</string>
     <string name="colchon_mediana_nota">El día a día es la mediana de esos meses: un mes con un gasto fuera de lo normal no la mueve.</string>
+    <string name="colchon_sin_gastos">En un mes normal, de estas cuentas no sale ningún gasto.</string>
     <string name="colchon_aun_no_titulo">Aún no se sabe</string>
     <plurals name="colchon_aun_no_texto">
         <item quantity="one">Hace falta %1$d mes completo más de movimientos para saber lo que cuesta vivir un mes. Hasta entonces no se cuentan los meses cubiertos.</item>

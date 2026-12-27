@@ -132,7 +132,7 @@ private fun TotalFiltrados(f: Filtrados) {
     val delMes = f.filtro.mes != null
     FraseDeCifra(
         stringResource(
-            if (soloEntradas) R.string.cifra_ha_entrado else R.string.cifra_se_ha_gastado,
+            if (soloEntradas) R.string.cifra_de_ingresos else R.string.cifra_se_ha_gastado,
             cuando,
             (if (soloEntradas) f.entradas else f.gastos).formatear(),
             cuantosMovimientos(f.cantidad),

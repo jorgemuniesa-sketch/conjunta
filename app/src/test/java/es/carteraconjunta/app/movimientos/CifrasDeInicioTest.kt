@@ -103,7 +103,7 @@ class CifrasDeInicioTest {
 
         // Cómo sale: ingresos menos gastos, y aparte lo que no es gasto: lo invertido, que sale de lo que ahorráis.
         esperar("Cómo sale")
-        esperar("han salido 20,61\u00A0€ más de lo que ha entrado.", subcadena = true)
+        esperar("los gastos pasan en 20,61\u00A0€ a los ingresos.", subcadena = true)
         esperar("No es gasto")
         esperar("Sale de lo que ahorráis · ", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("No cuenta en el ahorro").fetchSemanticsNodes().size)
@@ -132,9 +132,9 @@ class CifrasDeInicioTest {
         esperar("-20,00\u00A0€")
         atras()
         esperar("Lo que hay")
-        pulsarCifra("Ha entrado")
+        pulsarCifra("Ingresos")
         esperar("Ingresos por categoría")
-        esperar("han entrado 21,89\u00A0€", subcadena = true)
+        esperar("21,89\u00A0€ de ingresos", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("Bizum").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Bizum recibido").fetchSemanticsNodes().size)
     }
@@ -162,7 +162,7 @@ class CifrasDeInicioTest {
         esperar("Análisis")
         pantalla.onAllNodes(hasText("Análisis") and hasClickAction()).onFirst().performClick()
         esperar("En qué se va")
-        pantalla.onNode(hasText("Ha entrado") and hasClickAction()).performClick()
+        pantalla.onNode(hasText("Ingresos") and hasClickAction()).performClick()
         esperar("Los movimientos")
         atras()
         esperar("En qué se va")

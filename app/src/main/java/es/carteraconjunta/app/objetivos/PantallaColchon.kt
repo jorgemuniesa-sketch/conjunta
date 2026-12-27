@@ -106,12 +106,17 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
 
 /**
  * Lo primero: los meses que se vivirían con lo que hay, en una frase, con la barra hacia la meta (3, 6 o 12 meses, la misma
- * en los dos móviles) y lo que falta para ella; o, si aún no se sabe lo que cuesta vivir un mes, por qué.
+ * en los dos móviles) y lo que falta para ella; o, si aún no se sabe lo que cuesta vivir un mes, por qué. En una vista sin
+ * gastos (una cuenta que solo invierte) no hay nada que cubrir, y tampoco una meta que elegir ahí.
  */
 @Composable
 private fun Cabecera(colchon: Colchon, vista: Vista, nombre: String, elegida: Int, alElegir: (Int) -> Unit) {
     val meses = colchon.mesesCubiertos
     Tarjeta(separacion = Espacio.l) {
+        if (meses == null && colchon.coste != null) {
+            Frase(stringResource(R.string.colchon_sin_gastos))
+            return@Tarjeta
+        }
         if (meses == null) {
             Frase(stringResource(R.string.colchon_aun_no_titulo))
             Text(
