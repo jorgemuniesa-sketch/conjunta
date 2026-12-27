@@ -219,8 +219,13 @@ Si falla, cada círculo vuelve a su lado.
   la elegida entera y las demás más claras.
 - La base es una raya de tinta; la rejilla, líneas de `trazo`, tres como mucho, con sus cifras a la derecha en `labelSmall`.
 - Van de borde a borde y, si dicen lo mismo que la frase de encima, no repiten la cifra.
-- Tocar y arrastrar elige el día más cercano. Cada gráfico lleva su descripción para lectores de pantalla. Con los importes
+- Tocar y arrastrar elige el día más cercano; tocar otra vez cerca de su guía lo suelta. Lo que sale encima al elegir un día
+  tiene su sitio guardado desde el principio (`SinEncoger`, `reserva`): el gráfico no se mueve bajo el dedo. Con los importes
   tapados queda la forma sin cifras.
+- Cada gráfico lleva su descripción para lectores de pantalla y se recorre como un control que sube y baja, día a día.
+- La leyenda (`LeyendaDeLinea`) enseña cada línea tal como va dibujada, sin repetir la cifra que ya dice la frase.
+- Un trozo de una `Tira` mide lo que es del total, por pequeño que sea; el que se corre es su nombre. Si la tira dice los
+  tantos por ciento, las filas de debajo no los repiten.
 
 ## Iconos
 

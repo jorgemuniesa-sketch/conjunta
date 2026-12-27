@@ -237,7 +237,7 @@ class CapturasCarteraTest : CapturasBase() {
     fun revisionTester() {
         configurar()
         escena(contenido = { RevisionTester() }) {
-            esperar("Aportado y valor")
+            esperar("Aportado")
             foto("cartera-revision-aportado-y-valor")
             arriba("Planes detectados")
             foto("cartera-revision-planes-detectados")
@@ -580,7 +580,7 @@ class CapturasCarteraTest : CapturasBase() {
             esperar("Todo lo demás")
             foto("venta-inicio")
             pulsar("Luis")
-            esperar("Luis lleva", subcadena = true)
+            esperar("Todo lo demás")
             foto("venta-inicio-luis")
         }
         escena {

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -152,7 +153,8 @@ fun FilaLibro(
                     Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = if (total) FontWeight.SemiBold else null,
-                    maxLines = 2,
+                    // Con la letra grande cabe menos en cada línea: una más, para que el nombre no acabe en «…».
+                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (desplegada != null) FlechaDesplegar(desplegada)

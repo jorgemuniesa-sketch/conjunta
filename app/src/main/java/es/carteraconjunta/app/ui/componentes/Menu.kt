@@ -68,7 +68,8 @@ fun CabeceraInterior(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             BotonVolver(volverA, alVolver)
-            Box(Modifier.weight(1f)) { if (titulo != null) TituloPantalla(titulo) }
+            // El aire de arriba y abajo solo se nota en un título de dos líneas, que si no toca el borde.
+            Box(Modifier.weight(1f).padding(vertical = 6.dp)) { if (titulo != null) TituloPantalla(titulo) }
             acciones()
         }
         if (descripcion != null) {
