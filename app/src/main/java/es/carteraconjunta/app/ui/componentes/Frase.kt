@@ -1,15 +1,19 @@
 package es.carteraconjunta.app.ui.componentes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.LocalContentColor
@@ -62,22 +66,26 @@ fun Frase(texto: String, modifier: Modifier = Modifier, estilo: TextStyle = Mate
 /** El ancho de la columna de los importes: la misma en toda la app, para que se lea de arriba abajo. */
 internal val COLUMNA_IMPORTES = 128.dp
 
+/** Las filas de una sección, de borde a borde. Va dentro de una [Tarjeta] sin relleno, debajo de su [CabeceraSeccion]. */
+@Composable
+fun Libro(modifier: Modifier = Modifier, filas: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth(), content = filas)
+}
+
 /**
- * Las filas de una sección, de borde a borde, con la línea vertical que separa la columna de los importes, como en un
- * libro de cuentas. Va dentro de una [Tarjeta] sin relleno, debajo de su [CabeceraSeccion].
+ * Lo que hace de una fila una línea del libro: la línea fina de abajo y, con [columna], la vertical que separa los
+ * importes, que en una fila detrás de otra se ve entera. Con [total], la raya de sumar encima.
  */
 @Composable
-fun Libro(modifier: Modifier = Modifier, columna: Boolean = true, filas: @Composable ColumnScope.() -> Unit) {
+fun Modifier.lineaDeLibro(columna: Boolean = true, total: Boolean = false): Modifier {
     val trazo = Conjunta.colores.trazo
-    Column(
-        modifier.fillMaxWidth().then(
-            if (!columna) Modifier else Modifier.drawBehind {
-                val x = size.width - (COLUMNA_IMPORTES + Espacio.margen).toPx()
-                drawRect(trazo, Offset(x, 0f), Size(1.dp.toPx(), size.height))
-            },
-        ),
-        content = filas,
-    )
+    val raya = Conjunta.colores.raya
+    return drawBehind {
+        val fina = 1.dp.toPx()
+        drawRect(trazo, Offset(0f, size.height - fina), Size(size.width, fina))
+        if (columna) drawRect(trazo, Offset(size.width - (COLUMNA_IMPORTES + Espacio.margen).toPx(), 0f), Size(fina, size.height))
+        if (total) drawRect(raya, Offset(0f, -fina), Size(size.width, 1.5.dp.toPx()))
+    }
 }
 
 /**
@@ -100,19 +108,14 @@ fun FilaLibro(
     debajo: (@Composable () -> Unit)? = null,
     accion: String? = null,
     alTocar: (() -> Unit)? = null,
+    colorImporte: Color = Color.Unspecified,
 ) {
-    val trazo = Conjunta.colores.trazo
-    val raya = Conjunta.colores.raya
     val gris = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .drawBehind {
-                drawRect(trazo, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx()))
-                // Un total va debajo de su raya, como al sumar en papel.
-                if (total) drawRect(raya, Offset(0f, -1.dp.toPx()), Size(size.width, 1.5.dp.toPx()))
-            }
+            .lineaDeLibro(columna = importe != null, total = total)
             .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = Espacio.margen),
@@ -120,7 +123,7 @@ fun FilaLibro(
     ) {
         if (icono != null) {
             icono()
-            androidx.compose.foundation.layout.Spacer(Modifier.padding(end = 10.dp))
+            Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f).heightIn(min = 56.dp).padding(vertical = 9.dp).padding(end = Espacio.m), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)) {
             Text(
@@ -137,7 +140,7 @@ fun FilaLibro(
         }
         if (importe != null || nota != null) {
             Column(Modifier.widthIn(min = COLUMNA_IMPORTES - 12.dp).fillMaxHeight(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
-                if (importe != null) ImporteDeFila(importe, apagado, total)
+                if (importe != null) ImporteDeFila(importe, apagado, total, colorImporte)
                 if (nota != null) {
                     Text(nota, style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 1)
                 }
@@ -201,3 +204,38 @@ fun Cifras(cifras: List<Cifra>, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Una parte de una [Tira]: cómo se llama, cuánto es y qué parte del total (de 0 a 1). */
+@Immutable
+class ParteDeTira(val nombre: String, val valor: String, val fraccion: Float)
+
+/**
+ * De qué está hecho un total, de borde a borde y con cada nombre debajo de su trozo: la tinta de la vista, cada vez más
+ * clara. Los trozos muy pequeños se ensanchan lo justo para que quepa su nombre. Se lee entera de una vez.
+ */
+@Composable
+fun Tira(partes: List<ParteDeTira>, modifier: Modifier = Modifier, alTocar: (() -> Unit)? = null, accion: String? = null) {
+    if (partes.isEmpty()) return
+    val c = Conjunta.colores
+    Row(
+        modifier
+            .fillMaxWidth()
+            .aSangre()
+            .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        partes.forEachIndexed { i, parte ->
+            Column(Modifier.weight(parte.fraccion.coerceAtLeast(MINIMO_DE_TIRA))) {
+                Box(Modifier.fillMaxWidth().height(28.dp).background(c.serie(i)))
+                Column(Modifier.padding(start = if (i == 0) Espacio.margen else 4.dp, top = 6.dp, bottom = 8.dp)) {
+                    Text(parte.nombre, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(parte.valor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Lo que mide como poco un trozo de una [Tira], para que se lea su nombre. */
+private const val MINIMO_DE_TIRA = 0.17f

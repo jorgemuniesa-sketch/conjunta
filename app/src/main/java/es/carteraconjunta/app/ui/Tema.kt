@@ -4,6 +4,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -41,7 +42,10 @@ fun TemaConjunta(modo: ModoTema? = null, vista: Vista? = null, content: @Composa
     val colores = remember(oscuro, tinta) { ColoresConjunta.de(oscuro, tinta) }
     val esquema = remember(oscuro, tinta) { esquemaDe(oscuro, tinta) }
     CompositionLocalProvider(LocalColores provides colores) {
-        MaterialTheme(colorScheme = esquema, typography = Tipografia, shapes = Formas, content = content)
+        MaterialTheme(colorScheme = esquema, typography = Tipografia, shapes = Formas) {
+            // El texto, en la tinta del modo también donde no hay una Surface debajo (el bloqueo, una prueba suelta).
+            CompositionLocalProvider(LocalContentColor provides esquema.onBackground, content = content)
+        }
     }
 }
 

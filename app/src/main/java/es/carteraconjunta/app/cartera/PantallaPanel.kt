@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,7 +38,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -62,14 +60,13 @@ import es.carteraconjunta.app.pareja.TarjetaConjunta
 import es.carteraconjunta.app.pareja.recordarConjuntaDeInicio
 import es.carteraconjunta.app.patrimonio.patrimonio
 import es.carteraconjunta.app.ui.BotonPersonalizar
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.EditorDePantalla
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.SeccionAjustes
+import es.carteraconjunta.app.ui.componentes.BandaPendiente
 import es.carteraconjunta.app.ui.componentes.ConInterior
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
-import es.carteraconjunta.app.ui.componentes.Entrar
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.GrupoMenu
@@ -78,7 +75,6 @@ import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.SelectorVista
-import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
 import es.carteraconjunta.app.ui.componentes.nombresVista
@@ -520,18 +516,8 @@ internal fun EsqueletoInicio() {
  * Al tocarlo se va a esa pestaña, con lo pendiente desplegado ([pendientePedido]).
  */
 @Composable
-private fun PendienteEnCartera(porDecidir: Int, alAbrir: () -> Unit) {
-    val detalle = pluralStringResource(R.plurals.cartera_por_decidir, porDecidir, porDecidir)
-    Tarjeta(alTocar = alAbrir) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.inicio_pendiente_titulo), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Conjunta.colores.atencion)
-                Text(detalle, style = MaterialTheme.typography.bodySmall)
-            }
-            Entrar()
-        }
-    }
-}
+private fun PendienteEnCartera(porDecidir: Int, alAbrir: () -> Unit) =
+    BandaPendiente(stringResource(R.string.inicio_pendiente_titulo), pluralStringResource(R.plurals.cartera_por_decidir, porDecidir, porDecidir), alTocar = alAbrir)
 
 /** El final de Inicio: todo lo que se abre desde aquí, con su nombre, se vea o no en la pantalla. */
 @Composable

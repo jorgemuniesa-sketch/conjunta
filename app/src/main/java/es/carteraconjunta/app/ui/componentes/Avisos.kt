@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -102,6 +104,32 @@ fun BandaAviso(
                 colors = ButtonDefaults.textButtonColors(contentColor = if (gravedad == Gravedad.INFORMACION) MaterialTheme.colorScheme.primary else color),
             ) { Text(etiqueta, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
         }
+    }
+}
+
+/**
+ * Algo que espera una decisión vuestra, en una banda de borde a borde que se toca entera: el [titulo] en ciruela, que es el
+ * color de lo de los dos, y lo que hay que saber en [detalle]. Se va cuando está resuelto.
+ */
+@Composable
+fun BandaPendiente(titulo: String, detalle: String?, modifier: Modifier = Modifier, alTocar: () -> Unit) {
+    val c = Conjunta.colores
+    Row(
+        modifier
+            .fillMaxWidth()
+            .aSangre()
+            .background(c.atencionSuave)
+            .clickable(role = Role.Button, onClick = alTocar)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = Espacio.margen, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.atencion)
+            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = null, tint = c.atencion, modifier = Modifier.size(20.dp))
     }
 }
 

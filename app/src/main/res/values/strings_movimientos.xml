@@ -351,4 +351,10 @@
     <!-- La etiqueta de la (i) que despliega la explicación de lo invertido en «Este mes». -->
     <string name="movimientos_invertido_ayuda">¿Lo invertido es un gasto?</string>
     <string name="movimientos_invertido_mas_que_ahorro">Lo invertido no es un gasto ni baja el ahorro. Este mes es más de lo ahorrado: sale del saldo de las cuentas.</string>
+
+    <!-- El mes de la lista, en una frase. Entre ** va lo que se ve en negrita. -->
+    <string name="lista_frase">**%1$s** gastados y **%2$s** cobrados.</string>
+    <string name="lista_frase_solo_sale">**%1$s** gastados.</string>
+    <string name="lista_frase_solo_entra">**%1$s** cobrados y nada gastado.</string>
+    <string name="lista_frase_nada">Sin gastos ni ingresos.</string>
 </resources>

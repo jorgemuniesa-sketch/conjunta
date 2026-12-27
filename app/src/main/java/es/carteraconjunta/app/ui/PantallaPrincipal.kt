@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -76,7 +77,9 @@ import es.carteraconjunta.app.movimientos.PantallaMovimientos
 import es.carteraconjunta.app.notificaciones.Notificaciones
 import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
 import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.CabeceraDePestana
 import es.carteraconjunta.app.ui.componentes.InterioresAbiertos
+import es.carteraconjunta.app.ui.componentes.LocalCabecera
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.LocalInterioresAbiertos
 import es.carteraconjunta.app.ui.componentes.rayaDeVista
@@ -154,7 +157,9 @@ fun PantallaPrincipal(app: AppConjunta) {
     }
     // Con una pantalla interior abierta, la cabecera de la pestaña se aparta (ver `AvisarInterior`).
     val interiores = remember { InterioresAbiertos() }
-    CompositionLocalProvider(LocalInterioresAbiertos provides interiores) {
+    // Movimientos pone en la cabecera el mes que se mira, con sus flechas.
+    val suya = remember { CabeceraDePestana() }
+    CompositionLocalProvider(LocalInterioresAbiertos provides interiores, LocalCabecera provides suya) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
@@ -162,6 +167,7 @@ fun PantallaPrincipal(app: AppConjunta) {
                     titulo = if (pestana == Pestana.INICIO) Formato.dia(AppConjunta.hoyMadridFecha()) else stringResource(pestana.titulo),
                     visible = interiores.cuantos == 0,
                     alVolver = { pestana = antesDeAjustes }.takeIf { pestana == Pestana.AJUSTES },
+                    enVezDelTitulo = suya.contenido.takeIf { pestana == Pestana.MOVIMIENTOS },
                 ) {
                     if (pestana == Pestana.INICIO && inicioConImportes) {
                         BotonOcultarImportes(importesOcultos) { app.preferencias.ocultarImportes(!importesOcultos) }
@@ -220,7 +226,13 @@ fun PantallaPrincipal(app: AppConjunta) {
  * delante. Va sobre el papel, sin barra ni sombra, y deja sitio a la barra de estado del móvil.
  */
 @Composable
-private fun Cabecera(titulo: String, visible: Boolean, alVolver: (() -> Unit)?, acciones: @Composable () -> Unit) {
+private fun Cabecera(
+    titulo: String,
+    visible: Boolean,
+    alVolver: (() -> Unit)?,
+    enVezDelTitulo: (@Composable RowScope.() -> Unit)?,
+    acciones: @Composable () -> Unit,
+) {
     // Lo de la barra de estado se queda siempre: sin cabecera, lo de debajo no se mete bajo la hora.
     Column(
         Modifier
@@ -238,14 +250,18 @@ private fun Cabecera(titulo: String, visible: Boolean, alVolver: (() -> Unit)?, 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (alVolver != null) BotonVolver(stringResource(R.string.diseno_volver), alVolver)
-                Text(
-                    titulo,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
+                if (enVezDelTitulo != null) {
+                    enVezDelTitulo()
+                } else {
+                    Text(
+                        titulo,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                }
                 acciones()
             }
         }

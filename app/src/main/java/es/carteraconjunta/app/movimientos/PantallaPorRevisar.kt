@@ -41,16 +41,15 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
+import es.carteraconjunta.app.ui.componentes.BandaPendiente
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
-import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
@@ -105,7 +104,7 @@ internal fun recordarBandeja(app: AppConjunta, vista: Vista): Bandeja? {
 }
 
 /**
- * La fila discreta de la lista del mes que lleva a la bandeja, en gris: no es un aviso, todo ya cuenta donde toca y lo
+ * La banda de la lista del mes que lleva a la bandeja: no corre prisa, todo ya cuenta donde toca y lo
  * único que se puede hacer es decir de qué es lo que la app no sabe. Quien la pinta la quita cuando no hay nada. Las
  * compras supuestas no son «sin saber de qué»: ya cuentan en compras, así que se dicen aparte («2 compras supuestas»).
  */
@@ -118,18 +117,7 @@ internal fun FilaPorRevisar(sinSaber: Int, compras: Int, alAbrir: () -> Unit) {
         sinSaber == 0 -> supuestas.replaceFirstChar(Char::uppercaseChar)
         else -> stringResource(R.string.movimientos_por_revisar_y, deQue, supuestas)
     }
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(R.drawable.ic_etiqueta, MaterialTheme.colorScheme.onSurfaceVariant, tamano = 36.dp)
-            Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
+    BandaPendiente(texto, null, alTocar = alAbrir)
 }
 
 /** Lo que dura a la vista el aviso de «Puesto en Bizum», con su «Deshacer». */
