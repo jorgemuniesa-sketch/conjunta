@@ -11,6 +11,7 @@
     <string name="buscador_tres_meses">3 meses</string>
     <string name="buscador_este_ano">Este año</string>
     <string name="buscador_todo">Todo</string>
+    <string name="buscador_en_todas_las_fechas">Buscar en todas las fechas</string>
     <string name="buscador_personalizado">Elegir fechas</string>
     <string name="buscador_rango">Del %1$s al %2$s</string>
     <string name="buscador_sin_limite">sin límite</string>
@@ -47,7 +48,7 @@
         <item quantity="other">%1$d movimientos</item>
     </plurals>
     <string name="buscador_sin_resultados">Ningún movimiento cumple los filtros.</string>
-    <string name="buscador_sin_resultados_ayuda">Probad con un periodo más largo o quitad algún filtro.</string>
+    <string name="buscador_sin_resultados_ayuda">Probad con otras palabras, otro periodo o menos filtros.</string>
     <string name="buscador_resultados_por_importe">Ordenados por importe</string>
 
     <string name="buscador_exportar">Exportar CSV</string>

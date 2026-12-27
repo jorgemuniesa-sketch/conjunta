@@ -101,7 +101,7 @@ class CapturasInterioresTest : CapturasBase() {
     fun recibosYCalendario() {
         datos()
         escena(contenido = { Grande { PantallaRecibos(app, alVolver = {}) } }) {
-            esperar("Ver los próximos 60 días")
+            esperar("Calendario de cobros y pagos")
             foto("int-recibos-130", alta = true)
         }
         escena(contenido = { Grande { PantallaCalendario(app, alVolver = {}) } }) {

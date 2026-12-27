@@ -1,47 +1,14 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.text.style.TextDecoration
-import es.carteraconjunta.app.ui.componentes.BandaAviso
-import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.Dato
-import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Gravedad
-import es.carteraconjunta.app.ui.componentes.Raya
-import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
-import es.carteraconjunta.core.inversiones.MotivoEtf
-import es.carteraconjunta.app.cartera.textoMotivoEtf
-import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
-import es.carteraconjunta.core.categorias.BizumRecibido
-import es.carteraconjunta.core.categorias.Categorizador
-import es.carteraconjunta.core.categorias.Concepto
-import es.carteraconjunta.core.categorias.NombreComercio
-import es.carteraconjunta.core.notificaciones.Capturada
-import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
-import es.carteraconjunta.app.notificaciones.FormatoNotificaciones
-import es.carteraconjunta.app.notificaciones.notificaciones
-import es.carteraconjunta.app.notificaciones.recordarEnEspera
-import es.carteraconjunta.app.ui.componentes.AvisarInterior
-import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.core.modelo.Titular
-import es.carteraconjunta.core.modelo.Vista
-import es.carteraconjunta.app.ui.componentes.nombresVista
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.text.font.FontWeight
-import es.carteraconjunta.app.ui.componentes.Esqueleto
-import es.carteraconjunta.app.ui.componentes.HojaInferior
-import es.carteraconjunta.app.ui.componentes.Hueso
-import es.carteraconjunta.app.ui.componentes.TextoImporte
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,14 +20,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,32 +46,67 @@ import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.DatosDelBanco
 import es.carteraconjunta.app.bancos.hayDatosDelBanco
-import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.cartera.motivoDeCompra
+import es.carteraconjunta.app.cartera.textoMotivoEtf
+import es.carteraconjunta.app.notificaciones.FormatoNotificaciones
+import es.carteraconjunta.app.notificaciones.notificaciones
+import es.carteraconjunta.app.notificaciones.recordarEnEspera
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AvisarInterior
+import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Gravedad
+import es.carteraconjunta.app.ui.componentes.HojaInferior
+import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.Raya
+import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.aSangre
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
+import es.carteraconjunta.app.ui.componentes.nombresVista
+import es.carteraconjunta.app.ui.componentes.sangriaDeDato
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.categorias.BizumRecibido
+import es.carteraconjunta.core.categorias.Categorizador
+import es.carteraconjunta.core.categorias.Concepto
 import es.carteraconjunta.core.categorias.Motivo
-import es.carteraconjunta.core.modelo.ReglaCategoria
+import es.carteraconjunta.core.categorias.NombreComercio
 import es.carteraconjunta.core.categorias.Texto
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
 import es.carteraconjunta.core.etiquetas.IdMovimiento
+import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.GrupoCategoria
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenCategoria
 import es.carteraconjunta.core.modelo.Plan
+import es.carteraconjunta.core.modelo.ReglaCategoria
+import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.notificaciones.Capturada
+import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -111,7 +114,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /*
  * El detalle de un movimiento: una hoja que sube desde abajo, para llegar a todo con una mano. Sirve igual en la lista
@@ -512,9 +514,13 @@ private fun ContenidoDetalle(
             }
         }
 
+        // Trade Republic no da el concepto: si en este móvil espera una notificación de su importe, se pone con un toque.
+        if (enEspera.isNotEmpty()) NotificacionesEnEspera(enEspera, alPonerNotificacion)
+
         // La categoría, lo que más se corrige, lo primero: la fila entera se toca para cambiarla. Debajo, por qué la tiene, cómo
         // cuenta en las cifras del mes (la cuenta de destino ya no lo repite) y lo que se puede hacer además, en enlaces.
         val comoCuenta = textoComoCuenta(m, detalle.cuenta?.titular, nombres)
+        // Todo es una sola ficha, con su raya arriba y una línea fina entre un dato y otro.
         Column {
             BloqueHoja {
                 // Un traspaso se llama «Traspaso», sin más: que no cuenta lo dice la línea de debajo.
@@ -529,7 +535,7 @@ private fun ContenidoDetalle(
             if (generica) {
                 Text(
                     stringResource(R.string.movimientos_palabra_generica),
-                    Modifier.padding(top = Espacio.m),
+                    Modifier.padding(start = sangriaDeDato(), top = Espacio.m, bottom = if (detalle.cuentaDeFuera == null) Espacio.m else 0.dp),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = Conjunta.colores.atencion,
@@ -539,74 +545,69 @@ private fun ContenidoDetalle(
             // del banco (Trade Republic no lo da) o si lo que hay es un número de cuenta, no se ofrece. Con la cuenta, por
             // ella: dice a quién va el dinero mejor que el texto («Transferencia Interna» lo pone Ibercaja a todo). Ni con un
             // Bizum: la otra parte es una persona, y un Bizum va siempre a Bizum, diga lo que diga su texto.
-            when {
-                BizumRecibido.esBizum(m) -> Unit
-                generica && detalle.cuentaDeFuera != null ->
-                    EnlaceHoja(stringResource(R.string.movimientos_pasar_a_cuenta), alPasarACuenta)
-                detalle.cuentaDeFuera != null ->
-                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla_cuenta), alCrearRegla)
-                NombreComercio.de(m) != null ->
-                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla), alCrearRegla)
+            val regla: Pair<Int, () -> Unit>? = when {
+                BizumRecibido.esBizum(m) -> null
+                generica && detalle.cuentaDeFuera != null -> R.string.movimientos_pasar_a_cuenta to alPasarACuenta
+                detalle.cuentaDeFuera != null -> R.string.movimientos_detalle_regla_cuenta to alCrearRegla
+                NombreComercio.de(m) != null -> R.string.movimientos_detalle_regla to alCrearRegla
+                else -> null
             }
-            if (m.origenCategoria == OrigenCategoria.MANUAL) {
-                EnlaceHoja(stringResource(R.string.movimientos_volver_automatica), alVolverAAutomatica)
+            val automatica = if (m.origenCategoria == OrigenCategoria.MANUAL) R.string.movimientos_volver_automatica to alVolverAAutomatica else null
+            val enlaces = listOfNotNull(regla, automatica)
+            enlaces.forEach { (texto, alPulsar) -> EnlaceHoja(stringResource(texto), alPulsar) }
+            if (generica || enlaces.isNotEmpty()) Separador(Modifier.aSangre())
+            Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+                detalle.compra?.let { compra ->
+                    DatoCompra(compra, motivoEtf)
+                }
+                detalle.cuenta?.let { cuenta ->
+                    Dato(
+                        etiqueta = stringResource(R.string.movimientos_detalle_cuenta),
+                        valor = nombreCuenta(cuenta),
+                        detalle = bancoDe(cuenta),
+                    )
+                }
+                // De dónde salió el concepto, si lo puso una notificación de Trade Republic y sigue siendo ese.
+                if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
+                    es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
+                }
+                // El texto del banco tal cual, si arriba se ve arreglado («COMPRA TARJ. 5402XXXX ZARA» es «Zara»). El que puso una
+                // notificación no es del banco, y arriba ya está entero.
+                Concepto.de(m)?.takeIf { it != conceptoDe(m) && NombreVisible.deNotificacion(it) == null }?.let { original ->
+                    Dato(stringResource(R.string.movimientos_detalle_texto_banco), original)
+                }
+                // A qué cuenta fue (o de cuál vino) el dinero, si el banco lo dice: vuestra o de fuera de la app.
+                detalle.otraParte?.let { otra ->
+                    Dato(
+                        etiqueta = stringResource(
+                            if (m.importe.centimos < 0) R.string.movimientos_detalle_cuenta_destino else R.string.movimientos_detalle_cuenta_origen,
+                        ),
+                        valor = otra.iban,
+                        detalle = when {
+                            otra.nuestra != null -> nombreCuenta(otra.nuestra)
+                            // «Cuenta como gasto en …» ya va bajo la categoría: aquí basta con decir que es de fuera.
+                            otra.fuera && comoCuenta != null -> stringResource(R.string.movimientos_detalle_fuera)
+                            otra.fuera && m.importe.centimos < 0 -> stringResource(R.string.movimientos_detalle_fuera_gasto)
+                            otra.fuera -> stringResource(R.string.movimientos_detalle_fuera_ingreso)
+                            else -> null
+                        },
+                    )
+                }
+                // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
+                if (hayDatosDelBanco(m)) {
+                    DatosDelBanco(m)
+                }
+                // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
+                m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
+                    // «Contraparte» es palabra de banco: se dice quién lo manda o a quién va.
+                    val etiqueta = if (m.importe.centimos > 0) R.string.movimientos_detalle_de_quien else R.string.movimientos_detalle_a_quien
+                    Dato(stringResource(etiqueta), contraparte)
+                }
             }
+
+            // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
+            TarjetaAnotacion(anotacion, anotaciones, alEditarNota, alAnadirEtiqueta, alPonerEtiqueta, alQuitarEtiqueta)
         }
-
-        // Trade Republic no da el concepto: si en este móvil espera una notificación de su importe, se pone con un toque.
-        if (enEspera.isNotEmpty()) NotificacionesEnEspera(enEspera, alPonerNotificacion)
-
-        BloqueHoja {
-            detalle.compra?.let { compra ->
-                DatoCompra(compra, motivoEtf)
-            }
-            detalle.cuenta?.let { cuenta ->
-                Dato(
-                    etiqueta = stringResource(R.string.movimientos_detalle_cuenta),
-                    valor = nombreCuenta(cuenta),
-                    detalle = bancoDe(cuenta),
-                )
-            }
-            // De dónde salió el concepto, si lo puso una notificación de Trade Republic y sigue siendo ese.
-            if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
-                es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
-            }
-            // El texto del banco tal cual, si arriba se ve arreglado («COMPRA TARJ. 5402XXXX ZARA» es «Zara»). El que puso una
-            // notificación no es del banco, y arriba ya está entero.
-            Concepto.de(m)?.takeIf { it != conceptoDe(m) && NombreVisible.deNotificacion(it) == null }?.let { original ->
-                Dato(stringResource(R.string.movimientos_detalle_texto_banco), original)
-            }
-            // A qué cuenta fue (o de cuál vino) el dinero, si el banco lo dice: vuestra o de fuera de la app.
-            detalle.otraParte?.let { otra ->
-                Dato(
-                    etiqueta = stringResource(
-                        if (m.importe.centimos < 0) R.string.movimientos_detalle_cuenta_destino else R.string.movimientos_detalle_cuenta_origen,
-                    ),
-                    valor = otra.iban,
-                    detalle = when {
-                        otra.nuestra != null -> nombreCuenta(otra.nuestra)
-                        // «Cuenta como gasto en …» ya va bajo la categoría: aquí basta con decir que es de fuera.
-                        otra.fuera && comoCuenta != null -> stringResource(R.string.movimientos_detalle_fuera)
-                        otra.fuera && m.importe.centimos < 0 -> stringResource(R.string.movimientos_detalle_fuera_gasto)
-                        otra.fuera -> stringResource(R.string.movimientos_detalle_fuera_ingreso)
-                        else -> null
-                    },
-                )
-            }
-            // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
-            if (hayDatosDelBanco(m)) {
-                DatosDelBanco(m)
-            }
-            // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
-            m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
-                // «Contraparte» es palabra de banco: se dice quién lo manda o a quién va.
-                val etiqueta = if (m.importe.centimos > 0) R.string.movimientos_detalle_de_quien else R.string.movimientos_detalle_a_quien
-                Dato(stringResource(etiqueta), contraparte)
-            }
-        }
-
-        // Lo que escribís vosotros: la nota y las etiquetas, que se cambian aquí mismo.
-        TarjetaAnotacion(anotacion, anotaciones, alEditarNota, alAnadirEtiqueta, alPonerEtiqueta, alQuitarEtiqueta)
     }
 }
 
@@ -616,7 +617,7 @@ private fun ContenidoDetalle(
  */
 @Composable
 private fun EnlaceHoja(texto: String, alPulsar: () -> Unit) {
-    BotonTexto(alPulsar, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+    BotonTexto(alPulsar, Modifier.padding(start = (sangriaDeDato() - 8.dp).coerceAtLeast(0.dp)).heightIn(min = 48.dp)) {
         Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
     }
 }
@@ -903,7 +904,8 @@ internal fun RejillaCategorias(
 ) {
     val grupos = categorias.groupBy { it.grupo }.entries
         .sortedBy { (grupo, _) -> if (primeroLosIngresos && grupo == GrupoCategoria.INGRESOS) -1 else grupo.ordinal }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    // El relleno de cada celda (donde se pinta la elegida) queda por fuera: iconos y títulos empiezan en el margen.
+    Column(modifier.fillMaxWidth().aSangre(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         grupos.forEach { (grupo, deGrupo) ->
             Text(
                 grupo.nombre,
@@ -913,7 +915,6 @@ internal fun RejillaCategorias(
             )
             Column(
                 Modifier.fillMaxWidth().selectableGroup().semantics { collectionInfo = CollectionInfo(rowCount = deGrupo.size, columnCount = 1) },
-                verticalArrangement = Arrangement.spacedBy(Espacio.xs),
             ) {
                 deGrupo.chunked(2).forEachIndexed { f, fila ->
                     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
@@ -936,7 +937,7 @@ private fun CeldaCategoria(categoria: Categoria, elegida: Boolean, modifier: Mod
             .clip(MaterialTheme.shapes.medium)
             .background(if (elegida) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .selectable(selected = elegida, onClick = alElegir, role = Role.RadioButton)
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = Espacio.s, vertical = Espacio.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),

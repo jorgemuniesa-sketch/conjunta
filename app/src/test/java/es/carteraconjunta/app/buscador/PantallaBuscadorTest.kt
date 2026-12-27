@@ -106,7 +106,25 @@ class PantallaBuscadorTest {
         pantalla.onNode(hasSetTextAction()).performTextReplacement("esto no existe")
         esperar("Ningún movimiento cumple los filtros.")
         esperarQueNoEste("Super Inventado")
-        esperar("0 movimientos")
+        // Con eso basta: ni «0 movimientos» ni tres cifras a cero.
+        assertEquals(0, pantalla.onAllNodesWithText("0 movimientos").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("0,00\u00A0€").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun seBuscaEnTodasLasFechasYSiSeAcortaElPeriodoSeVuelveConUnToque() {
+        movimiento("viejo", -4_500, "TALLER INVENTADO", "coche", fecha = AppConjunta.hoyMadridFecha().minusYears(1).toString())
+        pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
+        chip("Todo").assertIsSelected()
+        esperar("Taller Inventado")
+
+        // En «Este mes» no está: se dice, con el botón que lo busca en todas las fechas.
+        pantalla.onNode(hasSetTextAction()).performTextInput("taller")
+        chip("Este mes").performClick()
+        esperar("Ningún movimiento cumple los filtros.")
+        pantalla.onNodeWithText("Buscar en todas las fechas").performClick()
+        esperar("Taller Inventado")
+        chip("Todo").assertIsSelected()
     }
 
     @Test
@@ -189,12 +207,12 @@ class PantallaBuscadorTest {
         esperar("Más filtros")
     }
 
-    private fun movimiento(id: String, centimos: Long, descripcion: String, categoria: String, cuenta: String = "conjunta") {
+    private fun movimiento(id: String, centimos: Long, descripcion: String, categoria: String, cuenta: String = "conjunta", fecha: String = AppConjunta.hoyMadrid()) {
         app.db.openHelper.writableDatabase.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
                 "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, " +
                 "'auto', NULL, 1, 'movil-a', 0)",
-            arrayOf<Any>(cuenta, id, AppConjunta.hoyMadrid(), centimos, descripcion, categoria),
+            arrayOf<Any>(cuenta, id, fecha, centimos, descripcion, categoria),
         )
     }
 

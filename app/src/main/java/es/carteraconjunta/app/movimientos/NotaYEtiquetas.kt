@@ -1,18 +1,15 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.offset
-import es.carteraconjunta.app.ui.componentes.Boton
-import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.Dato
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -56,9 +53,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.hastaElBorde
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
+import es.carteraconjunta.app.ui.componentes.sangriaDeDato
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.EtiquetaUsada
 import es.carteraconjunta.core.etiquetas.Etiquetas
 
 /*
@@ -91,26 +95,24 @@ internal fun TarjetaAnotacion(
     val etiquetas = anotacion?.etiquetas.orEmpty()
     // Las usadas hace poco, para ponerlas con un toque sin abrir la página de las etiquetas.
     val rapidas = anotaciones.sugerencias("", etiquetas, limite = RAPIDAS)
-    BloqueHoja {
+    // Sigue la ficha del movimiento, sin raya propia.
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Dato(
             stringResource(R.string.movimientos_nota),
             if (nota.isBlank()) stringResource(R.string.movimientos_nota_vacia) else nota,
             accion = stringResource(R.string.movimientos_nota_editar),
             alTocar = alEditarNota,
         )
-        // En una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja.
-        val sugeridas: (@Composable ColumnScope.() -> Unit)? = if (rapidas.isEmpty()) {
-            null
-        } else {
-            {
-                Row(Modifier.hastaElBorde().horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
+        if (etiquetas.isEmpty()) {
+            // Sin ninguna, una fila como la de la nota. Las que se proponen van debajo, en su línea: dentro, tocar la fila en
+            // medio ponía una sin querer.
+            val anadir = stringResource(R.string.movimientos_etiqueta_anadir_primera)
+            Dato(stringResource(R.string.movimientos_etiquetas), anadir, accion = anadir, alTocar = alAnadirEtiqueta)
+            if (rapidas.isNotEmpty()) {
+                Box(Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(start = Espacio.margen + sangriaDeDato())) {
+                    Sugeridas(rapidas, Modifier.padding(vertical = Espacio.xs), alPonerEtiqueta)
                 }
             }
-        }
-        if (etiquetas.isEmpty()) {
-            // Sin ninguna, una fila como la de la nota.
-            Dato(stringResource(R.string.movimientos_etiquetas), stringResource(R.string.movimientos_etiqueta_anadir_primera), alTocar = alAnadirEtiqueta, extra = sugeridas)
         } else {
             Dato(stringResource(R.string.movimientos_etiquetas), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -119,9 +121,17 @@ internal fun TarjetaAnotacion(
                         Text(stringResource(R.string.movimientos_etiqueta_anadir), style = MaterialTheme.typography.titleSmall)
                     }
                 }
-                sugeridas?.invoke(this)
+                if (rapidas.isNotEmpty()) Sugeridas(rapidas, Modifier.hastaElBorde(), alPonerEtiqueta)
             }
         }
+    }
+}
+
+/** Las etiquetas que se proponen, en una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja. */
+@Composable
+private fun Sugeridas(rapidas: List<EtiquetaUsada>, modifier: Modifier, alPoner: (String) -> Unit) {
+    Row(modifier.horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPoner(usada.etiqueta) } }
     }
 }
 
@@ -387,7 +397,7 @@ private fun Seccion(texto: String) {
 
 /**
  * La señal de que un movimiento tiene nota o etiquetas, en las filas de las listas: una línea pequeña con las etiquetas
- * en la tinta de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada si no cabe.
+ * en la tinta de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada a las dos líneas.
  */
 @Composable
 internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier) {
@@ -402,7 +412,7 @@ internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )

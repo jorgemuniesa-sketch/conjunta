@@ -172,8 +172,7 @@ class NotasYEtiquetasTest {
         esperar("3 movimientos", subcadena = true)
 
         pantalla.onNode(hasText("viaje-lisboa", substring = true) and hasClickAction()).performClick()
-        esperar("Gastado")
-        esperar("-47,50\u00A0€")
+        esperar("Se han gastado 47,50\u00A0€, en 3\u00A0movimientos.")
         esperar("Restaurante Inventado")
 
         // Renombrar cambia la etiqueta en todos sus movimientos, y se puede deshacer.

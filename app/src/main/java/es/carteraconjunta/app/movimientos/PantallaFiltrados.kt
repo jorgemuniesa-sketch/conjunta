@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +23,7 @@ import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
+import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
@@ -67,6 +67,7 @@ internal fun PantallaFiltrados(
     vista: Vista,
     filtro: FiltroLista,
     volverA: String,
+    alCambiarVista: (Vista) -> Unit,
     alVolver: () -> Unit,
     conAtras: Boolean = true,
 ) {
@@ -85,11 +86,12 @@ internal fun PantallaFiltrados(
         val leido by flujo.collectAsStateWithLifecycle(null)
         // Lo calculado para otra vista u otro filtro no se enseña como si fuera de este.
         val filtrados = leido?.takeIf { it.vista == vista && it.filtro == filtro }
-        val periodo = filtro.mes?.let(::nombreMes) ?: stringResource(R.string.movimientos_filtrados_ano, filtro.desde.year)
-        val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
 
         Column(modifier.fillMaxSize()) {
-            CabeceraInterior(volverA, alVolver, titulo, Modifier.padding(horizontal = Espacio.margen))
+            Column(Modifier.padding(horizontal = Espacio.margen)) {
+                CabeceraInterior(volverA, alVolver, titulo)
+                SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
+            }
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
@@ -98,7 +100,7 @@ internal fun PantallaFiltrados(
                 if (filtrados == null) {
                     item(key = "cargando") { Cargando() }
                 } else {
-                    item(key = "total") { TotalFiltrados(filtrados, stringResource(R.string.movimientos_filtrados_periodo, periodo, nombreVista)) }
+                    if (filtrados.cantidad > 0) item(key = "total") { TotalFiltrados(filtrados) }
                     if (filtrados.cantidad == 0) {
                         item(key = "vacio") {
                             EstadoVacio(
@@ -108,8 +110,9 @@ internal fun PantallaFiltrados(
                             )
                         }
                     }
+                    val sabido = LoSabido(categoria = filtro.categoria, unaCuenta = unaSolaCuenta(filtrados.cuentasPorId.values, vista))
                     items(filtrados.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
-                        DiaDeMovimientos(fecha, movimientos, filtrados.cuentasPorId, filtrados.anotaciones, alTocar)
+                        DiaDeMovimientos(fecha, movimientos, filtrados.cuentasPorId, filtrados.anotaciones, alTocar, sabido)
                     }
                 }
             }
@@ -118,28 +121,31 @@ internal fun PantallaFiltrados(
 }
 
 /**
- * El total, grande y solo, con cuántos movimientos son: lo gastado con lo devuelto ya restado, la cifra del análisis.
+ * El total en una frase, con cuántos movimientos son: lo gastado con lo devuelto ya restado, la cifra del análisis.
  * Debajo, si se devolvió algo, de dónde sale («120 € gastado − 30 € devuelto»); si además entró otra cosa, aparte; y de
  * Bizum, lo recibido que sobra, que resta del mes y no es una entrada.
  */
 @Composable
-private fun TotalFiltrados(f: Filtrados, periodo: String) {
+private fun TotalFiltrados(f: Filtrados) {
     val soloEntradas = f.gastado == Dinero.CERO && f.entradas != Dinero.CERO
-    CifraProtagonista(
-        deCuando(periodo, f.cantidad),
-        if (soloEntradas) "+" + f.entradas.formatear() else conSigno(-f.gastos),
-        MaterialTheme.colorScheme.onSurface,
-    ) {
-        if (f.devuelto != Dinero.CERO) {
-            TextoSuave(stringResource(R.string.movimientos_filtrados_devuelto, f.gastado.formatear(), f.devuelto.formatear()))
-        }
-        if (!soloEntradas && f.entradas != Dinero.CERO) {
-            TextoSuave(stringResource(R.string.movimientos_filtrados_entradas, "+" + f.entradas.formatear()))
-        }
-        // El Bizum recibido que sobra no es una entrada: resta de los gastos del mes, como dice el análisis.
-        if (f.bizumQueResta != Dinero.CERO) {
-            val texto = if (f.filtro.mes != null) R.string.movimientos_filtrados_bizum_mes else R.string.movimientos_filtrados_bizum_ano
-            TextoSuave(stringResource(texto, f.bizumQueResta.formatear()))
-        }
-    }
+    val cuando = f.filtro.mes?.let { mesEnFrase(it) } ?: f.filtro.desde.year.toString()
+    val delMes = f.filtro.mes != null
+    FraseDeCifra(
+        stringResource(
+            if (soloEntradas) R.string.cifra_de_ingresos else R.string.cifra_se_ha_gastado,
+            cuando,
+            (if (soloEntradas) f.entradas else f.gastos).formatear(),
+            cuantosMovimientos(f.cantidad),
+        ),
+        notas = listOfNotNull(
+            if (f.devuelto != Dinero.CERO) stringResource(R.string.movimientos_filtrados_devuelto, f.gastado.formatear(), f.devuelto.formatear()) else null,
+            if (!soloEntradas && f.entradas != Dinero.CERO) stringResource(R.string.movimientos_filtrados_entradas, "+" + f.entradas.formatear()) else null,
+            // El Bizum recibido que sobra no es una entrada: resta de los gastos del mes, como dice el análisis.
+            if (f.bizumQueResta != Dinero.CERO) {
+                stringResource(if (delMes) R.string.movimientos_filtrados_bizum_mes else R.string.movimientos_filtrados_bizum_ano, f.bizumQueResta.formatear())
+            } else {
+                null
+            },
+        ),
+    )
 }

@@ -60,7 +60,7 @@ class PrevisionConRecibosTest {
         assertEquals(Dinero(14_500), analisis.acumulado.proyeccion!!.estimada)
         pantalla.setContent { TemaConjunta { ResumenMensual(analisis) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("A este ritmo acabará en 145\u00A0€."))
+        assertEquals(true, hay("A este ritmo, el gasto del mes acabaría en 145\u00A0€."))
         assertEquals(true, hay("Incluye los recibos que faltan: 45,00 €"))
         assertEquals(false, hay("no llegaba a cubrir los recibos"))
         pantalla.onNodeWithText("Incluye los recibos que faltan", substring = true).performClick()
@@ -73,7 +73,7 @@ class PrevisionConRecibosTest {
         val analisis = Analisis.calcular(movimientos, listOf(casa), Vista.CONJUNTA, octubre, hoy)
         pantalla.setContent { TemaConjunta { ResumenMensual(analisis) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("A este ritmo acabará"))
+        assertEquals(true, hay("A este ritmo, el gasto del mes"))
         assertEquals(false, hay("Incluye los recibos que faltan"))
     }
 }

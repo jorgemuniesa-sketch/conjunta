@@ -4,6 +4,11 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
@@ -70,7 +75,8 @@ import es.carteraconjunta.app.ui.componentes.BotonContorno
 /**
  * Palabras clave por categoría: se añaden y se borran (con marca), y cada cambio recategoriza. Debajo de las categorías
  * de siempre salen, solo si tienen alguna palabra, las que se añaden al crear una regla desde un comercio: inversión,
- * traspaso y los comercios que se dejaron en otros gastos u otros ingresos desde «Por revisar».
+ * traspaso y los comercios que se dejaron en otros gastos u otros ingresos desde «Por revisar». Arriba se busca una palabra o
+ * una categoría: son centenares y sin eso había que recorrerlas todas.
  */
 @Composable
 internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -> Unit) {
@@ -83,6 +89,19 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
         RepositorioMovimientos.CATEGORIAS_CON_PALABRAS +
             Categoria.entries.filter { it !in RepositorioMovimientos.CATEGORIAS_CON_PALABRAS && it in porCategoria }
     }
+    var buscado by rememberSaveable { mutableStateOf("") }
+    val loBuscado = Texto.normalizar(buscado)
+    // Lo que se ve: con algo escrito, las categorías que se llaman así (con todas sus palabras) y las que tienen una que lo lleva.
+    val aLaVistaPorCategoria = remember(porCategoria, categorias, loBuscado) {
+        categorias.mapNotNull { categoria ->
+            val suyas = porCategoria[categoria].orEmpty()
+            when {
+                loBuscado.isEmpty() || loBuscado in Texto.normalizar(categoria.nombre) -> categoria to suyas
+                else -> suyas.filter { loBuscado in Texto.normalizar(it.palabra) }.takeIf { it.isNotEmpty() }?.let { categoria to it }
+            }
+        }
+    }
+    val foco = LocalFocusManager.current
     var anadirEn by remember { mutableStateOf<Categoria?>(null) }
     // Las categorías con todas sus palabras de fábrica a la vista.
     var abiertas by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -101,18 +120,39 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
         contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, bottom = Espacio.xl),
         verticalArrangement = Arrangement.spacedBy(Espacio.xl),
     ) {
-        item(key = "arriba") { TextoSuave(stringResource(R.string.movimientos_palabras_ayuda)) }
+        item(key = "arriba") {
+            Column {
+                TextoSuave(stringResource(R.string.movimientos_palabras_ayuda))
+                AyudaPlegada(stringResource(R.string.movimientos_palabras_como_texto), etiqueta = stringResource(R.string.movimientos_palabras_como))
+                OutlinedTextField(
+                    value = buscado,
+                    onValueChange = { buscado = it.take(RepositorioMovimientos.LARGO_MAXIMO) },
+                    placeholder = { Text(stringResource(R.string.movimientos_palabras_buscar), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    trailingIcon = if (buscado.isEmpty()) null else { { BotonTexto({ buscado = "" }) { Text(stringResource(R.string.buscador_borrar_texto)) } } },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { foco.clearFocus() }),
+                    modifier = Modifier.fillMaxWidth().padding(top = Espacio.s),
+                )
+            }
+        }
         if (leidas == null) item(key = "cargando") { Cargando() }
-        if (leidas != null) items(categorias, key = { it.id }) { categoria ->
+        if (leidas != null && aLaVistaPorCategoria.isEmpty()) {
+            item(key = "ninguna") { TextoSuave(stringResource(R.string.movimientos_palabras_ninguna, buscado.trim())) }
+        }
+        if (leidas != null) items(aLaVistaPorCategoria, key = { it.first.id }) { (categoria, suyas) ->
             // Primero las vuestras (también las aprendidas de un cambio a mano) y después las de fábrica, que son muchas:
             // se ven unas pocas y el resto al pedirlo.
-            val (deFabricaSinOrden, vuestras) = porCategoria[categoria].orEmpty().sortedBy { it.palabra }.partition(ReglasIniciales::esInicial)
+            val (deFabricaSinOrden, vuestras) = suyas.sortedBy { it.palabra }.partition(ReglasIniciales::esInicial)
             // Las de fábrica, en el orden de la tabla: delante, las más corrientes (mercadona, carrefour, lidl…).
             val deFabrica = deFabricaSinOrden.sortedBy { ORDEN_DE_FABRICA[it.id] ?: Int.MAX_VALUE }
             val palabras = vuestras + deFabrica
-            val abierta = categoria.id in abiertas
+            // Buscando, lo que coincide se ve entero.
+            val abierta = loBuscado.isNotEmpty() || categoria.id in abiertas
             val aLaVista = vuestras + if (abierta) deFabrica else deFabrica.take(DE_FABRICA_A_LA_VISTA)
             val ocultas = palabras.size - aLaVista.size
+            val borrarPalabra = stringResource(R.string.movimientos_palabra_borrar_accion)
             Tarjeta(separacion = Espacio.m) {
                 CabeceraSeccion(categoria.nombre, accion = { AccionCabecera(stringResource(R.string.anadir), R.drawable.ic_anadir) { anadirEn = categoria } })
                 if (palabras.isEmpty()) TextoSuave(stringResource(R.string.movimientos_sin_palabras))
@@ -128,6 +168,8 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                         AssistChip(
                             onClick = { borrando = regla },
                             label = { Text(palabraVisible(regla.palabra)) },
+                            // Lo dice a quien no ve la frase de arriba: tocarla la borra (preguntando antes).
+                            modifier = Modifier.semantics { onClick(label = borrarPalabra, action = null) },
                             shape = MaterialTheme.shapes.small,
                             // Las vuestras, resaltadas: se ven de un vistazo entre las de fábrica.
                             leadingIcon = if (generica) {
@@ -203,11 +245,11 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                         }
                     }
                 }
-                if (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA) {
+                if (loBuscado.isEmpty() && (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA)) {
                     // El texto empieza donde las palabras: el relleno del botón queda por fuera.
                     BotonTexto(
                         onClick = { abiertas = if (abierta) abiertas - categoria.id else abiertas + categoria.id },
-                        modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp),
+                        modifier = Modifier.offset(x = -Espacio.s).heightIn(min = 48.dp),
                     ) {
                         Text(
                             if (abierta) {

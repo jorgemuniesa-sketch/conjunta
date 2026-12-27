@@ -24,7 +24,6 @@ fun PantallaPresupuestos(
         alVolver,
         modifier,
         titulo = stringResource(R.string.presupuestos_titulo),
-        descripcion = stringResource(R.string.presupuestos_editor_ayuda),
     ) {
         EditorPresupuestos(app)
     }

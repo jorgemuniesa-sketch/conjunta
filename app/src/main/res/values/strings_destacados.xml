@@ -9,6 +9,7 @@
         <item quantity="many">Quedan %1$d cargos</item>
         <item quantity="other">Quedan %1$d cargos</item>
     </plurals>
+    <string name="proximos_ver_recibo">Ver el recibo</string>
     <string name="proximos_sin_cargos">No quedan cargos este mes</string>
     <string name="proximos_aproximado">≈ %1$s</string>
     <string name="proximos_aproximado_descripcion">unos %1$s</string>
@@ -78,12 +79,12 @@
     <string name="destacados_ritmo_mas_titulo">Este mes se gasta un %1$s más de lo habitual</string>
     <string name="destacados_ritmo_menos_titulo">Este mes se gasta un %1$s menos de lo habitual</string>
     <!-- El gasto total, recibos incluidos, frente a lo habitual: la mediana de los meses previos, contada como el «día a día» del análisis, que va sin recibos. -->
-    <string name="destacados_ritmo_detalle">%1$s hasta hoy, con recibos; lo habitual a estas alturas, %2$s</string>
-    <string name="destacados_ritmo_detalle_categoria">%1$s hasta hoy, con recibos; lo habitual a estas alturas, %2$s. Sobre todo en %3$s</string>
+    <string name="destacados_ritmo_detalle">%1$s hasta hoy, con recibos; suelen ser %2$s</string>
+    <string name="destacados_ritmo_detalle_categoria">%1$s hasta hoy, con recibos; suelen ser %2$s. Sobre todo en %3$s</string>
 
     <string name="destacados_categoria_mas_titulo">%1$s: %2$s más de lo habitual</string>
     <string name="destacados_categoria_menos_titulo">%1$s: %2$s menos de lo habitual</string>
-    <string name="destacados_categoria_detalle">%1$s hasta hoy; lo habitual a estas alturas, %2$s</string>
+    <string name="destacados_categoria_detalle">%1$s hasta hoy; suelen ser %2$s</string>
 
     <string name="destacados_recibo_titulo">%1$s ha llegado un %2$s más caro</string>
     <string name="destacados_recibo_detalle">%1$s frente a %2$s de costumbre</string>
@@ -181,8 +182,8 @@
 
     <!-- Calendario de cobros y pagos -->
     <string name="calendario_titulo">Calendario</string>
-    <string name="recibos_calendario_detalle">Lo que va a entrar y salir, día a día, y el saldo que dejaría</string>
-    <string name="calendario_ver">Ver los próximos 60 días</string>
+    <string name="recibos_calendario_detalle">Lo que va a entrar y salir en 60 días, y el saldo que dejaría</string>
+    <string name="calendario_ver">Calendario de cobros y pagos</string>
     <string name="calendario_sujeto_conjunta">La conjunta</string>
     <string name="calendario_sujeto_total">El total de las cuentas</string>
     <string name="calendario_hoy">hoy</string>

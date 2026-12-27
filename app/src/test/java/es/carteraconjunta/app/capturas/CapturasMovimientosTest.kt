@@ -108,7 +108,7 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Bar la Esquina", enLista = true)
             foto("movimientos-extracto", alta = true)
             pulsar("Bizum de Marta Gil", enLista = true)
-            esperar("Es un Bizum: todos van a Bizum")
+            esperar("Es un Bizum: todos van a Bizum", subcadena = true)
             foto("movimientos-detalle-bizum")
         }
         escena {
@@ -129,7 +129,7 @@ class CapturasMovimientosTest : CapturasBase() {
             // Se deshace y se vuelve a la automática para que la pasada en oscuro empiece igual.
             pulsar("Deshacer")
             pulsar("Volver a automática")
-            esperar("Automática: pago con tarjeta en un comercio que no se conoce")
+            esperar("Automática: pago con tarjeta en un comercio que no se conoce", subcadena = true)
         }
     }
 
@@ -193,7 +193,7 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Transferencia de Luis Gastos de Casa")
             foto("movimientos-por-revisar", alta = true)
             pulsar("Transferencia de Luis Gastos de Casa")
-            esperar("Es otros ingresos, dejarlo así")
+            esperar("Dejarlo en otros ingresos")
             pulsar("Traspaso")
             esperar("pasan a Traspaso", subcadena = true)
             foto("movimientos-por-revisar-regla", alta = true)
@@ -272,7 +272,7 @@ class CapturasMovimientosTest : CapturasBase() {
             arriba("Dónde más gastáis")
             foto("movimientos-analisis-comercios")
             pulsar("Alquiler Vivienda")
-            esperar("1 movimiento")
+            esperar("en 1\u00A0movimiento", subcadena = true)
             foto("movimientos-comercio-del-mes")
         }
     }
@@ -321,6 +321,8 @@ class CapturasMovimientosTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Análisis")
+            esperar("Dónde más gastáis")
+            esperar("Gasto del día a día")
             pulsar("${AppConjunta.hoyMadridFecha().year}, mes a mes")
             esperar("Mes a mes")
             foto("movimientos-resumen-anual", alta = true)
@@ -450,8 +452,9 @@ class CapturasMovimientosTest : CapturasBase() {
             foto("movimientos-detalle-cuenta-de-fuera")
             pulsar("Categoría")
             esperar("Bizum")
-            pulsar("Vivienda")
-            esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda")
+            // La primera es la de la tira de la lista, que está detrás de la hoja.
+            pulsar("Vivienda", indice = 1)
+            esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda", subcadena = true)
             foto("movimientos-regla-por-cuenta-aprendida")
             // Se deshace y se vuelve a la automática para que la pasada en oscuro empiece igual.
             pulsar("Deshacer")

@@ -55,7 +55,8 @@ internal fun ChipsPeriodo(filtro: Filtro, alElegirPeriodo: (Periodo) -> Unit, al
     )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FilaDeslizable {
-            Periodo.entries.forEach { p ->
+            // «Todo», con el que se abre, el primero: así se ve cuál está puesto.
+            Periodo.entries.sortedBy { it != Periodo.TODO }.forEach { p ->
                 ChipOpcion(nombres.getValue(p), filtro.periodo == p, { if (p == Periodo.PERSONALIZADO) alPedirFechas() else alElegirPeriodo(p) })
             }
         }

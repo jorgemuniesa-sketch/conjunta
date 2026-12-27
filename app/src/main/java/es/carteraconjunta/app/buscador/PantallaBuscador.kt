@@ -2,6 +2,8 @@ package es.carteraconjunta.app.buscador
 
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import android.net.Uri
@@ -68,7 +70,6 @@ import es.carteraconjunta.app.movimientos.notas
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.vistaElegida
-import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.IdMovimiento
 import androidx.compose.foundation.layout.Box
@@ -136,7 +137,8 @@ private fun Buscador(
     val notas = app.notas
     val hoy = AppConjunta.hoyMadridFecha()
     val vista = vistaElegida(app)
-    var elegido by rememberSaveable(stateSaver = GuardaFiltro) { mutableStateOf(inicial ?: Filtro()) }
+    // En todas las fechas: lo del mes ya está en la lista de la que se viene, y lo que se busca suele ser de antes.
+    var elegido by rememberSaveable(stateSaver = GuardaFiltro) { mutableStateOf(inicial ?: Filtro(periodo = Periodo.TODO)) }
     val filtro = elegido.copy(vista = vista)
     var minimoTexto by rememberSaveable { mutableStateOf("") }
     var maximoTexto by rememberSaveable { mutableStateOf("") }
@@ -199,6 +201,8 @@ private fun Buscador(
             }
             CampoBusqueda(
                 texto = filtro.texto,
+                // Abierto para buscar, listo para escribir; desde una etiqueta ya enseña lo suyo.
+                enfocar = inicial == null,
                 alEscribir = { elegido = elegido.copy(texto = it) },
                 alBuscar = { foco.clearFocus() },
             )
@@ -215,7 +219,7 @@ private fun Buscador(
             }
             item(key = "botones-filtros") {
                 BotonesFiltros(filtro.filtrosExtra, verFiltros, alAlternar = { verFiltros = !verFiltros }) {
-                    elegido = Filtro(periodo = elegido.periodo, desde = elegido.desde, hasta = elegido.hasta, orden = elegido.orden)
+                    elegido = Filtro(texto = elegido.texto, periodo = elegido.periodo, desde = elegido.desde, hasta = elegido.hasta, orden = elegido.orden)
                     minimoTexto = ""
                     maximoTexto = ""
                 }
@@ -250,10 +254,11 @@ private fun Buscador(
             if (hecha == null) {
                 item(key = "cargando") { Cargando(Modifier.padding(top = Espacio.s)) }
             } else {
-                item(key = "totales") {
+                // Sin nada, lo dice el aviso de debajo: ni ceros ni «0 movimientos».
+                if (hecha.resultado.isNotEmpty()) item(key = "totales") {
                     TarjetaTotales(
                         hecha.totales,
-                        alEtiquetar = if (hecha.resultado.isEmpty()) null else ({ etiquetando = true }),
+                        alEtiquetar = { etiquetando = true },
                         modifier = Modifier.padding(top = Espacio.l),
                     )
                 }
@@ -264,13 +269,19 @@ private fun Buscador(
                             stringResource(R.string.buscador_sin_resultados_ayuda),
                             compacto = true,
                             modifier = Modifier.padding(top = Espacio.l),
+                            accion = if (filtro.periodo == Periodo.TODO) {
+                                null
+                            } else {
+                                stringResource(R.string.buscador_en_todas_las_fechas) to { elegido = elegido.copy(periodo = Periodo.TODO) }
+                            },
                         )
                     }
                 }
                 hecha.grupos.forEach { grupo ->
                     val fecha = grupo.fecha
                     item(key = "dia-$fecha", contentType = "cabecera") {
-                        CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO, Modifier.padding(top = Espacio.m))
+                        // De un solo movimiento ya lo dice su fila.
+                        CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] }?.takeIf { grupo.movimientos.size > 1 }, Modifier.padding(top = Espacio.m))
                     }
                     items(grupo.movimientos, key = { m -> "${m.cuentaId}\u0000${m.id}" }, contentType = { "fila" }) { m ->
                         FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null) {
@@ -337,7 +348,7 @@ internal val GuardaFiltro: Saver<Filtro, Any> = listSaver<Filtro, String>(
 
 @Composable
 private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Unit, alQuitar: () -> Unit) {
-    Row(Modifier.fillMaxWidth().offset(x = -Espacio.m), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().offset(x = -Espacio.s), verticalAlignment = Alignment.CenterVertically) {
         BotonTexto(onClick = alAlternar, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(painterResource(R.drawable.ic_ajustes), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(Espacio.s))
@@ -351,7 +362,7 @@ private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Un
         }
         Spacer(Modifier.weight(1f))
         if (activos > 0) {
-            BotonTexto(onClick = alQuitar, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.m * 2)) {
+            BotonTexto(onClick = alQuitar, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.s * 2)) {
                 Text(stringResource(R.string.buscador_quitar_filtros))
             }
         }
@@ -387,10 +398,19 @@ private fun rememberExportarCsv(app: AppConjunta, generar: suspend () -> String)
 
 /**
  * El campo de búsqueda: una lupa delante, el texto y, si hay algo escrito, «Borrar». Con la superficie de las tarjetas
- * y un borde fino, que se pone verde al escribir.
+ * y un borde fino, que toma la tinta de la vista al escribir.
  */
 @Composable
-private fun CampoBusqueda(texto: String, alEscribir: (String) -> Unit, alBuscar: () -> Unit) {
+private fun CampoBusqueda(texto: String, enfocar: Boolean, alEscribir: (String) -> Unit, alBuscar: () -> Unit) {
+    val foco = remember { FocusRequester() }
+    // Solo al abrirlo: al volver de una regla o girar el móvil, el teclado no salta otra vez.
+    var enfocado by rememberSaveable { mutableStateOf(!enfocar) }
+    LaunchedEffect(Unit) {
+        if (!enfocado) {
+            enfocado = true
+            foco.requestFocus()
+        }
+    }
     OutlinedTextField(
         value = texto,
         onValueChange = alEscribir,
@@ -413,6 +433,6 @@ private fun CampoBusqueda(texto: String, alEscribir: (String) -> Unit, alBuscar:
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         // La búsqueda ya se hace sola al escribir: la tecla de buscar del teclado lo cierra para dejar ver la lista.
         keyboardActions = KeyboardActions(onSearch = { alBuscar() }),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().focusRequester(foco),
     )
 }

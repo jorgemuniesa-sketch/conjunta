@@ -9,7 +9,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * «Destacado» no repite lo que ya dice otra tarjeta de Inicio a la vista: la previsión del presupuesto del mes y lo
+ * «Destacado» no repite lo que ya dice otra tarjeta de Inicio a la vista: lo gastado frente a lo habitual, la previsión del presupuesto del mes y lo
  * invertido van en «Este mes»; la cuenta que se quedaría en negativo, al pie de «Próximos cargos». Datos inventados.
  */
 class SinRepetirTest {
@@ -28,6 +28,18 @@ class SinRepetirTest {
         val quedan = sinRepetir(todos, listOf(TarjetaInicio.DESTACADOS, TarjetaInicio.ESTE_MES), emptySet())
         // El de una categoría sí sale: «Este mes» solo lleva el del gasto total.
         assertEquals(listOf(negativo, riesgoSuper, grande), quedan)
+    }
+
+    @Test
+    fun loGastadoFrenteALoHabitualLoDiceLaFraseDelMesYAquiSeQuedaElPorque() {
+        val salud = Destacado.CategoriaDesviada(Categoria.SALUD, Dinero(25_446), Dinero(9_223))
+        val visibles = listOf(TarjetaInicio.DESTACADOS, TarjetaInicio.ESTE_MES)
+        val deTodoUnPoco = Destacado.RitmoDeGasto(Dinero(66_219), Dinero(57_235), 6)
+        val sobreTodoSalud = deTodoUnPoco.copy(sobreTodo = salud)
+        assertEquals(listOf(grande), sinRepetir(listOf(deTodoUnPoco, grande), visibles, emptySet()))
+        assertEquals(listOf(salud, grande), sinRepetir(listOf(sobreTodoSalud, grande), visibles, emptySet()))
+        // Con «Este mes» oculto, es la única que lo cuenta.
+        assertEquals(listOf(sobreTodoSalud), sinRepetir(listOf(sobreTodoSalud), listOf(TarjetaInicio.DESTACADOS), emptySet()))
     }
 
     @Test

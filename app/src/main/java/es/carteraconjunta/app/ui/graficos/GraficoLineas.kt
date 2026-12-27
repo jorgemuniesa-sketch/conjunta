@@ -286,7 +286,9 @@ internal fun curva(puntos: List<Offset>): Path {
     return camino
 }
 
-private fun DrawScope.punto(centro: Offset, color: Color, fondo: Color) {
+/** El punto del día elegido. El del primer día, que cae en el canto de la pantalla, se mete lo justo para verse entero. */
+private fun DrawScope.punto(dia: Offset, color: Color, fondo: Color) {
+    val centro = Offset(dia.x.coerceAtLeast(7.dp.toPx()), dia.y)
     drawCircle(fondo, radius = 7.dp.toPx(), center = centro)
     drawCircle(color, radius = 5.dp.toPx(), center = centro)
 }

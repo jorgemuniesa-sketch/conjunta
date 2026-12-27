@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import es.carteraconjunta.app.cartera.fraseDeGanancia
 import es.carteraconjunta.app.movimientos.fraseDelMes
+import es.carteraconjunta.app.movimientos.mesEnFrase
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.RitmoHabitual
@@ -34,6 +35,9 @@ class FrasesTest {
     private val habitual = List(31) { Dinero(100_000) }.let { RitmoHabitual(meses = 6, medio = it, bajo = it, alto = it) }
     private val noviembre = YearMonth.of(2026, 11)
 
+    /** El año solo se dice si no es el de hoy: «noviembre» en 2026, «noviembre de 2026» después. */
+    private val noviembreEnFrase = mesEnFrase(noviembre)
+
     @Composable
     private fun delMes(gastado: Long, dia: Int = 15, vista: Vista = Vista.TOTAL, ritmo: RitmoHabitual? = habitual, cerrado: YearMonth? = null, deCategorias: Long = gastado) =
         fraseDelMes(vista, "Ana", Dinero(gastado), ritmo, dia, cerrado, Dinero(deCategorias))
@@ -56,16 +60,16 @@ class FrasesTest {
         esperada("Ana aún no ha gastado nada este mes.") { delMes(0, vista = Vista.P1) },
         // Se gastaron 30 € y llegaron 40 por Bizum: los gastos del mes son cero, pero sí se ha gastado.
         esperada("Lo recibido por Bizum **cubre todo lo gastado** este mes.") { delMes(0, deCategorias = 3_000) },
-        esperada("En noviembre de 2026 lo recibido por Bizum **cubrió todo lo gastado**.") { delMes(0, cerrado = noviembre, deCategorias = 3_000) },
-        esperada("En noviembre de 2026 no hubo gastos.") { delMes(0, cerrado = noviembre) },
+        esperada("En $noviembreEnFrase lo recibido por Bizum **cubrió todo lo gastado**.") { delMes(0, cerrado = noviembre, deCategorias = 3_000) },
+        esperada("En $noviembreEnFrase no hubo gastos.") { delMes(0, cerrado = noviembre) },
     )
 
     @Test
     fun unMesQueYaAcaboVaEnPasadoYLaConjuntaNoDiceQueSalioLoQueSeGasto() = comprobar(
-        esperada("En noviembre de 2026 gastasteis **1.300 €**, **300 € más** de lo habitual.") { delMes(130_000, dia = 30, cerrado = noviembre) },
-        esperada("En noviembre de 2026 Ana gastó **1.300 €**.") { delMes(130_000, dia = 30, vista = Vista.P1, ritmo = null, cerrado = noviembre) },
+        esperada("En $noviembreEnFrase gastasteis **1.300 €**, **300 € más** de lo habitual.") { delMes(130_000, dia = 30, cerrado = noviembre) },
+        esperada("En $noviembreEnFrase Ana gastó **1.300 €**.") { delMes(130_000, dia = 30, vista = Vista.P1, ritmo = null, cerrado = noviembre) },
         // De la conjunta sale también lo traspasado y lo invertido: lo gastado se dice gastado.
-        esperada("En noviembre de 2026 se gastaron de la cuenta conjunta **700 €**, **300 € menos** de lo habitual.") {
+        esperada("En $noviembreEnFrase se gastaron de la cuenta conjunta **700 €**, **300 € menos** de lo habitual.") {
             delMes(70_000, dia = 30, vista = Vista.CONJUNTA, cerrado = noviembre)
         },
     )
@@ -75,8 +79,8 @@ class FrasesTest {
         esperada("Este mes se gasta un **30 % más** de lo habitual.") { delMes(130_000) },
         esperada("Este mes se gasta un **30 % menos** de lo habitual.") { delMes(70_000) },
         esperada("Este mes se gasta **lo habitual** a estas alturas.") { delMes(100_000) },
-        esperada("Los importes van tapados.") { delMes(130_000, dia = 2) },
-        esperada("Los importes van tapados.") { delMes(130_000, dia = 30, cerrado = noviembre) },
+        esperada("Los importes están tapados.") { delMes(130_000, dia = 2) },
+        esperada("Los importes están tapados.") { delMes(130_000, dia = 30, cerrado = noviembre) },
         ocultos = true,
     )
 

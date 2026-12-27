@@ -8,10 +8,12 @@
     <string name="presupuestos_quedan">Quedan %1$s</string>
     <string name="presupuestos_pasado">Os habéis pasado en %1$s</string>
     <string name="presupuestos_aviso_ritmo">Previsión a fin de mes: %1$s</string>
-    <string name="presupuestos_editor_ayuda">Poned un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
+    <string name="presupuestos_editor_ayuda">Un límite de gasto al mes para esta vista. Un cambio vale desde este mes; los anteriores conservan el suyo.</string>
     <string name="presupuestos_sin_limite">Sin límite</string>
     <string name="presupuestos_editar_limite">Cambiar el límite</string>
-    <string name="presupuestos_suma_categorias">Las categorías suman %1$s al mes</string>
+    <string name="presupuestos_suma_categorias">Suman %1$s al mes</string>
+    <!-- Al poner un límite, cuánto se suele gastar: para no ponerlo a ciegas. -->
+    <string name="presupuestos_de_media">De media se gastan %1$s al mes</string>
     <string name="presupuestos_dialogo_titulo">Límite de %1$s</string>
     <string name="presupuestos_importe">Euros al mes</string>
     <string name="presupuestos_importe_no_valido">Escribid un importe mayor que cero, con hasta dos decimales</string>
@@ -24,19 +26,19 @@
     <string name="presupuestos_dia_a_dia_editor">El gasto del mes sin recibos ni suscripciones</string>
     <string name="dia_a_dia_sin_recibos">Sin recibos ni suscripciones</string>
     <string name="dia_a_dia_quedan_ritmo">Quedan %1$s, unos %2$s al día</string>
-    <!-- Sin presupuesto, la barra va contra lo habitual en un mes: no es un límite que pasarse. -->
-    <string name="dia_a_dia_mas_que_habitual_mes">%1$s más que lo habitual en un mes</string>
-    <string name="dia_a_dia_quedan_habitual">Quedan %1$s hasta lo habitual en un mes, unos %2$s al día</string>
-    <string name="dia_a_dia_quedan_habitual_sin_ritmo">Quedan %1$s hasta lo habitual en un mes</string>
-    <string name="dia_a_dia_habitual_mas">%1$s más que lo habitual a estas alturas (%2$s)</string>
-    <string name="dia_a_dia_habitual_menos">%1$s menos que lo habitual a estas alturas (%2$s)</string>
-    <string name="dia_a_dia_habitual_igual">Como lo habitual a estas alturas (%1$s)</string>
+    <!-- De un mes entero (uno ya cerrado o su último día), contra lo habitual en un mes. -->
+    <string name="dia_a_dia_habitual_mes_mas">%1$s más de lo habitual</string>
+    <string name="dia_a_dia_habitual_mes_menos">%1$s menos de lo habitual</string>
+    <string name="dia_a_dia_habitual_mes_igual">Lo habitual en un mes</string>
+    <string name="dia_a_dia_habitual_mas">%1$s más de lo habitual hasta hoy</string>
+    <string name="dia_a_dia_habitual_menos">%1$s menos de lo habitual hasta hoy</string>
+    <string name="dia_a_dia_habitual_igual">Lo habitual hasta hoy</string>
     <string name="dia_a_dia_sin_habitual">Con dos meses de movimientos se compara con lo habitual.</string>
-    <string name="dia_a_dia_ayuda">Lo gastado este mes sin los recibos y suscripciones que se repiten, con las devoluciones restando. Es lo que se decide cada día.</string>
+    <string name="dia_a_dia_ayuda">El gasto del mes sin los recibos ni las suscripciones que se repiten, con las devoluciones ya restadas: lo que se decide cada día.</string>
     <string name="dia_a_dia_limite">Presupuesto</string>
     <string name="dia_a_dia_habitual_mes">Lo habitual en un mes</string>
     <string name="dia_a_dia_habitual_hoy">Lo habitual a estas alturas</string>
-    <string name="dia_a_dia_al_dia">Al día, lo que queda</string>
+    <string name="dia_a_dia_al_dia">Queda para cada día</string>
     <string name="dia_a_dia_recibos_del_mes">Recibos del mes (no cuentan)</string>
     <plurals name="dia_a_dia_meses">
         <item quantity="one">La del mes anterior</item>
@@ -45,13 +47,13 @@
     </plurals>
     <string name="dia_a_dia_por_categoria">Por categoría</string>
     <string name="dia_a_dia_los_movimientos">Los gastos</string>
-    <string name="dia_a_dia_vacio">Este mes aún no hay gastos del día a día.</string>
-    <string name="dia_a_dia_periodo">%1$s · %2$s</string>
+    <string name="dia_a_dia_frase">En %1$s se han gastado **%2$s** sin contar los recibos.</string>
+    <string name="dia_a_dia_nada">En %1$s no se ha gastado nada, sin contar los recibos.</string>
     <string name="presupuestos_hogar_revisar">El presupuesto de Hogar es de cuando incluía la luz, el agua y el gas. Como ya había uno de Luz, agua y gas, no se ha movido: mirad si sigue valiendo para muebles, limpieza y demás.</string>
     <string name="presupuestos_hogar_entendido">Entendido</string>
     <string name="presupuestos_de">de %1$s</string>
     <string name="presupuestos_poner">Poner</string>
     <string name="presupuestos_de_todo">De todo el gasto</string>
     <string name="presupuestos_por_categoria">Por categoría</string>
-    <string name="dia_a_dia_de_habitual">de %1$s</string>
+    <string name="dia_a_dia_de_habitual">en un mes, %1$s</string>
 </resources>

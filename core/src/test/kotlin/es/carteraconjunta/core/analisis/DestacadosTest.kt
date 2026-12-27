@@ -164,7 +164,7 @@ class DestacadosTest {
         val ritmo = lista.de<Destacado.RitmoDeGasto>().single()
         // Con la categoría que lo explica dentro: los 300 € del taller son toda la diferencia, y decirlo aparte sería
         // repetirlo.
-        assertEquals(Destacado.RitmoDeGasto(Dinero(109_000), Dinero(139_000), 4, sobreTodo = Categoria.TRANSPORTE), ritmo)
+        assertEquals(Destacado.RitmoDeGasto(Dinero(109_000), Dinero(139_000), 4, sobreTodo = Destacado.CategoriaDesviada(Categoria.TRANSPORTE, Dinero.CERO, Dinero(30_000))), ritmo)
         assertEquals(Gravedad.BUENO, ritmo.gravedad)
         assertEquals(BigDecimal("-21.6"), ritmo.porcentaje)
         assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
@@ -452,7 +452,7 @@ class DestacadosTest {
         }
         val octubre = (1..10).map { d -> Casa.mov(Casa.CONJUNTA, "2026-10-${d.toString().padStart(2, '0')}", if (d == 1) -4_514 else -4_510, "COMPRA INVENTADA $d") }
         val lista = destacados(inicioDeAna() + antes + octubre, dia("2026-10-11"))
-        assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, sobreTodo = Categoria.OTROS_GASTOS)), lista.de<Destacado.RitmoDeGasto>())
+        assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, sobreTodo = Destacado.CategoriaDesviada(Categoria.OTROS_GASTOS, Dinero(45_104), Dinero(17_579)))), lista.de<Destacado.RitmoDeGasto>())
         assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
         // Y ningún par de destacados dice el mismo importe frente al mismo importe.
         val pares = lista.mapNotNull(Destacados::cifras)

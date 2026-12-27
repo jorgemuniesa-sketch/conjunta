@@ -49,7 +49,8 @@ fun colorPresupuesto(estado: EstadoPresupuesto): Color = when (estado) {
 /**
  * Los topes de [vista] en [mes], uno por fila: primero el gasto del día a día ([FilaDiaADia]), que sale siempre, y después
  * cada categoría con límite (el gasto total primero), con lo gastado, su barra, lo que queda y, si a este ritmo se pasará,
- * el aviso. [alVerDiaADia] abre los gastos del día a día ([PantallaDiaADia]) y [alEditar], el editor.
+ * el aviso. [alVerDiaADia] abre los gastos del día a día ([PantallaDiaADia]); [alVerCategoria], los movimientos de un tope
+ * (null, los del gasto total); y [alEditar], el editor.
  */
 @Composable
 fun TarjetasPresupuesto(
@@ -58,6 +59,7 @@ fun TarjetasPresupuesto(
     mes: YearMonth,
     modifier: Modifier = Modifier,
     alVerDiaADia: (() -> Unit)? = null,
+    alVerCategoria: ((Categoria?) -> Unit)? = null,
     alEditar: (() -> Unit)? = null,
 ) {
     val repo = app.presupuestos
@@ -80,7 +82,7 @@ fun TarjetasPresupuesto(
         accion = alEditar?.let { { AccionCabecera(stringResource(if (lista.isEmpty() && diaADia?.conPresupuesto != true) R.string.presupuestos_poner else R.string.movimientos_editar_presupuestos), alPulsar = it) } },
     ) {
         diaADia?.let { FilaDiaADia(it, alAbrir = alVerDiaADia) }
-        lista.forEach { FilaDeTope(it) }
+        lista.forEach { tope -> FilaDeTope(tope, alTocar = alVerCategoria?.let { { it(tope.categoria) } }) }
     }
 }
 
@@ -92,10 +94,10 @@ fun BarraPresupuesto(porcentaje: Int, color: Color, modifier: Modifier = Modifie
 
 /**
  * Un tope del mes en una fila: su nombre, lo gastado y de cuánto, lo que queda, la barra y, si va a pasarse, el aviso. Con
- * los importes ocultos se queda el tanto por ciento.
+ * los importes ocultos se queda el tanto por ciento. Con [alTocar] lleva a los movimientos que suman.
  */
 @Composable
-fun FilaDeTope(progreso: ProgresoPresupuesto, modifier: Modifier = Modifier) {
+fun FilaDeTope(progreso: ProgresoPresupuesto, modifier: Modifier = Modifier, alTocar: (() -> Unit)? = null) {
     val ocultos = LocalImportesOcultos.current
     val color = colorPresupuesto(progreso.estado)
     val porCiento = stringResource(R.string.presupuestos_porcentaje, progreso.porcentaje)
@@ -117,6 +119,8 @@ fun FilaDeTope(progreso: ProgresoPresupuesto, modifier: Modifier = Modifier) {
                 )
             }
         },
+        accion = stringResource(R.string.movimientos_ver_categoria),
+        alTocar = alTocar,
     )
 }
 

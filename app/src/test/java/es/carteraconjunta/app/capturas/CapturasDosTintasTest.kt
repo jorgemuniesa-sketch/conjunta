@@ -132,7 +132,7 @@ class CapturasDosTintasTest : CapturasBase() {
             pulsar("Análisis")
             esperar("En qué se va")
             pulsar("Gasto del día a día")
-            esperar("Lo gastado este mes sin los recibos", subcadena = true)
+            esperar("sin contar los recibos", subcadena = true)
             foto("tintas-dia-a-dia", alta = true)
         }
         escena {

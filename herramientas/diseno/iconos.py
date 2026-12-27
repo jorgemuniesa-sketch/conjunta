@@ -41,6 +41,7 @@ I["calendario"] = ([rr(3.5, 5, 17, 15.5, 2.5), "M3.5,10h17", "M8,3v4", "M16,3v4"
 I["candado"] = ([rr(5, 10.5, 14, 10, 2.5), "M8,10.5v-3a4,4 0 0,1 8,0v3", "M12,14.5v2"], [], "Candado")
 I["check"] = (["M5,12.5l4.5,4.5L19,7"], [], "Hecho")
 I["check_circulo"] = ([c(12, 12, 8.5), "M8,12.3l3,2.9l5.2,-5.9"], [], "Hecho, en su círculo")
+I["chevron_abajo"] = (["M5.5,9.5L12,16l6.5,-6.5"], [], "Se despliega")
 I["chevron_derecha"] = (["M9.5,5.5L16,12l-6.5,6.5"], [], "Entrar")
 I["chevron_izquierda"] = (["M14.5,5.5L8,12l6.5,6.5"], [], "Volver")
 I["cuentas"] = (["M3.5,9.5L12,4.5l8.5,5Z", "M6.5,12.5v4.5", "M10.5,12.5v4.5", "M13.5,12.5v4.5", "M17.5,12.5v4.5", "M3.5,20h17"], [], "Cuentas: el banco")

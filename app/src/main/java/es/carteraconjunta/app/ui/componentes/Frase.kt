@@ -412,8 +412,7 @@ fun Dato(
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     // Con la letra muy grande no caben las dos columnas («Notificacio|nes»): el nombre va encima de lo que vale.
-    val letra = LocalDensity.current.fontScale
-    val apilado = letra > LETRA_ENORME
+    val apilado = LocalDensity.current.fontScale > LETRA_ENORME
     Row(
         modifier
             .fillMaxWidth()
@@ -426,7 +425,7 @@ fun Dato(
         val nombre: @Composable (Modifier) -> Unit = { sitio ->
             Text(etiqueta, sitio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!apilado) nombre(Modifier.width(ANCHO_ETIQUETA * maxOf(1f, letra)).padding(end = Espacio.s))
+        if (!apilado) nombre(Modifier.width(sangriaDeDato()).padding(end = Espacio.s))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             if (apilado) nombre(Modifier)
             if (valor != null) Text(valor, style = MaterialTheme.typography.titleSmall)
@@ -437,5 +436,13 @@ fun Dato(
     }
 }
 
-/** El ancho de la columna de las etiquetas de una ficha. */
+/** El ancho de la columna de los nombres de una ficha. */
 private val ANCHO_ETIQUETA = 104.dp
+
+/** Dónde empiezan los valores de una ficha de [Dato], desde el margen: lo que no es un dato y va con ellos se alinea ahí. */
+@Composable
+@ReadOnlyComposable
+internal fun sangriaDeDato(): Dp {
+    val letra = LocalDensity.current.fontScale
+    return if (letra > LETRA_ENORME) 0.dp else ANCHO_ETIQUETA * maxOf(1f, letra)
+}

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
+import es.carteraconjunta.app.movimientos.ConDetalle
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
@@ -112,16 +113,18 @@ internal fun ContenidoCalendario(app: AppConjunta, volverA: String, alVolver: ()
     val inicio by recordarDestacadosDeInicio(app)
     val vista = vistaElegida(app)
     val datos = inicio?.get(vista)
-    PantallaInterior(volverA, alVolver, modifier, titulo = stringResource(R.string.calendario_titulo), separacion = Espacio.entreSecciones) {
+    val titulo = stringResource(R.string.calendario_titulo)
+    // Un movimiento que ya llegó abre su detalle, como en cualquier otra lista.
+    ConDetalle(app, volverA = titulo, modifier = modifier) { alTocar -> PantallaInterior(volverA, alVolver, modifier, titulo = titulo, separacion = Espacio.entreSecciones) {
         SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) })
         val calendario = datos?.calendario
         when {
             // Mientras llega el primer cálculo no se dice que no hay nada: aún no se sabe.
             datos == null -> EsqueletoCalendario()
             calendario == null || !calendario.conSeries -> EstadoVacio(stringResource(R.string.calendario_vacio_titulo), stringResource(R.string.calendario_vacio_texto))
-            else -> CalendarioDeVista(calendario, datos.cuentas, inicio?.get(Vista.TOTAL)?.cuentas ?: datos.cuentas, sujeto(app, vista))
+            else -> CalendarioDeVista(calendario, datos.cuentas, inicio?.get(Vista.TOTAL)?.cuentas ?: datos.cuentas, sujeto(app, vista), alTocar)
         }
-    }
+    } }
 }
 
 /** El esqueleto mientras se calcula: la frase, sus cifras y el mes con sus semanas. */
@@ -153,7 +156,7 @@ private fun sujeto(app: AppConjunta, vista: Vista): String = when (vista) {
 
 /** Lo de una vista con algo previsto: la frase, el mes, el día elegido, el gráfico y la nota. */
 @Composable
-private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuenta>, todas: Map<String, Cuenta>, sujeto: String) {
+private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuenta>, todas: Map<String, Cuenta>, sujeto: String, alTocar: (Movimiento) -> Unit) {
     val hoy = calendario.hoy
     val meses = calendario.meses
     // El día elegido y el mes a la vista se recuerdan por su texto; al cambiar de vista siguen siendo los mismos días.
@@ -201,7 +204,7 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
         Cuadricula(mes, calendario, elegido, alElegir = elegir)
         LeyendaMes(conNegativo = calendario.futuros.any { (it.saldo ?: Dinero.CERO).esNegativo })
     }
-    DetalleDelDia(calendario.dia(elegido), elegido, calendario, cuentas, conVariasCuentas)
+    DetalleDelDia(calendario.dia(elegido), elegido, calendario, cuentas, conVariasCuentas, alTocar)
     Text(
         stringResource(R.string.calendario_nota),
         style = MaterialTheme.typography.bodySmall,
@@ -571,7 +574,7 @@ private val MARCA = RoundedCornerShape(3.dp)
 
 /** El día elegido: lo que se espera, lo que ya llegó y el saldo que dejaría. */
 @Composable
-private fun DetalleDelDia(dia: DiaDelCalendario?, fecha: LocalDate, calendario: Calendario, cuentas: Map<String, Cuenta>, conVariasCuentas: Boolean) {
+private fun DetalleDelDia(dia: DiaDelCalendario?, fecha: LocalDate, calendario: Calendario, cuentas: Map<String, Cuenta>, conVariasCuentas: Boolean, alTocar: (Movimiento) -> Unit) {
     val hoy = calendario.hoy
     val rojo = Conjunta.colores.negativo
     fun colorDe(importe: Dinero) = if (importe.esNegativo) rojo else Color.Unspecified
@@ -581,7 +584,7 @@ private fun DetalleDelDia(dia: DiaDelCalendario?, fecha: LocalDate, calendario: 
             return@Seccion
         }
         dia.previstos.forEach { FilaPrevisto(it, cuentas[it.cuentaId].takeIf { cuentas.size > 1 }) }
-        dia.llegados.forEach { FilaLlegado(it, cuentas[it.cuentaId].takeIf { cuentas.size > 1 }) }
+        dia.llegados.forEach { m -> FilaLlegado(m, cuentas[m.cuentaId].takeIf { cuentas.size > 1 }) { alTocar(m) } }
         if (dia.vacio) {
             FilaLibro(stringResource(if (fecha.isBefore(hoy)) R.string.calendario_dia_nada_pasado else R.string.calendario_dia_nada_futuro), importe = null)
         }
@@ -629,13 +632,15 @@ private fun FilaPrevisto(previsto: Previsto, cuenta: Cuenta?) {
 
 /** Un movimiento que ya llegó ese día. */
 @Composable
-private fun FilaLlegado(m: Movimiento, cuenta: Cuenta?) = FilaLibro(
+private fun FilaLlegado(m: Movimiento, cuenta: Cuenta?, alTocar: () -> Unit) = FilaLibro(
     titulo = FormatoDestacados.concepto(Comercios.texto(m))
         ?: stringResource(if (m.importe.centimos > 0) R.string.proximos_ingreso_sin_concepto else R.string.proximos_cargo_sin_concepto),
     importe = FormatoDestacados.conSigno(m.importe),
     detalle = listOfNotNull(m.categoria?.nombre, cuenta?.let { nombreDeCuenta(it) }).joinToString(" · "),
     apagado = Totales.cambiaDeSitio(m),
     icono = { IconoCategoria(m.categoria) },
+    accion = stringResource(R.string.movimientos_ver_detalle),
+    alTocar = alTocar,
 )
 
 // ---- El gráfico ----
@@ -724,9 +729,10 @@ private fun GraficoSaldo(
             referencias = listOf(0L),
         )
         Row(Modifier.fillMaxWidth()) {
-            Text(fechaCorta(fechas.first(), hoy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val (desde, hasta) = Formato.extremos(fechas.first(), fechas.last())
+            Text(desde, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
-            Text(fechaCorta(fechas.last(), hoy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(hasta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (deSaldo.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {

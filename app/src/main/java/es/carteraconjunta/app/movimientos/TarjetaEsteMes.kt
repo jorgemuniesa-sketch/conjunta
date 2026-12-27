@@ -27,6 +27,7 @@ import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.aSangre
+import es.carteraconjunta.app.ui.componentes.conNegritas
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.categorias.TotalesMes
@@ -82,7 +83,7 @@ fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vist
  * de ahí se vuelve a Inicio con atrás ([alAbrir] cambia de pestaña).
  *
  * Antes de cobrar, con lo que falta por entrar y la previsión de gasto a fin de mes ([AhorroPrevisto]), dice cómo acabaría
- * el ahorro: «Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +412,50 €.».
+ * el ahorro: «Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +413 €.».
  *
  * Sin ninguna cuenta en la vista ([hayCuentas]) no hay mes que contar, y se dice eso: «Ana aún no ha gastado nada» no se
  * sabe si es verdad.
@@ -153,18 +154,18 @@ fun TarjetaEsteMes(
             )
             if (ahorro != null) LineaPrevisto(ahorro)
         }
-        if (presupuesto != null) PresupuestoDelMes(presupuesto)
+        if (presupuesto != null) PresupuestoDelMes(presupuesto, abrir(CifraDelMes.GASTOS))
     }
 }
 
 /**
  * El tope del gasto total del mes de una vista, como lo pinta «Este mes» (y «Cuenta conjunta» en la vista conjunta, donde va
- * en su lugar). Con los importes ocultos, sin cifras.
+ * en su lugar). Con los importes ocultos, sin cifras. Con [alTocar] lleva a los gastos del mes.
  */
 @Composable
-internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) = Column(Modifier.aSangre()) {
+internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto, alTocar: (() -> Unit)? = null) = Column(Modifier.aSangre()) {
     Separador()
-    FilaDeTope(presupuesto)
+    FilaDeTope(presupuesto, alTocar = alTocar)
 }
 
 /** Lo que dice la cifra del ahorro cuando aún es negativo pero el mes acaba bien: qué falta. */
@@ -179,12 +180,12 @@ private fun antesDeCobrar(ahorro: AhorroPrevisto): String = stringResource(
 
 /**
  * Cómo acabaría el ahorro del mes, en una frase normal: «Con la nómina del 28 y el gasto previsto, el ahorro del mes
- * acabaría en +412,50 €.» (sin el día si llega con retraso del mes pasado: «la nómina que falta»). Debajo, plegado tras su
- * (i), cómo se calcula y en qué se diferencia del saldo previsto de «Próximos cargos».
+ * acabaría en +413 €.» (sin el día si llega con retraso del mes pasado: «la nómina que falta»), en euros redondos como las
+ * cifras de encima: es una previsión, y los céntimos dirían más de lo que se sabe. Debajo, plegado tras su (i), cómo se calcula y en qué se diferencia del saldo previsto de «Próximos cargos».
  */
 @Composable
 private fun LineaPrevisto(ahorro: AhorroPrevisto) {
-    val importe = importeEnPantalla(conSigno(ahorro.previsto))
+    val importe = importeEnPantalla(FormatoAnalisis.eurosRedondosConSigno(ahorro.previsto))
     val unico = ahorro.unico
     val dia = ahorro.diaDelUnico
     val frase = when {
@@ -197,7 +198,7 @@ private fun LineaPrevisto(ahorro: AhorroPrevisto) {
         else -> stringResource(R.string.inicio_mes_con_lo_que_entra, importe)
     }
     Column {
-        Text(frase, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(remember(frase) { conNegritas(frase) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         AyudaPlegada(stringResource(R.string.inicio_mes_previsto_ayuda), etiqueta = stringResource(R.string.inicio_mes_previsto_como))
     }
 }

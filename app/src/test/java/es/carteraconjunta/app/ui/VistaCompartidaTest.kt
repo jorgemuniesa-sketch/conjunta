@@ -72,7 +72,7 @@ class VistaCompartidaTest {
 
         // En Movimientos ya está elegida la vista de Ana: el movimiento de la cuenta conjunta no sale.
         pantalla.runOnIdle { enMovimientos = true }
-        esperar("No hay movimientos este mes en esta vista.")
+        esperar("Sin movimientos en ", subcadena = true)
         chip("Ana").assertIsSelected()
         assertEquals(0, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
 
@@ -95,7 +95,7 @@ class VistaCompartidaTest {
         app.preferencias.elegirVista(Vista.P1)
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
 
-        esperar("No hay movimientos este mes en esta vista.")
+        esperar("Sin movimientos en ", subcadena = true)
         chip("Ana").assertIsSelected()
         // El análisis del mes, dentro de Movimientos, sigue en la misma vista.
         pantalla.onNodeWithText("Análisis").performClick()
