@@ -6,7 +6,6 @@
     <string name="buscador_campo">Concepto, importe, nota o etiqueta</string>
     <string name="buscador_borrar_texto">Borrar</string>
 
-
     <string name="buscador_este_mes">Este mes</string>
     <string name="buscador_mes_pasado">Mes pasado</string>
     <string name="buscador_tres_meses">3 meses</string>
@@ -35,7 +34,6 @@
     <string name="buscador_gastos">Gastos</string>
     <string name="buscador_traspasos">Traspasos</string>
     <string name="buscador_inversion">Inversión</string>
-    <string name="buscador_invertido">Invertido</string>
     <string name="buscador_neto">Neto</string>
 
     <string name="buscador_orden_reciente">Más recientes</string>

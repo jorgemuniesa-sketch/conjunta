@@ -56,7 +56,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -730,10 +729,6 @@ internal fun conceptoDe(m: Movimiento): String = NombreVisible.de(m) ?: stringRe
 internal fun TextoSuave(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
-
-/** Lo que entra y lo que sale va en tinta: lo dice el signo. El verde y el rojo son solo de la cartera. */
-@Composable
-internal fun colorImporte(@Suppress("UNUSED_PARAMETER") importe: Dinero): Color? = null
 
 /** `Octubre de 2026`. */
 internal fun nombreMes(mes: YearMonth): String = Formato.mesLargo(mes).replaceFirstChar { it.uppercaseChar() }

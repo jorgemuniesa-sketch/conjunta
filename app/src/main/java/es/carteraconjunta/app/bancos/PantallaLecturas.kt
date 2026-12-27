@@ -87,7 +87,6 @@ internal fun ContenidoLecturas(filas: List<EjecucionE>?, cuentas: List<CuentaE>,
                 EstadoVacio(
                     stringResource(R.string.bancos_historial_vacio_titulo),
                     stringResource(R.string.bancos_historial_vacio_texto),
-                    icono = R.drawable.ic_calendario,
                     compacto = true,
                 )
             }
@@ -126,7 +125,7 @@ private fun CadaCuenta(cuentas: List<CuentaE>, lecturas: List<LecturaDelHistoria
                 ).joinToString(" · "),
                 nota = if (fallos == 0) stringResource(R.string.bancos_historial_sin_fallos) else pluralStringResource(R.plurals.bancos_historial_fallos, fallos, fallos),
                 colorNota = if (fallos == 0) Color.Unspecified else Conjunta.colores.atencion,
-                icono = { IconoCuenta(c, tamano = 28.dp) },
+                icono = { IconoCuenta(c) },
             )
         }
     }

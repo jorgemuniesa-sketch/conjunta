@@ -8,7 +8,7 @@
     <string name="movimientos_editar_presupuestos">Editar</string>
 
     <string name="movimientos_vacio_titulo">Aún no hay movimientos</string>
-    <string name="movimientos_vacio_texto">Cuando conectéis los bancos (en Inicio, Cuentas → Gestionar), los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto podéis revisarlas.</string>
+    <string name="movimientos_vacio_texto">Cuando conectéis los bancos (en Inicio, abajo, en «Cuentas y conexiones»), los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto podéis revisarlas.</string>
     <string name="movimientos_hoy">Hoy · %1$s</string>
     <string name="movimientos_ayer">Ayer · %1$s</string>
     <string name="movimientos_vacio_mes_titulo">Un mes en blanco</string>
@@ -19,7 +19,6 @@
     <string name="movimientos_ahorro">Ahorro</string>
     <string name="movimientos_invertido">Invertido</string>
     <string name="movimientos_gastos_por_categoria">Gastos por categoría</string>
-    <string name="movimientos_gastos_por_categoria_ayuda">Tocad una categoría para ver sus movimientos</string>
     <!-- La acción de una categoría del reparto, para el lector de pantalla. -->
     <string name="movimientos_ver_categoria">Ver sus movimientos</string>
 
@@ -162,7 +161,6 @@
         <item quantity="other">%1$d movimientos · %2$s</item>
     </plurals>
     <string name="movimientos_etiqueta_sin_movimientos">Sin movimientos en esta vista</string>
-    <string name="movimientos_etiqueta_a_la_cartera">%1$s a la cartera</string>
     <string name="movimientos_etiqueta_ya_no_esta">Esta etiqueta ya no está en ningún movimiento.</string>
     <string name="movimientos_etiqueta_gastado">Gastado</string>
     <string name="movimientos_etiqueta_ingresado">Ingresado</string>
@@ -343,14 +341,6 @@
     <string name="movimientos_cifra_por_etf">Por ETF</string>
     <string name="movimientos_cifra_sin_etf">Sin ETF asignado</string>
     <string name="movimientos_cifra_vacio">No hay movimientos este mes.</string>
-
-    <!-- La tarjeta «Este mes» de Inicio -->
-    <string name="movimientos_ahorro_queda">Queda el %1$s de lo que entra</string>
-    <string name="movimientos_ahorro_negativo">Sale más de lo que entra</string>
-    <string name="movimientos_invertido_no_resta">Lo invertido no es un gasto: pasa a la cartera y no baja el ahorro.</string>
-    <!-- La etiqueta de la (i) que despliega la explicación de lo invertido en «Este mes». -->
-    <string name="movimientos_invertido_ayuda">¿Lo invertido es un gasto?</string>
-    <string name="movimientos_invertido_mas_que_ahorro">Lo invertido no es un gasto ni baja el ahorro. Este mes es más de lo ahorrado: sale del saldo de las cuentas.</string>
 
     <!-- El mes de la lista, en una frase. Entre ** va lo que se ve en negrita. -->
     <string name="lista_frase">**%1$s** gastados y **%2$s** cobrados.</string>

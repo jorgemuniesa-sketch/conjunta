@@ -61,37 +61,27 @@ import java.math.RoundingMode
  * [es.carteraconjunta.core.inversiones.Tenencia]); aquí solo se escribe y se enseña la diferencia.
  *
  * Es una tarea tranquila: nada se pone en rojo por escribir, cada ETF dice lo que calcula la app y, al escribir, lo
- * que se apartan las dos cifras con palabras. Solo se avisa en ámbar si la diferencia no la explica el cierre del día.
+ * que se apartan las dos cifras con palabras. Solo se avisa en ciruela si la diferencia no la explica el cierre del día.
  */
 
-/**
- * Lo que se enseña en la pestaña Cartera, bajo el resumen, sobre de dónde salen las participaciones de la vista: si
- * hay compras desde el último dato real se han contado con el cierre de su día y se ofrece cuadrarlas; si no, se dice
- * desde cuándo son las de Trade Republic.
- */
+/** Bajo el resumen de la pestaña, cuando toca cuadrar: hace semanas del último dato real, o puede haber habido un split. */
 @Composable
-internal fun EstadoDelCuadre(cartera: CarteraDeVista, alCuadrar: () -> Unit) {
-    if (cartera.filas.isEmpty()) return
-    val conCompras = cartera.filas.any { it.etf.conCompras }
+internal fun HayQueCuadrar(cartera: CarteraDeVista, alCuadrar: () -> Unit) = BandaPendiente(
+    stringResource(R.string.cartera_cuadre_con_compras),
+    stringResource(if (cartera.porSplit) R.string.cartera_cuadre_split_ayuda else R.string.cartera_cuadre_con_compras_ayuda),
+    alTocar = alCuadrar,
+)
+
+/** Cuando no hay que cuadrar, en la gestión: desde cuándo son las de Trade Republic, o desde cuándo van con el cierre. */
+@Composable
+internal fun detalleDelCuadre(cartera: CarteraDeVista): String {
     val cuadres = cartera.filas.map { it.etf.cuadre }
     val desde = cartera.datoReal
-    val estado = when {
-        cartera.porCuadrar -> EstadoCuadre.POR_CUADRAR
-        conCompras -> EstadoCuadre.AL_DIA
-        else -> EstadoCuadre.EXACTAS
+    return when {
+        cartera.filas.any { it.etf.conCompras } -> if (desde == null) stringResource(R.string.cartera_cuadre_al_dia) else stringResource(R.string.cartera_cuadre_al_dia_desde, Fechas.corta(desde))
+        cuadres.all { it != null } -> stringResource(R.string.cartera_cuadre_exactas_desde, Fechas.corta(cuadres.minOf { it!! }))
+        else -> stringResource(R.string.cartera_cuadre_exactas_partida)
     }
-    TarjetaCuadre(
-        estado = estado,
-        detalle = when {
-            cartera.porSplit -> stringResource(R.string.cartera_cuadre_split_ayuda)
-            estado == EstadoCuadre.POR_CUADRAR -> stringResource(R.string.cartera_cuadre_con_compras_ayuda)
-            estado == EstadoCuadre.AL_DIA && desde != null -> stringResource(R.string.cartera_cuadre_al_dia_ayuda, Fechas.corta(desde))
-            estado == EstadoCuadre.AL_DIA -> stringResource(R.string.cartera_cuadre_con_compras_ayuda)
-            cuadres.all { it != null } -> stringResource(R.string.cartera_cuadre_exactas_desde, Fechas.corta(cuadres.minOf { it!! }))
-            else -> stringResource(R.string.cartera_cuadre_exactas_partida)
-        },
-        alCuadrar = alCuadrar,
-    )
 }
 
 /**
@@ -101,7 +91,7 @@ internal fun EstadoDelCuadre(cartera: CarteraDeVista, alCuadrar: () -> Unit) {
 internal enum class EstadoCuadre { POR_CUADRAR, AL_DIA, EXACTAS }
 
 /**
- * De dónde salen las participaciones (de la pestaña o de un ETF) y la entrada para cuadrarlas. Por cuadrar es algo que
+ * De dónde salen las participaciones de un ETF y la entrada para cuadrarlas. Por cuadrar es algo que
  * espera: va en su banda. Al día o exactas es solo un dato: una fila discreta.
  */
 @Composable
@@ -257,7 +247,7 @@ private fun LineaDeCuadre(
 
 /**
  * Lo que se apartan lo escrito y lo calculado, con su icono: la marca de visto si coinciden, la de
- * información si es poco y, en ámbar, si es más de lo que explica el cierre del día.
+ * información si es poco y, en ciruela, si es más de lo que explica el cierre del día.
  */
 @Composable
 private fun TextoDiferencia(diferencia: DiferenciaCuadre) {
@@ -312,7 +302,7 @@ private fun CampoDeCuadre(
 @Composable
 private fun CuadresAnteriores(cuadres: List<Cuadre>, nombreFondo: (String?) -> String, alBorrar: (Cuadre) -> Unit) {
     Tarjeta(separacion = Espacio.s) {
-        CabeceraSeccion(stringResource(R.string.cartera_cuadre_anteriores), icono = R.drawable.ic_check_circulo)
+        CabeceraSeccion(stringResource(R.string.cartera_cuadre_anteriores))
         cuadres.forEachIndexed { i, cuadre ->
             if (i > 0) Separador()
             val fondo = nombreFondo(cuadre.isin)

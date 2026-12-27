@@ -1,23 +1,19 @@
 package es.carteraconjunta.app.ui.graficos
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,10 +28,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
@@ -44,48 +38,6 @@ import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.core.Dinero
 import java.time.YearMonth
-
-/** Una fila de [BarrasDivergentes]: [valor] en céntimos decide el lado y el largo; [texto] es lo que se lee. */
-@Immutable
-data class FilaDivergente(val etiqueta: String, val valor: Long, val texto: String)
-
-/**
- * Barras horizontales que salen de un eje central: a la derecha y en verde lo que gana, a la izquierda y en rojo lo
- * que pierde. Cada fila lleva su nombre y su cifra con signo, así que no depende solo del color.
- */
-@Composable
-fun BarrasDivergentes(filas: List<FilaDivergente>, modifier: Modifier = Modifier) {
-    val fracciones = remember(filas) { Escalas.divergentes(filas.map { it.valor }) }
-    val c = Conjunta.colores
-    val eje = MaterialTheme.colorScheme.outlineVariant
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        filas.forEachIndexed { i, fila ->
-            val objetivo = fracciones[i]
-            val animada by animateFloatAsState(objetivo, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "barra")
-            val color = if (fila.valor >= 0) c.positivo else c.negativo
-            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(fila.etiqueta, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(fila.texto, style = MaterialTheme.typography.labelLarge, color = color)
-                }
-                Row(Modifier.fillMaxWidth().height(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) {
-                        if (animada < 0f) Barra(-animada, color)
-                    }
-                    Box(Modifier.width(2.dp).fillMaxHeight().background(eje))
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-                        if (animada > 0f) Barra(animada, color)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Barra(fraccion: Float, color: Color) {
-    Box(Modifier.fillMaxWidth(fraccion.coerceIn(0.02f, 1f)).fillMaxHeight().background(color))
-}
 
 /**
  * Lo que entra y lo que sale cada mes, de borde a borde: detrás, ancho y en gris, con su filo de tinta arriba, lo que entra;

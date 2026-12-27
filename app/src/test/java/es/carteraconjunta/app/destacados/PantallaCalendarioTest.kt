@@ -8,14 +8,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -63,12 +62,9 @@ class PantallaCalendarioTest {
         hay("Calendario")
         // 1.000 € menos los 800 del alquiler: llega con 200 €, que es lo más bajo.
         hay("La conjunta llega a la nómina", subcadena = true)
-        hay("200,00\u00A0€", subcadena = true)
-        // La frase no repite la cifra grande de encima («Al llegar la nómina 200,00 €»).
-        assertEquals(0, pantalla.onAllNodesWithText("llega a la nómina", substring = true).fetchSemanticsNodes()
-            .count { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { "200,00" in it.text } })
+        hay(" con 200\u00A0€.", subcadena = true)
+        fila("Con la nómina", "200,00\u00A0€")
         hay("La nómina llega a Cuenta inventada de Ana, fuera de esta vista.")
-        hay("Saldo previsto")
         // El día del alquiler: lo previsto, con su categoría.
         if (YearMonth.from(alquiler) != YearMonth.from(hoy)) pulsar("Mes siguiente")
         pulsarDia(alquiler)
@@ -78,16 +74,15 @@ class PantallaCalendarioTest {
     }
 
     @Test
-    fun sinNominaLaCifraGrandeDiceDeQueDiaEs() {
-        // Sin nómina en ninguna cuenta, la cifra grande es el saldo del último de los 60 días: lleva su fecha, para que no
-        // se lea como lo más bajo de la frase de debajo (que aquí es la misma cifra: tras el segundo alquiler no hay más).
+    fun sinNominaLaUltimaCifraDiceDeQueDiaEs() {
+        // Sin nómina en ninguna cuenta, la última cifra es el saldo del último de los 60 días: lleva su fecha, para que no
+        // se lea como lo más bajo de la frase (que aquí es la misma cifra: tras el segundo alquiler no hay más).
         cuenta("casa", "conjunta", "Cuenta de casa inventada", 1_000_000)
         (1L..5L).forEach { movimiento("casa", alquiler.minusMonths(it), -80_000, "RECIBO ALQUILER INVENTADO", "vivienda") }
         pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
         hay("Calendario")
-        hay("Saldo previsto el " + fechaCorta(hoy.plusDays(60), hoy))
+        fila("En 60 días", fechaCorta(hoy.plusDays(60), hoy))
         hay("lo más bajo llega", subcadena = true)
-        assertEquals(0, pantalla.onAllNodesWithText("Dentro de 60 días").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -98,27 +93,25 @@ class PantallaCalendarioTest {
         if (pasado != null) movimiento("casa", pasado, -2_000, "COMPRA INVENTADA", "supermercado")
         pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
         hay("Calendario")
-        hay("Saldo previsto")
         if (pasado != null) casilla(pasado, "Llegó -20,00\u00A0€")
         if (YearMonth.from(alquiler) != YearMonth.from(hoy)) pulsar("Mes siguiente")
         casilla(alquiler, "Previsto -800,00\u00A0€")
     }
 
     /**
-     * La tarjeta del saldo previsto dice el saldo de hoy y, si cae otro día que el de la cifra grande, lo más bajo con su
+     * Bajo la frase van el saldo de hoy y, si cae otro día que el de la última cifra, lo más bajo con su
      * día (decidido por el dueño el 25 de octubre de 2026). La leyenda del mes es decorativa para TalkBack (cada casilla
      * ya dice si llegó o es previsto): se ve en las capturas.
      */
     @Test
-    fun laTarjetaDiceElSaldoDeHoyYLoMasBajo() {
+    fun bajoLaFraseVanElSaldoDeHoyYLoMasBajo() {
         // Sin nómina, 10.000 € en la cuenta de casa: los dos alquileres de los 60 días la dejan en 8.400 € tras el
-        // segundo, y así se queda hasta el último día, que es la cifra grande.
+        // segundo, y así se queda hasta el último día, que es la última cifra.
         cuenta("casa", "conjunta", "Cuenta de casa inventada", 1_000_000)
         (1L..5L).forEach { movimiento("casa", alquiler.minusMonths(it), -80_000, "RECIBO ALQUILER INVENTADO", "vivienda") }
         pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
         hay("Calendario")
-        hay("Saldo previsto el " + fechaCorta(hoy.plusDays(60), hoy))
-        // Las filas se leen enteras, cada una de una vez (el día de lo más bajo lo prueba ResumenCalendarioTest).
+        // Las cifras se leen enteras, cada una de una vez (el día de lo más bajo lo prueba ResumenCalendarioTest).
         fila("Hoy", "10.000,00\u00A0€")
         fila("Lo más bajo", "8.400,00\u00A0€")
     }
@@ -131,9 +124,6 @@ class PantallaCalendarioTest {
         hay("La conjunta llega a la nómina", subcadena = true)
         fila("Hoy", "1.000,00\u00A0€")
         fila("Lo más bajo", fechaCorta(alquiler, hoy), "200,00\u00A0€")
-        // Y la frase dice desde qué día no baja de esa cifra.
-        val desde = if (YearMonth.from(alquiler) == YearMonth.from(hoy)) "el ${alquiler.dayOfMonth}" else "el " + fechaCorta(alquiler, hoy)
-        hay(", sin bajar de esa cifra desde $desde.", subcadena = true)
     }
 
     /** Una fila de la tarjeta de arriba, con todos sus [textos] en el mismo nodo (lo que lee TalkBack de una vez). */
@@ -158,7 +148,7 @@ class PantallaCalendarioTest {
     fun siNoLlegaDiceEnCuantoSeQuedaria() {
         sembrar(saldoCasa = 50_000)
         pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
-        hay("La conjunta se quedaría en -300,00\u00A0€", subcadena = true)
+        hay("La conjunta se quedaría en -300\u00A0€", subcadena = true)
         hay("cinco días antes de la nómina", subcadena = true)
     }
 
@@ -185,14 +175,10 @@ class PantallaCalendarioTest {
             }
         }
         hay("Hasta la nómina", subcadena = true)
-        pulsar("Ver los próximos 60 días")
-        hay("Calendario")
+        pulsar("Calendario")
         hay("La conjunta llega a la nómina", subcadena = true)
         pulsar("Inicio")
         assertEquals(1, enInicio)
-        // Desde la tarjeta, «Ver todos los recibos» sigue abriendo los recibos.
-        pulsar("Ver todos los recibos")
-        hay("Recibos y suscripciones")
     }
 
     @Test
@@ -214,9 +200,7 @@ class PantallaCalendarioTest {
         pantalla.waitForIdle()
     }
 
-    private fun hay(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun hay(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena = subcadena)
 
     private fun pulsar(texto: String) {
         pantalla.waitUntil(timeoutMillis = 10_000) {

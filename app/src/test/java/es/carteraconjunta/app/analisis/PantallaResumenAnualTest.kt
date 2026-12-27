@@ -13,7 +13,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -21,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.vistaElegida
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Categoria
 import org.junit.Assert.assertEquals
@@ -75,13 +75,11 @@ class PantallaResumenAnualTest {
     @Test
     fun alEntrarSeVeElAnoEnCursoConSusCifras() {
         abrir()
-        esperar("Ahorro en lo que va de $esteAno")
-        esperar("+1.454,50\u00A0€")
-        esperar("Tasa de ahorro: 97,0\u00A0%")
-        esperar("1.500,00\u00A0€")
+        esperar("Lleváis ahorrados 1.455\u00A0€, el 97\u00A0% de lo que ha entrado.")
+        esperar("1.500\u00A0€")
         esperar("Mes a mes")
         esperar("Media mensual")
-        esperar("Categorías del año")
+        esperar("En qué se ha ido")
         // Hay datos de dos años: se puede elegir, y el elegido es el de ahora.
         chip(esteAno).assertIsSelected()
         assertEquals(1, pantalla.onAllNodes(hasText(anterior.toString()) and isSelectable()).fetchSemanticsNodes().size)
@@ -93,12 +91,11 @@ class PantallaResumenAnualTest {
         esperar("Mes a mes")
         chip(anterior).performClick()
 
-        esperar("Ahorro de $anterior")
         // Ingresos 7.000, gastos 420 (ni el traspaso ni la inversión), invertido 70.
-        esperar("+6.580,00\u00A0€")
-        esperar("7.000,00\u00A0€")
-        esperar("420,00\u00A0€")
-        esperar("70,00\u00A0€")
+        esperar("Ahorrasteis 6.580\u00A0€, el 94\u00A0% de lo que ha entrado.")
+        esperar("7.000\u00A0€")
+        esperar("420\u00A0€")
+        esperar("70\u00A0€")
         // De junio a diciembre: siete meses. Junio gastó 400 y septiembre 20; de los cinco a cero, el primero es julio.
         esperar("De 7 meses completos")
         esperar("-60,00\u00A0€")
@@ -112,12 +109,12 @@ class PantallaResumenAnualTest {
         abrir()
         esperar("Mes a mes")
         chip(anterior).performClick()
-        esperar("Ahorro de $anterior")
+        esperar("Ahorrasteis", subcadena = true)
 
         val compras = pantalla.onNode(hasText("Compras") and hasClickAction())
         val supermercado = pantalla.onNode(hasText("Supermercado") and hasClickAction())
-        esperar("71,4\u00A0% del gasto")
-        esperar("28,6\u00A0% del gasto")
+        esperar("71,4\u00A0%")
+        esperar("28,6\u00A0%")
         assertEquals(true, compras.fetchSemanticsNode().positionInRoot.y < supermercado.fetchSemanticsNode().positionInRoot.y)
 
         supermercado.performScrollTo().performClick()
@@ -129,30 +126,29 @@ class PantallaResumenAnualTest {
         abrir()
         esperar("Mes a mes")
         chip(anterior).performClick()
-        esperar("Ahorro de $anterior")
+        esperar("Ahorrasteis", subcadena = true)
 
         // Junio es el sexto de los doce meses del gráfico (el eje de la derecha se lleva una parte del ancho).
         pantalla.onNode(hasContentDescription("Ingresos y gastos de cada mes de $anterior", substring = true))
             .performScrollTo()
             .performTouchInput { click(Offset(width * 5.5f / 12f * 0.88f, height / 2f)) }
-        esperar("Ver el mes")
-        esperar("+1.000,00\u00A0€")
-        esperar("-400,00\u00A0€")
+        // En lugar del mes de más y el de menos gasto, el mes tocado: lo que entró, lo que salió y lo que quedó.
+        esperar("Entraron 1.000\u00A0€ y salieron 400\u00A0€")
         esperar("+600,00\u00A0€")
 
-        pantalla.onNodeWithText("Ver el mes").performClick()
+        pantalla.onNode(hasText("+600,00\u00A0€") and hasClickAction()).performClick()
         assertEquals(listOf(YearMonth.of(anterior, 6)), mesesVistos)
     }
 
     @Test
     fun enUnaVistaSinMovimientosSeDiceYEnOtraSalen() {
         abrir()
-        esperar("Ahorro en lo que va de $esteAno")
+        esperar("Lleváis ahorrados", subcadena = true)
         pantalla.onNode(hasText("Ana") and isSelectable()).performClick()
         esperar("Sin movimientos en $esteAno")
         assertEquals(0, pantalla.onAllNodesWithText("Mes a mes").fetchSemanticsNodes().size)
         pantalla.onNode(hasText("Conjunta") and isSelectable()).performClick()
-        esperar("Ahorro en lo que va de $esteAno")
+        esperar("En la cuenta conjunta han quedado 1.455\u00A0€", subcadena = true)
     }
 
     private fun abrir() {
@@ -172,7 +168,7 @@ class PantallaResumenAnualTest {
                 )
             }
         }
-        esperar("Resumen de $esteAno")
+        esperar(esteAno.toString())
     }
 
     /** El chip de un año. */
@@ -188,7 +184,5 @@ class PantallaResumenAnualTest {
     }
 
     /** Espera a que haya en pantalla un texto: el resumen se lee de Room y se calcula fuera del hilo principal. */
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 }

@@ -305,7 +305,7 @@ private fun FilaVersion(e: EstadoMovil) {
 }
 
 /**
- * En la pantalla de las notificaciones de Trade Republic, si no llegan: qué pasa y el paso que lo arregla, en ámbar. Si
+ * En la pantalla de las notificaciones de Trade Republic, si no llegan: qué pasa y el paso que lo arregla, en ciruela. Si
  * no pasa nada, nada.
  */
 @Composable

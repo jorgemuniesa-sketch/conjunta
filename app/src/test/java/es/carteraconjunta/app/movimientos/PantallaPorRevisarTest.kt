@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.runBlocking
@@ -254,11 +255,7 @@ class PantallaPorRevisarTest {
         )
     }
 
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto)
 
-    private fun esperarQueNoEste(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
-    }
+    private fun esperarQueNoEste(texto: String) = pantalla.esperarTexto(texto, falta = true)
 }

@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
@@ -257,59 +258,28 @@ private fun Resumen(resumen: ResumenCalendario, calendario: Calendario, todas: M
     }
 }
 
-/**
- * La frase de [resumen] con [sujeto] delante. Si llega a la nómina, sin cifras: con cuánto llega es la cifra grande de
- * encima y lo más bajo, si es otro día, la fila de debajo («El total llega a la nómina del 28 con 10.613,63 €» repetía la
- * cifra grande).
- */
+/** La frase de [resumen] con [sujeto] delante, en euros redondos: al céntimo están las cifras de debajo. */
 @Composable
-internal fun fraseDelResumen(resumen: ResumenCalendario, sujeto: String, hoy: LocalDate): String = when (resumen) {
-    is ResumenCalendario.Llega -> if (resumen.minimoDesdeAntes) {
-        stringResource(R.string.calendario_llega_desde, sujeto, delDia(resumen.nomina, hoy), elDia(resumen.diaMinimo, hoy))
-    } else if (resumen.minimoAlLlegar) {
-        stringResource(R.string.calendario_llega_justo, sujeto, delDia(resumen.nomina, hoy))
-    } else {
-        stringResource(R.string.calendario_llega, sujeto, delDia(resumen.nomina, hoy))
-    }
-    is ResumenCalendario.NoLlega -> when {
-        resumen.yaEnNegativo && resumen.diaMinimo == hoy ->
-            stringResource(R.string.calendario_ya_negativo_sin_mas, sujeto, resumen.minimo.formatear(), delDia(resumen.nomina, hoy))
-        resumen.yaEnNegativo -> stringResource(
-            R.string.calendario_ya_negativo,
-            sujeto,
-            resumen.saldoHoy.formatear(),
-            delDia(resumen.nomina, hoy),
-            resumen.minimo.formatear(),
-            elDia(resumen.diaMinimo, hoy),
-        )
-        resumen.unSoloDia -> stringResource(R.string.calendario_no_llega, sujeto, resumen.minimo.formatear(), elDia(resumen.diaMinimo, hoy), diasAntes(resumen.diasAntes))
-        else -> stringResource(
-            R.string.calendario_no_llega_y_baja,
-            sujeto,
-            elDia(resumen.primerDia, hoy),
-            diasAntes(resumen.diasAntes),
-            resumen.minimo.formatear(),
-            elDia(resumen.diaMinimo, hoy),
-        )
-    }
-    is ResumenCalendario.SinNomina -> stringResource(R.string.calendario_sin_nomina, sujeto, resumen.minimo.formatear(), elDia(resumen.diaMinimo, hoy))
-    is ResumenCalendario.SinNominaEnNegativo -> when {
-        resumen.yaEnNegativo -> stringResource(
-            R.string.calendario_sin_nomina_ya_negativo,
-            sujeto,
-            resumen.saldoHoy.formatear(),
-            resumen.minimo.formatear(),
-            elDia(resumen.diaMinimo, hoy),
-        )
-        resumen.primerDia == resumen.diaMinimo ->
-            stringResource(R.string.calendario_sin_nomina_negativo_justo, sujeto, resumen.minimo.formatear(), elDia(resumen.diaMinimo, hoy))
-        else -> stringResource(
-            R.string.calendario_sin_nomina_negativo,
-            sujeto,
-            elDia(resumen.primerDia, hoy),
-            resumen.minimo.formatear(),
-            elDia(resumen.diaMinimo, hoy),
-        )
+internal fun fraseDelResumen(resumen: ResumenCalendario, sujeto: String, hoy: LocalDate): String {
+    fun euros(importe: Dinero) = FormatoAnalisis.eurosRedondos(importe)
+    val minimo = euros(resumen.minimo)
+    val suDia = elDia(resumen.diaMinimo, hoy)
+    return when (resumen) {
+        is ResumenCalendario.Llega ->
+            stringResource(R.string.calendario_llega, sujeto, delDia(resumen.nomina, hoy), aproximado(euros(resumen.conCuanto), resumen.aproximado))
+        is ResumenCalendario.NoLlega -> when {
+            resumen.yaEnNegativo && resumen.diaMinimo == hoy -> stringResource(R.string.calendario_ya_negativo_sin_mas, sujeto, minimo, delDia(resumen.nomina, hoy))
+            resumen.yaEnNegativo ->
+                stringResource(R.string.calendario_ya_negativo, sujeto, euros(resumen.saldoHoy), delDia(resumen.nomina, hoy), minimo, suDia)
+            resumen.unSoloDia -> stringResource(R.string.calendario_no_llega, sujeto, minimo, suDia, diasAntes(resumen.diasAntes))
+            else -> stringResource(R.string.calendario_no_llega_y_baja, sujeto, elDia(resumen.primerDia, hoy), diasAntes(resumen.diasAntes), minimo, suDia)
+        }
+        is ResumenCalendario.SinNomina -> stringResource(R.string.calendario_sin_nomina, sujeto, minimo, suDia)
+        is ResumenCalendario.SinNominaEnNegativo -> when {
+            resumen.yaEnNegativo -> stringResource(R.string.calendario_sin_nomina_ya_negativo, sujeto, euros(resumen.saldoHoy), minimo, suDia)
+            resumen.primerDia == resumen.diaMinimo -> stringResource(R.string.calendario_sin_nomina_negativo_justo, sujeto, minimo, suDia)
+            else -> stringResource(R.string.calendario_sin_nomina_negativo, sujeto, elDia(resumen.primerDia, hoy), minimo, suDia)
+        }
     }
 }
 
@@ -391,7 +361,7 @@ private fun FlechaMes(@DrawableRes icono: Int, descripcion: String, alPulsar: ((
 /** Lo que separa una casilla de otra, en las dos direcciones. */
 private val ESPACIO_CASILLAS = 4.dp
 
-/** Las semanas de [mes], de lunes a domingo, con cada día en su baldosa. */
+/** Las semanas de [mes], de lunes a domingo, con cada día en su casilla. */
 @Composable
 private fun Cuadricula(mes: YearMonth, calendario: Calendario, elegido: LocalDate, alElegir: (LocalDate) -> Unit) {
     val letras = stringResource(R.string.calendario_semana).split(',')
@@ -426,8 +396,8 @@ private fun Cuadricula(mes: YearMonth, calendario: Calendario, elegido: LocalDat
 }
 
 /**
- * Un día en su baldosa: el número y, debajo, lo que cambia el saldo de la vista. Hoy lleva un aro del verde de la marca;
- * el día elegido, la baldosa entera en ese verde. Los días que vienen van sobre el color de las baldosas; los pasados,
+ * Un día en su casilla: el número y, debajo, lo que cambia el saldo de la vista. Hoy lleva un aro de la tinta de la vista;
+ * el día elegido, la casilla entera en esa tinta. Los días que vienen llevan un fondo suave; los pasados,
  * al aire y más apagados; con el saldo previsto en negativo, en rojo suave y con el número en rojo. Fuera de los 60
  * días, apagado y sin tocar.
  */
@@ -457,7 +427,7 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
             .heightIn(min = 56.dp)
             .clip(forma)
             .background(fondo)
-            // Hoy, siempre con su aro: del verde de la marca o, si además es el elegido, claro sobre el verde.
+            // Hoy, siempre con su aro: de la tinta de la vista o, si además es el elegido, claro sobre ella.
             .then(if (esHoy) Modifier.border(BorderStroke(1.5.dp, if (elegida) esquema.onPrimary.copy(alpha = 0.6f) else esquema.primary), forma) else Modifier)
             .then(
                 if (dia != null) {
@@ -537,7 +507,7 @@ private fun descripcionCasilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: Lo
 
 /**
  * Qué es cada marca de la cuadrícula: los días pasados (lo que llegó, sin fondo) y los que vienen (lo previsto, con el
- * fondo de las baldosas), con el mismo estilo que los días; hoy, el día elegido y, si lo hay, el saldo en negativo.
+ * fondo suave), con el mismo estilo que los días; hoy, el día elegido y, si lo hay, el saldo en negativo.
  * Decorativa para TalkBack: cada casilla ya lo dice.
  */
 @Composable
@@ -565,7 +535,7 @@ private fun LeyendaMes(conNegativo: Boolean) {
 }
 
 /**
- * Un día en pequeño para la leyenda, con el estilo de [Casilla]: la forma de la baldosa, su fondo solo si el día está
+ * Un día en pequeño para la leyenda, con el estilo de [Casilla]: la forma de la casilla, su fondo solo si el día está
  * por venir, y una cifra (el €) con la letra y el color de los importes de ese día.
  */
 @Composable

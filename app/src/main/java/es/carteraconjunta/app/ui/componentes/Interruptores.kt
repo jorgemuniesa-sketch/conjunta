@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.ui.componentes
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +25,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 
 /*
- * Encender y apagar algo (ver *Componentes* en docs/DISENO.md): el interruptor de Material con los colores de la marca
+ * Encender y apagar algo (ver *Componentes* en docs/DISENO.md): el interruptor de Material con los colores de la app
  * y una marca de verificación dentro cuando está encendido, para que no dependa solo del color; y la fila de ajustes que
  * es entera un interruptor.
  */
@@ -69,7 +68,7 @@ fun Interruptor(encendido: Boolean, alCambiar: ((Boolean) -> Unit)?, modifier: M
 
 /**
  * Una fila de ajustes que es entera un interruptor: se acierta mejor y el lector de pantalla la lee de una vez (nombre,
- * línea de ayuda y si está encendida). El [icono] ya no se pinta. Mide al menos 48 dp; el relleno lo pone quien la usa con [modifier].
+ * línea de ayuda y si está encendida). Mide al menos 48 dp; el relleno lo pone quien la usa con [modifier].
  */
 @Composable
 fun FilaInterruptor(
@@ -78,7 +77,6 @@ fun FilaInterruptor(
     alCambiar: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     ayuda: String? = null,
-    @DrawableRes @Suppress("UNUSED_PARAMETER") icono: Int? = null,
 ) {
     val haptico = LocalHapticFeedback.current
     Row(
@@ -108,6 +106,3 @@ fun FilaInterruptor(
 fun InterruptorDeLibro(titulo: String, encendido: Boolean, alCambiar: (Boolean) -> Unit, ayuda: String? = null) {
     FilaInterruptor(titulo, encendido, alCambiar, Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen, vertical = 10.dp), ayuda)
 }
-
-/** El lado de la baldosa del icono de una [FilaInterruptor] o de una fila de menú pequeña. */
-val TAMANO_ICONO_FILA = 36.dp

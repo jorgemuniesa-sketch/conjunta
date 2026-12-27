@@ -1,8 +1,10 @@
 package es.carteraconjunta.app.objetivos
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.inicioEntero
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -64,20 +66,14 @@ class PantallaColchonTest {
         arrayOf<Any>(cuenta, "m-$fecha", fecha, centimos, texto),
     )
 
-    private fun esperar(texto: String, subcadena: Boolean = false) = try {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-        val textos = pantalla.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap { raiz ->
-            fun todos(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
-                n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.map { it.text } + n.children.flatMap(::todos)
-            todos(raiz)
-        }
-        throw AssertionError("No sale «$texto». En pantalla: $textos", e)
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
-    private fun pulsar(texto: String) = pantalla.onNodeWithText(texto).performScrollTo().performClick()
+    private fun pulsar(texto: String) {
+        val nodo = pantalla.onNodeWithText(texto)
+        // La cabecera, con la vuelta, no se desplaza.
+        runCatching { nodo.performScrollTo() }
+        nodo.performClick()
+    }
 
     @Test
     fun laTarjetaDiceLosMesesCubiertosYAbreSuPantallaConLaMeta() {
@@ -87,9 +83,10 @@ class PantallaColchonTest {
         esperar("Meta de 6 meses cumplida")
         esperar("1.000,00\u00A0€")
 
-        pulsar("Vuestro colchón")
+        // Por «Ver», en su cabecera, o por el menú del final.
+        pantalla.onNode(hasText("Vuestro colchón") and hasClickAction()).performScrollTo().performClick()
+        esperar("Con lo que hay en las cuentas viviríais 8 meses.")
         esperar("Lo que cuesta vivir un mes")
-        esperar("Para 6 meses hacen falta 6.000,00\u00A0€.")
         pulsar("12 meses")
         esperar("Faltan 4.000,00\u00A0€ para 12 meses")
         // La meta va en los ajustes compartidos: viaja al otro móvil.

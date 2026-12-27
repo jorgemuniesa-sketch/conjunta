@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
@@ -69,15 +70,7 @@ class PantallaEstandoJuntosTest {
         shadowOf((app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter).setEnabled(encendido)
     }
 
-    private fun esperar(texto: String) {
-        try {
-            pantalla.waitUntil(10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-        } catch (e: Throwable) {
-            System.err.println("ESTADO " + app.nearby.estado.value + " ocupado=" + app.nearby.ocupado)
-            for (n in pantalla.onAllNodes(androidx.compose.ui.test.hasText("", substring = true)).fetchSemanticsNodes()) System.err.println("NODO " + n.config.toString().take(120))
-            throw e
-        }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto)
 
     private fun pulsar(texto: String) {
         pantalla.onNodeWithText(texto).performScrollTo().performClick()

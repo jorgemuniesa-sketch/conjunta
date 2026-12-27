@@ -125,6 +125,4 @@
     <!-- Estado breve, también fuera de Ajustes (Inicio) -->
     <string name="sinc_breve_juntos">Sincronizado estando juntos %1$s</string>
     <string name="sinc_breve_casa">Sincronizado en casa %1$s</string>
-    <string name="sinc_breve_desde">Sin sincronizar desde %1$s</string>
-    <string name="sinc_breve_nunca">Aún sin sincronizar con el otro móvil</string>
 </resources>

@@ -207,10 +207,12 @@ class Preferencias(context: Context) {
         const val CLAVE_FALTA_QUIEN = "falta_quien"
         const val CLAVE_PESTANA_ENTRADA = "pestana_entrada"
 
-        /** Inicio fue la primera pantalla que se personalizó y sigue en su clave de siempre. */
         const val PANTALLA_INICIO = "inicio"
 
-        /** `inicio_tarjetas` para Inicio; `pantalla_<id>` para las demás (`pantalla_cartera`, `pantalla_etf`…). */
+        /**
+         * `secciones_inicio`, `secciones_cartera`… Lo ordenado antes de «Dos tintas» (`inicio_tarjetas`, `pantalla_<id>`) no se
+         * lee: eran otras pantallas, con otras secciones, y aquí se empieza por lo de fábrica.
+         */
         fun claveDisposicion(pantalla: String): String = "secciones_$pantalla"
 
         /** `periodo_inicio`, `periodo_etf`…: una por gráfica. */

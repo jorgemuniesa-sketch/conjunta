@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
@@ -79,8 +79,8 @@ class NavegacionMovimientosTest {
         esperar("Inversión, pasa a la cartera · Cuenta inventada")
         esperar("-30,00\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithText("-42,50\u00A0€").fetchSemanticsNodes().size)
-        // Los 12,50 € del súper salen tres veces: en su fila, en los gastos y en el ahorro.
-        assertEquals(3, pantalla.onAllNodesWithText("-12,50\u00A0€").fetchSemanticsNodes().size)
+        // Lo gastado es solo lo del súper.
+        esperar("13\u00A0€ gastados.")
     }
 
     @Test
@@ -107,10 +107,10 @@ class NavegacionMovimientosTest {
         esperar("Super Inventado")
         // En la lista ya no están los presupuestos ni los gráficos: están en Análisis.
         assertEquals(0, pantalla.onAllNodesWithText("Presupuestos").fetchSemanticsNodes().size)
-        assertEquals(0, pantalla.onAllNodesWithText("Gastos por categoría").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("En qué se va").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Presupuestos")
-        esperar("Gastos por categoría")
+        esperar("En qué se va")
     }
 
     @Test
@@ -170,8 +170,9 @@ class NavegacionMovimientosTest {
     fun losPresupuestosSeEditanDesdeElAnalisisYSeVuelveAEl() {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("No hay presupuestos en esta vista.")
-        pantalla.onNodeWithText("Editar").performClick()
+        esperar("Presupuestos")
+        // Sin ninguno, la sección es solo su título y cómo poner el primero.
+        pantalla.onNode(hasText("Poner") and hasClickAction()).performScrollTo().performClick()
         esperar("Gasto total del mes")
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Análisis de ", subcadena = true)
@@ -205,14 +206,10 @@ class NavegacionMovimientosTest {
     fun delAnalisisSeVaALosMovimientosDeUnaCategoriaYSeVuelveAEl() {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperarCategorias()
-        // La categoría sale en el reparto de gastos y en la lista frente a la media: las dos llevan a lo mismo.
-        val supermercado = pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())
-        pantalla.waitUntil(ESPERA_MS) { supermercado.fetchSemanticsNodes().size >= 2 }
-        assertEquals(2, supermercado.fetchSemanticsNodes().size)
-        supermercado.onFirst().performScrollTo().performClick()
+        esperar("En qué se va")
+        pantalla.onNode(hasText("Supermercado") and hasClickAction()).performScrollTo().performClick()
 
-        esperar("1 movimiento")
+        esperar("· 1 movimiento", subcadena = true)
         esperar("Super Inventado")
         // El total de la categoría y el importe del movimiento.
         assertEquals(2, pantalla.onAllNodesWithText("-12,50\u00A0€", substring = true).fetchSemanticsNodes().size)
@@ -228,19 +225,12 @@ class NavegacionMovimientosTest {
     }
 
     @Test
-    fun laOtraEntradaDeLaCategoriaYElComercioTambienLlevanASusMovimientos() {
+    fun elComercioTambienLlevaASusMovimientos() {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperarCategorias()
-        // Las dos entradas llegan por separado: se espera a la segunda (sin esto la prueba fallaba a veces).
-        pantalla.waitUntil(ESPERA_MS) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().size >= 2 }
-        pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())[1].performScrollTo().performClick()
-        esperar("1 movimiento")
-        pantalla.onNodeWithText("Análisis").performClick()
-
         esperar("Dónde más gastáis")
         pantalla.onNode(hasText("Super Inventado") and hasClickAction()).performScrollTo().performClick()
-        esperar("1 movimiento")
+        esperar("· 1 movimiento", subcadena = true)
         // El comercio arriba y su movimiento debajo.
         assertEquals(2, pantalla.onAllNodesWithText("Super Inventado", substring = true).fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Análisis").performClick()
@@ -252,20 +242,19 @@ class NavegacionMovimientosTest {
         val ano = AppConjunta.hoyMadridFecha().year
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Resumen de $ano")
-        pantalla.onNodeWithText("Resumen de $ano").performClick()
+        esperar("$ano, mes a mes")
+        pantalla.onNode(hasText("$ano, mes a mes") and hasClickAction()).performScrollTo().performClick()
 
-        esperar("Ahorro en lo que va de $ano")
         esperar("Mes a mes")
-        esperar("Categorías del año")
+        esperar("En qué se ha ido")
         // Las categorías del año llegan después de su título.
         pantalla.waitUntil(ESPERA_MS) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performScrollTo().performClick()
         // Los movimientos de la categoría en todo el año, y de ahí se vuelve al resumen.
-        esperar("Año $ano · Total")
+        esperar("Año $ano · Total", subcadena = true)
         esperar("Super Inventado")
-        pantalla.onNodeWithText("Resumen de $ano").performClick()
-        esperar("Categorías del año")
+        pantalla.onNode(hasText("$ano, mes a mes") and hasClickAction()).performClick()
+        esperar("En qué se ha ido")
 
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Análisis de ", subcadena = true)
@@ -293,14 +282,15 @@ class NavegacionMovimientosTest {
         // En CI, con la máquina cargada, el análisis aún puede repintarse y el toque caer en una fila que ya no está:
         // mientras se siga en el análisis sin abrir nada, se vuelve a tocar.
         val limite = System.currentTimeMillis() + 20_000
-        while (pantalla.onAllNodesWithText("1 movimiento").fetchSemanticsNodes().isEmpty() && System.currentTimeMillis() < limite) {
+        while (pantalla.onAllNodesWithText("· 1 movimiento", substring = true).fetchSemanticsNodes().isEmpty() && System.currentTimeMillis() < limite) {
             if (pantalla.onAllNodesWithText("Dónde más gastáis").fetchSemanticsNodes().isNotEmpty()) {
                 runCatching { pantalla.onNode(comercio).performClick() }
             }
-            runCatching { pantalla.waitUntil(timeoutMillis = 4_000) { pantalla.onAllNodesWithText("1 movimiento").fetchSemanticsNodes().isNotEmpty() } }
+            runCatching { pantalla.waitUntil(timeoutMillis = 4_000) { pantalla.onAllNodesWithText("· 1 movimiento", substring = true).fetchSemanticsNodes().isNotEmpty() } }
         }
-        esperar("1 movimiento")
+        esperar("· 1 movimiento", subcadena = true)
 
+        esperar("Análisis")
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Dónde más gastáis")
         pantalla.waitUntil(timeoutMillis = ESPERA_MS) { altura() == antes }
@@ -322,11 +312,7 @@ class NavegacionMovimientosTest {
      * Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. Con margen
      * de sobra: en CI, con la máquina cargada, el resumen del año llegó a tardar más de 10 s.
      */
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena, limite = ESPERA_MS)
 
     private companion object {
         /**
@@ -334,10 +320,5 @@ class NavegacionMovimientosTest {
          * ha llegado a tardar más de 10 s en pintar sus categorías.
          */
         const val ESPERA_MS = 30_000L
-    }
-
-    /** La tarjeta de las categorías: con el mes a medias no se comparan con su media, y su título lo dice. */
-    private fun esperarCategorias() = pantalla.waitUntil(ESPERA_MS) {
-        listOf("Lo gastado en cada categoría", "Cada categoría frente a su media").any { pantalla.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
     }
 }

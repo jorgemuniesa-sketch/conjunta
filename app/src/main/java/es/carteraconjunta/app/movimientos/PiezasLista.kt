@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -25,11 +23,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.FilaLibro
@@ -37,7 +33,6 @@ import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
@@ -55,9 +50,6 @@ import java.time.LocalDate
  * lista del mes, el buscador, los movimientos de una categoría, de una cifra o de una etiqueta, y «Por revisar»: un
  * movimiento se ve igual en todas.
  */
-
-/** Dónde empieza el texto de una fila: el relleno de la tarjeta, el icono y su separación. Ahí empiezan las líneas. */
-val SANGRIA_FILA: Dp = Espacio.relleno
 
 /**
  * La fila de un movimiento: el icono de su categoría, su nombre (en dos líneas como mucho) y debajo la categoría y la
@@ -88,11 +80,6 @@ fun FilaMovimiento(
         alTocar = alTocar,
     )
 }
-
-/** El color del importe de una fila: el de lo que entra o sale, o tinta secundaria si el dinero solo cambia de sitio. */
-@Composable
-internal fun colorDeFila(m: Movimiento): Color =
-    if (Totales.cambiaDeSitio(m)) Conjunta.colores.neutro else colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface
 
 /** Lo que dice la fila de la categoría: «Traspaso, no cuenta», «Sin categoría», «Ropa · a mano» o su nombre. */
 @Composable
@@ -154,25 +141,6 @@ internal fun DiaDeMovimientos(
     }
 }
 
-/** Una fila suelta de una lista perezosa (el buscador), de borde a borde como las de una [Tarjeta]. */
-@Suppress("UNUSED_PARAMETER")
-fun Modifier.tramoDeTarjeta(primera: Boolean, ultima: Boolean): Modifier = aSangre()
-
-/**
- * La cabecera de una pantalla interior de una lista (una categoría, una cifra, una etiqueta): su icono en grande, el
- * título en la letra de los títulos y debajo de qué periodo y de qué vista es.
- */
-@Composable
-internal fun CabeceraDeLista(titulo: String, subtitulo: String, icono: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        icono()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            TextoSuave(subtitulo)
-        }
-    }
-}
-
 /**
  * La cifra protagonista de una pantalla interior: arriba la [etiqueta] (cuántos movimientos), la [cifra] grande con los
  * céntimos pequeños y debajo lo que hay que saber de ella. Nunca se corta: con millones o con la letra grande se encoge.
@@ -217,7 +185,3 @@ fun AccionCabecera(texto: String, @DrawableRes icono: Int? = null, activa: Boole
         Text(texto, maxLines = 1)
     }
 }
-
-/** Un hueco al final de una lista, para que lo último no quede pegado a la barra de pestañas. */
-@Composable
-internal fun FinDeLista() = Spacer(Modifier.height(Espacio.l))

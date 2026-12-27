@@ -5,29 +5,19 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -81,11 +71,6 @@ internal fun dibujo(icono: IconoObjetivo): Int = when (icono) {
     IconoObjetivo.ESTUDIOS -> R.drawable.ic_objetivo_estudios
 }
 
-/** Con lo que se pinta un objetivo: la tinta de la vista. Cuál es lo dicen su nombre y su dibujo. */
-@Composable
-@ReadOnlyComposable
-internal fun colorDe(@Suppress("UNUSED_PARAMETER") icono: IconoObjetivo): Color = Conjunta.colores.acento
-
 @Composable
 internal fun nombreDe(icono: IconoObjetivo): String = stringResource(
     when (icono) {
@@ -98,19 +83,13 @@ internal fun nombreDe(icono: IconoObjetivo): String = stringResource(
     },
 )
 
-/** El color con el que se pinta el progreso: el del objetivo y, cuando está conseguido, el positivo. */
-@Composable
-@ReadOnlyComposable
-internal fun colorDelProgreso(progreso: ProgresoObjetivo): Color =
-    colorDe(progreso.objetivo.icono)
-
 /**
  * La barra de un objetivo: se llena hasta lo conseguido y no pasa de llena. Con algo conseguido, por poco que sea, se
  * ve al menos un punto. Al cambiar el progreso se mueve con suavidad.
  */
 @Composable
 internal fun BarraObjetivo(progreso: ProgresoObjetivo, modifier: Modifier = Modifier, alto: Dp = 8.dp) {
-    val color = colorDelProgreso(progreso)
+    val color = Conjunta.colores.acento
     val fraccion by animateFloatAsState(progreso.fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "progreso")
     Box(
         modifier
@@ -126,22 +105,6 @@ internal fun BarraObjetivo(progreso: ProgresoObjetivo, modifier: Modifier = Modi
             }
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progreso.fraccion, 0f..1f) },
     )
-}
-
-/** La marca de un objetivo conseguido: una marca de verificación y la palabra, en el color positivo. Sin más fiesta. */
-@Composable
-internal fun MarcaConseguido(modifier: Modifier = Modifier) {
-    val c = Conjunta.colores
-    Surface(color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer, shape = MaterialTheme.shapes.small, modifier = modifier) {
-        Row(Modifier.padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_check_circulo), contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(
-                stringResource(R.string.objetivos_conseguido),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-        }
-    }
 }
 
 internal fun nombreDeCuenta(cuenta: Cuenta): String = cuenta.alias?.takeIf { it.isNotBlank() } ?: cuenta.nombre

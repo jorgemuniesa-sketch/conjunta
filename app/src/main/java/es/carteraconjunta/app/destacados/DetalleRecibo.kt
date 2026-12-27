@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,7 +33,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -42,15 +42,14 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BandaAviso
-import es.carteraconjunta.app.ui.componentes.Cifra
-import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.graficos.Escalas
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -65,6 +64,9 @@ import java.time.LocalDate
 
 /** Cuántos cargos pinta el gráfico como mucho: los últimos, para que las barras no queden como hilos. */
 private const val BARRAS = 13
+
+/** Los cargos que salen en la lista antes de pedirlos todos. */
+private const val COBROS_A_LA_VISTA = 3
 
 /** Con menos cargos que estos, el gráfico no dice más que la lista. */
 private const val BARRAS_MINIMAS = 3
@@ -101,7 +103,7 @@ internal fun DetalleRecibo(
     }
 }
 
-/** Lo que hay que saber antes que nada: que parece cancelado o va con retraso (en ámbar), que es nuevo o que no cuenta. */
+/** Lo que hay que saber antes que nada: que parece cancelado o va con retraso (en ciruela), que es nuevo o que no cuenta. */
 @Composable
 private fun Estado(recibo: Recibo, oculto: Boolean, hoy: LocalDate) {
     val (texto, gravedad) = when {
@@ -116,29 +118,29 @@ private fun Estado(recibo: Recibo, oculto: Boolean, hoy: LocalDate) {
     BandaAviso(texto, gravedad = gravedad)
 }
 
-/** Lo que se espera (la cifra de la pantalla), cada cuánto y cuándo llega; debajo, lo que cuesta al mes y al año. */
+/** Lo que cuesta, en una frase (cada vez, y lo que sale al mes o al año), y cuándo llega el próximo. */
 @Composable
 private fun Importes(recibo: Recibo, hoy: LocalDate) {
-    Tarjeta(separacion = Espacio.l) {
-        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(cadaCuanto(recibo.cadaMeses), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextoImporte(aproximado(recibo.importe.formatear(), recibo.variable), estilo = MaterialTheme.typography.displayMedium)
-            if (recibo.activo && !recibo.retrasado) {
-                Text(
-                    stringResource(R.string.recibos_proximo_cargo) + ": " + Formato.dia(recibo.siguiente).replaceFirstChar { it.lowercaseChar() }.let {
-                        if (recibo.siguiente.year == hoy.year) it else it + " de " + recibo.siguiente.year
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Cifras(
-            listOf(
-                Cifra(stringResource(R.string.recibos_al_mes), aproximado(recibo.alMes.formatear(), recibo.variable)),
-                Cifra(stringResource(R.string.recibos_al_ano), aproximado(recibo.alAno.formatear(), recibo.variable)),
-            ),
+    val cadaVez = aproximado(recibo.importe.formatear(), recibo.variable)
+    val alMes = aproximado(recibo.alMes.formatear(), recibo.variable)
+    val alAno = aproximado(recibo.alAno.formatear(), recibo.variable)
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Frase(
+            when (recibo.cadaMeses) {
+                1 -> stringResource(R.string.recibos_frase_mes, cadaVez, alAno)
+                12 -> stringResource(R.string.recibos_frase_ano, cadaVez, alMes)
+                else -> stringResource(R.string.recibos_frase_meses, cadaVez, recibo.cadaMeses, alMes, alAno)
+            },
         )
+        if (recibo.activo && !recibo.retrasado) {
+            Text(
+                stringResource(R.string.recibos_proximo_cargo) + ": " + Formato.dia(recibo.siguiente).replaceFirstChar { it.lowercaseChar() }.let {
+                    if (recibo.siguiente.year == hoy.year) it else it + " de " + recibo.siguiente.year
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -179,12 +181,19 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
                 BarrasDeCargos(cobros.takeLast(BARRAS), recibo.cadaMeses, Conjunta.colores.acento)
             }
         }
-        cobros.asReversed().forEach { cobro ->
+        // Los del gráfico ya están dibujados: a la vista, los últimos.
+        var todos by rememberSaveable { mutableStateOf(cobros.size <= COBROS_A_LA_VISTA + 1) }
+        cobros.asReversed().let { if (todos) it else it.take(COBROS_A_LA_VISTA) }.forEach { cobro ->
             FilaLibro(
                 titulo = Formato.fecha(cobro.fecha),
                 importe = cobro.importe.formatear(),
                 detalle = if (recibo.cambio?.desde == cobro.fecha) stringResource(R.string.recibos_precio_nuevo) else null,
             )
+        }
+        if (!todos) {
+            BotonTexto(onClick = { todos = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.recibos_ver_cargos, cobros.size))
+            }
         }
     }
 }

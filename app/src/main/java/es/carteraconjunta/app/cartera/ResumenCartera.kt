@@ -21,6 +21,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
@@ -41,6 +42,7 @@ import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Vista
 import java.math.BigDecimal
@@ -53,10 +55,11 @@ import java.time.LocalDate
 
 /**
  * Lo primero de la pestaña: la cartera de la vista en una frase (lo que vale y lo que ha ganado), su dibujo (lo que valía
- * cada día frente a lo aportado) y debajo lo invertido, lo que cuesta al año y, si se ha vendido algo, lo que se ganó.
+ * cada día frente a lo aportado) y debajo lo invertido, lo que rinde al año ([rentabilidad]; null mientras se calcula o si no
+ * se puede), lo que cuesta al año y, si se ha vendido algo, lo que se ganó.
  */
 @Composable
-internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: String, hoy: LocalDate) {
+internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: String, hoy: LocalDate, rentabilidad: RentabilidadCartera? = null) {
     val cifras = cartera.cifras
     Tarjeta(separacion = Espacio.l) {
         val sujeto = if (vista == Vista.TOTAL) stringResource(R.string.cartera_frase_sujeto) else stringResource(R.string.cartera_frase_sujeto_de, nombreVista)
@@ -75,12 +78,34 @@ internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: 
         Cifras(
             listOfNotNull(
                 Cifra(stringResource(R.string.panel_invertido), cifras.invertido.formatear()),
+                rindeAlAno(rentabilidad),
                 Cifra(stringResource(R.string.cartera_coste_al_ano), cartera.coste.alAno.formatear(), nota = ter?.let { stringResource(R.string.cartera_coste_nota, porcentajeCorto(it)) })
                     .takeIf { ter != null },
             ),
         )
         GanadoAlVender(cifras.realizada)
+        if (rentabilidad != null) AyudaPlegada(stringResource(R.string.cartera_rinde_explicacion), etiqueta = stringResource(R.string.cartera_rinde_ayuda))
     }
+}
+
+/**
+ * Lo que rinde la cartera al año contando cuándo entró cada euro (TIR). Con menos de un año de datos no se anualiza, que da
+ * cifras disparatadas: es lo que lleva en total. Mientras se calcula, una raya: así no se mueve lo de al lado al llegar.
+ */
+@Composable
+private fun rindeAlAno(rentabilidad: RentabilidadCartera?): Cifra {
+    val anual = rentabilidad?.anual
+    val cuanto = anual ?: rentabilidad?.periodo
+    return Cifra(
+        stringResource(if (rentabilidad == null || anual != null) R.string.cartera_rinde_al_ano else R.string.cartera_rinde_en_total),
+        cuanto?.let(FormatoAnalisis::porcentajeConSigno) ?: stringResource(R.string.cartera_rinde_sin_saber),
+        nota = if (rentabilidad != null && anual == null) stringResource(R.string.cartera_rinde_menos_de_un_ano) else null,
+        color = when (cuanto?.signum()) {
+            1 -> Conjunta.colores.positivo
+            -1 -> Conjunta.colores.negativo
+            else -> Color.Unspecified
+        },
+    )
 }
 
 /**

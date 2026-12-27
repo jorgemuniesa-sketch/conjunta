@@ -18,7 +18,6 @@
         <item quantity="other">y %1$d más</item>
     </plurals>
     <string name="proximos_ver_menos">Ver menos</string>
-    <string name="proximos_dia">%1$s %2$d</string>
     <plurals name="proximos_cada_meses">
         <item quantity="one">cada mes</item>
         <item quantity="many">cada %1$d meses</item>
@@ -26,7 +25,6 @@
     </plurals>
     <string name="proximos_cada_ano">cada año</string>
     <string name="proximos_con_retraso">con retraso</string>
-    <string name="proximos_ver_recibos">Ver todos los recibos</string>
     <string name="proximos_cargo_sin_concepto">Cargo sin concepto</string>
     <string name="proximos_ingreso_sin_concepto">Ingreso sin concepto</string>
     <string name="proximos_ingresos">Ingresos por llegar</string>
@@ -111,11 +109,7 @@
 
     <!-- Recibos y suscripciones -->
     <string name="recibos_titulo">Recibos y suscripciones</string>
-    <string name="recibos_ayuda">Lo que se cobra solo en vuestras cuentas: cada mes, cada pocos meses o una vez al año.</string>
-    <string name="recibos_al_mes">Al mes</string>
-    <string name="recibos_al_ano">Al año</string>
     <string name="recibos_al_mes_corto">%1$s al mes</string>
-    <string name="recibos_cuantos_etiqueta">Se cobran</string>
     <plurals name="recibos_cuantos">
         <item quantity="one">%1$d recibo</item>
         <item quantity="many">%1$d recibos</item>
@@ -187,7 +181,6 @@
 
     <!-- Calendario de cobros y pagos -->
     <string name="calendario_titulo">Calendario</string>
-    <string name="calendario_ayuda">Lo que se espera que entre y salga de las cuentas en los próximos 60 días y el saldo que dejaría cada día.</string>
     <string name="recibos_calendario_detalle">Lo que va a entrar y salir, día a día, y el saldo que dejaría</string>
     <string name="calendario_ver">Ver los próximos 60 días</string>
     <string name="calendario_sujeto_conjunta">La conjunta</string>
@@ -199,10 +192,7 @@
     <string name="calendario_del_dia">del %1$d</string>
     <string name="calendario_del_dia_mes">del %1$s</string>
     <!-- Debajo de «Al llegar la nómina» y su cifra, que no se repite; lo más bajo, si es otro día, va en su fila. -->
-    <string name="calendario_llega">%1$s **llega a la nómina** %2$s sin quedarse en negativo.</string>
-    <string name="calendario_llega_justo">%1$s **llega a la nómina** %2$s, y es lo más bajo de aquí a entonces.</string>
-    <!-- Llega con lo más bajo, pero ese saldo ya se alcanza antes: desde qué día no baja («desde el 26»). -->
-    <string name="calendario_llega_desde">%1$s **llega a la nómina** %2$s, sin bajar de esa cifra desde %3$s.</string>
+    <string name="calendario_llega">%1$s **llega a la nómina** %2$s con **%3$s**.</string>
     <string name="calendario_no_llega">%1$s se quedaría en **%2$s** %3$s, %4$s.</string>
     <string name="calendario_no_llega_y_baja">%1$s se quedaría **en negativo** %2$s, %3$s, y bajaría hasta %4$s %5$s.</string>
     <string name="calendario_ya_negativo">%1$s está hoy en %2$s y, antes de la nómina %3$s, bajaría hasta %4$s %5$s.</string>
@@ -231,12 +221,10 @@
     <string name="calendario_sin_nomina_ya_negativo">%1$s está hoy en %2$s; lo más bajo en los próximos 60 días, %3$s %4$s.</string>
     <string name="calendario_sin_saldo">Sin el saldo de las cuentas de esta vista, el calendario enseña lo previsto pero no el saldo de cada día. Se lee al actualizar los bancos.</string>
     <string name="calendario_nomina_fuera">La nómina llega a %1$s, fuera de esta vista.</string>
-    <string name="calendario_al_llegar_nomina">Al llegar la nómina</string>
     <!-- Bajo la cifra grande del calendario: el saldo leído de hoy, para saber de dónde se parte. -->
     <string name="calendario_resumen_hoy">Hoy</string>
     <string name="calendario_lo_mas_bajo">Lo más bajo</string>
     <!-- La cifra grande sin nómina: el saldo al acabar el último de los 60 días (puede ser también lo más bajo). -->
-    <string name="calendario_dentro_de_60">Saldo previsto el %1$s</string>
     <string name="calendario_cuenta_negativo">%1$s se quedaría en negativo %2$s: hasta %3$s %4$s</string>
     <string name="calendario_cuenta_ya_negativo">%1$s está en negativo: %2$s</string>
     <string name="calendario_mes_anterior">Mes anterior</string>
@@ -257,12 +245,10 @@
     <string name="calendario_casilla_hoy">Hoy</string>
     <string name="calendario_dia_saldo">Saldo previsto al acabar el día</string>
     <string name="calendario_dia_previsto">Previsto</string>
-    <string name="calendario_dia_llegado">Ya ha llegado</string>
     <string name="calendario_dia_nada_futuro">No se espera nada este día.</string>
     <string name="calendario_dia_nada_pasado">Este día no hubo movimientos.</string>
     <string name="calendario_dia_fuera">Fuera de los 60 días: aún no hay previsión.</string>
     <string name="calendario_plan">Plan de inversión</string>
-    <string name="calendario_grafico_titulo">Saldo previsto</string>
     <string name="calendario_grafico_suma">La suma</string>
     <string name="calendario_grafico_por_cuenta">Por cuenta</string>
     <string name="calendario_grafico_minimo">Lo más bajo, %1$s: %2$s</string>
@@ -280,4 +266,8 @@
     <string name="calendario_con_la_nomina">Con la nómina</string>
     <string name="calendario_al_final">En 60 días</string>
     <string name="proximos_calendario">Calendario</string>
+    <string name="recibos_frase_mes">Cuesta **%1$s** cada mes, %2$s al año.</string>
+    <string name="recibos_frase_meses">Cuesta **%1$s** cada %2$d meses: %3$s al mes, %4$s al año.</string>
+    <string name="recibos_frase_ano">Cuesta **%1$s** cada año, %2$s al mes.</string>
+    <string name="recibos_ver_cargos">Ver los %1$d</string>
 </resources>

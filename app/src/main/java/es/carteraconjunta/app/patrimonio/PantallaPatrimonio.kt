@@ -117,14 +117,7 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
                         Hoy(deVista, vista, nombres.getValue(vista))
                         Evolucion(deVista)
                     }
-                    if (conCartera) {
-                        Segmentado(
-                            opciones = listOf(stringResource(R.string.patrimonio_por_tipo), stringResource(R.string.patrimonio_por_cuenta)),
-                            elegida = modo.ordinal,
-                            alElegir = { modo = Modo.entries[it] },
-                        )
-                    }
-                    EnQueEsta(deVista, series, real)
+                    EnQueEsta(deVista, series, if (conCartera) modo else null) { modo = it }
                     Text(
                         stringResource(R.string.patrimonio_como),
                         style = MaterialTheme.typography.bodySmall,
@@ -160,7 +153,7 @@ private fun series(patrimonio: PatrimonioDeVista, modo: Modo, nombre: (Persona) 
             Serie(stringResource(R.string.diseno_parte_cartera), stringResource(R.string.patrimonio_cartera_ayuda), c.cartera, false) { it.cartera },
         )
         Modo.POR_CUENTA -> patrimonio.partes.mapIndexed { i, parte ->
-            // Colores de reparto, sin el pino (la cartera entera) ni el ámbar (lo aportado), que ya dicen otra cosa.
+            // Colores de reparto, sin los de la cartera entera y lo aportado, que ya dicen otra cosa.
             val color = c.serie(COLORES_DE_PARTES[i % COLORES_DE_PARTES.size])
             when (parte.tipo) {
                 TipoParte.EFECTIVO -> {
@@ -230,12 +223,20 @@ private fun Evolucion(patrimonio: PatrimonioDeVista) {
 
 /**
  * En qué está hoy el patrimonio, parte a parte: una tira con todas y debajo cada una
- * con su importe, lo que es del total y lo que ha cambiado, y la suma.
+ * con su importe, lo que es del total y lo que ha cambiado, y la suma. Con [modo], se elige mirarlo por tipo o por cuenta.
  */
 @Composable
-private fun EnQueEsta(patrimonio: PatrimonioDeVista, series: List<Serie>, modo: Modo) {
+private fun EnQueEsta(patrimonio: PatrimonioDeVista, series: List<Serie>, modo: Modo?, alElegir: (Modo) -> Unit) {
     val total = patrimonio.hoy.total
-    Seccion(stringResource(if (modo == Modo.POR_TIPO) R.string.patrimonio_hoy_por_tipo else R.string.patrimonio_hoy_por_cuenta)) {
+    Seccion(stringResource(R.string.patrimonio_en_que_esta)) {
+        if (modo != null) {
+            Segmentado(
+                opciones = listOf(stringResource(R.string.patrimonio_por_tipo), stringResource(R.string.patrimonio_por_cuenta)),
+                elegida = modo.ordinal,
+                alElegir = { alElegir(Modo.entries[it]) },
+                Modifier.padding(bottom = Espacio.l),
+            )
+        }
         if (series.size > 1 && total.centimos > 0) {
             val pesos = series.map { it.valor(patrimonio.hoy).centimos.coerceAtLeast(0).toFloat() / total.centimos }
             // Con muchas no caben los nombres debajo de cada trozo: ya los dicen las filas.

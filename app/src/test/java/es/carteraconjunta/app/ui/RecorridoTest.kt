@@ -208,11 +208,7 @@ class RecorridoTest {
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y los cálculos se hacen fuera del hilo principal. */
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena, limite = ESPERA_MS)
 
     private companion object {
         const val ESPERA_MS = 15_000L

@@ -2,13 +2,7 @@
 <resources>
     <!-- Tarjeta de Inicio -->
     <string name="objetivos_ver">Ver todos</string>
-    <string name="objetivos_invitacion">Ponedle nombre y cifra a lo que ahorráis.</string>
-    <string name="objetivos_invitacion_vista">Aún no hay objetivos en esta vista.</string>
-    <string name="objetivos_crear_corto">Crear</string>
-    <string name="objetivos_de">%1$s de %2$s</string>
-    <string name="objetivos_faltan">Faltan %1$s</string>
     <string name="objetivos_porcentaje">%1$d\u00A0%%</string>
-    <string name="objetivos_conseguido">Conseguido</string>
     <plurals name="objetivos_y_mas">
         <item quantity="one">y %1$d más</item>
         <item quantity="many">y %1$d más</item>
@@ -17,13 +11,11 @@
     <string name="objetivos_sin_cuenta">La cuenta de este objetivo ya no está. Editadlo para elegir otra.</string>
 
     <!-- Pantalla -->
-    <string name="objetivos_ayuda">Para qué ahorráis, cuánto y para cuándo. La app solo mide lo que ya hay: no mueve ni aparta dinero.</string>
     <string name="objetivos_anadir">Añadir</string>
     <string name="objetivos_vacio_titulo">Aún no hay objetivos</string>
     <string name="objetivos_vacio_texto">La entrada de un piso, un colchón para imprevistos, un viaje. Ponedle nombre y cifra y aquí veréis cómo va.</string>
     <string name="objetivos_crear">Crear objetivo</string>
     <string name="objetivos_de_quien_y_que">%1$s · %2$s</string>
-    <string name="objetivos_de_importe">de %1$s</string>
     <string name="objetivos_dato_falta">Falta</string>
     <string name="objetivos_dato_de_sobra">De más</string>
     <string name="objetivos_dato_fecha">Fecha límite</string>
@@ -104,7 +96,6 @@
     </plurals>
     <string name="colchon_cuesta_un_mes">Vivir un mes cuesta</string>
     <string name="colchon_para_los_anuales">Para los gastos de cada año</string>
-    <string name="colchon_al_mes">%1$s al mes</string>
     <string name="colchon_proximo">Próximo: %1$s, %2$s</string>
     <plurals name="colchon_aun_no_se_sabe">
         <item quantity="one">Aún no se sabe lo que cuesta vivir un mes: falta %1$d mes completo de movimientos.</item>
@@ -112,19 +103,11 @@
         <item quantity="other">Aún no se sabe lo que cuesta vivir un mes: faltan %1$d meses completos de movimientos.</item>
     </plurals>
     <string name="colchon_hay_en_cuentas">En las cuentas hay %1$s.</string>
-    <string name="colchon_ayuda">Cuántos meses se podría vivir con lo que hay en las cuentas y cuánto conviene apartar al mes para los gastos de cada año.</string>
-    <string name="colchon_meses_cubiertos">Meses cubiertos</string>
-    <string name="colchon_meta">Meta</string>
     <string name="colchon_meta_ayuda">Cuántos meses de gastos queréis tener en las cuentas. Es la misma en los dos móviles.</string>
     <plurals name="colchon_meta_opcion">
         <item quantity="one">%1$d mes</item>
         <item quantity="many">%1$d meses</item>
         <item quantity="other">%1$d meses</item>
-    </plurals>
-    <plurals name="colchon_hacen_falta">
-        <item quantity="one">Para %1$d mes hacen falta %2$s.</item>
-        <item quantity="many">Para %1$d meses hacen falta %2$s.</item>
-        <item quantity="other">Para %1$d meses hacen falta %2$s.</item>
     </plurals>
     <string name="colchon_coste_titulo">Lo que cuesta vivir un mes</string>
     <plurals name="colchon_coste_ayuda">
@@ -141,7 +124,6 @@
     <string name="colchon_variable">Gasto del día a día</string>
     <string name="colchon_variable_detalle">Lo habitual de un mes, sin recibos</string>
     <string name="colchon_leyenda_recibos">Recibos</string>
-    <string name="colchon_leyenda_variable">Día a día</string>
     <string name="colchon_grafico">Gasto de cada mes, en recibos y día a día: %1$s</string>
     <string name="colchon_grafico_mes">%1$s, recibos %2$s y día a día %3$s</string>
     <string name="colchon_mediana_nota">El día a día es la mediana de esos meses: un mes con un gasto fuera de lo normal no la mueve.</string>
@@ -163,7 +145,6 @@
     <string name="colchon_anuales_ayuda">Los recibos de cada año o de cada varios meses: el IBI, los seguros, la ITV, una matrícula…</string>
     <string name="colchon_anuales_al_ano">Al año</string>
     <string name="colchon_anuales_apartar">Apartar al mes</string>
-    <string name="colchon_anuales_proximo">El próximo</string>
     <string name="colchon_anuales_vacio_titulo">Sin gastos anuales todavía</string>
     <string name="colchon_anuales_vacio">Aún no hay recibos de cada año ni de cada varios meses. Salen solos cuando un cargo se repite: el mismo comercio, en la misma cuenta, cada año o cada pocos meses.</string>
     <string name="colchon_al_ano">%1$s al año</string>

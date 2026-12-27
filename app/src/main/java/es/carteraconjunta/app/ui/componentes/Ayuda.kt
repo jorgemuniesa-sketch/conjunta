@@ -40,7 +40,7 @@ import es.carteraconjunta.app.ui.Movimiento
  * Un texto de ayuda fijo (cómo se cuenta algo, qué quiere decir una cifra) plegado detrás de una (i): se ve la (i) con
  * su [etiqueta] en tinta secundaria y, al tocarla, se despliega [texto] debajo. Así una tarjeta que se mira a diario no
  * repite cada día la misma explicación, y quien la quiere la tiene a un toque. Se anuncia como botón con su estado
- * («desplegada» o «plegada»); mide al menos 48 dp de alto. Sobre el panel de tinta, [color] es el blanco suave del panel.
+ * («desplegada» o «plegada»); mide al menos 48 dp de alto.
  */
 @Composable
 fun AyudaPlegada(

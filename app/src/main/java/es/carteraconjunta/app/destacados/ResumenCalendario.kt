@@ -29,16 +29,7 @@ internal sealed interface ResumenCalendario {
         override val minimo: Dinero,
         override val diaMinimo: LocalDate,
         override val aproximado: Boolean,
-    ) : ResumenCalendario {
-        /** Lo más bajo es con lo que llega (o lo de hoy, si la nómina es hoy): no hace falta decirlo aparte. */
-        val minimoAlLlegar: Boolean get() = minimo == conCuanto
-
-        /**
-         * Lo más bajo es con lo que llega, pero se alcanza antes del último día (el saldo se queda ahí): la fila «Lo más
-         * bajo» lo dice con su día, y la frase dice desde cuándo no baja (decidido por el dueño el 25 de octubre de 2026).
-         */
-        val minimoDesdeAntes: Boolean get() = minimoAlLlegar && diaMinimo.isBefore(nomina.minusDays(1))
-    }
+    ) : ResumenCalendario
 
     /** Antes de la nómina de [nomina] se quedaría en negativo: desde [primerDia] y como mucho [minimo]. */
     data class NoLlega(
@@ -110,11 +101,10 @@ internal sealed interface ResumenCalendario {
 }
 
 /**
- * Las filas bajo la cifra grande de la tarjeta del saldo previsto (decidido por el dueño el 25 de octubre de 2026): el
- * saldo de hoy ([hoy], el leído del banco), siempre; y lo más bajo ([minimo] y su [diaMinimo]) si cae un día distinto
- * del último del tramo, que es el de la cifra grande (el día antes de la nómina o el último de los 60). El tramo es el
- * de la cifra grande: hasta la nómina si la hay, y si no, el calendario entero. Si lo más bajo es hoy y es el mismo
- * saldo de hoy, la fila «Hoy» ya lo dice: no se repite.
+ * Las cifras bajo la frase (decidido por el dueño el 25 de octubre de 2026): el saldo de hoy ([hoy], el leído del banco),
+ * siempre; y lo más bajo ([minimo] y su [diaMinimo]) si cae un día distinto del último del tramo, que ya tiene la suya (el
+ * día antes de la nómina o el último de los 60). El tramo llega hasta la nómina si la hay, y si no, es el calendario
+ * entero. Si lo más bajo es hoy y es el mismo saldo de hoy, «Hoy» ya lo dice: no se repite.
  */
 internal data class FilasDelSaldo(val hoy: Dinero, val minimo: Dinero?, val diaMinimo: LocalDate?) {
     companion object {

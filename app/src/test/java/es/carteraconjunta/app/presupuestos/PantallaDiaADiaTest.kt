@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Categoria
@@ -56,17 +57,14 @@ class PantallaDiaADiaTest {
         runBlocking { app.presupuestos.guardar(Vista.TOTAL, null, Dinero(20_000), mes, diaADia = true) }
     }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.waitUntil(timeoutMillis = 10_000) {
-        pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
     @Test
     fun laTarjetaSeMideConSuPresupuestoYSeAbre() {
         var abierta = false
         pantalla.setContent { TemaConjunta { TarjetasPresupuesto(app, Vista.TOTAL, mes, alVerDiaADia = { abierta = true }) } }
-        esperar("Sin recibos · frente a su presupuesto")
-        esperar("55,00\u00A0€ de 200,00\u00A0€")
-        esperar("27\u00A0%")
+        esperar("de 200\u00A0€")
+        esperar("Quedan 145,00\u00A0€", subcadena = true)
         // El del día a día es un presupuesto: debajo no se dice que no hay ninguno.
         pantalla.waitForIdle()
         assertTrue(pantalla.onAllNodesWithText("No hay presupuestos", substring = true).fetchSemanticsNodes().isEmpty())
@@ -84,7 +82,6 @@ class PantallaDiaADiaTest {
                 PantallaDiaADia(app, Vista.TOTAL, mes, "Análisis", alVolver = { volver++ }, alVerCategoria = { categorias += it })
             }
         }
-        esperar("2 movimientos")
         esperar("Presupuesto")
         esperar("Fruteria Alamo")
         esperar("Cafe Brezo")

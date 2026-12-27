@@ -90,17 +90,14 @@ import es.carteraconjunta.app.ui.inicio.recordarPrimerosPasos
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.inicio.TarjetaInicio
-import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.time.YearMonth
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Pestaña Inicio. Contesta, por orden, a lo que se quiere saber al abrir la app: cómo va el mes, qué hay que mirar, qué
@@ -150,17 +147,13 @@ internal fun PanelInicio(
     val hoy by recordarHoy()
     val mes = remember(hoy) { YearMonth.from(hoy) }
     val calculo = LocalCalculo.current
-    // La valoración, las cifras de cada vista, la rentabilidad y la evolución se calculan fuera del hilo de la pantalla.
+    // La valoración y las cifras de cada vista se calculan fuera del hilo de la pantalla.
     // null mientras llega lo primero. Al cambiar el día se deja de esperar el cálculo anterior.
     val flujoEstado = remember(app, hoy, calculo) {
-        // Al volver a la app se vuelve a leer todo: la rentabilidad que ya se veía sigue hasta que llega la nueva.
-        val ultimaRentabilidad = AtomicReference(emptyMap<Vista, RentabilidadCartera?>())
         // Lo que espera una decisión en Cartera se cuenta como allí, con sus ETF, sus planes y las salidas de inversión.
         val cartera = app.cartera
         val deLaCartera = combine(cartera.fondos, cartera.planes, cartera.inversiones) { f, p, m -> DeLaCartera(f, p, m) }
-        estadosDeInicio(app.panel.datos, hoy, { ultimaRentabilidad.get() }, deLaCartera) { app.preferencias.vista.value }
-            .onEach { ultimaRentabilidad.set(it.rentabilidad) }
-            .flowOn(calculo)
+        estadosDeInicio(app.panel.datos, hoy, deLaCartera).flowOn(calculo)
     }
     val estado by flujoEstado.collectAsStateWithLifecycle(null)
     // Las cifras del mes y las cuentas se leen una sola vez para las cuatro vistas: al cambiar de vista ya están ahí.

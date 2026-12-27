@@ -1,40 +1,20 @@
 package es.carteraconjunta.app.ui.componentes
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.foundation.layout.Box
@@ -49,9 +29,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.material3.LocalContentColor
-import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.Movimiento
 
 /*
  * Cómo se pintan las cifras (ver *Números* en docs/DISENO.md): la parte entera manda; los céntimos y el símbolo del
@@ -83,7 +60,7 @@ fun textoConCentimos(texto: String, proporcion: Float = 0.6f): AnnotatedString {
  * `headline*`); en filas y listas los importes van enteros, al mismo tamaño, para que las columnas se lean.
  *
  * Sin [proporcion], la de su tamaño ([proporcionCentimos]): cuanto más grande la cifra, más pequeños, en proporción, los
- * céntimos, para que la parte entera mande sin que los céntimos de una baldosa se queden en nada.
+ * céntimos, para que la parte entera mande sin que los céntimos de una columna se queden en nada.
  */
 @Composable
 fun TextoImporte(
@@ -127,7 +104,7 @@ fun TextoImporte(
 
 /**
  * El tamaño de los céntimos respecto a la parte entera: 0,55 en las cifras de portada (40 sp o más), 0,6 en las de
- * tarjeta y baldosa. Así unos céntimos de una cifra de 22 sp no bajan de 13 sp.
+ * frase y columna. Así unos céntimos de una cifra de 22 sp no bajan de 13 sp.
  */
 fun proporcionCentimos(estilo: TextStyle): Float =
     if (estilo.fontSize.isSp && estilo.fontSize.value >= 40f) 0.55f else 0.6f
@@ -147,53 +124,3 @@ private fun ajustarCifra(medidor: TextMeasurer, texto: AnnotatedString, estilo: 
     }
 }
 
-/**
- * La portada de una pantalla: su cifra protagonista al aire, sin tarjeta, sobre el lienzo. Arriba la [etiqueta] (con un
- * chevron si se toca); debajo la [cifra] en `displayLarge` con los céntimos pequeños, que cambia con un fundido
- * cuando cambia; y debajo lo que acompaña ([detalle]). Con [alTocar] toda la portada es un botón que dice [accion].
- */
-@Composable
-fun Portada(
-    etiqueta: String,
-    cifra: String,
-    modifier: Modifier = Modifier,
-    alTocar: (() -> Unit)? = null,
-    accion: String? = null,
-    estilo: TextStyle = MaterialTheme.typography.displayLarge,
-    detalle: @Composable ColumnScope.() -> Unit = {},
-) {
-    val interaccion = remember { MutableInteractionSource() }
-    val tocable = if (alTocar == null) {
-        Modifier
-    } else {
-        Modifier.pulsable(interaccion, 0.99f).clickable(interaccion, indication = null, onClickLabel = accion, role = Role.Button, onClick = alTocar)
-    }
-    Column(
-        modifier.fillMaxWidth().then(tocable).padding(vertical = Espacio.s),
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(etiqueta, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (alTocar != null) {
-                Icon(
-                    painterResource(R.drawable.ic_chevron_derecha),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-        AnimatedContent(
-            targetState = cifra,
-            // Sin recortar mientras la caja cambia de ancho: una cifra más ancha que la de antes salía cortada unos fotogramas.
-            transitionSpec = {
-                fadeIn(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) togetherWith fadeOut(tween(Movimiento.CORTO)) using
-                    SizeTransform(clip = false)
-            },
-            label = "cifra",
-        ) { texto ->
-            TextoImporte(texto, estilo = estilo, color = MaterialTheme.colorScheme.onSurface)
-        }
-        Column(Modifier.padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.s), content = detalle)
-    }
-}

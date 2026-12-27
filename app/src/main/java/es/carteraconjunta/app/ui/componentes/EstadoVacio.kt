@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.ui.componentes
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,14 +12,13 @@ import es.carteraconjunta.app.ui.Espacio
 
 /**
  * Lo que se dice donde aún no hay nada: qué va a salir ahí y cómo conseguirlo, alineado como el resto de la pantalla y, si
- * hay, con la acción que lo resuelve. Nunca un «no hay datos» a secas. El [icono] ya no se pinta: basta con decirlo.
+ * hay, con la acción que lo resuelve. Nunca un «no hay datos» a secas.
  */
 @Composable
 fun EstadoVacio(
     titulo: String,
     texto: String,
     modifier: Modifier = Modifier,
-    @DrawableRes @Suppress("UNUSED_PARAMETER") icono: Int? = null,
     accion: Pair<String, () -> Unit>? = null,
     compacto: Boolean = false,
 ) {

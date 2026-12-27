@@ -3,9 +3,7 @@ package es.carteraconjunta.app.pareja
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.componentes.enPantalla
@@ -16,7 +14,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 /*
- * Piezas que comparten la tarjeta de Inicio y la pantalla de la cuenta conjunta: la barra de una parte, la baldosa de
+ * Piezas que comparten la tarjeta de Inicio y la pantalla de la cuenta conjunta: la barra de una parte, la fila de
  * una cifra, el signo y su color, y el tanto por ciento de una parte.
  */
 
@@ -42,11 +40,6 @@ internal fun DesgloseEntra(cifras: CifrasPeriodo, modifier: Modifier = Modifier)
 
 /** Con el signo delante si es positivo: `+406,83 €`, `-12,00 €`, `0,00 €`. */
 internal fun conSigno(importe: Dinero): String = (if (importe.centimos > 0) "+" else "") + importe.formatear()
-
-/** Lo que entra y lo que sale de la cuenta va en tinta: lo dice el signo. */
-@Composable
-@ReadOnlyComposable
-internal fun colorDeSigno(@Suppress("UNUSED_PARAMETER") importe: Dinero): Color = MaterialTheme.colorScheme.onSurface
 
 /** El tanto por ciento que es [parte] de [total], con un decimal; cero si no hay total. No es dinero: es una proporción. */
 internal fun porcentaje(parte: Dinero, total: Dinero): BigDecimal =

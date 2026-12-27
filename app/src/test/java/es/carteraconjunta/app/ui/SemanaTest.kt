@@ -173,11 +173,7 @@ class SemanaTest {
         }
     }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena, limite = ESPERA_MS)
 
     private companion object {
         const val ESPERA_MS = 15_000L

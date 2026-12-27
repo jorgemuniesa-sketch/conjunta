@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.bancos.FormatoCuentas
 import es.carteraconjunta.app.bancos.IconoCuenta
 import es.carteraconjunta.app.bancos.LineaAviso
@@ -55,7 +56,7 @@ internal fun LoQueTeneis(
                     detalle = bancoYCifras(c).takeIf { aviso == null },
                     importe = c.balanceCents?.let { Dinero(it).enPantalla() } ?: stringResource(R.string.bancos_inicio_sin_saldo),
                     // En la vista de uno solo ya se sabe de quién son: los círculos solo salen donde hay varias.
-                    icono = if (vista == Vista.TOTAL) { { IconoCuenta(c, tamano = 28.dp) } } else null,
+                    icono = if (vista == Vista.TOTAL) { { IconoCuenta(c) } } else null,
                     debajo = aviso?.let { { LineaAviso(it) } },
                     accion = stringResource(R.string.bancos_abrir_cuenta),
                     alTocar = { alAbrirCuenta(c.id) },
@@ -96,7 +97,7 @@ private fun textoGanancia(cifras: CifrasPanel): String {
     val ganancia = cifras.ganancia
     if (ganancia.centimos == 0L) return stringResource(R.string.tenencia_ni_gana)
     val cuanto = Dinero(Math.abs(ganancia.centimos)).enPantalla()
-    val porCiento = cifras.rentabilidad?.let { Panel.porcentaje(it.abs()).removePrefix("+") }
+    val porCiento = cifras.rentabilidad?.let { FormatoAnalisis.porcentaje(it.abs()) }
     return when {
         porCiento == null -> stringResource(if (ganancia.centimos > 0) R.string.tenencia_gana else R.string.tenencia_pierde, cuanto)
         else -> stringResource(if (ganancia.centimos > 0) R.string.tenencia_gana_con else R.string.tenencia_pierde_con, cuanto, porCiento)

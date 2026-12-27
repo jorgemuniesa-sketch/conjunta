@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.compose.ui.test.hasSetTextAction
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.inicioEntero
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -88,11 +89,7 @@ class PantallaObjetivosTest {
     private fun filas() = runBlocking { app.db.objetivos().leer() }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y los cálculos se hacen fuera del hilo principal. */
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
     /** Espera a que deje de haberlo: al cambiar de vista, lo de la anterior se va con un fundido. */
     private fun esperarQueNoHaya(texto: String) = pantalla.waitUntil(timeoutMillis = 10_000) { hay(texto) == 0 }
@@ -100,7 +97,12 @@ class PantallaObjetivosTest {
     private fun hay(texto: String, subcadena: Boolean = false) =
         pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().size
 
-    private fun pulsar(texto: String) = pantalla.onNodeWithText(texto).performScrollTo().performClick()
+    private fun pulsar(texto: String) {
+        val nodo = pantalla.onNodeWithText(texto)
+        // La cabecera, con la vuelta, no se desplaza.
+        runCatching { nodo.performScrollTo() }
+        nodo.performClick()
+    }
 
     private fun escribir(campo: String, texto: String) {
         val nodo = pantalla.onNode(hasSetTextAction() and hasText(campo))
@@ -109,10 +111,13 @@ class PantallaObjetivosTest {
     }
 
     @Test
-    fun sinObjetivosInicioInvitaACrearElPrimeroYElBotonAbreSuFormulario() {
+    fun sinObjetivosInicioNoLosEnsenaYElPrimeroSeCreaDesdeElMenu() {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
-        esperar("Ponedle nombre y cifra a lo que ahorráis.")
-        pantalla.onNodeWithContentDescription("Crear objetivo").performScrollTo().performClick()
+        esperar("Todo lo demás")
+        assertEquals(0, hay("Objetivos"))
+        pulsar("Objetivos de ahorro")
+        esperar("Aún no hay objetivos")
+        pulsar("Crear objetivo")
         esperar("Nuevo objetivo")
         // Atrás desde el formulario deja en la lista, vacía, y desde ahí se vuelve a Inicio.
         pulsar("Objetivos")
@@ -160,9 +165,7 @@ class PantallaObjetivosTest {
         // De vuelta en la lista, con sus cifras: 3.000 € de 8.000 €, el 37 %.
         esperar("Colchón de seis meses")
         esperar("Conjunta · Cuenta de casa")
-        esperar("3.000,00\u00A0€")
-        esperar("de 8.000,00\u00A0€")
-        esperar("37\u00A0%")
+        esperar("3.000\u00A0€ de 8.000\u00A0€, el 37\u00A0%.")
         esperar("5.000,00\u00A0€")
         assertEquals(0, hay("Fecha límite"))
         val guardado = filas().single()
@@ -188,18 +191,18 @@ class PantallaObjetivosTest {
         esperar("Viaje a Lisboa")
         esperar("Total · Solo las cuentas")
         // 8.000 € de 10.000 €: faltan 2.000 € en 6 meses, 333,34 € al mes.
-        esperar("80\u00A0%")
+        esperar("8.000\u00A0€ de 10.000\u00A0€, el 80\u00A0%.")
         // La fecha y, debajo, cuánto queda.
         esperar(Fechas.corta(fecha))
         esperar("Quedan 6 meses")
         esperar("Para llegar a tiempo")
         esperar("333,34\u00A0€ al mes")
 
-        pulsar("Viaje a Lisboa")
+        pulsar("Editar")
         esperar("Editar objetivo")
         esperar(Fechas.corta(fecha))
         // El calendario se abre y se puede dejar sin tocar nada.
-        pulsar("Cambiar")
+        pulsar("Fecha límite")
         esperar("Aceptar")
         pantalla.onNodeWithText("Cancelar").performClick()
         pulsar("Quitar")
@@ -209,7 +212,7 @@ class PantallaObjetivosTest {
         pulsar("Guardar")
 
         esperar("Viaje a Oporto")
-        esperar("de 9.000,50\u00A0€")
+        esperar("8.000\u00A0€ de 9.001\u00A0€, el 88\u00A0%.")
         esperarQueNoHaya("Para llegar a tiempo")
         val fila = fila("obj-1")!!
         assertEquals("Viaje a Oporto", fila.name)
@@ -224,7 +227,7 @@ class PantallaObjetivosTest {
         guardar("obj-1", "Viaje a Lisboa", 1_000_000)
         pantalla.setContent { TemaConjunta { PantallaObjetivos(app, alVolver = {}) } }
         esperar("Viaje a Lisboa")
-        pulsar("Viaje a Lisboa")
+        pulsar("Editar")
         esperar("Editar objetivo")
 
         pulsar("Borrar objetivo")
@@ -249,7 +252,7 @@ class PantallaObjetivosTest {
         guardar("obj-1", "Colchón", 250_000, Vista.CONJUNTA, fecha = hoy.plusMonths(3))
         pantalla.setContent { TemaConjunta { PantallaObjetivos(app, alVolver = {}) } }
         esperar("Colchón")
-        esperar("Conseguido")
+        esperar("Conseguido: hay 3.000,00\u00A0€.")
         esperar("De más")
         esperar("500,00\u00A0€")
         assertEquals(0, hay("Falta"))
@@ -269,27 +272,23 @@ class PantallaObjetivosTest {
 
         // En el total, todos: primero los pendientes (el que tiene fecha delante); los demás se cuentan.
         esperar("Entrada del piso")
-        esperar("8.000,00\u00A0€ de 60.000,00\u00A0€")
-        esperar("Faltan 52.000,00\u00A0€")
+        esperar("Faltan 52.000,00\u00A0€ de 60.000,00\u00A0€")
         esperar("13\u00A0%")
         esperar("Coche")
         esperar("y 2 más")
         assertEquals(0, hay("Colchón"))
-        assertEquals(0, hay("Ponedle nombre y cifra a lo que ahorráis."))
         assertEquals(1, hay("Ver todos"))
 
         // En cada vista, los suyos.
         pulsar("Conjunta")
         esperar("Colchón")
         esperar("Conseguido")
-        esperar("3.000,00\u00A0€ de 2.500,00\u00A0€")
         esperarQueNoHaya("Entrada del piso")
         esperarQueNoHaya("y 2 más")
         pulsar("Ana")
         esperar("Curso de Ana")
-        esperar("5.000,00\u00A0€ de 4.000,00\u00A0€")
         pulsar("Benito")
-        esperar("Aún no hay objetivos en esta vista.")
+        esperarQueNoHaya("Objetivos")
 
         // Desde la tarjeta se abre la pantalla, con todos, y se vuelve a Inicio.
         pulsar("Total")
@@ -357,10 +356,9 @@ class PantallaObjetivosTest {
         pantalla.setContent { TemaConjunta { PantallaObjetivos(app, alVolver = {}) } }
         esperar("Reforma")
         esperar("La cuenta de este objetivo ya no está. Editadlo para elegir otra.")
-        esperar("Ana · Una cuenta que ya no está")
         assertEquals(0, hay("Falta"))
         // Al editarlo, guardar sin elegir otra cuenta no vale.
-        pulsar("Reforma")
+        pulsar("Editar")
         esperar("Editar objetivo")
         pulsar("Guardar")
         esperar("Elegid una cuenta")

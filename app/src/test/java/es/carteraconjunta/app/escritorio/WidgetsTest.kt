@@ -237,7 +237,7 @@ class WidgetsTest {
     }
 
     @Test
-    fun antesDeCobrarElAhorroNoSaleEnRojoYDiceLoPrevisto() {
+    fun antesDeCobrarElAhorroDiceLoPrevisto() {
         desbloquear()
         val aspecto = servicio.aspecto()
         val mes = YearMonth.of(2026, 10)
@@ -251,12 +251,12 @@ class WidgetsTest {
         fun montar(contenido: ContenidoWidget): View =
             PintorEscritorio.paraTamano(app, contenido, aspecto, SizeF(320f, 220f)).apply(app, FrameLayout(app))
 
-        // Sin nada por entrar: «Sale más de lo que entra», en rojo.
+        // El rojo es de la cartera: lo que se gasta de más va en tinta, como en la app, y lo dice su signo.
         val sinPrevision = montar(cifras(null))
-        assertEquals(app.getColor(R.color.escritorio_negativo), sinPrevision.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
+        assertEquals(app.getColor(R.color.escritorio_texto), sinPrevision.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
         assertEquals(View.GONE, sinPrevision.findViewById<View>(R.id.escritorio_ahorro_previsto).visibility)
 
-        // Con la nómina del 28 por llegar, la misma previsión que «Este mes» de Inicio: en tinta y con lo previsto.
+        // Con la nómina del 28 por llegar, la misma previsión que «Este mes» de Inicio.
         val previsto = AhorroPrevisto(Dinero(-143_278), Dinero(80_722), listOf(nomina))
         val conPrevision = montar(cifras(previsto))
         assertEquals("\u2212" + "1.432,78\u00A0€", conPrevision.findViewById<TextView>(R.id.escritorio_ahorro).text.toString())
@@ -267,9 +267,8 @@ class WidgetsTest {
         val voz = conPrevision.findViewById<View>(android.R.id.background).contentDescription.toString()
         assertTrue(voz, voz.contains("Con lo que falta por entrar y el gasto previsto, el ahorro del mes acabaría en +807,22"))
 
-        // Si aun con la nómina acaba en negativo, sí es motivo de rojo.
+        // También si aun con la nómina acaba en negativo.
         val malo = montar(cifras(AhorroPrevisto(Dinero(-143_278), Dinero(-20_000), listOf(nomina))))
-        assertEquals(app.getColor(R.color.escritorio_negativo), malo.findViewById<TextView>(R.id.escritorio_ahorro).currentTextColor)
         assertEquals("Previsto \u2212" + "200,00\u00A0€", malo.findViewById<TextView>(R.id.escritorio_ahorro_previsto).text.toString())
     }
 

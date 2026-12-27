@@ -16,6 +16,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.ClasePrevisto
@@ -257,20 +258,20 @@ class TarjetasDestacadosTest {
         hay("Hasta el 31\u00A0oct")
         hay("Quedan 6 cargos")
         // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
-        hay("≈ 229,48\u00A0€")
+        hay("≈ -229,48\u00A0€")
         hay("Telefono Inventado")
-        hay("Cuenta de casa inventada · con retraso")
+        hay("lun 5 · Cuenta de casa inventada · con retraso")
         hay("Electrica Inventada Recibo Luz")
-        hay("≈ 74,10\u00A0€")
+        hay("≈ -74,10\u00A0€")
         hay("Musica Inventada")
-        hay("Cuenta inventada de Ana")
+        hay("dom 11 · Cuenta inventada de Ana")
         hay("Gas Inventado Recibo")
         noHay("Agua Inventada")
         noHay("Canal Inventado Plus")
 
         pantalla.onNodeWithText("y 2 más").performClick()
         hay("Agua Inventada")
-        hay("Cuenta de casa inventada · cada 3 meses")
+        pantalla.esperarTexto("Cuenta de casa inventada · cada 3 meses", subcadena = true)
         hay("Canal Inventado Plus")
         pantalla.onNodeWithText("Ver menos").performClick()
         noHay("Canal Inventado Plus")
@@ -291,10 +292,11 @@ class TarjetasDestacadosTest {
     }
 
     @Test
-    fun unSoloCargoVaEnSingularYSinCargosSeDiceQueNoQuedan() {
+    fun unSoloCargoNoSeSumaYSinCargosSeDiceQueNoQuedan() {
         var datos by mutableStateOf(vista(cargos = cargos.take(1)))
         pantalla.setContent { TemaConjunta { ProximosCargosDeVista(datos) } }
-        hay("Queda 1 cargo")
+        hay("Telefono Inventado")
+        noHay("Queda 1 cargo")
         noHay("y 2 más")
 
         datos = vista(cargos = emptyList())
@@ -330,7 +332,6 @@ class TarjetasDestacadosTest {
                 }
             }
         }
-        hay("Queda 1 cargo")
         hay("Telefono Inventado")
         hay(frase("Cuenta inventada está en negativo: -25,00\u00A0€"))
         // Lo dice el pie de «Próximos cargos», que está a la vista: «Destacado» no lo repite.
@@ -340,17 +341,13 @@ class TarjetasDestacadosTest {
         noHay("Destacado")
         noHay("Próximos cargos")
         vista = Vista.CONJUNTA
-        hay("Queda 1 cargo")
+        hay("Telefono Inventado")
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y se calculan fuera del hilo de la pantalla. */
-    private fun hay(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun hay(texto: String) = pantalla.esperarTexto(texto)
 
-    private fun noHay(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
-    }
+    private fun noHay(texto: String) = pantalla.esperarTexto(texto, falta = true)
 
     /** A primeros de enero, una nómina que se esperaba el 30 de diciembre se dice con su mes: «el día 30» sería el de enero. */
     @Test

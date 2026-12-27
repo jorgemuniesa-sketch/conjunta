@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Pestaña Cartera: resumen de la vista, sus ETF y lo que cuesta al año -->
-    <string name="cartera_resumen_de">Cartera · %1$s</string>
     <string name="cartera_resumen_cierres">Con los cierres del %1$s</string>
     <string name="cartera_entendido">Entendido</string>
-    <string name="cartera_resumen_atrasados">Algún ETF lleva más de una semana sin precio y va con su último cierre.</string>
     <string name="cartera_vacia_titulo">Aún no hay ETF</string>
     <string name="cartera_vacia_texto">Añadid los ETF que tenéis o pensáis comprar. Después, las participaciones de partida de cada uno; lo que compren los planes de Trade Republic se calcula solo.</string>
     <string name="cartera_sin_posiciones_titulo">Aún no hay participaciones</string>
@@ -16,14 +14,10 @@
     <string name="cartera_etf_peso">%1$s de la cartera</string>
     <string name="cartera_etf_sin_participaciones">Sin participaciones</string>
     <string name="cartera_coste_titulo">Lo que cuesta al año</string>
-    <string name="cartera_coste_al_ano">Cuestan al año</string>
-    <string name="cartera_coste_ter_medio">Comisión anual media de los fondos (TER) del %1$s sobre lo que valen los ETF</string>
-    <string name="cartera_coste_sin_ter">Sin la comisión anual del fondo (TER) de %1$s, que aún no está puesta.</string>
+    <string name="cartera_coste_al_ano">Cuesta al año</string>
     <string name="cartera_coste_ayuda">¿Cuándo se paga el TER?</string>
     <string name="cartera_coste_explicacion">La comisión anual del fondo (TER) ya va descontada del precio de cada ETF, un poco cada día: no es un cargo aparte ni sale de vuestras cuentas.</string>
     <string name="cartera_coste_etf_sin_ter">Este ETF no tiene puesta la comisión anual del fondo (TER). Añadidla en «Editar» para ver lo que cuesta al año.</string>
-    <string name="cartera_coste_etf_detalle">Una comisión anual del fondo (TER) del %1$s sobre los %2$s que vale la posición</string>
-    <string name="cartera_coste_etf_por_mil">Comisión anual del fondo (TER) del %1$s: %2$s al año por cada 1.000\u00A0€ que valga la posición.</string>
 
     <!-- «¿Y si seguimos así?»: una cuenta con un supuesto, no una previsión -->
     <string name="cartera_proyeccion_titulo">¿Y si seguimos así?</string>
@@ -40,26 +34,16 @@
         <item quantity="many">%1$d años</item>
         <item quantity="other">%1$d años</item>
     </plurals>
-    <plurals name="cartera_proyeccion_dentro_de">
-        <item quantity="one">Dentro de %1$d año, con un %2$s al año</item>
-        <item quantity="many">Dentro de %1$d años, con un %2$s al año</item>
-        <item quantity="other">Dentro de %1$d años, con un %2$s al año</item>
-    </plurals>
-    <string name="cartera_proyeccion_rendimiento">La diferencia, %1$s, la pondría la rentabilidad supuesta.</string>
-    <string name="cartera_proyeccion_sin_rendimiento">Sin rentabilidad, solo está lo aportado.</string>
     <string name="cartera_proyeccion_grafico">Cuenta a %1$s con un %2$s al año: lo aportado llegaría a %3$s y el valor a %4$s. Al tocar el gráfico se ve un año.</string>
     <string name="cartera_proyeccion_aviso">Es una cuenta, no una previsión: nadie sabe lo que rendirá el mercado. Puede dar más, puede dar menos y puede haber pérdidas. No es una recomendación.</string>
 
     <!-- La pantalla de un ETF -->
     <string name="cartera_etf_ter">Comisión anual %1$s</string>
     <string name="cartera_etf_sin_ter">Comisión anual sin poner</string>
-    <string name="cartera_etf_posicion_de">Posición · %1$s</string>
     <string name="cartera_etf_precio_medio">Precio medio</string>
     <string name="cartera_etf_a_coste">Aún no hay precio: la posición cuenta por lo que costó.</string>
     <string name="cartera_etf_de_cada_uno">De cada uno</string>
     <string name="cartera_etf_posicion_partes">%1$s part.</string>
-    <string name="cartera_etf_posicion_invertido">Invertido %1$s</string>
-    <string name="cartera_etf_posicion_precio_medio">precio medio %1$s</string>
     <string name="cartera_etf_posicion_ganado">ganado al vender %1$s</string>
     <string name="cartera_etf_posicion_perdido">perdido al vender %1$s</string>
     <!-- Lo cobrado al vender menos el coste medio de lo vendido, aparte de la ganancia de lo que queda. -->
@@ -86,12 +70,6 @@
     <string name="cartera_editar">Editar</string>
     <string name="cartera_borrar_fondo_titulo">¿Borrar %1$s?</string>
     <string name="cartera_borrar_fondo_texto">Deja de salir en la cartera. Si tiene planes o participaciones de partida, hay que quitarlos antes.</string>
-
-    <!-- Lo que se lee a quien no ve la pastilla de la ganancia en la tarjeta del patrimonio de Inicio: «Ganancia de la
-         cartera: +556,34 € · +14,0 % sobre 3.961,07 € invertidos» -->
-    <string name="cartera_voz_ganancia">Ganancia de la cartera: %1$s sobre %2$s invertidos</string>
-    <string name="cartera_voz_perdida">Pérdida de la cartera: %1$s sobre %2$s invertidos</string>
-    <string name="cartera_voz_ni_gana">La cartera ni gana ni pierde: %1$s sobre %2$s invertidos</string>
 
     <!-- Gestión: secciones plegadas debajo de todo -->
     <string name="cartera_gestion">Gestión</string>
@@ -204,7 +182,6 @@
     <string name="cartera_compra_sin_precio">A coste: aún no hay precio</string>
     <string name="cartera_compra_venta">Venta de %1$s part. a %2$s</string>
     <string name="cartera_etf_isin">ISIN %1$s</string>
-    <string name="cartera_etf_rentabilidad_explicacion" formatted="false">El % es lo que ganan las participaciones sobre lo que costaron, a su precio medio. La rentabilidad anual de Inicio es otra cuenta: tiene en cuenta cuánto tiempo lleva invertido cada euro.</string>
     <string name="cartera_compra_precio_concepto">%1$s part. a %2$s, según el concepto</string>
     <string name="cartera_pendientes_compras">Compras sin asignar</string>
     <string name="cartera_pendientes_compras_ayuda">Salidas de Trade Republic sin plan ni ETF en el concepto. Cuentan por lo que costaron hasta que digas de qué ETF son.</string>
@@ -271,16 +248,11 @@
 
     <!-- Pestaña Inicio: panel (fase 10) -->
     <string name="panel_patrimonio">Patrimonio</string>
-    <string name="panel_cartera">Cartera</string>
     <string name="panel_invertido">Invertido</string>
-    <string name="panel_por_etf">Por ETF</string>
     <string name="panel_sin_cartera">La cuenta conjunta no tiene ETF</string>
-    <string name="panel_sin_etf">Aún no hay ETF en esta vista.</string>
-    <string name="panel_etf_detalle">%1$s part. · invertido %2$s</string>
     <string name="panel_a_coste">sin precio: a coste</string>
     <string name="panel_precio_atrasado">precio atrasado</string>
     <string name="panel_sin_asignar">Compras sin ETF asignado (a coste)</string>
-    <string name="panel_evolucion">Evolución de la cartera</string>
     <string name="inicio_pendiente_titulo">Pendiente en Cartera</string>
     <!-- Lo pendiente de Cartera, plegado en una línea; el aviso de Inicio dice lo mismo. -->
     <plurals name="cartera_por_decidir">
@@ -306,7 +278,7 @@
     <string name="cartera_cuadre_con_compras_ayuda">Hace más de cuatro semanas. Copiad lo que pone Trade Republic y quedarán exactas.</string>
     <string name="cartera_cuadre_split_ayuda">El precio de un ETF ha cambiado tanto de un día para otro que puede que la gestora haya dividido las participaciones. Copiad lo que pone Trade Republic para que el valor sea el de verdad.</string>
     <string name="cartera_cuadre_al_dia">Participaciones al día</string>
-    <string name="cartera_cuadre_al_dia_ayuda">Desde el %1$s, las compras de los planes cuentan con el precio de cierre de la bolsa de su día. Cuadrad con Trade Republic una vez al mes, más o menos.</string>
+    <string name="cartera_cuadre_al_dia_desde">Al día. Las compras desde el %1$s cuentan con el cierre de su día.</string>
     <string name="cartera_cuadre_exactas">Participaciones exactas</string>
     <string name="cartera_cuadre_exactas_desde">Cuadradas con Trade Republic el %1$s, sin compras después.</string>
     <string name="cartera_cuadre_exactas_partida">Son las de partida o las del último cuadre, sin compras después.</string>
@@ -392,4 +364,11 @@
         <item quantity="other">Dentro de %1$d años, **%2$s**.</item>
     </plurals>
     <string name="cartera_etf_posicion_a">%1$s part. a %2$s</string>
+    <!-- Lo que rinde la cartera al año, contando cuándo entró cada euro (TIR) -->
+    <string name="cartera_rinde_al_ano">Rinde al año</string>
+    <string name="cartera_rinde_en_total">Rinde en total</string>
+    <string name="cartera_rinde_menos_de_un_ano">menos de un año</string>
+    <string name="cartera_rinde_sin_saber">—</string>
+    <string name="cartera_rinde_ayuda">¿Qué es lo que rinde?</string>
+    <string name="cartera_rinde_explicacion">La ganancia de arriba es sobre lo que costaron los ETF. Lo que rinde cuenta además el tiempo que lleva invertido cada euro (TIR): lo metido el mes pasado aún no ha tenido un año para crecer.</string>
 </resources>

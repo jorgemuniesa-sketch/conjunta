@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -223,7 +222,7 @@ internal fun PantallaCuenta(
 private fun CabeceraCuenta(cuenta: CuentaE, nombre: (Persona) -> String) {
     val titular = Titular.entries.firstOrNull { it.id == cuenta.owner }?.let { nombreTitular(it, nombre) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconoCuenta(cuenta, tamano = 28.dp)
+        IconoCuenta(cuenta)
         Text(
             listOfNotNull(bancoYCifras(cuenta), titular).joinToString(" · "),
             Modifier.padding(start = 10.dp),
@@ -252,7 +251,7 @@ private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
 }
 
 /**
- * El saldo en el panel de tinta, con su fecha, lo que ha cambiado en el periodo del gráfico, cuándo se leyó y el botón
+ * El saldo, con su fecha, lo que ha cambiado en el periodo del gráfico, cuándo se leyó y el botón
  * para leerla ahora; debajo, lo que se está haciendo o cómo fue la última lectura; y la tarjeta con cómo ha ido en los
  * últimos 90 días. Tocar el gráfico cambia el saldo del panel por el de ese día. [serie] es null mientras se calcula.
  */
@@ -421,7 +420,7 @@ private fun EsqueletoMovimientos() {
 
 /**
  * El saldo del banco y los movimientos guardados no cuadran: falta o sobra algún movimiento entre dos lecturas. En
- * ámbar, debajo del gráfico: no es un error de la app, pero el saldo de cada día y los totales pueden no ser los de
+ * ciruela, debajo del gráfico: no es un error de la app, pero el saldo de cada día y los totales pueden no ser los de
  * verdad.
  */
 @Composable
@@ -482,7 +481,7 @@ private fun GraficoSaldo(nombre: String, serie: SerieSaldo, seleccion: Int?, alS
     )
 }
 
-/** Cómo fue *Leer ahora*, si no fue bien o no se lee en este móvil: un fallo en ámbar, lo demás como información. */
+/** Cómo fue *Leer ahora*, si no fue bien o no se lee en este móvil: un fallo en ciruela, lo demás como información. */
 @Composable
 private fun LineaAvisoLectura(aviso: AvisoLectura) {
     BandaAviso(
@@ -616,10 +615,6 @@ private fun TarjetaAjustes(
         }
     }
 }
-
-/** Lo que entra y lo que sale va en tinta: lo dice el signo. El verde y el rojo son solo de la cartera. */
-@Composable
-private fun colorImporte(@Suppress("UNUSED_PARAMETER") importe: Dinero): Color? = null
 
 /** `+1.234,56 €` si entra dinero, `-12,00 €` si sale, `0,00 €` si nada. */
 private fun conSigno(importe: Dinero): String = (if (importe.centimos > 0) "+" else "") + importe.formatear()

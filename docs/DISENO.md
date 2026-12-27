@@ -156,7 +156,7 @@ hacer, sin pedir perdón ni signos de exclamación.
   cruzan el margen hasta el borde (`Modifier.aSangre()`).
 - **Entre secciones**, 36 dp (24 en Ajustes); el resto, en la rejilla de 4.
 - **A escuadra.** Solo se redondea lo que se toca o flota: botones y campos (8 dp), hojas y diálogos (16).
-- **Tres pestañas** con su nombre y sin icono, abajo sobre una raya. Ajustes, en la rueda de la cabecera. El selector de
+- **Tres pestañas** con su nombre y sin icono, abajo sobre una raya. Ajustes, en el botón de la cabecera. El selector de
   vista (los círculos y el nombre) va arriba y vale para toda la app.
 
 ### Una pestaña

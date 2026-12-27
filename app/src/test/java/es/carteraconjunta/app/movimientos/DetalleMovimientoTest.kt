@@ -23,6 +23,7 @@ import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.app.datos.db.PrecioE
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.runBlocking
@@ -77,7 +78,7 @@ class DetalleMovimientoTest {
     fun tocarUnMovimientoAbreSuDetalleConPorQueTieneSuCategoria() {
         abrir()
         pantalla.onNodeWithText("Mercadona Inventada en una Calle de Nombre Muy Largo").performClick()
-        esperar("Por la palabra «mercadona»")
+        esperar("Por la palabra «mercadona»", subcadena = true)
         // El concepto entero (en la lista se corta), la fecha, la cuenta y las acciones.
         esperar(fechaLarga(hoy))
         esperar("Banco Inventado")
@@ -86,7 +87,7 @@ class DetalleMovimientoTest {
         // La fila de la categoría ya se toca para cambiarla: no hay además un botón que diga lo mismo.
         assertEquals(0, pantalla.onAllNodesWithText("Cambiar la categoría").fetchSemanticsNodes().size)
         // Y dice en qué vistas cuenta, y cómo: es de la cuenta conjunta.
-        esperar("Cuenta como gasto en Total y Conjunta.")
+        esperar("Cuenta como gasto en Total y Conjunta.", subcadena = true)
         // No se cambió a mano: no hay nada que devolver a la automática.
         assertEquals(0, pantalla.onAllNodesWithText("Volver a automática").fetchSemanticsNodes().size)
     }
@@ -95,18 +96,18 @@ class DetalleMovimientoTest {
     fun elDetalleDeUnTraspasoDiceConQueCuentaYElDeUnaCompraElEtfYLasParticipaciones() {
         abrir()
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
-        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}", subcadena = true)
         // La categoría se llama «Traspaso» y la línea de debajo dice por qué no cuenta, sin repetir «no cuenta» dos veces.
-        esperar("No cuenta como gasto ni ingreso: el dinero pasa de una cuenta vuestra a otra.")
+        esperar("No cuenta como gasto ni ingreso: el dinero pasa de una cuenta vuestra a otra.", subcadena = true)
         esperar("Traspaso")
         assertEquals(0, pantalla.onAllNodesWithText("Traspaso, no cuenta").fetchSemanticsNodes().size)
         cerrarLaHoja()
 
         pantalla.onNodeWithText("Sin concepto").performClick()
-        esperar("Por el plan de 50\u00A0€ de los ${diasEnPlural(hoy.dayOfWeek.value)}")
+        esperar("Por el plan de 50\u00A0€ de los ${diasEnPlural(hoy.dayOfWeek.value)}", subcadena = true)
         esperar("ETF Inventado (INVE)")
         esperar("0,5 participaciones a 100\u00A0€ (cierre del ${Fechas.corta(hoy)})")
-        esperar("No es un gasto: cuenta como invertido en Total y Benito.")
+        esperar("No es un gasto: cuenta como invertido en Total y Benito.", subcadena = true)
         // Sin texto del banco no hay comercio con el que hacer una regla.
         assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con este comercio").fetchSemanticsNodes().size)
     }
@@ -115,13 +116,13 @@ class DetalleMovimientoTest {
     fun laCategoriaSeCambiaAManoYSeVuelveALaAutomatica() {
         abrir()
         pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
-        esperar("Automática: ninguna palabra clave la reconoce")
+        esperar("Automática: ninguna palabra clave la reconoce", subcadena = true)
 
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Bizum")
         pantalla.onNodeWithText("Salud").performClick()
         // De vuelta en el detalle, ya con la categoría nueva y su motivo.
-        esperar("Puesta a mano")
+        esperar("Puesta a mano", subcadena = true)
         assertEquals("salud" to "manual", categoriaDe("m2"))
         // La app aprende el comercio: el otro movimiento de la misma tienda va solo a Salud, y se puede deshacer.
         esperar("A partir de ahora, Artesania Inventada irá a Salud")
@@ -134,7 +135,7 @@ class DetalleMovimientoTest {
         assertEquals("salud" to "manual", categoriaDe("m2"))
 
         pantalla.onNodeWithText("Volver a automática").performClick()
-        esperar("Automática: ninguna palabra clave la reconoce")
+        esperar("Automática: ninguna palabra clave la reconoce", subcadena = true)
         assertEquals("otros_gastos" to "auto", categoriaDe("m2"))
     }
 
@@ -201,7 +202,7 @@ class DetalleMovimientoTest {
     fun cambiarUnaPataDeUnTraspasoPreguntaSiCambiarLasDos() {
         abrir()
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
-        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}", subcadena = true)
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Vivienda")
         pantalla.onNodeWithText("Vivienda").performClick()
@@ -219,7 +220,7 @@ class DetalleMovimientoTest {
         recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
         esperar("Buscar")
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
-        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}")
+        esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}", subcadena = true)
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Vivienda")
         pantalla.onNodeWithText("Vivienda").performClick()
@@ -254,7 +255,7 @@ class DetalleMovimientoTest {
         esperar("Buscar")
 
         pantalla.onNodeWithText("Transferencia Interna").performClick()
-        esperar("Por la palabra «transferencia interna»")
+        esperar("Por la palabra «transferencia interna»", subcadena = true)
         esperar("Encaja con cualquier transferencia")
         // Que cuenta como gasto se dice una vez, bajo la categoría; la cuenta de destino solo dice que es de fuera.
         assertEquals(1, pantalla.onAllNodesWithText("como gasto", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
@@ -264,7 +265,7 @@ class DetalleMovimientoTest {
         assertEquals(0, pantalla.onAllNodesWithText("Crear una regla con esta cuenta").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Pasar a regla por cuenta").performClick()
         esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda")
-        esperar("Por la regla de la cuenta ···4444")
+        esperar("Por la regla de la cuenta ···4444", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("Encaja con cualquier transferencia").fetchSemanticsNodes().size)
         assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "es0000000000000000004444" && it.category == "vivienda" && !it.borrado })
         // La palabra ya no hace nada: se ofrece quitarla ahí mismo, con «Deshacer».
@@ -282,7 +283,7 @@ class DetalleMovimientoTest {
     fun cambiarSoloUnaPataDejaLaOtraConSuCategoriaAutomatica() {
         abrir()
         pantalla.onNodeWithText("Envio Recibido").performClick()
-        esperar("Es un traspaso con Cuenta inventada del ${Fechas.corta(hoy, hoy)}")
+        esperar("Es un traspaso con Cuenta inventada del ${Fechas.corta(hoy, hoy)}", subcadena = true)
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
         esperar("Nómina")
         pantalla.onNodeWithText("Nómina").performClick()
@@ -385,7 +386,5 @@ class DetalleMovimientoTest {
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room por flujos, fuera del hilo principal. */
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 }

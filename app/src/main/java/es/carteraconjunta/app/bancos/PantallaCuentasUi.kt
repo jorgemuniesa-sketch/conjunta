@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -61,13 +60,13 @@ import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.ImporteDeFila
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.PastillaEnCurso
-import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
@@ -503,18 +502,11 @@ internal fun LineaEnCurso(enCurso: EnCurso?, modifier: Modifier = Modifier) {
     PastillaEnCurso(texto, modifier, activo = enCurso != EnCurso.ESPERANDO_RED && enCurso != EnCurso.CUENTA_ESPERANDO_RED)
 }
 
-/** Lo que hay en todas las cuentas, en una frase con la cifra al céntimo debajo. */
+/** Lo que hay en todas las cuentas, en una frase. */
 @Composable
 private fun ResumenCuentas(cuentas: List<CuentaE>) {
     val total = Dinero(cuentas.sumOf { it.balanceCents ?: 0L })
-    Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            pluralStringResource(R.plurals.bancos_en_cuentas, cuentas.size, cuentas.size),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextoImporte(total.enPantalla(), estilo = MaterialTheme.typography.displayMedium)
-    }
+    Frase(pluralStringResource(R.plurals.bancos_en_cuentas, cuentas.size, cuentas.size, total.enPantalla()))
 }
 
 /** Una cuenta en una fila: su nombre o alias, el banco y las cifras (o el aviso si lo hay) y el saldo. Tocarla abre su pantalla. */
@@ -523,7 +515,7 @@ private fun FilaCuenta(c: CuentaE, aviso: AvisoCuenta?, alAbrir: () -> Unit) = F
     titulo = FormatoCuentas.nombre(c),
     importe = c.balanceCents?.let { Dinero(it).enPantalla() } ?: stringResource(R.string.bancos_inicio_sin_saldo),
     detalle = bancoYCifras(c),
-    icono = { IconoCuenta(c, tamano = 28.dp) },
+    icono = { IconoCuenta(c) },
     debajo = aviso?.let { { LineaAviso(it, Modifier.padding(top = 2.dp)) } },
     accion = stringResource(R.string.bancos_abrir_cuenta),
     alTocar = alAbrir,

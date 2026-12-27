@@ -107,7 +107,6 @@ fun TarjetaPrimerosPasos(
             CabeceraSeccion(
                 stringResource(R.string.pasos_titulo),
                 Modifier.semantics(mergeDescendants = true) {},
-                icono = R.drawable.ic_pasos,
                 subtitulo = stringResource(R.string.pasos_progreso, pasos.hechos.size, pasos.total),
             )
             BarraProgreso(pasos.hechos.size.toFloat() / pasos.total, MaterialTheme.colorScheme.primary, alto = 6.dp)

@@ -281,7 +281,7 @@ internal fun PantallaEtiqueta(
             }
         }
 
-        if (renombrando && resumen != null && etiqueta != null) {
+        if (renombrando && resumen != null) {
             HojaRenombrar(
                 actual = resumen.etiqueta,
                 enTodas = etiqueta.enTodas,
@@ -301,7 +301,7 @@ internal fun PantallaEtiqueta(
                 },
             )
         }
-        if (borrando && resumen != null && etiqueta != null) {
+        if (borrando && resumen != null) {
             val haptico = LocalHapticFeedback.current
             DialogoConfirmar(
                 titulo = stringResource(R.string.movimientos_etiqueta_borrar_titulo, conAlmohadilla(resumen.etiqueta)),

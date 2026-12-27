@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Cuadre
@@ -96,9 +97,7 @@ class PantallaCuadreTest {
 
     private fun abrir() = pantalla.setContent { TemaConjunta { PantallaCartera(app) } }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.waitUntil(timeoutMillis = 10_000) {
-        pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
     private fun cuadres(): List<Cuadre> = runBlocking { app.cartera.cuadres.first() }
 
@@ -106,8 +105,8 @@ class PantallaCuadreTest {
     private fun abrirCuadre() {
         abrir()
         esperar("Participaciones por cuadrar")
-        pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
-        esperar("Cuadrar con Trade Republic")
+        pantalla.onNode(hasText("Participaciones por cuadrar") and hasClickAction()).performScrollTo().performClick()
+        esperar("Guardar el cuadre")
     }
 
     /** El campo de las participaciones del primer ETF de la persona elegida. */
@@ -134,10 +133,9 @@ class PantallaCuadreTest {
         pantalla.waitUntil(timeoutMillis = 10_000) { cuadres().isNotEmpty() }
         assertEquals(listOf(Cuadre(Persona.P1, world, hoy, BigDecimal("10.48"))), cuadres())
         // De vuelta en la pestaña, ya son las de Trade Republic.
-        esperar("Participaciones exactas")
-        assertEquals(0, pantalla.onAllNodesWithText("Participaciones por cuadrar").fetchSemanticsNodes().size)
         // En el total están las de Ana, cuadradas hoy, y las de Benito, que siguen siendo las de partida.
-        pantalla.onNodeWithText("Son las de partida o las del último cuadre, sin compras después.").assertExists()
+        esperar("Son las de partida o las del último cuadre, sin compras después.")
+        assertEquals(0, pantalla.onAllNodesWithText("Participaciones por cuadrar").fetchSemanticsNodes().size)
         // 12,48 participaciones a 110 €.
         esperar("1.372,80\u00A0€")
         // En la vista de Ana se dice de cuándo es su cuadre.
@@ -206,8 +204,8 @@ class PantallaCuadreTest {
         runBlocking { app.cartera.guardarCuadres(listOf(Cuadre(Persona.P1, world, ayer, BigDecimal("10.47"), BigDecimal("81.20")))) }
         abrir()
         // Cuadrada ayer y sin compras después: son las de Trade Republic, y se puede volver a cuadrar.
-        esperar("Participaciones exactas")
-        pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
+        esperar("Son las de partida o las del último cuadre, sin compras después.")
+        pantalla.onNode(hasText("Cuadrar con Trade Republic") and hasClickAction()).performScrollTo().performClick()
         esperar("Cuadres anteriores")
         pantalla.onNodeWithText("La app calcula 10,47 · cuadrado el ${Fechas.corta(ayer)}").assertExists()
         pantalla.onNodeWithText("${Fechas.corta(ayer)} · MSCI World inventado").assertExists()
@@ -225,12 +223,12 @@ class PantallaCuadreTest {
         abrir()
         esperar("ETF de Ana")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performScrollTo().performClick()
-        esperar("Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuadradlas con lo que pone Trade Republic.")
-        pantalla.onNode(hasText("Cuadrar") and hasClickAction()).performScrollTo().performClick()
-        esperar("Cuadrar con Trade Republic")
+        esperar("Participaciones por cuadrar")
+        pantalla.onNode(hasText("Participaciones por cuadrar") and hasClickAction()).performScrollTo().performClick()
+        esperar("Guardar el cuadre")
         pantalla.onNodeWithText("La app calcula 10,5").assertExists()
         pantalla.onNodeWithText("Cartera").performClick()
         // Se vuelve al ETF, que es donde se estaba.
-        esperar("Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuadradlas con lo que pone Trade Republic.")
+        esperar("Copiad lo que pone Trade Republic y quedarán exactas.")
     }
 }

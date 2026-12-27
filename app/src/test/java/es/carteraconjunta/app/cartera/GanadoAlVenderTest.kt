@@ -91,22 +91,21 @@ class GanadoAlVenderTest {
     @Test
     fun sinVentasNoSale() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Patrimonio · Total")
-        pantalla.waitForIdle()
-        assertTrue(nodos("al vender").isEmpty())
+        esperar("Lo que hay")
         pestana("Cartera")
         esperar("Vuestros ETF")
         assertTrue(nodos("al vender").isEmpty())
     }
 
     @Test
-    fun conUnaVentaSeVeUnaVezEnInicioEnCarteraYEnElEtf() {
+    fun conUnaVentaSeVeUnaVezEnCarteraYEnElEtf() {
         val cobrado = runBlocking { DatosCapturas.conVentaDeLuis(app) }
         val ganado = "+" + Dinero(cobrado - 159_030).formatear()
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
 
-        esperar("Ganado al vender")
-        assertEquals("Ganado al vender $ganado", texto(nodos("al vender").single()))
+        // Inicio dice lo que hay, no lo que ya se vendió.
+        esperar("Lo que hay")
+        assertTrue(nodos("al vender").isEmpty())
 
         pestana("Cartera")
         esperar("Vuestros ETF")
@@ -114,7 +113,7 @@ class GanadoAlVenderTest {
         assertEquals("Ganado al vender $ganado", texto(nodos("al vender").single()))
 
         pantalla.onNode(hasText("S&P 500 Acc") and hasClickAction()).performScrollTo().performClick()
-        esperar("Posición · Total")
+        esperar("De cada uno")
         esperar("Ganado al vender")
         assertEquals("Ganado al vender $ganado", texto(nodos("Ganado al vender").single()))
         // En la fila de Luis, con lo invertido y el precio medio, que no cambia al vender.

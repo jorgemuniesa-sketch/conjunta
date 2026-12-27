@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
-import es.carteraconjunta.app.bancos.accionDeCabecera
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
@@ -296,7 +295,7 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
         Modifier.animateContentSize(),
         subtitulo = stringResource(R.string.recibos_ocultos_ayuda),
         accion = {
-            BotonTexto(onClick = { abierto = !abierto }, modifier = Modifier.accionDeCabecera()) {
+            BotonTexto(onClick = { abierto = !abierto }, modifier = Modifier.offset(x = Espacio.m)) {
                 Text(stringResource(if (abierto) R.string.recibos_ver_menos else R.string.recibos_ver))
             }
         },

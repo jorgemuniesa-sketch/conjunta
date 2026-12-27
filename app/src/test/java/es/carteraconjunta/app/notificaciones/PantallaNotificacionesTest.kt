@@ -17,6 +17,7 @@ import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.app.notificaciones.DatosNotificaciones.leida
 import es.carteraconjunta.app.ui.PantallaAjustes
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
 import org.junit.After
@@ -60,9 +61,7 @@ class PantallaNotificacionesTest {
         shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationListenerAccessGranted(componente, true)
     }
 
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto, subcadena = true)
 
     private fun abrirDesdeAjustes() {
         pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
@@ -80,12 +79,10 @@ class PantallaNotificacionesTest {
 
         esperar("Qué lee y qué no")
         listOf(
-            "Desactivadas",
-            "Los movimientos de Trade Republic siguen llegando sin concepto",
+            "Los pagos de Trade Republic llegan sin nombre.",
             "Nunca el texto entero",
-            "no necesita el PIN",
-            "Dónde se queda",
-            "Nada sale a internet.",
+            "ni necesita el PIN",
+            "En este móvil, cifrado",
             "Si el móvil dice «Ajuste restringido»",
         ).forEach(::esperar)
 
@@ -102,9 +99,9 @@ class PantallaNotificacionesTest {
         val ahora = System.currentTimeMillis()
         app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", ahora - 2 * 3_600_000L, leida(null, "Has pagado 12,50 € en MERCADONA"))
         abrirDesdeAjustes()
-        esperar("Activadas")
-        esperar("Última leída hace 2 h, de Trade Republic")
-        esperar("1 notificación espera a que el banco traiga su movimiento")
+        esperar("Poniendo nombre a los pagos de Trade Republic.")
+        esperar("Hace 2 h")
+        esperar("1, hasta que el banco traiga su movimiento")
         esperar("Abrir el ajuste del móvil")
         // Sin cuenta de Trade Republic a su nombre, lo dice.
         esperar("Aún no hay una cuenta de Trade Republic")
@@ -116,12 +113,12 @@ class PantallaNotificacionesTest {
         activar()
         app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", System.currentTimeMillis(), leida("Trade Republic", "Movimiento en tu cuenta: 3,00 €"))
         abrirDesdeAjustes()
-        esperar("Notificaciones que la app no ha entendido")
+        esperar("Las que no ha entendido")
         esperar("Trade Republic · Movimiento en tu cuenta: 3,00 €")
         pantalla.onNodeWithText("Copiar").performScrollTo().performClick()
         pantalla.onNodeWithText("Borrar la lista").performScrollTo().performClick()
         pantalla.waitUntil(timeoutMillis = 5_000) {
-            pantalla.onAllNodesWithText("Notificaciones que la app no ha entendido").fetchSemanticsNodes().isEmpty()
+            pantalla.onAllNodesWithText("Las que no ha entendido").fetchSemanticsNodes().isEmpty()
         }
         assertTrue(app.notificaciones.capturas.value.sinEntender.isEmpty())
     }

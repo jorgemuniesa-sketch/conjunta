@@ -3,13 +3,10 @@ package es.carteraconjunta.app.ui.componentes
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.core.modelo.Categoria
 
 /**
@@ -54,11 +51,6 @@ object VisualCategoria {
         Categoria.OTROS_GASTOS, null -> R.drawable.ic_cat_otros_gastos
     }
 }
-
-/** Con lo que se pinta una categoría en una barra: la tinta de la vista. Cuál es lo dicen su nombre y su icono. */
-@Composable
-@ReadOnlyComposable
-fun colorCategoria(@Suppress("UNUSED_PARAMETER") c: Categoria?): Color = Conjunta.colores.acento
 
 /** El icono de la categoría, en gris: acompaña al nombre y no compite con los importes. */
 @Composable

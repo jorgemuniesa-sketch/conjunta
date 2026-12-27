@@ -15,6 +15,7 @@ import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.PlanesParados
+import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import es.carteraconjunta.core.inversiones.Posicion
 import es.carteraconjunta.core.inversiones.Tenencia
@@ -34,6 +35,7 @@ import es.carteraconjunta.core.suma
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
@@ -511,6 +513,23 @@ internal fun estadosDeCartera(
     }
         .conflate()
         .map { e -> EstadoCartera.de(e.datos, e.fondos, e.planes, hoy, ahora(), e.inversiones, e.destinos) }
+
+/**
+ * La rentabilidad de la cartera de cada vista contando cuándo entró cada euro ([Panel.rentabilidadAnual]), con cada cambio
+ * de [datos]. Es lo más lento de la pestaña, así que va aparte y sale vista a vista, empezando por la que se está viendo
+ * ([vistaActual]); la de antes se sigue viendo hasta que llega la nueva. Una vista que aún no está se está calculando.
+ */
+internal fun rentabilidadesDeCartera(datos: Flow<DatosPanel>, hoy: LocalDate, vistaActual: () -> Vista): Flow<Map<Vista, RentabilidadCartera?>> = flow {
+    var sabidas = emptyMap<Vista, RentabilidadCartera?>()
+    datos.conflate().collect { leidos ->
+        val valoracion = Panel.valorar(leidos, hoy)
+        val primera = vistaActual()
+        for (vista in listOf(primera) + Vista.entries.filter { it != primera }) {
+            sabidas = sabidas + (vista to Panel.rentabilidadAnual(leidos, valoracion, vista, hoy))
+            emit(sabidas)
+        }
+    }
+}
 
 private class Entrada(
     val datos: DatosPanel,

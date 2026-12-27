@@ -33,20 +33,6 @@ import java.time.YearMonth
  */
 
 /**
- * La línea de debajo del ahorro: qué parte de lo que entra queda o, si es negativo, que sale más de lo que entra. Con
- * muy pocos ingresos (p. ej. a principio de mes) el porcentaje se dispara y no dice nada: no se da.
- */
-@Composable
-private fun detalleAhorro(t: TotalesMes): String? {
-    val tasa = Meses.tasaAhorro(t.ingresos, t.ahorro)?.takeIf { it.abs() <= java.math.BigDecimal(100) }
-    return when {
-        t.ahorro.esNegativo -> stringResource(R.string.movimientos_ahorro_negativo)
-        t.ahorro.centimos > 0 && tasa != null -> stringResource(R.string.movimientos_ahorro_queda, Formato.porcentaje(tasa))
-        else -> null
-    }
-}
-
-/**
  * El mes de la lista en una frase (lo gastado y lo que ha entrado) y, debajo, en qué se ha ido, en una tira. Tocarla abre el
  * análisis, donde está el desglose, los topes y los gráficos.
  */
@@ -96,7 +82,6 @@ internal fun IngresosYGastos(porMes: List<TotalesMes>, paraLaMedia: List<Totales
     Tarjeta {
         CabeceraSeccion(
             stringResource(R.string.diseno_ingresos_gastos),
-            icono = R.drawable.ic_grafico,
             subtitulo = stringResource(R.string.diseno_ingresos_gastos_ayuda),
         )
         LeyendaIngresosGastos(stringResource(R.string.movimientos_ingresos), stringResource(R.string.movimientos_gastos))
@@ -108,7 +93,8 @@ internal fun IngresosYGastos(porMes: List<TotalesMes>, paraLaMedia: List<Totales
             alSeleccionar = { alElegir(meses[it]) },
             descripcion = descripcion,
         )
-        if (paraLaMedia.any { it.ingresos != Dinero.CERO || it.gastos != Dinero.CERO }) {
+        // Con un mes solo no hay media que decir: son sus propias cifras.
+        if (paraLaMedia.size > 1 && paraLaMedia.any { it.ingresos != Dinero.CERO || it.gastos != Dinero.CERO }) {
             Text(
                 pluralStringResource(
                     R.plurals.diseno_medias,

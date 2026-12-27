@@ -73,11 +73,11 @@ import java.math.RoundingMode
 import java.time.LocalDate
 
 /**
- * La pantalla de un ETF, dentro de la pestaña Cartera: quién es (su marca, ISIN, ticker, índice y TER), la posición total
- * en el panel de tinta y la de cada persona, el gráfico de su precio, sus compras, los planes que lo compran, lo que
+ * La pantalla de un ETF, dentro de la pestaña Cartera: quién es (ticker, índice, TER e ISIN), la posición total
+ * y la de cada persona, el gráfico de su precio, sus compras, los planes que lo compran, lo que
  * cuesta al año y las acciones de siempre: precio a mano, editar y borrar. Cada persona elige en su móvil qué apartados
  * salen y en qué orden ([disposicion], la misma para todos los ETF); las acciones van siempre al final, y debajo el
- * acceso para elegirlo. [color] es el del ETF en la cartera, para su marca.
+ * acceso para elegirlo.
  */
 @Composable
 internal fun PantallaEtf(

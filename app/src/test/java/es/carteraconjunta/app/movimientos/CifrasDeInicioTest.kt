@@ -6,10 +6,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,6 +18,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Persona
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,20 +76,20 @@ class CifrasDeInicioTest {
     @Test
     fun losGastosDeEsteMesLlevanASusMovimientosYAtrasVuelveAInicio() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Este mes")
-        pulsarCifra("Gastos")
+        esperar("Lo que hay")
+        verLosGastos()
 
         // Los gastos del mes: su total, lo que suma cada categoría y sus movimientos. La inversión no está.
         esperar("Gastos por categoría")
         esperar("-42,50\u00A0€")
-        esperar("2 movimientos")
+        esperar("2 movimientos", subcadena = true)
         esperar("Ropa Inventada")
         assertEquals(0, pantalla.onAllNodesWithText("Transferencia de una Amiga").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodes(hasText("Movimientos") and ES_PESTANA and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).fetchSemanticsNodes().size)
 
         // Con atrás se vuelve a Inicio, y la pestaña Movimientos se abre otra vez en la lista.
         atras()
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         pantalla.onNode(hasText("Movimientos") and ES_PESTANA).performClick()
         esperar("Buscar")
         assertEquals(0, pantalla.onAllNodesWithText("Gastos por categoría").fetchSemanticsNodes().size)
@@ -97,7 +98,7 @@ class CifrasDeInicioTest {
     @Test
     fun delAhorroSeLlegaALosGastosYSeVuelvePasoAPaso() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Este mes")
+        esperar("Lo que hay")
         pulsarCifra("Ahorro")
 
         // Cómo sale: ingresos menos gastos, y aparte lo que no es gasto: lo invertido, que sale de lo que ahorráis.
@@ -114,7 +115,7 @@ class CifrasDeInicioTest {
         pantalla.onNode(hasText("Ahorro") and hasClickAction()).performClick()
         esperar("Cómo sale")
         pantalla.onNode(hasText("Inicio") and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
     }
 
     @Test
@@ -123,15 +124,15 @@ class CifrasDeInicioTest {
         // total (42,50 − 20,00 = 22,50) sin salir de ninguna categoría, y la leyenda lo dice al final.
         mov("m5", 2_000, "BIZUM DE UNA AMIGA", "bizum", par = "devolucion")
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Este mes")
-        pulsarCifra("Gastos")
+        esperar("Lo que hay")
+        verLosGastos()
         esperar("Gastos por categoría")
         esperar("-22,50\u00A0€")
         esperar("Bizum recibido")
         esperar("-20,00\u00A0€")
         atras()
-        esperar("Patrimonio · Total")
-        pulsarCifra("Ingresos")
+        esperar("Lo que hay")
+        pulsarCifra("Ha entrado")
         esperar("Ingresos por categoría")
         esperar("+21,89\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithText("Bizum").fetchSemanticsNodes().size)
@@ -141,32 +142,34 @@ class CifrasDeInicioTest {
     @Test
     fun loInvertidoLlevaASusMovimientosPorCuenta() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Este mes")
-        // Lo invertido no es un gasto, y la tarjeta lo dice sin cifras detrás de su (i); aquí es más de lo ahorrado.
-        esperar("¿Lo invertido es un gasto?")
-        assertEquals(0, pantalla.onAllNodesWithText("Lo invertido no es un gasto", substring = true).fetchSemanticsNodes().size)
-        pantalla.onNodeWithText("¿Lo invertido es un gasto?").performScrollTo().performClick()
-        esperar("Lo invertido no es un gasto ni baja el ahorro. Este mes es más de lo ahorrado: sale del saldo de las cuentas.")
+        esperar("Lo que hay")
         pulsarCifra("Invertido")
         esperar("No es un gasto: el dinero pasa de las cuentas a la cartera y no baja el ahorro.")
         esperar("Por cuenta")
         esperar("90,00\u00A0€")
         atras()
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
     }
 
     @Test
     fun lasCifrasDelAnalisisTambienSeTocan() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Este mes")
+        esperar("Lo que hay")
         pantalla.onNode(hasText("Movimientos") and ES_PESTANA).performClick()
         esperar("Análisis")
         pantalla.onAllNodes(hasText("Análisis") and hasClickAction()).onFirst().performClick()
-        esperar("Gastos del mes")
-        pantalla.onNode(hasText("Gastos del mes") and hasClickAction()).performClick()
+        esperar("En qué se va")
+        pantalla.onNode(hasText("Ha entrado") and hasClickAction()).performClick()
         esperar("Los movimientos")
         atras()
-        esperar("Gastos del mes")
+        esperar("En qué se va")
+    }
+
+    /** Los gastos del mes se abren desde su dibujo, que dice a dónde lleva. */
+    private fun verLosGastos() {
+        val dibujo = pantalla.onNode(hasContentDescription("Gasto del mes", substring = true) and hasClickAction())
+        assertEquals("Ver los gastos del mes", dibujo.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        dibujo.performScrollTo().performClick()
     }
 
     private fun pulsarCifra(nombre: String) {
@@ -179,9 +182,7 @@ class CifrasDeInicioTest {
 
     private fun atras() = pantalla.runOnUiThread { pantalla.activity.onBackPressedDispatcher.onBackPressed() }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
     private companion object {
         val ES_PESTANA = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)

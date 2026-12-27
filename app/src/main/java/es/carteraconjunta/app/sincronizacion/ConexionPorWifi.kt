@@ -48,9 +48,6 @@ internal interface RedDeCasa {
     fun buscar(alVer: (nombre: String, direccion: () -> InetSocketAddress?) -> Unit): Closeable
 }
 
-/** La red activa no es una wifi con una dirección privada (o va por una VPN): no hay dónde buscar al otro móvil. */
-internal class SinWifi : IOException("Este móvil no está en una wifi")
-
 /**
  * Emparejar por la wifi de casa, sin los servicios de Google. Se busca a la vez que por Bluetooth ([Encuentro]).
  *

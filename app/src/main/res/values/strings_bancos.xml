@@ -10,8 +10,8 @@
     <string name="bancos_cuenta_no_leida">No se ha podido leer: %1$s</string>
     <string name="bancos_ultima_pasada">Última lectura: %1$s</string>
     <string name="bancos_sin_cuentas">Aún no hay cuentas. Tocad «Conectar banco»: cada uno conecta su Trade Republic, y quien vinculó la Ibercaja la conecta desde su móvil.</string>
-    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Importadla en Ajustes → Claves de los bancos → Importar la clave: el archivo que acaba en .pem que dio Enable Banking, y el ID de su aplicación. La clave del otro llega a este móvil al sincronizar.</string>
-    <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisad Ajustes → Claves de los bancos.</string>
+    <string name="bancos_sin_claves">Para conectar un banco hace falta la clave de Enable Banking de quien lo conecta. Importadla en Ajustes, en «Claves»: el archivo que acaba en .pem que dio Enable Banking, y el ID de su aplicación. La clave del otro llega a este móvil al sincronizar.</string>
+    <string name="bancos_claves_ilegibles">No se pueden leer las claves guardadas en este móvil. Revisadlas en Ajustes, en «Claves».</string>
     <string name="bancos_iban">%1$s ···%2$s</string>
     <string name="bancos_sin_saldo">Sin saldo todavía</string>
     <string name="bancos_titular">Titular</string>
@@ -40,16 +40,8 @@
     <string name="bancos_no_se_abre">No se ha podido abrir el banco. Revisad la clave en Ajustes.</string>
     <string name="bancos_url_no_segura">El banco devolvió una dirección que no es https y no se ha abierto. Volved a intentarlo más tarde.</string>
     <string name="bancos_vacio_titulo">Conectad vuestros bancos</string>
-    <string name="bancos_saldo_total">Saldo total</string>
-    <string name="bancos_gestionar">Gestionar</string>
-    <string name="bancos_inicio_sin_cuentas">Aún no hay cuentas. Tocad «Gestionar» para conectar un banco.</string>
     <string name="bancos_inicio_sin_cuentas_vista">No hay cuentas en esta vista.</string>
     <string name="bancos_inicio_sin_saldo">Sin saldo</string>
-    <plurals name="bancos_numero_cuentas">
-        <item quantity="one">%1$d cuenta conectada</item>
-        <item quantity="many">%1$d cuentas conectadas</item>
-        <item quantity="other">%1$d cuentas conectadas</item>
-    </plurals>
     <string name="bancos_sin_navegador">No hay ningún navegador para abrir el banco.</string>
     <string name="bancos_pegar_vuelta">Pegar la dirección de vuelta</string>
     <string name="bancos_pegar_vuelta_ayuda">Si al terminar en el banco el navegador no vuelve solo a la app, copiad la dirección completa de la página en la que se quedó (la que lleva code= y state=) y pegadla aquí.</string>
@@ -94,7 +86,6 @@
     <string name="bancos_cuenta_ha_salido">Ha salido</string>
     <string name="bancos_cuenta_diferencia">Diferencia</string>
     <string name="bancos_cuenta_movimientos">Últimos movimientos</string>
-    <string name="bancos_cuenta_evolucion">Cómo ha ido el saldo</string>
     <string name="bancos_cuenta_sin_movimientos_titulo">Sin movimientos</string>
     <string name="bancos_cuenta_sin_movimientos">Aún no hay movimientos guardados de esta cuenta.</string>
     <string name="bancos_cuenta_ver_mas">Ver más</string>
@@ -160,7 +151,7 @@
     <string name="bancos_conectar_falta_quien">Elegid quién conecta para seguir.</string>
     <string name="bancos_conectar_falta_banco">Elegid el banco para seguir.</string>
 
-    <!-- Historial de lecturas (Ajustes > Cuentas > Historial de lecturas) -->
+    <!-- Historial de lecturas (al final de la lista de cuentas) -->
     <string name="bancos_historial_abrir">Historial de lecturas</string>
     <string name="bancos_historial_titulo">Historial de lecturas</string>
     <string name="bancos_historial_texto">Cuándo ha leído este móvil los bancos en los últimos 90 días y, si algo falló, por qué. Las lecturas del otro móvil se ven en el suyo.</string>
@@ -216,8 +207,9 @@
         <item quantity="other">El banco no dejó leerla %1$d veces: había llegado a su límite de lecturas</item>
     </plurals>
     <plurals name="bancos_en_cuentas">
-        <item quantity="one">En %1$d cuenta</item>
-        <item quantity="other">En %1$d cuentas</item>
+        <item quantity="one">Hay **%2$s** en %1$d cuenta.</item>
+        <item quantity="many">Hay **%2$s** en %1$d cuentas.</item>
+        <item quantity="other">Hay **%2$s** en %1$d cuentas.</item>
     </plurals>
     <string name="bancos_permiso">Permiso</string>
     <string name="bancos_permiso_renovar">Toca renovarlo</string>

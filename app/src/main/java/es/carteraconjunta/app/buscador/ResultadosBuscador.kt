@@ -14,7 +14,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.movimientos.CabeceraDia
 import es.carteraconjunta.app.movimientos.FilaMovimiento
-import es.carteraconjunta.app.movimientos.tramoDeTarjeta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.busqueda.TotalesFiltro
@@ -86,8 +86,7 @@ internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero, modifier: Modifier =
 
 /**
  * Un resultado: la misma fila que en la lista del mes ([FilaMovimiento]), con la fecha delante si la lista no va por
- * días. Cada fila es un trozo de la tarjeta de su día ([primera] y [ultima] dicen dónde van las esquinas), para que la
- * lista perezosa pinte solo lo que se ve.
+ * días.
  */
 @Composable
 internal fun FilaResultado(
@@ -95,15 +94,13 @@ internal fun FilaResultado(
     cuenta: Cuenta?,
     anotacion: Anotacion?,
     conFecha: Boolean,
-    primera: Boolean = true,
-    ultima: Boolean = true,
     alTocar: () -> Unit,
 ) {
     FilaMovimiento(
         m,
         cuenta,
         anotacion,
-        Modifier.tramoDeTarjeta(primera, ultima),
+        Modifier.aSangre(),
         delante = if (conFecha) Fechas.corta(m.fecha) else null,
         alTocar = alTocar,
     )

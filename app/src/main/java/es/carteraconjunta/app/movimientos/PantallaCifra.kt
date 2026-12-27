@@ -168,7 +168,7 @@ private fun LazyListScope.contenidoDe(
         }
         CifraDelMes.INVERTIDO -> {
             item(key = "total") {
-                // En tinta, como los traspasos y la baldosa de «Este mes»: el dinero solo cambia de sitio. Antes iba en el
+                // En tinta, como los traspasos y «Este mes»: el dinero solo cambia de sitio. Antes iba en el
                 // azul de las series, un color que en el resto de la app no dice «invertido».
                 TotalCifra(
                     deCuando(deCuando, datos.cantidad),
@@ -371,10 +371,6 @@ internal fun accionDe(cifra: CifraDelMes): String = stringResource(
         CifraDelMes.TRASPASOS -> R.string.movimientos_cifra_abrir_traspasos
     },
 )
-
-/** El ahorro también va en tinta, con su signo. */
-@Composable
-internal fun colorAhorro(@Suppress("UNUSED_PARAMETER") ahorro: Dinero): Color = MaterialTheme.colorScheme.onSurface
 
 /**
  * Qué quiere decir el ahorro, en una frase sin jerga: lo que ha quedado de lo que ha entrado, o cuánto ha salido de más.

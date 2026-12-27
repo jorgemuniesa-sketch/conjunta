@@ -58,7 +58,7 @@ class PantallaAvisosTest {
     fun elDetalleConElMovilBloqueadoVieneApagadoYSeEnciendeConElInterruptor() {
         assertFalse(app.preferencias.avisosConDetalle)
         montar()
-        val detalle = "Mostrar el detalle con el móvil bloqueado"
+        val detalle = "Mostrar el detalle"
 
         interruptor(detalle).performScrollTo().assertIsOff().performClick()
         interruptor(detalle).assertIsOn()
@@ -97,11 +97,11 @@ class PantallaAvisosTest {
         val ajustes = AjustesInteligentes(app)
         assertFalse(ajustes.todasLasCuentas)
         pantalla.onNodeWithText("Las mías y la conjunta").performScrollTo().assertIsSelected()
-        pantalla.onNodeWithText("De las cuentas de Ana y de la conjunta", substring = true).assertExists()
+        pantalla.onNodeWithText("De las cuentas y los límites de Ana, de la conjunta y del total.", substring = true).assertExists()
         pantalla.onNodeWithText("Todas").performClick()
         assertTrue(ajustes.todasLasCuentas)
         pantalla.onNodeWithText("también los de Luis", substring = true).assertExists()
-        pantalla.onNodeWithText("Como mucho 3 al día; si hay más, se juntan en uno.").assertExists()
+        pantalla.onNodeWithText("Como mucho 3 al día", substring = true).assertExists()
     }
 
     @Test

@@ -1,11 +1,9 @@
 package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.datos.db.CuentaE
-import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.PeriodoMercado
-import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Movimiento
@@ -29,18 +27,6 @@ import java.time.LocalDate
  */
 internal data class EstadoInicio(
     val cifras: Map<Vista, CifrasPanel>,
-    /**
-     * La rentabilidad anual de cada vista que ya está calculada (null si esa vista no la tiene). La de una vista que
-     * aún no está aquí se está calculando.
-     */
-    val rentabilidad: Map<Vista, RentabilidadCartera?>,
-    /**
-     * Los puntos de la evolución de la cartera de cada vista, del día más antiguo al más reciente (la del patrimonio es
-     * la de su pantalla, `RepositorioPatrimonio`): los mismos de «Aportado y valor» ([EstadoCartera.evolucion]), con el
-     * valor y lo aportado desde el primer día; en la conjunta, nada. Cada punto lleva lo aportado ese día por las
-     * personas de la vista.
-     */
-    val evolucionCartera: Map<Vista, List<PuntoEvolucion>>,
     /** Cómo le ha ido la bolsa a la cartera de cada vista en cada periodo que se puede contar ([Panel.mercado]). */
     val mercado: Map<Vista, Map<PeriodoMercado, MercadoDePeriodo>> = emptyMap(),
     /**
@@ -62,44 +48,23 @@ internal class DeLaCartera(
  * Los estados de Inicio con cada cambio de [datos], valorados el día [hoy] (quien lo pide lo vuelve a pedir cuando
  * cambia el día: ver [recordarHoy]). Son cálculos sobre todas las compras y todos los precios: quien lo
  * recoge lo pasa a otro hilo con `flowOn`. Primero salen las cifras de las cuatro vistas, para pintar cuanto antes;
- * después la rentabilidad de cada vista, que es lo más lento, empezando por la que se está viendo ([vistaActual]).
- * Si los datos cambian a mitad, se termina con los que había y se sigue con los más recientes: nunca al revés.
- *
- * La rentabilidad anterior se sigue viendo hasta que llega la nueva, para que no desaparezca con cada cambio de los
- * datos. [rentabilidadAnterior] da la que ya se veía cuando se vuelve a empezar a leer (al volver a la app).
- *
- * Entre las cifras y la rentabilidad se cuenta lo que espera una decisión en Cartera, con [deLaCartera] y como lo cuenta
- * la pestaña ([EstadoCartera.porDecidir]).
+ * después, lo que espera una decisión en Cartera, con [deLaCartera] y como lo cuenta la pestaña
+ * ([EstadoCartera.porDecidir]). Si los datos cambian a mitad, se termina con los que había y se sigue con los más recientes:
+ * nunca al revés.
  */
-internal fun estadosDeInicio(
-    datos: Flow<DatosPanel>,
-    hoy: LocalDate,
-    rentabilidadAnterior: () -> Map<Vista, RentabilidadCartera?> = { emptyMap() },
-    deLaCartera: Flow<DeLaCartera> = flowOf(DeLaCartera()),
-    vistaActual: () -> Vista,
-): Flow<EstadoInicio> = flow {
-    var rentabilidad = rentabilidadAnterior()
+internal fun estadosDeInicio(datos: Flow<DatosPanel>, hoy: LocalDate, deLaCartera: Flow<DeLaCartera> = flowOf(DeLaCartera())): Flow<EstadoInicio> = flow {
     var porDecidir: Int? = null
     combine(datos, deLaCartera) { leidos, cartera -> leidos to cartera }.conflate().collect { (leidos, cartera) ->
         val valoracion = Panel.valorar(leidos, hoy)
-        val ordenadas = leidos.fotos.sortedBy { it.fecha }
         val historico = HistoricoPrecios(leidos.precios)
         val estado = EstadoInicio(
             cifras = Vista.entries.associateWith { Panel.cifras(valoracion, leidos.cuentas, it, leidos.nombres) },
-            rentabilidad = rentabilidad,
-            evolucionCartera = Vista.entries.associateWith { EstadoCartera.evolucion(it, ordenadas, leidos.compras) },
             mercado = Vista.entries.associateWith { Panel.mercado(leidos, valoracion, it, historico) },
             porDecidir = porDecidir,
         )
         emit(estado)
         porDecidir = EstadoCartera.porDecidir(leidos, cartera.fondos, cartera.planes, hoy, cartera.inversiones)
-        val conPendiente = estado.copy(porDecidir = porDecidir)
-        emit(conPendiente)
-        val primera = vistaActual()
-        for (vista in listOf(primera) + Vista.entries.filter { it != primera }) {
-            rentabilidad = rentabilidad + (vista to Panel.rentabilidadAnual(leidos, valoracion, vista, hoy))
-            emit(conPendiente.copy(rentabilidad = rentabilidad))
-        }
+        emit(estado.copy(porDecidir = porDecidir))
     }
 }
 

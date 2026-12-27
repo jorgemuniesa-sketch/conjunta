@@ -86,7 +86,7 @@ internal fun PantallaNombres(app: AppConjunta, volverA: String, alVolver: () -> 
     }
 }
 
-/** El nombre de una persona, con su inicial delante en su baldosa, del color que la distingue en los gráficos. */
+/** El nombre de una persona, con su círculo delante, en su tinta. */
 @Composable
 private fun CampoNombre(preferencias: Preferencias, persona: Persona, alGuardar: (Persona, String) -> Unit) {
     var nombre by remember { mutableStateOf(preferencias.nombre(persona)) }
@@ -134,7 +134,7 @@ internal fun PantallaApariencia(app: AppConjunta, volverA: String, alVolver: () 
         principal = {
             PantallaInterior(volverA, alVolver, titulo = apariencia) {
                 Tarjeta(separacion = Espacio.l) {
-                    CabeceraSeccion(stringResource(R.string.ajustes_tema), icono = R.drawable.ic_apariencia)
+                    CabeceraSeccion(stringResource(R.string.ajustes_tema))
                     ElegirTema(tema, preferencias::elegirTema)
                 }
                 Tarjeta {
@@ -143,7 +143,6 @@ internal fun PantallaApariencia(app: AppConjunta, volverA: String, alVolver: () 
                         ayuda = stringResource(R.string.ajustes_ocultar_importes_ayuda),
                         encendido = ocultos,
                         alCambiar = preferencias::ocultarImportes,
-                        icono = if (ocultos) R.drawable.ic_importes_ocultos else R.drawable.ic_importes_visibles,
                     )
                 }
                 Tarjeta(relleno = 0.dp, separacion = 0.dp) {
@@ -162,8 +161,8 @@ internal fun PantallaApariencia(app: AppConjunta, volverA: String, alVolver: () 
 
 /**
  * Los tres temas como tres muestras de la app en pequeño (el lienzo, una tarjeta con su cifra y un botón), cada una con
- * los colores de verdad de su tema; la de «Como el móvil», mitad y mitad. La elegida lleva el borde y la marca en el
- * verde de la marca, y su nombre debajo en tinta.
+ * los colores de verdad de su tema; la de «Como el móvil», mitad y mitad. La elegida lleva el borde y la marca en la
+ * tinta de la vista, y su nombre debajo en tinta.
  */
 @Composable
 private fun ElegirTema(tema: ModoTema, alElegir: (ModoTema) -> Unit) {

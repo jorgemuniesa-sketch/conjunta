@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenMovimiento
@@ -89,7 +90,7 @@ class DetalleDeTodosTest {
         esperar("LUIS INVENTADO")
         assertEquals(0, pantalla.onAllNodesWithText("Contraparte").fetchSemanticsNodes().size)
         // Por qué es Bizum, en su fila; lo que resta de los gastos lo dice la línea de debajo, una sola vez.
-        esperar("Es un Bizum: todos van a Bizum")
+        esperar("Es un Bizum: todos van a Bizum", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("si entra, resta de lo gastado", substring = true).fetchSemanticsNodes().size)
     }
 
@@ -100,7 +101,7 @@ class DetalleDeTodosTest {
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performScrollTo().performClick()
         esperar("Mascotas")
         pantalla.onNode(hasText("Mascotas") and hasClickAction()).performScrollTo().performClick()
-        esperar("Puesta a mano")
+        esperar("Puesta a mano", subcadena = true)
         esperar("A partir de ahora", subcadena = true)
         pantalla.onNodeWithText("Deshacer").performClick()
         esperar("Regla quitada", subcadena = true, opcional = true)
@@ -161,9 +162,7 @@ class DetalleDeTodosTest {
     }
 
     private fun esperar(texto: String, subcadena: Boolean = false, opcional: Boolean = false) {
-        runCatching {
-            pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() }
-        }.onFailure { if (!opcional) throw it }
+        runCatching { pantalla.esperarTexto(texto, subcadena) }.onFailure { if (!opcional) throw it }
     }
 
     /** Lo único que usa el detalle de lo que le llega al tocar: la cuenta y el id. */

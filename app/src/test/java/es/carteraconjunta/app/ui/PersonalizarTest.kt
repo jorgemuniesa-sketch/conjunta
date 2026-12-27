@@ -233,9 +233,7 @@ class PersonalizarTest {
         return ya < yb
     }
 
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto)
 
     private companion object {
         val ES_PESTANA = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)

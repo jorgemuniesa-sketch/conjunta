@@ -15,6 +15,7 @@ import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.app.cartera.Panel
 import es.carteraconjunta.app.cartera.panel
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.runBlocking
@@ -61,16 +62,14 @@ class PantallaPatrimonioTest {
     fun loDeHoyEsLoDeInicioYSeVePorTipoYPorCuenta() {
         app.preferencias.elegirVista(Vista.TOTAL)
         abrir()
-        esperar("Patrimonio · Total")
+        esperar("Entre los dos tenéis", subcadena = true)
         esperar(deInicio(Vista.TOTAL))
-        esperar("Hoy, por tipo")
+        esperar("En qué está hoy")
         // El mismo nombre que en Inicio: «Cuentas», no «Efectivo» (que es la categoría del dinero sacado del cajero).
         esperar("Cuentas")
         assertEquals(0, pantalla.onAllNodesWithText("Efectivo").fetchSemanticsNodes().size)
-        esperar("Evolución")
 
         pantalla.onNode(hasText("Por cuenta") and hasClickAction()).performClick()
-        esperar("Hoy, por cuenta")
         esperar("Cartera de Ana")
         esperar("Cartera de Luis")
         esperar("Ibercaja · Conjunta", subcadena = true)
@@ -81,18 +80,16 @@ class PantallaPatrimonioTest {
     fun sigueLaVistaElegidaYLaConjuntaSoloTieneSusCuentas() {
         app.preferencias.elegirVista(Vista.TOTAL)
         abrir()
-        esperar("Patrimonio · Total")
+        esperar("Entre los dos tenéis", subcadena = true)
         pantalla.onNode(hasText("Conjunta") and hasClickAction()).performClick()
-        esperar("Patrimonio · Conjunta")
         esperar(deInicio(Vista.CONJUNTA))
         assertEquals(Vista.CONJUNTA, app.preferencias.vista.value)
         // Sin cartera no hay «por tipo»: se ve por cuenta, y sin carteras de nadie.
-        esperar("Hoy, por cuenta")
+        esperar("En qué está hoy")
         assertEquals(0, pantalla.onAllNodesWithText("Por tipo").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Cartera de", substring = true).fetchSemanticsNodes().size)
 
         pantalla.onNode(hasText("Ana") and hasClickAction()).performClick()
-        esperar("Patrimonio · Ana")
         esperar(deInicio(Vista.P1))
         pantalla.onNode(hasText("Por cuenta") and hasClickAction()).performClick()
         esperar("Cartera de Ana")
@@ -146,7 +143,5 @@ class PantallaPatrimonioTest {
         }
     }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 15_000) { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena, limite = 15_000)
 }

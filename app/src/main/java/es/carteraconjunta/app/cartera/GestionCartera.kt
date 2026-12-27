@@ -116,7 +116,7 @@ internal fun GestionCartera(
             FilaMenu(
                 EntradaMenu(
                     stringResource(R.string.cartera_cuadre_titulo),
-                    stringResource(if (cartera.filas.any { it.etf.conCompras }) R.string.cartera_cuadre_al_dia else R.string.cartera_cuadre_exactas),
+                    detalleDelCuadre(cartera),
                     R.drawable.ic_sincronizar,
                 ) { acciones.cuadrar(null) },
             )

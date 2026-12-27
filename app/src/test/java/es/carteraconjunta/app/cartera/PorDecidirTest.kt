@@ -12,7 +12,6 @@ import es.carteraconjunta.core.modelo.OrigenPlan
 import es.carteraconjunta.core.modelo.Participaciones
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Precio
-import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -80,7 +79,7 @@ class PorDecidirTest {
         val enCartera = EstadoCartera.de(datos, fondos, planes, hoy, Instant.parse("2026-10-25T10:00:00Z")).porDecidir
 
         assertEquals(enCartera, EstadoCartera.porDecidir(datos, fondos, planes, hoy, emptyList()))
-        val inicio = estadosDeInicio(flowOf(datos), hoy, deLaCartera = flowOf(DeLaCartera(fondos, planes))) { Vista.TOTAL }.toList()
+        val inicio = estadosDeInicio(flowOf(datos), hoy, deLaCartera = flowOf(DeLaCartera(fondos, planes))).toList()
         assertEquals(enCartera, inicio.last().porDecidir)
     }
 
@@ -93,7 +92,7 @@ class PorDecidirTest {
         assertEquals(1, estado.gemelos.size)
         assertEquals(0, estado.porDecidir)
         assertEquals(0, EstadoCartera.porDecidir(soloGemelos, fondos, gemelos, hoy, emptyList()))
-        val inicio = estadosDeInicio(flowOf(soloGemelos), hoy, deLaCartera = flowOf(DeLaCartera(fondos, gemelos))) { Vista.TOTAL }.toList()
+        val inicio = estadosDeInicio(flowOf(soloGemelos), hoy, deLaCartera = flowOf(DeLaCartera(fondos, gemelos))).toList()
         assertEquals(0, inicio.last().porDecidir)
     }
 

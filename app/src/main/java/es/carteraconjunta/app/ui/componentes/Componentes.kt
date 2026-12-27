@@ -94,7 +94,7 @@ import java.math.BigDecimal
 fun esOscuro(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
 /**
- * Lo que hace al pulsar algo grande (una tarjeta, una baldosa): encoge un pelo mientras el dedo está encima, como un
+ * Lo que hace al pulsar algo grande (una fila, un botón): encoge un pelo mientras el dedo está encima, como un
  * botón físico. Con las animaciones del móvil quitadas no se mueve.
  */
 @Composable
@@ -170,24 +170,14 @@ fun colorTarjeta(): Color = MaterialTheme.colorScheme.surfaceContainerLow
 @ReadOnlyComposable
 fun colorBaldosa(): Color = MaterialTheme.colorScheme.surfaceContainer
 
-/** Lo primero de una pantalla interior: su cifra o su frase, en grande y sobre el papel. */
-@Composable
-fun TarjetaDestacada(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.s), content = contenido)
-    }
-}
-
 /**
  * Abre una sección: su título y, debajo, una raya de tinta de borde a borde. Se anuncia como encabezado. A la derecha, si
- * la hay, su [accion]. Con [subtitulo], una línea en gris que dice de qué o de cuándo es. El [icono] ya no se pinta: el
- * título se basta.
+ * la hay, su [accion]. Con [subtitulo], una línea en gris que dice de qué o de cuándo es.
  */
 @Composable
 fun CabeceraSeccion(
     titulo: String,
     modifier: Modifier = Modifier,
-    @DrawableRes @Suppress("UNUSED_PARAMETER") icono: Int? = null,
     subtitulo: String? = null,
     accion: (@Composable () -> Unit)? = null,
 ) {
@@ -248,7 +238,7 @@ fun BotonVolver(texto: String, alVolver: () -> Unit, modifier: Modifier = Modifi
 /** El sitio de un icono delante de una fila: así todos los textos empiezan en la misma vertical. */
 internal val ANCHO_ICONO = 28.dp
 
-/** Un icono delante de una fila, sin baldosa, en su [color]. [tamano] es el alto que ocupa en la fila. */
+/** Un icono delante de una fila, en su [color]. [tamano] es el alto que ocupa en la fila. */
 @Composable
 fun IconoCirculo(@DrawableRes icono: Int, color: Color, modifier: Modifier = Modifier, tamano: Dp = 40.dp, descripcion: String? = null) {
     Box(modifier.width(maxOf(ANCHO_ICONO, tamano * 0.6f)).heightIn(min = minOf(tamano, 32.dp)), contentAlignment = Alignment.CenterStart) {
@@ -295,31 +285,6 @@ fun ChipVariacion(importe: Dinero, porcentaje: BigDecimal?, modifier: Modifier =
 fun textoVariacion(importe: Dinero, porcentaje: BigDecimal?): String {
     val cifra = (if (importe.centimos > 0) "+" else "") + importe.formatear()
     return if (porcentaje == null) cifra else cifra + " · " + (if (porcentaje.signum() > 0) "+" else "") + Formato.porcentaje(porcentaje)
-}
-
-/**
- * Fila etiqueta–valor: la etiqueta en tinta secundaria a la izquierda, el valor a la derecha con cifras de ancho fijo.
- * La [destacada] (un total, lo más importante de la lista) lleva la etiqueta en tinta y el valor más grande; las dos van
- * centradas en la fila, así que una etiqueta de dos líneas no descoloca la cifra.
- */
-@Composable
-fun FilaDato(etiqueta: String, valor: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, destacada: Boolean = false) {
-    val tipo = MaterialTheme.typography
-    Row(modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            etiqueta,
-            Modifier.weight(1f).padding(end = Espacio.m),
-            style = if (destacada) tipo.titleSmall else tipo.bodyMedium,
-            color = if (destacada) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            valor,
-            style = if (destacada) tipo.titleMedium else tipo.bodyMedium,
-            color = color,
-            fontWeight = if (destacada) FontWeight.SemiBold else FontWeight.Medium,
-            textAlign = TextAlign.End,
-        )
-    }
 }
 
 /** Una línea finísima para separar filas dentro de una tarjeta. */

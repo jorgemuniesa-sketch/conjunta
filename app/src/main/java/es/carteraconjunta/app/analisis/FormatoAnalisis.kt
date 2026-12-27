@@ -1,8 +1,5 @@
 package es.carteraconjunta.app.analisis
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import es.carteraconjunta.core.Dinero
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -70,22 +67,4 @@ object FormatoAnalisis {
     /** [valor] entre [maximo], de 0 a 1, para pintar barras y líneas. Aquí sí se usa coma flotante: solo pinta. */
     fun fraccion(valor: Dinero, maximo: Dinero): Float =
         if (maximo.centimos <= 0L) 0f else (valor.centimos.toFloat() / maximo.centimos.toFloat()).coerceIn(0f, 1f)
-}
-
-/**
- * Gastar más o menos no es perder ni ganar: las comparaciones del gasto van en tinta, con su signo y su flecha. Lo que
- * cambia va en gris; lo que se dice, en tinta.
- */
-object ColoresAnalisis {
-    @Composable
-    fun mejor(): Color = MaterialTheme.colorScheme.onSurface
-
-    @Composable
-    fun peor(): Color = MaterialTheme.colorScheme.onSurface
-
-    @Composable
-    fun deTono(tono: Int): Color = if (tono == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-
-    @Composable
-    fun deSigno(@Suppress("UNUSED_PARAMETER") d: Dinero): Color = MaterialTheme.colorScheme.onSurface
 }

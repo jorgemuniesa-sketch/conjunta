@@ -77,7 +77,7 @@ import java.time.LocalDate
  * toque: el ETF más probable ya va propuesto y, si no lo hay, los ETF de la persona salen a mano.
  *
  * No es un error, es una pregunta: cada tarjeta lleva el icono de lo que pregunta (un ETF, un plan, una compra) en el
- * ámbar de lo que pide atención, y la respuesta en el verde de la marca, a un toque.
+ * ciruela de lo que pide atención, y la respuesta en la tinta de la vista, a un toque.
  */
 
 /** Cómo elegir el ETF de algo pendiente: la propuesta, si la hay, y los ETF para elegir con un toque. */
@@ -117,7 +117,7 @@ internal fun AppConjunta.pendientePedido(): MutableStateFlow<Boolean> = servicio
  *
  * - Con un posible split ([conSplit]) no se pliega: un split cambia mucho la cifra y no puede quedar escondido. La línea
  *   lo nombra («Posible split · 2 cosas por decidir») y las tarjetas se ven siempre.
- * - Lo que pide algo va en el ámbar de lo que pide atención. Si solo hay planes iguales de los que la app ya ha elegido
+ * - Lo que pide algo va en el ciruela de lo que pide atención. Si solo hay planes iguales de los que la app ya ha elegido
  *   cuál sigue ([informativas]), no piden nada: la línea va en gris («1 plan dado por terminado · Ver») y se despliega
  *   igual. Con otras cosas pendientes, su tarjeta va en el desplegado sin contar.
  * - Sin nada de eso no sale.
@@ -453,7 +453,7 @@ internal fun ComprasSinAsignar(
 }
 
 /**
- * Elegir un ETF con un toque. Con una propuesta, la propuesta y por qué en una baldosa con su marca, y debajo «Es este»
+ * Elegir un ETF con un toque. Con una propuesta, la propuesta y por qué en un recuadro con su marca, y debajo «Es este»
  * (el botón principal), «Otro ETF» y, si se puede, «Descartar»; sin ella, la pregunta y una fila por cada ETF (los de la
  * persona delante; si hay muchos, «Otro ETF» abre la lista entera). Si el concepto dice un ETF que aún no está en Cartera,
  * solo se dice: hasta darlo de alta no hay nada que elegir.

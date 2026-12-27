@@ -2,8 +2,6 @@
 <resources>
     <!-- Vuestro patrimonio: lo que hay en todas las cuentas más la cartera, con su evolución, por tipo o por cuenta. -->
     <string name="patrimonio_titulo">Patrimonio</string>
-    <string name="patrimonio_subtitulo">El dinero de las cuentas más lo que vale la cartera, con los saldos y los cierres de cada día.</string>
-    <string name="patrimonio_de">Patrimonio · %1$s</string>
     <string name="patrimonio_total">Patrimonio</string>
     <string name="patrimonio_sin_historia">Aún no hay días anteriores con los saldos de todas las cuentas: la evolución saldrá con los próximos movimientos.</string>
 
@@ -11,15 +9,12 @@
     <string name="patrimonio_por_tipo">Por tipo</string>
     <string name="patrimonio_por_cuenta">Por cuenta</string>
     <string name="patrimonio_evolucion">Evolución</string>
-    <string name="patrimonio_evolucion_ayuda">Un dato por semana</string>
-    <string name="patrimonio_hoy_por_tipo">Hoy, por tipo</string>
-    <string name="patrimonio_hoy_por_cuenta">Hoy, por cuenta</string>
+    <string name="patrimonio_en_que_esta">En qué está hoy</string>
     <string name="patrimonio_efectivo_ayuda">Saldo de las cuentas</string>
     <string name="patrimonio_cartera_ayuda">ETF valorados al último cierre</string>
     <string name="patrimonio_cartera_de">Cartera de %1$s</string>
     <string name="patrimonio_cuenta_detalle">%1$s · %2$s</string>
     <string name="patrimonio_cartera_detalle">ETF en su Trade Republic</string>
-    <string name="patrimonio_fila">%1$s: %2$s, %3$s del total</string>
     <string name="patrimonio_sin_saldo">Sin saldo leído: cuenta como cero.</string>
 
     <!-- Estados -->

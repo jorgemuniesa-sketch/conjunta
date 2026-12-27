@@ -2,11 +2,9 @@ package es.carteraconjunta.core.pantallas
 
 import es.carteraconjunta.core.inicio.DisposicionInicio
 import es.carteraconjunta.core.inicio.TarjetaInicio
-import es.carteraconjunta.core.pantallas.SeccionCartera.COSTE
 import es.carteraconjunta.core.pantallas.SeccionCartera.CUADRE
 import es.carteraconjunta.core.pantallas.SeccionCartera.ETF
 import es.carteraconjunta.core.pantallas.SeccionCartera.GESTION
-import es.carteraconjunta.core.pantallas.SeccionCartera.GRAFICO
 import es.carteraconjunta.core.pantallas.SeccionCartera.MERCADO
 import es.carteraconjunta.core.pantallas.SeccionCartera.PENDIENTE
 import es.carteraconjunta.core.pantallas.SeccionCartera.PROYECCION
@@ -67,14 +65,14 @@ class DisposicionTest {
 
     @Test
     fun ocultarQuitaLaSeccionPeroLeGuardaElSitio() {
-        val sinCoste = fabrica.mostrar(COSTE, false)
-        assertFalse(sinCoste.estaVisible(COSTE))
-        assertFalse(sinCoste.esDeFabrica)
-        assertEquals(SeccionCartera.entries - COSTE, sinCoste.visibles)
-        assertEquals(fabrica.orden, sinCoste.orden)
-        assertEquals(fabrica, sinCoste.mostrar(COSTE, true))
+        val sinMercado = fabrica.mostrar(MERCADO, false)
+        assertFalse(sinMercado.estaVisible(MERCADO))
+        assertFalse(sinMercado.esDeFabrica)
+        assertEquals(SeccionCartera.entries - MERCADO, sinMercado.visibles)
+        assertEquals(fabrica.orden, sinMercado.orden)
+        assertEquals(fabrica, sinMercado.mostrar(MERCADO, true))
         // Ocultar dos veces o mostrar la que ya se ve no cambia nada.
-        assertEquals(sinCoste, sinCoste.mostrar(COSTE, false))
+        assertEquals(sinMercado, sinMercado.mostrar(MERCADO, false))
         assertEquals(fabrica, fabrica.mostrar(ETF, true))
     }
 
@@ -109,8 +107,8 @@ class DisposicionTest {
 
     @Test
     fun seGuardaComoTextoYVuelveIgual() {
-        val mia = fabrica.subir(ETF).mostrar(GRAFICO, false).subir(PENDIENTE).mostrar(GESTION, false)
-        assertEquals("pendiente,resumen,etf,cuadre,mercado,-grafico,coste,proyeccion,-gestion", mia.aTexto())
+        val mia = fabrica.subir(ETF).mostrar(MERCADO, false).subir(PENDIENTE).mostrar(GESTION, false)
+        assertEquals("pendiente,resumen,etf,cuadre,-mercado,proyeccion,-gestion", mia.aTexto())
         assertEquals(mia, cartera.deTexto(mia.aTexto()))
         assertEquals(fabrica, cartera.deTexto(fabrica.aTexto()))
         assertEquals(fabrica, mia.deFabrica())
@@ -127,9 +125,9 @@ class DisposicionTest {
         assertEquals(SeccionCartera.entries.toSet(), leida.orden.toSet())
 
         // Guardado cuando solo había tres secciones: las que llegaron después entran detrás de su anterior de fábrica.
-        val antigua = cartera.deTexto("etf,pendiente,-coste")
-        assertEquals(listOf(RESUMEN, ETF, MERCADO, GRAFICO, PENDIENTE, CUADRE, COSTE, PROYECCION, GESTION), antigua.orden)
-        assertEquals(setOf(COSTE), antigua.ocultas)
+        val antigua = cartera.deTexto("etf,pendiente,-proyeccion")
+        assertEquals(listOf(RESUMEN, ETF, MERCADO, PENDIENTE, CUADRE, PROYECCION, GESTION), antigua.orden)
+        assertEquals(setOf(PROYECCION), antigua.ocultas)
 
         // La primera de fábrica, si falta, entra la primera.
         val sinUna = Disposicion.deTexto(Pieza.entries, "otra,-fija")
@@ -147,7 +145,7 @@ class DisposicionTest {
     @Test
     fun inicioEsUnaPantallaMasYGuardaLoMismoQueAntes() {
         val inicio = PantallaPersonalizable.INICIO
-        val guardado = "este_mes,patrimonio,-evolucion,reparto,ganancia,detalle"
+        val guardado = "patrimonio,-este_mes,evolucion,conjunta"
         // Lo mismo leído por la de Inicio y por la de cualquier pantalla, y el mismo texto al guardarlo.
         val general = inicio.deTexto(guardado)
         val deInicio = DisposicionInicio.deTexto(guardado)

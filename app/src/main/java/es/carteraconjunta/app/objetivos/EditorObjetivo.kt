@@ -314,12 +314,12 @@ private fun TextoDeError(texto: String, modifier: Modifier = Modifier) {
     Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
-/** Los dibujos de la lista corta, cada uno en su color; el elegido lleva un aro. Se elige uno, como en un grupo de opciones. */
+/** Los dibujos de la lista corta; el elegido lleva un aro. Se elige uno, como en un grupo de opciones. */
 @Composable
 private fun SelectorDeIcono(elegido: IconoObjetivo, alElegir: (IconoObjetivo) -> Unit) {
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
         IconoObjetivo.entries.forEach { icono ->
-            val color = colorDe(icono)
+            val color = Conjunta.colores.acento
             val nombre = nombreDe(icono)
             val marcado = icono == elegido
             Box(

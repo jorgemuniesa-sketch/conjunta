@@ -50,23 +50,9 @@
     <string name="diseno_grafico_resumen">%1$s en %2$s: de %3$s el %4$s a %5$s el %6$s. Máximo %7$s y mínimo %8$s. Al tocar el gráfico se ve el valor de un día.</string>
     <string name="diseno_grafico_resumen_oculto">%1$s en %2$s, del %3$s al %4$s. Los importes están ocultos.</string>
     <string name="diseno_valor">Valor</string>
-    <string name="diseno_otros">Otros</string>
 
-    <!-- Inicio -->
-    <string name="diseno_patrimonio_de">Patrimonio · %1$s</string>
-    <string name="diseno_sobre_invertido">sobre %1$s invertidos</string>
     <!-- La rentabilidad de la cartera contando cuándo entró cada euro (TIR), con su ganancia, debajo de «Cartera». -->
-    <string name="diseno_tir_total">Rentabilidad (TIR): %1$s en total; con menos de un año de datos no se anualiza.</string>
-    <string name="diseno_evolucion_patrimonio">Evolución del patrimonio</string>
     <string name="diseno_conjunta_sin_cartera">En la vista conjunta solo cuentan los saldos de la cuenta compartida: los ETF son de cada uno.</string>
-    <string name="diseno_sin_etf_texto">Añadid los ETF y los planes en la pestaña Cartera; las compras se deducen solas de las salidas de Trade Republic.</string>
-    <string name="diseno_reparto">Reparto de la cartera</string>
-    <string name="diseno_por_etf">Por ETF</string>
-    <string name="diseno_por_indice">Por índice</string>
-    <string name="diseno_sin_asignar">Sin ETF asignado</string>
-    <string name="diseno_donut_resumen">Reparto de la cartera %1$s: %2$s.</string>
-    <string name="diseno_ganancia_por_etf">Ganancia o pérdida por ETF</string>
-    <string name="diseno_ganancia_por_etf_ayuda">A la derecha lo que gana, a la izquierda lo que pierde</string>
     <string name="diseno_indice_sp500">S&amp;P 500</string>
     <string name="diseno_indice_world">MSCI World</string>
     <string name="diseno_indice_europa">Europa</string>
@@ -77,7 +63,6 @@
     <!-- Cartera -->
     <string name="diseno_aportado">Aportado</string>
     <string name="diseno_aportado_vs_valor">Aportado y valor</string>
-    <string name="diseno_aportado_vs_valor_ayuda">Lo que vale la cartera frente a lo que valía al empezar más lo aportado</string>
     <!-- Los puntos pequeños de la línea de la cartera: los días con compras de ETF. -->
     <string name="diseno_aportado_dia">Aportado: %1$s</string>
     <string name="diseno_aportacion_leyenda">Aportación</string>
@@ -93,7 +78,6 @@
     </plurals>
 
     <!-- Movimientos -->
-    <string name="diseno_movimientos_del_mes">Movimientos (%1$d)</string>
     <string name="diseno_ingresos_gastos">Ingresos y gastos</string>
     <string name="diseno_ingresos_gastos_ayuda">Últimos 12 meses · tocad un mes para verlo</string>
     <plurals name="diseno_medias">
@@ -101,7 +85,6 @@
         <item quantity="other">Media de %3$d meses completos: %1$s de ingresos y %2$s de gastos</item>
     </plurals>
     <string name="diseno_barras_resumen">Ingresos y gastos de los últimos 12 meses. %1$s.</string>
-    <string name="diseno_categorias_resumen">Gastos del mes por categoría: %1$s.</string>
     <string name="diseno_arranque_falta_nombres">Escribid los dos nombres para seguir.</string>
     <string name="diseno_arranque_falta_movil">Elegid de quién es este móvil para seguir.</string>
     <string name="diseno_volver">Volver</string>

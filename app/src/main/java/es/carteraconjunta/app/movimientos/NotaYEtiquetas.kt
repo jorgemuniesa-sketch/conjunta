@@ -157,7 +157,7 @@ private fun ChipSugerida(etiqueta: String, alPoner: () -> Unit) {
     )
 }
 
-/** La etiqueta que se ha escrito y aún no existe: se crea con un toque. Con el borde del color de la marca. */
+/** La etiqueta que se ha escrito y aún no existe: se crea con un toque. Con el borde en la tinta de la vista. */
 @Composable
 private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
     AssistChip(
@@ -390,7 +390,7 @@ private fun Seccion(texto: String) {
 
 /**
  * La señal de que un movimiento tiene nota o etiquetas, en las filas de las listas: una línea pequeña con las etiquetas
- * en el color de la marca y la nota (su primera línea) detrás, en tinta secundaria, cortada si no cabe.
+ * en la tinta de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada si no cabe.
  */
 @Composable
 internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier) {

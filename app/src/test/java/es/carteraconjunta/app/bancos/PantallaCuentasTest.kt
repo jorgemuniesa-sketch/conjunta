@@ -1,5 +1,8 @@
 package es.carteraconjunta.app.bancos
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
@@ -28,10 +31,10 @@ import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -96,10 +99,8 @@ class PantallaCuentasTest {
     @Test
     fun laListaVaPorTitularConSuSubtotalYSoloAvisaDeLoQueToca() {
         montarCuentas()
-        esperar("Saldo total")
+        esperar(RESUMEN)
 
-        assertEquals(1, cuantos("10.763,63\u00A0€"))
-        assertEquals(1, cuantos("4 cuentas conectadas"))
         // La conjunta primero, luego cada persona; el subtotal de Ana suma sus dos cuentas.
         val conjunta = arribaDe("Conjunta")
         val ana = arribaDe("Ana")
@@ -120,14 +121,14 @@ class PantallaCuentasTest {
     fun tocarUnaCuentaAbreSuPantallaYDeEllaSeVuelveALaLista() {
         var salidas = 0
         montarCuentas(alVolver = { salidas++ })
-        esperar("Saldo total")
+        esperar(RESUMEN)
 
         pantalla.onNode(hasText("Cuenta nómina") and hasClickAction()).performClick()
         esperar("Alias y titular", enLista = true)
-        assertEquals(0, cuantos("Saldo total"))
+        assertEquals(0, cuantos(RESUMEN))
         // La vuelta de una cuenta abierta desde la lista lleva a la lista, no fuera.
         pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
-        esperar("Saldo total")
+        esperar(RESUMEN)
         assertEquals(0, salidas)
 
         pantalla.onNode(hasText("Inicio") and hasClickAction()).performClick()
@@ -138,7 +139,7 @@ class PantallaCuentasTest {
     fun conectarBancoYPegarLaDireccionDeVueltaSiguenEnLaLista() {
         app.secretos.guardarClaveBanco(Persona.P1, Entorno.APP_ID, Entorno.CLAVE_RSA)
         montarCuentas()
-        esperar("Saldo total")
+        esperar(RESUMEN)
 
         pantalla.onNode(hasText("Conectar banco") and hasClickAction()).performClick()
         esperar("¿Quién conecta?")
@@ -162,7 +163,7 @@ class PantallaCuentasTest {
         montarCuentas()
         esperar("Conexión con Ibercaja a medias")
         // Arriba, antes que el saldo y las cuentas, y con su botón; el enlace pequeño del final sobra mientras tanto.
-        assertTrue(arribaDe("Conexión con Ibercaja a medias") < arribaDe("Saldo total"))
+        assertTrue(arribaDe("Conexión con Ibercaja a medias") < arribaDe(RESUMEN))
         pantalla.onNode(hasText("Pegar la dirección") and hasClickAction()).assertIsEnabled()
         assertEquals(0, cuantos("Pegar la dirección de vuelta"))
 
@@ -190,7 +191,7 @@ class PantallaCuentasTest {
     fun actualizarPideUnaLecturaYMientrasNoSePuedePedirOtra() {
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         montarCuentas()
-        esperar("Saldo total")
+        esperar(RESUMEN)
 
         pantalla.onNode(hasText("Actualizar") and hasClickAction()).assertIsEnabled().performClick()
         // Sin red la lectura queda en cola: se dice, y los dos botones de leer esperan.
@@ -276,7 +277,7 @@ class PantallaCuentasTest {
             dao.registrar(EjecucionE(kind = TIPO_EJECUCION, startedAt = ahora - 100 * DIA, ok = false, note = "Leídas 0 de 4 cuentas; 0 movimientos nuevos o cambiados.\nAntigua: no sale"))
         }
         montarCuentas()
-        esperar("Saldo total")
+        esperar(RESUMEN)
         pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Historial de lecturas"))
         pantalla.onNode(hasText("Historial de lecturas") and hasClickAction()).performClick()
         esperar("Cada cuenta")
@@ -301,7 +302,7 @@ class PantallaCuentasTest {
 
         // Se vuelve a la lista.
         pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
-        esperar("Saldo total")
+        esperar(RESUMEN)
     }
 
     // ---- La pantalla de una cuenta ----
@@ -384,7 +385,7 @@ class PantallaCuentasTest {
     @Test
     fun elTitularSeCambiaConSuChipYLaCuentaCambiaDeGrupo() {
         montarCuentas()
-        esperar("Saldo total")
+        esperar(RESUMEN)
         pantalla.onNode(hasText("Cuenta de ahorro") and hasClickAction()).performClick()
         esperar("Alias y titular", enLista = true)
 
@@ -400,9 +401,9 @@ class PantallaCuentasTest {
             runCatching { pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Banco Inventado ···0033 · Benito")) }.isSuccess
         }
         pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
-        esperar("Saldo total")
+        esperar(RESUMEN)
         // En la lista, Ana se queda con su nómina y Benito suma la cuenta de ahorro.
-        assertEquals(2, cuantos("5.917,40\u00A0€"))
+        assertEquals(1, cuantos("5.917,40\u00A0€"))
         assertEquals(1, cuantos("1.364,08\u00A0€"))
     }
 
@@ -411,9 +412,9 @@ class PantallaCuentasTest {
         montarCuentas(cuentaInicial = NOMINA)
         esperar("Alias y titular", enLista = true)
         esperar("Es el nombre que le da el banco. Con un alias la reconoceréis mejor.", enLista = true)
-        // El botón está en la pantalla de la cuenta. (Su diálogo lleva un campo de texto, y en Robolectric un diálogo
+        // Se cambia tocando el nombre. (Su diálogo lleva un campo de texto, y en Robolectric un diálogo
         // con campo de texto no llega a reposar: lo que guarda ese diálogo se hace aquí con el repositorio.)
-        pantalla.onNode(hasText("Cambiar alias") and hasClickAction()).assertIsEnabled()
+        pantalla.onNode(hasText("Nombre") and hasText("Cuenta nómina") and hasClickAction()).assertIsEnabled()
 
         runBlocking { app.bancos.repo.cambiarAlias(NOMINA, "  La de Ana ") }
         esperar("Es el alias que le pusisteis. En el banco: Cuenta nómina", enLista = true)
@@ -471,7 +472,7 @@ class PantallaCuentasTest {
             dao.guardarCuenta(dao.cuenta(NOMINA)!!.copy(status = "error"))
         }
         montarCuentas()
-        esperar("Saldo total")
+        esperar(RESUMEN)
         assertEquals(1, cuantos("Permiso caducado"))
         assertEquals(1, cuantos("La última lectura falló"))
 
@@ -505,42 +506,28 @@ class PantallaCuentasTest {
         // Se abre la pantalla de esa cuenta, sin pasar por la lista.
         esperar("Trade Republic · Benito")
         esperar("Reconectar")
-        assertEquals(0, cuantos("Saldo total"))
+        assertEquals(0, cuantos(RESUMEN))
 
         pantalla.onNode(hasText("Inicio") and hasClickAction()).performClick()
         esperar("Personalizar Inicio")
-        // «Gestionar» sigue llevando a la lista.
-        pantalla.onNodeWithText("Gestionar").performScrollTo().performClick()
-        esperar("Saldo total")
+        // El menú del final lleva a la lista.
+        pantalla.onNodeWithText("Cuentas y conexiones").performScrollTo().performClick()
+        esperar(RESUMEN)
     }
 
     @Test
-    fun enLaTarjetaDeInicioLosSaldosSePuedenOcultarYElAvisoSaleEnSuCuenta() {
-        var abierta: String? = null
+    fun enInicioElAvisoSaleEnSuCuentaYNingunSaldoConLosImportesOcultos() {
         val cuentas = runBlocking { dao.leerCuentas() }
-        pantalla.setContent { TemaConjunta { TarjetaCuentasInicio(cuentas, Vista.TOTAL, alAbrirCuenta = { abierta = it }, alGestionar = {}) } }
+        var ocultos by mutableStateOf(false)
+        pantalla.setContent { TemaConjunta { CompositionLocalProvider(LocalImportesOcultos provides ocultos) { PantallaPanel(app) } } }
         esperar("Cuenta de casa")
         assertEquals(1, cuantos("3.482,15\u00A0€"))
         assertEquals(1, cuantos("El permiso caduca en 6 días"))
         assertEquals(1, cuantos("Banco Inventado ···7740"))
 
-        pantalla.onNode(hasText("Cuenta de efectivo") and hasClickAction()).performClick()
-        assertEquals(BROKER, abierta)
-    }
-
-    @Test
-    fun conLosImportesOcultosLaTarjetaDeInicioNoEnsenaNingunSaldo() {
-        val cuentas = runBlocking { dao.leerCuentas() }
-        pantalla.setContent {
-            TemaConjunta {
-                CompositionLocalProvider(LocalImportesOcultos provides true) {
-                    TarjetaCuentasInicio(cuentas, Vista.TOTAL, alAbrirCuenta = {}, alGestionar = {})
-                }
-            }
-        }
-        esperar("Cuenta de casa")
+        pantalla.runOnIdle { ocultos = true }
+        esperar("••••")
         assertEquals(0, cuentas.count { c -> cuantos(Dinero(c.balanceCents!!).formatear()) > 0 })
-        assertEquals(4, cuantos("••••"))
     }
 
     @Test
@@ -550,7 +537,7 @@ class PantallaCuentasTest {
                 CompositionLocalProvider(LocalImportesOcultos provides true) { PantallaCuentasInterior(app, "Inicio", {}) }
             }
         }
-        esperar("Saldo total")
+        esperar("Hay •••• en 4 cuentas.")
         esperar("Cuenta de casa")
         assertEquals(0, cuantos("10.763,63\u00A0€"))
         assertEquals(0, cuantos("3.482,15\u00A0€"))
@@ -583,10 +570,12 @@ class PantallaCuentasTest {
      * lista no existe.
      */
     private fun esperar(texto: String, subcadena: Boolean = false, enLista: Boolean = false, falta: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            if (enLista) runCatching { pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(texto, substring = subcadena)) }
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() != falta
+        if (enLista) {
+            runCatching {
+                pantalla.waitUntil(10_000) { runCatching { pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(texto, substring = subcadena)) }.isSuccess }
+            }
         }
+        pantalla.esperarTexto(texto, subcadena, falta)
     }
 
     private fun cuenta(
@@ -602,6 +591,8 @@ class PantallaCuentasTest {
         MovimientoE(cuenta, "m${n++}", fecha.toString(), centimos, texto, null, "banco", categoria, "auto", null, 1, "movil-a")
 
     private companion object {
+        /** La frase que abre la lista. */
+        const val RESUMEN = "Hay 10.763,63\u00A0€ en 4 cuentas."
         const val CASA = "casa"
         const val NOMINA = "nomina"
         const val AHORRO = "ahorro"

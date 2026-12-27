@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -118,7 +117,7 @@ internal fun bancoYCifras(cuenta: CuentaE): String =
 
 /** De quién es una cuenta, con los dos círculos: el banco y el nombre van escritos al lado. */
 @Composable
-internal fun IconoCuenta(cuenta: CuentaE, @Suppress("UNUSED_PARAMETER") tamano: Dp, modifier: Modifier = Modifier) {
+internal fun IconoCuenta(cuenta: CuentaE, modifier: Modifier = Modifier) {
     CirculosDeFila(vistaDe(Titular.deId(cuenta.owner)), modifier)
 }
 
@@ -138,7 +137,7 @@ internal fun textoAviso(aviso: AvisoCuenta): String = when (aviso) {
     AvisoCuenta.Error -> stringResource(R.string.bancos_aviso_error)
 }
 
-/** El aviso de una cuenta en su fila: un icono y una línea en ámbar, que dicen lo que pasa sin depender del color. */
+/** El aviso de una cuenta en su fila: un icono y una línea en ciruela, que dicen lo que pasa sin depender del color. */
 @Composable
 internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
     val color = Conjunta.colores.atencion
@@ -154,7 +153,7 @@ internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
 }
 
 /**
- * El plazo del permiso del banco en una baldosa: con la marca verde si va bien; si hay que renovarlo, en ámbar, con el
+ * El plazo del permiso del banco en una fila: con su marca si va bien; si hay que renovarlo, en ciruela, con el
  * icono de aviso y la frase que lo dice.
  */
 @Composable

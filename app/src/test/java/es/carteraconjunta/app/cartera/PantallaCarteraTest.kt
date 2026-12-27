@@ -17,7 +17,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.Fondo
@@ -97,28 +99,29 @@ class PantallaCarteraTest {
         assertEquals(1, pantalla.onAllNodesWithText("Aún sin precio", substring = true).fetchSemanticsNodes().size)
         // Sin participaciones no hay resumen con ceros: se dice qué falta.
         pantalla.onNodeWithText("Aún no hay participaciones").assertExists()
-        assertEquals(0, pantalla.onAllNodesWithText("Cartera · Total").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Vuestros ETF valen", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun elResumenDaElValorLoInvertidoLaGananciaYLoQueCuestaAlAno() {
+    fun elResumenDaElValorLaGananciaLoInvertidoLoQueRindeYLoQueCuesta() {
         conPosiciones()
         abrir()
 
         // 12 participaciones a 110,50 € son 1.326 €; costaron 800 € + 200 €.
-        esperar("Cartera · Total")
-        pantalla.onNodeWithText("1.000,00\u00A0€").assertExists()
-        pantalla.onNodeWithText("Con los cierres del ${fecha(hoy.minusDays(1))}").assertExists()
-        assertEquals(2, pantalla.onAllNodesWithText("1.326,00\u00A0€").fetchSemanticsNodes().size)
-        // El 0,20 % de 1.326 € son 2,652 €: en el resumen, en la tarjeta del coste y en su fila.
-        assertEquals(3, pantalla.onAllNodesWithText("2,65\u00A0€").fetchSemanticsNodes().size)
-        pantalla.onNodeWithText("Comisión anual media de los fondos (TER) del 0,20\u00A0% sobre lo que valen los ETF").assertExists()
-        // Cómo se paga la comisión es la misma explicación siempre: plegada detrás de su (i), sale al tocarla.
-        assertEquals(0, pantalla.onAllNodesWithText("La comisión anual del fondo (TER) ya va descontada del precio", substring = true).fetchSemanticsNodes().size)
-        pantalla.onNodeWithText("¿Cuándo se paga el TER?").performScrollTo().performClick()
-        pantalla.onNodeWithText("La comisión anual del fondo (TER) ya va descontada del precio", substring = true).assertExists()
-        // El único ETF con posición pesa el 100 % (su ticker va en su marca, al lado).
-        pantalla.onNodeWithText("100,0\u00A0% de la cartera").assertExists()
+        esperar("Vuestros ETF valen 1.326\u00A0€: 326\u00A0€ más de lo invertido, un 32,6\u00A0%.")
+        pantalla.onNodeWithText("Con los cierres del ${Fechas.corta(hoy.minusDays(1), hoy)}").assertExists()
+        pantalla.onNode(hasText("Invertido") and hasText("1.000,00\u00A0€")).assertExists()
+        // El 0,20 % de 1.326 € son 2,652 €.
+        pantalla.onNode(hasText("Cuesta al año") and hasText("2,65\u00A0€") and hasText("un 0,20\u00A0%")).assertExists()
+        // La partida es de hace 40 días, a 100 €: con menos de un año no se anualiza, es lo que lleva en total.
+        esperar("Rinde en total")
+        pantalla.onNode(hasText("Rinde en total") and hasText("+10,5\u00A0%") and hasText("menos de un año")).assertExists()
+        // En qué se diferencia del tanto por ciento de arriba va plegado, y sale al tocarlo.
+        assertEquals(0, pantalla.onAllNodesWithText("(TIR)", substring = true).fetchSemanticsNodes().size)
+        pantalla.onNodeWithText("¿Qué es lo que rinde?").performScrollTo().performClick()
+        pantalla.onNodeWithText("(TIR)", substring = true).assertExists()
+        // El único ETF con posición pesa el 100 %.
+        pantalla.onNodeWithText("EUNL · 100,0\u00A0% de la cartera", substring = true).assertExists()
     }
 
     @Test
@@ -137,7 +140,7 @@ class PantallaCarteraTest {
         linea.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         linea.assert(SemanticsMatcher.expectValue(SemanticsProperties.Heading, Unit))
         assertEquals(0, pantalla.onAllNodesWithText("Cerrar", substring = true).fetchSemanticsNodes().size)
-        // El aviso de lo pendiente ya lleva su botón de cuadrar: la tarjeta del cuadre no dice lo mismo debajo.
+        // El aviso de lo pendiente ya lleva su botón de cuadrar: no se dice lo mismo debajo.
         assertEquals(0, pantalla.onAllNodesWithText("Participaciones por cuadrar").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("dividido las participaciones. Copia", substring = true).fetchSemanticsNodes().size)
     }
@@ -150,10 +153,10 @@ class PantallaCarteraTest {
 
         pantalla.onNode(hasText("Benito") and hasClickAction()).performClick()
         esperar("ETF de Benito")
-        // 2 participaciones a 110,50 €: en el resumen, en la fila del ETF y, como Benito no tiene planes, también como
-        // lo aportado de la cuenta de «¿Y si seguimos así?», que no suma aportaciones.
-        esperar("Cartera · Benito")
-        assertEquals(3, pantalla.onAllNodesWithText("221,00\u00A0€").fetchSemanticsNodes().size)
+        // 2 participaciones a 110,50 €: en la frase, en la fila del ETF y, como Benito no tiene planes, también como lo
+        // aportado de la cuenta de «¿Y si seguimos así?», que no suma aportaciones.
+        esperar("Los ETF de Benito valen 221\u00A0€: 21\u00A0€ más de lo invertido, un 10,5\u00A0%.")
+        assertEquals(2, pantalla.onAllNodesWithText("221,00\u00A0€").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("No hay planes semanales activos", substring = true).assertExists()
         assertEquals(Vista.P2, app.preferencias.vista.value)
 
@@ -172,33 +175,30 @@ class PantallaCarteraTest {
 
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
 
-        esperar("Posición · Total")
+        esperar("Tenéis 1.326\u00A0€: 326\u00A0€ más de lo invertido, un 32,6\u00A0%.")
         // Cada trozo va con espacios que no se parten («MSCI World», «Comisión anual 0,20 %»): la línea solo se corta entre
         // ellos. El ISIN va abajo del todo.
         pantalla.onNodeWithText("EUNL · MSCI\u00A0World · Comisión\u00A0anual\u00A00,20\u00A0%").assertExists()
         pantalla.onNodeWithText("ISIN IE00B4L5Y983").assertExists()
         // La posición de las dos personas juntas y la de cada una.
+        pantalla.onNode(hasText("Participaciones") and hasText("12")).assertExists()
         pantalla.onNodeWithText("De cada uno").assertExists()
-        pantalla.onNodeWithText("10 part.").assertExists()
-        pantalla.onNodeWithText("Invertido\u00A0800,00\u00A0€ · precio\u00A0medio\u00A080,00\u00A0€").assertExists()
-        pantalla.onNodeWithText("2 part.").assertExists()
-        pantalla.onNodeWithText("Invertido\u00A0200,00\u00A0€ · precio\u00A0medio\u00A0100,00\u00A0€").assertExists()
+        pantalla.onNode(hasText("Ana") and hasText("10\u00A0part.\u00A0a\u00A080,00\u00A0€")).assertExists()
+        pantalla.onNode(hasText("Benito") and hasText("2\u00A0part.\u00A0a\u00A0100,00\u00A0€")).assertExists()
         // El último cierre con su fecha, los planes que lo compran y lo que cuesta al año.
         pantalla.onNodeWithText("110,50\u00A0€").assertExists()
         pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
         pantalla.onNodeWithText("Ana · activo").assertExists()
-        pantalla.onNodeWithText("Una comisión anual del fondo (TER) del 0,20\u00A0% sobre los 1.326,00\u00A0€ que vale la posición").assertExists()
-        // Cuándo se paga el TER es siempre lo mismo: plegado detrás de su (i), como en el resumen de la cartera.
-        val explicacion = "La comisión anual del fondo (TER) ya va descontada del precio"
-        assertEquals(0, pantalla.onAllNodesWithText(explicacion, substring = true).fetchSemanticsNodes().size)
-        pantalla.onNodeWithText("¿Cuándo se paga el TER?").performScrollTo().performClick()
-        pantalla.onNodeWithText(explicacion, substring = true).assertExists()
-        // Igual de dónde salen las compras y en qué se diferencia el % del panel de la rentabilidad de Inicio.
-        for (fija in listOf("Deducidas de las salidas de Trade Republic", "La rentabilidad anual de Inicio es otra cuenta")) {
-            assertEquals(fija, 0, pantalla.onAllNodesWithText(fija, substring = true).fetchSemanticsNodes().size)
+        pantalla.onNode(hasText("Comisión del fondo") and hasText("Un 0,20\u00A0% al año, ya descontado del precio") and hasText("2,65\u00A0€")).assertExists()
+        // Lo que es siempre lo mismo va plegado: cuándo se paga el TER y de dónde salen las compras.
+        listOf(
+            "¿Cuándo se paga el TER?" to "La comisión anual del fondo (TER) ya va descontada del precio",
+            "¿De dónde salen las compras?" to "Deducidas de las salidas de Trade Republic",
+        ).forEach { (pregunta, explicacion) ->
+            assertEquals(explicacion, 0, pantalla.onAllNodesWithText(explicacion, substring = true).fetchSemanticsNodes().size)
+            pantalla.onNodeWithText(pregunta).performScrollTo().performClick()
+            pantalla.onNodeWithText(explicacion, substring = true).assertExists()
         }
-        pantalla.onNodeWithText("¿De dónde salen las compras?").performScrollTo().performClick()
-        pantalla.onNodeWithText("Deducidas de las salidas de Trade Republic", substring = true).assertExists()
         assertEquals(0, pantalla.onAllNodesWithText("Vuestros ETF").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Cartera").performClick()
@@ -233,7 +233,7 @@ class PantallaCarteraTest {
         abrir()
         esperar("Vuestros ETF")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
-        esperar("Posición · Total")
+        esperar("Tenéis 1.326\u00A0€", subcadena = true)
 
         pantalla.onNodeWithText("Borrar").performScrollTo().performClick()
         esperar("¿Borrar MSCI World inventado?")
@@ -290,13 +290,12 @@ class PantallaCarteraTest {
         esperar("¿Y si seguimos así?")
 
         pantalla.onNodeWithText("Con los 1.326,00\u00A0€ que vale hoy la cartera y los 50,00\u00A0€ a la semana de los planes activos.").assertExists()
-        pantalla.onNodeWithText("Dentro de 10 años, con un 5\u00A0% al año").assertExists()
+        pantalla.onNodeWithText("Dentro de 10 años, 35.658\u00A0€: 8.332\u00A0€ los pondría la bolsa.").assertExists()
         // Sin rentabilidad solo está lo aportado: 1.326 € + 5 años × 52 semanas × 50 €.
         pantalla.onNodeWithText("0\u00A0%").performScrollTo().performClick()
         pantalla.onNode(hasContentDescription("5 años")).performScrollTo().performClick()
-        esperar("Dentro de 5 años, con un 0\u00A0% al año")
-        pantalla.onNodeWithText("Sin rentabilidad, solo está lo aportado.").assertExists()
-        assertEquals(3, pantalla.onAllNodesWithText("14.326,00\u00A0€").fetchSemanticsNodes().size)
+        esperar("Dentro de 5 años, 14.326\u00A0€", subcadena = true)
+        assertEquals(2, pantalla.onAllNodesWithText("14.326,00\u00A0€").fetchSemanticsNodes().size)
         // El aviso está a la vista, con todas las letras.
         pantalla.onNodeWithText("No es una recomendación.", substring = true).assertExists()
     }
@@ -350,7 +349,7 @@ class PantallaCarteraTest {
         // Plegado: el resumen arriba, la línea debajo y sus tarjetas sin pintar.
         fun altura(texto: String) = pantalla.onNodeWithText(texto).fetchSemanticsNode().positionInRoot.y
         assertEquals(0, pantalla.onAllNodesWithText("Planes detectados").fetchSemanticsNodes().size)
-        assertTrue(altura("Cartera · Total") < altura("2 cosas por decidir · Ver"))
+        assertTrue(altura("Con los cierres del ${Fechas.corta(hoy.minusDays(1), hoy)}") < altura("2 cosas por decidir · Ver"))
         assertTrue(altura("2 cosas por decidir · Ver") < altura("Vuestros ETF"))
         assertTrue(altura("Vuestros ETF") < altura("Gestión"))
         // Para TalkBack, un botón que dice si está plegado o desplegado.
@@ -364,7 +363,7 @@ class PantallaCarteraTest {
         esperar("Compras sin asignar")
         pantalla.onNode(hasText("2 cosas por decidir · Cerrar") and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Desplegado"))
-        assertTrue(altura("Cartera · Total") < altura("2 cosas por decidir · Cerrar"))
+        assertTrue(altura("Con los cierres del ${Fechas.corta(hoy.minusDays(1), hoy)}") < altura("2 cosas por decidir · Cerrar"))
         assertTrue(altura("2 cosas por decidir · Cerrar") < altura("Planes detectados"))
         assertTrue(altura("Planes detectados") < altura("Compras sin asignar"))
         assertTrue(altura("Compras sin asignar") < altura("Vuestros ETF"))
@@ -508,7 +507,7 @@ class PantallaCarteraTest {
         esperar("Vuestros ETF")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
 
-        esperar("Posición · Ana")
+        esperar("Ana tiene 1.105\u00A0€: 305\u00A0€ más de lo invertido, un 38,1\u00A0%.")
         assertEquals(0, pantalla.onAllNodesWithText("De cada uno").fetchSemanticsNodes().size)
         // Sin planes ni compras, lo dice.
         pantalla.onNodeWithText("Ningún plan semanal compra este ETF.").assertExists()
@@ -524,9 +523,5 @@ class PantallaCarteraTest {
     }
 
     /** Espera a que haya en pantalla un texto que lo contenga: los datos llegan de Room, fuera del hilo principal. */
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = true) = pantalla.esperarTexto(texto, subcadena)
 }

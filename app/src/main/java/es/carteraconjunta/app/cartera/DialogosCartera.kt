@@ -295,7 +295,7 @@ fun DialogoDatosDePartida(
 }
 
 /**
- * La ayuda de los datos de partida: el párrafo que explica, el formato de las líneas en una baldosa con letra de
+ * La ayuda de los datos de partida: el párrafo que explica, el formato de las líneas en un recuadro con letra de
  * etiqueta (es lo que hay que copiar) y la nota del final. Si el texto no tiene esas tres partes, va entero.
  */
 @Composable

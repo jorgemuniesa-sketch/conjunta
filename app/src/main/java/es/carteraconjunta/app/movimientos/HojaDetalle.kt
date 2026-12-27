@@ -463,7 +463,7 @@ private fun ContenidoDetalle(
     alPonerNotificacion: (Capturada) -> Unit = {},
 ) {
     val m = detalle.movimiento
-    // Por una palabra vuestra que encaja con cualquier transferencia («transferencia interna»): se avisa en ámbar y, si
+    // Por una palabra vuestra que encaja con cualquier transferencia («transferencia interna»): se avisa en ciruela y, si
     // el banco dice a qué cuenta de fuera va, se propone pasarla a una regla por esa cuenta.
     val generica = (detalle.motivo as? Motivo.PorPalabra)?.regla?.let(Categorizador::encajaConCualquierTransferencia) == true
     Column(

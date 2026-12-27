@@ -147,20 +147,7 @@ fun TarjetaEsteMes(
 @Composable
 internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) = FilaDeTope(presupuesto, Modifier.aSangre())
 
-/**
- * Si el ahorro de [totales] es negativo solo porque aún falta lo que entra este mes: con la misma previsión que «Este mes»
- * de Inicio ([AhorroPrevisto], la de «Próximos cargos»). Así Movimientos, el análisis y la pantalla del ahorro lo pintan
- * en tinta el mismo día que Inicio dice «Aún falta la nómina», y no en rojo. Sin previsión (otro mes, aún calculándose),
- * false.
- */
-@Composable
-internal fun ahorroAntesDeCobrar(app: AppConjunta, vista: Vista, totales: TotalesMes?): Boolean {
-    if (totales == null || !totales.ahorro.esNegativo) return false
-    val inicio = es.carteraconjunta.app.destacados.recordarDestacadosDeInicio(app).value
-    return AhorroPrevisto.de(totales, inicio?.get(vista)?.prevision)?.antesDeCobrar == true
-}
-
-/** Lo que dice la baldosa del ahorro cuando aún es negativo pero el mes acaba bien: qué falta. */
+/** Lo que dice la cifra del ahorro cuando aún es negativo pero el mes acaba bien: qué falta. */
 @Composable
 private fun antesDeCobrar(ahorro: AhorroPrevisto): String = stringResource(
     when {

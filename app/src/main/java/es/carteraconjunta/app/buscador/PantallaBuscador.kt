@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.buscador
 
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.res.painterResource
@@ -272,9 +272,8 @@ private fun Buscador(
                     item(key = "dia-$fecha", contentType = "cabecera") {
                         CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO, Modifier.padding(top = Espacio.m))
                     }
-                    val ultimo = grupo.movimientos.lastIndex
-                    itemsIndexed(grupo.movimientos, key = { _, m -> "${m.cuentaId}\u0000${m.id}" }, contentType = { _, _ -> "fila" }) { i, m ->
-                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null, primera = i == 0, ultima = i == ultimo) {
+                    items(grupo.movimientos, key = { m -> "${m.cuentaId}\u0000${m.id}" }, contentType = { "fila" }) { m ->
+                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null) {
                             alTocar(m)
                         }
                     }

@@ -48,7 +48,7 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 | Paquete de `app` | Fases | Contenido |
 | --- | --- | --- |
 | `bancos/` | 5, 6 y versión 2 | «Cuentas» de Inicio, lista de cuentas, pantalla de una cuenta, conexión, vuelta del banco, sesiones, lecturas automáticas |
-| `movimientos/`, `analisis/`, `presupuestos/`, `buscador/` | 8, 10 y versión 2 | Pestaña Movimientos, análisis del mes y del año, límites de gasto, buscador, categorías, palabras clave, detalle de un movimiento, reglas con un comercio, por revisar y «Este mes» de Inicio |
+| `movimientos/`, `analisis/`, `presupuestos/`, `buscador/` | 8, 10 y versión 2 | Pestaña Movimientos, análisis del mes y del año, presupuestos, buscador, categorías, palabras clave, detalle de un movimiento, reglas con un comercio, por revisar y «Este mes» de Inicio |
 | `cartera/` | 4, 9, 10 y versión 2 | Pestañas Inicio (panel) y Cartera, pantalla de un ETF, precios, compras automáticas, planes detectados, cuadrar con Trade Republic, «Cómo va la bolsa», CSV, fotos |
 | `destacados/` | Versión 2 y 3 | «Destacado» y «Próximos cargos» de Inicio y la pantalla «Recibos y suscripciones» |
 | `pareja/` | Versión 2 y 3 | «Cuenta conjunta» de Inicio y su pantalla, con las cifras en bruto (`pair_settings` se queda sin usar) |

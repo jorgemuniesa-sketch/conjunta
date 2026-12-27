@@ -2,10 +2,7 @@
 <resources>
     <string name="presupuestos_titulo">Presupuestos</string>
     <string name="presupuestos_total">Gasto total del mes</string>
-    <string name="presupuestos_vacio">No hay presupuestos en esta vista.</string>
     <!-- Bajo la tarjeta del día a día cuando se mide contra lo habitual: no es un presupuesto. -->
-    <string name="presupuestos_vacio_habitual">No habéis puesto ningún presupuesto en esta vista: el día a día se compara con lo habitual.</string>
-    <string name="presupuestos_gastado_de">%1$s de %2$s</string>
     <string name="presupuestos_porcentaje">%1$d\u00A0%%</string>
     <string name="presupuestos_quedan_ritmo">Quedan %1$s: %2$s al día</string>
     <string name="presupuestos_quedan">Quedan %1$s</string>
@@ -14,7 +11,6 @@
     <string name="presupuestos_editor_ayuda">Poned un límite de gasto al mes por categoría y vista. Un cambio vale desde este mes; los meses anteriores conservan su límite.</string>
     <string name="presupuestos_sin_limite">Sin límite</string>
     <string name="presupuestos_editar_limite">Cambiar el límite</string>
-    <string name="presupuestos_al_mes">%1$s al mes</string>
     <string name="presupuestos_suma_categorias">Las categorías suman %1$s al mes</string>
     <string name="presupuestos_dialogo_titulo">Límite de %1$s</string>
     <string name="presupuestos_importe">Euros al mes</string>
@@ -26,8 +22,6 @@
     <!-- Gasto del día a día -->
     <string name="presupuestos_dia_a_dia">Gasto del día a día</string>
     <string name="presupuestos_dia_a_dia_editor">El gasto del mes sin recibos ni suscripciones</string>
-    <string name="dia_a_dia_frente_presupuesto">Sin recibos · frente a su presupuesto</string>
-    <string name="dia_a_dia_frente_habitual">Sin recibos · frente a lo habitual en un mes</string>
     <string name="dia_a_dia_sin_recibos">Sin recibos ni suscripciones</string>
     <string name="dia_a_dia_quedan_ritmo">Quedan %1$s, unos %2$s al día</string>
     <!-- Sin presupuesto, la barra va contra lo habitual en un mes: no es un límite que pasarse. -->

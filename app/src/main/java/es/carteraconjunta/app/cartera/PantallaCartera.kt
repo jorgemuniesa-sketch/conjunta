@@ -56,6 +56,7 @@ import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.DatosDePartida
 import es.carteraconjunta.core.inversiones.CompraDeHoy
+import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Fondo
@@ -93,6 +94,11 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         estadosDeCartera(app.panel.datos, repo.fondos, repo.planes, hoy, repo.inversiones, app.destinoSaveback).flowOn(calculo)
     }
     val estado by flujoEstado.collectAsStateWithLifecycle(null)
+    // Lo que rinde al año es lo más lento de calcular: llega después, sin hacer esperar a lo demás.
+    val flujoRentabilidades = remember(app, calculo, hoy) {
+        rentabilidadesDeCartera(app.panel.datos, hoy) { app.preferencias.vista.value }.flowOn(calculo)
+    }
+    val rentabilidades by flujoRentabilidades.collectAsStateWithLifecycle(emptyMap())
     val importaciones by remember(app) { app.db.cartera().importaciones() }.collectAsStateWithLifecycle(emptyList())
     // Desde «Pendiente en Cartera» de Inicio: lo pendiente se abre desplegado y a la vista.
     val pendientePedido by app.pendientePedido().collectAsStateWithLifecycle()
@@ -294,6 +300,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                     null -> guardado.SaveableStateProvider(CLAVE_PESTANA) {
                         ContenidoCartera(
                             estado = listo,
+                            rentabilidad = rentabilidades[vista],
                             vista = vista,
                             alElegirVista = { app.preferencias.elegirVista(it) },
                             importaciones = importaciones,
@@ -576,6 +583,7 @@ private const val AVISO_MS = 4_000L
 @Composable
 private fun ContenidoCartera(
     estado: EstadoCartera,
+    rentabilidad: RentabilidadCartera?,
     vista: Vista,
     alElegirVista: (Vista) -> Unit,
     importaciones: List<ImportacionE>,
@@ -643,7 +651,7 @@ private fun ContenidoCartera(
                     )
                 }
                 SeccionCartera.GESTION -> GestionCartera(estado, cartera, importaciones, lecturaPrecios, importando, nombre, acciones)
-                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, acciones, splitAvisado)
+                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, rentabilidad, acciones, splitAvisado)
             }
         }
 
@@ -692,13 +700,14 @@ private fun SeccionDeLaVista(
     vista: Vista,
     nombreVista: String,
     cartera: CarteraDeVista,
+    rentabilidad: RentabilidadCartera?,
     acciones: AccionesCartera,
     splitAvisado: Boolean,
 ) {
     when (seccion) {
-        SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, vista, nombreVista, estado.hoy)
+        SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, vista, nombreVista, estado.hoy, rentabilidad)
         // Al día no hay nada que hacer: entonces la entrada para cuadrar está en la gestión.
-        SeccionCartera.CUADRE -> if (cartera.conPosiciones && cartera.porCuadrar && !(splitAvisado && cartera.porSplit)) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
+        SeccionCartera.CUADRE -> if (cartera.conPosiciones && cartera.porCuadrar && !(splitAvisado && cartera.porSplit)) HayQueCuadrar(cartera) { acciones.cuadrar(null) }
         SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo) { isin ->
             acciones.darDeAlta(estado.asignaciones.nuevos.firstOrNull { it.isin == isin } ?: EtfNuevo(isin, null, 0, Dinero.CERO, emptySet(), 0))
         }

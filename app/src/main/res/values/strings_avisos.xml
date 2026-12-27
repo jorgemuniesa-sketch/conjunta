@@ -54,9 +54,9 @@
     </plurals>
     <string name="avisos_lecturas_cuenta">%1$s: %2$s</string>
     <plurals name="avisos_sin_sincronizar">
-        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad Sincronizar ahora en Ajustes → Sincronizar.</item>
-        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad Sincronizar ahora en Ajustes → Sincronizar.</item>
-        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad Sincronizar ahora en Ajustes → Sincronizar.</item>
+        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
+        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
+        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
     </plurals>
     <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
 
@@ -87,7 +87,7 @@
         <item quantity="many">%1$d movimientos sin concepto</item>
         <item quantity="other">%1$d movimientos sin concepto</item>
     </plurals>
-    <string name="avisos_notificaciones_paradas">Este móvil lleva %1$s sin leer ninguna y a la Trade Republic de este móvil han llegado %2$s. En Ajustes → Notificaciones de Trade Republic, quitad el permiso y volved a darlo.</string>
+    <string name="avisos_notificaciones_paradas">Este móvil lleva %1$s sin leer ninguna y a la Trade Republic de este móvil han llegado %2$s. En Ajustes, en «Notificaciones de Trade Republic», quitad el permiso y volved a darlo.</string>
     <plurals name="avisos_cuadrar">
         <item quantity="one">El último dato real de la cartera es del %1$s y desde entonces la app ha calculado %2$d compra. Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.</item>
         <item quantity="many">El último dato real de la cartera es del %1$s y desde entonces la app ha calculado %2$d compras. Mirad las participaciones en Trade Republic y apuntadlas al cuadrar.</item>

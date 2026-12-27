@@ -168,7 +168,7 @@ private fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
     }
 }
 
-/** Un resultado: su icono en su baldosa de color, centrado, y lo que dice debajo. */
+/** Un resultado: su icono, centrado, y lo que dice debajo. */
 @Composable
 private fun Aviso(icono: Int, color: androidx.compose.ui.graphics.Color, contenido: @Composable () -> Unit) {
     Column(

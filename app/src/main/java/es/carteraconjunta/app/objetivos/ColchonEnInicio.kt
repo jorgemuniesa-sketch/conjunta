@@ -75,7 +75,7 @@ internal fun ColchonEnInicio(app: AppConjunta, vista: Vista, modifier: Modifier,
         } else {
             MesesCubiertos(colchon, meses)
         }
-        Column {
+        if (coste != null || colchon.anuales.proximo != null) Column {
             Raya()
             if (coste != null) FilaLibro(stringResource(R.string.colchon_cuesta_un_mes), coste.total.enPantalla(), Modifier.aSangre())
             val anuales = colchon.anuales

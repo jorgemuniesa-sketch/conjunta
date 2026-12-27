@@ -24,6 +24,7 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.buscador.PantallaBuscador
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
@@ -164,7 +165,7 @@ class NotasYEtiquetasTest {
         etiquetarViaje()
         abrirMovimientos()
         pantalla.onNode(hasText("Etiquetas") and hasClickAction()).performClick()
-        esperar("viaje-lisboa")
+        esperar("#viaje-lisboa")
         // Hotel y restaurante, gastados; el Bizum de Pablo no es un ingreso: va a Bizum y resta de lo gastado.
         esperar("-47,50\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithText("+15,00\u00A0€").fetchSemanticsNodes().size)
@@ -185,7 +186,7 @@ class NotasYEtiquetasTest {
         esperar("#viaje-lisboa ahora es #Lisboa 2026")
         pantalla.onNodeWithText("Deshacer").performClick()
         pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("viaje-lisboa") }
-        esperar("viaje-lisboa")
+        esperar("viaje-lisboa", subcadena = true)
         // Tras deshacer, la pantalla vuelve a calcular la etiqueta de antes: las acciones salen cuando ha terminado.
         esperar("Renombrar")
 
@@ -194,7 +195,7 @@ class NotasYEtiquetasTest {
         pantalla.onNode(hasSetTextAction()).performTextReplacement("Lisboa 2026")
         pantalla.onNode(hasSetTextAction()).performImeAction()
         pantalla.waitUntil(10_000) { anotacion("de-ana", "m3")?.etiquetas == listOf("Lisboa 2026") }
-        esperar("Lisboa 2026")
+        esperar("Lisboa 2026", subcadena = true)
         esperar("Borrar")
 
         // Borrarla la quita de todos y vuelve a la lista, que ya no tiene ninguna.
@@ -303,13 +304,9 @@ class NotasYEtiquetasTest {
         )
     }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
-    private fun esperarQueNoEste(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
-    }
+    private fun esperarQueNoEste(texto: String) = pantalla.esperarTexto(texto, falta = true)
 
     /** Como [esperar], pero moviendo el reloj de la pantalla fotograma a fotograma (está parado). */
     private fun esperarConElRelojParado(texto: String) {

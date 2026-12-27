@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
@@ -201,15 +202,7 @@ class PantallaBuscadorTest {
     private fun chip(vista: String) = pantalla.onNode(hasText(vista) and isSelectable())
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y la búsqueda se hace fuera del hilo principal. */
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto)
 
-    private fun esperarQueNoEste(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty()
-        }
-    }
+    private fun esperarQueNoEste(texto: String) = pantalla.esperarTexto(texto, falta = true)
 }

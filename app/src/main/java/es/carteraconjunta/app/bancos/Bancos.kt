@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 /*
  * Puntos de enganche del módulo de bancos (fases 5 y 6). Este paquete es del agente "app-bancos":
  * puede cambiar estos archivos y añadir los que necesite aquí. Sus pantallas se abren desde Inicio o Ajustes con
- * [PantallaCuentasInterior], y su tarjeta de Inicio es [TarjetaCuentasInicio] (las dos, en `CuentasEnInicio.kt`).
+ * [PantallaCuentasInterior] (en `CuentasEnInicio.kt`), y en Inicio salen en «Lo que hay» (`cartera/LoQueTeneis.kt`).
  */
 
 /** Consultas de cuentas, movimientos (lo que viene del banco) y sync_runs de bancos. */

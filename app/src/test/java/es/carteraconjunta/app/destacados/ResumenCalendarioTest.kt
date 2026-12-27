@@ -61,23 +61,7 @@ class ResumenCalendarioTest {
         assertEquals(Dinero(12_000), r.minimo)
         assertEquals(d("2026-10-20"), r.diaMinimo)
         assertTrue(r.aproximado)
-        assertFalse(r.minimoAlLlegar)
         assertFalse(r.enNegativo)
-    }
-
-    @Test
-    fun siLoMasBajoEsConLoQueLlegaNoSeDiceDosVeces() {
-        val antes = tramo(d("2026-10-27"), 50_000, 20_000, 20_000, d("2026-10-21"))
-        val r = ResumenCalendario.de(calendario(tramo(hasta, 50_000, 90_000, 20_000, d("2026-10-21")), nomina, antes))
-
-        assertTrue((r as ResumenCalendario.Llega).minimoAlLlegar)
-        // Ese saldo se alcanza el 21 y se queda así hasta el 27: la frase dice desde cuándo no baja.
-        assertTrue(r.minimoDesdeAntes)
-        // Si lo más bajo es el mismo día antes de la nómina, no hay «desde».
-        val justo = tramo(d("2026-10-27"), 50_000, 20_000, 20_000, d("2026-10-27"))
-        val alFinal = ResumenCalendario.de(calendario(tramo(hasta, 50_000, 90_000, 20_000, d("2026-10-27")), nomina, justo))
-        assertTrue((alFinal as ResumenCalendario.Llega).minimoAlLlegar)
-        assertFalse(alFinal.minimoDesdeAntes)
     }
 
     @Test
@@ -124,18 +108,18 @@ class ResumenCalendarioTest {
     }
 
     /**
-     * Bajo la cifra grande (decidido por el dueño el 25 de octubre de 2026): el saldo de hoy siempre, y lo más bajo con su
-     * día si cae un día distinto del de la cifra grande, aunque sea la misma cifra (el saldo se queda ahí hasta el final).
+     * Bajo la frase (decidido por el dueño el 25 de octubre de 2026): el saldo de hoy siempre, y lo más bajo con su
+     * día si cae un día distinto del último, aunque sea la misma cifra (el saldo se queda ahí hasta el final).
      */
     @Test
-    fun bajoLaCifraGrandeVanElSaldoDeHoyYLoMasBajoSiEsOtroDia() {
+    fun bajoLaFraseVanElSaldoDeHoyYLoMasBajoSiEsOtroDia() {
         // Con nómina: el tramo acaba el día antes de ella. Lo más bajo, el 20.
         val antes = tramo(d("2026-10-27"), 50_000, 34_000, 12_000, d("2026-10-20"))
         assertEquals(
             FilasDelSaldo(Dinero(50_000), Dinero(12_000), d("2026-10-20")),
             FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 5_000, d("2026-11-20")), nomina, antes)),
         )
-        // Lo más bajo es el último día del tramo: ya lo dice la cifra grande.
+        // Lo más bajo es el último día del tramo: ya lo dice la última cifra.
         val alFinal = tramo(d("2026-10-27"), 50_000, 20_000, 20_000, d("2026-10-27"))
         assertEquals(FilasDelSaldo(Dinero(50_000), null, null), FilasDelSaldo.de(calendario(tramo(hasta, 50_000, 90_000, 20_000, d("2026-10-27")), nomina, alFinal)))
         // Sin nómina, los 60 días: lo más bajo llega el 5 de noviembre y se queda así hasta el final (la misma cifra que
