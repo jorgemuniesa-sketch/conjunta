@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -192,9 +193,6 @@ internal fun DibujoDelMes(acumulado: GastoAcumulado, habitual: RitmoHabitual?, v
                 close()
             }
             drawPath(franja, c.hueco.copy(alpha = 0.55f))
-            // Su nombre, encima del final de la franja, si no pisa la previsión.
-            val nombre = ejes[3]
-            drawText(nombre, topLeft = Offset(size.width - Espacio.margen.toPx() - nombre.size.width, (y(habitual.alto.last().centimos) - nombre.size.height - 4.dp.toPx()).coerceAtLeast(0f)))
         }
 
         // Hacia dónde va, con la forma de lo habitual en lo que queda de mes; sin él, en línea recta.
@@ -228,6 +226,29 @@ internal fun DibujoDelMes(acumulado: GastoAcumulado, habitual: RitmoHabitual?, v
             drawPath(area, papel)
             drawPath(area, c.acento.copy(alpha = 0.14f))
             drawPath(linea, c.acento, style = Stroke(2.5.dp.toPx()))
+        }
+
+        // El nombre de la franja, encima de su final o, si ahí está lo que se lleva gastado, debajo. Si tampoco cabe sin pisar
+        // hoy ni la previsión, no va: la frase de arriba ya habla de lo habitual.
+        if (habitual != null) {
+            val nombre = ejes[3]
+            val aire = 3.dp.toPx()
+            val izquierda = size.width - Espacio.margen.toPx() - nombre.size.width
+            val puntos = (hoy..dias).map { d ->
+                val previstoEseDia = if (hoy == dias) ultimo.centimos else ultimo.centimos + (estimada.centimos - ultimo.centimos) * (d - hoy) / (dias - hoy)
+                Offset(x(d.toFloat()), y(previstoEseDia))
+            }
+            val encima = (y(habitual.alto.last().centimos) - nombre.size.height - 4.dp.toPx()).coerceAtLeast(0f)
+            val debajo = y(habitual.bajo.last().centimos) + 4.dp.toPx()
+            fun libre(arribaDelTexto: Float): Boolean {
+                val sitio = Rect(Offset(izquierda, arribaDelTexto), Size(nombre.size.width.toFloat(), nombre.size.height.toFloat()))
+                return sitio.bottom <= abajo && puntos.withIndex().none { (i, p) ->
+                    // Hoy lleva sus círculos, que ocupan más que un punto de la previsión.
+                    sitio.inflate(if (i == 0) 11.dp.toPx() else aire).contains(p)
+                }
+            }
+            val sitio = if (libre(encima)) encima else debajo.takeIf { libre(it) && izquierda > x(hoy.toFloat()) + aire }
+            if (sitio != null) drawText(nombre, topLeft = Offset(izquierda, sitio))
         }
 
         // El eje, y hoy: su línea, su nombre y los dos círculos.

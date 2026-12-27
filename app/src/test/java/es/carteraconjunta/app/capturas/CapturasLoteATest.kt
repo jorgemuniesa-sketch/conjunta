@@ -120,6 +120,8 @@ class CapturasLoteATest : CapturasBase() {
             pestana("Movimientos")
             esperar("Buscar")
             pulsar("Análisis")
+            esperar("Dónde más gastáis")
+            esperar("Gasto del día a día")
             pulsar("${AppConjunta.hoyMadridFecha().year}, mes a mes")
             esperar("Mes a mes")
             foto("a-resumen-anual", alta = true)
@@ -190,7 +192,8 @@ class CapturasLoteATest : CapturasBase() {
             pestana("Movimientos")
             pulsar("Análisis")
             esperar("Dónde más gastáis")
-            pulsarLoQueContiene("Gasto del día a día")
+            esperar("Gasto del día a día")
+            pulsar("Gasto del día a día")
             esperar("Por categoría")
             foto("a-dia-a-dia", alta = true)
         }
