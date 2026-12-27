@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,9 +15,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -29,12 +25,12 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Entrar
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
-import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.enPantalla
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.analisis.CifraDelMes
@@ -56,8 +52,7 @@ import java.time.YearMonth
 internal fun DestacadosDeVista(datos: InicioDeVista, modifier: Modifier = Modifier, alAbrir: ((DestinoMovimientos) -> Unit)? = null) {
     val lista = datos.destacados.take(Destacados.MAXIMO)
     if (lista.isEmpty()) return
-    Tarjeta(modifier, separacion = Espacio.s) {
-        CabeceraSeccion(stringResource(R.string.destacados_titulo), Modifier.padding(bottom = Espacio.xs), icono = R.drawable.ic_avisos)
+    Seccion(stringResource(R.string.destacados_titulo), modifier) {
         lista.forEach { d ->
             val destino = if (alAbrir == null) null else destinoDe(d, datos.prevision.mes)
             FilaDestacado(d, datos.cuentas, destino?.let { { alAbrir?.invoke(it) } })
@@ -85,43 +80,35 @@ internal fun sinRepetir(destacados: List<Destacado>, visibles: Collection<Tarjet
     }
 }
 
+/** Un destacado en una fila: el icono de lo que va, el hecho y las cifras que lo sostienen. */
 @Composable
 private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>, alTocar: (() -> Unit)?) {
     val texto = textoDe(destacado, cuentas, remember { YearMonth.from(AppConjunta.hoyMadridFecha()) })
-    val base = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-    val accion = stringResource(R.string.destacados_ver_movimientos)
     Row(
-        (if (alTocar == null) base else base.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar))
-            .heightIn(min = 48.dp)
-            .padding(vertical = Espacio.xs)
+        Modifier
+            .fillMaxWidth()
+            .lineaDeLibro(columna = false)
+            .then(
+                if (alTocar == null) {
+                    Modifier
+                } else {
+                    Modifier.clickable(onClickLabel = stringResource(R.string.destacados_ver_movimientos), role = Role.Button, onClick = alTocar)
+                },
+            )
+            .heightIn(min = 56.dp)
+            .padding(horizontal = Espacio.margen, vertical = 10.dp)
             .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // El icono y el chevron van con la primera línea del hecho, no flotando en medio de un texto de tres líneas.
-        IconoCirculo(
-            iconoDe(destacado),
-            colorDe(destacado.gravedad),
-            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.titleSmall, 40.dp),
-            tamano = 40.dp,
-            // El color no es la única pista: el icono dice también de qué clase de noticia se trata.
-            descripcion = stringResource(nombreDe(destacado.gravedad)),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // El color no es la única pista: la descripción del icono dice de qué clase de noticia se trata.
+        IconoCirculo(iconoDe(destacado), colorDe(destacado.gravedad), descripcion = stringResource(nombreDe(destacado.gravedad)))
+        Column(Modifier.weight(1f).padding(start = 10.dp, end = Espacio.s), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(texto.titulo, style = MaterialTheme.typography.titleSmall)
             if (texto.detalle != null) {
                 Text(texto.detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (alTocar != null) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                // A la altura del centro del icono.
-                modifier = Modifier.padding(top = (40.dp - 18.dp) / 2).size(18.dp),
-            )
-        }
+        if (alTocar != null) Entrar()
     }
 }
 
@@ -293,11 +280,11 @@ internal fun iconoDe(destacado: Destacado): Int = when (destacado) {
     is Destacado.Invertido -> R.drawable.ic_cat_inversion
 }
 
-/** El color de cada gravedad: rojo, ámbar y verde de la app, y azul para lo que solo es un dato. */
+/** El color de cada gravedad: ciruela lo que hay que mirar, tinta lo bueno y gris lo que solo es un dato. */
 @Composable
 @ReadOnlyComposable
 internal fun colorDe(gravedad: Gravedad): Color = when (gravedad) {
-    Gravedad.ALERTA -> Conjunta.colores.negativo
+    Gravedad.ALERTA -> Conjunta.colores.atencion
     Gravedad.AVISO -> Conjunta.colores.atencion
     Gravedad.BUENO -> MaterialTheme.colorScheme.onSurface
     Gravedad.NEUTRO -> MaterialTheme.colorScheme.onSurfaceVariant

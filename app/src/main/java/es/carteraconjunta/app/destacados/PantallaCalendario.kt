@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -550,14 +551,14 @@ private fun LeyendaMes(conNegativo: Boolean) {
         MarcaLeyenda(stringResource(R.string.calendario_leyenda_llego)) { MuestraDia(pasado = true) }
         MarcaLeyenda(stringResource(R.string.calendario_leyenda_previsto)) { MuestraDia(pasado = false) }
         MarcaLeyenda(stringResource(R.string.calendario_casilla_hoy)) {
-            Box(Modifier.size(12.dp).border(1.5.dp, esquema.primary, MaterialTheme.shapes.extraSmall))
+            Box(Modifier.size(12.dp).border(1.5.dp, esquema.primary, MARCA))
         }
         MarcaLeyenda(stringResource(R.string.calendario_leyenda_elegido)) {
-            Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(esquema.primary))
+            Box(Modifier.size(12.dp).clip(MARCA).background(esquema.primary))
         }
         if (conNegativo) {
             MarcaLeyenda(stringResource(R.string.calendario_leyenda_negativo)) {
-                Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Conjunta.colores.negativoSuave))
+                Box(Modifier.size(12.dp).clip(MARCA).background(Conjunta.colores.negativoSuave))
             }
         }
     }
@@ -592,6 +593,9 @@ private fun MarcaLeyenda(texto: String, marca: @Composable () -> Unit) {
         Text(texto, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Las esquinas de una marca de la leyenda: la forma de una casilla, en pequeño. */
+private val MARCA = RoundedCornerShape(3.dp)
 
 // ---- El día elegido ----
 

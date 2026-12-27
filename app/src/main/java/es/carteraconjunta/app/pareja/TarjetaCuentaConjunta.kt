@@ -49,22 +49,26 @@ internal fun TarjetaCuentaConjunta(
     val mes = resumen.de(Periodo.ESTE_MES)
     val ano = resumen.de(Periodo.ESTE_ANO)
     Tarjeta(modifier, separacion = Espacio.l) {
-        CabeceraSeccion(stringResource(R.string.pareja_titulo), accion = { AccionCabecera(stringResource(R.string.pareja_ver), alPulsar = alAbrir) })
-        if (!mes.conMovimiento) {
+        Column {
+            CabeceraSeccion(stringResource(R.string.pareja_titulo), accion = { AccionCabecera(stringResource(R.string.pareja_ver), alPulsar = alAbrir) })
+            if (mes.conMovimiento) {
+                Cifras(
+                    listOf(
+                        Cifra(stringResource(R.string.pareja_entra), mes.entra.enPantalla()),
+                        Cifra(stringResource(R.string.pareja_sale), mes.sale.enPantalla()),
+                        Cifra(stringResource(R.string.pareja_queda), importeEnPantalla(conSigno(mes.queda))),
+                    ),
+                )
+            }
+        }
+        if (mes.conMovimiento) {
+            DesgloseEntra(mes)
+        } else {
             Text(
                 stringResource(R.string.pareja_mes_sin_movimiento),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
-            Cifras(
-                listOf(
-                    Cifra(stringResource(R.string.pareja_entra), mes.entra.enPantalla()),
-                    Cifra(stringResource(R.string.pareja_sale), mes.sale.enPantalla()),
-                    Cifra(stringResource(R.string.pareja_queda), importeEnPantalla(conSigno(mes.queda))),
-                ),
-            )
-            DesgloseEntra(mes)
         }
         // La diferencia del año (con su signo, como la del mes) y el saldo.
         val conAno = ano.conMovimiento

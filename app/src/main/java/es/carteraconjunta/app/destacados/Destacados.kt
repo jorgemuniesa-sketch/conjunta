@@ -55,10 +55,9 @@ fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modif
 
 /**
  * Tarjeta «Próximos cargos» de Inicio: los recibos y suscripciones que quedan por llegar este mes en [vista], el
- * saldo que quedará y lo más bajo hasta la próxima nómina. Si no hay ninguno previsto, no pinta nada. Al pie, «Ver
- * todos los recibos» llama a [alVerRecibos], que abre [PantallaRecibos]; «Ver los próximos 60 días» apunta que se
- * quiere el calendario ([PedidoCalendario]) y llama también a [alVerRecibos]: [PantallaRecibos] lo recoge y se abre en
- * el calendario. Así Inicio no necesita otra pantalla interior para llegar a él.
+ * saldo que quedará y lo más bajo hasta la próxima nómina. Si no hay ninguno previsto, no pinta nada. «Calendario» apunta
+ * que se quiere el calendario ([PedidoCalendario]) y llama a [alVerRecibos], que abre [PantallaRecibos]: ella lo recoge y se
+ * abre en el calendario.
  */
 @Composable
 fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alVerRecibos: () -> Unit = {}) {
@@ -67,7 +66,6 @@ fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = M
     ProximosCargosDeVista(
         datos,
         modifier,
-        alVerRecibos,
         alVerCalendario = {
             app.pedidoCalendario.pedir()
             alVerRecibos()

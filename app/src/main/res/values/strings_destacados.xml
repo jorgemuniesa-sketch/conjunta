@@ -279,4 +279,5 @@
     <string name="recibos_tipo">Qué es</string>
     <string name="calendario_con_la_nomina">Con la nómina</string>
     <string name="calendario_al_final">En 60 días</string>
+    <string name="proximos_calendario">Calendario</string>
 </resources>

@@ -177,4 +177,8 @@
     <string name="objetivos_frase_cumplido">**Conseguido**: hay %1$s.</string>
     <string name="objetivos_editar_corto">Editar</string>
     <string name="objetivos_dato_cuenta">Cuenta</string>
+    <string name="objetivos_conseguido_corto">Conseguido</string>
+    <string name="objetivos_falta_de">Faltan %1$s de %2$s</string>
+    <string name="objetivos_ver_colchon">Ver</string>
+    <string name="colchon_al_mes_corto">al mes</string>
 </resources>
