@@ -68,7 +68,7 @@ object FormularioObjetivo {
         val errores = linkedMapOf<String, String>()
         val nombreOk = nombre.trim()
         when {
-            nombreOk.isEmpty() -> errores[NOMBRE] = "Ponle un nombre"
+            nombreOk.isEmpty() -> errores[NOMBRE] = "Ponedle un nombre"
             nombreOk.length > LARGO_NOMBRE -> errores[NOMBRE] = "El nombre es demasiado largo: $LARGO_NOMBRE letras como mucho"
         }
         val importeOk = leerImporte(importe)

@@ -571,8 +571,9 @@ private fun ContenidoDetalle(
             if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
                 es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
             }
-            // El texto del banco tal cual, si arriba se ve arreglado («COMPRA TARJ. 5402XXXX ZARA» es «Zara»).
-            Concepto.de(m)?.takeIf { it != conceptoDe(m) }?.let { original ->
+            // El texto del banco tal cual, si arriba se ve arreglado («COMPRA TARJ. 5402XXXX ZARA» es «Zara»). El que puso una
+            // notificación no es del banco, y arriba ya está entero.
+            Concepto.de(m)?.takeIf { it != conceptoDe(m) && NombreVisible.deNotificacion(it) == null }?.let { original ->
                 Dato(stringResource(R.string.movimientos_detalle_texto_banco), original)
             }
             // A qué cuenta fue (o de cuál vino) el dinero, si el banco lo dice: vuestra o de fuera de la app.

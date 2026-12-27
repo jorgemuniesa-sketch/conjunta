@@ -424,7 +424,7 @@ internal fun AvisoClavesIlegibles(alBorrar: () -> Unit) {
 @Composable
 private fun PantallaPrimerosPasos(app: AppConjunta, volverA: String, alVolver: () -> Unit, alAbrir: (Paso) -> Unit) {
     val pasos by recordarPrimerosPasos(app)
-    PantallaInterior(volverA, alVolver) {
-        pasos?.let { TarjetaPrimerosPasos(it, alAbrir) }
+    PantallaInterior(volverA, alVolver, titulo = stringResource(R.string.pasos_titulo)) {
+        pasos?.let { TarjetaPrimerosPasos(it, alAbrir, conTitulo = false) }
     }
 }

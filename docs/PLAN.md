@@ -2,6 +2,8 @@
 
 Versión del 2 de octubre de 2026. Repositorio: `jorgemuniesa-sketch/conjunta`. Sustituye al plan del 1 de octubre, que era una web.
 
+> **Nota del 27 de diciembre de 2026: la app se rehace por fuera.** Lo que los apartados anteriores a la *Versión 4* digan del aspecto o de dónde está cada cosa (tarjetas, letra, pestañas, botones) queda como historia: hoy mandan *Versión 4* y `docs/DISENO.md`. Las reglas de dinero, los datos y la sincronización de esos apartados siguen valiendo.
+
 > **Nota del 13 de octubre de 2026: se quita el buzón cifrado.** El 2 de octubre se había añadido un buzón cifrado en internet (un Cloudflare Worker, carpeta `buzon/`) para que los móviles se pasaran los cambios sin coincidir. El dueño pidió quitarlo: «no quiero que tenga nada de salida a internet para que nadie pueda acceder a la app desde fuera de nuestros dispositivos móviles». Se quitan el servicio, su CI, el cliente, las pasadas automáticas y su tarjeta de *Ajustes* → *Sincronizar*. La app solo sale a internet para hablar con Enable Banking y con EODHD, y los dos móviles se sincronizan estando juntos (Nearby Connections) o en la misma wifi de casa. El servicio nunca llegó a desplegarse, así que no hubo datos que migrar. Lo que queda abajo ya no cuenta con él.
 
 ## Resumen

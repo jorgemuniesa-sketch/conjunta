@@ -85,9 +85,9 @@ class CapturasNotificacionesTest : CapturasBase() {
         }
         escena {
             pestana("Movimientos")
-            esperar("Pago con tarjeta · MERCADONA", enLista = true)
+            esperar("Mercadona", enLista = true)
             foto("notificaciones-movimientos")
-            pulsar("Pago con tarjeta · MERCADONA", enLista = true)
+            pulsar("Mercadona", enLista = true)
             esperar("Según la notificación de Trade Republic", subcadena = true)
             foto("notificaciones-detalle")
         }

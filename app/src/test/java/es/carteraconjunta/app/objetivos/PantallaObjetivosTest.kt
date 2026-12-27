@@ -137,16 +137,16 @@ class PantallaObjetivosTest {
         esperar("Hoy hay 8.000,00\u00A0€.")
 
         // Los errores salen al intentar guardar, cada uno en su campo.
-        assertEquals(0, hay("Ponle un nombre"))
+        assertEquals(0, hay("Ponedle un nombre"))
         pulsar("Guardar")
-        esperar("Ponle un nombre")
+        esperar("Ponedle un nombre")
         esperar("Escribid el importe del objetivo")
         esperar("Revisad lo marcado en rojo.")
         assertTrue(filas().isEmpty())
 
         // Y se van al corregirlos.
         escribir("Nombre", "Colchón de seis meses")
-        esperarQueNoHaya("Ponle un nombre")
+        esperarQueNoHaya("Ponedle un nombre")
         escribir("Importe (€)", "ocho mil")
         esperar("Importe no válido, por ejemplo 15000 o 15.000,50")
         escribir("Importe (€)", "8.000")
@@ -205,7 +205,7 @@ class PantallaObjetivosTest {
         pulsar("Fecha límite")
         esperar("Aceptar")
         pantalla.onNodeWithText("Cancelar").performClick()
-        pulsar("Quitar")
+        pulsar("Quitar la fecha")
         esperar("Sin fecha")
         escribir("Nombre", "Viaje a Oporto")
         escribir("Importe (€)", "9000,50")

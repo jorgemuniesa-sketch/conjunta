@@ -74,7 +74,7 @@ class CapturasObjetivosTest : CapturasBase() {
         sembrarObjetivos()
         escena {
             esperar("Todo lo demás")
-            arriba("Viaje a Japón")
+            arriba("Entrada del piso")
             foto("objetivos-inicio")
             enObjetivos()
             esperar("Añadir")
@@ -82,7 +82,7 @@ class CapturasObjetivosTest : CapturasBase() {
             pulsar("Editar")
             esperar("Editar objetivo")
             foto("objetivos-editar", alta = true)
-            pulsar("Cambiar")
+            pulsar("Fecha límite")
             esperar("Aceptar")
             foto("objetivos-fecha")
         }

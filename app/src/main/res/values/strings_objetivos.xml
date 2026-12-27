@@ -59,7 +59,7 @@
     <string name="objetivos_sin_fecha">Sin fecha</string>
     <string name="objetivos_elegir_fecha">Elegir</string>
     <string name="objetivos_cambiar_fecha">Cambiar</string>
-    <string name="objetivos_quitar_fecha">Quitar</string>
+    <string name="objetivos_quitar_fecha">Quitar la fecha</string>
     <string name="objetivos_campo_de_quien">De quién es</string>
     <string name="objetivos_campo_que_cuenta">Qué cuenta</string>
     <string name="objetivos_o_una_cuenta">O solo una cuenta:</string>

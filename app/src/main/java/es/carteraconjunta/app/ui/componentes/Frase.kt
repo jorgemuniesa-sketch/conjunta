@@ -138,7 +138,7 @@ fun FilaLibro(
                 overflow = TextOverflow.Ellipsis,
             )
             if (detalle != null) {
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = colorDetalle.takeOrElse { gris }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = colorDetalle.takeOrElse { gris }, maxLines = 4, overflow = TextOverflow.Ellipsis)
             }
             debajo?.invoke()
         }

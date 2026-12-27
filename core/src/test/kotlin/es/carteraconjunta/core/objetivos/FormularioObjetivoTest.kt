@@ -92,7 +92,7 @@ class FormularioObjetivoTest {
             setOf(FormularioObjetivo.NOMBRE, FormularioObjetivo.IMPORTE, FormularioObjetivo.FECHA, FormularioObjetivo.CUENTA),
             e.keys,
         )
-        assertEquals("Ponle un nombre", e[FormularioObjetivo.NOMBRE])
+        assertEquals("Ponedle un nombre", e[FormularioObjetivo.NOMBRE])
         assertEquals("Escribid el importe del objetivo", e[FormularioObjetivo.IMPORTE])
         assertEquals("La fecha tiene que ser posterior a hoy", e[FormularioObjetivo.FECHA])
         assertTrue(e.getValue(FormularioObjetivo.CUENTA).contains("no tiene cartera"))

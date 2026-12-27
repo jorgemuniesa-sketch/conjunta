@@ -90,8 +90,11 @@ fun TarjetaPrimerosPasos(
     modifier: Modifier = Modifier,
     alCerrar: (() -> Unit)? = null,
     compacta: Boolean = false,
+    conTitulo: Boolean = true,
 ) {
-    Seccion(stringResource(R.string.pasos_titulo), modifier, subtitulo = stringResource(R.string.pasos_progreso, pasos.hechos.size, pasos.total)) {
+    val progreso = stringResource(R.string.pasos_progreso, pasos.hechos.size, pasos.total)
+    // En su pantalla el título ya va en la cabecera: la sección dice por dónde se va.
+    Seccion(if (conTitulo) stringResource(R.string.pasos_titulo) else progreso, modifier, subtitulo = progreso.takeIf { conTitulo }) {
         Paso.entries.filter { !compacta || !pasos.hecho(it) }.forEach { paso ->
             FilaPaso(paso, pasos.hecho(paso), conDetalle = !compacta) { alAbrir(paso) }
         }

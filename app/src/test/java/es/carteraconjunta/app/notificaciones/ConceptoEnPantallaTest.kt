@@ -71,8 +71,8 @@ class ConceptoEnPantallaTest {
         assertEquals("Pago con tarjeta · MERCADONA", runBlocking { app.db.bancos().movimientos(TR_ANA, listOf("h:pago")) }.single().description)
 
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Pago con tarjeta · MERCADONA")
-        pantalla.onNodeWithText("Pago con tarjeta · MERCADONA").performClick()
+        esperar("Mercadona")
+        pantalla.onNodeWithText("Mercadona").performClick()
         esperar("Según la notificación de Trade Republic del ${Formato.fechaCorta(hoy)}, 13:42")
         // Con su categoría por la palabra del comercio, como cualquier otro.
         esperar("Supermercado")

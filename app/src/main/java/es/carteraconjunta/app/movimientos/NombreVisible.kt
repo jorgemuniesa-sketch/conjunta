@@ -2,6 +2,7 @@ package es.carteraconjunta.app.movimientos
 
 import es.carteraconjunta.core.categorias.Concepto
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
 
 /**
  * El nombre de un movimiento como se lee en una lista: el texto del banco sin sus mayúsculas sostenidas, sin lo que pone
@@ -19,7 +20,25 @@ import es.carteraconjunta.core.modelo.Movimiento
 object NombreVisible {
 
     /** El nombre de [m], o null si el banco no da ningún texto (Trade Republic): cada pantalla dice «Sin concepto». */
-    fun de(m: Movimiento): String? = Concepto.de(m)?.let(::de)
+    fun de(m: Movimiento): String? {
+        val texto = Concepto.de(m) ?: return null
+        return if (m.descripcion.isBlank()) de(texto) else deNotificacion(texto) ?: de(texto)
+    }
+
+    /**
+     * El concepto que puso una notificación de Trade Republic ([ConceptoDeNotificacion]) como se lee en una lista: un pago
+     * con tarjeta es su comercio, sin decir en cada fila que se pagó con tarjeta («Pago con tarjeta · MERCADONA» es
+     * «Mercadona»), y una devolución lo sigue diciendo. null si [texto] no es de una notificación o es de otra operación.
+     */
+    fun deNotificacion(texto: String): String? {
+        val partes = texto.trim().split(SEPARADOR, limit = 2)
+        if (partes.size < 2 || partes[1].isBlank()) return null
+        return when (partes[0]) {
+            PAGO -> de(partes[1])
+            DEVOLUCION -> partes[0] + SEPARADOR + de(partes[1])
+            else -> null
+        }
+    }
 
     /** [texto] del banco como se lee en una lista. Si no queda nada que enseñar, el texto tal cual. */
     fun de(texto: String): String {
@@ -68,6 +87,9 @@ object NombreVisible {
     /** La palabra en minúsculas y sin signos alrededor: «TARJ.» es `tarj`. */
     private fun clave(p: String): String = p.lowercase().trim { !it.isLetterOrDigit() }
 
+    private const val SEPARADOR = " · "
+    private const val PAGO = "Pago con tarjeta"
+    private const val DEVOLUCION = "Devolución"
     private val ESPACIOS = Regex("\\s+")
     private val TAPADA = Regex("[0-9]*x{3,}[0-9]*")
     private val SIGLAS = Regex("([A-ZÑ]\\.)+[A-ZÑ]?\\.?")

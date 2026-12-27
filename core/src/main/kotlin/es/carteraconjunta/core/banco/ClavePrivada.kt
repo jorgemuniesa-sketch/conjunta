@@ -46,7 +46,7 @@ class ClavePrivada private constructor(private val pkcs8: ByteArray) {
             return when (tipo) {
                 "PRIVATE KEY" -> ClavePrivada(der)
                 "RSA PRIVATE KEY" -> ClavePrivada(pkcs1APkcs8(der))
-                "ENCRYPTED PRIVATE KEY" -> throw ClaveNoValida("La clave está protegida con contraseña; usa el .pem sin cifrar que descarga Enable Banking")
+                "ENCRYPTED PRIVATE KEY" -> throw ClaveNoValida("La clave está protegida con contraseña; usad el .pem sin cifrar que descarga Enable Banking")
                 "CERTIFICATE", "PUBLIC KEY" -> throw ClaveNoValida("Es la parte pública; hace falta el .pem con la clave privada")
                 else -> throw ClaveNoValida("Tipo de clave no admitido: $tipo")
             }
