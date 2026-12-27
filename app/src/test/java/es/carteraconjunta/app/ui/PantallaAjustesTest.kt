@@ -40,6 +40,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -265,7 +266,11 @@ class PantallaAjustesTest {
         esperar("Borrar las claves guardadas")
         assertEquals(0, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
 
+        // Se lleva también los permisos de los bancos y el emparejamiento: antes de borrar, se pregunta.
         pantalla.onNodeWithText("Borrar las claves guardadas").performClick()
+        esperar("¿Borrar las claves de este móvil?")
+        assertNotNull(soporte.bloque)
+        pantalla.onNodeWithText("Borrar").performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size == 2 }
         assertNull(soporte.bloque)
         pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()

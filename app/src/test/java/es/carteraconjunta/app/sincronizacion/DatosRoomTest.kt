@@ -150,6 +150,10 @@ class DatosRoomTest {
         val marca = MarcaDeAgua(mapOf(a.id to 1234L))
         b.datos.aplicar(a.id, emptyList(), enviados, marca)
         assertEquals("token-inventado", b.secretos.leer("eodhd.token"))
+        // Con la base aún vacía no se conoce nada del otro, diga lo que diga la marca: así, si Android la borra por estar
+        // dañada, el otro vuelve a mandarlo todo.
+        assertEquals(MarcaDeAgua(), b.datos.marcaDeAgua(a.id))
+        b.insertar("accounts", filaInventada(b, "accounts", 1, 5_000, b.id))
         assertEquals(marca, b.datos.marcaDeAgua(a.id))
         // La marca va en el almacén con prefijo local: nunca viaja.
         assertFalse(b.datos.secretos().keys.any { it.startsWith("local.") })

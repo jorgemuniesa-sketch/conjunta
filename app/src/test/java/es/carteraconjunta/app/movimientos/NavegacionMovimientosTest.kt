@@ -205,7 +205,7 @@ class NavegacionMovimientosTest {
     fun delAnalisisSeVaALosMovimientosDeUnaCategoriaYSeVuelveAEl() {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Cada categoría frente a su media")
+        esperarCategorias()
         // La categoría sale en el reparto de gastos y en la lista frente a la media: las dos llevan a lo mismo.
         val supermercado = pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())
         pantalla.waitUntil(ESPERA_MS) { supermercado.fetchSemanticsNodes().size >= 2 }
@@ -231,7 +231,7 @@ class NavegacionMovimientosTest {
     fun laOtraEntradaDeLaCategoriaYElComercioTambienLlevanASusMovimientos() {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Cada categoría frente a su media")
+        esperarCategorias()
         // Las dos entradas llegan por separado: se espera a la segunda (sin esto la prueba fallaba a veces).
         pantalla.waitUntil(ESPERA_MS) { pantalla.onAllNodes(hasText("Supermercado") and hasClickAction()).fetchSemanticsNodes().size >= 2 }
         pantalla.onAllNodes(hasText("Supermercado") and hasClickAction())[1].performScrollTo().performClick()
@@ -334,5 +334,10 @@ class NavegacionMovimientosTest {
          * ha llegado a tardar más de 10 s en pintar sus categorías.
          */
         const val ESPERA_MS = 30_000L
+    }
+
+    /** La tarjeta de las categorías: con el mes a medias no se comparan con su media, y su título lo dice. */
+    private fun esperarCategorias() = pantalla.waitUntil(ESPERA_MS) {
+        listOf("Lo gastado en cada categoría", "Cada categoría frente a su media").any { pantalla.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
     }
 }
