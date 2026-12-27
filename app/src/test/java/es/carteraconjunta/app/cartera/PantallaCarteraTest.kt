@@ -125,6 +125,23 @@ class PantallaCarteraTest {
     }
 
     @Test
+    fun siAUnEtfLeFaltaLaComisionLoQueCuestaAlAnoDiceQueVaSinEl() {
+        conPosiciones()
+        runBlocking {
+            val sinComision = BaseDePrueba.SP500
+            app.precios.guardar(listOf(Precio(sinComision.isin, hoy.minusDays(1), BigDecimal("500"), FuentePrecio.EODHD)))
+            app.cartera.guardarParticipaciones(
+                Participaciones(Persona.P1, sinComision.isin, BigDecimal("1"), BigDecimal("400"), hoy.minusDays(40), OrigenParticipaciones.MANUAL),
+            )
+        }
+        abrir()
+        esperar("Cuesta al año")
+        // Solo lo del MSCI World: la cifra no es la de toda la cartera y se dice.
+        pantalla.onNode(hasText("Cuesta al año") and hasText("2,65\u00A0€")).assertExists()
+        esperar("Lo que cuesta al año va sin la comisión de ${BaseDePrueba.SP500.nombre}, que aún no está puesta.")
+    }
+
+    @Test
     fun unPosibleSplitSeAvisaUnaSolaVez() {
         conPosiciones()
         // Hoy el World cierra a la décima parte que ayer: un posible split después de la partida de los dos.

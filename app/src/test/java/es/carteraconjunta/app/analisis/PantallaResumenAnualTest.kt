@@ -75,7 +75,7 @@ class PantallaResumenAnualTest {
     @Test
     fun alEntrarSeVeElAnoEnCursoConSusCifras() {
         abrir()
-        esperar("Lleváis ahorrados 1.455\u00A0€, el 97\u00A0% de lo que ha entrado.")
+        esperar("Lleváis ahorrados 1.455\u00A0€, el 97\u00A0% de los ingresos.")
         esperar("1.500\u00A0€")
         esperar("Mes a mes")
         esperar("Media mensual")
@@ -92,7 +92,7 @@ class PantallaResumenAnualTest {
         chip(anterior).performClick()
 
         // Ingresos 7.000, gastos 420 (ni el traspaso ni la inversión), invertido 70.
-        esperar("Ahorrasteis 6.580\u00A0€, el 94\u00A0% de lo que ha entrado.")
+        esperar("Ahorrasteis 6.580\u00A0€, el 94\u00A0% de los ingresos.")
         esperar("7.000\u00A0€")
         esperar("420\u00A0€")
         esperar("70\u00A0€")
@@ -102,6 +102,16 @@ class PantallaResumenAnualTest {
         esperar("Junio")
         esperar("Julio")
         assertEquals(0, pantalla.onAllNodesWithText("Septiembre").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun siSeGastaMasDeLoIngresadoLoDiceSinHablarDeLosTraspasosQueEntran() {
+        // Un seguro de 2.000 € hoy, y 3.000 € que llegan de otra cuenta de la app: entran, pero no son ingresos.
+        movimiento("h3", hoy.toString(), -200_000, "SEGURO INVENTADO", "seguros")
+        movimiento("h4", hoy.toString(), 300_000, "TRASPASO INVENTADO", "traspaso")
+        abrir()
+        // 1.500 € de nómina frente a 45,50 + 2.000 € de gastos.
+        esperar("Los gastos pasan en 546\u00A0€ a los ingresos.")
     }
 
     @Test
@@ -133,7 +143,7 @@ class PantallaResumenAnualTest {
             .performScrollTo()
             .performTouchInput { click(Offset(width * 5.5f / 12f * 0.88f, height / 2f)) }
         // En lugar del mes de más y el de menos gasto, el mes tocado: lo que entró, lo que salió y lo que quedó.
-        esperar("Entraron 1.000\u00A0€ y salieron 400\u00A0€")
+        esperar("1.000\u00A0€ de ingresos y 400\u00A0€ de gastos")
         esperar("+600,00\u00A0€")
 
         pantalla.onNode(hasText("+600,00\u00A0€") and hasClickAction()).performClick()
@@ -148,7 +158,8 @@ class PantallaResumenAnualTest {
         esperar("Sin movimientos en $esteAno")
         assertEquals(0, pantalla.onAllNodesWithText("Mes a mes").fetchSemanticsNodes().size)
         pantalla.onNode(hasText("Conjunta") and isSelectable()).performClick()
-        esperar("En la cuenta conjunta han quedado 1.455\u00A0€", subcadena = true)
+        // La conjunta se llena con traspasos, que no son ingresos: se dice lo gastado, no lo que «queda».
+        esperar("De la cuenta conjunta se han gastado 46\u00A0€ en $esteAno.")
     }
 
     private fun abrir() {

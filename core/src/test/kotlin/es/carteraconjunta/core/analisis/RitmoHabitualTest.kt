@@ -35,6 +35,22 @@ class RitmoHabitualTest {
     }
 
     @Test
+    fun elUltimoDiaDeUnMesCortoSeComparaConLosMesesPreviosEnteros() {
+        // La hipoteca llega el último día: el 31 en enero y diciembre, el 30 en noviembre.
+        val hipoteca = listOf("2026-11-30", "2026-12-31", "2027-01-31").map { D.mov(it, -60_000, Categoria.VIVIENDA) }
+        val compra = listOf("2026-11-05", "2026-12-05", "2027-01-05").map { D.mov(it, -10_000, Categoria.SUPERMERCADO) }
+        val ritmo = Acumulado.habitual(hipoteca + compra, YearMonth.of(2027, 2), 3)!!
+        assertEquals(28, ritmo.medio.size)
+        assertEquals(Dinero(10_000), ritmo.medio[26])
+        // El 28 de febrero, o febrero ya cerrado: los 700 € de cada mes entero, y no los 100 de su día 28.
+        assertEquals(Dinero(70_000), ritmo.medio.last())
+        assertEquals(Dinero(70_000), ritmo.bajo.last())
+        assertEquals(Dinero(70_000), ritmo.alto.last())
+        // Es la misma cifra con la que comparan los destacados ese día.
+        assertEquals(Destacados.habitualHastaElDia(hipoteca + compra, YearMonth.of(2027, 2), 3, 31, null), ritmo.medio.last())
+    }
+
+    @Test
     fun conPocosMesesLaFranjaEsLaMenorYLaMayor() {
         val ritmo = Acumulado.habitual(movs, octubre, 2)!!
         assertEquals(Dinero(15_000), ritmo.medio.first())

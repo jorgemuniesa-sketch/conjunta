@@ -64,7 +64,12 @@ internal fun ColchonEnInicio(app: AppConjunta, vista: Vista, modifier: Modifier,
         val meses = colchon.mesesCubiertos
         if (coste == null || meses == null) {
             Text(
-                pluralStringResource(R.plurals.colchon_aun_no_se_sabe, colchon.mesesQueFaltan, colchon.mesesQueFaltan),
+                // Con meses de sobra y sin ningún gasto (una cuenta que solo invierte) no falta nada por saber.
+                if (coste != null) {
+                    stringResource(R.string.colchon_sin_gastos)
+                } else {
+                    pluralStringResource(R.plurals.colchon_aun_no_se_sabe, colchon.mesesQueFaltan, colchon.mesesQueFaltan)
+                },
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(

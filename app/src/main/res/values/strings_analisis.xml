@@ -43,7 +43,6 @@
     <string name="analisis_en_que_se_va">En qué se va</string>
     <string name="analisis_en_que_se_va_ayuda">La marca de cada barra es lo que se gasta de media en un mes</string>
     <string name="analisis_en_que_se_ha_ido">En qué se ha ido</string>
-    <string name="analisis_gastado">Ha salido</string>
     <string name="analisis_del_ingreso">el %1$s</string>
     <string name="reparto_media">De media, %1$s</string>
     <string name="reparto_de_mas">%1$s más que de media</string>
@@ -53,9 +52,10 @@
     <string name="ano_sujeto_total_cerrado">Ahorrasteis</string>
     <string name="ano_sujeto_persona">%1$s lleva ahorrados</string>
     <string name="ano_sujeto_persona_cerrado">%1$s ahorró</string>
-    <string name="ano_sujeto_conjunta">En la cuenta conjunta han quedado</string>
-    <string name="ano_frase">%1$s **%2$s**, el **%3$s** de lo que ha entrado.</string>
+    <!-- La conjunta se llena con traspasos, que no son ingresos: de ella se dice lo gastado, no lo ahorrado. -->
+    <string name="ano_frase_conjunta">De la cuenta conjunta se han gastado **%1$s** en %2$d.</string>
+    <string name="ano_frase">%1$s **%2$s**, el **%3$s** de los ingresos.</string>
     <string name="ano_frase_sin_tasa">%1$s **%2$s**.</string>
-    <string name="ano_frase_negativa">Han salido **%1$s más** de los que han entrado.</string>
-    <string name="ano_mes_detalle">Entraron %1$s y salieron %2$s</string>
+    <string name="ano_frase_negativa">Los gastos pasan en **%1$s** a los ingresos.</string>
+    <string name="ano_mes_detalle">%1$s de ingresos y %2$s de gastos</string>
 </resources>

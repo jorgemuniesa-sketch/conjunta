@@ -500,6 +500,8 @@ Pedido por el dueño el 27 de diciembre de 2026: «elimina todo y empieza desde 
 - **Los avisos llevan a donde se arreglan.** Tocar una notificación abre, tras la huella, la cuenta que hay que reconectar (si es una y se arregla en este móvil; si no, *Cuentas*), *Sincronizar*, *Notificaciones de Trade Republic*, la pantalla de cuadrar o, los inteligentes y el resumen de la semana, Movimientos (`DestinoAviso`). También con la app ya abierta detrás.
 - **Claves** dice de quién es la que toca poner en este móvil, cómo se consigue y que la del otro llega sola.
 - **Icono, arranque y widgets** con los mismos dos círculos.
+- **Las frases no dicen de más.** Una vista sin cuentas dice que no las hay, no que no se ha gastado; si lo recibido por Bizum cubre todo lo gastado, se dice eso; los primeros cuatro días, o con menos de dos meses previos completos, no se compara con lo habitual; el último día del mes, y un mes cerrado, se comparan con los meses previos enteros (`Acumulado.habitual`). De la conjunta se dice lo gastado: sus traspasos no son ingresos, así que ni «ha entrado» ni «han quedado». Una cifra redonda que no llega a medio euro va al céntimo.
+- **Al actualizar desde la 1.0.160** se conserva todo (datos, claves, avisos, vista, tema y pestaña de entrada), también lo ordenado en la pantalla de un ETF y en la de una cuenta. Inicio, Movimientos, Análisis y Cartera, que tienen otras secciones, empiezan por lo de fábrica.
 
 ## Prompts para pegar en Claude Code
 

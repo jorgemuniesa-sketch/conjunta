@@ -172,6 +172,8 @@ class NavegacionMovimientosTest {
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Presupuestos")
         // Sin ninguno, la sección es solo su título y cómo poner el primero.
+        // Mientras se calcula sale ya el título, sin el botón: se espera a este.
+        esperar("Poner")
         pantalla.onNode(hasText("Poner") and hasClickAction()).performScrollTo().performClick()
         esperar("Gasto total del mes")
         pantalla.onNodeWithText("Análisis").performClick()

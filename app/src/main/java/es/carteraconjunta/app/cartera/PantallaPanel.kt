@@ -325,6 +325,7 @@ internal fun PanelInicio(
                                                     vista = v,
                                                     nombre = nombres.getValue(v),
                                                     deLaVista = deDestacados?.get(v),
+                                                    hayCuentas = susCuentas.any { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(v::incluye) == true },
                                                 )
                                                 // En la vista conjunta, lo que entra y sale de su cuenta, en bruto: con los
                                                 // traspasos que la llenan, que en «Este mes» no son ingresos.
