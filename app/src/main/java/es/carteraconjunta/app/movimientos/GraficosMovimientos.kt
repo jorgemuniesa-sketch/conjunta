@@ -34,13 +34,14 @@ import java.time.YearMonth
 
 /**
  * El mes de la lista en una frase (lo gastado y lo que ha entrado) y, debajo, en qué se ha ido, en una tira. Tocarla abre el
- * análisis, donde está el desglose, los topes y los gráficos.
+ * análisis, donde está el desglose, los topes y los gráficos. Sin ningún movimiento, [vacio] es el mes del que se dice.
  */
 @Composable
-internal fun ResumenCompacto(t: TotalesMes, alAbrir: () -> Unit) {
+internal fun ResumenCompacto(t: TotalesMes, vacio: String? = null, alAbrir: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
         Frase(
             when {
+                vacio != null -> stringResource(R.string.lista_frase_sin_movimientos, vacio)
                 t.gastos.centimos == 0L && t.ingresos.centimos == 0L -> stringResource(R.string.lista_frase_nada)
                 t.gastos.centimos == 0L -> stringResource(R.string.lista_frase_solo_entra, FormatoAnalisis.eurosRedondos(t.ingresos))
                 t.ingresos.centimos == 0L -> stringResource(R.string.lista_frase_solo_sale, FormatoAnalisis.eurosRedondos(t.gastos))

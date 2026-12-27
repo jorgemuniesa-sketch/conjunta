@@ -6,12 +6,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +74,7 @@ import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.presupuestos.TarjetasPresupuesto
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
@@ -212,6 +215,9 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
         estados.removeState(clave)
         subpantalla = destino
     }
+    // El primer mes con movimientos: hasta ahí se puede elegir.
+    val primerasFechas by app.movimientos.primerasFechas.collectAsStateWithLifecycle(emptyMap())
+    val primerMes = primerasFechas.values.minOrNull()?.let(YearMonth::from)?.coerceAtMost(mesActual) ?: mesActual
     // Volver a Inicio: con el enganche de la app si lo hay; si no, con el botón atrás del móvil, que lleva a la pestaña
     // de entrada cuando es Inicio. Si la pestaña de entrada es otra, se vuelve a la lista.
     val entrada by app.preferencias.pestanaEntrada.collectAsStateWithLifecycle()
@@ -258,6 +264,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                     vista = vista,
                     mes = mes,
                     mesActual = mesActual,
+                    primerMes = primerMes,
                     delMes = delMes,
                     porRevisar = bandeja?.takeIf { it.vista == vista },
                     estadoLista = estadoLista,
@@ -308,6 +315,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                 vista = vista,
                 clave = etiqueta,
                 nombre = etiquetaNombre,
+                alCambiarVista = alCambiarVista,
                 alRenombrar = { nueva ->
                     etiqueta = Etiquetas.clave(nueva)
                     etiquetaNombre = nueva
@@ -403,6 +411,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                             Subpantalla.DIA_A_DIA -> volverADiaADia
                             else -> volverAAnalisis
                         },
+                        alCambiarVista = alCambiarVista,
                         alVolver = { if (filtroDesde == Subpantalla.INICIO) volverAInicio() else volver(filtroDesde) },
                         // Abierta desde Inicio, el botón atrás del móvil ya lleva allí.
                         conAtras = !(filtroDesde == Subpantalla.INICIO && inicioPorAtras),
@@ -439,6 +448,7 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                             cifraDesde == Subpantalla.ANALISIS -> volverAAnalisis
                             else -> volverAMovimientos
                         },
+                        alCambiarVista = alCambiarVista,
                         alVolver = atras,
                         alVerCifra = { otra -> if (otra != cifra) cifrasTexto = (cifras + otra).joinToString(",") { it.id } },
                         alVerCategoria = { categoria ->
@@ -465,7 +475,8 @@ private fun claveDe(subpantalla: Subpantalla, cifras: String): String =
 
 /**
  * El análisis del mes y de la vista que se estaban viendo en la lista, con los presupuestos, los gastos por categoría
- * y los ingresos y gastos de los últimos 12 meses por delante. La vista y el mes se pueden cambiar sin salir.
+ * y los ingresos y gastos de los últimos 12 meses por delante. La vista y el mes se pueden cambiar sin salir: el mes, con
+ * las flechas de la cabecera o tocándolo en el gráfico.
  * [delMes] es lo ya calculado para la lista (null si aún no ha llegado).
  */
 @Composable
@@ -512,7 +523,10 @@ private fun AnalisisDelMes(
     val nombres = nombresVista { app.preferencias.nombre(it) }
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = Espacio.margen)) {
-            CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, stringResource(R.string.analisis_titulo_pantalla, Formato.mesLargo(mes).lowercase()))
+            CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, stringResource(R.string.analisis_titulo_pantalla, mesEnFrase(mes))) {
+                BotonMes(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), true) { alCambiarMes(mes.minusMonths(1)) }
+                BotonMes(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), mes < mesActual, Modifier.offset(x = 12.dp)) { alCambiarMes(mes.plusMonths(1)) }
+            }
             SelectorVista(vista, nombres, alCambiarVista)
         }
         PantallaAnalisis(
@@ -528,7 +542,14 @@ private fun AnalisisDelMes(
             disposicion = disposicion,
             extra = { seccion ->
                 when (seccion) {
-                    SeccionAnalisis.PRESUPUESTOS -> TarjetasPresupuesto(app, vista, mes, alVerDiaADia = alVerDiaADia, alEditar = alEditarPresupuestos)
+                    SeccionAnalisis.PRESUPUESTOS -> TarjetasPresupuesto(
+                        app,
+                        vista,
+                        mes,
+                        alVerDiaADia = alVerDiaADia,
+                        alVerCategoria = { if (it == null) alVerCifra(CifraDelMes.GASTOS) else alVerFiltrados(FiltroLista.deCategoria(it, mes)) },
+                        alEditar = alEditarPresupuestos,
+                    )
                     SeccionAnalisis.INGRESOS_Y_GASTOS -> porMes?.let { IngresosYGastos(it.meses, it.paraLaMedia, mes, alCambiarMes) }
                     else -> Unit
                 }
@@ -545,6 +566,7 @@ private fun ListaMovimientos(
     vista: Vista,
     mes: YearMonth,
     mesActual: YearMonth,
+    primerMes: YearMonth,
     delMes: MesEnVista?,
     porRevisar: Bandeja?,
     estadoLista: LazyListState,
@@ -578,14 +600,31 @@ private fun ListaMovimientos(
         return
     }
 
-    val delMesYBuscar: @Composable RowScope.() -> Unit = {
-        NavegadorMes(
-            mes = mes,
-            mesActual = mesActual,
-            alAnterior = { alCambiarMes(mes.minusMonths(1)) },
-            alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
+    var eligiendoMes by rememberSaveable { mutableStateOf(false) }
+    if (eligiendoMes) {
+        HojaMeses(
+            elegido = mes,
+            primero = minOf(primerMes, mes),
+            actual = mesActual,
+            alElegir = {
+                eligiendoMes = false
+                alCambiarMes(it)
+            },
+            alCerrar = { eligiendoMes = false },
         )
-        Spacer(Modifier.weight(1f))
+    }
+
+    val delMesYBuscar: @Composable RowScope.() -> Unit = {
+        // Con la letra grande cede el sitio que le falte a los botones de la derecha, en vez de quitárselo.
+        Box(Modifier.weight(1f)) {
+            NavegadorMes(
+                mes = mes,
+                mesActual = mesActual,
+                alAnterior = { alCambiarMes(mes.minusMonths(1)) },
+                alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
+                alElegir = { eligiendoMes = true },
+            )
+        }
         val buscar = stringResource(R.string.movimientos_buscar)
         IconButton({ alAbrir(Subpantalla.BUSCADOR) }, Modifier.semantics { text = AnnotatedString(buscar) }) {
             Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
@@ -608,13 +647,13 @@ private fun ListaMovimientos(
                 SeccionMovimientos.ACCESOS -> item(key = "accesos") { AccionesLista(alAbrir) }
                 // El mes en una frase y en qué se ha ido: el desglose, los topes y los gráficos están en Análisis.
                 SeccionMovimientos.RESUMEN -> item(key = "resumen") {
-                    ResumenCompacto(delMes.totales) { alAbrir(Subpantalla.ANALISIS) }
+                    ResumenCompacto(delMes.totales, vacio = if (delMes.cantidad == 0) mesEnFrase(mes) else null) { alAbrir(Subpantalla.ANALISIS) }
                 }
                 // Lo que la app no ha sabido clasificar: una banda que desaparece cuando no queda nada.
                 SeccionMovimientos.POR_REVISAR -> if (porRevisar != null && porRevisar.cantidad > 0) {
                     item(key = "por-revisar") { FilaPorRevisar(porRevisar.sinSaber, porRevisar.compras) { alAbrir(Subpantalla.POR_REVISAR) } }
                 }
-                SeccionMovimientos.LISTA -> listaDelMes(delMes, alTocar)
+                SeccionMovimientos.LISTA -> listaDelMes(delMes, conResumen = disposicion.estaVisible(SeccionMovimientos.RESUMEN), alTocar)
             }
         }
         item(key = "personalizar") {
@@ -623,15 +662,16 @@ private fun ListaMovimientos(
     }
 }
 
-/** Los movimientos del mes, por días, como filas de la lista. */
-private fun LazyListScope.listaDelMes(delMes: MesEnVista, alTocar: (Movimiento) -> Unit) {
-    if (delMes.cantidad == 0) {
+/** Los movimientos del mes, por días, como filas de la lista. Que no hay ninguno lo dice ya la frase del mes ([conResumen]). */
+private fun LazyListScope.listaDelMes(delMes: MesEnVista, conResumen: Boolean, alTocar: (Movimiento) -> Unit) {
+    if (delMes.cantidad == 0 && !conResumen) {
         item(key = "mes-vacio") {
             EstadoVacio(stringResource(R.string.movimientos_vacio_mes_titulo), stringResource(R.string.movimientos_vacio_mes), compacto = true)
         }
     }
+    val sabido = LoSabido(unaCuenta = unaSolaCuenta(delMes.cuentasPorId.values, delMes.vista))
     items(delMes.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
-        DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, delMes.anotaciones, alTocar)
+        DiaDeMovimientos(fecha, movimientos, delMes.cuentasPorId, delMes.anotaciones, alTocar, sabido)
     }
 }
 
@@ -671,34 +711,45 @@ private fun Acceso(texto: String, alPulsar: () -> Unit) {
 }
 
 /**
- * El mes que se ve, con las flechas para ir al anterior y al siguiente (que no existe después del mes en curso). El año solo
- * se dice si no es el de ahora. El nombre cambia con un fundido corto.
+ * El mes que se ve, con las flechas para ir al anterior y al siguiente (que no existe después del mes en curso). Tocar el
+ * nombre abre todos los meses ([alElegir]), para no ir de uno en uno. El año solo se dice si no es el de ahora. El nombre
+ * cambia con un fundido corto.
  */
 @Composable
-private fun NavegadorMes(mes: YearMonth, mesActual: YearMonth, alAnterior: () -> Unit, alSiguiente: () -> Unit) {
+private fun NavegadorMes(mes: YearMonth, mesActual: YearMonth, alAnterior: () -> Unit, alSiguiente: () -> Unit, alElegir: () -> Unit) {
     // La flecha, pegada al margen: el aire del botón queda por fuera.
     Row(Modifier.offset(x = (-14).dp), verticalAlignment = Alignment.CenterVertically) {
-        BotonMes(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), true, alAnterior)
+        BotonMes(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), true, alPulsar = alAnterior)
         AnimatedContent(
             targetState = mes,
             transitionSpec = { fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) },
             contentAlignment = Alignment.CenterStart,
             label = "mes",
+            modifier = Modifier.weight(1f, fill = false),
         ) { elegido ->
-            Text(
-                if (elegido.year == mesActual.year) nombreMes(elegido).substringBefore(" de ") else nombreMes(elegido).replace(" de ", " "),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = stringResource(R.string.movimientos_elegir_mes), role = Role.Button, onClick = alElegir)
+                    .semantics(mergeDescendants = true) { heading() },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextoImporte(
+                    if (elegido.year == mesActual.year) nombreMes(elegido).substringBefore(" de ") else nombreMes(elegido).replace(" de ", " "),
+                    Modifier.weight(1f, fill = false),
+                    estilo = MaterialTheme.typography.titleLarge,
+                )
+                Icon(painterResource(R.drawable.ic_chevron_abajo), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).size(16.dp))
+            }
         }
-        BotonMes(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), mes < mesActual, alSiguiente)
+        BotonMes(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), mes < mesActual, alPulsar = alSiguiente)
     }
 }
 
 @Composable
-private fun BotonMes(@DrawableRes icono: Int, descripcion: String, activo: Boolean, alPulsar: () -> Unit) {
-    IconButton(onClick = alPulsar, enabled = activo) {
+private fun BotonMes(@DrawableRes icono: Int, descripcion: String, activo: Boolean, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
+    IconButton(onClick = alPulsar, modifier = modifier, enabled = activo) {
         Icon(painterResource(icono), contentDescription = descripcion, modifier = Modifier.size(24.dp))
     }
 }

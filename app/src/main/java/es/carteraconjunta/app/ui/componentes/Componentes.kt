@@ -192,7 +192,7 @@ fun CabeceraSeccion(
     accion: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(Espacio.m), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     titulo,
@@ -204,10 +204,20 @@ fun CabeceraSeccion(
                     Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            accion?.invoke()
+            if (accion != null) Box(Modifier.sinDarAlto()) { accion() }
         }
         Raya()
     }
+}
+
+/**
+ * Para la acción de una cabecera: sus 48 dp de alto, que pide el dedo, se salen por arriba y por abajo en vez de separar el
+ * título de su raya. Así un título con acción queda como los que no la tienen.
+ */
+private fun Modifier.sinDarAlto(): Modifier = layout { medible, restricciones ->
+    val colocable = medible.measure(restricciones.copy(minHeight = 0))
+    val alto = minOf(colocable.height, 24.dp.roundToPx())
+    layout(colocable.width, alto) { colocable.place(0, (alto - colocable.height) / 2) }
 }
 
 /**

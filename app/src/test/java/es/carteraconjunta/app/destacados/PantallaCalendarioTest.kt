@@ -186,7 +186,7 @@ class PantallaCalendarioTest {
         sembrar(saldoCasa = 100_000)
         pantalla.setContent { TemaConjunta { PantallaRecibos(app, alVolver = {}) } }
         hay("Recibos y suscripciones")
-        pulsar("Ver los próximos 60 días")
+        pulsar("Calendario de cobros y pagos")
         hay("La conjunta llega a la nómina", subcadena = true)
         pulsar("Recibos")
         hay("Recibos y suscripciones")

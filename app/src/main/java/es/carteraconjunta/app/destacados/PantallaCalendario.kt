@@ -724,9 +724,10 @@ private fun GraficoSaldo(
             referencias = listOf(0L),
         )
         Row(Modifier.fillMaxWidth()) {
-            Text(fechaCorta(fechas.first(), hoy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val (desde, hasta) = Formato.extremos(fechas.first(), fechas.last())
+            Text(desde, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
-            Text(fechaCorta(fechas.last(), hoy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(hasta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (deSaldo.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {

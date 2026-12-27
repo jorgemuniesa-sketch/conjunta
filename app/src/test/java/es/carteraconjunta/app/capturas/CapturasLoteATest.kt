@@ -17,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.movimientos.EsqueletoLista
+import es.carteraconjunta.app.movimientos.nombreMes
 import es.carteraconjunta.app.movimientos.notas
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.core.etiquetas.IdMovimiento
+import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -146,7 +148,7 @@ class CapturasLoteATest : CapturasBase() {
             esperar("#reforma salón")
             foto("a-etiquetas", alta = true)
             pulsar("#reforma salón")
-            esperar("Gastado")
+            esperar("Se han gastado", subcadena = true)
             foto("a-etiqueta", alta = true)
         }
         escena {
@@ -195,6 +197,33 @@ class CapturasLoteATest : CapturasBase() {
     }
 
     @Test
+    fun elegirMesYBuscar() {
+        datos()
+        escena {
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar(nombreMes(YearMonth.from(AppConjunta.hoyMadridFecha())).substringBefore(" de "))
+            foto("a-meses")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Palabras clave", enLista = true)
+            esperar("mercadona")
+            escribir(null, "gas")
+            foto("a-palabras-buscadas")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Buscar")
+            esperar("Etiquetar", subcadena = true, enLista = true)
+            pulsar("Este mes")
+            escribir(null, "zzz")
+            esperar("Buscar en todas las fechas")
+            foto("a-buscador-nada")
+        }
+    }
+
+    @Test
     fun hojasYVacios() {
         datos()
         escena {
@@ -220,7 +249,7 @@ class CapturasLoteATest : CapturasBase() {
             pestana("Movimientos")
             esperar("Buscar")
             repeat(25) { pulsar("Mes anterior") }
-            esperar("Un mes en blanco")
+            esperar("Sin movimientos en", subcadena = true)
             foto("a-mes-en-blanco")
         }
     }

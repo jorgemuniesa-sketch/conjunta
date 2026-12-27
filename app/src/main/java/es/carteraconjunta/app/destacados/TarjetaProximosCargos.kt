@@ -146,9 +146,12 @@ private fun Cierre(prevision: PrevisionDelMes, calendario: Calendario?) {
             apagado = true,
         )
     }
-    // Lo más bajo hasta la nómina va antes del saldo a fin de mes: así la fila que importa cierra la lista.
+    // Lo más bajo hasta la nómina va antes del saldo a fin de mes: así la fila que importa cierra la lista. Si es lo de hoy, no
+    // va a bajar: sería otra vez el «Hoy, …» de debajo.
     val hastaLaNomina = calendario?.let(ResumenCalendario::de)
-    if (calendario != null && hastaLaNomina != null) HastaLaNomina(calendario, hastaLaNomina)
+    if (calendario != null && hastaLaNomina != null && (saldo == null || hastaLaNomina.enNegativo || hastaLaNomina.diaMinimo != calendario.hoy)) {
+        HastaLaNomina(calendario, hastaLaNomina)
+    }
     if (saldo != null) {
         FilaLibro(
             stringResource(R.string.proximos_saldo_previsto),

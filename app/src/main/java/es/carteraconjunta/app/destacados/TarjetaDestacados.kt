@@ -61,7 +61,8 @@ internal fun DestacadosDeVista(datos: InicioDeVista, modifier: Modifier = Modifi
 }
 
 /**
- * [destacados] sin lo que ya dice otra tarjeta de Inicio que está a la vista ([visibles]): con «Este mes», el
+ * [destacados] sin lo que ya dice otra tarjeta de Inicio que está a la vista ([visibles]): con «Este mes», el gasto
+ * frente a lo habitual (es su frase; si casi todo es de una categoría, se queda la categoría, que es el porqué), el
  * presupuesto del gasto total (su barra y su previsión van ahí) y lo invertido (su cifra); con «Próximos cargos», la
  * cuenta que se quedaría en negativo si su pie ya lo avisa ([enNegativoEnProximos], los ids de esas cuentas). Si la
  * tarjeta que lo dice está oculta, el destacado sí sale: es la única que lo cuenta.
@@ -69,7 +70,7 @@ internal fun DestacadosDeVista(datos: InicioDeVista, modifier: Modifier = Modifi
 internal fun sinRepetir(destacados: List<Destacado>, visibles: Collection<TarjetaInicio>, enNegativoEnProximos: Set<String>): List<Destacado> {
     val conEsteMes = TarjetaInicio.ESTE_MES in visibles
     val conProximos = TarjetaInicio.PROXIMOS in visibles
-    return destacados.filterNot { d ->
+    return destacados.mapNotNull { d -> if (conEsteMes && d is Destacado.RitmoDeGasto) d.sobreTodo else d }.filterNot { d ->
         when (d) {
             is Destacado.PresupuestoEnRiesgo -> conEsteMes && d.categoria == null
             is Destacado.PresupuestoSuperado -> conEsteMes && d.categoria == null
@@ -187,7 +188,7 @@ internal fun textoDe(destacado: Destacado, cuentas: Map<String, Cuenta>, mes: Ye
             porCiento(FormatoDestacados.enteros(destacado.porcentaje)),
         ),
         destacado.sobreTodo?.let {
-            stringResource(R.string.destacados_ritmo_detalle_categoria, destacado.gastado.enFrase(), destacado.habitual.enFrase(), it.nombre)
+            stringResource(R.string.destacados_ritmo_detalle_categoria, destacado.gastado.enFrase(), destacado.habitual.enFrase(), it.categoria.nombre)
         } ?: stringResource(R.string.destacados_ritmo_detalle, destacado.gastado.enFrase(), destacado.habitual.enFrase()),
     )
     is Destacado.CategoriaDesviada -> TextoDestacado(

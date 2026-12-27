@@ -984,7 +984,7 @@ El gasto de un mes en una vista sin los recibos (`core/.../presupuestos/DiaADia.
 
 - **Qué es.** El gasto de *Totales* sin los cargos de los recibos que se cobran o parecen cancelados ni lo que los devuelve. Lo que suman los recibos del mes se dice aparte.
 - **Lo habitual.** La mediana de los 6 meses anteriores (con 2 o más), a estas alturas del mes y en el mes entero: un mes con un gasto fuera de lo normal no la mueve. Es la misma cuenta que lo habitual de los *Destacados* (`Analisis.habitual`).
-- **Contra qué se mide.** Su presupuesto si lo hay; si no, lo habitual en un mes. Lo que queda y su ritmo («Quedan 312 €, unos 16 € al día»), el tanto por ciento y el color, como un presupuesto; debajo, cuánto más o menos que lo habitual a estas alturas.
+- **Contra qué se mide.** Su presupuesto si lo hay; si no, lo habitual en un mes. Con presupuesto, lo que queda y su ritmo («Quedan 312 €, unos 16 € al día»), el tanto por ciento y el color, y debajo cuánto más o menos que lo habitual a estas alturas. Sin presupuesto, solo esto último: lo habitual no es un límite del que quede nada.
 - **De dónde sale.** Tocarla abre la pantalla de la cifra (como *De dónde sale cada cifra*): la cifra, el presupuesto o lo habitual, lo que queda al día, los recibos del mes que no cuentan, el reparto por categoría y los gastos por días.
 ### Cuenta conjunta
 

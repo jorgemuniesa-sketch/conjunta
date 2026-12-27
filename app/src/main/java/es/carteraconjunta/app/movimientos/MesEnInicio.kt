@@ -103,7 +103,7 @@ private fun seParece(diferencia: Dinero, deSiempre: Dinero): Boolean =
 /** La frase de un mes que ya acabó: «En noviembre gastasteis **2.627 €**, **132 € menos** de lo habitual.». */
 @Composable
 private fun fraseDeMesCerrado(vista: Vista, nombre: String, cuanto: String, gastado: Dinero, deSiempre: Dinero?, mes: YearMonth): String {
-    val enElMes = Formato.mesLargo(mes).lowercase()
+    val enElMes = mesEnFrase(mes)
     val sujeto = when (vista) {
         Vista.TOTAL -> stringResource(R.string.mes_cerrado_total, enElMes)
         Vista.CONJUNTA -> stringResource(R.string.mes_cerrado_conjunta, enElMes)

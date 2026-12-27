@@ -7,7 +7,7 @@
     <string name="analisis_ingresos">Ingresos</string>
     <string name="analisis_gastos">Gastos</string>
     <string name="analisis_ahorro">Ahorro</string>
-    <string name="analisis_prevision_texto">A este ritmo acabará en **%1$s**.</string>
+    <string name="analisis_prevision_texto">A este ritmo, el gasto del mes acabaría en **%1$s**.</string>
     <!-- Cuando la previsión es lo gastado más los recibos que faltan (la media de los días que quedan se quedaba corta). -->
     <string name="analisis_prevision_recibos">Incluye los recibos que faltan: %1$s</string>
     <string name="analisis_prevision_recibos_ayuda">Lo que se suele gastar en los días que quedan no llegaba a cubrir los recibos que aún faltan este mes, los de «Próximos cargos»: la previsión es lo gastado más ellos.</string>
@@ -41,13 +41,14 @@
     <string name="analisis_ano_mes_menos">El mes de menos gasto</string>
 
     <string name="analisis_en_que_se_va">En qué se va</string>
-    <string name="analisis_en_que_se_va_ayuda">La marca de cada barra es lo que se gasta de media en un mes</string>
+    <string name="analisis_en_que_se_va_ayuda">La marca de cada barra es la media de un mes</string>
     <string name="analisis_en_que_se_ha_ido">En qué se ha ido</string>
     <string name="analisis_gastado">Ha salido</string>
-    <string name="analisis_del_ingreso">el %1$s</string>
+    <string name="analisis_del_ingreso">%1$s del ingreso</string>
     <string name="reparto_media">De media, %1$s</string>
     <string name="reparto_de_mas">%1$s más que de media</string>
     <string name="reparto_ver_todas">Ver las %1$d</string>
+    <string name="reparto_ver_menos">Ver menos</string>
     <!-- El año en una frase. -->
     <string name="ano_sujeto_total">Lleváis ahorrados</string>
     <string name="ano_sujeto_total_cerrado">Ahorrasteis</string>

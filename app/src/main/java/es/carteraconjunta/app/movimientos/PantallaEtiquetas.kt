@@ -35,7 +35,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,7 +117,6 @@ internal fun PantallaEtiquetas(
             contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.l, bottom = Espacio.xxl * 3),
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
-            item(key = "titulo") { TextoSuave(stringResource(R.string.movimientos_etiquetas_descripcion)) }
             when {
                 etiquetas == null -> item(key = "cargando") { Cargando() }
                 etiquetas.resumenes.isEmpty() -> item(key = "vacio") {
@@ -129,6 +127,7 @@ internal fun PantallaEtiquetas(
                     )
                 }
                 else -> {
+                    item(key = "titulo") { TextoSuave(stringResource(R.string.movimientos_etiquetas_descripcion)) }
                     item(key = "lista") {
                         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
                             Raya()
@@ -159,7 +158,7 @@ internal fun PantallaEtiquetas(
 private fun PieEtiquetas(alBuscar: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         TextoSuave(stringResource(R.string.movimientos_etiquetas_pie))
-        BotonTexto(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
+        BotonTexto(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.s).heightIn(min = 48.dp)) {
             Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.movimientos_etiquetas_vacio_accion), Modifier.padding(start = Espacio.s))
         }
@@ -210,6 +209,7 @@ internal fun PantallaEtiqueta(
     vista: Vista,
     clave: String,
     nombre: String,
+    alCambiarVista: (Vista) -> Unit,
     alRenombrar: (String) -> Unit,
     alBorrar: (Lote?) -> Unit,
     alBuscar: () -> Unit,
@@ -229,7 +229,6 @@ internal fun PantallaEtiqueta(
         val leido by flujo.collectAsStateWithLifecycle(null)
         // Lo calculado para otra vista u otra etiqueta no se enseña como si fuera de esta.
         val etiqueta = leido?.takeIf { it.vista == vista && it.clave == clave }
-        val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
         var renombrando by rememberSaveable { mutableStateOf(false) }
         var borrando by rememberSaveable { mutableStateOf(false) }
         // El último renombrado, para deshacerlo.
@@ -239,7 +238,10 @@ internal fun PantallaEtiqueta(
 
         Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            CabeceraInterior(stringResource(R.string.movimientos_etiquetas), alVolver, conAlmohadilla(titulo), Modifier.padding(horizontal = Espacio.margen))
+            Column(Modifier.padding(horizontal = Espacio.margen)) {
+                CabeceraInterior(stringResource(R.string.movimientos_etiquetas), alVolver, conAlmohadilla(titulo))
+                SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
+            }
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
@@ -249,15 +251,11 @@ internal fun PantallaEtiqueta(
                     etiqueta == null -> item(key = "cargando") { Cargando() }
                     resumen == null -> item(key = "ya-no") { TextoSuave(stringResource(R.string.movimientos_etiqueta_ya_no_esta)) }
                     else -> {
-                        item(key = "total") {
-                            val desde = resumen.desde
-                            val hasta = resumen.hasta
-                            val periodo = if (desde != null && hasta != null) periodoDe(desde, hasta) else stringResource(R.string.movimientos_etiqueta_sin_movimientos)
-                            TotalEtiqueta(resumen, stringResource(R.string.movimientos_filtrados_periodo, periodo, nombreVista))
-                        }
+                        item(key = "total") { TotalEtiqueta(resumen) }
                         item(key = "acciones") { AccionesEtiqueta(alRenombrar = { renombrando = true }, alBorrar = { borrando = true }, alBuscar = alBuscar) }
+                        val sabido = LoSabido(etiqueta = clave, unaCuenta = unaSolaCuenta(etiqueta.cuentasPorId.values, vista))
                         items(etiqueta.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
-                            DiaDeMovimientos(fecha, movimientos, etiqueta.cuentasPorId, etiqueta.anotaciones, alTocar)
+                            DiaDeMovimientos(fecha, movimientos, etiqueta.cuentasPorId, etiqueta.anotaciones, alTocar, sabido)
                         }
                         // Que el aviso de deshacer no tape el último movimiento.
                         if (renombrada != null) item { Spacer(Modifier.height(Espacio.xxl * 2)) }
@@ -324,22 +322,31 @@ internal fun PantallaEtiqueta(
 }
 
 /**
- * Lo que suma la etiqueta, con la cifra que se busca grande: lo gastado (o lo ingresado, si no hay gastos). Debajo, lo
- * ingresado, lo que pasó a la cartera y el neto, cada uno solo si dice algo.
+ * Lo que suma la etiqueta en una frase: lo gastado (o lo ingresado, o lo invertido, si no hay gastos), en cuántos movimientos
+ * y de cuándo. Debajo, lo ingresado, lo que pasó a la cartera y el neto, cada uno solo si dice algo.
  */
 @Composable
-private fun TotalEtiqueta(r: ResumenEtiqueta, periodo: String) {
-    val soloEntradas = r.gastos == Dinero.CERO && r.ingresos != Dinero.CERO
+private fun TotalEtiqueta(r: ResumenEtiqueta) {
+    val desde = r.desde
+    val hasta = r.hasta
+    if (desde == null || hasta == null) {
+        TextoSuave(stringResource(R.string.movimientos_etiqueta_sin_movimientos))
+        return
+    }
+    val conGastos = r.gastos != Dinero.CERO
+    val conIngresos = conGastos && r.ingresos != Dinero.CERO
+    val soloInvertido = !conGastos && r.ingresos == Dinero.CERO && r.invertido != Dinero.CERO
+    val cuantos = cuantosMovimientos(r.cantidad)
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-        CifraProtagonista(
-            deCuando(periodo, r.cantidad),
-            if (soloEntradas) "+" + r.ingresos.formatear() else conSigno(-r.gastos),
-            MaterialTheme.colorScheme.onSurface,
-        ) {
-            TextoSuave(stringResource(if (soloEntradas) R.string.movimientos_etiqueta_ingresado else R.string.movimientos_etiqueta_gastado))
-        }
-        val conIngresos = !soloEntradas && r.ingresos != Dinero.CERO
-        if (conIngresos || r.invertido != Dinero.CERO) {
+        FraseDeCifra(
+            when {
+                soloInvertido -> stringResource(R.string.etiqueta_se_ha_invertido, r.invertido.formatear(), cuantos)
+                !conGastos && r.ingresos != Dinero.CERO -> stringResource(R.string.etiqueta_ha_entrado, r.ingresos.formatear(), cuantos)
+                else -> stringResource(R.string.etiqueta_se_ha_gastado, r.gastos.formatear(), cuantos)
+            },
+            notas = listOf(periodoDe(desde, hasta)),
+        )
+        if (conIngresos || (r.invertido != Dinero.CERO && !soloInvertido)) {
             Tarjeta(relleno = 0.dp, separacion = 0.dp) {
                 Raya()
                 if (r.invertido != Dinero.CERO) FilaLibro(stringResource(R.string.movimientos_etiqueta_invertido), r.invertido.formatear(), apagado = true)
@@ -355,7 +362,7 @@ private fun TotalEtiqueta(r: ResumenEtiqueta, periodo: String) {
 /** Renombrar, borrar y abrir el buscador con la etiqueta. */
 @Composable
 private fun AccionesEtiqueta(alRenombrar: () -> Unit, alBorrar: () -> Unit, alBuscar: () -> Unit) {
-    Row(Modifier.fillMaxWidth().offset(x = -Espacio.m), horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    Row(Modifier.fillMaxWidth().offset(x = -Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         BotonTexto(R.drawable.ic_editar, stringResource(R.string.movimientos_etiqueta_renombrar), alRenombrar)
         BotonTexto(R.drawable.ic_papelera, stringResource(R.string.borrar), alBorrar)
         BotonTexto(R.drawable.ic_buscar, stringResource(R.string.movimientos_etiqueta_buscador), alBuscar)

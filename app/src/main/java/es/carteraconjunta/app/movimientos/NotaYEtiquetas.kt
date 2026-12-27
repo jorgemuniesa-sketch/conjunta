@@ -3,6 +3,7 @@ package es.carteraconjunta.app.movimientos
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.offset
+import es.carteraconjunta.app.ui.componentes.ANCHO_ENTRAR
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Dato
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.hastaElBorde
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
@@ -91,7 +93,8 @@ internal fun TarjetaAnotacion(
     val etiquetas = anotacion?.etiquetas.orEmpty()
     // Las usadas hace poco, para ponerlas con un toque sin abrir la página de las etiquetas.
     val rapidas = anotaciones.sugerencias("", etiquetas, limite = RAPIDAS)
-    BloqueHoja {
+    // Sigue la ficha del movimiento, sin raya propia.
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Dato(
             stringResource(R.string.movimientos_nota),
             if (nota.isBlank()) stringResource(R.string.movimientos_nota_vacia) else nota,
@@ -103,14 +106,16 @@ internal fun TarjetaAnotacion(
             null
         } else {
             {
-                Row(Modifier.hastaElBorde().horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                // Sin ninguna puesta, la fila lleva su flecha a la derecha: hasta el borde hay que cruzar también su sitio.
+                val hastaElCanto = if (etiquetas.isEmpty()) Espacio.margen + Espacio.s + ANCHO_ENTRAR else Espacio.margen
+                Row(Modifier.hastaElBorde(hastaElCanto).horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
                 }
             }
         }
         if (etiquetas.isEmpty()) {
             // Sin ninguna, una fila como la de la nota.
-            Dato(stringResource(R.string.movimientos_etiquetas), stringResource(R.string.movimientos_etiqueta_anadir_primera), alTocar = alAnadirEtiqueta, extra = sugeridas)
+            Dato(stringResource(R.string.movimientos_etiquetas), stringResource(R.string.movimientos_etiqueta_anadir_primera), accion = stringResource(R.string.movimientos_etiqueta_anadir_primera), alTocar = alAnadirEtiqueta, extra = sugeridas)
         } else {
             Dato(stringResource(R.string.movimientos_etiquetas), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -387,7 +392,7 @@ private fun Seccion(texto: String) {
 
 /**
  * La señal de que un movimiento tiene nota o etiquetas, en las filas de las listas: una línea pequeña con las etiquetas
- * en la tinta de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada si no cabe.
+ * en la tinta de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada a las dos líneas.
  */
 @Composable
 internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier) {
@@ -402,7 +407,7 @@ internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )

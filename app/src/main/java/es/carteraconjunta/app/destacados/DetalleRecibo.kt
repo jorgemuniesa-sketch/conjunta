@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
@@ -50,7 +51,9 @@ import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.graficos.Escalas
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
@@ -180,6 +183,7 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
             Column(Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.m)) {
                 BarrasDeCargos(cobros.takeLast(BARRAS), recibo.cadaMeses, Conjunta.colores.acento)
             }
+            Separador(Modifier.padding(top = Espacio.m))
         }
         // Los del gráfico ya están dibujados: a la vista, los últimos.
         var todos by rememberSaveable { mutableStateOf(cobros.size <= COBROS_A_LA_VISTA + 1) }
@@ -191,7 +195,7 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
             )
         }
         if (!todos) {
-            BotonTexto(onClick = { todos = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            BotonTexto(onClick = { todos = true }, modifier = Modifier.fillMaxWidth().lineaDeLibro(columna = false).heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.recibos_ver_cargos, cobros.size))
             }
         }
@@ -200,7 +204,7 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
 
 /**
  * Una barra por cargo, en la tinta de la vista, con la rejilla y los importes a la derecha como en los demás gráficos.
- * Tocar una barra la elige y dice debajo su fecha e importe; de entrada, la del último.
+ * Tocar una barra la elige y dice encima su importe (la fecha está debajo); de entrada, la del último.
  */
 @Composable
 private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Color) {
@@ -214,6 +218,8 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
     fun nombre(c: CobroRecibo) = if (cadaMeses == 12) c.fecha.year.toString() else Formato.mesCorto(java.time.YearMonth.from(c.fecha))
     val nombres = remember(cobros, estilo) { cobros.map { medidor.measure(nombre(it), estilo) } }
     val nombresElegidos = remember(cobros, estiloElegido) { cobros.map { medidor.measure(nombre(it), estiloElegido) } }
+    val importeElegido = cobros.getOrNull(elegida)?.importe?.formatear().orEmpty()
+    val etiquetaElegida = remember(importeElegido, estiloElegido) { medidor.measure(importeElegido, estiloElegido.copy(fontWeight = FontWeight.SemiBold)) }
     val margenEje = remember(etiquetas) { (etiquetas.maxOfOrNull { it.size.width } ?: 0).toFloat() }
     val rejilla = Conjunta.colores.trazo
     val progreso = remember(cobros) { Animatable(0f) }
@@ -229,55 +235,50 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
         cobros.joinToString("; ") { unCargo.format(Formato.fecha(it.fecha), it.importe.formatear()) },
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(132.dp)
-                .clearAndSetSemantics { contentDescription = descripcion }
-                .pointerInput(cobros, margenEje) {
-                    detectTapGestures { o ->
-                        val ancho = (size.width - margenEje - 8.dp.toPx()) / cobros.size
-                        val i = (o.x / ancho).toInt()
-                        if (i in cobros.indices) elegir(i)
-                    }
-                },
-        ) {
-            val margen = margenEje + 8.dp.toPx()
-            val altoNombre = (nombres.maxOfOrNull { it.size.height } ?: 0) + 6.dp.toPx()
-            val arriba = 6.dp.toPx()
-            val abajo = size.height - altoNombre
-            val plano = size.width - margen
-            val hueco = plano / cobros.size
-            fun y(v: Long) = arriba + (1f - escala.fraccion(v)) * (abajo - arriba)
-            escala.marcas.forEachIndexed { i, marca ->
-                drawLine(rejilla, Offset(0f, y(marca)), Offset(plano, y(marca)), strokeWidth = 1.dp.toPx())
-                val m = etiquetas[i]
-                drawText(m, topLeft = Offset(size.width - m.size.width, y(marca) - m.size.height / 2f))
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(146.dp)
+            .clearAndSetSemantics { contentDescription = descripcion }
+            .pointerInput(cobros, margenEje) {
+                detectTapGestures { o ->
+                    val ancho = (size.width - margenEje - 8.dp.toPx()) / cobros.size
+                    val i = (o.x / ancho).toInt()
+                    if (i in cobros.indices) elegir(i)
+                }
+            },
+    ) {
+        val margen = margenEje + 8.dp.toPx()
+        val altoNombre = (nombres.maxOfOrNull { it.size.height } ?: 0) + 6.dp.toPx()
+        // Encima de la barra más alta cabe su importe.
+        val arriba = etiquetaElegida.size.height + 4.dp.toPx()
+        val abajo = size.height - altoNombre
+        val plano = size.width - margen
+        val hueco = plano / cobros.size
+        fun y(v: Long) = arriba + (1f - escala.fraccion(v)) * (abajo - arriba)
+        escala.marcas.forEachIndexed { i, marca ->
+            drawLine(rejilla, Offset(0f, y(marca)), Offset(plano, y(marca)), strokeWidth = 1.dp.toPx())
+            val m = etiquetas[i]
+            drawText(m, topLeft = Offset(size.width - m.size.width, y(marca) - m.size.height / 2f))
+        }
+        val ancho = (hueco * 0.55f).coerceAtMost(22.dp.toPx())
+        val cero = y(0)
+        val anchoNombre = nombres.maxOf { it.size.width }
+        val salto = if (anchoNombre > hueco * 0.95f) 2 else 1
+        cobros.indices.forEach { i ->
+            val centro = hueco * i + hueco / 2f
+            val alto = (cero - y(valores[i])) * progreso.value
+            if (alto > 0.5f) {
+                drawRect(color.copy(alpha = if (i == elegida) 1f else 0.3f), Offset(centro - ancho / 2f, cero - alto), Size(ancho, alto))
             }
-            val ancho = (hueco * 0.55f).coerceAtMost(22.dp.toPx())
-            val cero = y(0)
-            val anchoNombre = nombres.maxOf { it.size.width }
-            val salto = if (anchoNombre > hueco * 0.95f) 2 else 1
-            cobros.indices.forEach { i ->
-                val centro = hueco * i + hueco / 2f
-                val alto = (cero - y(valores[i])) * progreso.value
-                if (alto > 0.5f) {
-                    drawRect(color.copy(alpha = if (i == elegida) 1f else 0.3f), Offset(centro - ancho / 2f, cero - alto), Size(ancho, alto))
-                }
-                if ((cobros.lastIndex - i) % salto == 0 || i == elegida) {
-                    val m = if (i == elegida) nombresElegidos[i] else nombres[i]
-                    drawText(m, topLeft = Offset(centro - m.size.width / 2f, size.height - m.size.height))
-                }
+            if ((cobros.lastIndex - i) % salto == 0 || i == elegida) {
+                val m = if (i == elegida) nombresElegidos[i] else nombres[i]
+                drawText(m, topLeft = Offset(centro - m.size.width / 2f, size.height - m.size.height))
             }
         }
-        cobros.getOrNull(elegida)?.let { c ->
-            Text(
-                stringResource(R.string.recibos_grafico_cargo, Formato.fecha(c.fecha), c.importe.formatear()),
-                Modifier.padding(bottom = Espacio.s),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        if (elegida in cobros.indices) {
+            val izquierda = (hueco * elegida + hueco / 2f - etiquetaElegida.size.width / 2f).coerceIn(0f, plano - etiquetaElegida.size.width)
+            drawText(etiquetaElegida, topLeft = Offset(izquierda, y(valores[elegida]) - etiquetaElegida.size.height - 2.dp.toPx()))
         }
     }
 }

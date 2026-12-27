@@ -420,7 +420,7 @@ class CapturasDestacadosTest : CapturasBase() {
             Destacado.IngresoRetrasado("TRANSFERENCIA DE LUIS GASTOS DE CASA", "casa", Dinero(80_000), false, OCTUBRE.atDay(1)),
             Destacado.RitmoDeGasto(Dinero(115_001), Dinero(97_520), 6),
             // Lo que vio el dueño: el gasto total y su categoría, dichos una sola vez.
-            Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Categoria.OTROS_GASTOS),
+            Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Destacado.CategoriaDesviada(Categoria.OTROS_GASTOS, Dinero(45_104), Dinero(17_579))),
             Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(31_250), Dinero(17_230)),
             Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(304_000), Dinero(316_040), BigDecimal("-4.0")),
         )

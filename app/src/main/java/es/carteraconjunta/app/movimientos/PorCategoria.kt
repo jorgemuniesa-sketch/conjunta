@@ -27,6 +27,7 @@ import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.enPantalla
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.suma
@@ -87,9 +88,9 @@ internal fun RepartoPorCategoria(
                 alTocar = alAbrir?.let { { it(categoria) } },
             )
         }
-        if (visibles.size < filas.size) {
-            BotonTexto({ todas = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.reparto_ver_todas, filas.size), style = MaterialTheme.typography.labelLarge)
+        if (filas.size > aLaVista + 1) {
+            BotonTexto({ todas = !todas }, Modifier.fillMaxWidth().lineaDeLibro(columna = false).heightIn(min = 52.dp)) {
+                Text(if (todas) stringResource(R.string.reparto_ver_menos) else stringResource(R.string.reparto_ver_todas, filas.size), style = MaterialTheme.typography.labelLarge)
             }
         }
         if (bizumSinGasto.centimos > 0) {

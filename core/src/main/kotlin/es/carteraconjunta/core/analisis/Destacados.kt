@@ -56,10 +56,10 @@ sealed interface Destacado {
     /**
      * Lo gastado en el mes frente a lo habitual a estas alturas: la mediana de lo gastado hasta el mismo día del mes en
      * los [meses] meses previos ([Analisis.habitual]), la misma cifra que el día a día del análisis. [sobreTodo] es la
-     * categoría que explica casi toda la diferencia, si la hay: entonces no se destaca además esa categoría, que diría
+     * categoría que explica casi toda la diferencia, si la hay, con sus cifras: entonces no se destaca además, que diría
      * lo mismo con otras cifras (ver [Destacados.CASI_TODO_POR_CIENTO]).
      */
-    data class RitmoDeGasto(val gastado: Dinero, val habitual: Dinero, val meses: Int, val sobreTodo: Categoria? = null) : Destacado {
+    data class RitmoDeGasto(val gastado: Dinero, val habitual: Dinero, val meses: Int, val sobreTodo: CategoriaDesviada? = null) : Destacado {
         override val gravedad: Gravedad get() = if (gastado > habitual) Gravedad.AVISO else Gravedad.BUENO
         val diferencia: Dinero get() = gastado - habitual
 
@@ -244,7 +244,7 @@ object Destacados {
             // tendrían las mismas cifras), se dice una vez: el gasto total, con la categoría dentro.
             when {
                 ritmo != null && categoria != null && explicaCasiTodo(categoria.diferencia, ritmo.diferencia) ->
-                    lista += ritmo.copy(sobreTodo = categoria.categoria)
+                    lista += ritmo.copy(sobreTodo = categoria)
                 else -> {
                     ritmo?.let { lista += it }
                     categoria?.let { lista += it }

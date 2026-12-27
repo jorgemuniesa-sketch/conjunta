@@ -132,8 +132,9 @@ class PantallaDiaADiaTest {
             diasRestantes = mes.lengthOfMonth() - 9,
         )
         pantalla.setContent { TemaConjunta { FilaDiaADia(gasto) } }
-        esperar("150,00\u00A0€ más que lo habitual a estas alturas (450,00\u00A0€)")
-        // La barra va contra lo habitual en un mes, y lo dice: son dos «lo habitual» distintos.
-        esperar("Quedan 885,95\u00A0€ hasta lo habitual en un mes", subcadena = true)
+        esperar("150,00\u00A0€ más que lo habitual a estas alturas")
+        // La barra va contra lo habitual en un mes, y lo dice. No es un límite: no «queda» nada de él.
+        esperar("lo habitual, 1.486\u00A0€")
+        assertTrue(pantalla.onAllNodesWithText("Quedan", substring = true).fetchSemanticsNodes().isEmpty())
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
@@ -67,8 +72,13 @@ fun Frase(texto: String, modifier: Modifier = Modifier, estilo: TextStyle = Mate
 /** Lo que pesa una frase: fina, para que lo que va en negrita se vea. */
 private val PESO_FRASE = FontWeight(430)
 
-/** El ancho de la columna de los importes: la misma en toda la app, para que se lea de arriba abajo. */
-internal val COLUMNA_IMPORTES = 128.dp
+/**
+ * El ancho de la columna de los importes: la misma en toda la app, para que se lea de arriba abajo. Crece con la letra del
+ * móvil, para que un importe largo («≈ 12.853,63 €») no cruce su línea.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun columnaDeImportes(): Dp = 120.dp + 50.dp * (LocalDensity.current.fontScale.coerceIn(1f, 1.6f) - 1f)
 
 /** Las filas de una sección, de borde a borde. Va dentro de una [Tarjeta] sin relleno, debajo de su [CabeceraSeccion]. */
 @Composable
@@ -84,10 +94,11 @@ fun Libro(modifier: Modifier = Modifier, filas: @Composable ColumnScope.() -> Un
 fun Modifier.lineaDeLibro(columna: Boolean = true, total: Boolean = false): Modifier {
     val trazo = Conjunta.colores.trazo
     val raya = Conjunta.colores.raya
+    val columnaImportes = columnaDeImportes()
     return drawBehind {
         val fina = 1.dp.toPx()
         drawRect(trazo, Offset(0f, size.height - fina), Size(size.width, fina))
-        if (columna) drawRect(trazo, Offset(size.width - (COLUMNA_IMPORTES + Espacio.margen).toPx(), 0f), Size(fina, size.height))
+        if (columna) drawRect(trazo, Offset(size.width - (columnaImportes + Espacio.margen).toPx(), 0f), Size(fina, size.height))
         if (total) drawRect(raya, Offset(0f, -fina), Size(size.width, 1.5.dp.toPx()))
     }
 }
@@ -143,7 +154,7 @@ fun FilaLibro(
             debajo?.invoke()
         }
         if (importe != null || nota != null) {
-            Column(Modifier.widthIn(min = COLUMNA_IMPORTES - 12.dp).fillMaxHeight().padding(vertical = 9.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.widthIn(min = columnaDeImportes() - 12.dp).fillMaxHeight().padding(vertical = 9.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
                 if (importe != null) ImporteDeFila(importe, apagado, total, colorImporte)
                 if (nota != null) {
                     Text(nota, style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 2)
@@ -216,34 +227,69 @@ class ParteDeTira(val nombre: String, val valor: String, val fraccion: Float)
 
 /**
  * De qué está hecho un total, de borde a borde y con cada nombre debajo de su trozo: la tinta de la vista, cada vez más
- * clara. Los trozos muy pequeños se ensanchan lo justo para que quepa su nombre. Se lee entera de una vez.
+ * clara. Los trozos muy pequeños se ensanchan lo justo para que quepa su nombre, siempre a su tamaño ([anchosDeTira]); si no
+ * caben todos en una línea, los de varias palabras se parten. Se lee entera de una vez.
  */
 @Composable
 fun Tira(partes: List<ParteDeTira>, modifier: Modifier = Modifier, alTocar: (() -> Unit)? = null, accion: String? = null) {
     if (partes.isEmpty()) return
     val c = Conjunta.colores
-    Row(
-        modifier
+    Layout(
+        content = {
+            partes.forEachIndexed { i, parte ->
+                Column {
+                    Box(Modifier.fillMaxWidth().height(28.dp).background(c.serie(i)))
+                    Column(Modifier.padding(start = if (i == 0) Espacio.margen else 4.dp, end = 6.dp, top = 6.dp, bottom = 8.dp)) {
+                        Text(parte.nombre, style = MaterialTheme.typography.labelMedium, fontFamily = LetraCenida, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(parte.valor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                }
+            }
+        },
+        modifier = modifier
             .fillMaxWidth()
             .aSangre()
             .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        partes.forEachIndexed { i, parte ->
-            Column(Modifier.weight(parte.fraccion.coerceAtLeast(MINIMO_DE_TIRA))) {
-                Box(Modifier.fillMaxWidth().height(28.dp).background(c.serie(i)))
-                Column(Modifier.padding(start = if (i == 0) Espacio.margen else 4.dp, top = 6.dp, bottom = 8.dp)) {
-                    TextoImporte(parte.nombre, estilo = MaterialTheme.typography.labelMedium.copy(fontFamily = LetraCenida, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
-                    Text(parte.valor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
+    ) { medibles, restricciones ->
+        val hueco = 2.dp.roundToPx()
+        val ancho = restricciones.maxWidth - hueco * (medibles.size - 1)
+        val enteros = medibles.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val minimos = if (enteros.sum() <= ancho) enteros else medibles.map { it.minIntrinsicWidth(Constraints.Infinity) }
+        val trozos = medibles.zip(anchosDeTira(partes.map { it.fraccion }, minimos, ancho)) { m, w -> m.measure(Constraints.fixedWidth(w)) }
+        layout(restricciones.maxWidth, trozos.maxOf { it.height }) {
+            var x = 0
+            trozos.forEach {
+                it.place(x, 0)
+                x += it.width + hueco
             }
         }
     }
 }
 
-/** Lo que mide como poco un trozo de una [Tira], para que se lea su nombre. */
-private const val MINIMO_DE_TIRA = 0.17f
+/**
+ * Lo que mide cada trozo de una [Tira] de [total] de ancho: su parte de lo que hay ([fracciones]) o, si es menos, lo que
+ * pide su nombre ([minimos]); lo que se ensancha uno se lo quitan los demás en proporción. Suman siempre [total]. Si ni los
+ * mínimos caben, se reparte según lo que pide cada uno.
+ */
+internal fun anchosDeTira(fracciones: List<Float>, minimos: List<Int>, total: Int): List<Int> {
+    val justos = minimos.sum() >= total
+    val pesos = if (justos) minimos.map { it.toFloat() } else fracciones.map { it.coerceAtLeast(0f) }
+    val fijos = HashSet<Int>()
+    while (true) {
+        val libre = total - fijos.sumOf { minimos[it] }
+        val suma = pesos.withIndex().filter { it.index !in fijos }.sumOf { it.value.toDouble() }
+        fun parte(i: Int) = if (suma > 0) (pesos[i] * libre / suma).toInt() else 0
+        val cortos = if (justos) emptyList() else pesos.indices.filter { it !in fijos && parte(it) < minimos[it] }
+        if (cortos.isEmpty() || fijos.size + cortos.size == pesos.size) {
+            val anchos = pesos.indices.map { if (it in fijos) minimos[it] else maxOf(parte(it), if (justos) 0 else minimos[it]) }
+            // Lo que se pierde al redondear, al más ancho.
+            val mayor = anchos.indices.maxBy { anchos[it] }
+            return anchos.mapIndexed { i, w -> if (i == mayor) w + total - anchos.sum() else w }
+        }
+        fijos += cortos
+    }
+}
 
 /**
  * Un dato de una ficha (un movimiento, una cuenta, un recibo): qué es, en gris, y al lado lo que vale, con su [detalle]
@@ -275,9 +321,10 @@ fun Dato(
             if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             extra?.invoke(this)
         }
-        if (alTocar != null) Entrar(Modifier.padding(start = Espacio.s).align(Alignment.CenterVertically))
+        // Con algo debajo (las etiquetas que se proponen), la flecha es de la primera línea: en medio lo pisaba.
+        if (alTocar != null) Entrar(Modifier.padding(start = Espacio.s).align(if (extra == null) Alignment.CenterVertically else Alignment.Top))
     }
 }
 
 /** El ancho de la columna de las etiquetas de una ficha. */
-private val ANCHO_ETIQUETA = 104.dp
+internal val ANCHO_ETIQUETA = 104.dp

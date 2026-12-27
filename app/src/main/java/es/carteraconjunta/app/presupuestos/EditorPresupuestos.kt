@@ -1,6 +1,8 @@
 package es.carteraconjunta.app.presupuestos
 
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.analisis.FormatoAnalisis
+import es.carteraconjunta.app.analisis.recordarAnalisis
 import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
@@ -76,25 +78,36 @@ fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier) {
     val revisarHogar by remember(app, vista) { app.ajustesCompartidos.valor(Reparaciones.AJUSTE_HOGAR_REVISAR + RepositorioPresupuestos.scope(vista)) }
         .collectAsStateWithLifecycle(null)
 
+    // Lo que se gasta de media en cada cosa, para no poner el límite a ciegas.
+    val resumen = recordarAnalisis(app, vista, mes).value?.takeIf { it.vista == vista }?.resumen?.takeIf { it.mesesMedia > 0 }
+    fun deMedia(e: Edicion): Dinero? = when {
+        resumen == null || e.diaADia -> null
+        e.categoria == null -> resumen.mediaGastos
+        else -> resumen.categorias.firstOrNull { it.categoria == e.categoria }?.vsMedia?.referencia
+    }
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xl)) {
-        SelectorVista(vista, nombresVista(app.preferencias::nombre), app.preferencias::elegirVista)
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+            SelectorVista(vista, nombresVista(app.preferencias::nombre), app.preferencias::elegirVista)
+            Text(stringResource(R.string.presupuestos_editor_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (revisarHogar != null) {
             AvisoHogar { app.ajustesCompartidos.quitar(Reparaciones.AJUSTE_HOGAR_REVISAR + RepositorioPresupuestos.scope(vista)) }
         }
         val porFila = vigentes.associateBy { Fila(it.categoria, it.diaADia) }
         val sumaCategorias = Presupuestos.sumaPorCategorias(vigentes)
-        if (sumaCategorias.centimos > 0) {
-            Text(
-                stringResource(R.string.presupuestos_suma_categorias, sumaCategorias.formatear()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         // Primero los dos de todo el gasto; después, cada categoría.
         val generales = listOf(Fila(null), Fila(null, diaADia = true))
         val deCategorias = Presupuestos.CATEGORIAS_DE_GASTO.map { Fila(it) }
         listOf(generales, deCategorias).forEach { grupo ->
-            Seccion(stringResource(if (grupo === generales) R.string.presupuestos_de_todo else R.string.presupuestos_por_categoria)) {
+            Seccion(
+                stringResource(if (grupo === generales) R.string.presupuestos_de_todo else R.string.presupuestos_por_categoria),
+                subtitulo = if (grupo === deCategorias && sumaCategorias.centimos > 0) {
+                    stringResource(R.string.presupuestos_suma_categorias, sumaCategorias.formatear())
+                } else {
+                    null
+                },
+            ) {
                 grupo.forEach { fila ->
                     FilaPresupuesto(fila, porFila[fila]) {
                         editando = Edicion(fila.categoria, porFila[fila]?.importe, fila.diaADia)
@@ -107,6 +120,7 @@ fun EditorPresupuestos(app: AppConjunta, modifier: Modifier = Modifier) {
     editando?.let { e ->
         DialogoPresupuesto(
             edicion = e,
+            media = deMedia(e),
             alGuardar = { importe ->
                 ambito.launch { repo.guardar(vista, e.categoria, importe, mes, e.diaADia) }
                 editando = null
@@ -148,10 +162,10 @@ private fun AvisoHogar(alEntendido: () -> Unit) {
 
 /**
  * La hoja para poner o cambiar el límite de un presupuesto: el campo arriba, con el teclado abierto y el euro detrás,
- * «Guardar» y, si ya tenía límite, «Quitar». Cerrarla (atrás o tocando fuera) no cambia nada.
+ * debajo lo que se gasta de media ([media]), «Guardar» y, si ya tenía límite, «Quitar». Cerrarla (atrás o tocando fuera) no cambia nada.
  */
 @Composable
-private fun DialogoPresupuesto(edicion: Edicion, alGuardar: (Dinero) -> Unit, alQuitar: () -> Unit, alCerrar: () -> Unit) {
+private fun DialogoPresupuesto(edicion: Edicion, media: Dinero?, alGuardar: (Dinero) -> Unit, alQuitar: () -> Unit, alCerrar: () -> Unit) {
     var texto by rememberSaveable { mutableStateOf(edicion.actual?.let(RepositorioPresupuestos::textoImporte) ?: "") }
     val importe = RepositorioPresupuestos.leerImporte(texto)
     val error = texto.isNotBlank() && importe == null
@@ -164,10 +178,10 @@ private fun DialogoPresupuesto(edicion: Edicion, alGuardar: (Dinero) -> Unit, al
             label = { Text(stringResource(R.string.presupuestos_importe)) },
             singleLine = true,
             isError = error,
-            supportingText = if (error) {
-                { Text(stringResource(R.string.presupuestos_importe_no_valido)) }
-            } else {
-                null
+            supportingText = when {
+                error -> { { Text(stringResource(R.string.presupuestos_importe_no_valido)) } }
+                media != null && media.centimos > 0 -> { { Text(stringResource(R.string.presupuestos_de_media, FormatoAnalisis.eurosRedondos(media))) } }
+                else -> null
             },
             suffix = { Text("€") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),

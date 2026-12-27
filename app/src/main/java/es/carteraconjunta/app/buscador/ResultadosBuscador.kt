@@ -71,9 +71,9 @@ internal fun TarjetaTotales(t: TotalesFiltro, modifier: Modifier = Modifier, alE
 
 /** Cabecera de un día con su neto (la misma que en la lista del mes), o «Ordenados por importe» si la lista no va por fechas. */
 @Composable
-internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero, modifier: Modifier = Modifier) {
+internal fun CabeceraGrupo(fecha: LocalDate?, neto: Dinero?, modifier: Modifier = Modifier) {
     if (fecha != null) {
-        CabeceraDia(fecha, modifier, total = conSigno(neto))
+        CabeceraDia(fecha, modifier, total = neto?.let(::conSigno))
     } else {
         Text(
             stringResource(R.string.buscador_resultados_por_importe),

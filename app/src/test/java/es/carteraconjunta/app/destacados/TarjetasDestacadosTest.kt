@@ -131,7 +131,7 @@ class TarjetasDestacadosTest {
     @Test
     fun cadaDestacadoLlevaASusMovimientos() {
         val gastos = DestinoMovimientos.Cifra(CifraDelMes.GASTOS, octubre)
-        assertEquals(gastos, destinoDe(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Categoria.OTROS_GASTOS), octubre))
+        assertEquals(gastos, destinoDe(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Destacado.CategoriaDesviada(Categoria.OTROS_GASTOS, Dinero(45_104), Dinero(17_579))), octubre))
         assertEquals(gastos, destinoDe(Destacado.PresupuestoSuperado(null, Dinero(3), Dinero(2)), octubre))
         assertEquals(
             DestinoMovimientos.DeCategoria(Categoria.COMPRAS, octubre),
@@ -167,19 +167,19 @@ class TarjetasDestacadosTest {
             Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "nomina", Dinero(224_000), false, octubre.atDay(1)) to
                 ("Nomina Empresa Inventada aún no ha llegado" to "Se esperaba el día 1: 2.240,00\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(115_001), Dinero(97_520), 6) to
-                ("Este mes se gasta un 18\u00A0% más de lo habitual" to "1.150,01\u00A0€ hasta hoy, con recibos; lo habitual a estas alturas, 975,20\u00A0€"),
+                ("Este mes se gasta un 18\u00A0% más de lo habitual" to "1.150,01\u00A0€ hasta hoy, con recibos; suelen ser 975,20\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(81_200), Dinero(97_520), 6) to
-                ("Este mes se gasta un 17\u00A0% menos de lo habitual" to "812,00\u00A0€ hasta hoy, con recibos; lo habitual a estas alturas, 975,20\u00A0€"),
+                ("Este mes se gasta un 17\u00A0% menos de lo habitual" to "812,00\u00A0€ hasta hoy, con recibos; suelen ser 975,20\u00A0€"),
             // Lo que vio el dueño, dicho una sola vez y con la categoría dentro.
-            Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Categoria.OTROS_GASTOS) to
+            Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Destacado.CategoriaDesviada(Categoria.OTROS_GASTOS, Dinero(45_104), Dinero(17_579))) to
                 (
                     "Este mes se gasta un 157\u00A0% más de lo habitual" to
-                        "451,04\u00A0€ hasta hoy, con recibos; lo habitual a estas alturas, 175,79\u00A0€. Sobre todo en Otros gastos"
+                        "451,04\u00A0€ hasta hoy, con recibos; suelen ser 175,79\u00A0€. Sobre todo en Otros gastos"
                     ),
             Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(31_250), Dinero(17_230)) to
-                ("Compras: 140,20\u00A0€ más de lo habitual" to "312,50\u00A0€ hasta hoy; lo habitual a estas alturas, 172,30\u00A0€"),
+                ("Compras: 140,20\u00A0€ más de lo habitual" to "312,50\u00A0€ hasta hoy; suelen ser 172,30\u00A0€"),
             Destacado.CategoriaDesviada(Categoria.SUPERMERCADO, Dinero(9_410), Dinero(15_870)) to
-                ("Supermercado: 64,60\u00A0€ menos de lo habitual" to "94,10\u00A0€ hasta hoy; lo habitual a estas alturas, 158,70\u00A0€"),
+                ("Supermercado: 64,60\u00A0€ menos de lo habitual" to "94,10\u00A0€ hasta hoy; suelen ser 158,70\u00A0€"),
             Destacado.RecurrenteNuevo("CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES, Dinero(899)) to
                 ("Nuevo cargo de cada mes: Canal Inventado Plus" to "8,99\u00A0€ al mes, 107,88\u00A0€ al año"),
             Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(304_000), Dinero(260_790), java.math.BigDecimal("14.2")) to

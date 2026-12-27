@@ -35,6 +35,7 @@ import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
@@ -191,6 +192,7 @@ fun TopComercios(comercios: List<Comercio>, alVer: (Comercio) -> Unit, modifier:
 @Composable
 private fun EntradaAlAno(ano: Int, alVer: () -> Unit) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        Raya()
         FilaMenu(EntradaMenu(stringResource(R.string.analisis_ano_titulo, ano), stringResource(R.string.analisis_ano_entrada), R.drawable.ic_calendario, alAbrir = alVer))
     }
 }

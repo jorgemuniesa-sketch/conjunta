@@ -32,6 +32,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
@@ -175,6 +176,8 @@ private fun MesAMes(r: ResumenAnual, mesEnCurso: YearMonth, alVerMes: (YearMonth
                 descripcion = descripcion,
             )
         }
+        // Lo del gráfico se cierra con su línea: las filas de debajo no cuelgan de los nombres de los meses.
+        Separador(Modifier.padding(top = Espacio.m))
         val mes = elegido?.let { r.meses.getOrNull(it) }
         if (mes != null) {
             MesElegido(mes) { alVerMes(mes.mes) }

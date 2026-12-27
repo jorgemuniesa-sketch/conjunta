@@ -61,7 +61,7 @@ class EsteMesAntesDeCobrarTest {
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(nomina), listOf(seguro)))) } }
         pantalla.waitForIdle()
         // Sin previsión de gasto, solo el seguro que falta: −1.432,78 + 2.240,00 − 45,00 = 762,22 €.
-        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +762,22\u00A0€."))
+        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +762\u00A0€."))
         assertEquals(true, hay("Aún falta la nómina"))
         // Es una frase normal; cómo se calcula va plegado detrás de su (i).
         assertEquals(false, hay("No es el saldo previsto de «Próximos cargos»"))
@@ -77,7 +77,7 @@ class EsteMesAntesDeCobrarTest {
         val conGasto = prevision(listOf(nomina), listOf(seguro)).copy(gastoPrevisto = Dinero(280_000))
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(conGasto)) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +492,89\u00A0€."))
+        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +493\u00A0€."))
         assertEquals(true, hay("Aún falta la nómina"))
     }
 
@@ -87,7 +87,7 @@ class EsteMesAntesDeCobrarTest {
         val atrasada = nomina.copy(fecha = mes.minusMonths(1).atEndOfMonth(), atrasado = true)
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(atrasada)))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en +807,22\u00A0€."))
+        assertEquals(true, hay("Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en +807\u00A0€."))
         assertEquals(false, hay("del 30"))
     }
 
@@ -96,7 +96,7 @@ class EsteMesAntesDeCobrarTest {
         val pequeno = previsto(ClasePrevisto.INGRESO, "VENTA INVENTADA", Categoria.OTROS_INGRESOS, 30, 20_000, true)
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(pequeno)))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con el ingreso del 30 y el gasto previsto, el ahorro del mes acabaría en -1.232,78"))
+        assertEquals(true, hay("Con el ingreso del 30 y el gasto previsto, el ahorro del mes acabaría en -1.233\u00A0€"))
         assertEquals(false, hay("Aún falta"))
     }
 
@@ -105,7 +105,7 @@ class EsteMesAntesDeCobrarTest {
         val otra = previsto(ClasePrevisto.INGRESO, "NOMINA OTRA INVENTADA", Categoria.NOMINA, 30, 150_000, true)
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(nomina, otra)))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en +2.307,22"))
+        assertEquals(true, hay("Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en +2.307\u00A0€"))
         assertEquals(true, hay("Aún faltan las nóminas"))
     }
 
@@ -138,6 +138,6 @@ class EsteMesAntesDeCobrarTest {
         }
         pantalla.waitForIdle()
         assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en $IMPORTE_OCULTO"))
-        assertEquals(false, hay("+794,22"))
+        assertEquals(false, hay("+794"))
     }
 }

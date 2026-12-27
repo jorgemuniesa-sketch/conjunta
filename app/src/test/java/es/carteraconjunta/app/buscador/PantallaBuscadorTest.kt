@@ -110,6 +110,22 @@ class PantallaBuscadorTest {
     }
 
     @Test
+    fun seBuscaEnTodasLasFechasYSiSeAcortaElPeriodoSeVuelveConUnToque() {
+        movimiento("viejo", -4_500, "TALLER INVENTADO", "coche", fecha = AppConjunta.hoyMadridFecha().minusYears(1).toString())
+        pantalla.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
+        chip("Todo").assertIsSelected()
+        esperar("Taller Inventado")
+
+        // En «Este mes» no está: se dice, con el botón que lo busca en todas las fechas.
+        pantalla.onNode(hasSetTextAction()).performTextInput("taller")
+        chip("Este mes").performClick()
+        esperar("Ningún movimiento cumple los filtros.")
+        pantalla.onNodeWithText("Buscar en todas las fechas").performClick()
+        esperar("Taller Inventado")
+        chip("Todo").assertIsSelected()
+    }
+
+    @Test
     fun elFiltroSeConservaCuandoAndroidVuelveACrearLaPantalla() {
         val recreacion = StateRestorationTester(pantalla)
         recreacion.setContent { TemaConjunta { PantallaBuscador(app, alCerrar = {}) } }
@@ -189,12 +205,12 @@ class PantallaBuscadorTest {
         esperar("Más filtros")
     }
 
-    private fun movimiento(id: String, centimos: Long, descripcion: String, categoria: String, cuenta: String = "conjunta") {
+    private fun movimiento(id: String, centimos: Long, descripcion: String, categoria: String, cuenta: String = "conjunta", fecha: String = AppConjunta.hoyMadrid()) {
         app.db.openHelper.writableDatabase.execSQL(
             "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
                 "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, " +
                 "'auto', NULL, 1, 'movil-a', 0)",
-            arrayOf<Any>(cuenta, id, AppConjunta.hoyMadrid(), centimos, descripcion, categoria),
+            arrayOf<Any>(cuenta, id, fecha, centimos, descripcion, categoria),
         )
     }
 

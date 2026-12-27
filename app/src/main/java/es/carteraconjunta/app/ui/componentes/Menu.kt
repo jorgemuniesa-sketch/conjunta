@@ -168,8 +168,11 @@ fun FilaMenu(entrada: EntradaMenu, modifier: Modifier = Modifier) {
     }
 }
 
+/** Lo que ocupa a lo ancho la flecha de [Entrar]. */
+internal val ANCHO_ENTRAR = 20.dp
+
 /** La flecha de que algo se abre. Decorativa: que se puede tocar lo dice la fila. */
 @Composable
 fun Entrar(modifier: Modifier = Modifier) {
-    Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = modifier.size(20.dp))
+    Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = modifier.size(ANCHO_ENTRAR))
 }

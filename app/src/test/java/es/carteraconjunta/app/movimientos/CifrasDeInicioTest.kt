@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -81,8 +82,7 @@ class CifrasDeInicioTest {
 
         // Los gastos del mes: su total, lo que suma cada categoría y sus movimientos. La inversión no está.
         esperar("Gastos por categoría")
-        esperar("-42,50\u00A0€")
-        esperar("2 movimientos", subcadena = true)
+        esperar("se han gastado 42,50\u00A0€, en 2 movimientos.", subcadena = true)
         esperar("Ropa Inventada")
         assertEquals(0, pantalla.onAllNodesWithText("Transferencia de una Amiga").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodes(hasText("Movimientos") and ES_PESTANA and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).fetchSemanticsNodes().size)
@@ -103,7 +103,7 @@ class CifrasDeInicioTest {
 
         // Cómo sale: ingresos menos gastos, y aparte lo que no es gasto: lo invertido, que sale de lo que ahorráis.
         esperar("Cómo sale")
-        esperar("Este mes ha salido 20,61\u00A0€ más de lo que ha entrado.")
+        esperar("han salido 20,61\u00A0€ más de lo que ha entrado.", subcadena = true)
         esperar("No es gasto")
         esperar("Sale de lo que ahorráis · ", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("No cuenta en el ahorro").fetchSemanticsNodes().size)
@@ -127,14 +127,14 @@ class CifrasDeInicioTest {
         esperar("Lo que hay")
         verLosGastos()
         esperar("Gastos por categoría")
-        esperar("-22,50\u00A0€")
+        esperar("se han gastado 22,50\u00A0€", subcadena = true)
         esperar("Bizum recibido")
         esperar("-20,00\u00A0€")
         atras()
         esperar("Lo que hay")
         pulsarCifra("Ha entrado")
         esperar("Ingresos por categoría")
-        esperar("+21,89\u00A0€")
+        esperar("han entrado 21,89\u00A0€", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("Bizum").fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Bizum recibido").fetchSemanticsNodes().size)
     }
@@ -144,6 +144,9 @@ class CifrasDeInicioTest {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
         esperar("Lo que hay")
         pulsarCifra("Invertido")
+        esperar("se han invertido 90,00\u00A0€, en 1 movimiento.", subcadena = true)
+        // Qué cuenta y qué no, que es siempre lo mismo, va plegado.
+        pantalla.onNodeWithText("Qué cuenta aquí").performClick()
         esperar("No es un gasto: el dinero pasa de las cuentas a la cartera y no baja el ahorro.")
         esperar("Por cuenta")
         esperar("90,00\u00A0€")
