@@ -31,18 +31,18 @@
     <string name="avisos_titulo_resumen">Resumen de la semana</string>
 
     <plurals name="avisos_permiso">
-        <item quantity="one">El permiso de %1$s caduca en %2$d día. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
-        <item quantity="many">El permiso de %1$s caduca en %2$d días. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
-        <item quantity="other">El permiso de %1$s caduca en %2$d días. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. Abrid la cuenta y tocad «Reconectar».</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. Abrid la cuenta y tocad «Reconectar».</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. Abrid la cuenta y tocad «Reconectar».</item>
     </plurals>
     <plurals name="avisos_permiso_otro">
         <item quantity="one">El permiso de %1$s caduca en %2$d día. %3$s tiene que renovarlo en su móvil.</item>
         <item quantity="many">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
         <item quantity="other">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
     </plurals>
-    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Tocad la cuenta en Inicio y pulsad Reconectar.</string>
+    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Abrid la cuenta y tocad «Reconectar».</string>
     <string name="avisos_cuenta_caducada_otro">El permiso de %1$s ha caducado. %2$s tiene que renovarlo en su móvil.</string>
-    <string name="avisos_cuenta_error">%1$s da error al leerse. Tocad la cuenta en Inicio para ver por qué y reconectarla.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Abrid la cuenta para ver por qué y reconectarla.</string>
     <plurals name="avisos_lecturas">
         <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abrid la app para reintentarlo.</item>
         <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abrid la app para reintentarlo.</item>
@@ -55,9 +55,9 @@
     </plurals>
     <string name="avisos_lecturas_cuenta">%1$s: %2$s</string>
     <plurals name="avisos_sin_sincronizar">
-        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
-        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
-        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
+        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora».</item>
+        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora».</item>
+        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora».</item>
     </plurals>
     <string name="avisos_resumen">Del %1$s al %2$s, entre todas las cuentas: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
 
