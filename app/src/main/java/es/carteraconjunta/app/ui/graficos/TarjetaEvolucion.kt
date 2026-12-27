@@ -76,7 +76,8 @@ data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>, val a
  * [detalleCambio] dice qué lleva dentro (las cuentas); si no se dice y hubo aportaciones, la frase dice cuánto se aportó.
  * Con [cifraGrande] a false (cuando la cifra del último día ya está grande encima, en la portada), el valor va pequeño.
  * Con [diceDesdeCuando], si los datos empiezan después del principio del periodo, la frase dice desde qué día cuenta
- * («Ha bajado 15,76 € desde el 14 oct 2026») en vez de «en este periodo».
+ * («Ha bajado 15,76 € desde el 14 oct 2026») en vez de «en este periodo». Sin [conCabecera] no pinta su título (el
+ * gráfico es el dibujo de la frase que lleva encima); el [titulo] lo oye igual quien usa un lector de pantalla.
  */
 @Composable
 fun TarjetaEvolucion(
@@ -91,6 +92,7 @@ fun TarjetaEvolucion(
     cifraGrande: Boolean = true,
     detalleCambio: String? = null,
     diceDesdeCuando: Boolean = false,
+    conCabecera: Boolean = true,
 ) {
     val (periodo, elegirPeriodo) = recordarPeriodo(clavePeriodo, Periodo.entries, Periodo.TRIMESTRE) { it.name }
     val visibles = remember(puntos, periodo, hoy) { periodo.recortar(puntos, hoy) { it.fecha } }
@@ -112,7 +114,7 @@ fun TarjetaEvolucion(
     val deLoAportado = series.indexOfFirst { it.deLoAportado }.takeIf { it >= 0 }
 
     Tarjeta(modifier) {
-        CabeceraSeccion(titulo, icono = R.drawable.ic_grafico, subtitulo = subtitulo)
+        if (conCabecera) CabeceraSeccion(titulo, subtitulo = subtitulo)
         extra?.invoke()
         if (visibles.size < 2) {
             EstadoVacio(
@@ -133,7 +135,7 @@ fun TarjetaEvolucion(
                             verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
+                            if (seleccion != null || conCabecera) Text(
                                 if (seleccion == null) stringResource(R.string.diseno_ultimo_dato, Formato.fecha(punto.fecha, hoy)) else Formato.fecha(punto.fecha, hoy),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

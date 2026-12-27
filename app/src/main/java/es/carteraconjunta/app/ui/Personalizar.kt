@@ -401,8 +401,6 @@ fun nombreSeccion(seccion: SeccionPantalla): String = stringResource(
             SeccionCartera.CUADRE -> R.string.personalizar_car_cuadre
             SeccionCartera.ETF -> R.string.personalizar_car_etf
             SeccionCartera.MERCADO -> R.string.personalizar_car_mercado
-            SeccionCartera.GRAFICO -> R.string.personalizar_car_grafico
-            SeccionCartera.COSTE -> R.string.personalizar_car_coste
             SeccionCartera.PROYECCION -> R.string.personalizar_car_proyeccion
             SeccionCartera.GESTION -> R.string.personalizar_car_gestion
         }

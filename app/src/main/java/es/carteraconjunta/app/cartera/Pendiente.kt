@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.cartera
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -43,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -51,10 +49,14 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.ImporteDeFila
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.FormularioPlan
@@ -161,7 +163,7 @@ internal fun PorDecidir(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(CircleShape)
+                .aSangre()
                 .background(if (pide) Conjunta.colores.atencionSuave else colorBaldosa())
                 .then(
                     if (conSplit) {
@@ -173,12 +175,11 @@ internal fun PorDecidir(
                             .semantics { stateDescription = estado }
                     },
                 )
-                .heightIn(min = 48.dp)
-                .padding(horizontal = Espacio.l, vertical = Espacio.s),
+                .heightIn(min = 60.dp)
+                .padding(horizontal = Espacio.margen, vertical = Espacio.s),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Espacio.s),
         ) {
-            Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
             Text(
                 if (conSplit) {
                     stringResource(R.string.cartera_por_decidir_split, cuantasCosas)
@@ -186,7 +187,8 @@ internal fun PorDecidir(
                     stringResource(R.string.cartera_por_decidir_linea, cuantasCosas, accion)
                 },
                 Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = color,
             )
             if (!conSplit) {
@@ -211,17 +213,9 @@ internal fun PorDecidir(
     }
 }
 
-/** Cabecera de una tarjeta de lo pendiente: el icono de lo que se pregunta, el título y qué hay que hacer. */
+/** Cabecera de una sección de lo pendiente: qué se pregunta y qué hay que hacer. */
 @Composable
-private fun CabeceraPendiente(@DrawableRes icono: Int, titulo: String, ayuda: String) {
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(icono, Conjunta.colores.atencion, tamano = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private fun CabeceraPendiente(titulo: String, ayuda: String) = CabeceraSeccion(titulo, subtitulo = ayuda)
 
 /**
  * Los ETF que dicen los conceptos de Trade Republic y aún no están en Cartera. Sus compras ya van a ellos; darlos de alta
@@ -232,7 +226,7 @@ private fun CabeceraPendiente(@DrawableRes icono: Int, titulo: String, ayuda: St
 internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> String, alDarDeAlta: (EtfNuevo) -> Unit) {
     if (nuevos.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
-        CabeceraPendiente(R.drawable.ic_anadir, stringResource(R.string.cartera_nuevos), stringResource(R.string.cartera_nuevos_ayuda))
+        CabeceraPendiente(stringResource(R.string.cartera_nuevos), stringResource(R.string.cartera_nuevos_ayuda))
         nuevos.forEach { n ->
             Separador()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
@@ -267,7 +261,7 @@ internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> Strin
 internal fun AvisosDeSplit(avisos: List<AvisoSplit>, nombre: (Persona) -> String, alCuadrar: (Persona?) -> Unit) {
     if (avisos.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
-        CabeceraPendiente(R.drawable.ic_info, stringResource(R.string.cartera_split_titulo), stringResource(R.string.cartera_split_ayuda))
+        CabeceraPendiente(stringResource(R.string.cartera_split_titulo), stringResource(R.string.cartera_split_ayuda))
         avisos.forEach { a ->
             Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -309,7 +303,7 @@ internal fun PlanesQueYaNoSeEjecutan(
 ) {
     if (parados.isEmpty() && gemelos.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
-        CabeceraPendiente(R.drawable.ic_calendario, stringResource(R.string.cartera_parados), stringResource(R.string.cartera_parados_ayuda))
+        CabeceraPendiente(stringResource(R.string.cartera_parados), stringResource(R.string.cartera_parados_ayuda))
         val gris = MaterialTheme.colorScheme.onSurfaceVariant
         parados.forEach { p ->
             Separador()
@@ -373,7 +367,7 @@ internal fun PlanesDetectados(
 ) {
     if (planes.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
-        CabeceraPendiente(R.drawable.ic_calendario, stringResource(R.string.cartera_detectados), stringResource(R.string.cartera_detectados_ayuda))
+        CabeceraPendiente(stringResource(R.string.cartera_detectados), stringResource(R.string.cartera_detectados_ayuda))
         planes.forEach { p ->
             Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -434,29 +428,25 @@ internal fun ComprasSinAsignar(
 ) {
     if (compras.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
-        CabeceraPendiente(R.drawable.ic_cat_inversion, stringResource(R.string.cartera_pendientes_compras), stringResource(R.string.cartera_pendientes_compras_ayuda))
+        CabeceraPendiente(stringResource(R.string.cartera_pendientes_compras), stringResource(R.string.cartera_pendientes_compras_ayuda))
         compras.forEach { c ->
             Separador()
-            // El día de la compra en su baldosa, como en la lista de compras; lo que se elige va con el texto.
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                DiaDeCompra(c.fecha)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 44.dp)) {
-                        Text(
-                            nombre(c.persona),
-                            Modifier.weight(1f).padding(end = Espacio.s),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(c.importe.formatear(), style = MaterialTheme.typography.titleSmall)
-                    }
-                    ElegirEtfConUnToque(
-                        opciones(c),
-                        nombre(c.persona),
-                        pregunta = stringResource(R.string.cartera_que_etf_compra),
-                        alElegir = { alAsignar(c, it) },
-                        alElegirOtro = { alElegirOtro(c) },
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        Formato.fecha(c.fecha, AppConjunta.hoyMadridFecha()) + " · " + nombre(c.persona),
+                        Modifier.weight(1f).padding(end = Espacio.s),
+                        style = MaterialTheme.typography.titleSmall,
                     )
+                    ImporteDeFila(c.importe.formatear())
                 }
+                ElegirEtfConUnToque(
+                    opciones(c),
+                    nombre(c.persona),
+                    pregunta = stringResource(R.string.cartera_que_etf_compra),
+                    alElegir = { alAsignar(c, it) },
+                    alElegirOtro = { alElegirOtro(c) },
+                )
             }
         }
     }
@@ -497,29 +487,10 @@ private fun ElegirEtfConUnToque(
             descartar()
         }
         propuesta != null -> {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(colorBaldosa())
-                    .padding(Espacio.m),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-            ) {
-                MarcaEtf(propuesta.first.ticker, MaterialTheme.colorScheme.primary)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(R.string.cartera_lo_mas_probable),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(propuesta.first.nombre, style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        porQuePropuesta(propuesta.second, persona),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.cartera_lo_mas_probable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(propuesta.first.nombre, style = MaterialTheme.typography.titleMedium)
+                Text(porQuePropuesta(propuesta.second, persona), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Espacio.xs),
@@ -539,10 +510,7 @@ private fun ElegirEtfConUnToque(
             // la divisa) va al final del nombre y en un chip se cortaba.
             val aMano = opciones.fondos.take(MAXIMO_A_MANO)
             Column {
-                aMano.forEachIndexed { i, f ->
-                    if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
-                    OpcionEtf(f) { alElegir(f.isin) }
-                }
+                aMano.forEach { f -> OpcionEtf(f) { alElegir(f.isin) } }
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Espacio.xs),
@@ -559,32 +527,18 @@ private fun ElegirEtfConUnToque(
 }
 
 /**
- * Un ETF que se elige con un toque: su marca, el nombre entero y, debajo, su ticker y su ISIN. Es un botón (elegirlo lo
- * da por bueno al momento) y se anuncia con su nombre y lo que hace.
+ * Un ETF que se elige con un toque: el nombre entero y, debajo, su ticker y su ISIN. Es un botón (elegirlo lo da por bueno
+ * al momento) y se anuncia con su nombre y lo que hace.
  */
 @Composable
-private fun OpcionEtf(fondo: Fondo, alElegir: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClickLabel = stringResource(R.string.cartera_elegir_este_etf), role = Role.Button, onClick = alElegir)
-            .heightIn(min = 56.dp)
-            .padding(vertical = Espacio.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        MarcaEtf(fondo.ticker, MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(fondo.nombre, style = MaterialTheme.typography.titleSmall)
-            Text(
-                listOf(fondo.ticker, fondo.isin).filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
+private fun OpcionEtf(fondo: Fondo, alElegir: () -> Unit) = FilaLibro(
+    titulo = fondo.nombre,
+    importe = null,
+    modifier = Modifier.aSangre(),
+    detalle = "${fondo.ticker} · ${fondo.isin}",
+    accion = stringResource(R.string.cartera_elegir_este_etf),
+    alTocar = alElegir,
+)
 
 @Composable
 private fun porQuePropuesta(por: PropuestaEtf.Por, persona: String): String = when (por) {

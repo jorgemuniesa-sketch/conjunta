@@ -40,7 +40,7 @@ enum class SeccionAnalisis(override val id: String) : SeccionPantalla {
 
 /** La pestaña Cartera, debajo del selector de vista. */
 enum class SeccionCartera(override val id: String, override val ocultable: Boolean = true) : SeccionPantalla {
-    /** Lo que vale la cartera: de fábrica, lo primero, para que se vea sin desplazar aunque haya algo pendiente. */
+    /** Lo que vale y lo que ha ganado, con su dibujo: lo primero, para que se vea sin desplazar aunque haya algo pendiente. */
     RESUMEN("resumen"),
 
     /**
@@ -48,11 +48,11 @@ enum class SeccionCartera(override val id: String, override val ocultable: Boole
      * Inicio manda aquí a resolverlos, así que no se ocultan.
      */
     PENDIENTE("pendiente", ocultable = false),
+
+    /** El aviso de cuadrar las participaciones con Trade Republic. Solo sale si hace falta. */
     CUADRE("cuadre"),
     ETF("etf"),
     MERCADO("mercado"),
-    GRAFICO("grafico"),
-    COSTE("coste"),
     PROYECCION("proyeccion"),
     GESTION("gestion"),
 }

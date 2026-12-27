@@ -157,8 +157,18 @@ class CapturasDosTintasTest : CapturasBase() {
             pestana("Cartera")
             esperar("MSCI World Acc")
             foto("tintas-cartera", alta = true)
+            pulsar("Un mes")
+            foto("tintas-cartera-periodo", alta = true)
             pulsar("MSCI World Acc")
+            esperar("De cada uno")
             foto("tintas-etf", alta = true)
+        }
+        escena {
+            esperar("Todo lo demás")
+            pestana("Cartera")
+            esperar("MSCI World Acc")
+            pulsar("Participaciones por cuadrar")
+            foto("tintas-cuadre", alta = true)
         }
     }
 

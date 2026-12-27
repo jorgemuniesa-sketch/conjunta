@@ -39,7 +39,7 @@ class GestionAccesibleTest {
         var vista: View? = null
         pantalla.setContent {
             vista = LocalView.current
-            TemaConjunta { GestionCartera(estado, emptyList(), null, false, { "Ana" }, acciones) }
+            TemaConjunta { GestionCartera(estado, estado.vistas.getValue(es.carteraconjunta.core.modelo.Vista.TOTAL), emptyList(), null, false, { "Ana" }, acciones) }
         }
 
         listOf(

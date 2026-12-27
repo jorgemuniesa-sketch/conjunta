@@ -73,11 +73,9 @@
     <!-- Las de Cartera. -->
     <string name="personalizar_car_pendiente">Pendiente de decidir</string>
     <string name="personalizar_car_resumen">Resumen de la cartera</string>
-    <string name="personalizar_car_cuadre">Cuadre con Trade Republic</string>
+    <string name="personalizar_car_cuadre">Aviso de cuadrar</string>
     <string name="personalizar_car_etf">Lista de ETF</string>
     <string name="personalizar_car_mercado">Cómo va la bolsa</string>
-    <string name="personalizar_car_grafico">Aportado y valor</string>
-    <string name="personalizar_car_coste">Lo que cuesta al año</string>
     <string name="personalizar_car_proyeccion">¿Y si seguimos así?</string>
     <string name="personalizar_car_gestion">Gestión</string>
 

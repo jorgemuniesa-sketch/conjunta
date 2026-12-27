@@ -16,7 +16,7 @@
     <string name="cartera_etf_peso">%1$s de la cartera</string>
     <string name="cartera_etf_sin_participaciones">Sin participaciones</string>
     <string name="cartera_coste_titulo">Lo que cuesta al año</string>
-    <string name="cartera_coste_al_ano">Coste al año</string>
+    <string name="cartera_coste_al_ano">Cuestan al año</string>
     <string name="cartera_coste_ter_medio">Comisión anual media de los fondos (TER) del %1$s sobre lo que valen los ETF</string>
     <string name="cartera_coste_sin_ter">Sin la comisión anual del fondo (TER) de %1$s, que aún no está puesta.</string>
     <string name="cartera_coste_ayuda">¿Cuándo se paga el TER?</string>
@@ -303,7 +303,7 @@
     <!-- Cuadrar con Trade Republic -->
     <string name="cartera_cuadrar">Cuadrar</string>
     <string name="cartera_cuadre_con_compras">Participaciones por cuadrar</string>
-    <string name="cartera_cuadre_con_compras_ayuda">Hace más de cuatro semanas que no las cuadráis, y las compras de los planes cuentan con el precio de cierre de la bolsa de su día. Copiad lo que pone Trade Republic y quedarán exactas.</string>
+    <string name="cartera_cuadre_con_compras_ayuda">Hace más de cuatro semanas. Copiad lo que pone Trade Republic y quedarán exactas.</string>
     <string name="cartera_cuadre_split_ayuda">El precio de un ETF ha cambiado tanto de un día para otro que puede que la gestora haya dividido las participaciones. Copiad lo que pone Trade Republic para que el valor sea el de verdad.</string>
     <string name="cartera_cuadre_al_dia">Participaciones al día</string>
     <string name="cartera_cuadre_al_dia_ayuda">Desde el %1$s, las compras de los planes cuentan con el precio de cierre de la bolsa de su día. Cuadrad con Trade Republic una vez al mes, más o menos.</string>
@@ -334,7 +334,7 @@
     <string name="cartera_cuadre_borrar">Borrar el cuadre del %1$s de %2$s</string>
     <string name="cartera_cuadre_hecho">Cuadre guardado. Las participaciones de %1$s ya son las de Trade Republic.</string>
     <string name="cartera_etf_cuadrado">Cuadrado con Trade Republic el %1$s.</string>
-    <string name="cartera_etf_con_compras">Las compras desde el último dato cuentan con el precio de cierre de la bolsa de su día. Cuadradlas con lo que pone Trade Republic.</string>
+    <string name="cartera_etf_con_compras">Copiad lo que pone Trade Republic y quedarán exactas.</string>
     <string name="cartera_etf_al_dia">Desde el %1$s, las compras cuentan con el precio de cierre de la bolsa de su día. Cuadrad una vez al mes, más o menos.</string>
 
     <!-- Posible split -->
@@ -364,4 +364,32 @@
     <string name="cartera_hoy_plan">el plan de %1$s de %2$s</string>
     <string name="cartera_hoy_si">Sí, ya sale</string>
     <string name="cartera_hoy_no">Todavía no</string>
+
+    <!-- La cartera y un ETF en una frase. -->
+    <string name="cartera_frase_sujeto">Vuestros ETF valen</string>
+    <string name="cartera_frase_sujeto_de">Los ETF de %1$s valen</string>
+    <string name="cartera_etf_frase_sujeto">Tenéis</string>
+    <string name="cartera_etf_frase_sujeto_de">%1$s tiene</string>
+    <string name="cartera_frase_gana">%1$s **%2$s**: **%3$s más** de lo invertido, un **%4$s**.</string>
+    <string name="cartera_frase_pierde">%1$s **%2$s**: **%3$s menos** de lo invertido, un **%4$s**.</string>
+    <string name="cartera_frase_gana_sin">%1$s **%2$s**: **%3$s más** de lo invertido.</string>
+    <string name="cartera_frase_pierde_sin">%1$s **%2$s**: **%3$s menos** de lo invertido.</string>
+    <string name="cartera_frase_igual">%1$s **%2$s**, lo mismo que lo invertido.</string>
+    <string name="cartera_frase_vendida">Ya no queda nada: está todo vendido.</string>
+    <string name="cartera_resumen_atrasados_desde">Con los cierres del %1$s. Algún ETF lleva más de una semana sin precio.</string>
+    <string name="cartera_coste_nota">un %1$s</string>
+    <string name="cartera_total">Total</string>
+    <string name="cartera_coste_etf_fila">Comisión del fondo</string>
+    <string name="cartera_coste_etf_fila_detalle">Un %1$s al año, ya descontado del precio</string>
+    <string name="cartera_coste_etf_por_mil_corto">Un %1$s al año, por cada 1.000 €</string>
+    <string name="cartera_proyeccion_frase_hoy">Hoy, **%1$s**.</string>
+    <plurals name="cartera_proyeccion_frase">
+        <item quantity="one">Dentro de %1$d año, **%2$s**: **%3$s** los pondría la bolsa.</item>
+        <item quantity="other">Dentro de %1$d años, **%2$s**: **%3$s** los pondría la bolsa.</item>
+    </plurals>
+    <plurals name="cartera_proyeccion_frase_sin">
+        <item quantity="one">Dentro de %1$d año, **%2$s**.</item>
+        <item quantity="other">Dentro de %1$d años, **%2$s**.</item>
+    </plurals>
+    <string name="cartera_etf_posicion_a">%1$s part. a %2$s</string>
 </resources>

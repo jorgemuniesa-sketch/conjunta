@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,17 +23,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Frase
+import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
@@ -84,7 +85,6 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
     Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(
             stringResource(R.string.cartera_proyeccion_titulo),
-            icono = R.drawable.ic_grafico,
             subtitulo = stringResource(R.string.cartera_proyeccion_subtitulo),
         )
         Text(
@@ -113,31 +113,21 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
             )
         }
 
-        // Lo de encima del gráfico (la cifra del año elegido y la leyenda) no encoge al arrastrar: «Hoy» no lleva la frase
-        // del rendimiento, y sin esto el gráfico subía y bajaba bajo el dedo al pasar por él.
+        // Lo de encima del gráfico (la frase del año elegido y la leyenda) no encoge al arrastrar: sin esto el gráfico subía y
+        // bajaba bajo el dedo.
         SinEncoger(puntos, Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Etiqueta(
-                    if (punto.anos == 0) {
-                        stringResource(R.string.cartera_proyeccion_hoy)
-                    } else {
-                        pluralStringResource(R.plurals.cartera_proyeccion_dentro_de, punto.anos, punto.anos, textoRentabilidad)
-                    },
-                )
-                TextoImporte(punto.valor.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-                // Hoy aún no hay nada que comparar: la frase es para los años que vienen.
-                if (punto.anos > 0) {
-                    Text(
-                        if (punto.rendimiento.centimos == 0L) {
-                            stringResource(R.string.cartera_proyeccion_sin_rendimiento)
-                        } else {
-                            stringResource(R.string.cartera_proyeccion_rendimiento, Panel.conSigno(punto.rendimiento))
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Frase(
+                when {
+                    punto.anos == 0 -> stringResource(R.string.cartera_proyeccion_frase_hoy, punto.valor.formatear())
+                    punto.rendimiento.centimos == 0L ->
+                        pluralStringResource(R.plurals.cartera_proyeccion_frase_sin, punto.anos, punto.anos, FormatoAnalisis.eurosRedondos(punto.valor))
+                    else -> pluralStringResource(
+                        R.plurals.cartera_proyeccion_frase, punto.anos, punto.anos,
+                        FormatoAnalisis.eurosRedondos(punto.valor), FormatoAnalisis.eurosRedondos(punto.rendimiento),
                     )
-                }
-            }
+                },
+                estilo = MaterialTheme.typography.headlineSmall,
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -172,27 +162,8 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
             }
         }
 
-        // El aviso va a la vista y con letra normal: es lo más importante de la tarjeta.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .background(Conjunta.colores.atencionSuave)
-                .padding(Espacio.m),
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_info),
-                contentDescription = null,
-                tint = Conjunta.colores.atencion,
-                modifier = Modifier.padding(top = 2.dp).size(18.dp),
-            )
-            Text(
-                stringResource(R.string.cartera_proyeccion_aviso),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        // El aviso va a la vista y con letra normal: es lo más importante de la sección.
+        BandaAviso(stringResource(R.string.cartera_proyeccion_aviso), gravedad = Gravedad.INFORMACION)
     }
 }
 

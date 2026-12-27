@@ -6,13 +6,13 @@
     <string name="mercado_subtitulo_vuestros">Vuestros ETF, sin contar lo aportado</string>
 
     <!-- Los periodos que se eligen en la pestaña Cartera -->
-    <string name="mercado_periodo_dia">Día</string>
-    <string name="mercado_periodo_semana">Semana</string>
-    <string name="mercado_periodo_mes">Mes</string>
-    <string name="mercado_periodo_tres_meses">3 meses</string>
+    <string name="mercado_periodo_dia">Último día</string>
+    <string name="mercado_periodo_semana">Una semana</string>
+    <string name="mercado_periodo_mes">Un mes</string>
+    <string name="mercado_periodo_tres_meses">Tres meses</string>
     <string name="mercado_periodo_ano">Este año</string>
-    <string name="mercado_periodo_doce_meses">12 meses</string>
-    <string name="mercado_periodo_todo">Todo</string>
+    <string name="mercado_periodo_doce_meses">Un año</string>
+    <string name="mercado_periodo_todo">Desde el principio</string>
 
     <!-- De cuándo a cuándo va la cuenta: «Del 2 de septiembre al 2 de octubre» -->
     <string name="mercado_cuando">Del %1$s al %2$s</string>

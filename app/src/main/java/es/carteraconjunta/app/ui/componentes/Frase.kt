@@ -61,8 +61,11 @@ fun conNegritas(texto: String): AnnotatedString = buildAnnotatedString {
 /** La frase que abre una pantalla, con lo que importa entre `**`. Se anuncia como encabezado: es de lo que va lo de debajo. */
 @Composable
 fun Frase(texto: String, modifier: Modifier = Modifier, estilo: TextStyle = MaterialTheme.typography.headlineLarge) {
-    Text(remember(texto) { conNegritas(texto) }, modifier.fillMaxWidth().semantics { heading() }, style = estilo, color = MaterialTheme.colorScheme.onSurface)
+    Text(remember(texto) { conNegritas(texto) }, modifier.fillMaxWidth().semantics { heading() }, style = estilo, fontWeight = PESO_FRASE, color = MaterialTheme.colorScheme.onSurface)
 }
+
+/** Lo que pesa una frase: fina, para que lo que va en negrita se vea. */
+private val PESO_FRASE = FontWeight(430)
 
 /** El ancho de la columna de los importes: la misma en toda la app, para que se lea de arriba abajo. */
 internal val COLUMNA_IMPORTES = 128.dp
@@ -140,10 +143,10 @@ fun FilaLibro(
             debajo?.invoke()
         }
         if (importe != null || nota != null) {
-            Column(Modifier.widthIn(min = COLUMNA_IMPORTES - 12.dp).fillMaxHeight(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.widthIn(min = COLUMNA_IMPORTES - 12.dp).fillMaxHeight().padding(vertical = 9.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
                 if (importe != null) ImporteDeFila(importe, apagado, total, colorImporte)
                 if (nota != null) {
-                    Text(nota, style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 1)
+                    Text(nota, style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 2)
                 }
             }
         }

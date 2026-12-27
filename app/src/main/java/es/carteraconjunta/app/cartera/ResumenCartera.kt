@@ -1,15 +1,10 @@
 package es.carteraconjunta.app.cartera
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -17,36 +12,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BarraComposicion
-import es.carteraconjunta.app.ui.componentes.BarraProgreso
-import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.ChipVariacion
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Portada
-import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.EntradaMenu
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.FilaMenu
+import es.carteraconjunta.app.ui.componentes.Frase
+import es.carteraconjunta.app.ui.componentes.ParteDeTira
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.Tira
+import es.carteraconjunta.app.ui.componentes.importeEnPantalla
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
@@ -54,9 +41,9 @@ import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
-import es.carteraconjunta.core.inversiones.CosteCartera
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Vista
+import java.math.BigDecimal
 import java.time.LocalDate
 
 /*
@@ -65,51 +52,51 @@ import java.time.LocalDate
  */
 
 /**
- * La cifra protagonista de la pestaña, al aire como el patrimonio de Inicio ([Portada]): lo que vale la cartera de la
- * vista con su variación, y debajo lo invertido, lo que cuesta al año y de qué día son los cierres.
+ * Lo primero de la pestaña: la cartera de la vista en una frase (lo que vale y lo que ha ganado), su dibujo (lo que valía
+ * cada día frente a lo aportado) y debajo lo invertido, lo que cuesta al año y, si se ha vendido algo, lo que se ganó.
  */
 @Composable
-internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
+internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: String, hoy: LocalDate) {
     val cifras = cartera.cifras
-    Portada(
-        etiqueta = stringResource(R.string.cartera_resumen_de, nombreVista),
-        cifra = cifras.valor.formatear(),
-        modifier = Modifier.padding(top = Espacio.xs),
-    ) {
-        // Con todo vendido no queda ganancia de la que hablar, solo la de las ventas.
-        if (cifras.invertido != Dinero.CERO || cifras.valor != Dinero.CERO || cifras.realizada == Dinero.CERO) {
-            ChipVariacion(cifras.ganancia, cifras.rentabilidad)
-        }
-        // La ganancia del chip es la de lo que queda; lo ganado al vender, aparte y solo si se ha vendido.
-        GanadoAlVender(cifras.realizada, Modifier.padding(top = Espacio.xs))
-        FlowRow(
-            Modifier.padding(top = Espacio.s),
-            horizontalArrangement = Arrangement.spacedBy(Espacio.xl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.s),
-        ) {
-            DatoDePortada(stringResource(R.string.panel_invertido), cifras.invertido.formatear())
-            if (cartera.coste.terMedio != null) {
-                DatoDePortada(stringResource(R.string.cartera_coste_al_ano), cartera.coste.alAno.formatear())
-            }
-        }
-        cifras.fechaPrecios?.let {
-            Text(
-                stringResource(R.string.cartera_resumen_cierres, Fechas.corta(it)),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (cifras.preciosAtrasados.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Icon(
-                    painterResource(R.drawable.ic_info),
-                    contentDescription = null,
-                    tint = Conjunta.colores.atencion,
-                    modifier = Modifier.padding(top = 1.dp).size(16.dp),
+    Tarjeta(separacion = Espacio.l) {
+        val sujeto = if (vista == Vista.TOTAL) stringResource(R.string.cartera_frase_sujeto) else stringResource(R.string.cartera_frase_sujeto_de, nombreVista)
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Frase(fraseDeGanancia(sujeto, cifras.valor, cifras.ganancia, cifras.rentabilidad, vendida = cifras.invertido == Dinero.CERO && cifras.valor == Dinero.CERO))
+            cifras.fechaPrecios?.let {
+                Text(
+                    stringResource(if (cifras.preciosAtrasados.isEmpty()) R.string.cartera_resumen_cierres else R.string.cartera_resumen_atrasados_desde, Fechas.corta(it, hoy)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (cifras.preciosAtrasados.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion,
                 )
-                Text(stringResource(R.string.cartera_resumen_atrasados), style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.atencion)
             }
         }
+        AportadoYValor(cartera.evolucion, hoy)
+        val ter = cartera.coste.terMedio
+        Cifras(
+            listOfNotNull(
+                Cifra(stringResource(R.string.panel_invertido), cifras.invertido.formatear()),
+                Cifra(stringResource(R.string.cartera_coste_al_ano), cartera.coste.alAno.formatear(), nota = ter?.let { stringResource(R.string.cartera_coste_nota, porcentajeCorto(it)) })
+                    .takeIf { ter != null },
+            ),
+        )
+        GanadoAlVender(cifras.realizada)
+    }
+}
+
+/**
+ * «Vuestros ETF valen **28.659 €** y han ganado **5.045 €**, un **21,4 %**.». En euros redondos: al céntimo están en la
+ * lista de debajo. [vendida]: ya no queda nada.
+ */
+@Composable
+internal fun fraseDeGanancia(sujeto: String, valor: Dinero, ganancia: Dinero, rentabilidad: BigDecimal?, vendida: Boolean = false): String {
+    val vale = importeEnPantalla(FormatoAnalisis.eurosRedondos(valor))
+    val cuanto = importeEnPantalla(FormatoAnalisis.eurosRedondos(Dinero(Math.abs(ganancia.centimos))))
+    val porCiento = rentabilidad?.let { FormatoAnalisis.porcentaje(it.abs()) }
+    return when {
+        vendida -> stringResource(R.string.cartera_frase_vendida, sujeto)
+        ganancia.centimos == 0L -> stringResource(R.string.cartera_frase_igual, sujeto, vale)
+        porCiento == null -> stringResource(if (ganancia.centimos > 0) R.string.cartera_frase_gana_sin else R.string.cartera_frase_pierde_sin, sujeto, vale, cuanto)
+        else -> stringResource(if (ganancia.centimos > 0) R.string.cartera_frase_gana else R.string.cartera_frase_pierde, sujeto, vale, cuanto, porCiento)
     }
 }
 
@@ -123,7 +110,6 @@ internal fun ResumenCartera(cartera: CarteraDeVista, nombreVista: String) {
 @Composable
 internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
     if (puntos.size < 2) return
-    // Los colores de cada cosa (DISENO.md, «Un nombre y un color por cosa»): la cartera en pino, lo aportado en ámbar.
     val valor = Conjunta.colores.cartera
     val aportado = Conjunta.colores.aportado
     val textoValor = stringResource(R.string.diseno_valor)
@@ -136,22 +122,21 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
     }
     TarjetaEvolucion(
         titulo = stringResource(R.string.diseno_aportado_vs_valor),
-        subtitulo = stringResource(R.string.diseno_aportado_vs_valor_ayuda),
         series = series,
         puntos = puntos,
         hoy = hoy,
         clavePeriodo = Graficas.CARTERA,
-        // El valor de hoy ya es la cifra grande de la pestaña (el resumen) y lo dice la leyenda: no se repite en grande.
+        // El valor de hoy ya lo dice la frase de encima, y al céntimo la leyenda: no se repite en grande.
         cifraGrande = false,
         diceDesdeCuando = true,
+        conCabecera = false,
     )
 }
 
 /**
- * Los ETF de la vista, cada uno en una fila que abre su pantalla (o, si aún no está dado de alta, su alta): su marca, lo
- * que vale la posición, lo que pesa en la cartera y lo que gana o pierde. Arriba, de un vistazo, de qué está hecha la
- * cartera en una barra con el color de cada ETF. Debajo, las compras sin ETF (a coste) y los ETF dados de alta que aún
- * no tienen posición.
+ * Los ETF de la vista como un libro de cuentas: encima, de qué está hecha la cartera en una tira; después, cada ETF en su
+ * fila (lo que pesa, lo que vale y lo que ha ganado), que abre su pantalla o, si aún no está dado de alta, su alta; y al
+ * final la suma. Debajo, los que están dados de alta y no tienen posición.
  */
 @Composable
 internal fun TusEtf(
@@ -164,117 +149,94 @@ internal fun TusEtf(
     /** Tocar un ETF que dicen los conceptos y aún no está en Cartera abre su alta, con su ISIN. */
     alDarDeAlta: (String) -> Unit = {},
 ) {
-    val colores = Conjunta.colores
-    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        CabeceraSeccion(
+    val cifras = cartera.cifras
+    Column {
+        Seccion(
             if (vista == Vista.TOTAL) stringResource(R.string.cartera_etf_vuestros) else stringResource(R.string.cartera_etf_de, nombreVista),
-            modifier = Modifier.padding(start = Espacio.relleno, end = Espacio.s, top = Espacio.m),
-            icono = R.drawable.ic_cat_inversion,
-            accion = { BotonAnadir(stringResource(R.string.anadir), alAnadir, stringResource(R.string.cartera_etf_anadir)) },
-        )
-        // De qué está hecha: la barra no lleva cifras, las dicen las filas de debajo con su mismo color.
-        if (cartera.filas.size > 1) {
-            BarraComposicion(
-                cartera.filas.map { it.peso.toFloat() / 100f to colores.serie(it.color) },
-                Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.xs, bottom = Espacio.xs),
-            )
-        }
-        val haySinAsignar = cartera.cifras.sinAsignar != Dinero.CERO
-        cartera.filas.forEachIndexed { i, fila ->
-            if (i > 0) SeparadorDeFila()
-            FilaDeEtf(fila, alAbrir = fila.fondo?.let { { alAbrir(it.isin) } } ?: { alDarDeAlta(fila.etf.isin) })
-        }
-        if (haySinAsignar) {
-            if (cartera.filas.isNotEmpty()) SeparadorDeFila()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Espacio.relleno, vertical = Espacio.m),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-            ) {
-                IconoCirculo(R.drawable.ic_cat_inversion, colores.atencion)
-                Text(stringResource(R.string.panel_sin_asignar), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text(cartera.cifras.sinAsignar.formatear(), style = MaterialTheme.typography.titleSmall)
+            accion = { BotonAnadir(stringResource(R.string.anadir), alAnadir, stringResource(R.string.cartera_etf_anadir), Modifier.offset(x = 8.dp)) },
+        ) {
+            // Con muchos no caben los nombres debajo de cada trozo: entonces ya lo dicen las filas.
+            if (cartera.filas.size in 2..ETF_EN_LA_TIRA) {
+                Box(Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen)) {
+                    Tira(cartera.filas.map { ParteDeTira(it.fondo?.ticker ?: it.etf.nombre, Formato.porcentaje(it.peso), it.peso.toFloat() / 100f) })
+                }
+            }
+            val haySinAsignar = cifras.sinAsignar != Dinero.CERO
+            cartera.filas.forEach { fila -> FilaDeEtf(fila, alAbrir = fila.fondo?.let { { alAbrir(it.isin) } } ?: { alDarDeAlta(fila.etf.isin) }) }
+            if (haySinAsignar) {
+                FilaLibro(stringResource(R.string.panel_sin_asignar), cifras.sinAsignar.formatear(), detalle = stringResource(R.string.panel_a_coste), colorDetalle = Conjunta.colores.atencion)
+            }
+            if (cartera.filas.size + (if (haySinAsignar) 1 else 0) > 1) {
+                FilaLibro(
+                    stringResource(R.string.cartera_total),
+                    cifras.valor.formatear(),
+                    nota = notaDeGanancia(cifras.ganancia, cifras.rentabilidad),
+                    colorNota = colorDeGanancia(cifras.ganancia),
+                    total = true,
+                )
             }
         }
         if (cartera.sinPosicion.isNotEmpty()) {
-            if (cartera.filas.isNotEmpty() || haySinAsignar) Separador(Modifier.padding(horizontal = Espacio.relleno))
-            Text(
-                stringResource(R.string.cartera_etf_sin_participaciones),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.m).semantics { heading() },
-            )
-            cartera.sinPosicion.forEach { fondo -> FilaSinPosicion(fondo, precios[fondo.isin]) { alAbrir(fondo.isin) } }
+            Seccion(stringResource(R.string.cartera_etf_sin_participaciones), Modifier.padding(top = Espacio.xl)) {
+                cartera.sinPosicion.forEach { fondo -> FilaSinPosicion(fondo, precios[fondo.isin]) { alAbrir(fondo.isin) } }
+            }
         }
-        Spacer(Modifier.height(Espacio.s))
     }
 }
 
+/** Los ETF que caben con su nombre en la tira. */
+private const val ETF_EN_LA_TIRA = 4
+
+/** «+3.446,16 €» y, debajo, «+26,3 %»: lo que ha ganado una posición, en la columna de los importes. */
+internal fun notaDeGanancia(ganancia: Dinero, rentabilidad: BigDecimal?): String =
+    listOfNotNull(Panel.conSigno(ganancia), rentabilidad?.let { FormatoAnalisis.porcentajeConSigno(it) }).joinToString("\n")
+
+/** Verde si gana, rojo si pierde: los únicos dos colores que dicen eso en la app. */
+@Composable
+internal fun colorDeGanancia(ganancia: Dinero): Color = when {
+    ganancia.centimos > 0 -> Conjunta.colores.positivo
+    ganancia.centimos < 0 -> Conjunta.colores.negativo
+    else -> Color.Unspecified
+}
+
 /**
- * Una fila de un ETF con posición: su marca, el nombre y lo que vale; debajo, lo que pesa en la cartera y lo que gana o
- * pierde. Sin [alAbrir] (el ETF ya no está en la lista) no se puede tocar.
+ * Un ETF con posición: su nombre, su ticker y lo que pesa, y en la columna lo que vale con lo que gana o pierde debajo. Sin
+ * [alAbrir] (el ETF ya no está en la lista) no se puede tocar.
  */
 @Composable
 private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
-    val colores = Conjunta.colores
     val etf = fila.etf
-    val abrir = stringResource(if (fila.fondo == null) R.string.cartera_etf_dar_de_alta else R.string.cartera_etf_abrir, etf.nombre)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (alAbrir != null) Modifier.clickable(onClickLabel = abrir, role = Role.Button, onClick = alAbrir) else Modifier)
-            .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.relleno, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        MarcaEtf(fila.fondo?.ticker, colores.serie(fila.color))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Text(
-                    etf.nombre,
-                    Modifier.weight(1f).padding(end = Espacio.s),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(etf.valor.formatear(), style = MaterialTheme.typography.titleSmall)
-            }
-            // Lo que pesa a la izquierda y lo que gana a la derecha, bajo su valor; si no caben juntos (letra grande), la
-            // ganancia baja a su propia línea en vez de partir el texto de al lado.
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    // Uno que dicen los conceptos y aún no está en Cartera: su ISIN, y que falta darlo de alta. El ticker
-                    // de los demás ya lo lleva su marca.
-                    listOfNotNull(
-                        if (fila.fondo == null) stringResource(R.string.cartera_etf_sin_alta, etf.isin) else null,
-                        stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso)),
-                    ).joinToString(" · "),
-                    Modifier.padding(end = Espacio.s),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                GananciaDeFila(etf.ganancia, etf.rentabilidad)
-            }
-            if (etf.sinPrecio || etf.precioAtrasado) {
+    val falta = etf.sinPrecio || etf.precioAtrasado
+    FilaLibro(
+        titulo = etf.nombre,
+        importe = etf.valor.formatear(),
+        // Uno que dicen los conceptos y aún no está en Cartera: su ISIN, y que falta darlo de alta.
+        detalle = listOfNotNull(
+            fila.fondo?.ticker ?: stringResource(R.string.cartera_etf_sin_alta, etf.isin),
+            stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso)),
+        ).joinToString(" · "),
+        nota = notaDeGanancia(etf.ganancia, etf.rentabilidad),
+        colorNota = colorDeGanancia(etf.ganancia),
+        debajo = if (falta) {
+            {
                 Text(
                     listOfNotNull(
                         stringResource(R.string.panel_a_coste).takeIf { etf.sinPrecio },
                         stringResource(R.string.panel_precio_atrasado).takeIf { etf.precioAtrasado },
                     ).joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colores.atencion,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Conjunta.colores.atencion,
                 )
             }
-        }
-    }
+        } else {
+            null
+        },
+        accion = stringResource(if (fila.fondo == null) R.string.cartera_etf_dar_de_alta else R.string.cartera_etf_abrir, etf.nombre),
+        alTocar = alAbrir,
+    )
 }
 
-/** Un ETF dado de alta sin posición en la vista: su marca, su ticker y su último precio, y también abre su pantalla. */
+/** Un ETF dado de alta sin posición en la vista: su ticker y su último precio, y también abre su pantalla. */
 @Composable
 private fun FilaSinPosicion(fondo: Fondo, precio: EstadoPrecio?, alAbrir: () -> Unit) {
     val ultimo = precio?.ultimo
@@ -283,26 +245,7 @@ private fun FilaSinPosicion(fondo: Fondo, precio: EstadoPrecio?, alAbrir: () -> 
     } else {
         stringResource(R.string.cartera_ultimo_precio, precioEnEuros(ultimo.precio), Fechas.corta(ultimo.fecha))
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.cartera_etf_abrir, fondo.nombre), role = Role.Button, onClick = alAbrir)
-            .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.relleno, vertical = Espacio.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        MarcaEtf(fondo.ticker, MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(fondo.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                "${fondo.ticker} · $textoPrecio",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Flecha()
-    }
+    FilaMenu(EntradaMenu(fondo.nombre, "${fondo.ticker} · $textoPrecio", R.drawable.ic_cartera, alAbrir = alAbrir))
 }
 
 @Composable
@@ -327,71 +270,3 @@ internal fun BotonAnadir(texto: String, alPulsar: () -> Unit, descripcion: Strin
     }
 }
 
-/**
- * Lo que cuesta al año tener la cartera de la vista: el TER de cada ETF por lo que vale su posición, el total y el TER
- * medio. Es una cuenta: el TER ya va descontado del precio, no es un cargo. Cada ETF lleva su marca ([marcas]: ticker y
- * color por ISIN) y una barra con lo que pone de ese total.
- */
-@Composable
-internal fun CosteDeLaCartera(coste: CosteCartera, nombreFondo: (String) -> String, marcas: Map<String, Pair<String?, Color>> = emptyMap()) {
-    if (coste.etfs.isEmpty()) return
-    Tarjeta {
-        CabeceraSeccion(stringResource(R.string.cartera_coste_titulo), icono = R.drawable.ic_etiqueta)
-        val terMedio = coste.terMedio
-        if (terMedio != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                // Sin «al año» al lado: ya lo dice el título de la tarjeta, «Lo que cuesta al año».
-                TextoImporte(coste.alAno.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-                Text(
-                    stringResource(R.string.cartera_coste_ter_medio, porcentajeCorto(terMedio)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val total = coste.alAno.centimos.coerceAtLeast(1)
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(colorBaldosa())
-                    .padding(Espacio.m),
-                verticalArrangement = Arrangement.spacedBy(Espacio.m),
-            ) {
-                coste.etfs.forEach { etf ->
-                    val ter = etf.ter
-                    val alAno = etf.alAno
-                    if (ter != null && alAno != null) {
-                        val (ticker, color) = marcas[etf.isin] ?: (null to MaterialTheme.colorScheme.primary)
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                                if (ticker != null) MarcaEtf(ticker, color, tamano = 28.dp)
-                                // El nombre en tinta y su TER en la secundaria: se lee primero de qué ETF es.
-                                val gris = MaterialTheme.colorScheme.onSurfaceVariant
-                                Text(
-                                    buildAnnotatedString {
-                                        append(nombreFondo(etf.isin))
-                                        withStyle(SpanStyle(color = gris)) { append(" · " + porcentajeCorto(ter).replace(' ', '\u00A0')) }
-                                    },
-                                    Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                                Text(alAno.formatear(), style = MaterialTheme.typography.titleSmall)
-                            }
-                            // Lo que pone este ETF del total al año: la barra es decorativa, la cifra va escrita encima.
-                            BarraProgreso(alAno.centimos.toFloat() / total, color, Modifier.clearAndSetSemantics {}, alto = 4.dp)
-                        }
-                    }
-                }
-            }
-        }
-        if (coste.sinTer.isNotEmpty()) {
-            Text(
-                stringResource(R.string.cartera_coste_sin_ter, coste.sinTer.joinToString(", ") { nombreFondo(it) }),
-                style = MaterialTheme.typography.bodySmall,
-                color = Conjunta.colores.atencion,
-            )
-        }
-        // La misma explicación siempre: plegada detrás de su (i).
-        AyudaPlegada(stringResource(R.string.cartera_coste_explicacion), etiqueta = stringResource(R.string.cartera_coste_ayuda))
-    }
-}

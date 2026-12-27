@@ -1,8 +1,8 @@
 package es.carteraconjunta.app.cartera
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -38,8 +37,6 @@ import es.carteraconjunta.app.datos.db.ImportacionE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Movimiento
 import androidx.compose.animation.core.tween
@@ -47,7 +44,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import es.carteraconjunta.app.ui.componentes.EntradaMenu
+import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.aSangre
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Compra
@@ -96,34 +98,34 @@ internal class AccionesCartera(
     val elegirSaveback: (Persona) -> Unit = {},
 )
 
-/** Las cinco secciones de gestión en una tarjeta. [importando] es que se está leyendo un CSV. */
+/** Cuadrar con Trade Republic y las cinco secciones de gestión, plegadas. [importando] es que se está leyendo un CSV. */
 @Composable
 internal fun GestionCartera(
     estado: EstadoCartera,
+    cartera: CarteraDeVista,
     importaciones: List<ImportacionE>,
     lecturaPrecios: String?,
     importando: Boolean,
     nombre: (Persona) -> String,
     acciones: AccionesCartera,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        // Sobre el lienzo, en el margen como los títulos de la pestaña: ni a 4 dp de él ni metida como el texto de dentro.
-        CabeceraSeccion(
-            stringResource(R.string.cartera_gestion),
-            modifier = Modifier.padding(top = Espacio.s),
-            subtitulo = stringResource(R.string.cartera_gestion_ayuda),
-        )
-        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-            Planes(estado, nombre, acciones)
-            SeparadorDeSeccion()
-            Partida(estado, nombre, acciones)
-            SeparadorDeSeccion()
-            Compras(estado, nombre, acciones)
-            SeparadorDeSeccion()
-            Csv(importaciones, importando, nombre, acciones)
-            SeparadorDeSeccion()
-            Precios(estado, lecturaPrecios, acciones)
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        CabeceraSeccion(stringResource(R.string.cartera_gestion), Modifier.padding(horizontal = Espacio.margen), subtitulo = stringResource(R.string.cartera_gestion_ayuda))
+        // Si hay que cuadrar ya lo dice su banda, arriba.
+        if (cartera.filas.isNotEmpty() && !cartera.porCuadrar) {
+            FilaMenu(
+                EntradaMenu(
+                    stringResource(R.string.cartera_cuadre_titulo),
+                    stringResource(if (cartera.filas.any { it.etf.conCompras }) R.string.cartera_cuadre_al_dia else R.string.cartera_cuadre_exactas),
+                    R.drawable.ic_sincronizar,
+                ) { acciones.cuadrar(null) },
+            )
         }
+        Planes(estado, nombre, acciones)
+        Partida(estado, nombre, acciones)
+        Compras(estado, nombre, acciones)
+        Csv(importaciones, importando, nombre, acciones)
+        Precios(estado, lecturaPrecios, acciones)
     }
 }
 
@@ -135,10 +137,9 @@ private fun Planes(estado: EstadoCartera, nombre: (Persona) -> String, acciones:
     } else {
         pluralStringResource(R.plurals.cartera_planes_resumen, activos.size, activos.size, activos.map { it.importe }.suma().formatear())
     }
-    Seccion(stringResource(R.string.cartera_planes), resumen, R.drawable.ic_calendario) {
+    Seccion(stringResource(R.string.cartera_planes), resumen) {
         if (estado.planes.isEmpty()) Ayuda(stringResource(R.string.cartera_sin_planes))
         estado.planes.forEachIndexed { i, p ->
-            if (i > 0) Separador()
             FilaGestion(
                 titulo = "${nombre(p.persona)} · ${p.isin?.let(estado::nombreFondo) ?: stringResource(R.string.cartera_sin_etf)}",
                 detalle = cuandoPlan(p),
@@ -163,7 +164,6 @@ private fun Saveback(estado: EstadoCartera, nombre: (Persona) -> String, accione
         modifier = Modifier.padding(top = Espacio.s).semantics { heading() },
     )
     Persona.entries.forEachIndexed { i, p ->
-        if (i > 0) Separador()
         val isin = estado.destinoSaveback[p]
         FilaGestion(
             titulo = nombre(p),
@@ -184,10 +184,9 @@ private fun Partida(estado: EstadoCartera, nombre: (Persona) -> String, acciones
     } else {
         pluralStringResource(R.plurals.cartera_partida_resumen, estado.partidas.size, estado.partidas.size)
     }
-    Seccion(stringResource(R.string.cartera_partida), resumen, R.drawable.ic_persona) {
+    Seccion(stringResource(R.string.cartera_partida), resumen) {
         Ayuda(stringResource(R.string.cartera_partida_ayuda))
         estado.partidas.forEachIndexed { i, h ->
-            if (i > 0) Separador()
             FilaGestion(
                 titulo = "${nombre(h.persona)} · ${estado.nombreFondo(h.isin)}",
                 detalle = stringResource(
@@ -213,9 +212,9 @@ private fun Compras(estado: EstadoCartera, nombre: (Persona) -> String, acciones
             R.plurals.cartera_compras_resumen, estado.compras.size, estado.compras.size, Fechas.corta(estado.compras.first().fecha),
         )
     }
-    Seccion(stringResource(R.string.cartera_compras), resumen, R.drawable.ic_cat_inversion) {
+    Seccion(stringResource(R.string.cartera_compras), resumen) {
         Ayuda(stringResource(if (estado.compras.isEmpty()) R.string.cartera_sin_compras else R.string.cartera_compras_ayuda))
-        ListaCompras(estado.compras, nombre, estado::nombreFondo, acciones.asignarCompra, motivo = estado::motivo)
+        Column(Modifier.aSangre()) { ListaCompras(estado.compras, nombre, estado::nombreFondo, acciones.asignarCompra, motivo = estado::motivo) }
     }
 }
 
@@ -226,7 +225,7 @@ private fun Csv(importaciones: List<ImportacionE>, importando: Boolean, nombre: 
     } else {
         pluralStringResource(R.plurals.cartera_csv_resumen, importaciones.size, importaciones.size)
     }
-    Seccion(stringResource(R.string.cartera_csv), resumen, R.drawable.ic_archivo) {
+    Seccion(stringResource(R.string.cartera_csv), resumen) {
         Ayuda(stringResource(R.string.cartera_csv_ayuda))
         importaciones.forEach { i ->
             val quien = runCatching { nombre(Persona.deId(i.person)) }.getOrDefault(i.person)
@@ -255,10 +254,9 @@ private fun Precios(estado: EstadoCartera, lecturaPrecios: String?, acciones: Ac
         antiguos > 0 || masReciente == null -> pluralStringResource(R.plurals.cartera_precios_antiguos, antiguos, antiguos)
         else -> stringResource(R.string.cartera_precios_al_dia, Fechas.corta(masReciente))
     }
-    Seccion(stringResource(R.string.cartera_precios), resumen, R.drawable.ic_grafico, aviso = antiguos > 0) {
+    Seccion(stringResource(R.string.cartera_precios), resumen, aviso = antiguos > 0) {
         Ayuda(stringResource(R.string.cartera_precios_ayuda))
         estado.fondos.forEachIndexed { i, f ->
-            if (i > 0) Separador()
             val precio = estado.precios[f.isin]
             val ultimo = precio?.ultimo
             FilaGestion(
@@ -278,7 +276,7 @@ private fun Precios(estado: EstadoCartera, lecturaPrecios: String?, acciones: Ac
 }
 
 /**
- * Una sección plegada: icono, título, lo que hay dentro en una línea y un chevron que apunta abajo (arriba si está
+ * Una sección plegada: título, lo que hay dentro en una línea y un chevron que apunta abajo (arriba si está
  * abierta). Al tocarla se abre debajo (y otra vez la pliega), y se recuerda abierta mientras se va a otra pestaña y se
  * vuelve. Con [aviso], el resumen va en el color de lo que pide atención.
  */
@@ -286,7 +284,6 @@ private fun Precios(estado: EstadoCartera, lecturaPrecios: String?, acciones: Ac
 private fun Seccion(
     titulo: String,
     resumen: String,
-    @DrawableRes icono: Int,
     aviso: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
@@ -296,6 +293,7 @@ private fun Seccion(
     Row(
         Modifier
             .fillMaxWidth()
+            .lineaDeLibro(columna = false)
             .clickable(
                 onClickLabel = stringResource(if (abierta) R.string.cartera_plegar else R.string.cartera_ver),
                 role = Role.Button,
@@ -306,7 +304,6 @@ private fun Seccion(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        IconoCirculo(icono, MaterialTheme.colorScheme.primary, tamano = 36.dp)
         Column(Modifier.weight(1f)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
             Text(
@@ -329,7 +326,7 @@ private fun Seccion(
         exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = Espacio.relleno, end = Espacio.relleno, bottom = Espacio.l),
+            Modifier.fillMaxWidth().background(colorBaldosa()).padding(horizontal = Espacio.relleno, vertical = Espacio.m),
             verticalArrangement = Arrangement.spacedBy(Espacio.s),
             content = contenido,
         )
@@ -346,16 +343,13 @@ private fun BotonArchivo(texto: String, alPulsar: () -> Unit, activo: Boolean = 
 }
 
 @Composable
-private fun SeparadorDeSeccion() = Separador(Modifier.padding(start = Espacio.relleno + 36.dp + Espacio.m, end = Espacio.relleno))
-
-@Composable
 private fun Ayuda(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /**
  * Una fila que se toca para editar lo que enseña (lo dice un lápiz). Con [accion], al tocarla se hace otra cosa, que va
- * escrita a la derecha. Su texto empieza en la misma vertical que el de la tarjeta: sin relleno a los lados.
+ * escrita a la derecha.
  */
 @Composable
 internal fun FilaGestion(
@@ -368,10 +362,11 @@ internal fun FilaGestion(
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
+            .aSangre()
+            .lineaDeLibro(columna = false)
             .clickable(onClickLabel = accion ?: stringResource(R.string.cartera_editar), role = Role.Button, onClick = alTocar)
-            .heightIn(min = 48.dp)
-            .padding(vertical = Espacio.s),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = Espacio.margen, vertical = Espacio.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {

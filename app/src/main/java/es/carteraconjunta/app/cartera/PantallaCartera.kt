@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -602,7 +603,7 @@ private fun ContenidoCartera(
             .fillMaxSize()
             .verticalScroll(desplazamiento)
             .padding(horizontal = Espacio.margen)
-            .padding(top = Espacio.m, bottom = Espacio.xxl),
+            .padding(bottom = Espacio.xxl),
         verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         // Sin ningún ETF no hay cartera que mirar por vistas: sobra el selector.
@@ -641,7 +642,7 @@ private fun ContenidoCartera(
                         alElegirOtro = acciones.asignarCompra,
                     )
                 }
-                SeccionCartera.GESTION -> GestionCartera(estado, importaciones, lecturaPrecios, importando, nombre, acciones)
+                SeccionCartera.GESTION -> GestionCartera(estado, cartera, importaciones, lecturaPrecios, importando, nombre, acciones)
                 else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, acciones, splitAvisado)
             }
         }
@@ -657,7 +658,7 @@ private val DE_LA_VISTA = SeccionCartera.entries - setOf(SeccionCartera.PENDIENT
 @Composable
 private fun AvisoDeLaVista(estado: EstadoCartera, vista: Vista, cartera: CarteraDeVista, acciones: AccionesCartera) {
     when {
-        estado.fondos.isEmpty() -> Tarjeta(separacion = 0.dp) {
+        estado.fondos.isEmpty() -> Column {
             EstadoVacio(
                 stringResource(R.string.cartera_vacia_titulo),
                 stringResource(R.string.cartera_vacia_texto),
@@ -665,15 +666,13 @@ private fun AvisoDeLaVista(estado: EstadoCartera, vista: Vista, cartera: Cartera
             )
             BotonTexto(
                 onClick = acciones.importarPartida,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.m).heightIn(min = 48.dp),
+                modifier = Modifier.offset(x = (-8).dp).heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.cartera_partida_importar))
             }
         }
         // La conjunta es la cuenta compartida: no tiene ETF, y se dice con los dos aros, que es lo que la representa.
-        vista == Vista.CONJUNTA -> Tarjeta(separacion = 0.dp) {
-            EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera))
-        }
+        vista == Vista.CONJUNTA -> EstadoVacio(stringResource(R.string.panel_sin_cartera), stringResource(R.string.diseno_conjunta_sin_cartera))
         !cartera.conPosiciones -> Tarjeta {
             EstadoVacio(
                 stringResource(R.string.cartera_sin_posiciones_titulo),
@@ -697,17 +696,13 @@ private fun SeccionDeLaVista(
     splitAvisado: Boolean,
 ) {
     when (seccion) {
-        SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, nombreVista)
-        SeccionCartera.CUADRE -> if (cartera.conPosiciones && !(splitAvisado && cartera.porSplit)) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
+        SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, vista, nombreVista, estado.hoy)
+        // Al día no hay nada que hacer: entonces la entrada para cuadrar está en la gestión.
+        SeccionCartera.CUADRE -> if (cartera.conPosiciones && cartera.porCuadrar && !(splitAvisado && cartera.porSplit)) EstadoDelCuadre(cartera) { acciones.cuadrar(null) }
         SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo) { isin ->
             acciones.darDeAlta(estado.asignaciones.nuevos.firstOrNull { it.isin == isin } ?: EtfNuevo(isin, null, 0, Dinero.CERO, emptySet(), 0))
         }
         SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista, hoy = estado.hoy)
-        SeccionCartera.GRAFICO -> if (cartera.conPosiciones) AportadoYValor(cartera.evolucion, estado.hoy)
-        SeccionCartera.COSTE -> {
-            val colores = Conjunta.colores
-            CosteDeLaCartera(cartera.coste, estado::nombreFondo, cartera.filas.associate { it.etf.isin to (it.fondo?.ticker to colores.serie(it.color)) })
-        }
         SeccionCartera.PROYECCION -> TarjetaProyeccion(cartera.cifras.valor, cartera.aportacionSemanal, estado.hoy)
         SeccionCartera.PENDIENTE, SeccionCartera.GESTION -> Unit
     }
