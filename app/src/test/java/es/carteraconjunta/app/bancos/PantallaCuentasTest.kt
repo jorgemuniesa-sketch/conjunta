@@ -251,7 +251,7 @@ class PantallaCuentasTest {
                 )
             }
         }
-        esperar("No se ha podido leer: el banco no permite más lecturas por ahora")
+        esperar("No se ha podido leer: el banco no permite más lecturas por ahora.")
     }
 
     // ---- El historial de lecturas ----
@@ -313,8 +313,8 @@ class PantallaCuentasTest {
         esperar("Cuenta de casa")
 
         esperar("Banco Inventado ···7740 · Conjunta")
-        esperar("Último saldo · ${Formato.fecha(hoy)}")
-        esperar("3.482,15\u00A0€")
+        esperar("Último saldo · ${Formato.fecha(hoy, hoy)}")
+        esperar("Hay 3.482,15\u00A0€.")
         // Junto al saldo, cuándo se leyó, dicho como lo diría una persona.
         esperar("Leída hace 35 minutos")
         // Este mes: lo de hoy siempre; lo de ayer, si ayer era ya este mes.
@@ -327,7 +327,7 @@ class PantallaCuentasTest {
         esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
         esperar("Conexión con el banco", enLista = true)
         esperar("Hasta el ", subcadena = true, enLista = true)
-        esperar("hace 35 minutos", enLista = true)
+        esperar("Hace 35 minutos", enLista = true)
         esperar("Conectada por", enLista = true)
         // Con el permiso lejos de caducar no hay nada que reconectar.
         assertEquals(0, cuantos("Reconectar"))
@@ -336,7 +336,7 @@ class PantallaCuentasTest {
     @Test
     fun elGraficoDelSaldoCuadraConLosMovimientos() {
         montarCuentas(cuentaInicial = CASA)
-        esperar("Último saldo · ${Formato.fecha(hoy)}")
+        esperar("Último saldo · ${Formato.fecha(hoy, hoy)}")
 
         // Hoy 3.482,15 €. Antes de los 50 € de hoy, 3.532,15 € (el máximo); antes de los 1.000 € de ayer, 2.532,15 € (el
         // mínimo); y antes del recibo de 200 € de hace 40 días, 2.732,15 €, que es el saldo de hace 90 días.
@@ -349,19 +349,29 @@ class PantallaCuentasTest {
         grafico.assertExists()
         // Lo que ha cambiado el saldo va en una frase, sin tanto por ciento: la nómina de ayer no es una ganancia
         // (DISENO.md, «Ganancias y cambios»). Antes era un ChipVariacion con su porcentaje.
-        esperar("Ha subido 750,00\u00A0€ desde el ${Formato.fecha(primero)}.")
+        esperar("Ha subido 750,00\u00A0€ desde el ${Formato.fecha(primero, hoy)}.")
         assertEquals(0, cuantos("%", subcadena = true))
         assertEquals(0, cuantos("2.732,15\u00A0€"))
 
         // Tocar el principio del gráfico enseña el saldo de ese día, con su fecha.
         grafico.performTouchInput { click(Offset(2f, centerY)) }
-        esperar("2.732,15\u00A0€")
+        esperar("El ${Formato.fecha(primero, hoy)} había 2.732,15\u00A0€.")
         // El eje dice sus extremos sin año salvo si el periodo cruza de año.
         esperar(Formato.extremos(primero, hoy).first)
-        assertEquals(0, cuantos("3.482,15\u00A0€"))
-        // Y tocar el mismo día otra vez vuelve al último saldo.
+        assertEquals(0, cuantos("Hay 3.482,15\u00A0€."))
+        // Y tocar su guía otra vez vuelve al último saldo.
         grafico.performTouchInput { click(Offset(2f, centerY)) }
-        esperar("3.482,15\u00A0€")
+        esperar("Hay 3.482,15\u00A0€.")
+    }
+
+    @Test
+    fun unMovimientoDeLaCuentaSeAbreAlTocarloYAlCerrarloSeVuelveALaCuenta() {
+        montarCuentas(cuentaInicial = CASA)
+        val panaderia = NombreVisible.de("PANADERIA INVENTADA")
+        esperar(panaderia, enLista = true)
+        pantalla.onNode(hasText(panaderia) and hasClickAction()).performClick()
+        // Su detalle, el mismo que en Movimientos: con su cuenta y lo que se puede hacer con él.
+        esperar("Crear una regla", subcadena = true)
     }
 
     @Test
@@ -544,7 +554,7 @@ class PantallaCuentasTest {
         assertEquals(0, cuantos("6.017,40\u00A0€"))
 
         pantalla.onNode(hasText("Cuenta de casa") and hasClickAction()).performClick()
-        esperar("Último saldo · ${Formato.fecha(hoy)}")
+        esperar("Último saldo · ${Formato.fecha(hoy, hoy)}")
         esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
         assertEquals(0, cuantos("3.482,15\u00A0€"))
         assertEquals(0, cuantos("-50,00\u00A0€"))

@@ -96,7 +96,7 @@ class PantallaColchonTest {
 
         // La vista de Ana no tiene gastos: aún no se sabe lo que le cuesta vivir un mes.
         pulsar("Ana")
-        esperar("Aún no se sabe")
+        esperar("Aún no se sabe para cuántos meses hay.")
 
         // De vuelta en Inicio, la tarjeta sigue la vista elegida, la de toda la app.
         pulsar("Inicio")

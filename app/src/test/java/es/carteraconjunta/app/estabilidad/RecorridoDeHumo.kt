@@ -250,7 +250,7 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             Paso("Cartera", "MSCI World Acc", "~Personalizar"),
             Paso("Cartera", "~uadrar"),
             Paso("Cartera", "~Planes"),
-            Paso("Cartera", "~Compras deducidas"),
+            Paso("Cartera", "~Compras"),
             Paso("Cartera", "~Participaciones de partida"),
             // «¿Y si seguimos así?» y «Cómo va la bolsa» son tarjetas de la pestaña: se cambian sus supuestos.
             Paso("Cartera", "#30 años"),

@@ -73,6 +73,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
                 colorNota = colorDeSigno(datos.rentabilidad.signum()),
                 accion = stringResource(if (esEste) R.string.cartera_plegar else R.string.cartera_ver),
                 alTocar = { abierto = if (esEste) null else periodo.name },
+                desplegada = esEste,
             )
             AnimatedVisibility(
                 esEste,
@@ -93,7 +94,7 @@ private fun DetalleDelPeriodo(datos: MercadoDePeriodo, cartera: CarteraDeVista) 
             val nombre = filas[etf.isin]?.etf?.nombre ?: cartera.sinPosicion.firstOrNull { it.isin == etf.isin }?.nombre ?: etf.isin
             val cambio = Panel.porcentaje(etf.variacion)
             FilaLibro(
-                titulo = nombre,
+                titulo = nombreCorto(nombre),
                 importe = Panel.conSigno(etf.ganancia),
                 detalle = stringResource(if (datos.recortado) R.string.mercado_etf_precio_periodo else R.string.mercado_etf_precio, cambio),
                 colorDetalle = colorDeSigno(etf.variacion?.signum() ?: 0),

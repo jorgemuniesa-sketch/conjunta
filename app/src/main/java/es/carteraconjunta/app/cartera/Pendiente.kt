@@ -48,6 +48,7 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.FilaLibro
@@ -272,8 +273,8 @@ internal fun AvisosDeSplit(avisos: List<AvisoSplit>, nombre: (Persona) -> String
                     Text(
                         stringResource(
                             R.string.cartera_split_detalle,
-                            precioEnEuros(a.salto.antes.precio),
-                            precioEnEuros(a.salto.despues.precio),
+                            precioRedondo(a.salto.antes.precio),
+                            precioRedondo(a.salto.despues.precio),
                             Fechas.corta(a.salto.fecha),
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -313,13 +314,17 @@ internal fun PlanesQueYaNoSeEjecutan(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${nombre(p.plan.persona)} · ${nombreFondo(p.plan.isin)}", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        stringResource(R.string.cartera_parado_detalle, cuandoPlan(p.plan), Fechas.corta(p.fin)),
+                        stringResource(
+                            R.string.cartera_parado_detalle,
+                            p.plan.importe.formatear() + " " + FormularioPlan.cuando(p.plan.diaSemana),
+                            Fechas.corta(p.fin, AppConjunta.hoyMadridFecha()),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = gris,
                     )
                 }
-                Boton(onClick = { alTerminar(p.plan, p.fin) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.cartera_parado_terminar, Fechas.corta(p.fin)))
+                BotonContorno(onClick = { alTerminar(p.plan, p.fin) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cartera_parado_terminar, Fechas.corta(p.fin, AppConjunta.hoyMadridFecha())))
                 }
             }
         }

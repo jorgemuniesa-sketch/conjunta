@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
@@ -96,7 +99,7 @@ internal fun PantallaEtf(
     BackHandler(onBack = alVolver)
     val fondo = ficha.fondo
     Column(modifier.fillMaxSize()) {
-    CabeceraInterior(stringResource(R.string.cartera), alVolver, fondo.nombre, Modifier.padding(horizontal = Espacio.margen))
+    CabeceraInterior(stringResource(R.string.cartera), alVolver, nombreCorto(fondo.nombre), Modifier.padding(horizontal = Espacio.margen))
     Column(
         Modifier
             .weight(1f)
@@ -120,7 +123,7 @@ internal fun PantallaEtf(
         // Sus apartados, en el orden que ha elegido la persona; las acciones van siempre al final.
         disposicion.visibles.forEach { seccion ->
             when (seccion) {
-                SeccionEtf.POSICION -> PosicionEnElEtf(ficha, nombre, acciones.cuadrar)
+                SeccionEtf.POSICION -> PosicionEnElEtf(ficha, nombre, acciones.cuadrar) { acciones.anadirPartida(fondo.isin) }
                 SeccionEtf.PRECIO -> PrecioDelEtf(ficha, hoy) { acciones.precioAMano(fondo) }
                 SeccionEtf.COMPRAS -> ComprasDelEtf(ficha, nombre, acciones, motivo)
                 SeccionEtf.PLANES -> PlanesDelEtf(ficha, hoy, nombre, acciones)
@@ -129,7 +132,8 @@ internal fun PantallaEtf(
         }
         AccionesDelEtf(fondo, acciones)
         Text(
-            stringResource(R.string.cartera_etf_isin, fondo.isin),
+            // Con el nombre entero, si arriba va sin el «UCITS ETF» de todos.
+            listOfNotNull(fondo.nombre.takeIf { it != nombreCorto(it) }, stringResource(R.string.cartera_etf_isin, fondo.isin)).joinToString("\n"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -154,15 +158,16 @@ private fun indiceDelEtf(indice: Indice): String = stringResource(
 /**
  * La posición en una frase, sus cifras y, si el ETF lo tienen los dos, la de cada persona. Si hay compras desde el último
  * dato real, o ya se cuadraron con Trade Republic, se dice y se ofrece cuadrarlas ([alCuadrar], con la persona si el ETF es
- * de una sola).
+ * de una sola). Sin participaciones de nadie, lo que toca es añadirlas ([alAnadir]).
  */
 @Composable
-private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuadrar: (Persona?) -> Unit) {
+private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuadrar: (Persona?) -> Unit, alAnadir: () -> Unit) {
     val total = ficha.total
     if (total == null) {
         EstadoVacio(
             stringResource(R.string.cartera_etf_sin_posicion_titulo),
             stringResource(R.string.cartera_etf_sin_posicion_texto),
+            accion = stringResource(R.string.cartera_partida_anadir) to alAnadir,
             compacto = true,
         )
         return
@@ -171,12 +176,20 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
     val unica = ficha.porPersona.keys.singleOrNull()
     val vendida = total.participaciones.signum() == 0 && total.invertido == Dinero.CERO
     Tarjeta(separacion = Espacio.l) {
-        Frase(
-            fraseDeGanancia(
-                unica?.let { stringResource(R.string.cartera_etf_frase_sujeto_de, nombre(it)) } ?: stringResource(R.string.cartera_etf_frase_sujeto),
-                total.valor, total.ganancia, total.rentabilidad, vendida,
-            ),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            val sujeto = unica?.let { stringResource(R.string.cartera_etf_frase_sujeto_de, nombre(it)) } ?: stringResource(R.string.cartera_etf_frase_sujeto)
+            Frase(
+                // Sin ningún precio no se sabe si gana o pierde: «lo mismo que lo invertido» parecería que sí.
+                if (total.sinPrecio && !vendida) {
+                    stringResource(R.string.cartera_etf_frase_a_coste, sujeto, FormatoAnalisis.eurosRedondos(total.valor))
+                } else {
+                    fraseDeGanancia(sujeto, total.valor, total.ganancia, total.rentabilidad, vendida)
+                },
+            )
+            if (total.porSplit) {
+                Text(stringResource(R.string.cartera_etf_split), style = MaterialTheme.typography.bodyMedium, color = Conjunta.colores.atencion)
+            }
+        }
         Cifras(
             listOf(
                 Cifra(stringResource(R.string.cartera_participaciones), participacionesEnLista(total.participaciones)),
@@ -185,9 +198,6 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
             ),
         )
         GanadoAlVender(total.realizada)
-        if (total.sinPrecio) {
-            Text(stringResource(R.string.cartera_etf_a_coste), style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.atencion)
-        }
     }
     if (unica == null) {
         Seccion(stringResource(R.string.cartera_etf_de_cada_uno)) {
@@ -222,6 +232,7 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
         TarjetaCuadre(
             estado = estado,
             detalle = when {
+                total.porSplit -> stringResource(R.string.cartera_cuadre_split_ayuda)
                 estado == EstadoCuadre.EXACTAS && cuadre != null -> stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre))
                 estado == EstadoCuadre.AL_DIA && desde != null -> stringResource(R.string.cartera_etf_al_dia, Fechas.corta(desde))
                 else -> stringResource(R.string.cartera_etf_con_compras)
@@ -320,7 +331,8 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
             fechas = visibles.map { it.fecha },
             lineas = lineas,
             seleccion = seleccion,
-            alSeleccionar = { seleccion = if (seleccion == it) null else it },
+            alSeleccionar = { seleccion = it },
+            alSoltar = { seleccion = null },
             descripcion = stringResource(
                 R.string.cartera_precio_grafico_resumen,
                 ficha.fondo.nombre, periodo.nombre,
@@ -442,6 +454,9 @@ private fun AccionesDelEtf(fondo: Fondo, acciones: AccionesCartera) {
         Raya()
         FilaMenu(EntradaMenu(stringResource(R.string.cartera_precio_a_mano), null, R.drawable.ic_grafico) { acciones.precioAMano(fondo) })
         FilaMenu(EntradaMenu(stringResource(R.string.cartera_editar), null, R.drawable.ic_editar) { acciones.editarFondo(fondo) })
-        FilaMenu(EntradaMenu(stringResource(R.string.borrar), null, R.drawable.ic_papelera) { acciones.borrarFondo(fondo) })
+        // En rojo, como todo lo que borra.
+        CompositionLocalProvider(LocalContentColor provides Conjunta.colores.negativo) {
+            FilaMenu(EntradaMenu(stringResource(R.string.borrar), null, R.drawable.ic_papelera) { acciones.borrarFondo(fondo) })
+        }
     }
 }

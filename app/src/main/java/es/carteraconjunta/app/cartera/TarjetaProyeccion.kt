@@ -1,15 +1,10 @@
 package es.carteraconjunta.app.cartera
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,10 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,8 +28,10 @@ import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.graficos.FilaDeLeyenda
 import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
+import es.carteraconjunta.app.ui.graficos.LeyendaDeLinea
 import es.carteraconjunta.app.ui.graficos.Linea
 import es.carteraconjunta.app.ui.graficos.SinEncoger
 import es.carteraconjunta.app.ui.graficos.recordarPeriodo
@@ -81,6 +75,8 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
     }
     val fechas = remember(puntos, hoy) { puntos.map { hoy.plusYears(it.anos.toLong()) } }
     val final = puntos.last()
+    // Lo que oye quien recorre el gráfico con el lector de pantalla: a cuántos años, no una fecha de un día concreto.
+    val enCuantos = puntos.map { if (it.anos == 0) stringResource(R.string.cartera_proyeccion_hoy) else pluralStringResource(R.plurals.cartera_proyeccion_anos, it.anos, it.anos) }
 
     Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(
@@ -131,17 +127,17 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            SinEncoger(puntos, Modifier.fillMaxWidth()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    Leyenda(colorValor, textoValor, punto.valor.formatear())
-                    Leyenda(colorAportado, textoAportado, punto.aportado.formatear(), discontinua = true)
-                }
+            // El valor ya lo dice la frase. En euros redondos: los céntimos de dentro de diez años no los sabe nadie.
+            FilaDeLeyenda {
+                LeyendaDeLinea(textoValor, colorValor)
+                LeyendaDeLinea(textoAportado, colorAportado, discontinua = true, valor = FormatoAnalisis.eurosRedondos(punto.aportado))
             }
             GraficoLineas(
                 fechas = fechas,
                 lineas = lineas,
                 seleccion = seleccion,
-                alSeleccionar = { seleccion = if (seleccion == it) null else it },
+                alSeleccionar = { seleccion = it },
+                alSoltar = { seleccion = null },
                 descripcion = stringResource(
                     R.string.cartera_proyeccion_grafico,
                     pluralStringResource(R.plurals.cartera_proyeccion_anos, plazo, plazo),
@@ -150,6 +146,7 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
                     final.valor.formatear(),
                 ),
                 altura = 180.dp,
+                leerDia = { enCuantos[it] },
             )
             Row(Modifier.fillMaxWidth()) {
                 Text(
@@ -170,20 +167,4 @@ internal fun TarjetaProyeccion(valorHoy: Dinero, aportacionSemanal: Dinero, hoy:
 @Composable
 private fun Etiqueta(texto: String, modifier: Modifier = Modifier) {
     Text(texto, modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** Una serie del gráfico en la leyenda: su marca (un punto, o una raya corta si va discontinua), su nombre y su cifra. */
-@Composable
-private fun Leyenda(color: Color, nombre: String, valor: String, discontinua: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (discontinua) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                repeat(2) { Box(Modifier.size(width = 5.dp, height = 3.dp).clip(CircleShape).background(color)) }
-            }
-        } else {
-            Box(Modifier.size(width = 12.dp, height = 3.dp).clip(CircleShape).background(color))
-        }
-        Text(nombre, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.labelLarge)
-    }
 }

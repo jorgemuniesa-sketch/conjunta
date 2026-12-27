@@ -124,7 +124,7 @@ class PantallaCuadreTest {
         campo().performTextInput("10,48")
         esperar("0,02 participaciones menos de las que calculaba la app.")
         // 0,02 de 0,5 compradas desde la partida es un 4 %: lo explica haber calculado con el cierre del día.
-        assertEquals(0, pantalla.onAllNodesWithText("Es más de lo que explica", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Es demasiado", substring = true).fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Guardar el cuadre").performScrollTo().performClick()
         // Se dice en un aviso breve, abajo, que se va solo.
@@ -159,7 +159,7 @@ class PantallaCuadreTest {
         abrirCuadre()
         campo().performTextInput("11")
         esperar("0,5 participaciones más de las que calculaba la app.")
-        esperar("Es más de lo que explica calcular con el cierre del día", subcadena = true)
+        esperar("Es demasiado para ser solo del precio de cada compra", subcadena = true)
     }
 
     @Test

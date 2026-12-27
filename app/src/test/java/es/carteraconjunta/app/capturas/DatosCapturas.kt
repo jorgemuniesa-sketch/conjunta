@@ -99,7 +99,7 @@ internal object DatosCapturas {
         db.bancos().registrar(
             EjecucionE(kind = "bancos", startedAt = ahora - 35 * 60 * 1000, ok = true, note = "Leídas 3 de 3 cuentas; 4 movimientos nuevos o cambiados."),
         )
-        db.cartera().registrar(EjecucionE(kind = "precios", startedAt = ahora - 14 * 60 * 60 * 1000, ok = true, note = "2 llamadas, 2 precios"))
+        db.cartera().registrar(EjecucionE(kind = "precios", startedAt = ahora - 14 * 60 * 60 * 1000, ok = true, note = "2 precios nuevos"))
 
         fotos(inicio, hoy, precios, compras, cuentas.sumOf { it.balanceCents ?: 0 }).forEach { db.cartera().guardarFoto(it) }
 
@@ -128,6 +128,55 @@ internal object DatosCapturas {
             listOf(CompraE("cap-suelta", "p2", null, null, dia.toString(), 30_000, null, null, null, "plan", ahora, ORIGEN)),
         )
     }
+
+    /**
+     * Una cartera difícil de pintar: ocho ETF con nombres tan largos como los de verdad, uno sin ningún precio, y casi todos
+     * por debajo de lo que costaron, con las fotos diarias cuesta abajo.
+     */
+    suspend fun conMuchosEtfYPerdidas(app: AppConjunta, hoy: LocalDate = AppConjunta.hoyMadridFecha()) {
+        val ahora = System.currentTimeMillis()
+        val db = app.db
+        val inicio = hoy.minusDays(DIAS_HISTORIA)
+        listOf(
+            listOf("IE00INVENT01", "IS3N", "iShares Core MSCI Emerging Markets IMI UCITS ETF USD (Acc)", "em", "p1", "210", "41.20", "29.80"),
+            listOf("IE00INVENT02", "VGEA", "Vanguard FTSE Developed Europe UCITS ETF EUR Accumulating", "europe", "p2", "55.25", "44.10", "39.02"),
+            listOf("IE00INVENT03", "XDEW", "Xtrackers MSCI World Equal Weight Screened UCITS ETF 1C", "world_ew", "p1", "14", "92.00", "90.15"),
+            listOf("IE00INVENT04", "ZPRV", "SPDR MSCI USA Small Cap Value Weighted UCITS ETF", "otro", "p2", "3.5", "61.00", "48.70"),
+            listOf("IE00INVENT05", "EUNH", "iShares Core € Govt Bond UCITS ETF EUR (Dist)", "otro", "p1", "2", "112.40", "109.90"),
+            listOf("IE00INVENT06", "NUEV", "Amundi Prime All Country World UCITS ETF Acc", "otro", "p2", "5", "10.00", ""),
+        ).forEach { (isin, ticker, nombre, indice, persona, partes, medio, fin) ->
+            db.fondos().guardar(FondoE(isin, ticker, nombre, indice, "0.22", ahora, ORIGEN))
+            db.participaciones().guardar(ParticipacionesE(persona, isin, partes, medio, inicio.toString(), "manual", ahora, ORIGEN))
+            if (fin.isEmpty()) return@forEach
+            val dias = generateSequence(inicio) { it.plusDays(1) }.takeWhile { it.isBefore(hoy) }.filter { es.carteraconjunta.core.precios.CalendarioXetra.esDiaDeNegociacion(it) }.toList()
+            val de = BigDecimal(medio)
+            val a = BigDecimal(fin)
+            db.cartera().guardarPrecios(
+                dias.mapIndexed { i, dia ->
+                    val precio = de + (a - de) * BigDecimal(i) / BigDecimal(dias.size) + BigDecimal(i % 7).movePointLeft(2)
+                    PrecioE(isin, dia.toString(), precio.setScale(4, RoundingMode.HALF_UP).toPlainString(), "eodhd", ahora, ORIGEN)
+                },
+            )
+        }
+        // Los dos de siempre, también cuesta abajo desde hace dos meses.
+        db.cartera().leerPrecios().filter { p -> ETFS.any { it.isin == p.isin } && p.date > hoy.minusDays(60).toString() }.let { ultimos ->
+            db.cartera().guardarPrecios(
+                ultimos.map { p ->
+                    val dias = java.time.temporal.ChronoUnit.DAYS.between(hoy.minusDays(60), LocalDate.parse(p.date))
+                    p.copy(price = (BigDecimal(p.price) * BigDecimal(1000 - 6 * dias) / BigDecimal(1000)).setScale(4, RoundingMode.HALF_UP).toPlainString())
+                },
+            )
+        }
+        generateSequence(hoy.minusDays(80)) { it.plusDays(1) }.takeWhile { !it.isAfter(hoy) }.forEachIndexed { i, dia ->
+            val p1 = 3_650_000L - 14_000L * i + 40_000L * (i % 5)
+            val p2 = 1_050_000L - 4_300L * i
+            db.cartera().guardarFoto(es.carteraconjunta.app.datos.db.FotoE(dia.toString(), p1 + p2, 4_300_000L, p1, p2, 1_066_363L, false))
+        }
+    }
+
+    private operator fun <T> List<T>.component6(): T = this[5]
+    private operator fun <T> List<T>.component7(): T = this[6]
+    private operator fun <T> List<T>.component8(): T = this[7]
 
     /**
      * Luis vende 3 de sus 8,25 participaciones del S&P 500 (a 530,10 € de media) hace 10 días, al cierre de ese día y con

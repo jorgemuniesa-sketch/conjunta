@@ -81,7 +81,7 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
             .weight(1f)
             .verticalScroll(desplazamiento)
             .padding(horizontal = Espacio.margen)
-            .padding(bottom = Espacio.xxl),
+            .padding(top = Espacio.xs, bottom = Espacio.xxl),
         verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         when {

@@ -9,8 +9,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.CompraE
@@ -110,16 +114,16 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena {
             irAGestion()
-            pulsar("Compras deducidas")
+            pulsar("Compras")
             esperar("Salidas de inversión de Trade Republic", subcadena = true)
-            arriba("Compras deducidas")
+            arriba("Compras")
             foto("cartera-compras")
         }
         escena {
             irAGestion()
             pulsar("CSV de Trade Republic")
             pulsar("Precios")
-            esperar("Última lectura de precios", subcadena = true)
+            esperar("Última lectura:", subcadena = true)
             arriba("CSV de Trade Republic")
             foto("cartera-gestion-csv-y-precios")
             pulsar("Importar CSV")
@@ -233,7 +237,7 @@ class CapturasCarteraTest : CapturasBase() {
     fun revisionTester() {
         configurar()
         escena(contenido = { RevisionTester() }) {
-            esperar("Aportado y valor")
+            esperar("Aportado")
             foto("cartera-revision-aportado-y-valor")
             arriba("Planes detectados")
             foto("cartera-revision-planes-detectados")
@@ -349,9 +353,9 @@ class CapturasCarteraTest : CapturasBase() {
             arriba("Vuestros ETF")
             foto("cartera-etf-sin-alta")
             arriba("Gestión")
-            pulsar("Compras deducidas")
+            pulsar("Compras")
             esperar("Salidas de inversión de Trade Republic", subcadena = true)
-            arriba("Compras deducidas")
+            arriba("Compras")
             foto("cartera-compras-motivos")
         }
         escena {
@@ -392,9 +396,9 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena {
             irAGestion()
-            pulsar("Compras deducidas")
+            pulsar("Compras")
             esperar("Saveback: lo regala Trade Republic", subcadena = true)
-            arriba("Compras deducidas")
+            arriba("Compras")
             foto("cartera-compras-saveback")
         }
         escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
@@ -576,7 +580,7 @@ class CapturasCarteraTest : CapturasBase() {
             esperar("Todo lo demás")
             foto("venta-inicio")
             pulsar("Luis")
-            esperar("Luis lleva", subcadena = true)
+            esperar("Todo lo demás")
             foto("venta-inicio-luis")
         }
         escena {
@@ -593,6 +597,67 @@ class CapturasCarteraTest : CapturasBase() {
             pulsar("S&P 500 Acc")
             esperar("De cada uno")
             foto("venta-un-etf", alta = true)
+        }
+    }
+
+    /** Ocho ETF de nombre largo, uno sin precio, y la cartera perdiendo: el total, uno, y su letra al 130 %. */
+    @Test
+    fun muchosEtfYPerdidas() {
+        configurar()
+        sembrar()
+        runBlocking { DatosCapturas.conMuchosEtfYPerdidas(app) }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            foto("perdidas-cartera", alta = true)
+            pulsar("Un mes")
+            arriba("Cómo va la bolsa")
+            foto("perdidas-bolsa")
+            pulsar("iShares Core MSCI Emerging Markets IMI USD (Acc)")
+            esperar("Precio")
+            foto("perdidas-un-etf", alta = true)
+        }
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pulsar("Amundi Prime All Country World Acc")
+            esperar("Precio")
+            foto("perdidas-sin-precio", alta = true)
+        }
+        escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            foto("perdidas-cartera-130", alta = true)
+        }
+    }
+
+    /** Un día elegido en el gráfico: arriba, qué día es y lo que había; el gráfico no se mueve de su sitio. */
+    @Test
+    fun unDiaElegido() {
+        configurar()
+        sembrar()
+        escena {
+            pestana("Cartera")
+            esperar("Vuestros ETF")
+            pantalla.onNode(hasContentDescription("Al tocar el gráfico se ve el valor", substring = true)).performTouchInput { click(Offset(width * 0.42f, centerY)) }
+            foto("dia-elegido-cartera")
+        }
+        escena {
+            esperar("Todo lo demás")
+            pulsar("Vuestro patrimonio")
+            esperar("En qué está hoy")
+            pantalla.onNode(hasContentDescription("Al tocar el gráfico se ve el valor", substring = true)).performTouchInput { click(Offset(width * 0.42f, centerY)) }
+            foto("dia-elegido-patrimonio")
+            pulsar("Por cuenta")
+            foto("patrimonio-por-cuenta", alta = true)
+        }
+        escena {
+            esperar("Todo lo demás")
+            pulsar("Cuentas y conexiones")
+            pulsar("Cuenta nómina")
+            esperar("Diferencia")
+            pantalla.onNode(hasContentDescription("Al tocar el gráfico se ve el saldo", substring = true)).performTouchInput { click(Offset(width * 0.42f, centerY)) }
+            foto("dia-elegido-cuenta")
         }
     }
 

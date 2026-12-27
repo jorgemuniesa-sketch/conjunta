@@ -25,6 +25,15 @@ internal fun precioRedondo(valor: BigDecimal): String = precioEnEuros(valor.setS
  */
 internal fun participacionesEnLista(valor: BigDecimal): String = conDecimales(valor.setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros(), 0)
 
+/** Lo que llevan en el nombre todos los ETF que se venden en Europa y no distingue a ninguno. */
+private val DE_TODOS = Regex("""\s+UCITS(\s+ETF)?(?=\s|$)""", RegexOption.IGNORE_CASE)
+
+/**
+ * El nombre de un ETF sin el «UCITS ETF» de todos, para que en una fila o un título quepa lo que sí lo distingue (la clase,
+ * la divisa), que va al final: `iShares Core MSCI Emerging Markets IMI USD (Acc)`. El entero va en su pantalla, con el ISIN.
+ */
+internal fun nombreCorto(nombre: String): String = nombre.replace(DE_TODOS, "").trim()
+
 /** Un tanto por ciento con dos decimales como poco: `0,20 %`, `0,07 %`, `0,125 %`. */
 internal fun porcentajeCorto(valor: BigDecimal): String = conDecimales(valor, 2) + "\u00A0%"
 

@@ -184,6 +184,11 @@ class CapturasDosTintasTest : CapturasBase() {
             escena {
                 esperar("Todo lo demás")
                 pulsar(boton)
+                // La foto alta mide lo que hay: se espera a que lleguen los datos.
+                when (nombre) {
+                    "patrimonio" -> esperar("En qué está hoy")
+                    "colchon" -> esperar("Lo que cuesta vivir un mes")
+                }
                 foto("tintas-$nombre", alta = true)
             }
         }

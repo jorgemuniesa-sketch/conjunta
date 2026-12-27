@@ -26,10 +26,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -41,7 +46,9 @@ import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.aSangre
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import es.carteraconjunta.core.Dinero
 import java.time.LocalDate
+import kotlin.math.abs
 
 /** Una línea del gráfico: un valor en céntimos por cada fecha. Con [conArea], relleno liso debajo hasta el eje. */
 @Immutable
@@ -61,13 +68,16 @@ data class Linea(
  * [referencias] son importes que se marcan con una línea de lado a lado, más firme que la rejilla y sin punto (el cero
  * de un saldo previsto, por ejemplo): siempre entran en la escala, aunque ninguna línea llegue a ellos.
  *
- * [alSeleccionar] llega al tocar (también el día ya elegido, para soltarlo) y, al arrastrar, solo cuando el dedo pasa a
- * otro día. [alArrastrar] dice cuándo empieza (true) y termina (false) un arrastre: para dejar quieto lo que hay encima
+ * [alSeleccionar] llega al tocar y, al arrastrar, solo cuando el dedo pasa a otro día. Con [alSoltar], tocar la guía del
+ * día elegido (o cerca de ella, que con un año de días nadie acierta con el mismo) lo suelta en vez de elegir otro. [alArrastrar] dice cuándo empieza (true) y termina (false) un arrastre: para dejar quieto lo que hay encima
  * del gráfico mientras el dedo se mueve.
  *
  * [marcas] son los días (índices de [fechas]) que llevan un punto pequeño sobre la primera línea: los días con
  * aportaciones en la línea de la cartera, para ver qué subida es dinero nuevo y cuál es mercado. Van con el color de la
  * línea y un aro del papel, se dibujan con ella y no cambian nada al tocar ni al arrastrar.
+ *
+ * Para TalkBack es un control que se ajusta: dice su [descripcion] y, al subirlo o bajarlo, pasa de día y lee la fecha (o lo
+ * que diga [leerDia]) y lo que marcaba la primera línea.
  */
 @Composable
 fun GraficoLineas(
@@ -81,6 +91,8 @@ fun GraficoLineas(
     referencias: List<Long> = emptyList(),
     alArrastrar: ((Boolean) -> Unit)? = null,
     marcas: List<Int> = emptyList(),
+    alSoltar: (() -> Unit)? = null,
+    leerDia: ((Int) -> String)? = null,
 ) {
     val posiciones = remember(fechas) { Escalas.posiciones(fechas) }
     val escala = remember(lineas, referencias) { Escalas.de(lineas.flatMap { it.valores } + referencias, objetivo = 3) }
@@ -95,7 +107,7 @@ fun GraficoLineas(
     val progreso = remember(fechas, lineas) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
 
-    // Tocar elige el día (o lo suelta, si ya estaba elegido: eso lo decide quien lo usa). Arrastrar solo avisa cuando
+    // Tocar elige el día (o lo suelta, si se toca su guía). Arrastrar solo avisa cuando
     // el dedo pasa a otro día: antes avisaba en cada movimiento del dedo y, como volver a elegir el mismo día lo suelta,
     // la selección se encendía y se apagaba sin parar dentro de un mismo día y las cifras de la cabecera parpadeaban
     // entre el día tocado y el último (se veían borrosas). Cada día nuevo da un toque muy leve, como las muescas de una
@@ -104,6 +116,7 @@ fun GraficoLineas(
     val enviado = remember { intArrayOf(-1) }
     val seleccionActual by rememberUpdatedState(seleccion)
     val tocarActual by rememberUpdatedState(alSeleccionar)
+    val soltarActual by rememberUpdatedState(alSoltar)
     val arrastreActual by rememberUpdatedState(alArrastrar)
     val tocar: (Int) -> Unit = { i -> tocarActual(i) }
     val empezarArrastre: (Int) -> Unit = { i ->
@@ -121,8 +134,18 @@ fun GraficoLineas(
         }
     }
     val soltar: () -> Unit = { arrastreActual?.invoke(false) }
+    // Quien no ve el gráfico lo recorre como un control que sube y baja: cada paso, unos días más allá.
+    val ajustar: (Float) -> Boolean = { a ->
+        val i = Escalas.diaAjustado(a, desde = seleccionActual ?: fechas.lastIndex, ultimo = fechas.lastIndex)
+        if (i != null) tocarActual(i)
+        i != null
+    }
     // Los importes del eje se miden una vez, no en cada fotograma.
     val ocultos = LocalImportesOcultos.current
+    val diaLeido = (seleccion ?: fechas.lastIndex).takeIf { it in fechas.indices }
+    val leido = diaLeido?.let { i ->
+        listOfNotNull(leerDia?.invoke(i) ?: Formato.fecha(fechas[i]), lineas.firstOrNull()?.valores?.getOrNull(i)?.takeIf { !ocultos }?.let { Dinero(it).formatear() }).joinToString(", ")
+    }
     val medidas = remember(escala, estiloEje, ocultos) {
         if (ocultos) emptyList() else Formato.eje(escala.marcas).map { medidor.measure(it, estiloEje) }
     }
@@ -135,9 +158,24 @@ fun GraficoLineas(
             .fillMaxWidth()
             .aSangre()
             .height(altura)
-            .semantics { contentDescription = descripcion }
+            .semantics {
+                contentDescription = descripcion
+                if (diaLeido != null && leido != null && fechas.size > 1) {
+                    stateDescription = leido
+                    progressBarRangeInfo = ProgressBarRangeInfo(diaLeido.toFloat(), 0f..fechas.lastIndex.toFloat())
+                    setProgress { ajustar(it) }
+                }
+            }
             .pointerInput(posiciones, margen) {
-                detectTapGestures { o -> elegir(o.x, size.width.toFloat(), margen, posiciones, tocar) }
+                detectTapGestures { o ->
+                    val soltarDia = soltarActual
+                    val guia = seleccionActual?.let(posiciones::getOrNull)?.let { it * (size.width - margen) }
+                    if (soltarDia != null && guia != null && abs(o.x - guia) <= CERCA_DE_LA_GUIA.toPx()) {
+                        soltarDia()
+                    } else {
+                        elegir(o.x, size.width.toFloat(), margen, posiciones, tocar)
+                    }
+                }
             }
             .pointerInput(posiciones, margen) {
                 detectHorizontalDragGestures(
@@ -163,7 +201,8 @@ fun GraficoLineas(
             val yy = y(marca)
             drawLine(rejilla, Offset(0f, yy), Offset(anchoPlano, yy), strokeWidth = 1.dp.toPx())
             val medida = medidas.getOrNull(i) ?: return@forEachIndexed
-            val arribaDelTexto = (yy - medida.size.height / 2f).coerceIn(0f, size.height - medida.size.height)
+            // La de abajo del todo, encima de la raya y sin tocarla.
+            val arribaDelTexto = (yy - medida.size.height / 2f).coerceIn(0f, abajo - 2.dp.toPx() - medida.size.height)
             drawText(medida, topLeft = Offset(size.width - borde - medida.size.width, arribaDelTexto))
         }
 
@@ -214,13 +253,18 @@ private fun DrawScope.dibujarLinea(linea: Linea, x: (Int) -> Float, y: (Long) ->
         camino,
         linea.color,
         style = Stroke(
-            width = (if (linea.discontinua) 2.dp else 2.5.dp).toPx(),
+            width = grosorDeLinea(linea.discontinua).toPx(),
             cap = StrokeCap.Butt,
             join = StrokeJoin.Round,
-            pathEffect = if (linea.discontinua) PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx())) else null,
+            pathEffect = if (linea.discontinua) trazos() else null,
         ),
     )
 }
+
+/** Lo que mide de grueso una línea y cómo van los trazos de la discontinua: lo mismo en el gráfico que en su leyenda. */
+internal fun grosorDeLinea(discontinua: Boolean): Dp = if (discontinua) 2.dp else 2.5.dp
+
+internal fun DrawScope.trazos(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx()))
 
 /**
  * Un camino suave por [puntos]: cada tramo es una curva que pasa por el punto medio entre dos días y se apoya en el día,
@@ -253,6 +297,9 @@ private fun DrawScope.marca(centro: Offset, color: Color, fondo: Color) {
     drawCircle(color, radius = RADIO_MARCA.toPx(), center = centro)
 }
 
+/** A cuánto de la guía del día elegido vale tocar para soltarlo: lo que ocupa la yema de un dedo. */
+private val CERCA_DE_LA_GUIA = 20.dp
+
 /** El radio del punto de una aportación: la mitad que el del día elegido, para que no se confundan. */
 internal val RADIO_MARCA = 2.75.dp
 
@@ -266,17 +313,22 @@ private fun elegir(x: Float, anchoTotal: Float, margen: Float, posiciones: List<
  * Lo que va encima de un gráfico y cambia con el día elegido (la fecha, la cifra, la variación, la leyenda): crece si
  * lo necesita, pero no vuelve a encoger mientras no cambie [clave] (los datos del gráfico). Si encogiera, al arrastrar
  * el dedo por un día cuya variación cabe en una línea y luego por otro que necesita dos, el gráfico subiría y bajaría
- * bajo el dedo.
+ * bajo el dedo. Con [reserva] (lo mismo, con un día elegido), le guarda el sitio desde el principio sin pintarlo: así el
+ * gráfico tampoco salta la primera vez que se toca.
  */
 @Composable
-fun SinEncoger(clave: Any?, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
+fun SinEncoger(clave: Any?, modifier: Modifier = Modifier, reserva: (@Composable () -> Unit)? = null, contenido: @Composable () -> Unit) {
     val maximo = remember(clave) { intArrayOf(0) }
-    Box(
-        modifier.layout { medible, restricciones ->
-            val colocable = medible.measure(restricciones)
-            val alto = maxOf(colocable.height, maximo[0]).coerceIn(restricciones.minHeight, restricciones.maxHeight)
-            maximo[0] = alto
-            layout(colocable.width, alto) { colocable.place(0, 0) }
+    Layout(
+        content = {
+            Box { contenido() }
+            if (reserva != null) Box(Modifier.clearAndSetSemantics {}) { reserva() }
         },
-    ) { contenido() }
+        modifier = modifier,
+    ) { medibles, restricciones ->
+        val colocables = medibles.map { it.measure(restricciones.copy(minHeight = 0)) }
+        val alto = maxOf(colocables.maxOf { it.height }, maximo[0]).coerceIn(restricciones.minHeight, restricciones.maxHeight)
+        maximo[0] = alto
+        layout(colocables.first().width, alto) { colocables.first().place(0, 0) }
+    }
 }

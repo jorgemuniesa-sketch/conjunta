@@ -39,11 +39,10 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CirculosDeFila
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.HojaInferior
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -56,9 +55,12 @@ import es.carteraconjunta.core.inversiones.PropuestaCsv
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Precio
+import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.precios.CalendarioXetra
 import es.carteraconjunta.core.precios.PrecioManual
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
 import java.time.LocalDate
 
 /*
@@ -230,7 +232,8 @@ private fun FilaDeHoja(
 /** Precio a mano de un ETF, validado con [PrecioManual]. */
 @Composable
 internal fun DialogoPrecioManual(fondo: Fondo, hoy: LocalDate, alCerrar: () -> Unit, alGuardar: (Precio) -> Unit) {
-    var fecha by remember { mutableStateOf(Fechas.escrita(hoy)) }
+    // El último cierre que ya ha salido: un domingo, o antes de que cierre la bolsa, el de hoy no existe.
+    var fecha by remember { mutableStateOf(Fechas.escrita(minOf(CalendarioXetra.ultimoCierreDisponible(Instant.now()), hoy))) }
     var precio by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val fechaMala = stringResource(R.string.cartera_fecha_no_valida)
@@ -269,10 +272,9 @@ internal fun DialogoPrecioManual(fondo: Fondo, hoy: LocalDate, alCerrar: () -> U
 internal fun DialogoPersonaCsv(nombre: (Persona) -> String, alCerrar: () -> Unit, alElegir: (Persona) -> Unit) {
     HojaInferior(alCerrar = alCerrar, titulo = stringResource(R.string.cartera_csv_de_quien)) {
         Column {
-            Persona.entries.forEachIndexed { i, p ->
-                if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
+            Persona.entries.forEach { p ->
                 FilaDeHoja(alPulsar = { alElegir(p) }) {
-                    IconoCirculo(R.drawable.ic_persona, MaterialTheme.colorScheme.primary)
+                    CirculosDeFila(if (p == Persona.P1) Vista.P1 else Vista.P2)
                     Text(nombre(p), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Flecha()
                 }

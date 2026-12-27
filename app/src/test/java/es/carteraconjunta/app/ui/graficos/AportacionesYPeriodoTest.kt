@@ -56,7 +56,7 @@ class AportacionesYPeriodoTest {
                 TarjetaEvolucion("Cartera", listOf(SerieEvolucion("Valor", Conjunta.colores.serie(0))), puntos, hoy)
             }
         }
-        val aportado = "Aportado: " + Dinero(5_000).formatear()
+        val aportado = "Aportación: " + Dinero(5_000).formatear()
         // El último día no tiene aportación: no se dice nada, pero la leyenda explica el punto pequeño.
         assertTrue(!hay(aportado))
         assertTrue(hay("Aportación"))

@@ -133,6 +133,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var isinDelPlanNuevo by remember { mutableStateOf<String?>(null) }
     var editandoPartida by remember { mutableStateOf<Participaciones?>(null) }
     var nuevaPartida by remember { mutableStateOf(false) }
+    var isinDeLaPartidaNueva by remember { mutableStateOf<String?>(null) }
     var precioDe by remember { mutableStateOf<Fondo?>(null) }
     var etfDePlan by remember { mutableStateOf<Plan?>(null) }
     var etfDeCompra by remember { mutableStateOf<Compra?>(null) }
@@ -205,7 +206,12 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             }
         },
         editarPlan = { editandoPlan = it },
-        anadirPartida = { conFondos { nuevaPartida = true } },
+        anadirPartida = { isin ->
+            conFondos {
+                isinDeLaPartidaNueva = isin
+                nuevaPartida = true
+            }
+        },
         editarPartida = { editandoPartida = it },
         importarPartida = { pegandoPartida = true },
         importarCsv = { if (!importando) eligiendoPersonaCsv = true },
@@ -302,6 +308,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                         ContenidoCartera(
                             estado = listo,
                             rentabilidad = rentabilidades[vista],
+                            rentabilidadSabida = vista in rentabilidades,
                             vista = vista,
                             alElegirVista = { app.preferencias.elegirVista(it) },
                             importaciones = importaciones,
@@ -489,6 +496,13 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         }
     }
 
+    // Lo que se añade es de quien se está mirando o, en el total, de quien usa el móvil: casi siempre es lo suyo.
+    val deQuienLoNuevo = when (vista) {
+        Vista.P1 -> Persona.P1
+        Vista.P2 -> Persona.P2
+        else -> app.preferencias.yo ?: Persona.P1
+    }
+
     if (nuevoPlan || editandoPlan != null) {
         DialogoPlan(
             inicial = editandoPlan,
@@ -499,6 +513,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             alGuardar = { p -> app.ambito.launch { repo.guardarPlan(p); app.alCambiarMovimientos() }; nuevoPlan = false; editandoPlan = null },
             alBorrar = editandoPlan?.let { p -> { app.ambito.launch { repo.borrarPlan(p.id); app.alCambiarMovimientos() }; editandoPlan = null } },
             isinInicial = isinDelPlanNuevo,
+            personaInicial = deQuienLoNuevo,
         )
     }
 
@@ -507,6 +522,9 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             inicial = editandoPartida,
             fondos = fondos,
             nombre = nombre,
+            hoy = AppConjunta.hoyMadridFecha(),
+            isinInicial = isinDeLaPartidaNueva,
+            personaInicial = deQuienLoNuevo,
             alCerrar = { nuevaPartida = false; editandoPartida = null },
             alGuardar = { h ->
                 nuevaPartida = false
@@ -585,6 +603,7 @@ private const val AVISO_MS = 4_000L
 private fun ContenidoCartera(
     estado: EstadoCartera,
     rentabilidad: RentabilidadCartera?,
+    rentabilidadSabida: Boolean,
     vista: Vista,
     alElegirVista: (Vista) -> Unit,
     importaciones: List<ImportacionE>,
@@ -652,7 +671,7 @@ private fun ContenidoCartera(
                     )
                 }
                 SeccionCartera.GESTION -> GestionCartera(estado, cartera, importaciones, lecturaPrecios, importando, nombre, acciones)
-                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, rentabilidad, acciones, splitAvisado)
+                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, rentabilidad, rentabilidadSabida, acciones, splitAvisado)
             }
         }
 
@@ -686,7 +705,7 @@ private fun AvisoDeLaVista(estado: EstadoCartera, vista: Vista, cartera: Cartera
             EstadoVacio(
                 stringResource(R.string.cartera_sin_posiciones_titulo),
                 stringResource(R.string.cartera_sin_posiciones_texto),
-                accion = stringResource(R.string.cartera_partida_anadir) to acciones.anadirPartida,
+                accion = stringResource(R.string.cartera_partida_anadir) to { acciones.anadirPartida(null) },
                 compacto = true,
             )
         }
@@ -702,11 +721,12 @@ private fun SeccionDeLaVista(
     nombreVista: String,
     cartera: CarteraDeVista,
     rentabilidad: RentabilidadCartera?,
+    rentabilidadSabida: Boolean,
     acciones: AccionesCartera,
     splitAvisado: Boolean,
 ) {
     when (seccion) {
-        SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, vista, nombreVista, estado.hoy, rentabilidad)
+        SeccionCartera.RESUMEN -> if (cartera.conPosiciones) ResumenCartera(cartera, vista, nombreVista, estado.hoy, rentabilidad, rentabilidadSabida)
         // Al día no hay nada que hacer: entonces la entrada para cuadrar está en la gestión.
         SeccionCartera.CUADRE -> if (cartera.conPosiciones && cartera.porCuadrar && !(splitAvisado && cartera.porSplit)) HayQueCuadrar(cartera) { acciones.cuadrar(null) }
         SeccionCartera.ETF -> TusEtf(vista, nombreVista, cartera, estado.precios, acciones.abrirEtf, acciones.anadirFondo) { isin ->

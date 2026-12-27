@@ -425,7 +425,8 @@ private fun ListaCuentas(
                         }
                         BotonDeLista(
                             stringResource(R.string.bancos_conectar),
-                            principal = sinCuentas,
+                            // Con una conexión a medias, lo que toca es terminarla: su botón va arriba.
+                            principal = sinCuentas && aMedias == null,
                             activo = enCurso != EnCurso.ABRIENDO_BANCO,
                             alPulsar = alConectar,
                             modifier = ancho,

@@ -161,17 +161,17 @@ internal fun EstadoPermiso(cuenta: CuentaE, ahora: Long, modifier: Modifier = Mo
     val aviso = FormatoCuentas.aviso(cuenta, ahora)
     val renovar = aviso != null
     val hasta = cuenta.consentUntil
+    val vigente = hasta?.takeIf { aviso != AvisoCuenta.Caducada }
     val texto = when {
         aviso == AvisoCuenta.Caducada -> stringResource(R.string.bancos_permiso_caducado)
-        hasta != null -> FormatoCuentas.diasRestantes(hasta, ahora).let { dias ->
-            pluralStringResource(R.plurals.bancos_permiso_hasta, dias, FormatoCuentas.fecha(hasta), dias)
-        }
+        vigente != null -> stringResource(R.string.bancos_permiso_hasta, FormatoCuentas.fecha(vigente))
         else -> stringResource(R.string.bancos_permiso_sin_fecha)
     }
     Dato(
         stringResource(R.string.bancos_permiso),
         texto,
         modifier,
+        detalle = vigente?.let { FormatoCuentas.diasRestantes(it, ahora) }?.let { pluralStringResource(R.plurals.bancos_permiso_quedan, it, it) },
         extra = if (renovar) {
             { Text(stringResource(R.string.bancos_permiso_renovar), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Conjunta.colores.atencion) }
         } else {

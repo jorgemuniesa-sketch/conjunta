@@ -103,7 +103,7 @@
         <item quantity="other">Aún no se sabe lo que cuesta vivir un mes: faltan %1$d meses completos de movimientos.</item>
     </plurals>
     <string name="colchon_hay_en_cuentas">En las cuentas hay %1$s.</string>
-    <string name="colchon_meta_ayuda">Cuántos meses de gastos queréis tener en las cuentas. Es la misma en los dos móviles.</string>
+    <string name="colchon_meta_ayuda">¿Para cuántos meses de gastos queréis tener? Lo que elijáis vale en los dos móviles.</string>
     <plurals name="colchon_meta_opcion">
         <item quantity="one">%1$d mes</item>
         <item quantity="many">%1$d meses</item>
@@ -117,25 +117,25 @@
     </plurals>
     <string name="colchon_recibos">Recibos y suscripciones</string>
     <plurals name="colchon_recibos_detalle">
-        <item quantity="one">%1$d recibo, los anuales entre doce</item>
-        <item quantity="many">%1$d recibos, los anuales entre doce</item>
-        <item quantity="other">%1$d recibos, los anuales entre doce</item>
+        <item quantity="one">%1$d recibo; el de cada año, repartido por meses</item>
+        <item quantity="many">%1$d recibos; los de cada año, repartidos por meses</item>
+        <item quantity="other">%1$d recibos; los de cada año, repartidos por meses</item>
     </plurals>
     <string name="colchon_variable">Gasto del día a día</string>
     <string name="colchon_variable_detalle">Lo habitual de un mes, sin recibos</string>
     <string name="colchon_leyenda_recibos">Recibos</string>
     <string name="colchon_grafico">Gasto de cada mes, en recibos y día a día: %1$s</string>
-    <string name="colchon_grafico_mes">%1$s, recibos %2$s y día a día %3$s</string>
-    <string name="colchon_mediana_nota">El día a día es la mediana de esos meses: un mes con un gasto fuera de lo normal no la mueve.</string>
+    <string name="colchon_grafico_mes">%1$s: recibos %2$s y día a día %3$s</string>
+    <string name="colchon_mediana_nota">El día a día es el de un mes normal: uno con un gasto raro no lo cambia.</string>
+    <string name="colchon_aun_no_titulo">Aún no se sabe para cuántos meses hay.</string>
     <string name="colchon_sin_gastos">En un mes normal, de estas cuentas no sale ningún gasto.</string>
-    <string name="colchon_aun_no_titulo">Aún no se sabe</string>
     <plurals name="colchon_aun_no_texto">
         <item quantity="one">Hace falta %1$d mes completo más de movimientos para saber lo que cuesta vivir un mes. Hasta entonces no se cuentan los meses cubiertos.</item>
         <item quantity="many">Hacen falta %1$d meses completos más de movimientos para saber lo que cuesta vivir un mes. Hasta entonces no se cuentan los meses cubiertos.</item>
         <item quantity="other">Hacen falta %1$d meses completos más de movimientos para saber lo que cuesta vivir un mes. Hasta entonces no se cuentan los meses cubiertos.</item>
     </plurals>
     <string name="colchon_liquido_titulo">Lo que hay en las cuentas</string>
-    <string name="colchon_liquido_ayuda">La suma de los saldos de las cuentas de esta vista. La cartera no cuenta.</string>
+    <string name="colchon_liquido_ayuda">La cartera no cuenta.</string>
     <plurals name="colchon_sin_saldo">
         <item quantity="one">%1$d cuenta aún sin saldo leído no suma.</item>
         <item quantity="many">%1$d cuentas aún sin saldo leído no suman.</item>
@@ -158,7 +158,7 @@
     <string name="objetivos_frase">**%1$s** de %2$s, el **%3$s**.</string>
     <string name="objetivos_frase_cumplido">**Conseguido**: hay %1$s.</string>
     <string name="objetivos_editar_corto">Editar</string>
-    <string name="objetivos_dato_cuenta">Cuenta</string>
+    <string name="objetivos_dato_cuenta">Qué cuenta</string>
     <string name="objetivos_conseguido_corto">Conseguido</string>
     <string name="objetivos_falta_de">Faltan %1$s de %2$s</string>
     <string name="objetivos_ver_colchon">Ver</string>

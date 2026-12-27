@@ -43,6 +43,7 @@ import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.CirculosDeFila
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaLibro
@@ -57,6 +58,7 @@ import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.nombresVista
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -94,7 +96,7 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
         }
         Cabecera(colchon, vista, nombresVista { app.preferencias.nombre(it) }.getValue(vista), meta ?: colchon.meta) { app.colchon.elegirMeta(it) }
         colchon.coste?.let { CosteDeUnMes(it) }
-        Liquido(colchon)
+        Liquido(colchon, conCirculos = vista == Vista.TOTAL)
         Anuales(colchon.anuales, colchon.hoy)
         Text(
             stringResource(R.string.colchon_nota),
@@ -210,13 +212,20 @@ private fun CosteDeUnMes(coste: CosteDeVivir) {
     }
 }
 
-/** Lo que hay en las cuentas de la vista: cada cuenta con su saldo y la suma. La cartera no cuenta. */
+/** Lo que hay en las cuentas de la vista: cada cuenta con su saldo y la suma, y con [conCirculos], de quién es. La cartera no cuenta. */
 @Composable
-private fun Liquido(colchon: Colchon) {
+private fun Liquido(colchon: Colchon, conCirculos: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
         Seccion(stringResource(R.string.colchon_liquido_titulo), subtitulo = stringResource(R.string.colchon_liquido_ayuda)) {
             if (colchon.cuentas.isEmpty()) FilaLibro(stringResource(R.string.colchon_sin_cuentas), importe = null)
-            colchon.cuentas.forEach { cuenta -> FilaLibro(nombreCuenta(cuenta), cuenta.saldo?.formatear().orEmpty(), detalle = cuenta.banco) }
+            colchon.cuentas.forEach { cuenta ->
+                FilaLibro(
+                    nombreCuenta(cuenta),
+                    cuenta.saldo?.formatear().orEmpty(),
+                    detalle = cuenta.banco,
+                    icono = if (conCirculos) { { CirculosDeFila(vistaDe(cuenta.titular)) } } else null,
+                )
+            }
             if (colchon.cuentas.size > 1) FilaLibro(stringResource(R.string.cartera_total), colchon.liquido.formatear(), total = true)
         }
         if (colchon.cuentasSinSaldo > 0) {

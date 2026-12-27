@@ -1,10 +1,16 @@
 package es.carteraconjunta.app.ui.graficos
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Dinero
 import org.junit.Assert.assertEquals
@@ -103,14 +109,52 @@ class CambioEvolucionTest {
     }
 
     @Test
-    fun sinCifraGrandeElValorVaPequenoYUnaSolaVez() {
+    fun loQueHayHoySoloLoDiceLaFraseDeEncimaYElDeUnDiaElegidoLoDiceElGrafico() {
         val puntos = listOf(
             PuntoEvolucion(LocalDate.of(2026, 10, 1), listOf(Dinero(100_000))),
             PuntoEvolucion(hoy, listOf(Dinero(100_000))),
         )
-        pantalla.setContent { TemaConjunta { TarjetaEvolucion("Evolución", serie, puntos, hoy, cifraGrande = false) } }
+        pantalla.setContent { TemaConjunta { TarjetaEvolucion("Evolución", serie, puntos, hoy) } }
         pantalla.waitForIdle()
         assertEquals(true, hay("Igual que al principio del periodo."))
-        assertEquals(1, pantalla.onAllNodesWithText("1.000,00 €").fetchSemanticsNodes().size)
+        // Ni a la vista ni para el lector de pantalla: el sitio guardado para un día elegido no se lee.
+        assertEquals(0, pantalla.onAllNodesWithText("1.000,00\u00A0€").fetchSemanticsNodes().size)
+        pantalla.onNode(hasContentDescription("Evolución en", substring = true)).performTouchInput { click(Offset(width * 0.04f, centerY)) }
+        pantalla.waitForIdle()
+        assertEquals(1, pantalla.onAllNodesWithText("1.000,00\u00A0€").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun elGraficoNoSaltaLaPrimeraVezQueSeEligeUnDia() {
+        val puntos = listOf(
+            PuntoEvolucion(LocalDate.of(2026, 10, 1), listOf(Dinero(100_000))),
+            PuntoEvolucion(LocalDate.of(2026, 10, 9), listOf(Dinero(120_000)), aportado = Dinero(5_000)),
+            PuntoEvolucion(hoy, listOf(Dinero(130_000))),
+        )
+        pantalla.setContent { TemaConjunta { TarjetaEvolucion("Evolución", serie, puntos, hoy) } }
+        val grafico = pantalla.onNode(hasContentDescription("Evolución en", substring = true))
+        val antes = grafico.fetchSemanticsNode().positionInRoot.y
+        grafico.performTouchInput { click(Offset(width * 0.3f, centerY)) }
+        pantalla.waitForIdle()
+        assertEquals(true, hay("Aportación: 50,00\u00A0€"))
+        assertEquals(antes, grafico.fetchSemanticsNode().positionInRoot.y, 0.5f)
+    }
+
+    @Test
+    fun conElLectorDePantallaSeRecorrenLosDias() {
+        val puntos = listOf(
+            PuntoEvolucion(LocalDate.of(2026, 10, 1), listOf(Dinero(100_000))),
+            PuntoEvolucion(LocalDate.of(2026, 10, 9), listOf(Dinero(120_000))),
+            PuntoEvolucion(hoy, listOf(Dinero(130_000))),
+        )
+        pantalla.setContent { TemaConjunta { TarjetaEvolucion("Evolución", serie, puntos, hoy) } }
+        val grafico = pantalla.onNode(hasContentDescription("Evolución en", substring = true))
+        fun estado() = grafico.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        assertEquals("23\u00A0oct 2026, 1.300,00\u00A0€", estado())
+        // TalkBack baja el control un poco: con pocos días, uno cada vez.
+        grafico.performSemanticsAction(SemanticsActions.SetProgress) { it(1.9f) }
+        assertEquals("9\u00A0oct 2026, 1.200,00\u00A0€", estado())
+        grafico.performSemanticsAction(SemanticsActions.SetProgress) { it(0.9f) }
+        assertEquals("1\u00A0oct 2026, 1.000,00\u00A0€", estado())
     }
 }

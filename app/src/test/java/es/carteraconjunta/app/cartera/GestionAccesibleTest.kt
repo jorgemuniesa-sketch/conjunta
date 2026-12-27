@@ -45,7 +45,7 @@ class GestionAccesibleTest {
         listOf(
             "Planes semanales" to "Ninguno todavía",
             "Participaciones de partida" to "Ninguna todavía",
-            "Compras deducidas" to "Ninguna todavía",
+            "Compras" to "Ninguna todavía",
             "CSV de Trade Republic" to "Opcional: para tener cifras exactas",
             "Precios" to "Aún sin precios",
         ).forEach { (titulo, resumen) ->
