@@ -53,11 +53,11 @@ class PantallaPrincipalTest {
     @Test
     fun elOjoDeInicioTapaSusImportesSeRecuerdaYSoloEstaEnInicio() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         assertEquals(0, pantalla.onAllNodesWithText(OCULTO).fetchSemanticsNodes().size)
 
         pantalla.onNode(hasContentDescription("Ocultar importes")).performClick()
-        esperar(OCULTO)
+        esperarOculto()
         // Se recuerda en este móvil: otra lectura de las preferencias, como al volver a abrir la app, lo ve.
         assertTrue(Preferencias(app).importesOcultos.value)
 
@@ -68,9 +68,9 @@ class PantallaPrincipalTest {
 
         // Al volver sigue como se dejó, y el mismo botón los enseña otra vez.
         pestana("Inicio")
-        esperar(OCULTO)
+        esperarOculto()
         pantalla.onNode(hasContentDescription("Mostrar importes")).performClick()
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(OCULTO).fetchSemanticsNodes().isEmpty() }
+        pantalla.esperarTexto(OCULTO, subcadena = true, falta = true)
         assertFalse(Preferencias(app).importesOcultos.value)
     }
 
@@ -78,16 +78,16 @@ class PantallaPrincipalTest {
     fun enUnaPantallaInteriorDeInicioLosImportesSeVenYNoHayOjo() {
         app.preferencias.ocultarImportes(true)
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar(OCULTO)
+        esperarOculto()
 
-        pantalla.onNodeWithText("Gestionar").performScrollTo().performClick()
+        pantalla.onNodeWithText("Cuentas y conexiones").performScrollTo().performClick()
         esperar("Conectar banco")
-        // Quien entra a gestionar las cuentas va a ver sus saldos.
+        // Quien entra a las cuentas va a ver sus saldos.
         esperar("1.500,00\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithContentDescription("Mostrar importes").fetchSemanticsNodes().size)
 
         pantalla.onNode(hasText("Inicio") and hasClickAction() and !ES_PESTANA).performClick()
-        esperar(OCULTO)
+        esperarOculto()
         pantalla.onNode(hasContentDescription("Mostrar importes")).assertExists()
     }
 
@@ -96,10 +96,10 @@ class PantallaPrincipalTest {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
         esperar("Primeros pasos")
 
-        // La clave se importa en Ajustes > Claves de los bancos: se llega a esa pantalla, no al menú.
+        // La clave se importa en Ajustes, en «Claves»: se llega a esa pantalla, no al menú.
         pantalla.onNodeWithText("Importad vuestra clave de Enable Banking").performScrollTo().performClick()
         esperar("Clave de Ana")
-        esperar("Importar la clave")
+        pantalla.esperarTexto("Importar la clave")
         // La vuelta de arriba deja en el menú de Ajustes.
         pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
         esperar("Vosotros")
@@ -109,15 +109,12 @@ class PantallaPrincipalTest {
         esperar("Emparejad con el otro móvil")
         pantalla.onNodeWithText("Emparejad con el otro móvil").performScrollTo().performClick()
         esperar("Emparejar")
-        // Tocar la pestaña Ajustes estando ya en ella también vuelve al menú.
-        pestana("Ajustes")
-        esperar("Vosotros")
 
         pestana("Inicio")
         // Al volver a Inicio, sus tarjetas tardan un instante en estar: se espera al paso antes de tocarlo.
         esperar("Activad los avisos")
         pantalla.onNodeWithText("Activad los avisos").performScrollTo().performClick()
-        esperar("Activar avisos")
+        esperar("Mostrar el detalle")
 
         pestana("Inicio")
         // Al volver a Inicio, sus tarjetas tardan un instante en estar: se espera al paso antes de tocarlo.
@@ -127,23 +124,26 @@ class PantallaPrincipalTest {
     }
 
     @Test
-    fun desdeLosPrimerosPasosDeAjustesSeLlegaALoMismo() {
+    fun desdeAjustesSeLlegaALosPrimerosPasosYDeEllosADondeSeHacen() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        pestana("Ajustes")
-        esperar("Vosotros")
+        abrirAjustes()
 
         // Su fila llega cuando terminan de calcularse los pasos, fuera del hilo de la pantalla: se espera a que esté.
-        pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText("Primeros pasos") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
-        pantalla.onNode(hasText("Primeros pasos") and hasClickAction()).performScrollTo().performClick()
+        pantalla.esperarTexto("Primeros pasos", subcadena = true)
+        pantalla.onNode(hasText("Primeros pasos", substring = true) and hasClickAction()).performScrollTo().performClick()
         esperar("Activad los avisos")
         pantalla.onNodeWithText("Añadid vuestros ETF").performScrollTo().performClick()
         esperar("Planes semanales")
-
-        // Ajustes sigue donde estaba: en sus primeros pasos, desde los que se va a otra de sus pantallas.
-        pestana("Ajustes")
-        pantalla.onNodeWithText("Emparejad con el otro móvil").performScrollTo().performClick()
-        esperar("Emparejar")
     }
+
+    /** Ajustes se abre con el botón de la cabecera de Inicio. */
+    private fun abrirAjustes() {
+        esperar("Lo que hay")
+        pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
+        esperar("Vosotros")
+    }
+
+    private fun esperarOculto() = pantalla.esperarTexto(OCULTO, subcadena = true)
 
     private fun pestana(nombre: String) {
         pantalla.onNode(hasText(nombre) and ES_PESTANA).performClick()

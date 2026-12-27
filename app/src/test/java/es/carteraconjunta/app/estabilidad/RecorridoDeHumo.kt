@@ -72,15 +72,18 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
 
     /**
      * Toca lo que dice [etiqueta], esperando a que llegue (los datos vienen de Room) y desplazando hasta ello. Se escribe:
-     * `Texto` (exacto), `~trozo` (que lo contenga), `#descripción` (la de un icono), `@Pestaña` (la de abajo) y
+     * `Texto` (exacto), `~trozo` (que lo contenga), `#trozo de la descripción` (la de un icono o un dibujo), `@Pestaña` (la de abajo) y
      * `*detalle` (el primer movimiento de la lista que abra su detalle). false si no aparece.
      */
     fun tocar(etiqueta: String, esperaMs: Long = ESPERA_MS): Boolean {
         if (etiqueta == "*detalle") return abrirUnDetalle()
+        if (etiqueta == "@Ajustes" && !tocar("@Inicio", esperaMs)) return false
         val buscado = when {
+            // Ajustes no está abajo: es el botón de la cabecera de cada pestaña.
+            etiqueta == "@Ajustes" -> hasText("Ajustes") and hasClickAction() and !ES_PESTANA
             etiqueta.startsWith("@") -> hasText(etiqueta.drop(1)) and ES_PESTANA
             etiqueta.startsWith("~") -> hasText(etiqueta.drop(1), substring = true) and hasClickAction() and !ES_PESTANA
-            etiqueta.startsWith("#") -> hasContentDescription(etiqueta.drop(1)) and hasClickAction()
+            etiqueta.startsWith("#") -> hasContentDescription(etiqueta.drop(1), substring = true) and hasClickAction()
             else -> hasText(etiqueta) and hasClickAction() and !ES_PESTANA
         }
         val limite = System.currentTimeMillis() + esperaMs
@@ -198,19 +201,20 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
         val PASOS = listOf(
             // Inicio y sus pantallas interiores.
             Paso("Inicio"),
-            Paso("Inicio", "~Patrimonio ·"),
-            Paso("Inicio", "Gestionar"),
+            Paso("Inicio", "Vuestro patrimonio"),
+            Paso("Inicio", "Cuentas y conexiones"),
+            Paso("Inicio", "Cuentas y conexiones", "Historial de lecturas"),
             Paso("Inicio", "Cuenta nómina"),
             Paso("Inicio", "Cuenta de casa"),
             Paso("Inicio", "Cuenta de efectivo"),
             Paso("Inicio", "Cuenta conjunta"),
-            Paso("Inicio", "~Patrimonio ·", "Por cuenta"),
-            Paso("Inicio", "Ver todos"),
-            Paso("Inicio", "Ver todos", "~Entrada del piso"),
-            Paso("Inicio", "Ver todos los recibos", "~Netflix"),
+            Paso("Inicio", "Vuestro patrimonio", "Por cuenta"),
+            Paso("Inicio", "Objetivos de ahorro"),
+            Paso("Inicio", "Objetivos de ahorro", "Editar"),
+            Paso("Inicio", "Recibos y suscripciones", "~Netflix"),
             Paso("Inicio", "Vuestro colchón"),
-            Paso("Inicio", "Ver todos los recibos"),
-            Paso("Inicio", "Ver los próximos 60 días"),
+            Paso("Inicio", "Recibos y suscripciones"),
+            Paso("Inicio", "Calendario de cobros y pagos"),
             Paso("Inicio", "Personalizar Inicio"),
             Paso("Inicio", "Ana"),
             Paso("Inicio", "Luis"),
@@ -225,12 +229,12 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             Paso("Movimientos", "Análisis", "~Supermercado", "*detalle"),
             Paso("Movimientos", "Análisis"),
             Paso("Movimientos", "Análisis", "Editar"),
-            Paso("Movimientos", "Análisis", "~Gastos"),
-            Paso("Movimientos", "Análisis", "~Ingresos"),
+            Paso("Movimientos", "Análisis", "#Gasto del mes"),
+            Paso("Movimientos", "Análisis", "~Ha entrado"),
             Paso("Movimientos", "Análisis", "~Ahorro"),
             Paso("Movimientos", "Análisis", "~Supermercado"),
             Paso("Movimientos", "Análisis", "~Gasto del día a día"),
-            Paso("Movimientos", "Análisis", "~Resumen"),
+            Paso("Movimientos", "Análisis", "~, mes a mes"),
             Paso("Movimientos", "Análisis", "Personalizar el análisis"),
             Paso("Movimientos", "Etiquetas"),
             Paso("Movimientos", "Etiquetas", "~#"),
@@ -244,31 +248,29 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             Paso("Cartera", "MSCI World Acc"),
             Paso("Cartera", "S&P 500 Acc"),
             Paso("Cartera", "MSCI World Acc", "~Personalizar"),
-            Paso("Cartera", "Cuadrar"),
+            Paso("Cartera", "~uadrar"),
             Paso("Cartera", "~Planes"),
             Paso("Cartera", "~Compras deducidas"),
             Paso("Cartera", "~Participaciones de partida"),
             // «¿Y si seguimos así?» y «Cómo va la bolsa» son tarjetas de la pestaña: se cambian sus supuestos.
             Paso("Cartera", "#30 años"),
             Paso("Cartera", "7\u00A0%"),
-            Paso("Cartera", "~iShares Core MSCI World"),
+            Paso("Cartera", "~Un mes"),
             Paso("Cartera", "Personalizar Cartera"),
             Paso("Cartera", "Ana"),
             Paso("Cartera", "Luis"),
             // Ajustes y cada una de sus pantallas.
             Paso("Ajustes"),
-            // Los nombres se abren desde la tarjeta de los dos, que lo dice a los lectores de pantalla.
-            Paso("Ajustes", "#Nombres"),
+            Paso("Ajustes", "Nombres"),
             Paso("Ajustes", "Cuentas"),
-            Paso("Ajustes", "Presupuestos"),
             Paso("Ajustes", "Sincronizar"),
             Paso("Ajustes", "Copias de los datos"),
-            Paso("Ajustes", "Claves de los bancos"),
-            Paso("Ajustes", "Precios de los ETF"),
+            Paso("Ajustes", "Claves"),
             Paso("Ajustes", "Notificaciones de Trade Republic"),
             Paso("Ajustes", "Apariencia"),
             Paso("Ajustes", "Avisos"),
-            Paso("Ajustes", "Primeros pasos"),
+            Paso("Ajustes", "Estado de este móvil"),
+            Paso("Ajustes", "~Primeros pasos"),
         )
     }
 }

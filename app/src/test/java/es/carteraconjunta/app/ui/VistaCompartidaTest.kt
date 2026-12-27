@@ -4,12 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.PantallaPanel
@@ -101,7 +103,8 @@ class VistaCompartidaTest {
         chip("Ana").assertIsSelected()
 
         // Los presupuestos se editan en esa misma vista, y la que se elija allí es la de toda la app.
-        pantalla.onNodeWithText("Editar").performClick()
+        esperar("Poner")
+        pantalla.onNode(hasText("Poner") and hasClickAction()).performScrollTo().performClick()
         esperar("Gasto total del mes")
         chip("Ana").assertIsSelected()
         chip("Benito").performClick()

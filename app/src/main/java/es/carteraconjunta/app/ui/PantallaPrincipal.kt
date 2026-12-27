@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -318,7 +319,7 @@ private fun BarraPestanas(actual: Pestana, vista: Vista, alElegir: (Pestana) -> 
 
 private val DE_LA_BARRA = listOf(Pestana.INICIO, Pestana.MOVIMIENTOS, Pestana.CARTERA)
 
-/** La rueda de la cabecera. Es un sitio más de la app, como las pestañas: se anuncia igual. */
+/** La rueda de la cabecera, que abre Ajustes. */
 @Composable
 private fun BotonAjustes(alAbrir: () -> Unit) {
     val nombre = stringResource(R.string.ajustes)
@@ -326,7 +327,7 @@ private fun BotonAjustes(alAbrir: () -> Unit) {
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .selectable(selected = false, role = Role.Tab, onClick = alAbrir)
+            .clickable(role = Role.Button, onClick = alAbrir)
             .semantics { text = AnnotatedString(nombre) },
         contentAlignment = Alignment.Center,
     ) {

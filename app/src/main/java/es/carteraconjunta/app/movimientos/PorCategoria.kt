@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
@@ -77,7 +78,8 @@ internal fun RepartoPorCategoria(
                 nota = parte,
                 icono = { IconoCategoria(categoria) },
                 debajo = {
-                    Box(Modifier.padding(top = 7.dp, bottom = 5.dp)) {
+                    // Lo que dice la barra ya lo dice el tanto por ciento, y con ella TalkBack no decía que la fila es un botón.
+                    Box(Modifier.clearAndSetSemantics {}.padding(top = 7.dp, bottom = 5.dp)) {
                         BarraProgreso(FormatoAnalisis.fraccion(importe, maximo), c.acento, marca = media?.let { FormatoAnalisis.fraccion(it, maximo) })
                     }
                 },

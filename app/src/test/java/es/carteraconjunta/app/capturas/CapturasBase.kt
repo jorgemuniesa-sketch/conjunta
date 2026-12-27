@@ -261,7 +261,9 @@ abstract class CapturasBase {
 
         /** Cambia de pestaña en la barra de abajo. */
         fun pestana(nombre: String) = siLlega("pestaña $nombre") {
-            pantalla.onNode(hasText(nombre) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+            // Ajustes no está en la barra de abajo: es el botón de la cabecera.
+            val papel = if (nombre == "Ajustes") Role.Button else Role.Tab
+            pantalla.onNode(hasText(nombre) and SemanticsMatcher.expectValue(SemanticsProperties.Role, papel)).performClick()
             reposar()
         }
 

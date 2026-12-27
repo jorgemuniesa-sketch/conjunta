@@ -281,16 +281,16 @@ class NavegacionMovimientosTest {
         }
         // En CI, con la máquina cargada, el análisis aún puede repintarse y el toque caer en una fila que ya no está:
         // mientras se siga en el análisis sin abrir nada, se vuelve a tocar.
+        val delComercio = "· Total · 1 movimiento"
         val limite = System.currentTimeMillis() + 20_000
-        while (pantalla.onAllNodesWithText("· 1 movimiento", substring = true).fetchSemanticsNodes().isEmpty() && System.currentTimeMillis() < limite) {
+        while (pantalla.onAllNodesWithText(delComercio, substring = true).fetchSemanticsNodes().isEmpty() && System.currentTimeMillis() < limite) {
             if (pantalla.onAllNodesWithText("Dónde más gastáis").fetchSemanticsNodes().isNotEmpty()) {
                 runCatching { pantalla.onNode(comercio).performClick() }
             }
-            runCatching { pantalla.waitUntil(timeoutMillis = 4_000) { pantalla.onAllNodesWithText("· 1 movimiento", substring = true).fetchSemanticsNodes().isNotEmpty() } }
+            runCatching { pantalla.waitUntil(timeoutMillis = 4_000) { pantalla.onAllNodesWithText(delComercio, substring = true).fetchSemanticsNodes().isNotEmpty() } }
         }
-        esperar("· 1 movimiento", subcadena = true)
+        esperar(delComercio, subcadena = true)
 
-        esperar("Análisis")
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Dónde más gastáis")
         pantalla.waitUntil(timeoutMillis = ESPERA_MS) { altura() == antes }

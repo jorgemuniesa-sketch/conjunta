@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,10 +74,10 @@ fun TarjetasPresupuesto(
     }
 }
 
-/** La barra de un tope: [porcentaje] gastado, en su color y sin pasar de llena. */
+/** La barra de un tope: [porcentaje] gastado, en su color y sin pasar de llena. Lo que dice va en cifras en su fila. */
 @Composable
 fun BarraPresupuesto(porcentaje: Int, color: Color, modifier: Modifier = Modifier) {
-    BarraProgreso((porcentaje / 100f).coerceIn(0f, 1f), color, modifier.padding(top = 7.dp, bottom = 5.dp))
+    BarraProgreso((porcentaje / 100f).coerceIn(0f, 1f), color, modifier.clearAndSetSemantics {}.padding(top = 7.dp, bottom = 5.dp))
 }
 
 /**

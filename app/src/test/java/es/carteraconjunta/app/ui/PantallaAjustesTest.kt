@@ -217,15 +217,16 @@ class PantallaAjustesTest {
         esperar("Sin clave")
         assertEquals(0, pantalla.onAllNodesWithText(APP_ID, substring = true).fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("PRIVATE KEY", substring = true).fetchSemanticsNodes().size)
-        // Importar y pegar están para los dos; borrar, solo donde hay clave.
-        assertEquals(2, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
+        // La que falta se importa; la que hay se cambia o se borra. Pegar vale para las dos.
+        assertEquals(1, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Cambiar").fetchSemanticsNodes().size)
         assertEquals(2, pantalla.onAllNodesWithText("Pegar").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Borrar").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Borrar").performClick()
         esperar("¿Borrar la clave?")
         pantalla.onNode(hasText("Borrar") and hasAnyAncestor(isDialog())).performClick()
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Sin clave").fetchSemanticsNodes().size == 2 }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Sin clave").fetchSemanticsNodes().size == 3 }
         assertFalse(app.secretos.estadoClaveBanco(Persona.P1).presente)
     }
 

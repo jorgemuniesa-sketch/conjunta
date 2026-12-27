@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -56,17 +55,17 @@ class LectorDePantallaTest {
         app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Benito")
     }
 
-    /** A11: Ana, Benito, Conjunta y Total son cuatro opciones de un grupo, con su nombre, su sitio y la elegida. */
+    /** A11: Total, Ana, Benito y Conjunta son cuatro opciones de un grupo, con su nombre, su sitio y la elegida. */
     @Test
     fun elSelectorDeVistasSonCuatroOpcionesConSuNombre() {
         poner { SelectorVista(Vista.TOTAL, nombresVista { if (it == Persona.P1) "Ana" else "Benito" }, {}) }
         val opciones = leidos().filter { it.rol == "RadioButton" }
-        assertEquals(listOf("Ana", "Benito", "Conjunta", "Total"), opciones.map { it.nombre })
+        assertEquals(listOf("Total", "Ana", "Benito", "Conjunta"), opciones.map { it.nombre })
         assertEquals(listOf(1, 2, 3, 4), opciones.map { it.posicion })
-        assertEquals(listOf("Not selected", "Not selected", "Not selected", "Selected"), opciones.map { it.estado })
+        assertEquals(listOf("Selected", "Not selected", "Not selected", "Not selected"), opciones.map { it.estado })
         assertTrue(opciones.joinToString("\n"), opciones.all { it.activo })
         // Las que no están elegidas se pueden tocar; la elegida, como en cualquier grupo de opciones de Android, no.
-        assertEquals(listOf(true, true, true, false), opciones.map { it.pulsable })
+        assertEquals(listOf(false, true, true, true), opciones.map { it.pulsable })
     }
 
     /** A2 y A3: los tres temas, cada uno con su nombre, y el interruptor de ocultar los importes con el suyo. */
@@ -95,19 +94,19 @@ class LectorDePantallaTest {
         assertTrue(interruptores.joinToString("\n"), interruptores.any { it.nombre.startsWith("Gasto fuera de lo normal, Un gasto que triplica") })
     }
 
-    /** A17: las cuatro pestañas de abajo son pestañas, con su sitio, y la elegida se dice elegida. */
+    /** A17: las tres pestañas de abajo son pestañas, con su sitio, y la elegida se dice elegida. */
     @Test
-    fun laBarraDeAbajoSonCuatroPestanasYLaElegidaSeDice() {
+    fun laBarraDeAbajoSonTresPestanasYLaElegidaSeDice() {
         poner { PantallaPrincipal(app) }
         pestanas().let { p ->
-            assertEquals(listOf("Inicio", "Movimientos", "Cartera", "Ajustes"), p.map { it.nombre })
-            assertEquals(listOf(1, 2, 3, 4), p.map { it.posicion })
-            assertEquals(listOf(true, false, false, false), p.map { it.elegido })
+            assertEquals(listOf("Inicio", "Movimientos", "Cartera"), p.map { it.nombre })
+            assertEquals(listOf(1, 2, 3), p.map { it.posicion })
+            assertEquals(listOf(true, false, false), p.map { it.elegido })
             assertTrue(p.all { it.activo })
         }
-        pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
+        pantalla.onNode(hasText("Cartera") and hasClickAction()).performClick()
         pantalla.waitForIdle()
-        assertEquals(listOf(false, false, false, true), pestanas().map { it.elegido })
+        assertEquals(listOf(false, false, true), pestanas().map { it.elegido })
     }
 
     /**
@@ -151,7 +150,7 @@ class LectorDePantallaTest {
         val hoy = AppConjunta.hoyMadridFecha()
         cuentaConAlquiler(hoy.plusDays(3))
         poner { PantallaCalendario(app, alVolver = {}) }
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Saldo previsto").fetchSemanticsNodes().isNotEmpty() }
+        pantalla.esperarTexto("Lo más bajo", subcadena = true)
         val dias = leidos().filter { DIA.containsMatchIn(it.nombre) }
         assertTrue(dias.joinToString("\n"), dias.size >= 28)
         assertTrue(dias.joinToString("\n"), dias.filter { it.pulsable }.all { it.rol == "Button" && it.activo })
@@ -187,7 +186,7 @@ class LectorDePantallaTest {
     }
 
     private fun pestanas(): List<Anunciado> {
-        pantalla.waitUntil(timeoutMillis = 10_000) { leidos().count { it.rol == "Tab" } == 4 }
+        pantalla.waitUntil(timeoutMillis = 10_000) { leidos().count { it.rol == "Tab" } == 3 }
         return leidos().filter { it.rol == "Tab" }
     }
 

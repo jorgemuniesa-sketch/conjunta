@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -57,7 +58,7 @@ private fun FilaObjetivo(progreso: ProgresoObjetivo, alAbrir: () -> Unit) {
             else -> stringResource(R.string.objetivos_falta_de, progreso.falta.enPantalla(), objetivo.importe.enPantalla())
         },
         nota = if (progreso.sinCuenta) null else stringResource(R.string.objetivos_porcentaje, progreso.porcentaje),
-        debajo = if (progreso.sinCuenta) null else { { Box(Modifier.padding(top = 7.dp, bottom = 5.dp)) { BarraObjetivo(progreso, alto = 6.dp) } } },
+        debajo = if (progreso.sinCuenta) null else { { Box(Modifier.clearAndSetSemantics {}.padding(top = 7.dp, bottom = 5.dp)) { BarraObjetivo(progreso, alto = 6.dp) } } },
         alTocar = alAbrir,
     )
 }
