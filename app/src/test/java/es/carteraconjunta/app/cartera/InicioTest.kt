@@ -162,7 +162,7 @@ class InicioTest {
         pantalla.onNodeWithText("Ana").performClick()
         esperar("No hay cuentas en esta vista.")
 
-        pantalla.onNodeWithText("Cuentas y conexiones").performScrollTo().performClick()
+        pantalla.onNodeWithText("Cuentas y bancos").performScrollTo().performClick()
         esperar("Conectar banco")
         volverAInicio()
         esperar("Personalizar Inicio")

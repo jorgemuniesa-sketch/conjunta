@@ -95,10 +95,6 @@ data class AnalisisMes(
 ) {
     /** El mes aún no ha acabado: compararlo con otro mes entero no dice nada. El último día ya cuenta como entero. */
     val enCurso: Boolean get() = YearMonth.from(hoy) == mes && acumulado.actual.size < acumulado.diasMes
-
-    /** Lo gastado frente al mes anterior: hasta el mismo día si el mes va en curso, como el widget «Este mes». */
-    val gastosFrenteAlAnterior: Variacion
-        get() = if (enCurso) Variacion(resumen.totales.gastos, acumulado.anteriorMismoDia) else resumen.gastosVsAnterior
 }
 
 object Analisis {

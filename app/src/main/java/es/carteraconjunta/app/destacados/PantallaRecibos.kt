@@ -218,7 +218,7 @@ private const val CALENDARIO_DESDE_RECIBOS = "recibos"
 private fun EnlaceCalendario(alAbrir: () -> Unit) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Raya()
-        FilaMenu(EntradaMenu(stringResource(R.string.calendario_ver), stringResource(R.string.recibos_calendario_detalle), R.drawable.ic_calendario, alAbrir = alAbrir))
+        FilaMenu(EntradaMenu(stringResource(R.string.calendario_ver), stringResource(R.string.recibos_calendario_detalle), alAbrir = alAbrir))
     }
 }
 

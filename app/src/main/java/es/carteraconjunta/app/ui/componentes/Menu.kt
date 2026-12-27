@@ -1,7 +1,6 @@
 package es.carteraconjunta.app.ui.componentes
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -113,14 +112,13 @@ fun PantallaInterior(
 }
 
 /**
- * Una entrada de un menú: su [icono], su [titulo] y una línea de [estado] que dice cómo está eso ahora. Con [atencion]
+ * Una entrada de un menú: su [titulo] y una línea de [estado] que dice cómo está eso ahora. Con [atencion]
  * el estado pide que se mire (va en su color; lo dice el texto, no solo el color). Sin [alAbrir] solo informa.
  */
 @Immutable
 class EntradaMenu(
     val titulo: String,
     val estado: String?,
-    @DrawableRes val icono: Int,
     val atencion: Boolean = false,
     val alAbrir: (() -> Unit)? = null,
 )

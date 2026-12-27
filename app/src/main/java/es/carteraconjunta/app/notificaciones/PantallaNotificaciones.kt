@@ -161,7 +161,7 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
                         Text(stringResource(R.string.notificaciones_sin_cuenta), style = MaterialTheme.typography.bodyMedium, color = Conjunta.colores.atencion)
                     })
                 }
-                FilaMenu(EntradaMenu(stringResource(R.string.notificaciones_cambiar), null, R.drawable.ic_bancos_tarjeta, alAbrir = abrir))
+                FilaMenu(EntradaMenu(stringResource(R.string.notificaciones_cambiar), null, alAbrir = abrir))
             }
             if (sinAjuste) BandaAviso(stringResource(R.string.notificaciones_sin_ajuste))
         } else {

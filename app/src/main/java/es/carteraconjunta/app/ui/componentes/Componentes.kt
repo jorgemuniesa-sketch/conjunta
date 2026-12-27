@@ -486,21 +486,6 @@ fun ChipOpcion(texto: String, elegida: Boolean, alElegir: () -> Unit, modifier: 
 }
 
 /**
- * De qué está hecho un total: las [partes] (fracción de 0 a 1 y su color) una detrás de otra, separadas por un filo de
- * papel. Decorativa: lo que dice va escrito al lado.
- */
-@Composable
-fun BarraComposicion(partes: List<Pair<Float, Color>>, modifier: Modifier = Modifier, alto: Dp = 24.dp) {
-    val visibles = partes.filter { it.first > 0f }
-    Row(modifier.fillMaxWidth().height(alto), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        visibles.forEach { (fraccion, color) ->
-            val animada by animateFloatAsState(fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "parte")
-            Box(Modifier.weight(animada.coerceAtLeast(0.001f)).fillMaxHeight().background(color))
-        }
-    }
-}
-
-/**
  * Lo hecho frente a lo que falta (un tope de gasto, un objetivo, el colchón): una barra fina a escuadra que crece desde
  * cero al aparecer. [fraccion] va de 0 a 1. Con [marca] (también de 0 a 1), una muesca que dice por dónde se suele ir. Se
  * anuncia como progreso.

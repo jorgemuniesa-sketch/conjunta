@@ -492,13 +492,13 @@ private fun TodoLoDemas(hayConjunta: Boolean, alCalendario: () -> Unit, alAbrir:
     GrupoMenu(
         stringResource(R.string.inicio_mas),
         listOfNotNull(
-            EntradaMenu(stringResource(R.string.inicio_mas_calendario), null, R.drawable.ic_calendario, alAbrir = alCalendario),
-            EntradaMenu(stringResource(R.string.recibos_titulo), null, R.drawable.ic_cat_comisiones) { alAbrir(InteriorInicio.RECIBOS) },
-            if (hayConjunta) EntradaMenu(stringResource(R.string.inicio_mas_conjunta), null, R.drawable.ic_cuentas) { alAbrir(InteriorInicio.CONJUNTA) } else null,
-            EntradaMenu(stringResource(R.string.inicio_mas_patrimonio), null, R.drawable.ic_grafico) { alAbrir(InteriorInicio.PATRIMONIO) },
-            EntradaMenu(stringResource(R.string.inicio_mas_objetivos), null, R.drawable.ic_objetivo_meta) { alAbrir(InteriorInicio.OBJETIVOS) },
-            EntradaMenu(stringResource(R.string.inicio_mas_colchon), null, R.drawable.ic_objetivo_colchon) { alAbrir(InteriorInicio.COLCHON) },
-            EntradaMenu(stringResource(R.string.inicio_mas_cuentas), null, R.drawable.ic_cuentas) { alAbrir(InteriorInicio.CUENTAS) },
+            EntradaMenu(stringResource(R.string.inicio_mas_calendario), null, alAbrir = alCalendario),
+            EntradaMenu(stringResource(R.string.recibos_titulo), null) { alAbrir(InteriorInicio.RECIBOS) },
+            if (hayConjunta) EntradaMenu(stringResource(R.string.inicio_mas_conjunta), null) { alAbrir(InteriorInicio.CONJUNTA) } else null,
+            EntradaMenu(stringResource(R.string.inicio_mas_patrimonio), null) { alAbrir(InteriorInicio.PATRIMONIO) },
+            EntradaMenu(stringResource(R.string.inicio_mas_objetivos), null) { alAbrir(InteriorInicio.OBJETIVOS) },
+            EntradaMenu(stringResource(R.string.inicio_mas_colchon), null) { alAbrir(InteriorInicio.COLCHON) },
+            EntradaMenu(stringResource(R.string.cuentas), null) { alAbrir(InteriorInicio.CUENTAS) },
         ),
     )
 }

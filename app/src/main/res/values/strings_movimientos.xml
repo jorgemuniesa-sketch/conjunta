@@ -9,7 +9,7 @@
     <string name="movimientos_editar_presupuestos">Editar</string>
 
     <string name="movimientos_vacio_titulo">Aún no hay movimientos</string>
-    <string name="movimientos_vacio_texto">Cuando conectéis los bancos (en Inicio, abajo, en «Cuentas y conexiones»), los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto podéis revisarlas.</string>
+    <string name="movimientos_vacio_texto">Cuando conectéis los bancos (en Inicio, abajo, en «Cuentas y bancos»), los movimientos llegarán solos y se clasificarán con las palabras clave. Mientras tanto podéis revisarlas.</string>
     <string name="movimientos_hoy">Hoy · %1$s</string>
     <string name="movimientos_ayer">Ayer · %1$s</string>
     <string name="movimientos_vacio_mes_titulo">Un mes en blanco</string>

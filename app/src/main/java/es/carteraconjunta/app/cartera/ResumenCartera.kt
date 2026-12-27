@@ -55,8 +55,8 @@ import java.time.LocalDate
 
 /**
  * Lo primero de la pestaña: la cartera de la vista en una frase (lo que vale y lo que ha ganado), su dibujo (lo que valía
- * cada día frente a lo aportado) y debajo lo invertido, lo que rinde al año ([rentabilidad]; null mientras se calcula o si no
- * se puede: lo dice [rentabilidadSabida]), lo que cuesta al año y, si se ha vendido algo, lo que se ganó.
+ * cada día frente a lo aportado) y debajo lo invertido, lo que rinde al año si ya lo hay ([rentabilidad]; null mientras se
+ * calcula o si no se puede: lo dice [rentabilidadSabida]), lo que cuesta al año y, si se ha vendido algo, lo que se ganó.
  */
 @Composable
 internal fun ResumenCartera(
@@ -90,16 +90,18 @@ internal fun ResumenCartera(
         }
         AportadoYValor(cartera.evolucion, hoy, pie = conPrecios.takeIf { duda == null })
         val ter = cartera.coste.terMedio
+        // Con menos de un año no se dice lo que rinde: sería otro tanto por ciento parecido al de la frase, y ninguno al año.
+        val conUnAno = cartera.evolucion.firstOrNull()?.fecha?.isAfter(hoy.minusYears(1)) == false
         Cifras(
             listOfNotNull(
                 Cifra(stringResource(R.string.panel_invertido), cifras.invertido.formatear()),
-                if (rentabilidad != null || !rentabilidadSabida) rindeAlAno(rentabilidad) else null,
+                if (rentabilidad?.anual != null || (!rentabilidadSabida && conUnAno)) rindeAlAno(rentabilidad?.anual) else null,
                 Cifra(stringResource(R.string.cartera_coste_al_ano), cartera.coste.alAno.formatear(), nota = ter?.let { stringResource(R.string.cartera_coste_nota, porcentajeCorto(it)) })
                     .takeIf { ter != null },
             ),
         )
         // Con algún ETF sin su comisión puesta, lo que cuesta al año es solo lo de los demás: se dice cuál falta.
-        val sinComision = cartera.coste.sinTer.map { isin -> cartera.filas.firstOrNull { it.etf.isin == isin }?.etf?.nombre ?: isin }
+        val sinComision = cartera.coste.sinTer.map { isin -> cartera.filas.firstOrNull { it.etf.isin == isin }?.etf?.nombre?.let(::nombreCorto) ?: isin }
         if (ter != null && sinComision.isNotEmpty()) {
             Text(
                 stringResource(R.string.cartera_coste_sin_ter, sinComision.joinToString(", ")),
@@ -108,29 +110,24 @@ internal fun ResumenCartera(
             )
         }
         GanadoAlVender(cifras.realizada)
-        if (rentabilidad != null) AyudaPlegada(stringResource(R.string.cartera_rinde_explicacion), etiqueta = stringResource(R.string.cartera_rinde_ayuda))
+        if (rentabilidad?.anual != null) AyudaPlegada(stringResource(R.string.cartera_rinde_explicacion), etiqueta = stringResource(R.string.cartera_rinde_ayuda))
     }
 }
 
 /**
- * Lo que rinde la cartera al año contando cuándo entró cada euro (TIR). Con menos de un año de datos no se anualiza, que da
- * cifras disparatadas: es lo que lleva en total. Mientras se calcula, una raya: así no se mueve lo de al lado al llegar.
+ * Lo que rinde la cartera al año contando cuándo entró cada euro (TIR). Mientras se calcula, una raya: así no se mueve lo de
+ * al lado al llegar.
  */
 @Composable
-private fun rindeAlAno(rentabilidad: RentabilidadCartera?): Cifra {
-    val anual = rentabilidad?.anual
-    val cuanto = anual ?: rentabilidad?.periodo
-    return Cifra(
-        stringResource(if (rentabilidad == null || anual != null) R.string.cartera_rinde_al_ano else R.string.cartera_rinde_en_total),
-        cuanto?.let(FormatoAnalisis::porcentajeConSigno) ?: stringResource(R.string.cartera_rinde_sin_saber),
-        nota = if (rentabilidad != null && anual == null) stringResource(R.string.cartera_rinde_menos_de_un_ano) else null,
-        color = when (cuanto?.signum()) {
-            1 -> Conjunta.colores.positivo
-            -1 -> Conjunta.colores.negativo
-            else -> Color.Unspecified
-        },
-    )
-}
+private fun rindeAlAno(anual: BigDecimal?): Cifra = Cifra(
+    stringResource(R.string.cartera_rinde_al_ano),
+    anual?.let(FormatoAnalisis::porcentajeConSigno) ?: stringResource(R.string.cartera_rinde_sin_saber),
+    color = when (anual?.signum()) {
+        1 -> Conjunta.colores.positivo
+        -1 -> Conjunta.colores.negativo
+        else -> Color.Unspecified
+    },
+)
 
 /**
  * «Vuestros ETF valen **28.659 €** y han ganado **5.045 €**, un **21,4 %**.». En euros redondos: al céntimo están en la
@@ -293,7 +290,7 @@ private fun FilaSinPosicion(fondo: Fondo, precio: EstadoPrecio?, alAbrir: () -> 
     } else {
         stringResource(R.string.cartera_ultimo_precio, precioEnEuros(ultimo.precio), Fechas.corta(ultimo.fecha))
     }
-    FilaMenu(EntradaMenu(nombreCorto(fondo.nombre), "${fondo.ticker} · $textoPrecio", R.drawable.ic_cartera, alAbrir = alAbrir))
+    FilaMenu(EntradaMenu(nombreCorto(fondo.nombre), "${fondo.ticker} · $textoPrecio", alAbrir = alAbrir))
 }
 
 @Composable

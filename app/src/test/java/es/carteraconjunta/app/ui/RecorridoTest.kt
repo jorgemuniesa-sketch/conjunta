@@ -87,7 +87,7 @@ class RecorridoTest {
         esperar("Lo que hay")
 
         // La lista de cuentas está en el menú del final.
-        pantalla.onNode(hasText("Cuentas y conexiones") and hasClickAction()).performScrollTo().performClick()
+        pantalla.onNode(hasText("Cuentas y bancos") and hasClickAction()).performScrollTo().performClick()
         esperar("Conectar banco")
         volverA("Inicio")
         esperar("Lo que hay")
@@ -143,7 +143,7 @@ class RecorridoTest {
         // Cada fila, con algo que solo está dentro de su pantalla. El título de la pantalla es el de la fila.
         listOf(
             "Nombres" to "Este móvil es de Ana.",
-            "Cuentas" to "Conectar banco",
+            "Cuentas y bancos" to "Conectar banco",
             "Sincronizar" to "Emparejar",
             "Copias de los datos" to "Guardar una copia",
             "Claves" to "Clave de Ana",

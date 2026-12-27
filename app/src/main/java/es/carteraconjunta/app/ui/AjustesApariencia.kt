@@ -169,7 +169,7 @@ internal fun PantallaApariencia(app: AppConjunta, volverA: String, alVolver: () 
                         alCambiar = preferencias::ocultarImportes,
                     )
                     FilaMenu(
-                        EntradaMenu(stringResource(R.string.personalizar_ajustes_titulo), estadoQueSeVe(app), R.drawable.ic_editar) {
+                        EntradaMenu(stringResource(R.string.personalizar_ajustes_titulo), estadoQueSeVe(app)) {
                             queSeVe = true
                         },
                     )

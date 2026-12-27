@@ -187,6 +187,6 @@
 
     <string name="cartera">Cartera</string>
     <string name="movimientos">Movimientos</string>
-    <string name="cuentas">Cuentas</string>
+    <string name="cuentas">Cuentas y bancos</string>
     <string name="anadir">Añadir</string>
 </resources>

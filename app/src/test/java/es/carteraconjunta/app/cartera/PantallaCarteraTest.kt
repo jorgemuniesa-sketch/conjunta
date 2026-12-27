@@ -113,16 +113,32 @@ class PantallaCarteraTest {
         pantalla.onNode(hasText("Invertido") and hasText("1.000,00\u00A0€")).assertExists()
         // El 0,20 % de 1.326 € son 2,652 €.
         pantalla.onNode(hasText("Cuesta al año") and hasText("2,65\u00A0€") and hasText("un 0,20\u00A0%")).assertExists()
-        // La partida es de hace 40 días, a 100 €: con menos de un año no se anualiza, es lo que lleva en total.
-        esperar("Rinde en total")
-        pantalla.onNode(hasText("Rinde en total") and hasText("+10,5\u00A0%") and hasText("menos de un año")).assertExists()
+        // La partida es de hace 40 días: con menos de un año no se dice lo que rinde, que sería otro tanto por ciento parecido.
+        assertEquals(0, pantalla.onAllNodesWithText("Rinde", substring = true).fetchSemanticsNodes().size)
+        // Con un solo ETF, lo que pesa no dice nada: su fila lleva solo el ticker.
+        pantalla.onNodeWithText("EUNL").assertExists()
+        assertEquals(0, pantalla.onAllNodesWithText("de la cartera", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun conMasDeUnAnoDiceLoQueRindeAlAnoYEnQueSeDiferenciaDeLoGanado() {
+        val world = BaseDePrueba.WORLD.isin
+        val dia = hoy.minusDays(800)
+        runBlocking {
+            app.precios.guardar(listOf(Precio(world, dia, BigDecimal("80"), FuentePrecio.EODHD)))
+            app.cartera.guardarParticipaciones(Participaciones(Persona.P1, world, BigDecimal("10"), BigDecimal("80"), dia, OrigenParticipaciones.MANUAL))
+        }
+        abrir()
+
+        esperar("Rinde al año")
+        // De 80 € a 110,50 € en 800 días: 1,38125 elevado a 365/800 es 1,159.
+        pantalla.waitUntil(30_000) {
+            pantalla.onAllNodes(hasText("Rinde al año") and hasText("+15,9\u00A0%")).fetchSemanticsNodes().isNotEmpty()
+        }
         // En qué se diferencia del tanto por ciento de arriba va plegado, y sale al tocarlo.
         assertEquals(0, pantalla.onAllNodesWithText("(TIR)", substring = true).fetchSemanticsNodes().size)
         pantalla.onNodeWithText("¿Por qué no es el mismo porcentaje de arriba?").performScrollTo().performClick()
         pantalla.onNodeWithText("(TIR)", substring = true).assertExists()
-        // Con un solo ETF, lo que pesa no dice nada: su fila lleva solo el ticker.
-        pantalla.onNodeWithText("EUNL").assertExists()
-        assertEquals(0, pantalla.onAllNodesWithText("de la cartera", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test

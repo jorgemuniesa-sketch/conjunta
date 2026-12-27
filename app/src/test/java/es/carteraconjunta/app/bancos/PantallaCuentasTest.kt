@@ -127,7 +127,7 @@ class PantallaCuentasTest {
         esperar("Alias y titular", enLista = true)
         assertEquals(0, cuantos(RESUMEN))
         // La vuelta de una cuenta abierta desde la lista lleva a la lista, no fuera.
-        pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
+        pantalla.onNode(hasText("Cuentas y bancos") and hasClickAction()).performClick()
         esperar(RESUMEN)
         assertEquals(0, salidas)
 
@@ -245,7 +245,7 @@ class PantallaCuentasTest {
         pantalla.setContent {
             TemaConjunta {
                 PantallaCuenta(
-                    app, casa, "Cuentas", {}, enCurso = null, puedeLeer = true, aMedias = null, alPegarVuelta = {},
+                    app, casa, "Cuentas y bancos", {}, enCurso = null, puedeLeer = true, aMedias = null, alPegarVuelta = {},
                     alDescartarAMedias = {}, alLeerAhora = {}, avisoLectura = fallo, alReconectar = {}, alEditarAlias = {},
                     alCambiarTitular = {}, alCambiarSoloInversion = {},
                 )
@@ -301,7 +301,7 @@ class PantallaCuentasTest {
         assertEquals(0, pantalla.onAllNodesWithText("no sale", substring = true).fetchSemanticsNodes().size)
 
         // Se vuelve a la lista.
-        pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
+        pantalla.onNode(hasText("Cuentas y bancos") and hasClickAction()).performClick()
         esperar(RESUMEN)
     }
 
@@ -410,7 +410,7 @@ class PantallaCuentasTest {
         pantalla.waitUntil(10_000) {
             runCatching { pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Banco Inventado ···0033 · Benito")) }.isSuccess
         }
-        pantalla.onNode(hasText("Cuentas") and hasClickAction()).performClick()
+        pantalla.onNode(hasText("Cuentas y bancos") and hasClickAction()).performClick()
         esperar(RESUMEN)
         // En la lista, Ana se queda con su nómina y Benito suma la cuenta de ahorro.
         assertEquals(1, cuantos("5.917,40\u00A0€"))
@@ -521,7 +521,7 @@ class PantallaCuentasTest {
         pantalla.onNode(hasText("Inicio") and hasClickAction()).performClick()
         esperar("Personalizar Inicio")
         // El menú del final lleva a la lista.
-        pantalla.onNodeWithText("Cuentas y conexiones").performScrollTo().performClick()
+        pantalla.onNodeWithText("Cuentas y bancos").performScrollTo().performClick()
         esperar(RESUMEN)
     }
 

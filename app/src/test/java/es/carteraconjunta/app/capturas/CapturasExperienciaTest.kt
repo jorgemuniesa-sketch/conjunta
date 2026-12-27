@@ -292,7 +292,7 @@ class CapturasExperienciaTest : CapturasBase() {
             esperar("Guardar una copia")
             foto("exp-ajustes-copias", alta = true)
             pulsar("Ajustes")
-            pulsar("Cuentas")
+            pulsar("Cuentas y bancos")
             esperar("en 3 cuentas", subcadena = true)
             foto("exp-ajustes-cuentas")
         }

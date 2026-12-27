@@ -1,9 +1,8 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.compose.ui.test.hasSetTextAction
-import es.carteraconjunta.app.ui.esperarTexto
-import es.carteraconjunta.app.ui.inicioEntero
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,7 +15,9 @@ import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.app.ui.inicioEntero
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -24,6 +25,9 @@ import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.objetivos.IconoObjetivo
 import es.carteraconjunta.core.objetivos.Objetivo
 import es.carteraconjunta.core.objetivos.QueCuenta
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -34,9 +38,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 
 /**
  * La tarjeta de objetivos de Inicio y su pantalla: invitar a crear el primero, crear con validación, editar, borrar con
@@ -99,8 +100,9 @@ class PantallaObjetivosTest {
 
     private fun pulsar(texto: String) {
         val nodo = pantalla.onNodeWithText(texto)
-        // La cabecera, con la vuelta, no se desplaza.
-        runCatching { nodo.performScrollTo() }
+        // La cabecera, con la vuelta, no se desplaza. Y lo que ya se ve, tampoco: «Editar» sobresale de su título por arriba, y
+        // performScrollTo no acaba nunca si lo que busca asoma por encima del principio de la lista.
+        if (!nodo.isDisplayed()) nodo.performScrollTo()
         nodo.performClick()
     }
 

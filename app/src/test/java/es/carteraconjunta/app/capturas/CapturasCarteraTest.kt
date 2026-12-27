@@ -653,7 +653,7 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena {
             esperar("Todo lo demás")
-            pulsar("Cuentas y conexiones")
+            pulsar("Cuentas y bancos")
             pulsar("Cuenta nómina")
             esperar("Diferencia")
             pantalla.onNode(hasContentDescription("Al tocar el gráfico se ve el saldo", substring = true)).performTouchInput { click(Offset(width * 0.42f, centerY)) }

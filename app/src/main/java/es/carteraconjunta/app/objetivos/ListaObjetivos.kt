@@ -73,42 +73,43 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
 
     BackHandler(onBack = alVolver)
     Column(modifier.fillMaxSize()) {
-    CabeceraInterior(stringResource(R.string.inicio), alVolver, stringResource(R.string.inicio_tarjeta_objetivos), Modifier.padding(horizontal = Espacio.margen)) {
-        if (listo != null && listo.progresos.isNotEmpty()) AccionCabecera(stringResource(R.string.objetivos_anadir), R.drawable.ic_anadir) { editando = NUEVO }
-    }
-    Column(
-        Modifier
-            .weight(1f)
-            .verticalScroll(desplazamiento)
-            .padding(horizontal = Espacio.margen)
-            .padding(top = Espacio.xs, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
-    ) {
-        when {
-            // Mientras llega el primer cálculo no se dice que no hay objetivos: todavía no se sabe.
-            listo == null -> Esqueleto {
-                repeat(2) { Hueso(Modifier.fillMaxWidth().height(200.dp)) }
-            }
-            listo.progresos.isEmpty() -> EstadoVacio(
-                stringResource(R.string.objetivos_vacio_titulo),
-                stringResource(R.string.objetivos_vacio_texto),
-                accion = stringResource(R.string.objetivos_crear) to { editando = NUEVO },
-            )
-            else -> {
-                val nombres = nombresVista { app.preferencias.nombre(it) }
-                listo.progresos.forEach { progreso ->
-                    TarjetaObjetivo(progreso, listo.cuentas, nombres, alEditar = { editando = progreso.objetivo.id })
+        CabeceraInterior(stringResource(R.string.inicio), alVolver, stringResource(R.string.inicio_tarjeta_objetivos), Modifier.padding(horizontal = Espacio.margen)) {
+            if (listo != null && listo.progresos.isNotEmpty()) AccionCabecera(stringResource(R.string.objetivos_anadir), R.drawable.ic_anadir) { editando = NUEVO }
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(desplazamiento)
+                .padding(horizontal = Espacio.margen)
+                // «Editar» pide 48 dp y se sale por arriba de su título: con menos aire, lo recortaba el borde de la lista.
+                .padding(top = Espacio.s, bottom = Espacio.xxl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
+        ) {
+            when {
+                // Mientras llega el primer cálculo no se dice que no hay objetivos: todavía no se sabe.
+                listo == null -> Esqueleto {
+                    repeat(2) { Hueso(Modifier.fillMaxWidth().height(200.dp)) }
                 }
-                if (listo.progresos.any { it.ritmo != null }) {
-                    Text(
-                        stringResource(R.string.objetivos_nota_estimacion),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                listo.progresos.isEmpty() -> EstadoVacio(
+                    stringResource(R.string.objetivos_vacio_titulo),
+                    stringResource(R.string.objetivos_vacio_texto),
+                    accion = stringResource(R.string.objetivos_crear) to { editando = NUEVO },
+                )
+                else -> {
+                    val nombres = nombresVista { app.preferencias.nombre(it) }
+                    listo.progresos.forEach { progreso ->
+                        TarjetaObjetivo(progreso, listo.cuentas, nombres, alEditar = { editando = progreso.objetivo.id })
+                    }
+                    if (listo.progresos.any { it.ritmo != null }) {
+                        Text(
+                            stringResource(R.string.objetivos_nota_estimacion),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
-    }
     }
 }
 

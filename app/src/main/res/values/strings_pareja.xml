@@ -53,7 +53,7 @@
 
     <!-- Estados vacíos -->
     <string name="pareja_sin_conjunta_titulo">Aún no hay cuenta conjunta</string>
-    <string name="pareja_sin_conjunta_texto">Conectad vuestra cuenta común y ponedle «Conjunta» como titular (en Inicio, abajo, en «Cuentas y conexiones»). Aquí se verá lo que entra, lo que sale y la diferencia.</string>
+    <string name="pareja_sin_conjunta_texto">Conectad vuestra cuenta común y ponedle «Conjunta» como titular (en Inicio, abajo, en «Cuentas y bancos»). Aquí se verá lo que entra, lo que sale y la diferencia.</string>
     <string name="pareja_sin_movimiento_titulo">Aún no ha entrado ni salido nada</string>
     <string name="pareja_sin_movimiento_texto">Cuando se mueva dinero en la cuenta conjunta se verá aquí lo que entra, lo que sale y la diferencia, con cada movimiento.</string>
     <string name="pareja_ver">Ver</string>

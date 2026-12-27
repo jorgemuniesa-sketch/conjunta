@@ -290,7 +290,7 @@ internal fun PantallaQueSeVe(app: AppConjunta, volverA: String, alVolver: () -> 
 
 @Composable
 private fun entradaDe(app: AppConjunta, pantalla: PantallaPersonalizable<*>, alAbrir: () -> Unit): EntradaMenu =
-    EntradaMenu(nombrePantalla(pantalla), estadoDe(recordarDisposicion(app, pantalla)), iconoPantalla(pantalla), alAbrir = alAbrir)
+    EntradaMenu(nombrePantalla(pantalla), estadoDe(recordarDisposicion(app, pantalla)), alAbrir = alAbrir)
 
 /** Cómo está una pantalla, en pocas palabras: como viene, en otro orden o cuántas secciones tiene ocultas. */
 @Composable
@@ -335,16 +335,6 @@ fun nombrePantalla(pantalla: PantallaPersonalizable<*>): String = stringResource
         else -> R.string.personalizar_pantalla_cuenta
     },
 )
-
-@DrawableRes
-private fun iconoPantalla(pantalla: PantallaPersonalizable<*>): Int = when (pantalla) {
-    PantallaPersonalizable.INICIO -> R.drawable.ic_inicio
-    PantallaPersonalizable.MOVIMIENTOS -> R.drawable.ic_movimientos
-    PantallaPersonalizable.ANALISIS -> R.drawable.ic_calendario
-    PantallaPersonalizable.CARTERA -> R.drawable.ic_cartera
-    PantallaPersonalizable.ETF -> R.drawable.ic_cat_inversion
-    else -> R.drawable.ic_cuentas
-}
 
 /** El título del editor de una pantalla, que es también lo que dice su acceso: «Personalizar Cartera». */
 @Composable

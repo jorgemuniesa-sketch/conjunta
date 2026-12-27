@@ -135,7 +135,7 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 
 1. En el panel de Enable Banking, el dueño de cada clave genera una clave nueva para su aplicación y descarga el `.pem`.
 2. En el móvil nuevo: instalar la APK, primer arranque, importar la clave nueva y emparejar con el otro móvil (o restaurar la última exportación).
-3. Volver a conectar los bancos de esa persona desde *Inicio* → *Cuentas y conexiones* (abajo).
+3. Volver a conectar los bancos de esa persona desde *Inicio* → *Cuentas y bancos* (abajo).
 
 ### Claves y direcciones
 

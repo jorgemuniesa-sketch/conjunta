@@ -69,7 +69,7 @@ class CapturasCuentasTest : CapturasBase() {
         conCuentas()
         escena {
             inicioListo()
-            pulsar("Cuentas y conexiones")
+            pulsar("Cuentas y bancos")
             esperar("en 3 cuentas", subcadena = true)
             foto("cuentas", alta = true)
             pulsar("Conectar banco")
@@ -83,7 +83,7 @@ class CapturasCuentasTest : CapturasBase() {
         conCuentas()
         escena {
             inicioListo()
-            pulsar("Cuentas y conexiones")
+            pulsar("Cuentas y bancos")
             esperar("en 3 cuentas", subcadena = true)
             pulsar("Cuenta de casa")
             // Primero, que ya esté la pantalla de la cuenta: hasta entonces la lista que se desplaza es la de cuentas.
@@ -209,7 +209,7 @@ class CapturasCuentasTest : CapturasBase() {
         )) {
             escena(contenido = {
                 PantallaCuenta(
-                    app, casa, "Cuentas", {}, enCurso = enCurso, puedeLeer = enCurso == null, aMedias = null, alPegarVuelta = {},
+                    app, casa, "Cuentas y bancos", {}, enCurso = enCurso, puedeLeer = enCurso == null, aMedias = null, alPegarVuelta = {},
                     alDescartarAMedias = {}, alLeerAhora = {}, avisoLectura = aviso, alReconectar = {}, alEditarAlias = {},
                     alCambiarTitular = {}, alCambiarSoloInversion = {},
                     modifier = Modifier.background(MaterialTheme.colorScheme.background),
@@ -266,7 +266,7 @@ class CapturasCuentasTest : CapturasBase() {
         }
         escena {
             esperar("Todo lo demás")
-            pulsar("Cuentas y conexiones")
+            pulsar("Cuentas y bancos")
             esperar("en 3 cuentas", subcadena = true)
             pulsar("Historial de lecturas", enLista = true)
             esperar("Cada cuenta")

@@ -372,8 +372,6 @@
     <string name="cartera_etf_posicion_a">%1$s part. a %2$s</string>
     <!-- Lo que rinde la cartera al año, contando cuándo entró cada euro (TIR) -->
     <string name="cartera_rinde_al_ano">Rinde al año</string>
-    <string name="cartera_rinde_en_total">Rinde en total</string>
-    <string name="cartera_rinde_menos_de_un_ano">menos de un año</string>
     <string name="cartera_rinde_sin_saber">—</string>
     <string name="cartera_rinde_ayuda">¿Por qué no es el mismo porcentaje de arriba?</string>
     <string name="cartera_rinde_explicacion">El de arriba es la ganancia sobre lo que costaron los ETF. Lo que rinde cuenta además el tiempo que lleva dentro cada euro (TIR): lo metido el mes pasado aún no ha tenido un año para crecer.</string>

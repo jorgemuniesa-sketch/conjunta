@@ -142,7 +142,6 @@ internal fun PantallaSincronizacion(app: AppConjunta, soloEmparejar: Boolean = f
                 EntradaMenu(
                     stringResource(R.string.sinc_volver_a_emparejar),
                     stringResource(R.string.sinc_volver_a_emparejar_texto),
-                    R.drawable.ic_sincronizar,
                     alAbrir = { pulsar(Modo.EMPAREJAR) },
                 ),
             )

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -92,7 +93,8 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             val nodos = pantalla.onAllNodes(buscado).fetchSemanticsNodes()
             if (nodos.isNotEmpty()) {
                 val nodo = pantalla.onAllNodes(buscado)[0]
-                runCatching { nodo.performScrollTo() }
+                // Lo que ya se ve no se desplaza: performScrollTo no acaba si el nodo asoma por encima del principio de la lista.
+                runCatching { if (!nodo.isDisplayed()) nodo.performScrollTo() }
                 nodo.performClick()
                 pantalla.waitForIdle()
                 return true
@@ -202,8 +204,8 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             // Inicio y sus pantallas interiores.
             Paso("Inicio"),
             Paso("Inicio", "Vuestro patrimonio"),
-            Paso("Inicio", "Cuentas y conexiones"),
-            Paso("Inicio", "Cuentas y conexiones", "Historial de lecturas"),
+            Paso("Inicio", "Cuentas y bancos"),
+            Paso("Inicio", "Cuentas y bancos", "Historial de lecturas"),
             Paso("Inicio", "Cuenta nómina"),
             Paso("Inicio", "Cuenta de casa"),
             Paso("Inicio", "Cuenta de efectivo"),
@@ -262,7 +264,7 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             // Ajustes y cada una de sus pantallas.
             Paso("Ajustes"),
             Paso("Ajustes", "Nombres"),
-            Paso("Ajustes", "Cuentas"),
+            Paso("Ajustes", "Cuentas y bancos"),
             Paso("Ajustes", "Sincronizar"),
             Paso("Ajustes", "Copias de los datos"),
             Paso("Ajustes", "Claves"),

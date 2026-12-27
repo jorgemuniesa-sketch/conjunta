@@ -64,7 +64,6 @@
     <string name="inicio_mas_patrimonio">Vuestro patrimonio</string>
     <string name="inicio_mas_objetivos">Objetivos de ahorro</string>
     <string name="inicio_mas_colchon">Vuestro colchón</string>
-    <string name="inicio_mas_cuentas">Cuentas y conexiones</string>
     <!-- Un mes que ya acabó. -->
     <string name="mes_cerrado_total">En %1$s gastasteis</string>
     <string name="mes_cerrado_persona">En %1$s %2$s gastó</string>

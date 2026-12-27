@@ -193,7 +193,7 @@ fun TopComercios(comercios: List<Comercio>, alVer: (Comercio) -> Unit, modifier:
 private fun EntradaAlAno(ano: Int, alVer: () -> Unit) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Raya()
-        FilaMenu(EntradaMenu(stringResource(R.string.analisis_ano_titulo, ano), stringResource(R.string.analisis_ano_entrada), R.drawable.ic_calendario, alAbrir = alVer))
+        FilaMenu(EntradaMenu(stringResource(R.string.analisis_ano_titulo, ano), stringResource(R.string.analisis_ano_entrada), alAbrir = alVer))
     }
 }
 

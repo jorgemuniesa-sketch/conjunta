@@ -218,7 +218,6 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                 stringResource(R.string.ajustes_pareja_nombres, nombre(Persona.P1), nombre(Persona.P2)),
                 yo?.let { stringResource(R.string.ajustes_este_movil, nombre(it)) },
             ).joinToString(" · "),
-            R.drawable.ic_persona,
         ) { alIrA(SeccionAjustes.NOMBRES) },
         run {
             val otra = yo?.otra
@@ -234,7 +233,7 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                 breve is SincronizacionBreve.Atrasada -> stringResource(R.string.ajustes_sinc_atrasada, nombre(otra), cuandoDicho(breve.desde, ahora))
                 else -> stringResource(R.string.ajustes_sinc_emparejado, nombre(otra))
             }
-            EntradaMenu(stringResource(R.string.ajustes_sincronizar), estado, R.drawable.ic_sincronizar, falloLaUltima || atrasada) {
+            EntradaMenu(stringResource(R.string.ajustes_sincronizar), estado, falloLaUltima || atrasada) {
                 alIrA(SeccionAjustes.SINCRONIZAR)
             }
         },
@@ -245,15 +244,14 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
             } else {
                 stringResource(R.string.ajustes_copias_sin_saber)
             },
-            R.drawable.ic_archivo,
         ) { alIrA(SeccionAjustes.COPIAS) },
     )
     val deDonde = listOf(
         estadoCuentas(cuentas, ahora).let { (estado, atencion) ->
-            EntradaMenu(stringResource(R.string.cuentas), estado, R.drawable.ic_cuentas, atencion) { alIrA(SeccionAjustes.CUENTAS) }
+            EntradaMenu(stringResource(R.string.cuentas), estado, atencion) { alIrA(SeccionAjustes.CUENTAS) }
         },
         estadoClaves(leidas, nombre).let { (estado, atencion) ->
-            EntradaMenu(stringResource(R.string.ajustes_claves), estado, R.drawable.ic_llave, atencion) { alIrA(SeccionAjustes.CLAVES) }
+            EntradaMenu(stringResource(R.string.ajustes_claves), estado, atencion) { alIrA(SeccionAjustes.CLAVES) }
         },
         run {
             // Si Android las ha dejado de pasar, eso es lo que se dice; si no, cómo están.
@@ -261,7 +259,6 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
             EntradaMenu(
                 stringResource(R.string.notificaciones_titulo),
                 parado ?: es.carteraconjunta.app.notificaciones.estadoEnAjustes(app),
-                R.drawable.ic_bancos_tarjeta,
                 atencion = parado != null,
             ) { alIrA(SeccionAjustes.NOTIFICACIONES) }
         },
@@ -270,18 +267,16 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
         EntradaMenu(
             stringResource(R.string.ajustes_avisos),
             stringResource(if (conAvisos) R.string.ajustes_avisos_activados else R.string.ajustes_avisos_desactivados),
-            R.drawable.ic_avisos,
         ) { alIrA(SeccionAjustes.AVISOS) },
         run {
             val suTema = stringResource(nombreDeTema(tema))
             EntradaMenu(
                 stringResource(R.string.ajustes_apariencia),
                 if (importesOcultos) stringResource(R.string.ajustes_apariencia_ocultos, suTema) else suTema,
-                R.drawable.ic_apariencia,
             ) { alIrA(SeccionAjustes.APARIENCIA) }
         },
         es.carteraconjunta.app.avisos.resumenEstadoMovil(estadoMovil).let { (estado, atencion) ->
-            EntradaMenu(stringResource(R.string.estado_titulo), estado, R.drawable.ic_cat_telefono, atencion) {
+            EntradaMenu(stringResource(R.string.estado_titulo), estado, atencion) {
                 alIrA(SeccionAjustes.ESTADO)
             }
         },

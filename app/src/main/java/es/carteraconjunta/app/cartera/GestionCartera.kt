@@ -118,7 +118,6 @@ internal fun GestionCartera(
                 EntradaMenu(
                     stringResource(R.string.cartera_cuadre_titulo),
                     detalleDelCuadre(cartera),
-                    R.drawable.ic_sincronizar,
                 ) { acciones.cuadrar(null) },
             )
         }

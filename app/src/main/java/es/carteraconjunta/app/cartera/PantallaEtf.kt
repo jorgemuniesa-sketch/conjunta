@@ -408,7 +408,7 @@ private fun PlanesDelEtf(ficha: FichaEtf, hoy: LocalDate, nombre: (Persona) -> S
         if (ficha.planes.isEmpty()) FilaLibro(stringResource(R.string.cartera_etf_sin_planes), importe = null)
         ficha.planes.forEach { plan ->
             FilaMenu(
-                EntradaMenu("${nombre(plan.persona)} · ${estadoDelPlan(plan, hoy)}", cuandoPlan(plan), R.drawable.ic_calendario) { acciones.editarPlan(plan) },
+                EntradaMenu("${nombre(plan.persona)} · ${estadoDelPlan(plan, hoy)}", cuandoPlan(plan)) { acciones.editarPlan(plan) },
             )
         }
     }
@@ -452,11 +452,11 @@ private val MIL_EUROS = Dinero(100_000)
 private fun AccionesDelEtf(fondo: Fondo, acciones: AccionesCartera) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Raya()
-        FilaMenu(EntradaMenu(stringResource(R.string.cartera_precio_a_mano), null, R.drawable.ic_grafico) { acciones.precioAMano(fondo) })
-        FilaMenu(EntradaMenu(stringResource(R.string.cartera_editar), null, R.drawable.ic_editar) { acciones.editarFondo(fondo) })
+        FilaMenu(EntradaMenu(stringResource(R.string.cartera_precio_a_mano), null) { acciones.precioAMano(fondo) })
+        FilaMenu(EntradaMenu(stringResource(R.string.cartera_editar), null) { acciones.editarFondo(fondo) })
         // En rojo, como todo lo que borra.
         CompositionLocalProvider(LocalContentColor provides Conjunta.colores.negativo) {
-            FilaMenu(EntradaMenu(stringResource(R.string.borrar), null, R.drawable.ic_papelera) { acciones.borrarFondo(fondo) })
+            FilaMenu(EntradaMenu(stringResource(R.string.borrar), null) { acciones.borrarFondo(fondo) })
         }
     }
 }

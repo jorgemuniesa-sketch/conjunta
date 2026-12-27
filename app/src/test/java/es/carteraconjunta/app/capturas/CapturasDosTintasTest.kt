@@ -179,7 +179,7 @@ class CapturasDosTintasTest : CapturasBase() {
         conTodo()
         for ((boton, nombre) in listOf(
             "Calendario de cobros y pagos" to "calendario", "Recibos y suscripciones" to "recibos", "Cuenta conjunta" to "conjunta",
-            "Vuestro patrimonio" to "patrimonio", "Objetivos de ahorro" to "objetivos", "Vuestro colchón" to "colchon", "Cuentas y conexiones" to "cuentas",
+            "Vuestro patrimonio" to "patrimonio", "Objetivos de ahorro" to "objetivos", "Vuestro colchón" to "colchon", "Cuentas y bancos" to "cuentas",
         )) {
             escena {
                 esperar("Todo lo demás")
@@ -205,7 +205,7 @@ class CapturasDosTintasTest : CapturasBase() {
         }
         escena {
             esperar("Todo lo demás")
-            pulsar("Cuentas y conexiones")
+            pulsar("Cuentas y bancos")
             pulsar("Cuenta nómina")
             esperar("Diferencia")
             foto("tintas-cuenta", alta = true)

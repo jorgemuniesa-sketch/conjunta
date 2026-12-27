@@ -105,7 +105,6 @@ internal fun TarjetaCuadre(estado: EstadoCuadre, detalle: String, alCuadrar: () 
                 EntradaMenu(
                     stringResource(if (estado == EstadoCuadre.AL_DIA) R.string.cartera_cuadre_al_dia else R.string.cartera_cuadre_exactas),
                     detalle,
-                    R.drawable.ic_sincronizar,
                     alAbrir = alCuadrar,
                 ),
             )

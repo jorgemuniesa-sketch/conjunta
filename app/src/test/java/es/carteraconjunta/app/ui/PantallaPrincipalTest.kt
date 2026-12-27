@@ -91,7 +91,7 @@ class PantallaPrincipalTest {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
         esperarOculto()
 
-        pantalla.onNodeWithText("Cuentas y conexiones").performScrollTo().performClick()
+        pantalla.onNodeWithText("Cuentas y bancos").performScrollTo().performClick()
         esperar("Conectar banco")
         // Quien entra a las cuentas va a ver sus saldos.
         esperar("1.500,00\u00A0€")
