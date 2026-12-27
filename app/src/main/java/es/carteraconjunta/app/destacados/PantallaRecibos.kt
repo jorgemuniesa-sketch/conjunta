@@ -1,7 +1,12 @@
 package es.carteraconjunta.app.destacados
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +44,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
@@ -49,6 +55,7 @@ import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
+import es.carteraconjunta.app.ui.componentes.Libro
 import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
@@ -292,7 +299,6 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
     var abierto by rememberSaveable { mutableStateOf(false) }
     Seccion(
         stringResource(R.string.recibos_ocultos) + " (" + recibos.size + ")",
-        Modifier.animateContentSize(),
         subtitulo = stringResource(R.string.recibos_ocultos_ayuda),
         accion = {
             BotonTexto(onClick = { abierto = !abierto }, modifier = Modifier.offset(x = Espacio.m)) {
@@ -300,13 +306,19 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
             }
         },
     ) {
-        if (abierto) {
-            recibos.forEach { r ->
-                FilaApagada(
-                    r,
-                    stringResource(R.string.recibos_proximo, cadaCuanto(r.cadaMeses), r.importe.formatear()),
-                    alVolverAContar = { alVolverAContar(r) },
-                ) { alAbrir(r) }
+        AnimatedVisibility(
+            abierto,
+            enter = expandVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeIn(tween(Movimiento.MEDIO, delayMillis = 40)),
+            exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
+        ) {
+            Libro {
+                recibos.forEach { r ->
+                    FilaApagada(
+                        r,
+                        stringResource(R.string.recibos_proximo, cadaCuanto(r.cadaMeses), r.importe.formatear()),
+                        alVolverAContar = { alVolverAContar(r) },
+                    ) { alAbrir(r) }
+                }
             }
         }
     }

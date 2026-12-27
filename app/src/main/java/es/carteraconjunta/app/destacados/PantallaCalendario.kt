@@ -248,7 +248,7 @@ private fun Resumen(resumen: ResumenCalendario, calendario: Calendario, todas: M
                 },
                 // Sin nómina, el saldo del último día, con su fecha.
                 Cifra(
-                    stringResource(if (calendario.hastaLaNomina != null) R.string.calendario_con_la_nomina else R.string.calendario_al_final),
+                    stringResource(if (calendario.hastaLaNomina != null) R.string.calendario_antes_de_la_nomina else R.string.calendario_al_final),
                     aproximado(final.formatear(), resumen.aproximado),
                     nota = fechaCorta(calendario.hastaLaNomina?.let { calendario.nomina?.fecha } ?: calendario.hasta, hoy),
                     color = colorDe(final),

@@ -8,8 +8,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +33,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -67,11 +63,11 @@ import es.carteraconjunta.app.ui.SeccionAjustes
 import es.carteraconjunta.app.ui.componentes.BandaPendiente
 import es.carteraconjunta.app.ui.componentes.ConInterior
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
-import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.GrupoMenu
 import es.carteraconjunta.app.ui.componentes.Hace
-import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.SelectorVista
@@ -241,7 +237,7 @@ internal fun PanelInicio(
                 // Aún no hay nada calculado: se pinta el esqueleto de Inicio en vez de ceros y «aún no hay ETF», que no
                 // es verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el
                 // contenido, y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
-                Column(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.s)) { EsqueletoInicio() }
+                Column(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.s)) { EsqueletoDePestana() }
             } else {
                 PullToRefreshBox(
                     isRefreshing = actualizando,
@@ -475,34 +471,11 @@ private fun textoResultado(resultado: ResultadoActualizar): String = stringResou
 
 /** El saludo de una app recién instalada, encima de los primeros pasos: a quién y qué va a salir aquí. */
 @Composable
-private fun Bienvenida(nombre: String?) {
-    Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Text(
-            if (nombre.isNullOrBlank()) stringResource(R.string.inicio_hola_sin_nombre) else stringResource(R.string.inicio_hola, nombre),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            stringResource(R.string.inicio_bienvenida_texto),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** Mientras llega lo primero: el selector, la frase en dos líneas, el dibujo y unas filas, donde van a salir. */
-@Composable
-internal fun EsqueletoInicio() {
-    Esqueleto {
-        Hueso(Modifier.fillMaxWidth().height(56.dp))
-        Column(Modifier.padding(vertical = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Hueso(Modifier.fillMaxWidth(0.9f).height(30.dp))
-            Hueso(Modifier.fillMaxWidth(0.6f).height(30.dp))
-        }
-        Hueso(Modifier.fillMaxWidth().height(170.dp))
-        repeat(4) { Hueso(Modifier.fillMaxWidth().height(44.dp)) }
-    }
-}
+private fun Bienvenida(nombre: String?) =
+    Frase(
+        if (nombre.isNullOrBlank()) stringResource(R.string.inicio_hola_sin_nombre) else stringResource(R.string.inicio_hola, nombre),
+        Modifier.padding(top = Espacio.s),
+    )
 
 /**
  * Lo que espera una decisión en Cartera: cuántas cosas, con las mismas palabras y la misma cuenta que allí ([PorDecidir]).

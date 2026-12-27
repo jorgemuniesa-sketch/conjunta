@@ -79,13 +79,13 @@ class CapturasDestacadosTest : CapturasBase() {
             esperar("Próximos cargos")
             pulsar("Conjunta")
             // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
-            esperar("Patrimonio · Conjunta")
+            esperar("De la cuenta conjunta", subcadena = true)
             foto("destacados-inicio-conjunta", alta = true)
             pulsar("Ana")
-            esperar("Patrimonio · Ana")
+            esperar("Ana lleva", subcadena = true)
             foto("destacados-inicio-ana", alta = true)
             pulsar("Luis")
-            esperar("Patrimonio · Luis")
+            esperar("Luis lleva", subcadena = true)
             arriba("Próximos cargos")
             foto("destacados-inicio-luis-proximos")
         }
@@ -206,7 +206,7 @@ class CapturasDestacadosTest : CapturasBase() {
         escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {
             esperar("Mutua Seguro Coche")
             pulsar("Mutua Seguro Coche")
-            esperar("Cada año")
+            esperar("cada año", subcadena = true)
             foto("recibos-detalle-anual", alta = true)
         }
         escena(contenido = { Fondo { PantallaRecibos(app, alVolver = {}) } }) {
@@ -277,14 +277,10 @@ class CapturasDestacadosTest : CapturasBase() {
         val nomina = diaDeNomina(hoy)
         escena(contenido = { Fondo { PantallaCalendario(app, alVolver = {}) } }) {
             esperar("Calendario")
-            esperar("Saldo previsto")
+            esperar("Antes de la nómina")
             foto("calendario", alta = true)
             pulsarDia(nomina)
-            esperar("Previsto")
-            arriba("Previsto")
             foto("calendario-dia")
-            arriba("Saldo previsto")
-            foto("calendario-grafico")
             pulsar("Por cuenta")
             foto("calendario-grafico-por-cuenta")
         }
@@ -309,7 +305,7 @@ class CapturasDestacadosTest : CapturasBase() {
         app.db.openHelper.writableDatabase.execSQL("UPDATE movements SET borrado = 1 WHERE category = 'nomina'")
         escena(contenido = { Fondo { PantallaCalendario(app, alVolver = {}) } }) {
             esperar("Calendario")
-            esperar("Saldo previsto")
+            esperar("Por cuenta")
             foto("calendario-sin-nomina")
         }
     }
@@ -333,10 +329,10 @@ class CapturasDestacadosTest : CapturasBase() {
         val inicio = runBlocking { app.destacados.calcular() }
         val vista = listOf(Vista.CONJUNTA, Vista.TOTAL).firstOrNull { inicio.getValue(it).prevision.hayQueContar } ?: return
         escena {
-            esperar("Patrimonio · Total")
+            esperar("Todo lo demás")
             if (vista == Vista.CONJUNTA) {
                 pulsar("Conjunta")
-                esperar("Patrimonio · Conjunta")
+                esperar("De la cuenta conjunta", subcadena = true)
             }
             arriba("Próximos cargos")
             foto("calendario-inicio-justa")
@@ -351,8 +347,8 @@ class CapturasDestacadosTest : CapturasBase() {
             esperar("Próximos cargos")
             arriba("Próximos cargos")
             foto("calendario-inicio-proximos", alta = true)
-            pulsar("Ver los próximos 60 días")
-            esperar("Calendario")
+            pulsar("Calendario")
+            esperar("Antes de la nómina")
             foto("calendario-desde-inicio")
         }
     }

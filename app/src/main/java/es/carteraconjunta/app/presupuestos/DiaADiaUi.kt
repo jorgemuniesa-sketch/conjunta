@@ -207,16 +207,20 @@ private fun CifraDiaADia(gasto: GastoDelDiaADia, deCuando: String) = Column(vert
     CifraProtagonista(deCuando, gasto.gastado.formatear(), MaterialTheme.colorScheme.onSurface) {
         Text(stringResource(R.string.dia_a_dia_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    // Cómo se saca lo habitual, una vez y en su fila: la del mes entero si no hay presupuesto; si lo hay, la de hoy.
+    val comoSale = if (gasto.mesesPrevios > 0) pluralStringResource(R.plurals.dia_a_dia_meses, gasto.mesesPrevios, gasto.mesesPrevios) else null
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         Raya()
         gasto.limite?.let { limite ->
-            FilaLibro(
-                stringResource(if (gasto.conPresupuesto) R.string.dia_a_dia_limite else R.string.dia_a_dia_habitual_mes),
-                limite.formatear(),
-                detalle = if (gasto.mesesPrevios > 0) pluralStringResource(R.plurals.dia_a_dia_meses, gasto.mesesPrevios, gasto.mesesPrevios) else null,
-            )
+            if (gasto.conPresupuesto) {
+                FilaLibro(stringResource(R.string.dia_a_dia_limite), limite.formatear())
+            } else {
+                FilaLibro(stringResource(R.string.dia_a_dia_habitual_mes), limite.formatear(), detalle = comoSale)
+            }
         }
-        gasto.habitualHastaHoy?.let { FilaLibro(stringResource(R.string.dia_a_dia_habitual_hoy), it.formatear()) }
+        gasto.habitualHastaHoy?.let {
+            FilaLibro(stringResource(R.string.dia_a_dia_habitual_hoy), it.formatear(), detalle = comoSale.takeIf { gasto.conPresupuesto })
+        }
         gasto.ritmoDiario?.takeIf { gasto.diasRestantes > 0 && it.centimos > 0 }?.let {
             FilaLibro(stringResource(R.string.dia_a_dia_al_dia), it.formatear())
         }

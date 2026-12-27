@@ -1,7 +1,6 @@
 package es.carteraconjunta.app.ui.inicio
 
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -10,11 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -38,12 +33,12 @@ import es.carteraconjunta.app.bancos.bancos
 import es.carteraconjunta.app.cartera.cartera
 import es.carteraconjunta.app.sincronizacion.emparejado
 import es.carteraconjunta.app.sincronizacion.sincronizador
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.Entrar
+import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -83,11 +78,10 @@ private fun hayClaveDeBanco(app: AppConjunta): Boolean = try {
 }
 
 /**
- * La lista de los primeros pasos con su estado: los hechos, con su marca; los que faltan, con una frase y un toque que
- * lleva a donde se hacen ([alAbrir]). Con [alCerrar] sale abajo «Ya lo haré».
+ * Los primeros pasos, como cualquier otra sección: los hechos, con su marca y en gris; los que faltan, con una frase y un
+ * toque que lleva a donde se hacen ([alAbrir]). Con [alCerrar] sale abajo «Ya lo haré».
  *
- * [compacta] es para cuando debajo hay más cosas que ver: solo los pasos que faltan, en una línea cada uno; los hechos
- * los cuentan la barra y el «Llevas 2 de 5».
+ * [compacta] es para cuando debajo hay más cosas que ver: solo los pasos que faltan, en una línea cada uno.
  */
 @Composable
 fun TarjetaPrimerosPasos(
@@ -97,29 +91,14 @@ fun TarjetaPrimerosPasos(
     alCerrar: (() -> Unit)? = null,
     compacta: Boolean = false,
 ) {
-    Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
-        Column(
-            // El mismo relleno que el resto de tarjetas de Inicio: los títulos van todos en la misma vertical.
-            Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.s),
-            verticalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            // Con su icono, como la cabecera de cualquier otra tarjeta de Inicio.
-            CabeceraSeccion(
-                stringResource(R.string.pasos_titulo),
-                Modifier.semantics(mergeDescendants = true) {},
-                subtitulo = stringResource(R.string.pasos_progreso, pasos.hechos.size, pasos.total),
-            )
-            BarraProgreso(pasos.hechos.size.toFloat() / pasos.total, MaterialTheme.colorScheme.primary, alto = 6.dp)
-        }
+    Seccion(stringResource(R.string.pasos_titulo), modifier, subtitulo = stringResource(R.string.pasos_progreso, pasos.hechos.size, pasos.total)) {
         Paso.entries.filter { !compacta || !pasos.hecho(it) }.forEach { paso ->
             FilaPaso(paso, pasos.hecho(paso), conDetalle = !compacta) { alAbrir(paso) }
         }
         if (alCerrar != null) {
-            BotonTexto(onClick = alCerrar, modifier = Modifier.align(Alignment.End).padding(end = Espacio.s, bottom = Espacio.xs)) {
+            BotonTexto(onClick = alCerrar, modifier = Modifier.align(Alignment.End).padding(end = Espacio.s, top = Espacio.xs)) {
                 Text(stringResource(R.string.pasos_cerrar))
             }
-        } else {
-            Column(Modifier.height(Espacio.s)) {}
         }
     }
 }
@@ -127,43 +106,28 @@ fun TarjetaPrimerosPasos(
 @Composable
 private fun FilaPaso(paso: Paso, hecho: Boolean, conDetalle: Boolean, alAbrir: () -> Unit) {
     val visual = visualDe(paso)
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier
             .fillMaxWidth()
+            .lineaDeLibro(columna = false)
             .then(if (hecho) Modifier else Modifier.clickable(role = Role.Button, onClick = alAbrir))
-            .heightIn(min = if (hecho || !conDetalle) 52.dp else 64.dp)
-            .padding(horizontal = Espacio.relleno, vertical = Espacio.s)
-            .semantics(mergeDescendants = true) {},
+            .heightIn(min = 56.dp)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = Espacio.margen, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (hecho) {
-            IconoCirculo(R.drawable.ic_check, Conjunta.colores.positivo, tamano = 36.dp, descripcion = stringResource(R.string.pasos_hecho))
+            IconoCirculo(R.drawable.ic_check, gris, descripcion = stringResource(R.string.pasos_hecho))
         } else {
-            IconoCirculo(visual.icono, MaterialTheme.colorScheme.primary, tamano = 36.dp)
+            IconoCirculo(visual.icono, MaterialTheme.colorScheme.onSurface)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(visual.titulo),
-                style = MaterialTheme.typography.titleSmall,
-                color = if (hecho) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            )
-            if (!hecho && conDetalle) {
-                Text(
-                    stringResource(visual.detalle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(stringResource(visual.titulo), style = MaterialTheme.typography.titleSmall, color = if (hecho) gris else MaterialTheme.colorScheme.onSurface)
+            if (!hecho && conDetalle) Text(stringResource(visual.detalle), style = MaterialTheme.typography.bodySmall, color = gris)
         }
-        if (!hecho) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        if (!hecho) Entrar()
     }
 }
 

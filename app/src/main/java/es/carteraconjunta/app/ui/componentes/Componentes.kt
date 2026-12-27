@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -72,6 +74,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.ColoresConjunta
 import es.carteraconjunta.app.ui.Conjunta
@@ -133,6 +136,13 @@ fun Modifier.aSangre(margen: Dp = Espacio.margen): Modifier = layout { medible, 
     val ancho = restricciones.maxWidth + 2 * fuera
     val colocable = medible.measure(restricciones.copy(minWidth = ancho, maxWidth = ancho))
     layout(restricciones.maxWidth, colocable.height) { colocable.place(-fuera, 0) }
+}
+
+/** Llega solo hasta el borde derecho: lo que se desliza a lo ancho se va por el canto de la pantalla, no se corta en el margen. */
+fun Modifier.hastaElBorde(margen: Dp = Espacio.margen): Modifier = layout { medible, restricciones ->
+    val ancho = if (restricciones.hasBoundedWidth) restricciones.maxWidth + margen.roundToPx() else restricciones.maxWidth
+    val colocable = medible.measure(restricciones.copy(minWidth = 0, maxWidth = ancho))
+    layout(colocable.width.coerceAtMost(restricciones.maxWidth), colocable.height) { colocable.placeRelative(0, 0) }
 }
 
 /**
@@ -398,15 +408,19 @@ fun Segmentado(
                         .then(if (descripcion != null) Modifier.semantics { contentDescription = descripcion } else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    // Con la letra grande el nombre se encoge lo justo para caber entero: nunca «Mías y conju…».
+                    val estilo = MaterialTheme.typography.labelLarge
+                    BasicText(
                         texto,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (esta) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (esta) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                        style = estilo.copy(
+                            fontWeight = if (esta) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (esta) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        ),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
                     )
                 }
             }

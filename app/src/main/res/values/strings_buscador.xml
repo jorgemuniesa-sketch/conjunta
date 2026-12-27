@@ -66,7 +66,7 @@
         <item quantity="many">Etiquetar %1$d movimientos</item>
         <item quantity="other">Etiquetar %1$d movimientos</item>
     </plurals>
-    <string name="buscador_etiquetar_ayuda">Se pone en los que aún no la llevan. Podrás deshacerlo.</string>
+    <string name="buscador_etiquetar_ayuda">Se pone en los que aún no la llevan. Podréis deshacerlo.</string>
     <string name="buscador_etiquetar_ya_todos">Ya la llevan todos.</string>
     <string name="buscador_etiquetas_en_estos">En estos movimientos</string>
 

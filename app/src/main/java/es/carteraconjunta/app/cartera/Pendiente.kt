@@ -202,11 +202,13 @@ internal fun PorDecidir(
         }
         AnimatedVisibility(
             desplegada,
+            // De borde a borde: mientras se abre recorta por su sitio, y si no, se comía los extremos de las rayas.
+            Modifier.aSangre(),
             enter = expandVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeIn(tween(Movimiento.MEDIO, delayMillis = 40)),
             exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
         ) {
             // El hueco de encima va dentro: plegada, la línea no deja un hueco de más debajo.
-            Column(Modifier.padding(top = Espacio.entreSecciones), verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
+            Column(Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.entreSecciones), verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
                 tarjetas()
             }
         }
@@ -227,8 +229,8 @@ internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> Strin
     if (nuevos.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
         CabeceraPendiente(stringResource(R.string.cartera_nuevos), stringResource(R.string.cartera_nuevos_ayuda))
-        nuevos.forEach { n ->
-            Separador()
+        nuevos.forEachIndexed { i, n ->
+            if (i > 0) Separador()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(n.nombre ?: n.isin, style = MaterialTheme.typography.titleSmall)
@@ -262,8 +264,8 @@ internal fun AvisosDeSplit(avisos: List<AvisoSplit>, nombre: (Persona) -> String
     if (avisos.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
         CabeceraPendiente(stringResource(R.string.cartera_split_titulo), stringResource(R.string.cartera_split_ayuda))
-        avisos.forEach { a ->
-            Separador()
+        avisos.forEachIndexed { i, a ->
+            if (i > 0) Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${a.fondo.nombre} · ${a.personas.joinToString(" y ") { nombre(it) }}", style = MaterialTheme.typography.titleSmall)
@@ -305,8 +307,8 @@ internal fun PlanesQueYaNoSeEjecutan(
     Tarjeta(separacion = Espacio.m) {
         CabeceraPendiente(stringResource(R.string.cartera_parados), stringResource(R.string.cartera_parados_ayuda))
         val gris = MaterialTheme.colorScheme.onSurfaceVariant
-        parados.forEach { p ->
-            Separador()
+        parados.forEachIndexed { i, p ->
+            if (i > 0) Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${nombre(p.plan.persona)} · ${nombreFondo(p.plan.isin)}", style = MaterialTheme.typography.titleSmall)
@@ -321,9 +323,9 @@ internal fun PlanesQueYaNoSeEjecutan(
                 }
             }
         }
-        gemelos.forEach { (parado, sigue) ->
-            val fin = parado.fin ?: return@forEach
-            Separador()
+        gemelos.forEachIndexed { i, (parado, sigue) ->
+            val fin = parado.fin ?: return@forEachIndexed
+            if (i > 0 || parados.isNotEmpty()) Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
@@ -368,8 +370,8 @@ internal fun PlanesDetectados(
     if (planes.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
         CabeceraPendiente(stringResource(R.string.cartera_detectados), stringResource(R.string.cartera_detectados_ayuda))
-        planes.forEach { p ->
-            Separador()
+        planes.forEachIndexed { i, p ->
+            if (i > 0) Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${nombre(p.persona)} · ${p.importe.formatear()}", style = MaterialTheme.typography.titleSmall)
@@ -429,8 +431,8 @@ internal fun ComprasSinAsignar(
     if (compras.isEmpty()) return
     Tarjeta(separacion = Espacio.m) {
         CabeceraPendiente(stringResource(R.string.cartera_pendientes_compras), stringResource(R.string.cartera_pendientes_compras_ayuda))
-        compras.forEach { c ->
-            Separador()
+        compras.forEachIndexed { i, c ->
+            if (i > 0) Separador()
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

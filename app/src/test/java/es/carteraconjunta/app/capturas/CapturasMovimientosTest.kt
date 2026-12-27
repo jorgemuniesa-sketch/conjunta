@@ -1,13 +1,9 @@
 package es.carteraconjunta.app.capturas
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.MovimientoE
@@ -224,42 +220,19 @@ class CapturasMovimientosTest : CapturasBase() {
                 listOf(CompraE("cap-este-mes-plan", "p2", "IE00B4L5Y983", null, hoy.toString(), 5_000, null, null, null, "plan", ahora, "movil-capturas")),
             )
         }
-        escena {
-            esperar("Este mes")
-            arriba("Este mes")
-            foto("inicio-este-mes")
-            pulsar("Gastos")
-            esperar("Gastos por categoría")
-            foto("este-mes-gastos", alta = true)
-        }
-        escena {
-            esperar("Este mes")
-            pulsar("Ingresos")
-            esperar("Ingresos por categoría")
-            foto("este-mes-ingresos", alta = true)
-        }
-        escena {
-            esperar("Este mes")
-            pulsar("Ahorro")
-            esperar("Cómo sale")
-            foto("este-mes-ahorro", alta = true)
-            pulsar("Traspasos entre cuentas")
-            esperar("Dinero que pasa de una cuenta a otra", subcadena = true)
-            foto("este-mes-traspasos")
-        }
-        escena {
-            esperar("Este mes")
-            pulsar("Invertido")
-            esperar("Por cuenta")
-            foto("este-mes-invertido", alta = true)
+        for ((cifra, nombre) in listOf("Ha entrado" to "ingresos", "Ahorro" to "ahorro", "Invertido" to "invertido")) {
+            escena {
+                esperar("Todo lo demás")
+                pulsar(cifra)
+                foto("este-mes-$nombre", alta = true)
+            }
         }
         escena {
             // El mismo resumen en el análisis del mes, con sus cifras que se tocan.
             pestana("Movimientos")
             esperar("Buscar")
             pulsar("Análisis")
-            esperar("Gastos del mes", enLista = false)
-            arriba("Gastos del mes")
+            esperar("Dónde más gastáis")
             foto("movimientos-analisis-resumen")
             // Los presupuestos: el gasto del día a día, con lo que lo mide, y lo que se dice si no hay más.
             esperar("Gasto del día a día")
@@ -270,34 +243,6 @@ class CapturasMovimientosTest : CapturasBase() {
             esperar("Gasto del día a día")
             arriba("Gasto del día a día")
             foto("movimientos-analisis-dia-a-dia-sin-presupuestos")
-        }
-    }
-
-    /**
-     * Los gastos del mes con más Bizum recibido que enviado: lo que sobra resta del total sin salir de ninguna categoría y
-     * la leyenda del donut acaba con la fila «Bizum recibido», en negativo, para que cuadre con el centro.
-     */
-    @Test
-    fun gastosConBizumRecibido() {
-        datos()
-        runBlocking {
-            val hoy = AppConjunta.hoyMadridFecha()
-            app.db.bancos().guardarMovimientos(
-                listOf(
-                    MovimientoE(
-                        DatosCapturas.NOMINA, "cap-bizum-recibido", hoy.toString(), 4_500, "BIZUM DE LUCIA CUMPLE", null, "banco",
-                        null, null, null, System.currentTimeMillis(), "movil-capturas",
-                    ),
-                ),
-            )
-            app.alCambiarMovimientos()
-        }
-        escena {
-            esperar("Este mes")
-            pulsar("Gastos")
-            esperar("Gastos por categoría")
-            esperar("Bizum recibido")
-            foto("este-mes-gastos-bizum", alta = true)
         }
     }
 
@@ -314,7 +259,6 @@ class CapturasMovimientosTest : CapturasBase() {
             foto("movimientos-analisis-con-ano")
             // Hogar no tiene presupuesto: su primera fila que se puede tocar es la del reparto de gastos.
             pulsar("Hogar")
-            esperar("Septiembre de 2026 · Total")
             esperar("IKEA", enLista = true)
             foto("movimientos-categoria-del-mes", alta = true)
         }
@@ -325,11 +269,9 @@ class CapturasMovimientosTest : CapturasBase() {
             pulsar("Análisis")
             esperar("Dónde más gastáis")
             // Lo de arriba (los presupuestos, los gráficos) llega poco a poco y mueve lo de abajo: la foto le da tiempo.
-            esperar("Suscripciones y recibos")
             arriba("Dónde más gastáis")
             foto("movimientos-analisis-comercios")
             pulsar("Alquiler Vivienda")
-            esperar("Septiembre de 2026 · Total")
             esperar("1 movimiento")
             foto("movimientos-comercio-del-mes")
         }
@@ -379,19 +321,10 @@ class CapturasMovimientosTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Análisis")
-            pulsar("Resumen de 2026")
-            esperar("Categorías del año")
+            pulsar("${AppConjunta.hoyMadridFecha().year}, mes a mes")
+            esperar("Mes a mes")
             foto("movimientos-resumen-anual", alta = true)
-            // Un toque en las barras de julio (el séptimo de doce meses) enseña sus cifras.
-            pantalla.onNode(hasContentDescription("Ingresos y gastos de cada mes", substring = true))
-                .performTouchInput { click(Offset(width * 6.5f / 12f * 0.9f, height / 2f)) }
-            esperar("Ver el mes")
-            arriba("Mes a mes")
-            foto("movimientos-resumen-anual-mes")
-            arriba("Media mensual")
-            foto("movimientos-resumen-anual-categorias")
-            pulsar("2025")
-            esperar("Ahorro de 2025")
+            pulsar("${AppConjunta.hoyMadridFecha().year - 1}")
             foto("movimientos-resumen-anual-2025")
         }
     }

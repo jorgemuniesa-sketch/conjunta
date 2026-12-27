@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.movimientos.EsqueletoLista
 import es.carteraconjunta.app.movimientos.notas
 import es.carteraconjunta.app.ui.PantallaPrincipal
@@ -46,7 +47,7 @@ class CapturasLoteATest : CapturasBase() {
             val todos = app.db.movimientos().movimientos().filter { !it.borrado }.sortedByDescending { it.date }
             fun ids(texto: String, cuantos: Int) = todos.filter { it.description == texto }.take(cuantos).map { IdMovimiento(it.accountId, it.id) }
             val notas = app.notas
-            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1), "reforma salón")
+            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1), "#reforma salón")
             notas.etiquetarEnLote(ids("RENFE VIAJEROS", 2) + ids("BAR EL TUBO", 2), "escapada Bilbao")
             val cena = ids("RESTAURANTE CASA PASCUAL", 1).single()
             notas.anadirEtiqueta(cena.cuentaId, cena.id, "cumple Marta")
@@ -117,15 +118,14 @@ class CapturasLoteATest : CapturasBase() {
             pestana("Movimientos")
             esperar("Buscar")
             pulsar("Análisis")
-            pulsar("Resumen de 2026")
-            esperar("Categorías del año")
+            pulsar("${AppConjunta.hoyMadridFecha().year}, mes a mes")
+            esperar("Mes a mes")
             foto("a-resumen-anual", alta = true)
         }
         escena {
-            esperar("Este mes")
-            pulsar("Gastos")
-            esperar("Gastos por categoría")
-            foto("a-cifra-gastos", alta = true)
+            esperar("Todo lo demás")
+            pulsar("Ha entrado")
+            foto("a-cifra-ingresos", alta = true)
         }
     }
 
@@ -143,9 +143,9 @@ class CapturasLoteATest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            esperar("reforma salón")
+            esperar("#reforma salón")
             foto("a-etiquetas", alta = true)
-            pulsar("reforma salón")
+            pulsar("#reforma salón")
             esperar("Gastado")
             foto("a-etiqueta", alta = true)
         }

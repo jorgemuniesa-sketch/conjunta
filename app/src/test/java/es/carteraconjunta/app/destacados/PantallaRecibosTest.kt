@@ -81,7 +81,7 @@ class PantallaRecibosTest {
         val subtitulo = pantalla.onAllNodesWithText("7 cargos desde el", substring = true).fetchSemanticsNodes().first()
             .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString()
         assertTrue(subtitulo, Regex("desde el \\d{1,2}\u00A0(ene|feb|mar|abr|may|jun|jul|ago|sept|oct|nov|dic)").containsMatchIn(subtitulo))
-        hay("precio nuevo")
+        hay("Precio nuevo")
         hay("Cuenta inventada de Ana", subcadena = true)
         // A la vista, los tres últimos cargos; los demás, al pedirlos.
         assertEquals(1, pantalla.onAllNodesWithText("11,99\u00A0€").fetchSemanticsNodes().size)

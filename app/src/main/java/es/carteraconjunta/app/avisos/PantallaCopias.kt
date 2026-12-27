@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -416,7 +415,6 @@ private fun DialogoContrasenaExportar(alCerrar: () -> Unit, alExportar: (CharArr
         onDismissRequest = alCerrar,
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(stringResource(R.string.copias_contrasena_titulo), style = MaterialTheme.typography.headlineSmall) },
         text = {
             CamposContrasenaExportar(
@@ -509,7 +507,6 @@ private fun DialogoContrasenaRestaurar(incorrecta: Boolean, alCerrar: () -> Unit
         onDismissRequest = alCerrar,
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(stringResource(R.string.copias_pedir_titulo), style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {

@@ -199,7 +199,7 @@
     <string name="movimientos_regla_guardada">Regla guardada</string>
     <string name="movimientos_regla_escribe">Escribid una palabra o una frase</string>
     <string name="movimientos_regla_elige">Elegid una categoría</string>
-    <string name="movimientos_regla_elige_ayuda">Verás cuántos movimientos cambian antes de guardar.</string>
+    <string name="movimientos_regla_elige_ayuda">Veréis cuántos movimientos cambian antes de guardar.</string>
     <string name="movimientos_regla_calculando">Calculando…</string>
     <string name="movimientos_regla_ya_esta">«%1$s» ya es una palabra clave de %2$s</string>
     <plurals name="movimientos_regla_cambia">

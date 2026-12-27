@@ -39,9 +39,9 @@
     <string name="dia_a_dia_al_dia">Al día, lo que queda</string>
     <string name="dia_a_dia_recibos_del_mes">Recibos del mes (no cuentan)</string>
     <plurals name="dia_a_dia_meses">
-        <item quantity="one">Lo habitual es la mediana de %1$d mes anterior: un mes con un gasto fuera de lo normal no la mueve.</item>
-        <item quantity="many">Lo habitual es la mediana de los %1$d meses anteriores: un mes con un gasto fuera de lo normal no la mueve.</item>
-        <item quantity="other">Lo habitual es la mediana de los %1$d meses anteriores: un mes con un gasto fuera de lo normal no la mueve.</item>
+        <item quantity="one">La del mes anterior</item>
+        <item quantity="many">La mediana de los %1$d meses anteriores</item>
+        <item quantity="other">La mediana de los %1$d meses anteriores</item>
     </plurals>
     <string name="dia_a_dia_por_categoria">Por categoría</string>
     <string name="dia_a_dia_los_movimientos">Los gastos</string>

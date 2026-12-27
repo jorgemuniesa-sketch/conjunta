@@ -39,6 +39,7 @@ import es.carteraconjunta.app.notificaciones.notificaciones
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
@@ -286,7 +287,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     Box(modifier) {
         if (listo == null) {
             // Aún no hay nada calculado: el esqueleto de la pestaña en vez de ceros y «aún no hay ETF».
-            EsqueletoCartera(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.m))
+            EsqueletoDePestana(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.m))
         } else {
             // Como `ConInterior`, pero con dos niveles: del ETF se entra al cuadre y al volver se sale hacia la izquierda.
             AvisarInterior(interior != null)

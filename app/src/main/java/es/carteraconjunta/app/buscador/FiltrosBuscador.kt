@@ -29,6 +29,7 @@ import es.carteraconjunta.app.ui.Espacio
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Orden
@@ -205,7 +206,7 @@ private fun Seccion(texto: String) {
 @Composable
 internal fun FilaDeslizable(content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().aSangre().horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.margen),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }

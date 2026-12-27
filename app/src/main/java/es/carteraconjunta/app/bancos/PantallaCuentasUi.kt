@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -351,7 +350,6 @@ internal fun ContenidoCuentas(
         AlertDialog(
             onDismissRequest = { mensaje = null },
             containerColor = colorTarjeta(),
-            shape = RoundedCornerShape(28.dp),
             icon = { IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.atencion, tamano = 40.dp) },
             text = { Text(it, style = MaterialTheme.typography.bodyMedium) },
             confirmButton = { BotonTexto(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
@@ -405,21 +403,26 @@ private fun ListaCuentas(
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             item(key = "resumen") {
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                    if (cuentas.isNotEmpty()) ResumenCuentas(cuentas)
-                    // Sin cuentas, lo que hay que hacer es conectar un banco: ese botón va relleno y el de actualizar, de
-                    // contorno (y apagado). Con cuentas, al revés: lo de cada día es actualizar.
+                    if (cuentas.isNotEmpty()) {
+                        ResumenCuentas(cuentas)
+                    } else {
+                        EstadoVacio(stringResource(R.string.bancos_vacio_titulo), stringResource(R.string.bancos_sin_cuentas), compacto = true)
+                    }
+                    // Sin cuentas solo se puede conectar un banco. Con ellas, lo de cada día es actualizar.
                     val sinCuentas = cuentas.isEmpty()
                     // Con la letra grande, «Conectar banco» bajaba a dos líneas con el icono solo en el borde: los botones
                     // van uno debajo de otro, a lo ancho. Con la normal, uno al lado del otro y del mismo alto.
                     val apilados = LocalDensity.current.fontScale > 1.15f
                     val botones: @Composable (Modifier) -> Unit = { ancho ->
-                        BotonDeLista(
-                            stringResource(R.string.bancos_actualizar),
-                            principal = !sinCuentas,
-                            activo = !sinCuentas && puedeLeer,
-                            alPulsar = alActualizar,
-                            modifier = ancho,
-                        )
+                        if (!sinCuentas) {
+                            BotonDeLista(
+                                stringResource(R.string.bancos_actualizar),
+                                principal = true,
+                                activo = puedeLeer,
+                                alPulsar = alActualizar,
+                                modifier = ancho,
+                            )
+                        }
                         BotonDeLista(
                             stringResource(R.string.bancos_conectar),
                             principal = sinCuentas,
@@ -441,11 +444,6 @@ private fun ListaCuentas(
                     } else if (conClave.isEmpty()) {
                         BandaAviso(stringResource(R.string.bancos_sin_claves), gravedad = Gravedad.INFORMACION)
                     }
-                }
-            }
-            if (cuentas.isEmpty()) {
-                item(key = "vacio") {
-                    EstadoVacio(stringResource(R.string.bancos_vacio_titulo), stringResource(R.string.bancos_sin_cuentas), compacto = true)
                 }
             }
             items(grupos, key = { it.titular?.id ?: "otras" }) { grupo ->

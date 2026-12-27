@@ -14,7 +14,6 @@ import es.carteraconjunta.app.datos.db.PrecioE
 import es.carteraconjunta.app.movimientos.movimientos
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.core.Dinero
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import java.math.BigDecimal

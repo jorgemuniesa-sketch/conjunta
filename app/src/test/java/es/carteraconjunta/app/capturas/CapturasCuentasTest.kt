@@ -16,7 +16,10 @@ import es.carteraconjunta.app.bancos.DatosDelBanco
 import es.carteraconjunta.app.bancos.EnCurso
 import es.carteraconjunta.app.bancos.PantallaCuenta
 import es.carteraconjunta.app.bancos.RepositorioBancos
+import es.carteraconjunta.app.bancos.TIPO_EJECUCION
+import es.carteraconjunta.app.bancos.TIPO_EJECUCION_CUENTA
 import es.carteraconjunta.app.bancos.bancos
+import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -58,7 +61,7 @@ class CapturasCuentasTest : CapturasBase() {
      */
     private fun Escena.inicioListo() {
         esperar("El permiso caduca en 6 días")
-        esperar("Gasto total del mes")
+        esperar("Todo lo demás")
     }
 
     @Test
@@ -66,10 +69,8 @@ class CapturasCuentasTest : CapturasBase() {
         conCuentas()
         escena {
             inicioListo()
-            arriba("Gestionar")
-            foto("inicio-cuentas-permiso-por-caducar")
-            pulsar("Gestionar")
-            esperar("Saldo total")
+            pulsar("Cuentas y conexiones")
+            esperar("en 3 cuentas", subcadena = true)
             foto("cuentas", alta = true)
             pulsar("Conectar banco")
             esperar("¿Quién conecta?")
@@ -82,8 +83,8 @@ class CapturasCuentasTest : CapturasBase() {
         conCuentas()
         escena {
             inicioListo()
-            pulsar("Gestionar")
-            esperar("Saldo total")
+            pulsar("Cuentas y conexiones")
+            esperar("en 3 cuentas", subcadena = true)
             pulsar("Cuenta de casa")
             // Primero, que ya esté la pantalla de la cuenta: hasta entonces la lista que se desplaza es la de cuentas.
             esperar("Leer ahora")
@@ -94,7 +95,7 @@ class CapturasCuentasTest : CapturasBase() {
             foto("cuenta-mes-y-movimientos")
             arriba("Conexión con el banco", enLista = true)
             foto("cuenta-conexion-y-ajustes")
-            pulsar("Cambiar alias", enLista = true)
+            pulsar("Nombre", enLista = true)
             fotoDeDialogoConCampos("cuenta-cambiar-alias")
         }
     }
@@ -233,6 +234,43 @@ class CapturasCuentasTest : CapturasBase() {
             pulsar("Conectad un banco")
             esperar("Conectad vuestros bancos")
             foto("cuentas-vacio-conexion-a-medias", alta = true)
+        }
+    }
+
+    @Test
+    fun historialDeLecturas() {
+        conCuentas()
+        runBlocking {
+            val dao = app.db.bancos()
+            val ahora = System.currentTimeMillis()
+            val hora = 60 * 60 * 1000L
+            val dia = 24 * hora
+            val bien = "Leídas 3 de 3 cuentas; 2 movimientos nuevos o cambiados."
+            listOf(
+                EjecucionE(kind = TIPO_EJECUCION, startedAt = ahora - 30 * 60 * 1000L, ok = true, note = bien),
+                EjecucionE(kind = TIPO_EJECUCION, startedAt = ahora - 4 * hora, ok = true, note = bien),
+                EjecucionE(
+                    kind = TIPO_EJECUCION, startedAt = ahora - dia, ok = false,
+                    note = "Leídas 2 de 3 cuentas; 0 movimientos nuevos o cambiados.\nTrade Republic: No se pudo conectar con Enable Banking (tiempo agotado)",
+                ),
+                EjecucionE(kind = TIPO_EJECUCION, startedAt = ahora - dia - 3 * hora, ok = true, note = bien),
+                EjecucionE(
+                    kind = TIPO_EJECUCION_CUENTA, startedAt = ahora - 3 * dia, ok = false,
+                    note = "Ibercaja ···7740: El banco no permite más lecturas por ahora; se reintentará más tarde",
+                ),
+                EjecucionE(
+                    kind = TIPO_EJECUCION, startedAt = ahora - 5 * dia, ok = true,
+                    note = "Leídas 3 de 3 cuentas; 0 movimientos nuevos o cambiados.\nTrade Republic: la copia del permiso en este móvil ha caducado; la lee el otro móvil",
+                ),
+            ).forEach { dao.registrar(it) }
+        }
+        escena {
+            esperar("Todo lo demás")
+            pulsar("Cuentas y conexiones")
+            esperar("en 3 cuentas", subcadena = true)
+            pulsar("Historial de lecturas", enLista = true)
+            esperar("Cada cuenta")
+            foto("cuentas-historial-lecturas", alta = true)
         }
     }
 }

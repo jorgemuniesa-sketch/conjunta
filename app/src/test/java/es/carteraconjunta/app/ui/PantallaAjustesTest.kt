@@ -132,7 +132,7 @@ class PantallaAjustesTest {
         // Lo que había en cada sección de Ajustes sigue estando, ahora dentro de su pantalla.
         listOf(
             "Nombres" to listOf("Este móvil es de Ana."),
-            "Cuentas" to listOf("Conectar banco", "Actualizar"),
+            "Cuentas" to listOf("Conectad vuestros bancos", "Conectar banco"),
             "Sincronizar" to listOf("Emparejar"),
             "Copias de los datos" to listOf("Guardar una copia"),
             "Claves" to listOf("Clave de Ana", "Clave de Benito", "Pegar", "API token de EODHD", "Guardar"),

@@ -16,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 /**
- * Las capturas de los objetivos de ahorro: la tarjeta de Inicio (con objetivos y sin ellos), la lista y el formulario.
+ * Las capturas de los objetivos de ahorro: su sitio en Inicio, la lista (con objetivos y sin ellos) y el formulario.
  * Con los datos inventados de [DatosCapturas] y cuatro objetivos, también inventados. Cómo ejecutarlas, en [CapturasBase].
  */
 @RunWith(RobolectricTestRunner::class)
@@ -46,15 +46,9 @@ class CapturasObjetivosTest : CapturasBase() {
         )
     }
 
-    /**
-     * Espera a que Inicio esté entero (sus tarjetas llegan de una en una y lo de debajo se mueve mientras tanto) y deja
-     * a la vista la tarjeta de los objetivos, debajo de la de las cuentas.
-     */
-    private fun Escena.enInicio(textoDeLaTarjeta: String) {
-        esperar("MSCI World Acc")
-        esperar("Gasto total del mes")
-        esperar(textoDeLaTarjeta)
-        arriba("Gestionar")
+    private fun Escena.enObjetivos() {
+        esperar("Todo lo demás")
+        pulsar("Objetivos de ahorro")
     }
 
     @Test
@@ -62,20 +56,14 @@ class CapturasObjetivosTest : CapturasBase() {
         configurar()
         sembrar()
         escena {
-            enInicio("Ponedle nombre y cifra a lo que ahorráis.")
-            foto("objetivos-inicio-invitacion")
-            pulsar("Crear")
+            enObjetivos()
+            esperar("Aún no hay objetivos")
+            foto("objetivos-vacio")
+            pulsar("Crear objetivo")
             esperar("Nuevo objetivo")
             foto("objetivos-nuevo", alta = true)
             pulsar("Guardar")
-            esperar("Ponle un nombre")
             foto("objetivos-nuevo-errores", alta = true)
-        }
-        escena {
-            enInicio("Ponedle nombre y cifra a lo que ahorráis.")
-            pulsar("Ponedle nombre y cifra a lo que ahorráis.")
-            esperar("Aún no hay objetivos")
-            foto("objetivos-vacio")
         }
     }
 
@@ -85,12 +73,13 @@ class CapturasObjetivosTest : CapturasBase() {
         sembrar()
         sembrarObjetivos()
         escena {
-            enInicio("Ver todos")
+            esperar("Todo lo demás")
+            arriba("Viaje a Japón")
             foto("objetivos-inicio")
-            pulsar("Ver todos")
+            enObjetivos()
             esperar("Añadir")
             foto("objetivos-lista", alta = true)
-            pulsar("Entrada del piso")
+            pulsar("Editar")
             esperar("Editar objetivo")
             foto("objetivos-editar", alta = true)
             pulsar("Cambiar")
@@ -98,37 +87,13 @@ class CapturasObjetivosTest : CapturasBase() {
             foto("objetivos-fecha")
         }
         escena {
-            enInicio("Ver todos")
-            pulsar("Ver todos")
+            enObjetivos()
             esperar("Añadir")
-            pulsar("Colchón de la casa")
+            pulsar("Editar")
             esperar("Editar objetivo")
-            foto("objetivos-editar-cuenta", alta = true)
             pulsar("Borrar objetivo")
             esperar("Se borra en los dos móviles. El dinero no se toca.")
             foto("objetivos-borrar")
-        }
-        escena {
-            enInicio("Ver todos")
-            pulsar("Luis")
-            esperar("Patrimonio · Luis")
-            esperar("Coche de Luis")
-            arriba("Gestionar")
-            foto("objetivos-inicio-luis")
-            pulsar("Ana")
-            esperar("Patrimonio · Ana")
-            esperar("Viaje a Japón")
-            arriba("Gestionar")
-            foto("objetivos-inicio-ana")
-            pulsar("Conjunta")
-            esperar("Patrimonio · Conjunta")
-            esperar("Colchón de la casa")
-            // La conjunta no tiene la tarjeta «Cuentas» (su portada abre su cuenta): se deja arriba el objetivo.
-            arriba("Colchón de la casa")
-            foto("objetivos-inicio-conjunta")
-            // La vista elegida se recuerda: se deja en el total para la siguiente pasada.
-            pulsar("Total")
-            esperar("Patrimonio · Total")
         }
     }
 }

@@ -250,9 +250,9 @@
     <string name="panel_patrimonio">Patrimonio</string>
     <string name="panel_invertido">Invertido</string>
     <string name="panel_sin_cartera">La cuenta conjunta no tiene ETF</string>
-    <string name="panel_a_coste">sin precio: a coste</string>
+    <string name="panel_a_coste">Sin precio: a lo que costó</string>
     <string name="panel_precio_atrasado">precio atrasado</string>
-    <string name="panel_sin_asignar">Compras sin ETF asignado (a coste)</string>
+    <string name="panel_sin_asignar">Compras sin ETF</string>
     <string name="inicio_pendiente_titulo">Pendiente en Cartera</string>
     <!-- Lo pendiente de Cartera, plegado en una línea; el aviso de Inicio dice lo mismo. -->
     <plurals name="cartera_por_decidir">

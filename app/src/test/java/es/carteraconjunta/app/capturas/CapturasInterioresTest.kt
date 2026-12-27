@@ -53,13 +53,11 @@ class CapturasInterioresTest : CapturasBase() {
     fun cuentas() {
         datos()
         escena(contenido = { Grande { PantallaCuentasInterior(app, "Inicio", alVolver = {}) } }) {
-            esperar("Saldo total")
+            esperar("en 3 cuentas", subcadena = true)
             foto("int-cuentas-130", alta = true)
         }
         escena(contenido = { Grande { PantallaCuentasInterior(app, "Inicio", alVolver = {}, cuentaInicial = DatosCapturas.CASA) } }) {
             esperar("Leer ahora")
-            esperar("Cómo ha ido el saldo", enLista = true)
-            arriba("Cuenta de casa", enLista = true)
             foto("int-cuenta-130", alta = true)
         }
     }
@@ -68,8 +66,7 @@ class CapturasInterioresTest : CapturasBase() {
     fun patrimonioYConjunta() {
         datos()
         escena(contenido = { Grande { PantallaPatrimonio(app, alVolver = {}) } }) {
-            esperar("Patrimonio · Total")
-            esperar("Hoy, por tipo")
+            esperar("En qué está hoy")
             foto("int-patrimonio-130", alta = true)
         }
         escena(contenido = { Grande { PantallaConjunta(app, alVolver = {}) } }) {
@@ -108,7 +105,7 @@ class CapturasInterioresTest : CapturasBase() {
             foto("int-recibos-130", alta = true)
         }
         escena(contenido = { Grande { PantallaCalendario(app, alVolver = {}) } }) {
-            esperar("Saldo previsto")
+            esperar("Antes de la nómina")
             foto("int-calendario-130", alta = true)
         }
     }

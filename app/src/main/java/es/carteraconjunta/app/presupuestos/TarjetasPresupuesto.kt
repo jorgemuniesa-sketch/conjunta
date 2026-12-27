@@ -18,8 +18,11 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.movimientos.AccionCabecera
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BarraProgreso
+import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Seccion
@@ -63,7 +66,14 @@ fun TarjetasPresupuesto(
     val progreso by flujo.collectAsStateWithLifecycle(null)
     val flujoDiaADia = remember(app, vista, mes, calculo) { app.diaADia.gasto(vista, mes).flowOn(calculo) }
     val diaADia = flujoDiaADia.collectAsStateWithLifecycle(null).value?.takeIf { it.vista == vista && it.mes == mes }
-    val lista = progreso ?: return
+    val lista = progreso
+    if (lista == null) {
+        // Mientras llega, su sitio: si apareciera de golpe, empujaría lo de debajo justo cuando se va a tocar.
+        Seccion(stringResource(R.string.presupuestos_titulo), modifier) {
+            Esqueleto(Modifier.padding(horizontal = Espacio.margen, vertical = Espacio.l)) { HuesoDeFila() }
+        }
+        return
+    }
     Seccion(
         stringResource(R.string.presupuestos_titulo),
         modifier,

@@ -11,6 +11,10 @@ La app rehecha desde cero por fuera; los datos y las cuentas son los mismos (bas
   a uno le falta algo, se toca y se arregla. El error 8 de Google ya no impide emparejar en casa.
 - **Ajustes** dice de entrada si hay algo que mirar. Las claves, en una sola pantalla.
 - **Análisis** en un solo orden: el mes, en qué se va, los presupuestos, dónde, los últimos meses y el año.
+- **Calendario:** la frase dice con cuánto se llega a la nómina.
+- **Cartera** dice de un vistazo lo invertido, lo que rinde al año (TIR) y lo que cuesta.
+- **Lectores de pantalla y letra grande:** cada fila con barra se anuncia como el botón que es, y ningún nombre se corta: se
+  encoge lo justo.
 
 ## Diciembre de 2026 (ramas `version-16` y `version-17`)
 

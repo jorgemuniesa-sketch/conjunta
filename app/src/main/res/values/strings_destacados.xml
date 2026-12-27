@@ -170,7 +170,7 @@
         <item quantity="many">%1$d cargos desde el %2$s</item>
         <item quantity="other">%1$d cargos desde el %2$s</item>
     </plurals>
-    <string name="recibos_precio_nuevo">precio nuevo</string>
+    <string name="recibos_precio_nuevo">Precio nuevo</string>
     <string name="recibos_grafico">Cargos de este recibo: %1$s</string>
     <string name="recibos_grafico_cargo">%1$s, %2$s</string>
     <string name="recibos_cuenta">Cuenta</string>
@@ -263,7 +263,7 @@
     <string name="proximos_en_negativo_desde">En negativo desde %1$s</string>
     <string name="recibos_frase">Los recibos cuestan **%1$s al mes** y **%2$s** al año.</string>
     <string name="recibos_tipo">Qué es</string>
-    <string name="calendario_con_la_nomina">Con la nómina</string>
+    <string name="calendario_antes_de_la_nomina">Antes de la nómina</string>
     <string name="calendario_al_final">En 60 días</string>
     <string name="proximos_calendario">Calendario</string>
     <string name="recibos_frase_mes">Cuesta **%1$s** cada mes, %2$s al año.</string>

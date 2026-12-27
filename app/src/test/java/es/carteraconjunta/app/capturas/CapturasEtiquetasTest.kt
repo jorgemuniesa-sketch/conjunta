@@ -35,8 +35,8 @@ class CapturasEtiquetasTest : CapturasBase() {
             val todos = app.db.movimientos().movimientos().filter { !it.borrado }.sortedByDescending { it.date }
             fun ids(texto: String, cuantos: Int) = todos.filter { it.description == texto }.take(cuantos).map { IdMovimiento(it.accountId, it.id) }
             val notas = app.notas
-            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1) + ids("EL CORTE INGLES", 1), "reforma salón")
-            notas.etiquetarEnLote(ids("RENFE VIAJEROS", 2) + ids("BAR EL TUBO", 2) + ids("CABIFY", 1), "escapada Bilbao")
+            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1) + ids("EL CORTE INGLES", 1), "#reforma salón")
+            notas.etiquetarEnLote(ids("RENFE VIAJEROS", 2) + ids("BAR EL TUBO", 2) + ids("CABIFY", 1), "#escapada Bilbao")
             val cena = ids("RESTAURANTE CASA PASCUAL", 1).single()
             notas.etiquetarEnLote(listOf(cena) + ids("BIZUM DE MARTA CENA", 1), "cumple Marta")
             notas.anadirEtiqueta(cena.cuentaId, cena.id, "cenas fuera")
@@ -82,9 +82,9 @@ class CapturasEtiquetasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            esperar("reforma salón")
+            esperar("#reforma salón")
             foto("etiquetas-lista", alta = true)
-            pulsar("reforma salón")
+            pulsar("#reforma salón")
             esperar("Gastado")
             foto("etiquetas-una", alta = true)
             pulsar("Renombrar")
@@ -96,7 +96,7 @@ class CapturasEtiquetasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            pulsar("escapada Bilbao")
+            pulsar("#escapada Bilbao")
             esperar("Gastado")
             pulsar("Borrar")
             esperar("¿Borrar #escapada Bilbao?")
@@ -106,7 +106,7 @@ class CapturasEtiquetasTest : CapturasBase() {
             foto("etiquetas-borrada-deshacer")
             // Lo mismo en oscuro: se deshace para que la siguiente pasada la encuentre.
             pulsar("Deshacer")
-            esperar("escapada Bilbao")
+            esperar("#escapada Bilbao")
         }
     }
 
@@ -116,7 +116,7 @@ class CapturasEtiquetasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            pulsar("reforma salón")
+            pulsar("#reforma salón")
             esperar("Gastado")
             pulsar("Buscador")
             esperar("Etiquetar", subcadena = true, enLista = true)

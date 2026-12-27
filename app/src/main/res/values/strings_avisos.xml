@@ -170,7 +170,7 @@
     <string name="avisos_int_ajuste_nomina">Ha llegado la nómina</string>
     <string name="avisos_int_ajuste_nomina_ayuda">Cuando entra un ingreso de nómina.</string>
     <string name="avisos_int_cuentas">De qué cuentas avisan</string>
-    <string name="avisos_int_cuentas_mias">Las mías y la conjunta</string>
+    <string name="avisos_int_cuentas_mias">Mías y conjunta</string>
     <string name="avisos_int_cuentas_todas">Todas</string>
     <string name="avisos_int_cuentas_ayuda_mias">De las cuentas y los límites de %1$s, de la conjunta y del total.</string>
     <string name="avisos_int_cuentas_ayuda_todas">De todas las cuentas y todos los límites, también los de %1$s.</string>

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -237,8 +236,10 @@ fun DialogoDatosDePartida(
     }
     AlertDialog(
         onDismissRequest = alCerrar,
+        // El mismo ancho que los demás formularios (ver [Formulario]).
+        modifier = Modifier.padding(horizontal = Espacio.xl),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(stringResource(R.string.cartera_partida_importar_titulo), style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
@@ -357,7 +358,6 @@ fun DialogoCompraDeHoy(planes: List<String>, alCerrar: () -> Unit, alResponder: 
     AlertDialog(
         onDismissRequest = alCerrar,
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(stringResource(R.string.cartera_hoy_pregunta), style = MaterialTheme.typography.headlineSmall) },
         text = {
             Text(
@@ -398,7 +398,6 @@ internal fun Formulario(
         modifier = Modifier.padding(horizontal = Espacio.xl),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.s)) { campos() }

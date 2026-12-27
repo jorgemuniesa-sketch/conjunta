@@ -139,7 +139,7 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
             },
             estilo = MaterialTheme.typography.headlineMedium,
         )
-        BarraObjetivo(progreso, alto = 10.dp)
+        BarraObjetivo(progreso)
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             if (progreso.cumplido) {
                 val deSobra = progreso.hay - objetivo.importe

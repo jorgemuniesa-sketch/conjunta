@@ -63,7 +63,7 @@ class PantallaCalendarioTest {
         // 1.000 € menos los 800 del alquiler: llega con 200 €, que es lo más bajo.
         hay("La conjunta llega a la nómina", subcadena = true)
         hay(" con 200\u00A0€.", subcadena = true)
-        fila("Con la nómina", "200,00\u00A0€")
+        fila("Antes de la nómina", "200,00\u00A0€")
         hay("La nómina llega a Cuenta inventada de Ana, fuera de esta vista.")
         // El día del alquiler: lo previsto, con su categoría.
         if (YearMonth.from(alquiler) != YearMonth.from(hoy)) pulsar("Mes siguiente")

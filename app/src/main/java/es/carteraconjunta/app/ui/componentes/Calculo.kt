@@ -138,7 +138,7 @@ fun Hueso(modifier: Modifier = Modifier, forma: Shape = MaterialTheme.shapes.sma
 @Composable
 fun HuesoDeFila(modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        Hueso(Modifier.size(40.dp), CircleShape)
+        Hueso(Modifier.size(22.dp), CircleShape)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Hueso(Modifier.fillMaxWidth(0.6f).height(14.dp))
             Hueso(Modifier.fillMaxWidth(0.35f).height(12.dp))
@@ -165,3 +165,20 @@ private const val PAUSA_MS = 500
 
 /** Lo que mide la franja de luz, en anchos de pantalla. */
 private const val ANCHO_FRANJA = 0.6f
+
+/**
+ * Una pestaña mientras llega lo primero: el selector, la frase en dos líneas, el dibujo y unas filas, donde van a salir,
+ * para que nada salte.
+ */
+@Composable
+fun EsqueletoDePestana(modifier: Modifier = Modifier) {
+    Esqueleto(modifier) {
+        Hueso(Modifier.fillMaxWidth().height(56.dp))
+        Column(Modifier.padding(vertical = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Hueso(Modifier.fillMaxWidth(0.9f).height(30.dp))
+            Hueso(Modifier.fillMaxWidth(0.6f).height(30.dp))
+        }
+        Hueso(Modifier.fillMaxWidth().height(170.dp))
+        repeat(4) { Hueso(Modifier.fillMaxWidth().height(44.dp)) }
+    }
+}

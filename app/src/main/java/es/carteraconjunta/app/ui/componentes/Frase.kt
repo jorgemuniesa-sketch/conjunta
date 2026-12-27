@@ -129,7 +129,7 @@ fun FilaLibro(
             icono()
             Spacer(Modifier.width(10.dp))
         }
-        Column(Modifier.weight(1f).heightIn(min = 56.dp).padding(vertical = 9.dp).padding(end = Espacio.m), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)) {
+        Column(Modifier.weight(1f).heightIn(min = 56.dp).padding(vertical = 9.dp).padding(end = 20.dp), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)) {
             Text(
                 titulo,
                 style = MaterialTheme.typography.titleSmall,
@@ -201,7 +201,8 @@ fun Cifras(cifras: List<Cifra>, modifier: Modifier = Modifier) {
                     .padding(start = if (i == 0) Espacio.margen else 14.dp, end = 8.dp, top = 10.dp, bottom = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
-                Text(cifra.etiqueta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Con la letra grande se encoge lo justo para caber: nunca «Participaci…».
+                TextoImporte(cifra.etiqueta, estilo = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextoImporte(cifra.valor, estilo = MaterialTheme.typography.headlineSmall, color = cifra.color)
                 if (cifra.nota != null) Text(cifra.nota, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -233,7 +234,7 @@ fun Tira(partes: List<ParteDeTira>, modifier: Modifier = Modifier, alTocar: (() 
             Column(Modifier.weight(parte.fraccion.coerceAtLeast(MINIMO_DE_TIRA))) {
                 Box(Modifier.fillMaxWidth().height(28.dp).background(c.serie(i)))
                 Column(Modifier.padding(start = if (i == 0) Espacio.margen else 4.dp, top = 6.dp, bottom = 8.dp)) {
-                    Text(parte.nombre, style = MaterialTheme.typography.labelMedium.copy(fontFamily = LetraCenida), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    TextoImporte(parte.nombre, estilo = MaterialTheme.typography.labelMedium.copy(fontFamily = LetraCenida, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                     Text(parte.valor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }

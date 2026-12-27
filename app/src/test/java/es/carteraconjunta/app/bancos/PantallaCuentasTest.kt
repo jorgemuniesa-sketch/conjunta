@@ -326,7 +326,7 @@ class PantallaCuentasTest {
 
         esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
         esperar("Conexión con el banco", enLista = true)
-        esperar("Permiso hasta el ", subcadena = true, enLista = true)
+        esperar("Hasta el ", subcadena = true, enLista = true)
         esperar("hace 35 minutos", enLista = true)
         esperar("Conectada por", enLista = true)
         // Con el permiso lejos de caducar no hay nada que reconectar.
@@ -479,7 +479,7 @@ class PantallaCuentasTest {
         pantalla.onNode(hasText("Cuenta de casa") and hasClickAction()).performClick()
         esperar("El banco ya no deja leerla. Volved a conectarla para seguir viendo su saldo y sus movimientos.")
         esperar("Reconectar")
-        esperar("Permiso caducado o revocado: volved a conectarla.", enLista = true)
+        esperar("Caducado o revocado: volved a conectarla.", enLista = true)
     }
 
     @Test

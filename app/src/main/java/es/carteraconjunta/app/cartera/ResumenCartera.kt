@@ -240,7 +240,8 @@ private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
             fila.fondo?.ticker ?: stringResource(R.string.cartera_etf_sin_alta, etf.isin),
             stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso)),
         ).joinToString(" · "),
-        nota = notaDeGanancia(etf.ganancia, etf.rentabilidad),
+        // Sin precio no se sabe lo que gana: un «0,00 €» diría que nada.
+        nota = if (etf.sinPrecio) null else notaDeGanancia(etf.ganancia, etf.rentabilidad),
         colorNota = colorDeGanancia(etf.ganancia),
         debajo = if (falta) {
             {

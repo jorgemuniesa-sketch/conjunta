@@ -96,7 +96,7 @@ class PantallaAvisosTest {
         montar()
         val ajustes = AjustesInteligentes(app)
         assertFalse(ajustes.todasLasCuentas)
-        pantalla.onNodeWithText("Las mías y la conjunta").performScrollTo().assertIsSelected()
+        pantalla.onNodeWithText("Mías y conjunta").performScrollTo().assertIsSelected()
         pantalla.onNodeWithText("De las cuentas y los límites de Ana, de la conjunta y del total.", substring = true).assertExists()
         pantalla.onNodeWithText("Todas").performClick()
         assertTrue(ajustes.todasLasCuentas)

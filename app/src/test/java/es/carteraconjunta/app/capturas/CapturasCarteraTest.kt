@@ -11,14 +11,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import es.carteraconjunta.app.AppConjunta
-import es.carteraconjunta.app.cartera.EsqueletoCartera
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.MovimientoE
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.SavebackYRedondeos
@@ -48,8 +47,6 @@ class CapturasCarteraTest : CapturasBase() {
             foto("cartera", alta = true)
             arriba("Vuestros ETF")
             foto("cartera-etf")
-            arriba("Lo que cuesta al año")
-            foto("cartera-coste")
             arriba("¿Y si seguimos así?")
             foto("cartera-proyeccion")
             pulsar("30 años")
@@ -67,7 +64,7 @@ class CapturasCarteraTest : CapturasBase() {
             pestana("Cartera")
             esperar("Participaciones por cuadrar")
             foto("cartera-con-compras")
-            pulsar("Cuadrar")
+            pulsar("Participaciones por cuadrar")
             esperar("Cuadrar con Trade Republic")
             foto("cartera-cuadrar", alta = true)
             escribir(null, "147,05")
@@ -196,7 +193,7 @@ class CapturasCarteraTest : CapturasBase() {
             pestana("Cartera")
             esperar("Vuestros ETF")
             pulsar("MSCI World Acc")
-            esperar("Posición · Total")
+            esperar("De cada uno")
             foto("cartera-un-etf", alta = true)
             arriba("Precio")
             foto("cartera-un-etf-precio")
@@ -205,8 +202,6 @@ class CapturasCarteraTest : CapturasBase() {
             foto("cartera-un-etf-precio-un-ano")
             arriba("Compras")
             foto("cartera-un-etf-compras")
-            arriba("Planes que lo compran")
-            foto("cartera-un-etf-planes-y-coste")
             pulsar("Borrar")
             esperar("¿Borrar MSCI World Acc?")
             foto("cartera-un-etf-borrar")
@@ -215,7 +210,7 @@ class CapturasCarteraTest : CapturasBase() {
             pestana("Cartera")
             esperar("Vuestros ETF")
             pulsar("S&P 500 Acc")
-            esperar("Posición · Total")
+            esperar("De cada uno")
             foto("cartera-otro-etf", alta = true)
             pulsar("Precio a mano")
             fotoDeDialogoConCampos("cartera-un-etf-precio-a-mano")
@@ -224,7 +219,7 @@ class CapturasCarteraTest : CapturasBase() {
             pestana("Cartera")
             esperar("Vuestros ETF")
             pulsar("MSCI World Acc")
-            esperar("Posición · Total")
+            esperar("De cada uno")
             pulsar("Editar")
             fotoDeDialogoConCampos("cartera-un-etf-editar")
         }
@@ -326,15 +321,6 @@ class CapturasCarteraTest : CapturasBase() {
             escena(contenido = { if (escala.isEmpty()) PantallaPrincipal(app) else LetraGrande { PantallaPrincipal(app) } }) {
                 esperar("Pendiente en Cartera")
                 foto("a26-inicio$escala")
-                arriba("Evolución del patrimonio")
-                pantalla.onNode(
-                    androidx.compose.ui.test.hasText("Cartera") and androidx.compose.ui.test.SemanticsMatcher.expectValue(
-                        androidx.compose.ui.semantics.SemanticsProperties.Role,
-                        androidx.compose.ui.semantics.Role.RadioButton,
-                    ),
-                ).performClick()
-                arriba("Evolución de la cartera")
-                foto("a26-inicio-evolucion$escala")
                 pestana("Cartera")
                 esperar("Vuestros ETF")
                 foto("a26-cartera$escala")
@@ -342,8 +328,6 @@ class CapturasCarteraTest : CapturasBase() {
                 pulsar("2 cosas por decidir · Ver")
                 esperar("Planes detectados")
                 foto("a26-cartera-desplegada$escala")
-                arriba("Aportado y valor")
-                foto("a26-cartera-aportado$escala")
             }
         }
     }
@@ -374,7 +358,7 @@ class CapturasCarteraTest : CapturasBase() {
             pestana("Cartera")
             esperar("Vuestros ETF")
             pulsar("S&P 500 Acc")
-            esperar("Posición · Total")
+            esperar("De cada uno")
             arriba("Compras")
             foto("cartera-un-etf-compras-motivos")
         }
@@ -382,7 +366,7 @@ class CapturasCarteraTest : CapturasBase() {
             pestana("Cartera")
             esperar("Vuestros ETF")
             pulsar("MSCI World Acc")
-            esperar("Posición · Total")
+            esperar("De cada uno")
             arriba("Compras")
             foto("cartera-un-etf-compras-plan")
         }
@@ -488,7 +472,7 @@ class CapturasCarteraTest : CapturasBase() {
         sembrar()
         runBlocking { conPlanesGemelos() }
         escena {
-            esperar("Patrimonio · Total")
+            esperar("Todo lo demás")
             foto("dueno-gemelos-inicio")
             pestana("Cartera")
             esperar("Vuestros ETF")
@@ -589,10 +573,10 @@ class CapturasCarteraTest : CapturasBase() {
         sembrar()
         runBlocking { DatosCapturas.conVentaDeLuis(app) }
         escena {
-            esperar("Patrimonio · Total")
+            esperar("Todo lo demás")
             foto("venta-inicio")
             pulsar("Luis")
-            esperar("Patrimonio · Luis")
+            esperar("Luis lleva", subcadena = true)
             foto("venta-inicio-luis")
         }
         escena {
@@ -607,7 +591,7 @@ class CapturasCarteraTest : CapturasBase() {
             pestana("Cartera")
             esperar("Vuestros ETF")
             pulsar("S&P 500 Acc")
-            esperar("Posición · Total")
+            esperar("De cada uno")
             foto("venta-un-etf", alta = true)
         }
     }
@@ -632,13 +616,13 @@ class CapturasCarteraTest : CapturasBase() {
             esperar("Vuestros ETF")
             foto("cartera-letra-130", alta = true)
             pulsar("MSCI World Acc")
-            esperar("Posición · Total")
+            esperar("De cada uno")
             foto("cartera-un-etf-letra-130", alta = true)
         }
         escena(contenido = { LetraGrande { PantallaPrincipal(app) } }) {
             pestana("Cartera")
             esperar("Participaciones por cuadrar")
-            pulsar("Cuadrar")
+            pulsar("Participaciones por cuadrar")
             esperar("Cuadrar con Trade Republic")
             foto("cartera-cuadrar-letra-130", alta = true)
         }
@@ -650,7 +634,7 @@ class CapturasCarteraTest : CapturasBase() {
         configurar()
         escena(contenido = {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                EsqueletoCartera(Modifier.padding(horizontal = Espacio.margen, vertical = Espacio.m))
+                EsqueletoDePestana(Modifier.padding(horizontal = Espacio.margen, vertical = Espacio.m))
             }
         }) {
             foto("cartera-esqueleto")

@@ -1,16 +1,11 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.clip
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Dato
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -62,6 +56,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.hastaElBorde
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
@@ -103,21 +98,28 @@ internal fun TarjetaAnotacion(
             accion = stringResource(R.string.movimientos_nota_editar),
             alTocar = alEditarNota,
         )
-        Dato(stringResource(R.string.movimientos_etiquetas), null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                etiquetas.forEach { etiqueta -> ChipQuitar(etiqueta) { alQuitarEtiqueta(Etiquetas.clave(etiqueta)) } }
-                BotonTexto(alAnadirEtiqueta, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
-                    Text(
-                        stringResource(if (etiquetas.isEmpty()) R.string.movimientos_etiqueta_anadir_primera else R.string.movimientos_etiqueta_anadir),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                }
-            }
-            // En una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja.
-            if (rapidas.isNotEmpty()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        // En una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja.
+        val sugeridas: (@Composable ColumnScope.() -> Unit)? = if (rapidas.isEmpty()) {
+            null
+        } else {
+            {
+                Row(Modifier.hastaElBorde().horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
                 }
+            }
+        }
+        if (etiquetas.isEmpty()) {
+            // Sin ninguna, una fila como la de la nota.
+            Dato(stringResource(R.string.movimientos_etiquetas), stringResource(R.string.movimientos_etiqueta_anadir_primera), alTocar = alAnadirEtiqueta, extra = sugeridas)
+        } else {
+            Dato(stringResource(R.string.movimientos_etiquetas), null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    etiquetas.forEach { etiqueta -> ChipQuitar(etiqueta) { alQuitarEtiqueta(Etiquetas.clave(etiqueta)) } }
+                    BotonTexto(alAnadirEtiqueta, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.movimientos_etiqueta_anadir), style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+                sugeridas?.invoke(this)
             }
         }
     }
@@ -134,7 +136,7 @@ private fun ChipQuitar(texto: String, etiqueta: String = texto, alQuitar: () -> 
         trailingIcon = {
             Icon(painterResource(R.drawable.ic_quitar), contentDescription = quitar, modifier = Modifier.size(InputChipDefaults.IconSize))
         },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         colors = InputChipDefaults.inputChipColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -153,7 +155,7 @@ private fun ChipSugerida(etiqueta: String, alPoner: () -> Unit) {
         leadingIcon = {
             Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
         },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
     )
 }
 
@@ -168,7 +170,7 @@ private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
         leadingIcon = {
             Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
         },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         colors = AssistChipDefaults.assistChipColors(
             labelColor = MaterialTheme.colorScheme.primary,
             leadingIconContentColor = MaterialTheme.colorScheme.primary,
@@ -185,23 +187,18 @@ private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
 internal fun CabeceraPagina(titulo: String, alVolver: (() -> Unit)?) {
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         if (alVolver != null) {
-            IconButton(onClick = alVolver, modifier = Modifier.offset(x = -Espacio.s)) {
-                Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(colorTarjeta()).border(1.dp, Conjunta.colores.trazo, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_chevron_izquierda),
-                        contentDescription = stringResource(R.string.movimientos_detalle_volver),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+            IconButton(onClick = alVolver, modifier = Modifier.offset(x = (-12).dp)) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_izquierda),
+                    contentDescription = stringResource(R.string.movimientos_detalle_volver),
+                    modifier = Modifier.size(24.dp),
+                )
             }
         }
         Text(
             titulo,
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.offset(x = if (alVolver != null) -Espacio.xs else 0.dp).semantics { heading() },
+            modifier = Modifier.offset(x = if (alVolver != null) -Espacio.s else 0.dp).semantics { heading() },
         )
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import es.carteraconjunta.app.cartera.EsqueletoInicio
 import es.carteraconjunta.app.datos.ModoTema
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
@@ -22,6 +21,7 @@ import es.carteraconjunta.app.ui.PantallaPrimerArranque
 import es.carteraconjunta.app.ui.PantallaQuienEs
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
 import es.carteraconjunta.app.ui.inicio.ActualizadorInicio
 import es.carteraconjunta.app.ui.inicio.CLAVE_ACTUALIZADOR
 import es.carteraconjunta.app.ui.inicio.FinPaso
@@ -96,7 +96,7 @@ class CapturasExperienciaTest : CapturasBase() {
 
     @Test
     fun esqueletos() {
-        escena(contenido = { SobreElFondo { EsqueletoInicio() } }) {
+        escena(contenido = { SobreElFondo { EsqueletoDePestana() } }) {
             esperar("Cargando…")
             foto("exp-esqueleto-inicio")
         }
@@ -133,7 +133,7 @@ class CapturasExperienciaTest : CapturasBase() {
             pestana("Ajustes")
             esperar("Vosotros")
             foto("exp-ajustes-vacio", alta = true)
-            pulsar("Primeros pasos")
+            pulsar("Primeros pasos: 0 de 5")
             esperar("Activad los avisos")
             foto("exp-ajustes-primeros-pasos")
         }
@@ -145,7 +145,7 @@ class CapturasExperienciaTest : CapturasBase() {
         configurar()
         sembrar()
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             foto("exp-inicio-con-pasos", alta = true)
         }
     }
@@ -158,17 +158,11 @@ class CapturasExperienciaTest : CapturasBase() {
         escena {
             // Cada pasada empieza con los importes a la vista, también las que se cortan en una foto alta.
             app.preferencias.ocultarImportes(false)
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             foto("exp-inicio", alta = true)
             pulsar("Ocultar importes")
             esperar("••••")
             foto("exp-inicio-oculto", alta = true)
-            arriba("Evolución del patrimonio")
-            foto("exp-inicio-oculto-evolucion")
-            arriba("Reparto de la cartera")
-            foto("exp-inicio-oculto-reparto")
-            arriba("Ganancia o pérdida por ETF")
-            foto("exp-inicio-oculto-ganancia")
             pulsar("Mostrar importes")
             esperar("••••", falta = true)
         }
@@ -176,16 +170,16 @@ class CapturasExperienciaTest : CapturasBase() {
             // Lo mismo con la vista: una pasada cortada en la foto alta de otra vista no deja esa vista para la siguiente.
             app.preferencias.elegirVista(Vista.TOTAL)
             app.preferencias.ocultarImportes(false)
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             pulsar("Conjunta")
             // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
-            esperar("Patrimonio · Conjunta")
+            esperar("De la cuenta conjunta", subcadena = true)
             foto("exp-inicio-conjunta", alta = true)
             pulsar("Luis")
-            esperar("Patrimonio · Luis")
+            esperar("Luis lleva", subcadena = true)
             foto("exp-inicio-luis", alta = true)
             pulsar("Total")
-            esperar("Patrimonio · Total")
+            esperar("Lleváis", subcadena = true)
         }
     }
 
@@ -197,7 +191,7 @@ class CapturasExperienciaTest : CapturasBase() {
         // Un actualizador que contesta al momento, sin salir a ningún sitio.
         app.servicio(CLAVE_ACTUALIZADOR) { ActualizadorInicio({ true }, { FinPaso.HECHO }, { FinPaso.NADA }) }
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             runBlocking { app.actualizadorInicio.actualizar() }
             esperar("Todo al día")
             foto("exp-inicio-actualizado")
@@ -212,14 +206,14 @@ class CapturasExperienciaTest : CapturasBase() {
         for (oscuro in listOf(false, true)) {
             montar(ALTO_PEQUENO, oscuro, { PantallaPrincipal(app) }) {
                 Escena(it, oscuro, null).apply {
-                    esperar("MSCI World Acc")
+                    esperar("Todo lo demás")
                     abrirPersonalizar()
                     foto("exp-inicio-personalizar-pequeno")
                 }
             }
         }
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             abrirPersonalizar()
             foto("exp-inicio-personalizar")
         }
@@ -270,7 +264,7 @@ class CapturasExperienciaTest : CapturasBase() {
             foto("exp-ajustes-copias", alta = true)
             pulsar("Ajustes")
             pulsar("Cuentas")
-            esperar("Saldo total")
+            esperar("en 3 cuentas", subcadena = true)
             foto("exp-ajustes-cuentas")
         }
     }
@@ -283,7 +277,7 @@ class CapturasExperienciaTest : CapturasBase() {
         // El tema elegido manda sobre el del móvil: las dos fotos salen oscuras.
         app.preferencias.elegirTema(ModoTema.OSCURO)
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             foto("exp-tema-oscuro-elegido")
         }
         app.preferencias.elegirTema(ModoTema.CLARO)

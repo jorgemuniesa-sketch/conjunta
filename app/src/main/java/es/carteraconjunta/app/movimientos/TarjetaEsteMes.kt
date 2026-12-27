@@ -23,6 +23,7 @@ import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.aSangre
@@ -145,7 +146,10 @@ fun TarjetaEsteMes(
  * en su lugar). Con los importes ocultos, sin cifras.
  */
 @Composable
-internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) = FilaDeTope(presupuesto, Modifier.aSangre())
+internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) = Column(Modifier.aSangre()) {
+    Separador()
+    FilaDeTope(presupuesto)
+}
 
 /** Lo que dice la cifra del ahorro cuando aún es negativo pero el mes acaba bien: qué falta. */
 @Composable
