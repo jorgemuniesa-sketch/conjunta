@@ -230,7 +230,7 @@ internal class RecorridoDeHumo(private val pantalla: ComposeContentTestRule, pri
             Paso("Movimientos", "Análisis"),
             Paso("Movimientos", "Análisis", "Editar"),
             Paso("Movimientos", "Análisis", "#Gasto del mes"),
-            Paso("Movimientos", "Análisis", "~Ha entrado"),
+            Paso("Movimientos", "Análisis", "~Ingresos"),
             Paso("Movimientos", "Análisis", "~Ahorro"),
             Paso("Movimientos", "Análisis", "~Supermercado"),
             Paso("Movimientos", "Análisis", "~Gasto del día a día"),

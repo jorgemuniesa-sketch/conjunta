@@ -75,7 +75,7 @@ class PantallaResumenAnualTest {
     @Test
     fun alEntrarSeVeElAnoEnCursoConSusCifras() {
         abrir()
-        esperar("Lleváis ahorrados 1.455\u00A0€, el 97\u00A0% de lo que ha entrado.")
+        esperar("Lleváis ahorrados 1.455\u00A0€, el 97\u00A0% de los ingresos.")
         esperar("1.500\u00A0€")
         esperar("Mes a mes")
         esperar("Media mensual")
@@ -92,7 +92,7 @@ class PantallaResumenAnualTest {
         chip(anterior).performClick()
 
         // Ingresos 7.000, gastos 420 (ni el traspaso ni la inversión), invertido 70.
-        esperar("Ahorrasteis 6.580\u00A0€, el 94\u00A0% de lo que ha entrado.")
+        esperar("Ahorrasteis 6.580\u00A0€, el 94\u00A0% de los ingresos.")
         esperar("7.000\u00A0€")
         esperar("420\u00A0€")
         esperar("70\u00A0€")
@@ -102,6 +102,16 @@ class PantallaResumenAnualTest {
         esperar("Junio")
         esperar("Julio")
         assertEquals(0, pantalla.onAllNodesWithText("Septiembre").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun siSeGastaMasDeLoIngresadoLoDiceSinHablarDeLosTraspasosQueEntran() {
+        // Un seguro de 2.000 € hoy, y 3.000 € que llegan de otra cuenta de la app: entran, pero no son ingresos.
+        movimiento("h3", hoy.toString(), -200_000, "SEGURO INVENTADO", "seguros")
+        movimiento("h4", hoy.toString(), 300_000, "TRASPASO INVENTADO", "traspaso")
+        abrir()
+        // 1.500 € de nómina frente a 45,50 + 2.000 € de gastos.
+        esperar("Los gastos pasan en 546\u00A0€ a los ingresos.")
     }
 
     @Test

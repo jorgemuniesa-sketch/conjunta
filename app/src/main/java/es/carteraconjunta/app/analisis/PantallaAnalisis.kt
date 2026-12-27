@@ -136,8 +136,7 @@ fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, nombre:
         }
         Cifras(
             listOfNotNull(
-                // En la conjunta casi todo lo que entra son traspasos, que no son ingresos: «Ha entrado» ahí no sería verdad.
-                Cifra(stringResource(if (analisis.vista == Vista.CONJUNTA) R.string.analisis_ingresos else R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(t.ingresos)), accion = accionDe(CifraDelMes.INGRESOS), alTocar = abrir(CifraDelMes.INGRESOS)),
+                Cifra(stringResource(R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(t.ingresos)), accion = accionDe(CifraDelMes.INGRESOS), alTocar = abrir(CifraDelMes.INGRESOS)),
                 Cifra(
                     stringResource(R.string.analisis_ahorro),
                     importeEnPantalla(FormatoAnalisis.eurosRedondosConSigno(t.ahorro)),

@@ -123,7 +123,7 @@ fun PantallaResumenAnual(
 private const val ANOS_A_ELEGIR = 5
 
 /**
- * El año en una frase (lo ahorrado y qué parte es de lo que ha entrado) y sus tres cifras. En la conjunta, lo gastado: se
+ * El año en una frase (lo ahorrado y qué parte es de los ingresos) y sus tres cifras. En la conjunta, lo gastado: se
  * llena con traspasos, que no son ingresos, y lo que «queda» o lo que sale de más no serían verdad.
  */
 @Composable
@@ -146,8 +146,8 @@ private fun ElAno(r: ResumenAnual, vista: Vista, nombre: String, enCurso: Boolea
         )
         Cifras(
             listOfNotNull(
-                Cifra(stringResource(if (vista == Vista.CONJUNTA) R.string.analisis_ingresos else R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.ingresos))),
-                Cifra(stringResource(if (vista == Vista.CONJUNTA) R.string.analisis_gastos else R.string.analisis_gastado), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.gastos))),
+                Cifra(stringResource(R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.ingresos))),
+                Cifra(stringResource(R.string.analisis_gastos), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.gastos))),
                 Cifra(stringResource(R.string.analisis_ano_invertido), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.invertido))).takeIf { r.invertido.centimos > 0 },
             ),
         )
