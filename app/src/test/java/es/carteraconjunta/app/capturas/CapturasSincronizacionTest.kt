@@ -3,6 +3,7 @@ package es.carteraconjunta.app.capturas
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.location.LocationManager
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import es.carteraconjunta.app.sincronizacion.AireNearby
 import es.carteraconjunta.app.sincronizacion.ControladorNearby
@@ -89,7 +90,7 @@ class CapturasSincronizacionTest : CapturasBase() {
             ultimasVeces()
         }
         // Un Nearby de mentira sin nadie más: se busca un momento y no se encuentra a nadie.
-        app.servicio("sincronizacion.nearby") { ControladorNearby(app, { esteMovil }, busquedaMs = 2_500, crearRed = { null }) }
+        app.servicio("sincronizacion.nearby") { ControladorNearby(app, { esteMovil }, busquedaMs = 2_500, reintentoEmpezarMs = 50, crearRed = { null }) }
         val adaptador = (app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
         shadowOf(app.getSystemService(Context.LOCATION_SERVICE) as LocationManager).setLocationEnabled(false)
         escena {
@@ -115,6 +116,15 @@ class CapturasSincronizacionTest : CapturasBase() {
             pulsar("Sincronizar ahora")
             esperar("Falta el permiso", subcadena = true)
             foto("sinc-sin-permiso")
+            pulsar("Dejarlo")
+
+            // Los servicios de Google fallan por dentro, también al repetirlo.
+            esteMovil.fallarAlAnunciar = CommonStatusCodes.INTERNAL_ERROR
+            esteMovil.fallarAlBuscar = CommonStatusCodes.INTERNAL_ERROR
+            pulsar("Sincronizar ahora")
+            esperar("Los servicios de Google han fallado", subcadena = true)
+            foto("sinc-fallo-google", alta = true)
+            esteMovil.fallarAlBuscar = null
             pulsar("Dejarlo")
         }
     }
