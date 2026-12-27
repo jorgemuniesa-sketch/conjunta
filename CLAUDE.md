@@ -2,7 +2,7 @@
 
 App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Cada móvil guarda sus datos en Room, lee los bancos con Enable Banking y los precios con EODHD. Los dos móviles se pasan los cambios, cifrados y sin pasar por internet, solo de móvil a móvil: estando juntos (Nearby Connections) o en la misma wifi de casa; por ahí viajan también las claves y sesiones de los bancos. Todo lo posible es automático: las compras de ETF se deducen de las salidas de efectivo de Trade Republic y el CSV es opcional.
 
-La especificación es `docs/PLAN.md`; el aspecto lo manda `docs/DISENO.md` (sistema «Pino y salvia»). Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
+La especificación es `docs/PLAN.md`; el aspecto lo manda `docs/DISENO.md` (sistema «Dos tintas»). Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
 
 ## Reglas fijas
 
@@ -47,15 +47,15 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 
 | Paquete de `app` | Fases | Contenido |
 | --- | --- | --- |
-| `bancos/` | 5, 6 y versión 2 | Tarjeta de cuentas de Inicio, lista de cuentas, pantalla de una cuenta, conexión, vuelta del banco, sesiones, lecturas automáticas |
-| `movimientos/` | 8, 10 y versión 2 | Pestaña Movimientos, categorías, palabras clave, detalle de un movimiento, reglas con un comercio, por revisar y tarjeta «Este mes» de Inicio |
+| `bancos/` | 5, 6 y versión 2 | «Cuentas» de Inicio, lista de cuentas, pantalla de una cuenta, conexión, vuelta del banco, sesiones, lecturas automáticas |
+| `movimientos/`, `analisis/`, `presupuestos/`, `buscador/` | 8, 10 y versión 2 | Pestaña Movimientos, análisis del mes y del año, límites de gasto, buscador, categorías, palabras clave, detalle de un movimiento, reglas con un comercio, por revisar y «Este mes» de Inicio |
 | `cartera/` | 4, 9, 10 y versión 2 | Pestañas Inicio (panel) y Cartera, pantalla de un ETF, precios, compras automáticas, planes detectados, cuadrar con Trade Republic, «Cómo va la bolsa», CSV, fotos |
-| `destacados/` | Versión 2 y 3 | Tarjetas «Destacado» y «Próximos cargos» de Inicio y la pantalla «Recibos y suscripciones» |
-| `pareja/` | Versión 2 y 3 | Tarjeta «Cuenta conjunta» de Inicio y su pantalla, con las cifras en bruto (`pair_settings` se queda sin usar) |
-| `patrimonio/` | Versión 3 | Pantalla «Vuestro patrimonio», que se abre desde la tarjeta del patrimonio de Inicio |
+| `destacados/` | Versión 2 y 3 | «Destacado» y «Próximos cargos» de Inicio y la pantalla «Recibos y suscripciones» |
+| `pareja/` | Versión 2 y 3 | «Cuenta conjunta» de Inicio y su pantalla, con las cifras en bruto (`pair_settings` se queda sin usar) |
+| `patrimonio/` | Versión 3 | Pantalla «Vuestro patrimonio», que se abre desde la frase del patrimonio de Inicio |
 | `escritorio/` | Versión 3 | Widgets de la pantalla de inicio del móvil («Este mes», «Cuentas», «Cartera») |
-| `objetivos/` | Versión 2 | Tarjeta de Inicio y pantalla de objetivos de ahorro |
-| `sincronizacion/` | 7 | Emparejar, transporte por Nearby y por la wifi de casa, y pasadas automáticas por la wifi |
+| `objetivos/` | Versión 2 | «Objetivos» y «Colchón» de Inicio y sus pantallas |
+| `sincronizacion/` | 7 y versión 4 | Emparejar y sincronizar con un solo botón (`Encuentro`: Nearby y la wifi de casa a la vez), y pasadas automáticas por la wifi |
 | `avisos/` | 11 y versión 3 | Notificaciones locales, avisos inteligentes, exportar y restaurar los datos |
 | `notificaciones/` | Versión 3 | Servicio que lee las notificaciones de Trade Republic y Google Wallet, su pantalla de Ajustes y el concepto que ponen en los movimientos |
 
@@ -79,7 +79,7 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 
 - `.github/workflows/cache-dev.yml` empaqueta lo que Gradle descarga (dependencias, SDK, JDK y Gradle) y lo deja como borrador `herramientas-cache` en *Releases*. Solo corre al empujar una rama `herramientas/...`; hay que repetirlo cuando cambian las versiones de `gradle/libs.versions.toml`.
 - `herramientas/descargar-paquete.sh` lo baja y lo monta en `/opt/android-dev`; `herramientas/gradle-local.sh <tareas>` ejecuta Gradle sin conexión desde el repo o un worktree, de una en una. Antes de abrir un PR se pasa en local todo lo que ejecuta CI: `herramientas/ci-local.sh` lanza lo mismo que CI. La prueba de estabilidad (recorre todas las pantallas con tres juegos de datos) solo corre con `ESTABILIDAD=1`; CI la pasa en un paso aparte cuando el PR cambia `app/src/main`.
-- Para ver la app sin móvil: `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests 'es.carteraconjunta.app.capturas.*' --rerun` pinta cada pantalla con datos inventados, en claro y en oscuro, y deja los PNG en `app/build/capturas/` (con `CAPTURAS_ALTAS=1`, además, las pantallas que se desplazan enteras). Cada módulo tiene su clase `Capturas<Modulo>Test`, que hereda de `CapturasBase`; `CapturasTest` lleva las pantallas comunes. Sin esa variable las pruebas se saltan: no corren en CI, pero tienen que compilar.
+- Para ver la app sin móvil: `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests 'es.carteraconjunta.app.capturas.*' --rerun` pinta cada pantalla con datos inventados, en claro y en oscuro, y deja los PNG en `app/build/capturas/` (con `CAPTURAS_ALTAS=1`, además, las pantallas que se desplazan enteras). `CapturasDosTintasTest` recorre la app entera (fotos `tintas-*`); cada módulo tiene además su clase `Capturas<Modulo>Test`, que hereda de `CapturasBase`. Mejor de clase en clase: todas en una sola JVM no caben en memoria. Sin esa variable las pruebas se saltan: no corren en CI, pero tienen que compilar.
 - Varios agentes en paralelo trabajan cada uno en su worktree, no abren PR y los junta un integrador en una sola rama: un PR por tanda en vez de uno por rama, y se explica en el PR.
 
 ## Estructura

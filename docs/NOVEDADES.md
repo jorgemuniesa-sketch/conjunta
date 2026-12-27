@@ -1,5 +1,17 @@
 # Novedades
 
+## Versión 4 · «Dos tintas» (rama `version-18`)
+
+La app rehecha desde cero por fuera; los datos y las cuentas son los mismos (base de datos 10).
+
+- **Aspecto nuevo:** un color por persona y el de los dos donde se pisan, sobre papel y tinta. Cada pantalla abre con una
+  frase que dice lo que pasa y sigue con filas, con todos los importes en la misma columna. Icono, arranque y widgets nuevos.
+- **Tres pestañas**, con *Ajustes* en la rueda de arriba. El mes de Movimientos, en la cabecera.
+- **Emparejar y sincronizar con un solo botón:** busca por Bluetooth y por la wifi a la vez, dice cómo va cada camino y, si
+  a uno le falta algo, se toca y se arregla. El error 8 de Google ya no impide emparejar en casa.
+- **Ajustes** dice de entrada si hay algo que mirar. Las claves, en una sola pantalla.
+- **Análisis** en un solo orden: el mes, en qué se va, los límites, dónde, los últimos meses y el año.
+
 ## Diciembre de 2026 (ramas `version-16` y `version-17`)
 
 - **Cambiar de móvil:** si sincronizando no se encuentra al otro, la app pregunta si uno ha cambiado de móvil y lleva a

@@ -2,5 +2,5 @@
 <!-- Un bloque del esqueleto de mientras se calculan las cifras: ocupa su sitio sin enseñar ceros. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/escritorio_hueso" />
-    <corners android:radius="6dp" />
+    <corners android:radius="2dp" />
 </shape>

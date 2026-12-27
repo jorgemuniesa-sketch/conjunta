@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Android 12 o posterior: la pantalla de arranque del sistema, en el verde pino de la marca con los dos aros. Es el
-      mismo verde de la pantalla de bloqueo, así que de una se pasa a la otra sin salto.
+      Android 12 o posterior: la pantalla de arranque del sistema, con los dos círculos sobre el papel. Es lo mismo que se ve
+      con la app bloqueada, así que de una se pasa a la otra sin salto.
     -->
     <style name="Tema.Conjunta" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fondo_ventana</item>
-        <item name="android:windowSplashScreenBackground">@color/arranque_fondo</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_frente</item>
+        <item name="android:windowSplashScreenBackground">@color/fondo_ventana</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/arranque_circulos</item>
     </style>
 </resources>

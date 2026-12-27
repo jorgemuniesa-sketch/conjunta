@@ -9,6 +9,7 @@ import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.suma
 import java.math.BigDecimal
@@ -102,7 +103,7 @@ internal data class FilaCuenta(
     val ultimas4: String?,
     /** null si aún no se ha leído el saldo. */
     val saldo: Dinero?,
-    val esBroker: Boolean,
+    val titular: Titular,
 )
 
 /** Lo que enseña el widget «Cuentas» de una vista: el saldo de cada cuenta tal como lo da el banco y su suma. */
@@ -183,7 +184,7 @@ internal object Escritorio {
                 banco = c.banco,
                 ultimas4 = c.ibanUltimos4?.takeIf { it.isNotBlank() },
                 saldo = c.saldo,
-                esBroker = c.esTradeRepublic,
+                titular = c.titular,
             )
         }
         val leido = deLaVista.filter { it.estado != EstadoCuenta.CADUCADA }.mapNotNull { it.ultimaLectura }.minOrNull()

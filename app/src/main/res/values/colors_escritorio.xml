@@ -1,29 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los widgets de la pantalla de inicio (módulo escritorio), con los tokens de «Pino y salvia» (ui/Colores.kt, ver
+<!-- Los widgets de la pantalla de inicio (módulo escritorio), con los colores de «Dos tintas» (ui/Colores.kt, ver
      docs/DISENO.md) copiados a mano: los widgets no son Compose y no leen el tema. Si cambia un color allí, se cambia
      aquí y en values-night. Los widgets siguen el modo claro u oscuro del móvil: los pinta el escritorio, no la app. -->
 <resources>
-    <!-- La tarjeta: colorTarjeta() (surfaceContainerLowest), la tinta (onSurface) y la tinta secundaria (onSurfaceVariant). -->
+    <!-- El papel, la tinta (onSurface) y el gris (onSurfaceVariant). -->
     <color name="escritorio_fondo">#FFFFFFFF</color>
-    <color name="escritorio_texto">#FF14201A</color>
-    <color name="escritorio_texto_suave">#FF55625B</color>
-    <!-- El verde pino de la marca (primary) y los colores con significado (Conjunta.colores.positivo y negativo). -->
-    <color name="escritorio_primario">#FF1E5A47</color>
-    <color name="escritorio_positivo">#FF16774A</color>
-    <color name="escritorio_negativo">#FFB3363B</color>
-    <!-- La pista de las barras (surfaceVariant, la del Segmentado) y los huesos de mientras carga (surfaceContainerHighest). -->
-    <color name="escritorio_pista">#FFE3E8E4</color>
-    <color name="escritorio_hueso">#FFDEE3DF</color>
-    <!-- El mes pasado a estas alturas en la barra de «Este mes»: la salvia de Conjunta.colores.cuentas. -->
-    <color name="escritorio_pasado">#FF9FB8AC</color>
-    <!-- Las baldosas de los iconos de las cuentas (IconoCirculo: su color al 11 %): el pino y el azul de serie(1). -->
-    <color name="escritorio_circulo_banco">#1C1E5A47</color>
-    <color name="escritorio_circulo_broker">#1C3566B5</color>
-    <color name="escritorio_broker">#FF3566B5</color>
-    <!-- El panel de tinta (TarjetaDestacada y LogoConjunta): destacadoInicio → destacadoFin, con todo en blanco encima. -->
-    <color name="escritorio_destacado_inicio">#FF235F4C</color>
-    <color name="escritorio_destacado_fin">#FF143A2F</color>
-    <color name="escritorio_sobre_destacado">#FFFFFFFF</color>
-    <color name="escritorio_sobre_destacado_suave">#CCFFFFFF</color>
-    <color name="escritorio_sobre_destacado_velo">#24FFFFFF</color>
+    <color name="escritorio_texto">#FF15171C</color>
+    <color name="escritorio_texto_suave">#FF5C606B</color>
+    <!-- Lo que gana y lo que pierde la cartera (Conjunta.colores.positivo y negativo). -->
+    <color name="escritorio_positivo">#FF0C7A4D</color>
+    <color name="escritorio_negativo">#FFC02A2A</color>
+    <!-- La línea entre filas (trazo), la pista de la barra (surfaceVariant) y los bloques de mientras carga. -->
+    <color name="escritorio_trazo">#FFE1E4EA</color>
+    <color name="escritorio_pista">#FFECEEF2</color>
+    <color name="escritorio_hueso">#FFECEEF2</color>
+    <!-- El mes pasado a estas alturas, en la barra de «Este mes». -->
+    <color name="escritorio_pasado">#FFB9BEC9</color>
 </resources>
