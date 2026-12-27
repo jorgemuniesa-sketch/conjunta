@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,7 +29,6 @@ import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
-import es.carteraconjunta.app.ui.componentes.BarraComposicion
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.FilaLibro
@@ -68,13 +66,12 @@ import java.math.RoundingMode
 private enum class Modo { POR_TIPO, POR_CUENTA }
 
 /**
- * Una serie del desglose: lo que se pinta en el gráfico y en la lista. [valor] da lo de un día; [sinSaldo], si la cuenta
+ * Una serie del desglose, en la tira y en la lista. [valor] da lo de un día; [sinSaldo], si la cuenta
  * aún no tiene saldo leído y cuenta como cero.
  */
 private class Serie(
     val nombre: String,
     val detalle: String?,
-    val color: Color,
     val sinSaldo: Boolean,
     val valor: (PuntoPatrimonio) -> Dinero,
 )
@@ -139,18 +136,15 @@ private fun EsqueletoPatrimonio() {
     }
 }
 
-/** Las series del desglose en [modo], cada una con su color de la paleta de gráficos. */
+/** Las series del desglose en [modo]. */
 @Composable
 private fun series(patrimonio: PatrimonioDeVista, modo: Modo, nombre: (Persona) -> String): List<Serie> {
-    val c = Conjunta.colores
     return when (modo) {
         Modo.POR_TIPO -> listOf(
-            Serie(stringResource(R.string.diseno_parte_cuentas), null, c.cuentas, false) { it.efectivo },
-            Serie(stringResource(R.string.diseno_parte_cartera), stringResource(R.string.patrimonio_cartera_ayuda), c.cartera, false) { it.cartera },
+            Serie(stringResource(R.string.diseno_parte_cuentas), null, false) { it.efectivo },
+            Serie(stringResource(R.string.diseno_parte_cartera), stringResource(R.string.patrimonio_cartera_ayuda), false) { it.cartera },
         )
-        Modo.POR_CUENTA -> patrimonio.partes.mapIndexed { i, parte ->
-            // Colores de reparto, sin los de la cartera entera y lo aportado, que ya dicen otra cosa.
-            val color = c.serie(COLORES_DE_PARTES[i % COLORES_DE_PARTES.size])
+        Modo.POR_CUENTA -> patrimonio.partes.map { parte ->
             when (parte.tipo) {
                 TipoParte.EFECTIVO -> {
                     val cuenta = parte.cuenta!!
@@ -162,14 +156,12 @@ private fun series(patrimonio: PatrimonioDeVista, modo: Modo, nombre: (Persona) 
                     Serie(
                         cuenta.alias?.takeIf { it.isNotBlank() } ?: cuenta.nombre,
                         stringResource(R.string.patrimonio_cuenta_detalle, cuenta.banco, titular),
-                        color,
                         sinSaldo = cuenta.saldo == null,
                     ) { it.de(parte) }
                 }
                 TipoParte.CARTERA -> Serie(
                     stringResource(R.string.patrimonio_cartera_de, nombre(parte.persona!!)),
                     stringResource(R.string.patrimonio_cartera_detalle),
-                    color,
                     false,
                 ) { it.de(parte) }
             }
@@ -232,14 +224,14 @@ private fun EnQueEsta(patrimonio: PatrimonioDeVista, series: List<Serie>, modo: 
         }
         // Con muchas partes no caben los nombres debajo de cada trozo: entonces lo que pesa cada una lo dicen las filas.
         val conTira = series.size in 2..PARTES_EN_LA_TIRA && total.centimos > 0
-        if (series.size > 1 && total.centimos > 0) {
-            val pesos = series.map { it.valor(patrimonio.hoy).centimos.coerceAtLeast(0).toFloat() / total.centimos }
-            if (conTira) {
-                Box(Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen)) {
-                    Tira(series.mapIndexed { i, s -> ParteDeTira(s.nombre, Formato.porcentaje(parteDe(s.valor(patrimonio.hoy), total)), pesos[i]) })
-                }
-            } else {
-                BarraComposicion(pesos.zip(series) { peso, s -> peso to s.color }, Modifier.padding(horizontal = Espacio.margen))
+        if (conTira) {
+            Box(Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen)) {
+                Tira(
+                    series.map { s ->
+                        val suyo = s.valor(patrimonio.hoy)
+                        ParteDeTira(s.nombre, Formato.porcentaje(parteDe(suyo, total)), suyo.centimos.coerceAtLeast(0).toFloat() / total.centimos)
+                    },
+                )
             }
         }
         series.forEach { serie -> FilaParte(serie, patrimonio, total, conPeso = series.size > 1 && !conTira) }
@@ -260,7 +252,7 @@ private fun FilaParte(serie: Serie, patrimonio: PatrimonioDeVista, total: Dinero
                 // En tinta: el saldo de una cuenta o el valor de la cartera cambian con lo que entra, sale o se aporta; no es
                 // ganar ni perder.
                 Text(
-                    textoCambio(serie.valor(patrimonio.desde), hoy, patrimonio.desde.fecha),
+                    textoCambio(serie.valor(patrimonio.desde), hoy, patrimonio.desde.fecha, patrimonio.hoy.fecha),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -273,9 +265,6 @@ private fun FilaParte(serie: Serie, patrimonio: PatrimonioDeVista, total: Dinero
 
 /** Las partes que caben con su nombre en la tira. */
 private const val PARTES_EN_LA_TIRA = 4
-
-/** Los colores de reparto de las partes «por cuenta»: los de la serie, del segundo en adelante. */
-private val COLORES_DE_PARTES = listOf(1, 3, 4, 5, 6, 7)
 
 /** El tanto por ciento que es [parte] de [total], con un decimal; cero si no hay total. No es dinero: es una proporción. */
 private fun parteDe(parte: Dinero, total: Dinero): BigDecimal =

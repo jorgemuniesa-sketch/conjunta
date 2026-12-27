@@ -41,7 +41,7 @@
     <string name="cartera_etf_ter">Comisión anual %1$s</string>
     <string name="cartera_etf_sin_ter">Comisión anual sin poner</string>
     <string name="cartera_etf_precio_medio">Precio medio</string>
-    <string name="cartera_etf_a_coste">Aún no hay precio: la posición cuenta por lo que costó.</string>
+    <string name="cartera_etf_frase_a_coste">%1$s **%2$s**, a lo que costó: aún no hay precio.</string>
     <string name="cartera_etf_de_cada_uno">De cada uno</string>
     <string name="cartera_etf_posicion_partes">%1$s part.</string>
     <string name="cartera_etf_posicion_ganado">ganado al vender %1$s</string>
@@ -50,7 +50,7 @@
     <string name="cartera_ganado_al_vender">Ganado al vender</string>
     <string name="cartera_perdido_al_vender">Perdido al vender</string>
     <string name="cartera_etf_sin_posicion_titulo">Sin participaciones</string>
-    <string name="cartera_etf_sin_posicion_texto">Nadie tiene participaciones de este ETF todavía. Aparecerán con las de partida o con la primera compra de un plan.</string>
+    <string name="cartera_etf_sin_posicion_texto">Si ya tenéis de este ETF, añadidlas. Las que compre un plan se sumarán solas.</string>
     <string name="cartera_precio_grafico">Precio</string>
     <string name="cartera_precio_grafico_ayuda">Precio de cierre de la bolsa de cada día</string>
     <string name="cartera_ultimo_cierre">Último cierre · %1$s</string>

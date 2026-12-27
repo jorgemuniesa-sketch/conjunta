@@ -358,7 +358,7 @@ private fun SaldoEnFrase(cuenta: CuentaE, saldo: Dinero, dias: List<SaldoDia>, e
         // Lo que ha cambiado el saldo no es ganar ni perder (lleva dentro la nómina y los gastos): una frase, sin verde ni
         // rojo ni tanto por ciento.
         val cambio = if (dias.size >= 2 && !LocalImportesOcultos.current) {
-            textoCambio(dias.first().saldo, (elegido ?: dias.last()).saldo, dias.first().fecha)
+            textoCambio(dias.first().saldo, (elegido ?: dias.last()).saldo, dias.first().fecha, hoy)
         } else {
             null
         }

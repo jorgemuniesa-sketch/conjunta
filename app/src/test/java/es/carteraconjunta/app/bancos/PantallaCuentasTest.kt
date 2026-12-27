@@ -349,7 +349,7 @@ class PantallaCuentasTest {
         grafico.assertExists()
         // Lo que ha cambiado el saldo va en una frase, sin tanto por ciento: la nómina de ayer no es una ganancia
         // (DISENO.md, «Ganancias y cambios»). Antes era un ChipVariacion con su porcentaje.
-        esperar("Ha subido 750,00\u00A0€ desde el ${Formato.fecha(primero)}.")
+        esperar("Ha subido 750,00\u00A0€ desde el ${Formato.fecha(primero, hoy)}.")
         assertEquals(0, cuantos("%", subcadena = true))
         assertEquals(0, cuantos("2.732,15\u00A0€"))
 

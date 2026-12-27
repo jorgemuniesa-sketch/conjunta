@@ -131,8 +131,10 @@ fun DialogoPlan(
     alBorrar: (() -> Unit)?,
     /** En un plan nuevo, el ETF que sale ya elegido (cuando se añade desde la pantalla de ese ETF). */
     isinInicial: String? = null,
+    /** De quién sale un plan nuevo mientras no se diga otra cosa. */
+    personaInicial: Persona = Persona.P1,
 ) {
-    var persona by remember { mutableStateOf(inicial?.persona ?: Persona.P1) }
+    var persona by remember { mutableStateOf(inicial?.persona ?: personaInicial) }
     var isin by remember { mutableStateOf(inicial?.isin ?: isinInicial ?: fondos.singleOrNull()?.isin) }
     var importe by remember { mutableStateOf(inicial?.importe?.aEuros()?.let(Decimales::formatear).orEmpty()) }
     var dia by remember { mutableIntStateOf(inicial?.diaSemana ?: 1) }
@@ -173,9 +175,13 @@ fun DialogoPartida(
     alCerrar: () -> Unit,
     alGuardar: (Participaciones) -> Unit,
     alBorrar: (() -> Unit)?,
+    /** En unas nuevas, el ETF que sale ya elegido (cuando se añaden desde la pantalla de ese ETF). */
+    isinInicial: String? = null,
+    /** De quién salen unas nuevas mientras no se diga otra cosa. */
+    personaInicial: Persona = Persona.P1,
 ) {
-    var persona by remember { mutableStateOf(inicial?.persona ?: Persona.P1) }
-    var isin by remember { mutableStateOf(inicial?.isin ?: fondos.singleOrNull()?.isin) }
+    var persona by remember { mutableStateOf(inicial?.persona ?: personaInicial) }
+    var isin by remember { mutableStateOf(inicial?.isin ?: isinInicial ?: fondos.singleOrNull()?.isin) }
     var partes by remember { mutableStateOf(inicial?.participaciones?.let(Decimales::formatear).orEmpty()) }
     var precio by remember { mutableStateOf(inicial?.precioMedio?.let(Decimales::formatear).orEmpty()) }
     // Lo normal es copiar lo que pone hoy Trade Republic: esa es la fecha si no se cambia.

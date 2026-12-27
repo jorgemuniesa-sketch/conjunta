@@ -79,7 +79,7 @@ data class PuntoEvolucion(val fecha: LocalDate, val valores: List<Dinero>, val a
  * patrimonio o el valor de la cartera cambian también con lo que entra, sale o se aporta, y eso no es ganar ni perder.
  * [detalleCambio] dice qué lleva dentro (las cuentas); si no se dice y hubo aportaciones, la frase dice cuánto se aportó.
  * Con [diceDesdeCuando], si los datos empiezan después del principio del periodo, la frase dice desde qué día cuenta
- * («Ha bajado 15,76 € desde el 14 oct 2026») en vez de «en este periodo». El [titulo] solo lo oye quien usa un lector de
+ * («Ha bajado 15,76 € desde el 14 oct») en vez de «en este periodo». El [titulo] solo lo oye quien usa un lector de
  * pantalla.
  */
 @Composable
@@ -203,7 +203,7 @@ private fun Encima(
             Text(
                 // «En este periodo»: sus fechas van en el eje, y la portada tiene su propio «desde».
                 if (empiezaDespues && dia == null) {
-                    textoCambio(inicio.valores[0], punto.valores[0], inicio.fecha, detalle)
+                    textoCambio(inicio.valores[0], punto.valores[0], inicio.fecha, hoy, detalle)
                 } else {
                     textoCambioEnPeriodo(inicio.valores[0], punto.valores[0], inicio.fecha, hasta = punto.fecha.takeIf { dia != null }, detalle = detalle)
                 },

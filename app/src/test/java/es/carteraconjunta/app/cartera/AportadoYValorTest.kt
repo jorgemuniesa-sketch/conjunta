@@ -74,7 +74,7 @@ class AportadoYValorTest {
         pantalla.setContent { TemaConjunta { AportadoYValor(puntos, hoy) } }
 
         // Los datos empiezan dentro de los 3 meses: se dice desde cuándo cuenta.
-        pantalla.onNodeWithText("Ha bajado 15,76 € desde el 14 oct 2026, con 30,00 € aportados.").assertExists()
+        pantalla.onNodeWithText("Ha bajado 15,76 € desde el 14\u00A0oct, con 30,00 € aportados.").assertExists()
         // La leyenda dice qué es cada línea, sin repetir las cifras que ya están en las frases.
         pantalla.onNodeWithText("Valor").assertExists()
         pantalla.onNodeWithText("Aportado").assertExists()

@@ -73,7 +73,8 @@ internal class AccionesCartera(
     /** Con un ISIN, el plan nuevo sale con ese ETF ya elegido. */
     val anadirPlan: (String?) -> Unit,
     val editarPlan: (Plan) -> Unit,
-    val anadirPartida: () -> Unit,
+    /** Con un ISIN, las participaciones nuevas salen con ese ETF ya elegido. */
+    val anadirPartida: (String?) -> Unit,
     val editarPartida: (Participaciones) -> Unit,
     val importarPartida: () -> Unit,
     val importarCsv: () -> Unit,
@@ -197,7 +198,7 @@ private fun Partida(estado: EstadoCartera, nombre: (Persona) -> String, acciones
             )
         }
         FlowRow(Modifier.conTextoAlineado(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            BotonAnadir(stringResource(R.string.cartera_partida_anadir), acciones.anadirPartida)
+            BotonAnadir(stringResource(R.string.cartera_partida_anadir), { acciones.anadirPartida(null) })
             BotonArchivo(stringResource(R.string.cartera_partida_importar), acciones.importarPartida)
         }
     }

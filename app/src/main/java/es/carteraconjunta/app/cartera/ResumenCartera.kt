@@ -56,10 +56,18 @@ import java.time.LocalDate
 /**
  * Lo primero de la pestaña: la cartera de la vista en una frase (lo que vale y lo que ha ganado), su dibujo (lo que valía
  * cada día frente a lo aportado) y debajo lo invertido, lo que rinde al año ([rentabilidad]; null mientras se calcula o si no
- * se puede), lo que cuesta al año y, si se ha vendido algo, lo que se ganó.
+ * se puede: lo dice [rentabilidadSabida]), lo que cuesta al año y, si se ha vendido algo, lo que se ganó.
  */
 @Composable
-internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: String, hoy: LocalDate, rentabilidad: RentabilidadCartera? = null) {
+internal fun ResumenCartera(
+    cartera: CarteraDeVista,
+    vista: Vista,
+    nombreVista: String,
+    hoy: LocalDate,
+    rentabilidad: RentabilidadCartera? = null,
+    /** Ya se ha hecho la cuenta de lo que rinde: si no ha salido, es que aún no se puede saber y no se dice nada. */
+    rentabilidadSabida: Boolean = false,
+) {
     val cifras = cartera.cifras
     Tarjeta(separacion = Espacio.l) {
         val sujeto = if (vista == Vista.TOTAL) stringResource(R.string.cartera_frase_sujeto) else stringResource(R.string.cartera_frase_sujeto_de, nombreVista)
@@ -85,7 +93,7 @@ internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: 
         Cifras(
             listOfNotNull(
                 Cifra(stringResource(R.string.panel_invertido), cifras.invertido.formatear()),
-                rindeAlAno(rentabilidad),
+                if (rentabilidad != null || !rentabilidadSabida) rindeAlAno(rentabilidad) else null,
                 Cifra(stringResource(R.string.cartera_coste_al_ano), cartera.coste.alAno.formatear(), nota = ter?.let { stringResource(R.string.cartera_coste_nota, porcentajeCorto(it)) })
                     .takeIf { ter != null },
             ),
@@ -238,7 +246,7 @@ private fun FilaDeEtf(fila: FilaCartera, conPeso: Boolean, alAbrir: (() -> Unit)
     val etf = fila.etf
     val falta = etf.sinPrecio || etf.precioAtrasado
     FilaLibro(
-        titulo = etf.nombre,
+        titulo = nombreCorto(etf.nombre),
         importe = etf.valor.formatear(),
         // Uno que dicen los conceptos y aún no está en Cartera: su ISIN, y que falta darlo de alta.
         detalle = listOfNotNull(
@@ -262,7 +270,7 @@ private fun FilaDeEtf(fila: FilaCartera, conPeso: Boolean, alAbrir: (() -> Unit)
         } else {
             null
         },
-        accion = stringResource(if (fila.fondo == null) R.string.cartera_etf_dar_de_alta else R.string.cartera_etf_abrir, etf.nombre),
+        accion = stringResource(if (fila.fondo == null) R.string.cartera_etf_dar_de_alta else R.string.cartera_etf_abrir, nombreCorto(etf.nombre)),
         alTocar = alAbrir,
     )
 }
@@ -276,7 +284,7 @@ private fun FilaSinPosicion(fondo: Fondo, precio: EstadoPrecio?, alAbrir: () -> 
     } else {
         stringResource(R.string.cartera_ultimo_precio, precioEnEuros(ultimo.precio), Fechas.corta(ultimo.fecha))
     }
-    FilaMenu(EntradaMenu(fondo.nombre, "${fondo.ticker} · $textoPrecio", R.drawable.ic_cartera, alAbrir = alAbrir))
+    FilaMenu(EntradaMenu(nombreCorto(fondo.nombre), "${fondo.ticker} · $textoPrecio", R.drawable.ic_cartera, alAbrir = alAbrir))
 }
 
 @Composable
