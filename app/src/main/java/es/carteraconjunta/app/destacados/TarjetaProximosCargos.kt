@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.ClasePrevisto
 import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.Recibo
 import es.carteraconjunta.core.analisis.SaldoPrevisto
 import es.carteraconjunta.core.modelo.Cuenta
 import java.time.YearMonth
@@ -45,13 +47,14 @@ internal const val CARGOS_A_LA_VISTA = 4
 /**
  * La tarjeta «Próximos cargos» con lo ya calculado de una vista: cuántos cargos quedan y cuánto suman, los más
  * próximos (día, concepto e importe), los ingresos que faltan y el saldo previsto a fin de mes, con el aviso si alguna
- * cuenta se quedaría en negativo. Sin nada que contar ([PrevisionDelMes.hayQueContar]), no pinta nada.
+ * cuenta se quedaría en negativo. Tocar un cargo abre su recibo ([alVerRecibo]). Sin nada que contar ([PrevisionDelMes.hayQueContar]), no pinta nada.
  */
 @Composable
 internal fun ProximosCargosDeVista(
     datos: InicioDeVista,
     modifier: Modifier = Modifier,
     alVerCalendario: (() -> Unit)? = null,
+    alVerRecibo: ((Recibo) -> Unit)? = null,
 ) {
     val prevision = datos.prevision
     if (!prevision.hayQueContar) return
@@ -66,7 +69,10 @@ internal fun ProximosCargosDeVista(
             accion = alVerCalendario?.let { { AccionCabecera(stringResource(R.string.proximos_calendario), alPulsar = it) } },
         ) {
             if (cargos.isEmpty()) FilaLibro(stringResource(R.string.proximos_sin_cargos), importe = null)
-            (if (entera) cargos else cargos.take(CARGOS_A_LA_VISTA)).forEach { cargo -> FilaCargo(cargo, datos.cuentas[cargo.cuentaId].takeIf { conCuenta }) }
+            (if (entera) cargos else cargos.take(CARGOS_A_LA_VISTA)).forEach { cargo ->
+                val recibo = remember(cargo, prevision.recibos) { reciboDe(cargo, prevision.recibos) }
+                FilaCargo(cargo, datos.cuentas[cargo.cuentaId].takeIf { conCuenta }, if (recibo == null || alVerRecibo == null) null else ({ alVerRecibo(recibo) }))
+            }
             if (cargos.size > CARGOS_A_LA_VISTA) {
                 val resto = cargos.size - CARGOS_A_LA_VISTA
                 BotonTexto(onClick = { entera = !entera }, modifier = Modifier.fillMaxWidth().lineaDeLibro(columna = false).heightIn(min = 52.dp)) {
@@ -169,7 +175,7 @@ internal fun enNegativoEnProximos(datos: InicioDeVista): Set<String> =
 
 /** Un cargo que falta: el concepto como se lee, el día, de qué cuenta y cada cuánto, y el importe. */
 @Composable
-private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?) {
+private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?, alTocar: (() -> Unit)?) {
     val dia = FormatoDestacados.diaCorto(cargo.fecha) + " " + cargo.fecha.dayOfMonth
     val notas = listOfNotNull(
         dia,
@@ -187,6 +193,8 @@ private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?) {
         detalle = notas.joinToString(" · "),
         colorDetalle = if (cargo.atrasado) Conjunta.colores.atencion else Color.Unspecified,
         icono = { IconoCategoria(cargo.categoria) },
+        accion = stringResource(R.string.proximos_ver_recibo),
+        alTocar = alTocar,
     )
 }
 

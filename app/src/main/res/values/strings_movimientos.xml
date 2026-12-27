@@ -77,7 +77,7 @@
     <string name="movimientos_cuenta_devolucion">No es un ingreso: resta de los gastos en %1$s.</string>
     <string name="movimientos_cuenta_inversion">No es un gasto: cuenta como invertido en %1$s.</string>
     <string name="movimientos_cuenta_inversion_vuelve">No es un ingreso ni resta de lo invertido.</string>
-    <string name="movimientos_cuenta_traspaso">No cuenta como gasto ni como ingreso.</string>
+    <string name="movimientos_cuenta_traspaso">No cuenta como gasto ni ingreso.</string>
     <string name="movimientos_vistas_y">%1$s y %2$s</string>
     <string name="movimientos_detalle_texto_banco">Texto del banco</string>
     <string name="movimientos_detalle_volver">Volver al detalle</string>

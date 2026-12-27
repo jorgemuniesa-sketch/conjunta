@@ -86,12 +86,13 @@ internal fun DetalleRecibo(
     cuenta: Cuenta?,
     titular: String?,
     hoy: LocalDate,
+    volverA: String,
     alVolver: () -> Unit,
     alQuitar: () -> Unit,
     alVolverAContar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PantallaInterior(stringResource(R.string.recibos_volver), alVolver, modifier, titulo = nombreDeRecibo(recibo), separacion = Espacio.entreSecciones) {
+    PantallaInterior(volverA, alVolver, modifier, titulo = nombreDeRecibo(recibo), separacion = Espacio.entreSecciones) {
         Estado(recibo, oculto, hoy)
         Importes(recibo, hoy)
         recibo.cambio?.let { Cambio(recibo) }
@@ -222,6 +223,7 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
     val etiquetaElegida = remember(importeElegido, estiloElegido) { medidor.measure(importeElegido, estiloElegido.copy(fontWeight = FontWeight.SemiBold)) }
     val margenEje = remember(etiquetas) { (etiquetas.maxOfOrNull { it.size.width } ?: 0).toFloat() }
     val rejilla = Conjunta.colores.trazo
+    val papel = MaterialTheme.colorScheme.background
     val progreso = remember(cobros) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
     val haptico = LocalHapticFeedback.current
@@ -278,7 +280,10 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
         }
         if (elegida in cobros.indices) {
             val izquierda = (hueco * elegida + hueco / 2f - etiquetaElegida.size.width / 2f).coerceIn(0f, plano - etiquetaElegida.size.width)
-            drawText(etiquetaElegida, topLeft = Offset(izquierda, y(valores[elegida]) - etiquetaElegida.size.height - 2.dp.toPx()))
+            val sitio = Offset(izquierda, y(valores[elegida]) - etiquetaElegida.size.height - 2.dp.toPx())
+            // Con el papel detrás: una línea de la rejilla no la tacha.
+            drawRect(papel, sitio, Size(etiquetaElegida.size.width.toFloat(), etiquetaElegida.size.height.toFloat()))
+            drawText(etiquetaElegida, topLeft = sitio)
         }
     }
 }

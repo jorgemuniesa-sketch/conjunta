@@ -158,7 +158,7 @@ fun FilaLibro(
             Column(Modifier.widthIn(min = columnaDeImportes() - 12.dp).fillMaxHeight().padding(vertical = 9.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
                 if (importe != null) ImporteDeFila(importe, apagado, total, colorImporte)
                 if (nota != null) {
-                    Text(nota, style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 2)
+                    Text(nota, Modifier.widthIn(max = columnaDeImportes() - 6.dp), style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 2)
                 }
             }
         }

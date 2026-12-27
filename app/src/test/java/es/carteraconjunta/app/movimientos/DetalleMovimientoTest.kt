@@ -98,7 +98,7 @@ class DetalleMovimientoTest {
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
         esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}", subcadena = true)
         // La categoría se llama «Traspaso» y la línea de debajo dice por qué no cuenta, sin repetir «no cuenta» dos veces.
-        esperar("No cuenta como gasto ni como ingreso.", subcadena = true)
+        esperar("No cuenta como gasto ni ingreso.", subcadena = true)
         esperar("Traspaso")
         assertEquals(0, pantalla.onAllNodesWithText("Traspaso, no cuenta").fetchSemanticsNodes().size)
         cerrarLaHoja()

@@ -105,7 +105,9 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
     val ocultos = claves
     // Agrupar es ordenar unas decenas de recibos: no pesa. Lo pesado (reconocerlos) ya está hecho fuera.
     val grupos = remember(datos, ocultos) { if (datos != null && ocultos != null) Recibos.agrupar(datos.prevision.recibos, ocultos) else null }
-    var elegido by rememberSaveable { mutableStateOf<String?>(null) }
+    // Un recibo pedido desde «Próximos cargos» se abre ya en su detalle, y de él se vuelve a Inicio, no a la lista.
+    var elegido by rememberSaveable { mutableStateOf(app.pedidoRecibo.tomar()) }
+    var desdeInicio by rememberSaveable { mutableStateOf(elegido != null) }
     // El recibo que se acaba de quitar, para poder deshacerlo desde la lista.
     var quitado by remember { mutableStateOf<Recibo?>(null) }
     // La lista conserva su sitio mientras se mira un recibo.
@@ -121,8 +123,10 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
                 cuenta = datos.cuentas[recibo.cuentaId],
                 titular = datos.cuentas[recibo.cuentaId]?.let { nombreDeTitular(app, it) },
                 hoy = datos.prevision.hoy,
-                alVolver = { elegido = null },
+                volverA = stringResource(if (desdeInicio) R.string.inicio else R.string.recibos_volver),
+                alVolver = { if (desdeInicio) alVolver() else elegido = null },
                 alQuitar = {
+                    desdeInicio = false
                     app.recibosOcultos.ocultar(recibo)
                     quitado = recibo
                     elegido = null
@@ -133,7 +137,10 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
             return
         }
         // Ya no está en esta vista (se ha cambiado de vista, o ha dejado de reconocerse): a la lista.
-        LaunchedEffect(id) { elegido = null }
+        LaunchedEffect(id) {
+            elegido = null
+            desdeInicio = false
+        }
     }
 
     BackHandler(onBack = alVolver)

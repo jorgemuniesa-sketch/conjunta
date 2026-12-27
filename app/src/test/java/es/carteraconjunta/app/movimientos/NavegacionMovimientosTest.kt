@@ -128,7 +128,7 @@ class NavegacionMovimientosTest {
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("de 500\u00A0€")
         pantalla.onNode(hasText("de 500\u00A0€") and hasClickAction()).performScrollTo().performClick()
-        esperar("se han gastado 12,50\u00A0€, en 1 movimiento.", subcadena = true)
+        esperar("se han gastado 12,50\u00A0€, en 1\u00A0movimiento.", subcadena = true)
         esperar("Super Inventado")
     }
 
@@ -275,7 +275,7 @@ class NavegacionMovimientosTest {
         esperar("En qué se va")
         pantalla.onNode(hasText("Supermercado") and hasClickAction()).performScrollTo().performClick()
 
-        esperar(", en 1 movimiento.", subcadena = true)
+        esperar(", en 1\u00A0movimiento.", subcadena = true)
         esperar("Super Inventado")
         // El total de la categoría, en la frase, y el importe del movimiento.
         assertEquals(1, pantalla.onAllNodesWithText("se han gastado 12,50\u00A0€", substring = true).fetchSemanticsNodes().size)
@@ -297,7 +297,7 @@ class NavegacionMovimientosTest {
         pantalla.onNodeWithText("Análisis").performClick()
         esperar("Dónde más gastáis")
         pantalla.onNode(hasText("Super Inventado") and hasClickAction()).performScrollTo().performClick()
-        esperar(", en 1 movimiento.", subcadena = true)
+        esperar(", en 1\u00A0movimiento.", subcadena = true)
         // El comercio arriba y su movimiento debajo.
         assertEquals(2, pantalla.onAllNodesWithText("Super Inventado", substring = true).fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Análisis").performClick()
@@ -348,7 +348,7 @@ class NavegacionMovimientosTest {
         }
         // En CI, con la máquina cargada, el análisis aún puede repintarse y el toque caer en una fila que ya no está:
         // mientras se siga en el análisis sin abrir nada, se vuelve a tocar.
-        val delComercio = ", en 1 movimiento."
+        val delComercio = ", en 1\u00A0movimiento."
         val limite = System.currentTimeMillis() + 20_000
         while (pantalla.onAllNodesWithText(delComercio, substring = true).fetchSemanticsNodes().isEmpty() && System.currentTimeMillis() < limite) {
             if (pantalla.onAllNodesWithText("Dónde más gastáis").fetchSemanticsNodes().isNotEmpty()) {

@@ -111,7 +111,7 @@ class PantallaDiaADiaTest {
         )
         pantalla.setContent { TemaConjunta { FilaDiaADia(gasto) } }
         // Sin presupuesto no hay límite del que pasarse: se dice frente a qué.
-        esperar("12,08\u00A0€ más que lo habitual en un mes")
+        esperar("12,08\u00A0€ más de lo habitual")
         assertTrue(pantalla.onAllNodesWithText("Os habéis pasado", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(pantalla.onAllNodesWithText("a estas alturas", substring = true).fetchSemanticsNodes().isEmpty())
     }
@@ -132,9 +132,9 @@ class PantallaDiaADiaTest {
             diasRestantes = mes.lengthOfMonth() - 9,
         )
         pantalla.setContent { TemaConjunta { FilaDiaADia(gasto) } }
-        esperar("150,00\u00A0€ más que lo habitual a estas alturas")
+        esperar("150,00\u00A0€ más de lo habitual hasta hoy")
         // La barra va contra lo habitual en un mes, y lo dice. No es un límite: no «queda» nada de él.
-        esperar("lo habitual, 1.486\u00A0€")
+        esperar("en un mes, 1.486\u00A0€")
         assertTrue(pantalla.onAllNodesWithText("Quedan", substring = true).fetchSemanticsNodes().isEmpty())
     }
 }

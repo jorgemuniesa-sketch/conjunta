@@ -12,9 +12,12 @@ import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.movimientos.IrAMovimientos
 import es.carteraconjunta.app.movimientos.irAMovimientos
 import es.carteraconjunta.app.ui.recordarDisposicion
+import es.carteraconjunta.core.analisis.Previsto
+import es.carteraconjunta.core.analisis.Recibo
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.modelo.Vista
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /*
  * Enganches del módulo de destacados con Inicio. Las firmas no se cambian: las usa `PantallaPanel`.
@@ -57,7 +60,7 @@ fun TarjetaDestacados(app: AppConjunta, vista: Vista, modifier: Modifier = Modif
  * Tarjeta «Próximos cargos» de Inicio: los recibos y suscripciones que quedan por llegar este mes en [vista], el
  * saldo que quedará y lo más bajo hasta la próxima nómina. Si no hay ninguno previsto, no pinta nada. «Calendario» apunta
  * que se quiere el calendario ([PedidoCalendario]) y llama a [alVerRecibos], que abre [PantallaRecibos]: ella lo recoge y se
- * abre en el calendario.
+ * abre en el calendario. Tocar un cargo hace lo mismo con su recibo ([PedidoRecibo]).
  */
 @Composable
 fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = Modifier, alVerRecibos: () -> Unit = {}) {
@@ -68,6 +71,10 @@ fun TarjetaProximosCargos(app: AppConjunta, vista: Vista, modifier: Modifier = M
         modifier,
         alVerCalendario = {
             app.pedidoCalendario.pedir()
+            alVerRecibos()
+        },
+        alVerRecibo = {
+            app.pedidoRecibo.pedir(it.id)
             alVerRecibos()
         },
     )
@@ -109,3 +116,21 @@ class PedidoCalendario {
 
 internal val AppConjunta.pedidoCalendario: PedidoCalendario
     get() = servicio("destacados.calendario") { PedidoCalendario() }
+
+/** Lo pedido al tocar un cargo de «Próximos cargos»: abrir ese recibo. Como [PedidoCalendario], lo recoge la pantalla de recibos. */
+class PedidoRecibo {
+    private val pedido = AtomicReference<String?>(null)
+
+    fun pedir(id: String) = pedido.set(id)
+
+    /** El id del recibo pedido, si hay uno, y deja de estarlo. */
+    fun tomar(): String? = pedido.getAndSet(null)
+}
+
+internal val AppConjunta.pedidoRecibo: PedidoRecibo
+    get() = servicio("destacados.recibo") { PedidoRecibo() }
+
+/** El recibo del que sale un [cargo] previsto: el de su cuenta, comercio y cadencia que se espera ese día. */
+internal fun reciboDe(cargo: Previsto, recibos: List<Recibo>): Recibo? = recibos.filter {
+    it.cuentaId == cargo.cuentaId && it.clave == cargo.clave && it.cadaMeses == cargo.cadaMeses && (it.clave.isNotEmpty() || it.importe == cargo.importe)
+}.let { suyos -> suyos.firstOrNull { it.siguiente == cargo.fecha } ?: suyos.singleOrNull() }

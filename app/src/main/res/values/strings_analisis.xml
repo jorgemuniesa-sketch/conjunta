@@ -45,7 +45,7 @@
     <string name="analisis_en_que_se_ha_ido">En qué se ha ido</string>
     <string name="analisis_del_ingreso">%1$s de ingresos</string>
     <string name="reparto_media">De media, %1$s</string>
-    <string name="reparto_de_mas">%1$s más que de media</string>
+    <string name="reparto_de_mas">%1$s más que la media</string>
     <string name="reparto_ver_todas">Ver las %1$d</string>
     <string name="reparto_ver_menos">Ver menos</string>
     <!-- El año en una frase. -->

@@ -16,6 +16,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.modelo.Vista
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -179,6 +180,28 @@ class PantallaCalendarioTest {
         hay("La conjunta llega a la nómina", subcadena = true)
         pulsar("Inicio")
         assertEquals(1, enInicio)
+    }
+
+    @Test
+    fun unReciboPedidoDesdeProximosCargosSeAbreEnSuDetalleYDeElSeVuelveAInicio() {
+        sembrar(saldoCasa = 100_000)
+        val recibo = runBlocking { app.destacados.calcular() }.getValue(Vista.CONJUNTA).prevision.recibos.single()
+        app.pedidoRecibo.pedir(recibo.id)
+        var enInicio = 0
+        pantalla.setContent { TemaConjunta { PantallaRecibos(app, alVolver = { enInicio++ }) } }
+        hay("Cuesta 800,00\u00A0€ cada mes", subcadena = true)
+        pulsar("Inicio")
+        assertEquals(1, enInicio)
+    }
+
+    @Test
+    fun loQueYaLlegoSeTocaYAbreSuDetalle() {
+        sembrar(saldoCasa = 100_000)
+        movimiento("casa", hoy, -1_250, "SUPER INVENTADO", "supermercado")
+        pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
+        hay("Super Inventado")
+        pulsar("Super Inventado")
+        hay("Crear una regla con este comercio")
     }
 
     @Test

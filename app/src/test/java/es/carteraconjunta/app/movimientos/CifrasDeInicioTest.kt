@@ -82,7 +82,7 @@ class CifrasDeInicioTest {
 
         // Los gastos del mes: su total, lo que suma cada categoría y sus movimientos. La inversión no está.
         esperar("Gastos por categoría")
-        esperar("se han gastado 42,50\u00A0€, en 2 movimientos.", subcadena = true)
+        esperar("se han gastado 42,50\u00A0€, en 2\u00A0movimientos.", subcadena = true)
         esperar("Ropa Inventada")
         assertEquals(0, pantalla.onAllNodesWithText("Transferencia de una Amiga").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodes(hasText("Movimientos") and ES_PESTANA and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).fetchSemanticsNodes().size)
@@ -144,7 +144,7 @@ class CifrasDeInicioTest {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
         esperar("Lo que hay")
         pulsarCifra("Invertido")
-        esperar("se han invertido 90,00\u00A0€, en 1 movimiento.", subcadena = true)
+        esperar("se han invertido 90,00\u00A0€, en 1\u00A0movimiento.", subcadena = true)
         // Qué cuenta y qué no, que es siempre lo mismo, va plegado.
         pantalla.onNodeWithText("Qué cuenta aquí").performClick()
         esperar("No es un gasto: el dinero pasa de las cuentas a la cartera y no baja el ahorro.")

@@ -219,7 +219,7 @@ private fun Buscador(
             }
             item(key = "botones-filtros") {
                 BotonesFiltros(filtro.filtrosExtra, verFiltros, alAlternar = { verFiltros = !verFiltros }) {
-                    elegido = Filtro(periodo = elegido.periodo, desde = elegido.desde, hasta = elegido.hasta, orden = elegido.orden)
+                    elegido = Filtro(texto = elegido.texto, periodo = elegido.periodo, desde = elegido.desde, hasta = elegido.hasta, orden = elegido.orden)
                     minimoTexto = ""
                     maximoTexto = ""
                 }
@@ -254,10 +254,11 @@ private fun Buscador(
             if (hecha == null) {
                 item(key = "cargando") { Cargando(Modifier.padding(top = Espacio.s)) }
             } else {
-                item(key = "totales") {
+                // Sin nada, lo dice el aviso de debajo: ni ceros ni «0 movimientos».
+                if (hecha.resultado.isNotEmpty()) item(key = "totales") {
                     TarjetaTotales(
                         hecha.totales,
-                        alEtiquetar = if (hecha.resultado.isEmpty()) null else ({ etiquetando = true }),
+                        alEtiquetar = { etiquetando = true },
                         modifier = Modifier.padding(top = Espacio.l),
                     )
                 }

@@ -27,12 +27,12 @@
     <string name="dia_a_dia_sin_recibos">Sin recibos ni suscripciones</string>
     <string name="dia_a_dia_quedan_ritmo">Quedan %1$s, unos %2$s al día</string>
     <!-- De un mes entero (uno ya cerrado o su último día), contra lo habitual en un mes. -->
-    <string name="dia_a_dia_habitual_mes_mas">%1$s más que lo habitual en un mes</string>
-    <string name="dia_a_dia_habitual_mes_menos">%1$s menos que lo habitual en un mes</string>
+    <string name="dia_a_dia_habitual_mes_mas">%1$s más de lo habitual</string>
+    <string name="dia_a_dia_habitual_mes_menos">%1$s menos de lo habitual</string>
     <string name="dia_a_dia_habitual_mes_igual">Lo habitual en un mes</string>
-    <string name="dia_a_dia_habitual_mas">%1$s más que lo habitual a estas alturas</string>
-    <string name="dia_a_dia_habitual_menos">%1$s menos que lo habitual a estas alturas</string>
-    <string name="dia_a_dia_habitual_igual">Como lo habitual a estas alturas</string>
+    <string name="dia_a_dia_habitual_mas">%1$s más de lo habitual hasta hoy</string>
+    <string name="dia_a_dia_habitual_menos">%1$s menos de lo habitual hasta hoy</string>
+    <string name="dia_a_dia_habitual_igual">Lo habitual hasta hoy</string>
     <string name="dia_a_dia_sin_habitual">Con dos meses de movimientos se compara con lo habitual.</string>
     <string name="dia_a_dia_ayuda">El gasto del mes sin los recibos ni las suscripciones que se repiten, con las devoluciones ya restadas: lo que se decide cada día.</string>
     <string name="dia_a_dia_limite">Presupuesto</string>
@@ -55,5 +55,5 @@
     <string name="presupuestos_poner">Poner</string>
     <string name="presupuestos_de_todo">De todo el gasto</string>
     <string name="presupuestos_por_categoria">Por categoría</string>
-    <string name="dia_a_dia_de_habitual">lo habitual, %1$s</string>
+    <string name="dia_a_dia_de_habitual">en un mes, %1$s</string>
 </resources>

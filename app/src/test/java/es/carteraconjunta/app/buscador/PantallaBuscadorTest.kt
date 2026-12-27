@@ -106,7 +106,9 @@ class PantallaBuscadorTest {
         pantalla.onNode(hasSetTextAction()).performTextReplacement("esto no existe")
         esperar("Ningún movimiento cumple los filtros.")
         esperarQueNoEste("Super Inventado")
-        esperar("0 movimientos")
+        // Con eso basta: ni «0 movimientos» ni tres cifras a cero.
+        assertEquals(0, pantalla.onAllNodesWithText("0 movimientos").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("0,00\u00A0€").fetchSemanticsNodes().size)
     }
 
     @Test

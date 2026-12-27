@@ -38,6 +38,7 @@ import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
@@ -185,9 +186,9 @@ internal fun FraseDeCifra(frase: String, notas: List<String> = emptyList(), ayud
     }
 }
 
-/** «12 movimientos», «1 movimiento». */
+/** «12 movimientos», «1 movimiento», dentro de una frase: la cifra no se queda sola al final de una línea. */
 @Composable
-internal fun cuantosMovimientos(cantidad: Int): String = pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad)
+internal fun cuantosMovimientos(cantidad: Int): String = pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad).replaceFirst(' ', Dinero.ESPACIO_FIJO)
 
 /** `diciembre`, o `diciembre de 2025` si no es de este año: un mes dentro de una frase. */
 internal fun mesEnFrase(mes: YearMonth, hoy: LocalDate = AppConjunta.hoyMadridFecha()): String =
