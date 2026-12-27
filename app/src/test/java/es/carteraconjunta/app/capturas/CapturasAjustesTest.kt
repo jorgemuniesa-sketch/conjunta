@@ -15,12 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.sincronizacion.Camino
+import es.carteraconjunta.app.sincronizacion.DeQuien
 import es.carteraconjunta.app.sincronizacion.Emparejados
+import es.carteraconjunta.app.sincronizacion.EncuentroDeMoviles
 import es.carteraconjunta.app.sincronizacion.EstadoNearby
 import es.carteraconjunta.app.sincronizacion.Modo
 import es.carteraconjunta.app.sincronizacion.MotivoFallo
-import es.carteraconjunta.app.sincronizacion.ProgresoNearby
-import es.carteraconjunta.app.sincronizacion.TarjetaEmparejamiento
 import es.carteraconjunta.app.sincronizacion.Via
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.core.Persona
@@ -59,7 +60,7 @@ class CapturasAjustesTest : CapturasBase() {
             esperar("Vosotros")
             foto("ajustes-menu-letra-130", alta = true)
             pulsar("Sincronizar")
-            esperar("Estando juntos")
+            esperar("Sincronizar ahora")
             foto("ajustes-sincronizar-letra-130", alta = true)
             pulsar("Ajustes")
             arriba("Apariencia")
@@ -119,54 +120,34 @@ class CapturasAjustesTest : CapturasBase() {
         escena(contenido = { LetraGrande { Pasos() } }) { foto("ajustes-emparejar-pasos-letra-130", alta = true) }
     }
 
-    /** Cada momento del emparejamiento, uno debajo de otro, con su tarjeta tal cual sale en Ajustes > Sincronizar. */
+    /** Cada momento del emparejamiento, uno debajo de otro, tal cual sale en Ajustes > Sincronizar. */
     @Composable
     private fun Pasos() = Surface(color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             listOf(
-                "Sin emparejar" to EstadoNearby.Inactivo,
-                "Buscando" to EstadoNearby.Buscando(Modo.EMPAREJAR),
-                "Conectando" to EstadoNearby.Conectando,
-                "El código" to EstadoNearby.Codigo("482913"),
-                "Esperando al otro" to EstadoNearby.EsperandoAlOtro,
-                "Hecho" to EstadoNearby.Hecho(Modo.EMPAREJAR, 128, 96),
-                "No coincide" to EstadoNearby.Fallo(MotivoFallo.NO_COINCIDE),
-                "Falla Google" to EstadoNearby.Fallo(MotivoFallo.FALLO_GOOGLE, 8),
-                "Buscando por la wifi" to EstadoNearby.Buscando(Modo.EMPAREJAR, via = Via.WIFI),
-                "Sin wifi" to EstadoNearby.Fallo(MotivoFallo.SIN_WIFI, via = Via.WIFI),
-            ).forEach { (titulo, estado) ->
+                Triple("Buscando", Modo.EMPAREJAR, EstadoNearby.Buscando(Modo.EMPAREJAR, mapOf(Via.NEARBY to Camino(MotivoFallo.FALLO_GOOGLE, 8), Via.WIFI to Camino()))),
+                Triple("Conectando", Modo.EMPAREJAR, EstadoNearby.Conectando),
+                Triple("El código", Modo.EMPAREJAR, EstadoNearby.Codigo("482913")),
+                Triple("Esperando al otro", Modo.EMPAREJAR, EstadoNearby.EsperandoAlOtro),
+                Triple("Pasando los cambios", Modo.EMPAREJAR, EstadoNearby.Sincronizando),
+                Triple("Hecho", Modo.EMPAREJAR, EstadoNearby.Hecho(Modo.EMPAREJAR, 128, 96)),
+                Triple("No coincide", Modo.EMPAREJAR, EstadoNearby.Fallo(MotivoFallo.NO_COINCIDE)),
+                Triple(
+                    "No aparece",
+                    Modo.SINCRONIZAR,
+                    EstadoNearby.Fallo(MotivoFallo.NO_ENCONTRADO, mapOf(Via.NEARBY to Camino(MotivoFallo.NO_ENCONTRADO, ubicacionApagada = true), Via.WIFI to Camino(MotivoFallo.SIN_WIFI))),
+                ),
+            ).forEach { (titulo, modo, estado) ->
                 Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Tarjeta(emparejado = estado is EstadoNearby.Hecho, estado = estado)
+                EncuentroDeMoviles(estado, modo, juntos = modo == Modo.SINCRONIZAR, DeQuien("Ana", este = true), DeQuien("Luis", este = false), {}, {}, {}, {}, {}, {})
             }
-            Text("Ya emparejados", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Tarjeta(emparejado = true, estado = EstadoNearby.Inactivo)
         }
-    }
-
-
-    @Composable
-    private fun Tarjeta(emparejado: Boolean, estado: EstadoNearby) {
-        val enCurso = estado != EstadoNearby.Inactivo
-        TarjetaEmparejamiento(
-            emparejado = emparejado,
-            este = "Ana",
-            otro = "Luis",
-            estado = estado,
-            volviendo = emparejado && !enCurso,
-            ocupado = enCurso,
-            desemparejando = false,
-            noSePudoDesemparejar = false,
-            sinPermiso = null,
-            alEmparejar = {},
-            alDesemparejar = {},
-            progreso = { ProgresoNearby(estado, Modo.EMPAREJAR, {}, {}, {}, {}) },
-        )
     }
 }
 

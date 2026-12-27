@@ -227,7 +227,7 @@ class CapturasDestacadosTest : CapturasBase() {
             contenido = {
                 Suelta {
                     DestacadosDeVista(inicio.copy(destacados = listOf(sube, anual, BUENAS_Y_NEUTRAS[3]))) {}
-                    ProximosCargosDeVista(inicio, alVerRecibos = {})
+                    ProximosCargosDeVista(inicio)
                 }
             },
         ) {

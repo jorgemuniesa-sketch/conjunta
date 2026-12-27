@@ -52,7 +52,7 @@ class PermisosEmparejarTest {
     }
 
     private fun abrir() {
-        // Como en Ajustes: las tarjetas una debajo de otra (sin la columna, se apilarían y taparían el botón).
+        // Como en Ajustes: una cosa debajo de otra.
         pantalla.setContent { TemaConjunta { Column(Modifier.verticalScroll(rememberScrollState())) { PantallaSincronizacion(app) } } }
         pantalla.waitUntil(10_000) { pantalla.onAllNodesWithText("Emparejar").fetchSemanticsNodes().isNotEmpty() }
     }
@@ -63,7 +63,7 @@ class PermisosEmparejarTest {
         abrir()
         pantalla.onNodeWithText("Emparejar").performScrollTo().performClick()
         pantalla.waitForIdle()
-        assertEquals(0, pantalla.onAllNodesWithText("Permiso de dispositivos cercanos").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Permiso para buscar el otro móvil").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -73,8 +73,8 @@ class PermisosEmparejarTest {
         abrir()
         pantalla.onNodeWithText("Emparejar").performScrollTo().performClick()
         pantalla.waitForIdle()
-        assertEquals(0, pantalla.onAllNodesWithText("Permiso de dispositivos cercanos").fetchSemanticsNodes().size)
-        assertEquals(0, pantalla.onAllNodesWithText("Sin ese permiso", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Permiso para buscar el otro móvil").fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Falta el permiso", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test
@@ -82,7 +82,7 @@ class PermisosEmparejarTest {
         abrir()
         pantalla.onNodeWithText("Emparejar").performScrollTo().performClick()
         pantalla.waitUntil(10_000) {
-            pantalla.onAllNodesWithText("Permiso de dispositivos cercanos").fetchSemanticsNodes().isNotEmpty()
+            pantalla.onAllNodesWithText("Permiso para buscar el otro móvil").fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

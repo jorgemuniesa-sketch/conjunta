@@ -63,8 +63,8 @@ class ControladorNearbyTest {
         shadowOf(adaptador).setEnabled(encendido)
     }
 
-    private fun controlador(busquedaMs: Long = ControladorNearby.BUSQUEDA_MS, red: RedDeCasa? = null) =
-        ControladorNearby(app, { esteMovil }, busquedaMs, reintentoEmpezarMs = 100, crearRed = { red })
+    private fun controlador(busquedaMs: Long = ControladorNearby.BUSQUEDA_MS, red: RedDeCasa? = null, porLaWifi: () -> Unit = {}) =
+        ControladorNearby(app, { esteMovil }, busquedaMs, reintentoEmpezarMs = 100, crearRed = { red }, porLaWifi = porLaWifi)
 
     /** Avanza el reloj del hilo principal hasta que se cumpla [condicion] (o se rinde a los 30 s de verdad). */
     private fun hasta(condicion: () -> Boolean) {
@@ -128,8 +128,11 @@ class ControladorNearbyTest {
         val nearby = controlador()
         nearby.empezar(Modo.EMPAREJAR)
         hasta { nearby.estado.value is EstadoNearby.Fallo }
-        assertEquals(EstadoNearby.Fallo(MotivoFallo.BLUETOOTH_APAGADO), nearby.estado.value)
-        assertEquals(Arreglo.ACTIVAR_BLUETOOTH, arreglo(nearby.estado.value as EstadoNearby.Fallo))
+        val fallo = nearby.estado.value as EstadoNearby.Fallo
+        // Tampoco hay wifi: no queda por dónde buscar, y cada camino dice qué le falta.
+        assertEquals(EstadoNearby.Fallo(MotivoFallo.SIN_CAMINO, mapOf(Via.NEARBY to Camino(MotivoFallo.BLUETOOTH_APAGADO), Via.WIFI to Camino(MotivoFallo.SIN_WIFI))), fallo)
+        assertEquals(Arreglo.ACTIVAR_BLUETOOTH, arreglo(fallo.caminos.getValue(Via.NEARBY)))
+        assertEquals(Arreglo.WIFI, arreglo(fallo.caminos.getValue(Via.WIFI)))
         assertEquals(0, aire.peticiones)
     }
 
@@ -141,8 +144,10 @@ class ControladorNearbyTest {
         hasta { nearby.estado.value is EstadoNearby.Fallo }
         val fallo = nearby.estado.value as EstadoNearby.Fallo
         assertEquals(MotivoFallo.NO_ENCONTRADO, fallo.motivo)
-        assertTrue(fallo.ubicacionApagada)
-        assertEquals(Arreglo.UBICACION, arreglo(fallo))
+        val bluetooth = fallo.caminos.getValue(Via.NEARBY)
+        assertTrue(bluetooth.ubicacionApagada)
+        assertEquals(Arreglo.UBICACION, arreglo(bluetooth))
+        assertTrue(puedeSerUnMovilNuevo(fallo.motivo, Modo.SINCRONIZAR))
     }
 
     @Test
@@ -155,7 +160,7 @@ class ControladorNearbyTest {
         hasta { nearby.estado.value is EstadoNearby.Fallo }
         val fallo = nearby.estado.value as EstadoNearby.Fallo
         assertEquals(MotivoFallo.NO_CONECTA, fallo.motivo)
-        assertEquals(ConnectionsStatusCodes.STATUS_ENDPOINT_IO_ERROR, fallo.codigo)
+        assertEquals(Camino(MotivoFallo.NO_CONECTA, ConnectionsStatusCodes.STATUS_ENDPOINT_IO_ERROR), fallo.caminos[Via.NEARBY])
     }
 
     /**
@@ -183,10 +188,9 @@ class ControladorNearbyTest {
         val nearby = controlador()
         nearby.empezar(Modo.EMPAREJAR)
         hasta { nearby.estado.value is EstadoNearby.Fallo }
-        assertEquals(
-            EstadoNearby.Fallo(MotivoFallo.SIN_PERMISO, ConnectionsStatusCodes.MISSING_PERMISSION_ACCESS_COARSE_LOCATION),
-            nearby.estado.value,
-        )
+        val fallo = nearby.estado.value as EstadoNearby.Fallo
+        assertEquals(MotivoFallo.SIN_CAMINO, fallo.motivo)
+        assertEquals(Camino(MotivoFallo.SIN_PERMISO, ConnectionsStatusCodes.MISSING_PERMISSION_ACCESS_COARSE_LOCATION), fallo.caminos[Via.NEARBY])
     }
 
     /** El 8 es un error interno de los servicios de Google: se repite solo y, si se pasa, no se nota nada. */
@@ -219,19 +223,62 @@ class ControladorNearbyTest {
     }
 
     @Test
-    fun siGoogleSigueFallandoSeDiceYSeOfreceLaWifi() {
+    fun siGoogleSigueFallandoYNoHayWifiSeDiceConSuCodigo() {
         esteMovil.fallarAlAnunciar = CommonStatusCodes.INTERNAL_ERROR
         esteMovil.fallarAlBuscar = CommonStatusCodes.INTERNAL_ERROR
         val nearby = controlador()
         nearby.empezar(Modo.EMPAREJAR)
         hasta { nearby.estado.value is EstadoNearby.Fallo }
         val fallo = nearby.estado.value as EstadoNearby.Fallo
-        assertEquals(EstadoNearby.Fallo(MotivoFallo.FALLO_GOOGLE, 8), fallo)
+        assertEquals(MotivoFallo.SIN_CAMINO, fallo.motivo)
+        assertEquals(Camino(MotivoFallo.FALLO_GOOGLE, 8), fallo.caminos[Via.NEARBY])
         assertEquals(ConexionNearby.INTENTOS_EMPEZAR, esteMovil.anuncios)
-        assertEquals(null, arreglo(fallo))
-        assertEquals(OtroCamino.POR_WIFI, otroCamino(fallo, Modo.EMPAREJAR))
-        // Al sincronizar, lo primero es saber si uno ha cambiado de móvil.
-        assertEquals(OtroCamino.VOLVER_A_EMPAREJAR, otroCamino(fallo, Modo.SINCRONIZAR))
+        assertEquals(null, arreglo(fallo.caminos.getValue(Via.NEARBY)))
+    }
+
+    /** Con Google fallando pero en una wifi, se sigue buscando por ella y se dice qué le pasa al Bluetooth. */
+    @Test
+    fun siUnCaminoNoVaSeSigueBuscandoPorElOtro() {
+        esteMovil.fallarAlAnunciar = CommonStatusCodes.INTERNAL_ERROR
+        esteMovil.fallarAlBuscar = CommonStatusCodes.INTERNAL_ERROR
+        val nearby = controlador(red = RedDeMentira().movil())
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { (nearby.estado.value as? EstadoNearby.Buscando)?.caminos?.get(Via.NEARBY)?.motivo == MotivoFallo.FALLO_GOOGLE }
+        assertEquals(Camino(), (nearby.estado.value as EstadoNearby.Buscando).caminos[Via.WIFI])
+        nearby.cancelar()
+    }
+
+    /** Sin el permiso del Bluetooth no se toca Nearby: se busca por la wifi. */
+    @Test
+    fun sinPermisoParaElBluetoothSeBuscaSoloPorLaWifi() {
+        val nearby = controlador(busquedaMs = 1_000, red = RedDeMentira().movil())
+        nearby.empezar(Modo.EMPAREJAR, setOf(Via.NEARBY))
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        val fallo = nearby.estado.value as EstadoNearby.Fallo
+        assertEquals(MotivoFallo.NO_ENCONTRADO, fallo.motivo)
+        assertEquals(mapOf(Via.NEARBY to Camino(MotivoFallo.SIN_PERMISO), Via.WIFI to Camino(MotivoFallo.NO_ENCONTRADO)), fallo.caminos)
+        assertEquals(0, esteMovil.anuncios)
+    }
+
+    /** Al sincronizar en casa, la automática de la wifi puede acabar antes: con eso basta, sin que el otro toque nada. */
+    @Test
+    fun alSincronizarBastaConLaAutomaticaDeLaWifi() {
+        val nearby = controlador(red = RedDeMentira().movil(), porLaWifi = {
+            thread {
+                val (a, b) = CanalEnCola.par(1 shl 20)
+                val hilo = thread { runCatching { pareja.sincronizador.sincronizar(b, Rol.RESPONDEDOR, Via.WIFI) } }
+                app.sincronizador.sincronizar(a, Rol.INICIADOR, Via.WIFI)
+                hilo.join()
+            }
+        })
+        val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { 7 }))
+        app.sincronizador.emparejados.guardar(Emparejado(pareja.id, clave))
+        pareja.emparejados.guardar(Emparejado(app.preferencias.origen, clave))
+        pareja.insertar("plans", filaInventada(pareja, "plans", 1, 5_000, pareja.id))
+        nearby.empezar(Modo.SINCRONIZAR)
+        hasta { nearby.estado.value is EstadoNearby.Hecho }
+        assertEquals(1, (nearby.estado.value as EstadoNearby.Hecho).recibidos)
+        hasta { !nearby.ocupado }
     }
 
     /**
@@ -255,7 +302,7 @@ class ControladorNearbyTest {
             val nearby = controlador(red = casa.movil())
             val conectado = CompletableDeferred<ConexionEstablecida>()
             val suya = ConexionPorWifi(casa.movil(), app.packageName, conectado, esperaSegundoMs = 300, propios = mutableSetOf())
-            nearby.empezar(Modo.EMPAREJAR, Via.WIFI)
+            nearby.empezar(Modo.EMPAREJAR)
             suya.empezar()
             var resultado: Result<ResultadoSincronizacion>? = null
             val hilo = thread {
@@ -282,15 +329,6 @@ class ControladorNearbyTest {
         } finally {
             viejo.cerrar()
         }
-    }
-
-    @Test
-    fun emparejarPorLaWifiSinWifiLoDice() {
-        val nearby = controlador()
-        nearby.empezar(Modo.EMPAREJAR, Via.WIFI)
-        hasta { nearby.estado.value is EstadoNearby.Fallo }
-        assertEquals(EstadoNearby.Fallo(MotivoFallo.SIN_WIFI, via = Via.WIFI), nearby.estado.value)
-        assertEquals(Arreglo.WIFI, arreglo(nearby.estado.value as EstadoNearby.Fallo))
     }
 
     @Test

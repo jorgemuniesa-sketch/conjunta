@@ -88,7 +88,6 @@ internal fun PantallaTraerDelOtro(app: AppConjunta, alVolver: () -> Unit) {
             },
             Modifier.padding(relleno),
             titulo = stringResource(R.string.sinc_traer_titulo),
-            descripcion = stringResource(R.string.sinc_traer_texto),
         ) {
             PantallaSincronizacion(app, soloEmparejar = true)
         }

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,13 +19,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
-import es.carteraconjunta.app.ui.componentes.LogoConjunta
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.animacionesReducidas
 import es.carteraconjunta.app.ui.componentes.dosCirculos
@@ -32,28 +36,32 @@ import es.carteraconjunta.app.ui.componentes.dosCirculos
 /*
  * El emparejamiento dicho con el signo de la app: dos círculos, uno por móvil, que se acercan a medida que los móviles se
  * encuentran, se conectan y comprueban el código, y que acaban pisándose como en el icono cuando ya están emparejados.
- * No se mueven solos: cada paso lo da Nearby o la persona (ver *Movimiento* en docs/DISENO.md).
+ * No se mueven solos: cada paso lo da el otro móvil o la persona (ver *Movimiento* en docs/DISENO.md).
  */
 
 /** Lo cerca que están los círculos (0, separados; 1, pisándose como en el icono) en cada momento de [estado]. */
 internal fun cercania(estado: EstadoNearby, emparejado: Boolean): Float = when (estado) {
     EstadoNearby.Inactivo -> if (emparejado) 1f else 0f
+    // No se han encontrado: cada uno por su lado.
+    is EstadoNearby.Fallo -> 0f
     is EstadoNearby.Buscando -> 0.12f
     EstadoNearby.Conectando -> 0.42f
-    is EstadoNearby.Codigo -> 0.64f
-    EstadoNearby.EsperandoAlOtro -> 0.8f
-    EstadoNearby.Sincronizando -> 0.9f
+    is EstadoNearby.Codigo -> 0.42f
+    EstadoNearby.EsperandoAlOtro -> 0.7f
+    EstadoNearby.Sincronizando -> 0.85f
     is EstadoNearby.Hecho -> 1f
-    is EstadoNearby.Fallo -> if (emparejado) 1f else 0f
 }
 
+/** Lo que va escrito en un círculo mientras están separados: de quién es ese móvil y si es [este]. */
+internal class DeQuien(val nombre: String, val este: Boolean)
+
 /**
- * Los dos círculos del emparejamiento, enormes y de borde a borde, con el nombre de cada móvil dentro: a la izquierda, este
- * ([este]); a la derecha, el otro ([otro]). [cercania] los acerca (con la curva de llegada, en dos tiempos largos) hasta
- * que se pisan como en el icono. El [codigo] que hay que comparar, cuando lo hay, va escrito encima, a lo grande.
+ * Los dos círculos, enormes y de borde a borde: el azul siempre a la izquierda y el naranja a la derecha, en los dos
+ * móviles igual, para que las dos pantallas se comparen de un vistazo. [cercania] los acerca hasta que se pisan como en el
+ * icono. Dentro, de quién es cada móvil; mientras hay un [codigo] que comparar, sus seis cifras, tres en cada uno.
  */
 @Composable
-internal fun ArosEmparejar(cercania: Float, este: String, otro: String, modifier: Modifier = Modifier, codigo: String? = null, uno: Boolean = true) {
+internal fun ArosEmparejar(cercania: Float, uno: DeQuien, dos: DeQuien, modifier: Modifier = Modifier, codigo: String? = null) {
     val quieto = animacionesReducidas()
     val juntos by animateFloatAsState(
         cercania.coerceIn(0f, 1f),
@@ -61,38 +69,39 @@ internal fun ArosEmparejar(cercania: Float, este: String, otro: String, modifier
         label = "circulos",
     )
     val c = Conjunta.colores
-    // El color es el de la persona, no el del sitio: el azul es siempre la 1, también en el móvil de la 2.
-    val (izquierda, derecha) = if (uno) c.uno to c.dos else c.dos to c.uno
     BoxWithConstraints(modifier.fillMaxWidth().aSangre().padding(vertical = Espacio.s), contentAlignment = Alignment.Center) {
         // Con los círculos ya pisados ocupan lo que en el icono; separados, los mismos dos, a los lados.
         val alto = (maxWidth - Espacio.margen * 2) / 1.72f
-        Canvas(Modifier.fillMaxWidth().height(alto)) { dosCirculos(izquierda, derecha, c.ambos, juntos) }
-        if (codigo != null) {
-            Text(codigo, style = MaterialTheme.typography.displayLarge, color = Color.White, maxLines = 1, softWrap = false)
+        Canvas(Modifier.fillMaxWidth().height(alto)) { dosCirculos(c.uno, c.dos, c.ambos, juntos) }
+        val cifras = codigo?.filter(Char::isDigit)
+        if (cifras != null) {
+            // Se leen las seis de una vez, no dos números de tres.
+            Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.margen).clearAndSetSemantics { contentDescription = cifras }) {
+                Cifras(cifras.take(cifras.length / 2), c.uno, Modifier.weight(1f).padding(end = Espacio.l))
+                Cifras(cifras.drop(cifras.length / 2), c.dos, Modifier.weight(1f).padding(start = Espacio.l))
+            }
         } else if (cercania < 1f) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.margen), horizontalArrangement = Arrangement.SpaceAround) {
-                Nombre(este, izquierda, Modifier.weight(1f))
-                Nombre(otro, derecha, Modifier.weight(1f))
+                Nombre(uno, c.uno, Modifier.weight(1f))
+                Nombre(dos, c.dos, Modifier.weight(1f))
             }
         }
     }
 }
 
+/** Lo que se lee sobre un círculo: blanco, o tinta si el círculo es claro. */
+private fun tintaSobre(fondo: Color) = if (fondo.luminance() > 0.3f) Color(0xFF15171C) else Color.White
+
 @Composable
-private fun Nombre(texto: String, sobre: Color, modifier: Modifier) {
-    Text(
-        texto,
-        style = MaterialTheme.typography.titleMedium,
-        color = if (sobre.luminance() > 0.3f) Color(0xFF15171C) else Color.White,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
-        modifier = modifier.padding(horizontal = Espacio.s),
-    )
+private fun Cifras(texto: String, sobre: Color, modifier: Modifier) {
+    Text(texto, modifier, style = MaterialTheme.typography.displayLarge, color = tintaSobre(sobre), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
 }
 
-/** Los dos círculos ya juntos, en pequeño: el emparejamiento hecho, junto a «Emparejado con…». Decorativo. */
 @Composable
-internal fun ArosEmparejados(modifier: Modifier = Modifier) {
-    LogoConjunta(28.dp, modifier)
+private fun Nombre(movil: DeQuien, sobre: Color, modifier: Modifier) {
+    val tinta = tintaSobre(sobre)
+    Column(modifier.padding(horizontal = Espacio.s), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(movil.nombre, style = MaterialTheme.typography.titleMedium, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        if (movil.este) Text(stringResource(R.string.sinc_este_movil), style = MaterialTheme.typography.bodySmall, color = tinta, textAlign = TextAlign.Center)
+    }
 }

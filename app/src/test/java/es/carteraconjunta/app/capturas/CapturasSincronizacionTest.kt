@@ -10,6 +10,7 @@ import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
 import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
 import es.carteraconjunta.app.sincronizacion.Via
+import es.carteraconjunta.app.sincronizacion.nearby
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import org.junit.Test
@@ -55,7 +56,7 @@ class CapturasSincronizacionTest : CapturasBase() {
     private fun Escena.abrirSincronizar() {
         pestana("Ajustes")
         pulsar("Sincronizar")
-        esperar("Estando juntos")
+        esperar(if (Emparejados(app.secretos).emparejado) "Sincronizar ahora" else "Emparejar")
     }
 
     @Test
@@ -88,36 +89,33 @@ class CapturasSincronizacionTest : CapturasBase() {
             ultimasVeces()
         }
         // Un Nearby de mentira sin nadie más: se busca un momento y no se encuentra a nadie.
-        app.servicio("sincronizacion.nearby") { ControladorNearby(app, { esteMovil }, busquedaMs = 2_500) }
+        app.servicio("sincronizacion.nearby") { ControladorNearby(app, { esteMovil }, busquedaMs = 2_500, crearRed = { null }) }
         val adaptador = (app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
         shadowOf(app.getSystemService(Context.LOCATION_SERVICE) as LocationManager).setLocationEnabled(false)
         escena {
             shadowOf(adaptador).setEnabled(true)
             esteMovil.fallarAlAnunciar = null
+            app.nearby.cancelar()
             abrirSincronizar()
             pulsar("Sincronizar ahora")
-            esperar("Buscando el otro móvil por Bluetooth…")
-            arriba("Estando juntos")
-            foto("sinc-juntos-buscando")
-            esperar("No se ha encontrado el otro móvil", subcadena = true)
-            arriba("Estando juntos")
-            foto("sinc-juntos-no-encontrado")
-            pulsar("Vale")
+            esperar("Buscando el otro móvil…")
+            foto("sinc-buscando")
+            esperar("No aparece el otro móvil.")
+            foto("sinc-no-encontrado", alta = true)
+            pulsar("Dejarlo")
 
             shadowOf(adaptador).setEnabled(false)
             pulsar("Sincronizar ahora")
-            esperar("El Bluetooth está apagado")
-            arriba("Estando juntos")
-            foto("sinc-juntos-bluetooth-apagado")
-            pulsar("Vale")
+            esperar("No hay por dónde buscar.")
+            foto("sinc-sin-camino", alta = true)
+            pulsar("Dejarlo")
 
             shadowOf(adaptador).setEnabled(true)
             esteMovil.fallarAlAnunciar = ConnectionsStatusCodes.MISSING_PERMISSION_ACCESS_COARSE_LOCATION
             pulsar("Sincronizar ahora")
-            esperar("Falta un permiso", subcadena = true)
-            arriba("Estando juntos")
-            foto("sinc-juntos-sin-permiso")
-            pulsar("Vale")
+            esperar("Falta el permiso", subcadena = true)
+            foto("sinc-sin-permiso")
+            pulsar("Dejarlo")
         }
     }
 }

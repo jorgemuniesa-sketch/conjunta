@@ -52,12 +52,12 @@ internal interface RedDeCasa {
 internal class SinWifi : IOException("Este móvil no está en una wifi")
 
 /**
- * Emparejar por la wifi de casa, sin los servicios de Google: para cuando Nearby no funciona en uno de los móviles.
+ * Emparejar por la wifi de casa, sin los servicios de Google. Se busca a la vez que por Bluetooth ([Encuentro]).
  *
  * Los dos móviles tocan el mismo botón. Cada uno abre un puerto en su dirección de la wifi, se anuncia con un nombre
- * aleatorio que no dice nada de la persona ni del móvil, y busca al otro. Llama el de nombre menor; si en
+ * aleatorio ([id]) que no dice nada de la persona ni del móvil, y busca al otro. Llama el de nombre menor; si en
  * [esperaSegundoMs] no lo ha hecho (a veces solo uno de los dos ve al otro), llama el otro. Quien llama dice su nombre y
- * quien contesta lo acepta si aún no habla con nadie; quien llama es el iniciador.
+ * quien contesta lo acepta si aún no habla con nadie. Llame quien llame, el iniciador es el de nombre menor.
  *
  * Aquí no se autentica nada, igual que en [ConexionNearby]: cualquiera de la wifi puede llamar mientras dura la búsqueda.
  * Lo que impide que se cuele otro es el código de 6 cifras que las dos personas comparan
@@ -69,13 +69,14 @@ internal class ConexionPorWifi(
     private val red: RedDeCasa,
     private val paquete: String,
     private val conectado: CompletableDeferred<ConexionEstablecida>,
+    id: String = idAleatorio(),
     private val esperaSegundoMs: Long = ESPERA_SEGUNDO_MS,
     /** Los nombres con los que se ha anunciado este móvil: en la red puede quedar un rato el de un intento anterior. */
     private val propios: MutableSet<String> = PROPIOS,
     private val alVerAlOtro: () -> Unit = {},
 ) : BusquedaDeMovil {
 
-    private val nombre = nombreAleatorio(paquete)
+    private val nombre = prefijo(paquete) + id
 
     /** Móviles a los que ya se está llamando o se va a llamar, por nombre. */
     private val vistos = HashSet<String>()
@@ -126,7 +127,7 @@ internal class ConexionPorWifi(
             throw e
         }
         visto()
-        entregar(CanalDeSocket(canal) { fin.countDown() }, Rol.RESPONDEDOR)
+        entregar(CanalDeSocket(canal) { fin.countDown() }, suNombre)
         fin.await()
     }
 
@@ -144,7 +145,7 @@ internal class ConexionPorWifi(
                     llamando += suNombre
                 }
                 val hecho = try {
-                    llamar(direccion)
+                    llamar(suNombre, direccion)
                 } finally {
                     synchronized(this) { llamando -= suNombre }
                 }
@@ -153,8 +154,8 @@ internal class ConexionPorWifi(
         }
     }
 
-    /** Llama a [direccion] y, si el otro acepta, entrega la conexión. False si no se ha podido: se puede repetir. */
-    private fun llamar(direccion: () -> InetSocketAddress?): Boolean {
+    /** Llama a [suNombre] en [direccion] y, si acepta, entrega la conexión. False si no se ha podido: se puede repetir. */
+    private fun llamar(suNombre: String, direccion: () -> InetSocketAddress?): Boolean {
         val destino = direccion() ?: return false
         val socket = red.socket()
         guardar(delFinal, socket)
@@ -171,7 +172,7 @@ internal class ConexionPorWifi(
             }
             socket.soTimeout = LECTURA_MS
             entregado = true
-            entregar(CanalDeSocket(canal) { cerrarSinRuido(socket) }, Rol.INICIADOR)
+            entregar(CanalDeSocket(canal) { cerrarSinRuido(socket) }, suNombre)
             return true
         } catch (e: IOException) {
             return false
@@ -182,9 +183,9 @@ internal class ConexionPorWifi(
         }
     }
 
-    private fun entregar(canal: CanalDeSocket, rol: Rol) {
+    private fun entregar(canal: CanalDeSocket, suNombre: String) {
         guardar(delFinal) { canal.cerrar() }
-        conectado.complete(ConexionEstablecida(canal, rol))
+        conectado.complete(ConexionEstablecida(canal, if (nombre < suNombre) Rol.INICIADOR else Rol.RESPONDEDOR))
     }
 
     private fun visto() {
@@ -272,8 +273,9 @@ internal class ConexionPorWifi(
         /** Cada paquete tiene su prefijo: la versión de pruebas nunca se empareja con la de verdad. */
         fun prefijo(paquete: String): String = "ce-%04x-".format(java.util.Locale.ROOT, paquete.hashCode() and 0xFFFF)
 
-        fun nombreAleatorio(paquete: String): String =
-            prefijo(paquete) + ByteArray(8).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+        /** 16 cifras al azar: el nombre con el que un móvil se presenta mientras busca, por la wifi y por Bluetooth. */
+        fun idAleatorio(): String =
+            ByteArray(8).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
 
         private fun cerrarSinRuido(algo: Closeable) {
             try {
