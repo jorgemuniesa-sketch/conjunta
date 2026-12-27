@@ -103,8 +103,8 @@ class PersonalizarTest {
         esperar("Volver a lo de fábrica")
         // Lo pendiente se mueve pero no se oculta: Inicio manda aquí a resolverlo.
         esperar("Pendiente de decidir")
-        assertTrue(pantalla.onAllNodes(hasContentDescription("Pendiente de decidir") and isToggleable()).fetchSemanticsNodes().isEmpty())
-        pantalla.onNode(hasContentDescription("¿Y si seguimos así?") and isToggleable()).performClick()
+        assertTrue(pantalla.onAllNodes(hasText("Pendiente de decidir") and isToggleable()).fetchSemanticsNodes().isEmpty())
+        pantalla.onNode(hasText("¿Y si seguimos así?") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("¿Y si seguimos así?").fetchSemanticsNodes().isEmpty() }
@@ -138,10 +138,10 @@ class PersonalizarTest {
         esperar("Volver a lo de fábrica")
         // La lista es la pestaña: se mueve pero no se oculta.
         esperar("Siempre a la vista")
-        assertTrue(pantalla.onAllNodes(hasContentDescription("Movimientos del mes") and isToggleable()).fetchSemanticsNodes().isEmpty())
+        assertTrue(pantalla.onAllNodes(hasText("Movimientos del mes") and isToggleable()).fetchSemanticsNodes().isEmpty())
         // De fábrica no hay nada oculto y no se dice nada; al ocultar una, una línea lo cuenta.
         assertTrue(pantalla.onAllNodesWithText("con su interruptor", substring = true).fetchSemanticsNodes().isEmpty())
-        pantalla.onNode(hasContentDescription("Análisis, etiquetas y palabras clave") and isToggleable()).performClick()
+        pantalla.onNode(hasText("Análisis, etiquetas y palabras clave") and isToggleable()).performClick()
         esperar("Hay 1 oculta: se enseña con su interruptor.")
         pantalla.onNode(hasContentDescription("Subir Movimientos del mes")).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
@@ -215,7 +215,7 @@ class PersonalizarTest {
 
         // Lo que se cambia aquí se guarda para esa pantalla y su fila lo dice.
         pantalla.onNode(hasText("Pantalla de un ETF") and hasText("Como viene la app")).performScrollTo().performClick()
-        pantalla.onNode(hasContentDescription("Compras") and isToggleable()).performClick()
+        pantalla.onNode(hasText("Compras") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
         esperar("1 de 5 oculta")
         assertEquals("posicion,precio,-compras,planes,coste", Preferencias(app).disposicion("etf").value)

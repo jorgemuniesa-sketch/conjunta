@@ -116,7 +116,7 @@ class ConexionBancos(
             val conCabeceras = presencia?.paraBanco(pendiente.cabecerasRequeridas).orEmpty().isNotEmpty()
             val paginas = maxPeticiones - cliente.peticiones - 1 - (if (conCabeceras) 1 else 0)
             if (paginas < 1) {
-                avisos += "$nombre: no quedaron peticiones para el historial; se leerán los últimos días en la siguiente pasada"
+                avisos += "$nombre: no dio tiempo a descargar su historial. En la próxima lectura llegan los últimos días"
                 continue
             }
             try {

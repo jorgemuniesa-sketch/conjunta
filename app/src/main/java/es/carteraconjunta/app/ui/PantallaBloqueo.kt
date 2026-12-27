@@ -31,10 +31,11 @@ import es.carteraconjunta.app.ui.componentes.LogoConjunta
 /**
  * Lo que se ve con la app bloqueada: los dos círculos de tinta, enormes, que llegan cada uno desde su lado y se pisan; el
  * nombre de la app y, abajo, a mano del pulgar, el botón de desbloquear. Si el móvil no tiene bloqueo de pantalla
- * ([sinBloqueoEnElMovil]) la app no se abre: explica por qué y lleva a los ajustes de seguridad del móvil.
+ * ([sinBloqueoEnElMovil]) la app no se abre: explica por qué y lleva a los ajustes de seguridad del móvil. Con la app recién
+ * instalada ([estrenando]) aún no hay cuentas que ver: se desbloquea para empezar.
  */
 @Composable
-fun PantallaBloqueo(sinBloqueoEnElMovil: Boolean, alDesbloquear: () -> Unit, alAbrirSeguridad: () -> Unit) {
+fun PantallaBloqueo(sinBloqueoEnElMovil: Boolean, alDesbloquear: () -> Unit, alAbrirSeguridad: () -> Unit, estrenando: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Los círculos, de borde a borde y algo más: se salen un poco por los lados, como una mancha de imprenta.
         val alto = minOf(maxWidth / 1.4f, maxHeight * 0.42f)
@@ -51,15 +52,21 @@ fun PantallaBloqueo(sinBloqueoEnElMovil: Boolean, alDesbloquear: () -> Unit, alA
             LogoConjunta(alto, Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.xl), animado = true)
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMedium, modifier = Modifier.semantics { heading() })
             Text(
-                stringResource(if (sinBloqueoEnElMovil) R.string.bloqueo_sin_bloqueo_titulo else R.string.bloqueo_subtitulo),
+                stringResource(
+                    when {
+                        sinBloqueoEnElMovil -> R.string.bloqueo_sin_bloqueo_titulo
+                        estrenando -> R.string.bloqueo_subtitulo_nuevo
+                        else -> R.string.bloqueo_subtitulo
+                    },
+                ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (sinBloqueoEnElMovil) Text(stringResource(R.string.bloqueo_sin_bloqueo), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.weight(1f))
             if (sinBloqueoEnElMovil) {
-                Boton(alAbrirSeguridad, Modifier.fillMaxWidth()) { Text(stringResource(R.string.bloqueo_abrir_seguridad)) }
-                BotonContorno(alDesbloquear, Modifier.fillMaxWidth()) { Text(stringResource(R.string.bloqueo_reintentar)) }
+                Boton(alAbrirSeguridad, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.bloqueo_abrir_seguridad)) }
+                BotonContorno(alDesbloquear, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.bloqueo_reintentar)) }
             } else {
                 Boton(alDesbloquear, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.bloqueo_desbloquear)) }
             }

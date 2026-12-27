@@ -135,8 +135,15 @@ abstract class CapturasBase {
             .invoke(null, segundos, TimeUnit.SECONDS)
     }
 
-    protected fun <T> montar(altoDp: Int, oscuro: Boolean, contenido: @Composable () -> Unit, usar: (ActivityScenario<ComponentActivity>) -> T): T {
-        RuntimeEnvironment.setQualifiers("es-rES-w${ANCHO_MOVIL}dp-h${altoDp}dp-port-${if (oscuro) "night" else "notnight"}-xhdpi")
+    protected fun <T> montar(
+        altoDp: Int,
+        oscuro: Boolean,
+        contenido: @Composable () -> Unit,
+        anchoDp: Int = ANCHO_MOVIL,
+        usar: (ActivityScenario<ComponentActivity>) -> T,
+    ): T {
+        val postura = if (anchoDp > altoDp) "land" else "port"
+        RuntimeEnvironment.setQualifiers("es-rES-w${anchoDp}dp-h${altoDp}dp-$postura-${if (oscuro) "night" else "notnight"}-xhdpi")
         return ActivityScenario.launch(ComponentActivity::class.java).use { escenario ->
             escenario.onActivity { it.setContent { TemaConjunta { contenido() } } }
             usar(escenario)

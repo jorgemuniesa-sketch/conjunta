@@ -63,6 +63,7 @@ internal fun PantallaAvisos(app: AppConjunta) {
     val activados = remember(version) { notificador.puedeAvisar() }
     val sinOptimizar = remember(version) { sinOptimizacionBateria(context) }
     var mensaje by remember { mutableStateOf<String?>(null) }
+    var enviado by remember { mutableStateOf(false) }
     var conDetalle by remember { mutableStateOf(app.preferencias.avisosConDetalle) }
 
     val textoDenegado = stringResource(R.string.avisos_denegado)
@@ -92,8 +93,18 @@ internal fun PantallaAvisos(app: AppConjunta) {
             }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.avisos_activar)) }
         } else {
             BotonContorno(onClick = {
-                mensaje = if (notificador.prueba()) null else textoDenegado
+                enviado = notificador.prueba()
+                mensaje = if (enviado) null else textoDenegado
             }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.avisos_probar)) }
+            // El aviso llega sin asomarse: se dice dónde buscarlo.
+            if (enviado) {
+                Text(
+                    stringResource(R.string.avisos_prueba_enviado),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         // Si Android no deja avisar: qué pasa y el ajuste que lo arregla, juntos.
         mensaje?.let {
@@ -103,8 +114,9 @@ internal fun PantallaAvisos(app: AppConjunta) {
                 accion = stringResource(R.string.avisos_abrir_ajustes) to { abrirAjustesAvisos(context) },
             )
         }
-        if (!sinOptimizar) {
-            // Lo de la batería es un consejo, no un fallo: en su banda de información, con su botón.
+        if (activados && !sinOptimizar) {
+            // Lo de la batería es un consejo, no un fallo: en su banda de información, con su botón. Con los avisos apagados
+            // no viene a cuento: antes hay que activarlos.
             BandaAviso(
                 stringResource(R.string.avisos_bateria),
                 gravedad = Gravedad.INFORMACION,
@@ -179,7 +191,7 @@ private fun SeccionInteligentes(app: AppConjunta, activados: Boolean) {
     Seccion(stringResource(R.string.avisos_int_cuentas)) {
         val yo = preferencias.yo
         Segmentado(
-            listOf(stringResource(R.string.avisos_int_cuentas_mias), stringResource(R.string.avisos_int_cuentas_todas)),
+            listOf(stringResource(R.string.avisos_int_cuentas_mias, yo?.let(preferencias::nombre).orEmpty()), stringResource(R.string.avisos_int_cuentas_todas)),
             elegida = if (todas) 1 else 0,
             alElegir = {
                 todas = it == 1

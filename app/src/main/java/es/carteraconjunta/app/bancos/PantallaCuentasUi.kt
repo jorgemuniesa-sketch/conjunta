@@ -351,7 +351,7 @@ internal fun ContenidoCuentas(
             onDismissRequest = { mensaje = null },
             containerColor = colorTarjeta(),
             icon = { IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.atencion, tamano = 40.dp) },
-            text = { Text(it, style = MaterialTheme.typography.bodyMedium) },
+            text = { Text(falloDelBanco(it), style = MaterialTheme.typography.bodyMedium) },
             confirmButton = { BotonTexto(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
         )
     }

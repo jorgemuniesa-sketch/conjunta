@@ -52,8 +52,24 @@ internal fun tintaDe(vista: Vista, oscuro: Boolean): Tinta = when (vista) {
     Vista.TOTAL -> if (oscuro) Tinta(TintaOscura, TintaOscura, PapelOscuro) else Tinta(TintaClara, TintaClara, Color.White)
 }
 
-/** El esquema de Material con la [tinta] de la vista: lo que se puede tocar va en ella. */
-internal fun esquemaDe(oscuro: Boolean, tinta: Tinta): ColorScheme = if (oscuro) esquemaOscuro(tinta) else esquemaClaro(tinta)
+/**
+ * El esquema de Material con la [tinta] de la vista: lo que se puede tocar va en ella. Con [contraste], el de quien ha pedido más
+ * contraste en su móvil: los grises se acercan a la tinta y los bordes se ven.
+ */
+internal fun esquemaDe(oscuro: Boolean, tinta: Tinta, contraste: Boolean = false): ColorScheme {
+    val esquema = if (oscuro) esquemaOscuro(tinta) else esquemaClaro(tinta)
+    if (!contraste) return esquema
+    val gris = if (oscuro) GrisOscuroConContraste else GrisClaroConContraste
+    return if (oscuro) {
+        esquema.copy(onSurfaceVariant = gris, secondary = gris, outline = Color(0xFFA9ADB8), outlineVariant = Color(0xFF7A808D))
+    } else {
+        esquema.copy(onSurfaceVariant = gris, secondary = gris, outline = Color(0xFF5C606B), outlineVariant = Color(0xFF7C828F))
+    }
+}
+
+/** El gris de lo secundario con el contraste del móvil subido: 10,5 a 1 sobre el papel blanco y 13 a 1 sobre el negro. */
+private val GrisClaroConContraste = Color(0xFF3B3F49)
+private val GrisOscuroConContraste = Color(0xFFD3D6DE)
 
 private fun esquemaClaro(t: Tinta) = lightColorScheme(
     primary = t.deTexto,
@@ -177,7 +193,20 @@ data class ColoresConjunta(
         /** Cuánto queda de la tinta en cada porción de un reparto. */
         private val PASOS = listOf(1f, 0.74f, 0.54f, 0.38f, 0.26f, 0.17f)
 
-        fun de(oscuro: Boolean, tinta: Tinta): ColoresConjunta {
+        fun de(oscuro: Boolean, tinta: Tinta, contraste: Boolean = false): ColoresConjunta {
+            val colores = deSiempre(oscuro, tinta)
+            if (!contraste) return colores
+            val gris = if (oscuro) GrisOscuroConContraste else GrisClaroConContraste
+            return colores.copy(
+                trazo = if (oscuro) Color(0xFF555B69) else Color(0xFFA3A8B4),
+                hueco = if (oscuro) Color(0xFF5B6170) else Color(0xFFAEB3BE),
+                aportado = gris,
+                cuentas = gris,
+                neutro = gris,
+            )
+        }
+
+        private fun deSiempre(oscuro: Boolean, tinta: Tinta): ColoresConjunta {
             val papel = if (oscuro) PapelOscuro else PapelClaro
             val texto = if (oscuro) TintaOscura else TintaClara
             return ColoresConjunta(

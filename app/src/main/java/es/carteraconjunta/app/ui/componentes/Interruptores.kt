@@ -92,7 +92,7 @@ fun FilaInterruptor(
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall)
+            Text(titulo, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             if (ayuda != null) {
                 Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

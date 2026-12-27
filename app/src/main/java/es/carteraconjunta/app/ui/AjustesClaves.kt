@@ -8,22 +8,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
-import es.carteraconjunta.app.ui.componentes.Seccion
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,17 +33,22 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.ConexionBancos
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.DialogoFormulario
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
+import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClaveNoValida
@@ -113,6 +115,8 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
                     FilaClave(
                         titulo = stringResource(R.string.ajustes_clave_de, preferencias.nombre(persona)),
                         estado = claves.bancos.getValue(persona),
+                        // Aquí toca poner la de quien usa este móvil; la del otro llega sola desde el suyo.
+                        esLaMia = persona == preferencias.yo,
                         fallo = fallo?.takeIf { it.persona == persona }?.texto,
                         alImportar = {
                             fallo = null
@@ -126,6 +130,11 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
                         alBorrar = { borrando = persona },
                     )
                 }
+                AyudaPlegada(
+                    stringResource(R.string.ajustes_bancos_como, ConexionBancos.URL_VUELTA),
+                    Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.xs),
+                    etiqueta = stringResource(R.string.ajustes_bancos_como_titulo),
+                )
             }
             Seccion(stringResource(R.string.ajustes_precios), subtitulo = stringResource(R.string.ajustes_precios_ayuda)) {
                 FilaEodhd(
@@ -214,9 +223,12 @@ private fun guardado(guardar: () -> Unit): Boolean = try {
     false
 }
 
-/** Una clave en su fila: de quién es, si está guardada (sin ella pide atención y lo dice el texto) y, debajo, [acciones]. */
+/**
+ * Una clave en su fila: de quién es, si está guardada y, debajo, [acciones]. Si falta y hay que ponerla aquí ([haceFalta]) va
+ * en ciruela, y lo dice el texto.
+ */
 @Composable
-private fun FilaDeClave(titulo: String, estado: EstadoClave, acciones: @Composable ColumnScope.() -> Unit) {
+private fun FilaDeClave(titulo: String, estado: EstadoClave, haceFalta: Boolean, acciones: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(horizontal = Espacio.margen).padding(top = 14.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(Espacio.s),
@@ -226,8 +238,8 @@ private fun FilaDeClave(titulo: String, estado: EstadoClave, acciones: @Composab
             Text(
                 textoEstado(estado),
                 style = MaterialTheme.typography.bodySmall,
-                fontWeight = if (estado.presente) null else FontWeight.SemiBold,
-                color = if (estado.presente) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion,
+                fontWeight = if (haceFalta) FontWeight.SemiBold else null,
+                color = if (haceFalta) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         acciones()
@@ -235,27 +247,41 @@ private fun FilaDeClave(titulo: String, estado: EstadoClave, acciones: @Composab
 }
 
 /**
- * La clave de una persona. Sin clave, importarla es lo que toca y va destacado; con ella, cambiarla es raro, así que los
- * botones bajan de peso y borrar va en rojo. Si el último archivo no se pudo leer, lo dice aquí mismo ([fallo]).
+ * La clave de una persona. Sin clave, importar la de quien usa el móvil ([esLaMia]) es lo que toca y va destacado; la del otro
+ * se puede traer también aquí, pero lo normal es que llegue de su móvil. Con ella, cambiarla es raro, así que los botones bajan
+ * de peso y borrar va en rojo. Si el último archivo no se pudo leer, lo dice aquí mismo ([fallo]).
  */
 @Composable
-private fun FilaClave(titulo: String, estado: EstadoClave, fallo: String?, alImportar: () -> Unit, alPegar: () -> Unit, alBorrar: () -> Unit) {
-    FilaDeClave(titulo, estado) {
+private fun FilaClave(
+    titulo: String,
+    estado: EstadoClave,
+    esLaMia: Boolean,
+    fallo: String?,
+    alImportar: () -> Unit,
+    alPegar: () -> Unit,
+    alBorrar: () -> Unit,
+) {
+    FilaDeClave(titulo, estado, haceFalta = !estado.presente && esLaMia) {
         if (fallo != null) LineaFallo(fallo)
         if (estado.presente) {
             FlowRow(Modifier.sinSangria(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 val alto = Modifier.heightIn(min = 48.dp)
                 BotonTexto(onClick = alImportar, modifier = alto) { Text(stringResource(R.string.ajustes_cambiar_clave)) }
-                BotonTexto(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar)) }
+                BotonTexto(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar_otra)) }
                 BotonBorrar(alBorrar)
             }
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Boton(onClick = alImportar) { Text(stringResource(R.string.ajustes_importar)) }
+                val importar: @Composable RowScope.() -> Unit = { Text(stringResource(R.string.ajustes_importar)) }
+                if (esLaMia) Boton(onClick = alImportar, content = importar) else BotonContorno(onClick = alImportar, content = importar)
                 BotonContorno(onClick = alPegar) { Text(stringResource(R.string.ajustes_pegar)) }
             }
             // Sin clave, la otra forma de tenerla: que llegue del otro móvil.
-            Text(stringResource(R.string.pasos_clave_detalle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(if (esLaMia) R.string.pasos_clave_detalle else R.string.ajustes_clave_del_otro),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -305,7 +331,7 @@ private fun FilaEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBor
     var error by remember { mutableStateOf<String?>(null) }
     // Con la clave ya guardada, el campo solo estorba: sale al querer cambiarla.
     var cambiando by remember { mutableStateOf(false) }
-    FilaDeClave(stringResource(R.string.ajustes_clave_eodhd), estado) {
+    FilaDeClave(stringResource(R.string.ajustes_clave_eodhd), estado, haceFalta = !estado.presente) {
         if (estado.presente && !cambiando) {
             FlowRow(Modifier.sinSangria(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 BotonTexto(onClick = { cambiando = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ajustes_cambiar_clave)) }
@@ -321,7 +347,7 @@ private fun FilaEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBor
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             isError = error != null,
-            supportingText = error?.let { { Text(it) } },
+            supportingText = { Text(error ?: stringResource(R.string.ajustes_token_eodhd_ayuda)) },
             modifier = Modifier.fillMaxWidth(),
         )
         Boton(
@@ -402,6 +428,7 @@ private fun DialogoAppId(nombre: String, appIdInicial: String, alCancelar: () ->
             label = { Text(stringResource(R.string.ajustes_app_id)) },
             singleLine = true,
             isError = appId.isNotEmpty() && !valido,
+            supportingText = { if (appId.isNotEmpty() && !valido) Text(stringResource(R.string.ajustes_app_id_no_valido)) },
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
         )

@@ -156,7 +156,7 @@ internal fun PanelInicio(
     val totalesDelMes by recordarTotalesDelMes(app, mes)
     val presupuestosDelMes by recordarPresupuestosDelMes(app, mes)
     val cuentas by recordarCuentasDeInicio(app)
-    // Lo que falta para dejar la app en marcha, y si la persona ha cerrado su tarjeta («Ya lo haré»).
+    // Lo que falta para dejar la app en marcha, y si la persona ha cerrado su tarjeta («Ahora no»).
     val pasos by recordarPrimerosPasos(app)
     val pasosCerrados by app.preferencias.primerosPasosCerrados.collectAsStateWithLifecycle()
     val actualizador = app.actualizadorInicio

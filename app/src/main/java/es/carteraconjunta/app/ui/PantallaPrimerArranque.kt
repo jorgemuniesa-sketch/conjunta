@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,12 +67,23 @@ import es.carteraconjunta.core.Persona
 @Composable
 fun PantallaPrimerArranque(alTraerlo: () -> Unit = {}, alTerminar: (yo: Persona, nombreP1: String, nombreP2: String) -> Unit) {
     var escribiendo by rememberSaveable { mutableStateOf(false) }
+    // Lo escrito se recuerda aquí: volver un momento a la bienvenida no lo borra.
+    var nombreP1 by rememberSaveable { mutableStateOf("") }
+    var nombreP2 by rememberSaveable { mutableStateOf("") }
+    var yo by rememberSaveable { mutableStateOf<String?>(null) }
     ConInterior(
         if (escribiendo) Unit else null,
         Modifier.background(MaterialTheme.colorScheme.background),
         principal = { Bienvenida(alEmpezar = { escribiendo = true }, alTraerlo) },
     ) {
-        Nombres(alVolver = { escribiendo = false }, alTerminar)
+        Nombres(
+            nombre = { if (it == Persona.P1) nombreP1 else nombreP2 },
+            alEscribir = { persona, nombre -> if (persona == Persona.P1) nombreP1 = nombre else nombreP2 = nombre },
+            yo = yo,
+            alElegir = { yo = it.id },
+            alVolver = { escribiendo = false },
+            alTerminar = { alTerminar(it, nombreP1, nombreP2) },
+        )
     }
 }
 
@@ -102,52 +115,67 @@ private fun Bienvenida(alEmpezar: () -> Unit, alTraerlo: () -> Unit) {
 
 /** Cómo se llama cada uno y de quién es este móvil, que se dice tocando su círculo. */
 @Composable
-private fun Nombres(alVolver: () -> Unit, alTerminar: (yo: Persona, nombreP1: String, nombreP2: String) -> Unit) {
-    var nombreP1 by rememberSaveable { mutableStateOf("") }
-    var nombreP2 by rememberSaveable { mutableStateOf("") }
-    var yo by rememberSaveable { mutableStateOf<String?>(null) }
-
+private fun Nombres(
+    nombre: (Persona) -> String,
+    alEscribir: (Persona, String) -> Unit,
+    yo: String?,
+    alElegir: (Persona) -> Unit,
+    alVolver: () -> Unit,
+    alTerminar: (yo: Persona) -> Unit,
+) {
+    val faltanNombres = Persona.entries.any { nombre(it).isBlank() }
+    // Con dos nombres iguales nada de la app diría de quién es: ni las vistas ni las cuentas ni los avisos.
+    val iguales = !faltanNombres && sonIguales(nombre(Persona.P1), nombre(Persona.P2))
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { relleno ->
         PantallaInterior(
-            stringResource(R.string.sinc_traer_volver),
+            stringResource(R.string.diseno_volver),
             alVolver,
-            Modifier.padding(relleno).imePadding(),
+            Modifier.padding(relleno).consumeWindowInsets(relleno).imePadding(),
             titulo = stringResource(R.string.inicio_nombres),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                CampoDeNombre(stringResource(R.string.inicio_nombre_p1), nombreP1, ImeAction.Next) { nombreP1 = it }
-                CampoDeNombre(stringResource(R.string.inicio_nombre_p2), nombreP2, ImeAction.Done) { nombreP2 = it }
+                CampoDeNombre(Persona.P1, nombre(Persona.P1), ImeAction.Next) { alEscribir(Persona.P1, it) }
+                CampoDeNombre(
+                    Persona.P2,
+                    nombre(Persona.P2),
+                    ImeAction.Done,
+                    error = stringResource(R.string.inicio_nombres_iguales).takeIf { iguales },
+                ) { alEscribir(Persona.P2, it) }
                 Gris(stringResource(R.string.inicio_nombres_ayuda))
             }
-            DeQuienEs({ if (it == Persona.P1) nombreP1 else nombreP2 }, yo) { yo = it.id }
-            val faltanNombres = nombreP1.isBlank() || nombreP2.isBlank()
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Boton(
-                    onClick = { alTerminar(Persona.deId(yo!!), nombreP1, nombreP2) },
-                    enabled = yo != null && !faltanNombres,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) { Text(stringResource(R.string.inicio_empezar)) }
-                // Con el botón apagado se dice qué falta, en vez de dejar adivinarlo.
-                Gris(
-                    stringResource(
-                        when {
-                            faltanNombres -> R.string.diseno_arranque_falta_nombres
-                            yo == null -> R.string.diseno_arranque_falta_movil
-                            else -> R.string.inicio_despues
-                        },
-                    ),
-                )
-            }
+            DeQuienEs(nombre, yo, alElegir)
+            BotonEmpezar(
+                falta = when {
+                    faltanNombres -> R.string.diseno_arranque_falta_nombres
+                    iguales -> R.string.diseno_arranque_falta_distinguir
+                    yo == null -> R.string.diseno_arranque_falta_movil
+                    else -> null
+                },
+                despues = R.string.inicio_despues,
+            ) { alTerminar(Persona.deId(yo!!)) }
         }
     }
 }
 
+/** El botón de empezar. Apagado, dice debajo qué [falta] en vez de dejar adivinarlo; encendido, lo que se puede hacer [despues]. */
 @Composable
-private fun CampoDeNombre(etiqueta: String, valor: String, accion: ImeAction, alCambiar: (String) -> Unit) {
+private fun BotonEmpezar(@StringRes falta: Int?, @StringRes despues: Int? = null, alEmpezar: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Boton(alEmpezar, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = falta == null) { Text(stringResource(R.string.inicio_empezar)) }
+        (falta ?: despues)?.let { Gris(stringResource(it)) }
+    }
+}
+
+/** El nombre de una persona, con el círculo de su tinta delante: el mismo que después se toca para decir de quién es el móvil. */
+@Composable
+private fun CampoDeNombre(persona: Persona, valor: String, accion: ImeAction, error: String? = null, alCambiar: (String) -> Unit) {
     OutlinedTextField(
         value = valor,
         onValueChange = { alCambiar(it.take(40)) },
-        label = { Text(etiqueta) },
+        label = { Text(stringResource(if (persona == Persona.P1) R.string.inicio_nombre_p1 else R.string.inicio_nombre_p2)) },
+        leadingIcon = { Inicial(valor, if (persona == Persona.P1) Conjunta.colores.uno else Conjunta.colores.dos) },
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = accion),
         modifier = Modifier.fillMaxWidth(),
@@ -167,11 +195,7 @@ fun PantallaQuienEs(nombreDe: (Persona) -> String, alElegir: (Persona) -> Unit) 
         ) {
             Frase(stringResource(R.string.inicio_llegado_titulo), estilo = MaterialTheme.typography.displaySmall)
             DeQuienEs(nombreDe, yo) { yo = it.id }
-            Boton(
-                onClick = { alElegir(Persona.deId(yo!!)) },
-                enabled = yo != null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text(stringResource(R.string.inicio_empezar)) }
+            BotonEmpezar(falta = R.string.diseno_arranque_falta_movil.takeIf { yo == null }) { alElegir(Persona.deId(yo!!)) }
         }
     }
 }
@@ -186,7 +210,8 @@ private fun DeQuienEs(nombreDe: (Persona) -> String, elegida: String?, alElegir:
             Gris(stringResource(R.string.inicio_quien_eres_ayuda))
         }
         BoxWithConstraints(Modifier.fillMaxWidth().aSangre(), contentAlignment = Alignment.Center) {
-            val alto = (maxWidth - Espacio.margen * 2) / 1.8f
+            // Lo justo para que vayan de margen a margen: 1,908 es lo que ocupan de ancho, por cada uno de alto, así de separados.
+            val alto = (maxWidth - Espacio.margen * 2) / 1.908f
             val colores = Persona.entries.map { persona ->
                 val suyo = if (persona == Persona.P1) c.uno else c.dos
                 val apagado by animateFloatAsState(if (elegida == null || elegida == persona.id) 0f else 1f, tween(Movimiento.MEDIO), label = "apagado")

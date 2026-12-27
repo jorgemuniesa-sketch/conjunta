@@ -28,7 +28,7 @@
     <!-- Ajustes > Apariencia > Qué se ve en cada pantalla. -->
     <string name="personalizar_ajustes_titulo">Qué se ve en cada pantalla</string>
     <string name="personalizar_ajustes_descripcion">Qué sale y en qué orden. Lo que elijáis se queda en este móvil.</string>
-    <string name="personalizar_ajustes_entrada_todo">Todo a la vista, como viene la app</string>
+    <string name="personalizar_ajustes_entrada_todo">Como viene la app</string>
     <string name="personalizar_ajustes_entrada_cambiado">A vuestro gusto en %1$s</string>
     <string name="personalizar_al_abrir">Al abrir la app</string>
     <string name="personalizar_pantallas">Pantallas</string>

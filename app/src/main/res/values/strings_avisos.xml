@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Avisos -->
-    <string name="avisos_explicacion">Un permiso de banco que caduca, una cuenta que nadie lee, la cartera por cuadrar y, los lunes, el resumen de la semana.</string>
+    <string name="avisos_explicacion">Avisan de un permiso de banco que caduca, de una cuenta que nadie lee, de la cartera por cuadrar y, los lunes, de cómo fue la semana.</string>
     <string name="avisos_detalle_bloqueado">Mostrar el detalle</string>
     <string name="avisos_detalle_bloqueado_ayuda">Apagado, solo se ve «Hay un aviso nuevo». El banco, la cuenta y los importes salen al desbloquear.</string>
     <string name="avisos_activados">Los avisos **llegan** a este móvil.</string>
@@ -21,6 +21,7 @@
     <string name="avisos_publico">Hay un aviso nuevo</string>
 
     <string name="avisos_prueba_titulo">Aviso de prueba</string>
+    <string name="avisos_prueba_enviado">Enviado. Tiene que estar entre las notificaciones del móvil.</string>
     <string name="avisos_prueba_texto">Los avisos de Cartera conjunta funcionan.</string>
 
     <string name="avisos_titulo_permiso">Permiso de banco a punto de caducar</string>
@@ -30,18 +31,18 @@
     <string name="avisos_titulo_resumen">Resumen de la semana</string>
 
     <plurals name="avisos_permiso">
-        <item quantity="one">El permiso de %1$s caduca en %2$d día. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
-        <item quantity="many">El permiso de %1$s caduca en %2$d días. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
-        <item quantity="other">El permiso de %1$s caduca en %2$d días. Tocad la cuenta en Inicio y pulsad Reconectar.</item>
+        <item quantity="one">El permiso de %1$s caduca en %2$d día. Abrid la cuenta y tocad «Reconectar».</item>
+        <item quantity="many">El permiso de %1$s caduca en %2$d días. Abrid la cuenta y tocad «Reconectar».</item>
+        <item quantity="other">El permiso de %1$s caduca en %2$d días. Abrid la cuenta y tocad «Reconectar».</item>
     </plurals>
     <plurals name="avisos_permiso_otro">
         <item quantity="one">El permiso de %1$s caduca en %2$d día. %3$s tiene que renovarlo en su móvil.</item>
         <item quantity="many">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
         <item quantity="other">El permiso de %1$s caduca en %2$d días. %3$s tiene que renovarlo en su móvil.</item>
     </plurals>
-    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Tocad la cuenta en Inicio y pulsad Reconectar.</string>
+    <string name="avisos_cuenta_caducada">El permiso de %1$s ha caducado. Abrid la cuenta y tocad «Reconectar».</string>
     <string name="avisos_cuenta_caducada_otro">El permiso de %1$s ha caducado. %2$s tiene que renovarlo en su móvil.</string>
-    <string name="avisos_cuenta_error">%1$s da error al leerse. Tocad la cuenta en Inicio para ver por qué y reconectarla.</string>
+    <string name="avisos_cuenta_error">%1$s da error al leerse. Abrid la cuenta para ver por qué y reconectarla.</string>
     <plurals name="avisos_lecturas">
         <item quantity="one">La lectura de los bancos ha fallado %1$d vez seguida. Abrid la app para reintentarlo.</item>
         <item quantity="many">La lectura de los bancos ha fallado %1$d veces seguidas. Abrid la app para reintentarlo.</item>
@@ -54,11 +55,11 @@
     </plurals>
     <string name="avisos_lecturas_cuenta">%1$s: %2$s</string>
     <plurals name="avisos_sin_sincronizar">
-        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
-        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
-        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora» en Ajustes, en «Sincronizar».</item>
+        <item quantity="one">Los dos móviles llevan %1$d día sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora».</item>
+        <item quantity="many">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora».</item>
+        <item quantity="other">Los dos móviles llevan %1$d días sin sincronizarse. Abrid la app en los dos con la misma wifi; si sigue igual, juntadlos y tocad «Sincronizar ahora».</item>
     </plurals>
-    <string name="avisos_resumen">Del %1$s al %2$s, entre todos: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
+    <string name="avisos_resumen">Del %1$s al %2$s, entre todas las cuentas: ingresos %3$s, gastos %4$s y ahorro %5$s.</string>
 
     <string name="avisos_titulo_notificaciones">No llegan las notificaciones de Trade Republic</string>
     <string name="avisos_titulo_cuadrar">Cuadrad la cartera con Trade Republic</string>
@@ -170,10 +171,10 @@
     <string name="avisos_int_ajuste_nomina">Ha llegado la nómina</string>
     <string name="avisos_int_ajuste_nomina_ayuda">Cuando entra un ingreso de nómina.</string>
     <string name="avisos_int_cuentas">De qué cuentas avisan</string>
-    <string name="avisos_int_cuentas_mias">Mías y conjunta</string>
+    <string name="avisos_int_cuentas_mias">%1$s y conjunta</string>
     <string name="avisos_int_cuentas_todas">Todas</string>
-    <string name="avisos_int_cuentas_ayuda_mias">De las cuentas y los límites de %1$s, de la conjunta y del total.</string>
-    <string name="avisos_int_cuentas_ayuda_todas">De todas las cuentas y todos los límites, también los de %1$s.</string>
+    <string name="avisos_int_cuentas_ayuda_mias">De las cuentas y los presupuestos de %1$s, de la conjunta y del total.</string>
+    <string name="avisos_int_cuentas_ayuda_todas">De todas las cuentas y todos los presupuestos, también los de %1$s.</string>
     <string name="avisos_bloqueo">Con el móvil bloqueado</string>
 
     <string name="avisos_int_titulo_fuera">Gasto fuera de lo normal</string>
@@ -232,8 +233,8 @@
     </plurals>
 
     <!-- Copias -->
-    <string name="copias_explicacion">Un archivo con todos los datos de la app.</string>
-    <string name="copias_con_contrasena_nota">Lleva vuestros movimientos, saldos e IBAN: ponedle contraseña. Sin ella se abre en una hoja de cálculo.</string>
+    <string name="copias_explicacion">Una copia es un archivo con todos los datos de la app.</string>
+    <string name="copias_con_contrasena_nota">Lleva vuestros movimientos, saldos e IBAN: mejor con contraseña. Sin ella se abre también en una hoja de cálculo.</string>
     <string name="copias_contrasena_titulo">¿Con contraseña?</string>
     <string name="copias_contrasena_poner">Ponerle contraseña</string>
     <string name="copias_contrasena_explicacion">La copia va cifrada y solo se abre con esta contraseña. Si la olvidáis, no hay forma de recuperarla: apuntadla en un sitio seguro.</string>
@@ -262,7 +263,7 @@
     <string name="copias_confirmar_titulo">¿Sustituir los datos?</string>
     <string name="copias_confirmar_texto">Todos los datos de este móvil se sustituyen por los de la copia del %1$s (%2$d movimientos y %3$d cuentas). Las claves no cambian.</string>
     <string name="copias_sustituir">Sustituir</string>
-    <string name="estado_seccion">Qué va y qué no</string>
+    <string name="estado_seccion">Cada cosa</string>
     <string name="copias_frase_ultima">Última copia **%1$s**.</string>
     <string name="copias_frase_ninguna">Aún no hay **ninguna copia**.</string>
 </resources>

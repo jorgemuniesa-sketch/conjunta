@@ -82,10 +82,12 @@
     <string name="diseno_ingresos_gastos_ayuda">Últimos 12 meses · tocad un mes para verlo</string>
     <plurals name="diseno_medias">
         <item quantity="one">Media de %3$d mes completo: %1$s de ingresos y %2$s de gastos</item>
+        <item quantity="many">Media de %3$d meses completos: %1$s de ingresos y %2$s de gastos</item>
         <item quantity="other">Media de %3$d meses completos: %1$s de ingresos y %2$s de gastos</item>
     </plurals>
     <string name="diseno_barras_resumen">Ingresos y gastos de los últimos 12 meses. %1$s.</string>
     <string name="diseno_arranque_falta_nombres">Escribid los dos nombres para seguir.</string>
+    <string name="diseno_arranque_falta_distinguir">Escribid dos nombres distintos para seguir.</string>
     <string name="diseno_arranque_falta_movil">Elegid de quién es este móvil para seguir.</string>
     <string name="diseno_volver">Volver</string>
 </resources>

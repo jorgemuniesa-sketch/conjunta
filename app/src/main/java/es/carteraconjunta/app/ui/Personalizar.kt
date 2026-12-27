@@ -2,22 +2,23 @@ package es.carteraconjunta.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,9 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,9 +48,9 @@ import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.GrupoMenu
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.Interruptor
+import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
-import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
@@ -170,40 +174,51 @@ fun <S : SeccionPantalla> DialogoPersonalizar(
     }
 }
 
+/**
+ * Una sección en el editor. El interruptor y el nombre son una sola cosa: se acierta mejor con el dedo y el lector de pantalla
+ * dice el nombre una vez, no una en el interruptor y otra al lado. Las flechas van aparte, cada una con su nombre.
+ */
 @Composable
-private fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposicion<S>, alCambiar: (Disposicion<S>) -> Unit) {
+internal fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposicion<S>, alCambiar: (Disposicion<S>) -> Unit) {
     val nombre = nombreSeccion(seccion)
     val visible = disposicion.estaVisible(seccion)
+    val haptico = LocalHapticFeedback.current
     Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (seccion.ocultable) {
-            Interruptor(
-                encendido = visible,
-                alCambiar = { alCambiar(disposicion.mostrar(seccion, it)) },
-                modifier = Modifier.semantics { contentDescription = nombre },
-            )
-        } else {
-            // Lo que no se puede ocultar lleva un candado en el sitio del interruptor: uno apagado parecería oculto.
-            Box(Modifier.width(ANCHO_INTERRUPTOR), contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(R.drawable.ic_candado),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
+        val suya = if (seccion.ocultable) {
+            Modifier.toggleable(value = visible, role = Role.Switch) {
+                haptico.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                alCambiar(disposicion.mostrar(seccion, it))
             }
+        } else {
+            Modifier.semantics(mergeDescendants = true) {}
         }
-        Column(Modifier.weight(1f).padding(horizontal = Espacio.m), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                nombre,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (visible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (!seccion.ocultable) {
+        Row(Modifier.weight(1f).then(suya).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (seccion.ocultable) {
+                Interruptor(encendido = visible, alCambiar = null)
+            } else {
+                // Lo que no se puede ocultar lleva un candado en el sitio del interruptor: uno apagado parecería oculto.
+                Box(Modifier.width(ANCHO_INTERRUPTOR), contentAlignment = Alignment.Center) {
+                    Icon(
+                        painterResource(R.drawable.ic_candado),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Column(Modifier.weight(1f).padding(horizontal = Espacio.m), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    stringResource(R.string.personalizar_siempre),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    nombre,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (visible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (!seccion.ocultable) {
+                    Text(
+                        stringResource(R.string.personalizar_siempre),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         BotonMover(R.drawable.ic_flecha_subida, stringResource(R.string.inicio_subir, nombre), disposicion.puedeSubir(seccion)) {

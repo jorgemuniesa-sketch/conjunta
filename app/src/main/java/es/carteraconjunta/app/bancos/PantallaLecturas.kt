@@ -240,6 +240,13 @@ internal fun recursoMotivo(motivo: MotivoLectura): Int? = when (motivo) {
     MotivoLectura.OTRO -> null
 }
 
+/**
+ * Lo que se dice de un fallo con el banco: el motivo en palabras, como en el historial, o [mensaje] tal cual si la app no lo
+ * reconoce.
+ */
+@Composable
+internal fun falloDelBanco(mensaje: String): String = recursoMotivo(HistorialLecturas.motivo(mensaje))?.let { stringResource(it) } ?: mensaje
+
 /** Una fila del historial: el icono de cómo fue, arriba y en la primera línea, y su texto debajo. */
 @Composable
 private fun Fila(@DrawableRes icono: Int, color: Color, contenido: @Composable () -> Unit) {
