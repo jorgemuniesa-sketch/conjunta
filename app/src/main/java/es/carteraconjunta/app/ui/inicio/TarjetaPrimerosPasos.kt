@@ -37,6 +37,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Entrar
+import es.carteraconjunta.app.ui.componentes.SEPARACION_ICONO
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Persona
@@ -79,7 +80,7 @@ private fun hayClaveDeBanco(app: AppConjunta): Boolean = try {
 
 /**
  * Los primeros pasos, como cualquier otra sección: los hechos, con su marca y en gris; los que faltan, con una frase y un
- * toque que lleva a donde se hacen ([alAbrir]). Con [alCerrar] sale abajo «Ya lo haré».
+ * toque que lleva a donde se hacen ([alAbrir]). Con [alCerrar] sale abajo «Ahora no».
  *
  * [compacta] es para cuando debajo hay más cosas que ver: solo los pasos que faltan, en una línea cada uno.
  */
@@ -99,7 +100,7 @@ fun TarjetaPrimerosPasos(
             FilaPaso(paso, pasos.hecho(paso), conDetalle = !compacta) { alAbrir(paso) }
         }
         if (alCerrar != null) {
-            BotonTexto(onClick = alCerrar, modifier = Modifier.align(Alignment.End).padding(end = Espacio.s, top = Espacio.xs)) {
+            BotonTexto(onClick = alCerrar, modifier = Modifier.align(Alignment.End).padding(end = Espacio.m, top = Espacio.xs)) {
                 Text(stringResource(R.string.pasos_cerrar))
             }
         }
@@ -119,7 +120,7 @@ private fun FilaPaso(paso: Paso, hecho: Boolean, conDetalle: Boolean, alAbrir: (
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = Espacio.margen, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(SEPARACION_ICONO),
     ) {
         if (hecho) {
             IconoCirculo(R.drawable.ic_check, gris, descripcion = stringResource(R.string.pasos_hecho))

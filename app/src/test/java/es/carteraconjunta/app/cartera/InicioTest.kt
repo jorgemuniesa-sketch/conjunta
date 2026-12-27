@@ -129,7 +129,7 @@ class InicioTest {
 
         pantalla.onNodeWithText("Personalizar Inicio").performScrollTo().performClick()
         esperar("Volver a lo de fábrica")
-        pantalla.onNode(hasContentDescription("Este mes") and isToggleable()).performClick()
+        pantalla.onNode(hasText("Este mes") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
         pantalla.esperarTexto(MES, falta = true)
@@ -238,8 +238,8 @@ class InicioTest {
             assertEquals(it, 0, pantalla.onAllNodesWithText(it).fetchSemanticsNodes().size)
         }
 
-        // «Ya lo haré» cierra la tarjeta, se recuerda en este móvil y deja dicho cómo volver a ella.
-        pantalla.onNodeWithText("Ya lo haré").performClick()
+        // «Ahora no» cierra la tarjeta, se recuerda en este móvil y deja dicho cómo volver a ella.
+        pantalla.onNodeWithText("Ahora no").performClick()
         esperar("Aún no hay nada que enseñar")
         assertTrue(Preferencias(app).primerosPasosCerrados.value)
         assertEquals(0, pantalla.onAllNodesWithText("Primeros pasos").fetchSemanticsNodes().size)

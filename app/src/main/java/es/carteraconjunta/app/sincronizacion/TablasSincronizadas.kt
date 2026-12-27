@@ -35,7 +35,7 @@ private val COLUMNAS_UNION = setOf(COL_ACTUALIZADO, COL_ORIGEN, COL_BORRADO)
  * siempre porque los dos móviles tienen versiones distintas de la app. No se guarda nada y la marca no avanza, así
  * que tras actualizar se repite. El texto es fijo y no cita datos.
  */
-class EsquemaDistinto : Exception("Los dos móviles tienen versiones distintas de la app: instala la misma en los dos")
+class EsquemaDistinto : Exception("Los dos móviles tienen versiones distintas de la app: instalad la última en los dos")
 
 /**
  * Lo que llega del otro móvil trae horas de cambio de más de un día en el futuro (o lo de aquí del pasado): la hora de

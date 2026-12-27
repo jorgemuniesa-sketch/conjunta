@@ -6,4 +6,6 @@
     <string name="ajustes_sinc_atrasada">Con %1$s · sin sincronizar desde %2$s</string>
     <string name="ajustes_pasos_progreso">Primeros pasos: %1$d de %2$d</string>
     <string name="ajustes_nombres_frase">Este móvil es de **%1$s**.</string>
+    <string name="ajustes_nombres_ayuda">Los nombres son los mismos en los dos móviles: el otro los cambia al sincronizar. De quién es cada móvil se eligió al empezar y no se cambia.</string>
+    <string name="ajustes_nombres_vacio">Falta el nombre. Mientras, sigue siendo «%1$s».</string>
 </resources>

@@ -48,19 +48,33 @@ sealed class Aviso {
      */
     open val conTope: Boolean get() = false
 
+    /** La cuenta que se arregla en este móvil: tocar el aviso la abre. null si no es de una, o si la arregla la otra persona en el suyo. */
+    open val idCuenta: String? get() = null
+
     /**
      * [renueva]: el nombre de quien conectó la cuenta si no es la persona de este móvil. El permiso solo se renueva en el
      * móvil de quien lo dio (con su clave de Enable Banking); en el otro se dice quién tiene que hacerlo.
      */
-    data class PermisoCaduca(override val clave: String, val cuenta: String, val dias: Int, val renueva: String? = null) : Aviso() {
+    data class PermisoCaduca(
+        override val clave: String,
+        val cuenta: String,
+        val dias: Int,
+        val renueva: String? = null,
+        override val idCuenta: String? = null,
+    ) : Aviso() {
         override val tipo get() = TipoAviso.PERMISO
     }
 
-    data class CuentaCaducada(override val clave: String, val cuenta: String, val renueva: String? = null) : Aviso() {
+    data class CuentaCaducada(
+        override val clave: String,
+        val cuenta: String,
+        val renueva: String? = null,
+        override val idCuenta: String? = null,
+    ) : Aviso() {
         override val tipo get() = TipoAviso.CUENTA
     }
 
-    data class CuentaConError(override val clave: String, val cuenta: String) : Aviso() {
+    data class CuentaConError(override val clave: String, val cuenta: String, override val idCuenta: String? = null) : Aviso() {
         override val tipo get() = TipoAviso.CUENTA
     }
 
@@ -173,14 +187,15 @@ object ReglasAvisos {
         val renueva = Persona.entries.firstOrNull { it.id == c.connectedBy }?.takeIf { yo != null && it != yo }?.let(nombreDe)
         when {
             c.status == EstadoCuenta.CADUCADA.id || (hasta != null && hasta <= ahora) ->
-                Aviso.CuentaCaducada("caducada:${c.id}", nombre, renueva)
-            c.status == EstadoCuenta.ERROR.id -> Aviso.CuentaConError("error:${c.id}", nombre)
+                Aviso.CuentaCaducada("caducada:${c.id}", nombre, renueva, c.id.takeIf { renueva == null })
+            c.status == EstadoCuenta.ERROR.id -> Aviso.CuentaConError("error:${c.id}", nombre, c.id)
             hasta == null -> null
             else -> {
                 val dias = diasRestantes(hasta, ahora)
+                val suya = c.id.takeIf { renueva == null }
                 when {
-                    dias <= AVISO_CERCANO -> Aviso.PermisoCaduca("permiso$AVISO_CERCANO:${c.id}:$hasta", nombre, dias, renueva)
-                    dias <= AVISO_LEJANO -> Aviso.PermisoCaduca("permiso$AVISO_LEJANO:${c.id}:$hasta", nombre, dias, renueva)
+                    dias <= AVISO_CERCANO -> Aviso.PermisoCaduca("permiso$AVISO_CERCANO:${c.id}:$hasta", nombre, dias, renueva, suya)
+                    dias <= AVISO_LEJANO -> Aviso.PermisoCaduca("permiso$AVISO_LEJANO:${c.id}:$hasta", nombre, dias, renueva, suya)
                     else -> null
                 }
             }

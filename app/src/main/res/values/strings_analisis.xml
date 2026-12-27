@@ -56,6 +56,6 @@
     <string name="ano_sujeto_conjunta">En la cuenta conjunta han quedado</string>
     <string name="ano_frase">%1$s **%2$s**, el **%3$s** de lo que ha entrado.</string>
     <string name="ano_frase_sin_tasa">%1$s **%2$s**.</string>
-    <string name="ano_frase_negativa">Han salido **%1$s más** de lo que ha entrado.</string>
+    <string name="ano_frase_negativa">Han salido **%1$s más** de los que han entrado.</string>
     <string name="ano_mes_detalle">Entraron %1$s y salieron %2$s</string>
 </resources>

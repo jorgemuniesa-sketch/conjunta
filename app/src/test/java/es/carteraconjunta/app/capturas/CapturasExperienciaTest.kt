@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import es.carteraconjunta.app.bancos.ConexionBancos
+import es.carteraconjunta.app.bancos.EstadoConexion
+import es.carteraconjunta.app.bancos.PantallaVuelta
 import es.carteraconjunta.app.datos.ModoTema
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
@@ -18,10 +21,11 @@ import es.carteraconjunta.app.sincronizacion.Via
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PantallaBloqueo
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
-import es.carteraconjunta.app.ui.PantallaQuienEs
 import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.app.ui.PantallaQuienEs
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
+import es.carteraconjunta.app.ui.componentes.Ventana
 import es.carteraconjunta.app.ui.inicio.ActualizadorInicio
 import es.carteraconjunta.app.ui.inicio.CLAVE_ACTUALIZADOR
 import es.carteraconjunta.app.ui.inicio.FinPaso
@@ -30,6 +34,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
+import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +42,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Base64
 
 /**
  * Las capturas del armazón de la app: el primer arranque y el bloqueo, Inicio como contenedor (primeros pasos, esqueleto,
@@ -72,7 +76,8 @@ class CapturasExperienciaTest : CapturasBase() {
             foto("exp-primer-arranque-nombres", alta = true)
             escribir("Primera persona", "Ana")
             escribir("Segunda persona", "Luis")
-            pulsar("Ana")
+            // El primero con «Ana» es el campo donde se ha escrito; el segundo, su círculo.
+            pulsar("Ana", indice = 1)
             foto("exp-primer-arranque-relleno")
         }
         escena(contenido = { PantallaTraerDelOtro(app, alVolver = {}) }) {
@@ -91,6 +96,30 @@ class CapturasExperienciaTest : CapturasBase() {
         escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = true, alDesbloquear = {}, alAbrirSeguridad = {}) }) {
             esperar("Abrir ajustes de seguridad")
             foto("exp-bloqueo-sin-bloqueo-en-el-movil")
+        }
+        escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = false, alDesbloquear = {}, alAbrirSeguridad = {}, estrenando = true) }) {
+            esperar("Desbloquead para empezar")
+            foto("exp-bloqueo-estrenando")
+        }
+    }
+
+    /** Lo que se ve al volver del navegador tras dar el permiso en la web del banco: en marcha, bien, a medias y mal. */
+    @Test
+    fun vueltaDelBanco() {
+        val estados = listOf(
+            "en-curso" to EstadoConexion.EnCurso,
+            "bien" to EstadoConexion.Hecha(ConexionBancos.Resultado.Conectado("Banco Inventado", 2, 0, 412, emptyList())),
+            "a-medias" to EstadoConexion.Hecha(
+                ConexionBancos.Resultado.Conectado("Banco Inventado", 1, 1, 60, listOf("Cuenta nómina: el historial era demasiado largo y se descargó en parte")),
+            ),
+            "cancelada" to EstadoConexion.Hecha(ConexionBancos.Resultado.Cancelado("access_denied")),
+            "fallo" to EstadoConexion.Fallo("No se pudo conectar con Enable Banking: sin internet o tardó demasiado."),
+        )
+        for ((nombre, estado) in estados) {
+            escena(contenido = { Ventana { PantallaVuelta(estado, alVolver = {}) } }) {
+                esperar("Conexión con el banco")
+                foto("exp-vuelta-banco-$nombre")
+            }
         }
     }
 
@@ -112,7 +141,7 @@ class CapturasExperienciaTest : CapturasBase() {
         escena {
             esperar("Primeros pasos")
             foto("exp-inicio-vacio")
-            pulsar("Ya lo haré")
+            pulsar("Ahora no")
             esperar("Aún no hay nada que enseñar")
             foto("exp-inicio-vacio-sin-pasos")
             pulsar("Ver los primeros pasos")
@@ -121,7 +150,7 @@ class CapturasExperienciaTest : CapturasBase() {
             pulsar("Importad vuestra clave de Enable Banking")
             esperar("Clave de Ana")
             foto("exp-ajustes-claves-sin-claves")
-            pulsar("Pegar")
+            pulsar("Pegar el texto")
             fotoDeDialogoConCampos("exp-ajustes-pegar-clave")
         }
         escena {

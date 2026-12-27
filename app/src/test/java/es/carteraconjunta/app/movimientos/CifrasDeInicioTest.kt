@@ -103,7 +103,7 @@ class CifrasDeInicioTest {
 
         // Cómo sale: ingresos menos gastos, y aparte lo que no es gasto: lo invertido, que sale de lo que ahorráis.
         esperar("Cómo sale")
-        esperar("Este mes ha salido 20,61\u00A0€ más de lo que ha entrado.")
+        esperar("Este mes han salido 20,61\u00A0€ más de los que han entrado.")
         esperar("No es gasto")
         esperar("Sale de lo que ahorráis · ", subcadena = true)
         assertEquals(0, pantalla.onAllNodesWithText("No cuenta en el ahorro").fetchSemanticsNodes().size)

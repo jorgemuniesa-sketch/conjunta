@@ -21,7 +21,7 @@
     </plurals>
     <string name="notificaciones_activar">Activar en los ajustes del móvil</string>
     <string name="notificaciones_cambiar">Abrir el ajuste del móvil</string>
-    <string name="notificaciones_sin_ajuste">Este móvil no abre el ajuste solo. Buscadlo en Ajustes del móvil → Notificaciones → Acceso a notificaciones.</string>
+    <string name="notificaciones_sin_ajuste">Este móvil no abre el ajuste solo. Buscadlo en los ajustes del móvil: «Notificaciones» y, dentro, «Acceso a notificaciones».</string>
     <string name="notificaciones_sin_cuenta">Aún no hay una cuenta de Trade Republic conectada a nombre de quien usa este móvil: lo leído espera hasta 60 días a que llegue.</string>
 
     <string name="notificaciones_que_lee">Qué lee y qué no</string>

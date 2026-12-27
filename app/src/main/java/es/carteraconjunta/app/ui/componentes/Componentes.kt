@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -236,17 +235,25 @@ fun Raya(modifier: Modifier = Modifier) {
 
 /**
  * La vuelta de una pantalla interior: la flecha, en la esquina de arriba. [texto], el nombre de la pantalla a la que se
- * vuelve, es lo que dice a quien no la ve.
+ * vuelve, es lo que dice a quien no la ve. Va en el margen: su punta cae en la vertical en la que empieza todo lo de debajo,
+ * y el título que la sigue, en la de los nombres de las filas con icono. Lo que se toca llega hasta el borde.
  */
 @Composable
 fun BotonVolver(texto: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(alVolver, modifier.offset(x = (-12).dp).semantics { text = AnnotatedString(texto) }) {
+    val enSuSitio = Modifier.layout { medible, restricciones ->
+        val boton = medible.measure(restricciones.copy(minWidth = 0, minHeight = 0))
+        layout((ANCHO_ICONO + SEPARACION_ICONO).roundToPx(), boton.height) { boton.place(-Espacio.margen.roundToPx(), 0) }
+    }
+    IconButton(alVolver, modifier.then(enSuSitio).semantics { text = AnnotatedString(texto) }) {
         Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
     }
 }
 
 /** El sitio de un icono delante de una fila: así todos los textos empiezan en la misma vertical. */
 internal val ANCHO_ICONO = 28.dp
+
+/** Lo que hay entre ese sitio y el nombre de la fila. */
+internal val SEPARACION_ICONO = 10.dp
 
 /** Un icono delante de una fila, en su [color]. [tamano] es el alto que ocupa en la fila. */
 @Composable
@@ -332,13 +339,18 @@ fun SelectorVista(actual: Vista, nombres: Map<Vista, String>, alElegir: (Vista) 
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Circulos(vista, Modifier.graphicsLayer { alpha = apagado })
-                Text(
+                // Con la letra muy grande el nombre se encoge lo justo para caber: nunca «Conju…».
+                val estilo = MaterialTheme.typography.labelMedium
+                BasicText(
                     nombres.getValue(vista),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (esta) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (esta) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    Modifier.padding(horizontal = 2.dp),
+                    style = estilo.copy(
+                        fontWeight = if (esta) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (esta) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
                     overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
                 )
             }
         }

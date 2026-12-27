@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -27,11 +29,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 
@@ -59,7 +63,7 @@ fun HojaInferior(
     ModalBottomSheet(
         onDismissRequest = alCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         containerColor = colorTarjeta(),
         scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f),
         dragHandle = { Asa() },
@@ -106,9 +110,17 @@ fun DialogoConfirmar(
     AlertDialog(
         onDismissRequest = alCancelar,
         containerColor = colorTarjeta(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
-        text = { Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        // Se desplaza si no cabe: con la letra al 200 % o el móvil tumbado, el final de la frase se quedaba fuera.
+        text = {
+            Text(
+                texto,
+                Modifier.verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
         confirmButton = {
             Boton(
                 onClick = alConfirmar,
@@ -143,9 +155,10 @@ fun DialogoFormulario(
     AlertDialog(
         onDismissRequest = alCancelar,
         containerColor = colorTarjeta(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(Espacio.m), content = contenido) },
+        // Con el teclado abierto queda poco alto: los campos se desplazan y los botones siguen a la vista.
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m), content = contenido) },
         confirmButton = {
             Boton(onClick = alConfirmar, enabled = activo, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirmar) }
         },
@@ -155,10 +168,11 @@ fun DialogoFormulario(
 
 /**
  * Un aviso de lo que acaba de pasar, abajo y encima de todo: una pastilla en la tinta invertida del tema, con una
- * acción opcional («Deshacer»). Se anuncia a los lectores de pantalla sin interrumpir.
+ * acción opcional («Deshacer»). Con [cerrar] (lo que dice la cruz y lo que hace) se queda hasta que se descarta. Se anuncia a
+ * los lectores de pantalla sin interrumpir.
  */
 @Composable
-fun AvisoBreve(texto: String, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null) {
+fun AvisoBreve(texto: String, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null, cerrar: Pair<String, () -> Unit>? = null) {
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = Espacio.s),
         shape = MaterialTheme.shapes.medium,
@@ -174,6 +188,11 @@ fun AvisoBreve(texto: String, modifier: Modifier = Modifier, accion: Pair<String
             if (accion != null) {
                 BotonTexto(onClick = accion.second, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) {
                     Text(accion.first)
+                }
+            }
+            if (cerrar != null) {
+                IconButton(onClick = cerrar.second) {
+                    Icon(painterResource(R.drawable.ic_quitar), contentDescription = cerrar.first, modifier = Modifier.size(20.dp))
                 }
             }
         }

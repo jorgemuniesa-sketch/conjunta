@@ -5,17 +5,23 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
+import es.carteraconjunta.app.escritorio.DestinoWidget
+import es.carteraconjunta.app.ui.SeccionAjustes
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.avisos.Atasco
 import es.carteraconjunta.core.banco.MotivoLectura
+import es.carteraconjunta.core.pantallas.PestanaEntrada
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.LocalDate
 
 /**
  * Las notificaciones: discretas con el móvil bloqueado salvo que se encienda el ajuste, se retiran al resolverse lo
@@ -262,7 +267,7 @@ class NotificadorTest {
         assertEquals("Nómina lleva 2 días sin leerse. Abrid la app con internet y se lee sola.", notificador.texto(Aviso.CuentaSinLeer("k", "Nómina", 2)))
         assertEquals(
             "Este móvil lleva 4 días sin leer ninguna y a la Trade Republic de este móvil han llegado 3 movimientos sin concepto. " +
-                "En Ajustes → Notificaciones de Trade Republic, quitad el permiso y volved a darlo.",
+                "En Ajustes, en «Notificaciones de Trade Republic», quitad el permiso y volved a darlo.",
             notificador.texto(Aviso.NotificacionesParadas("k", 4, 3)),
         )
         assertEquals(
@@ -287,5 +292,50 @@ class NotificadorTest {
         // Con el móvil bloqueado, solo «Hay un aviso nuevo».
         val publica = checkNotNull(n.publicVersion).extras
         assertEquals("Hay un aviso nuevo", publica.getCharSequence(Notification.EXTRA_TEXT).toString())
+    }
+
+    /** Tocar un aviso lleva a donde se arregla lo que dice, también con la app ya abierta detrás. */
+    @Test
+    fun cadaAvisoAbreElSitioDondeSeArregla() {
+        fun intentDe(vararg avisos: Aviso): Intent {
+            gestor.cancelAll()
+            notificador.publicar(avisos.toList())
+            return shadowOf(shadowOf(gestor).allNotifications.single().contentIntent).savedIntent
+        }
+        conPermiso()
+        // Una cuenta que se arregla aquí: ella. La de la otra persona, o varias: la lista.
+        val suya = intentDe(Aviso.PermisoCaduca("k", "Nómina", 3, idCuenta = "c1"))
+        assertEquals(DestinoWidget(PestanaEntrada.INICIO, "c1"), AperturaDesdeWidget.leer(suya))
+        assertEquals("CUENTAS", intentDe(Aviso.PermisoCaduca("k", "Casa", 3, renueva = "Luis")).getStringExtra(AperturaDesdeAviso.EXTRA_AJUSTE))
+        val varias = intentDe(Aviso.CuentaCaducada("a", "Nómina", idCuenta = "c1"), Aviso.CuentaConError("b", "Casa", "c2"))
+        assertEquals("CUENTAS", varias.getStringExtra(AperturaDesdeAviso.EXTRA_AJUSTE))
+        assertEquals("SINCRONIZAR", intentDe(Aviso.SinSincronizar("k", 4)).getStringExtra(AperturaDesdeAviso.EXTRA_AJUSTE))
+        assertEquals("NOTIFICACIONES", intentDe(Aviso.NotificacionesParadas("k", 4, 3)).getStringExtra(AperturaDesdeAviso.EXTRA_AJUSTE))
+
+        val sinc = intentDe(Aviso.SinSincronizar("k", 4))
+        AperturaDesdeAviso.recoger(sinc)
+        assertEquals(SeccionAjustes.SINCRONIZAR, AperturaDesdeAviso.ajuste.value)
+        AperturaDesdeAviso.ajusteAtendido()
+        assertNull(AperturaDesdeAviso.ajuste.value)
+
+        // Con la app abierta detrás, Android solo le da el destino si el intent lo pide así y no es el del icono.
+        val cuadrar = intentDe(Aviso.CarteraPorCuadrar("k", Persona.P2, LocalDate.parse("2026-09-01"), 4))
+        for (i in listOf(suya, varias, sinc, cuadrar)) {
+            assertTrue(i.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP != 0)
+            assertNotEquals(Intent.ACTION_MAIN, i.action)
+        }
+    }
+
+    @Test
+    fun losInteligentesAbrenMovimientosYElDePruebaSoloLaApp() {
+        conPermiso()
+        notificador.publicarInteligente(500, "Cargo repetido", "Bar Inventado ha cobrado 2 veces 12,00 € en Nómina, el 3 oct.")
+        val inteligente = shadowOf(shadowOf(gestor).allNotifications.single().contentIntent).savedIntent
+        assertEquals(DestinoWidget(PestanaEntrada.MOVIMIENTOS), AperturaDesdeWidget.leer(inteligente))
+        gestor.cancelAll()
+        notificador.prueba()
+        val prueba = shadowOf(shadowOf(gestor).allNotifications.single().contentIntent).savedIntent
+        assertEquals(Intent.ACTION_MAIN, prueba.action)
+        assertNull(AperturaDesdeWidget.leer(prueba))
     }
 }

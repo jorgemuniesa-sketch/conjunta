@@ -129,7 +129,7 @@ class Preferencias(context: Context) {
     private val pasosCerrados = MutableStateFlow(prefs.getBoolean(CLAVE_PASOS_CERRADOS, false))
 
     /**
-     * Si la persona ha cerrado la tarjeta «Primeros pasos» de Inicio («Ya lo haré»). Los pasos siguen en Ajustes
+     * Si la persona ha cerrado la tarjeta «Primeros pasos» de Inicio («Ahora no»). Los pasos siguen en Ajustes
      * mientras quede alguno. Es de este móvil: no viaja al otro.
      */
     val primerosPasosCerrados: StateFlow<Boolean> = pasosCerrados.asStateFlow()

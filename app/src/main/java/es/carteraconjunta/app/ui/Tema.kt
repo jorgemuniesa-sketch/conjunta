@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.ui
 
+import android.app.UiModeManager
+import android.os.Build
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -10,7 +12,11 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -31,16 +37,17 @@ import es.carteraconjunta.core.modelo.Vista
  * Tema de la app (ver docs/DISENO.md), «Dos tintas»: papel y tinta, y el color de la vista que se mira. Una sola familia
  * de letra, Archivo, en dos anchuras: ceñida para las frases, los títulos y las cifras grandes, y normal para leer.
  *
- * [modo] dice si va en claro, en oscuro o como el móvil; sin decirlo es el que la persona eligió en Ajustes > Aspecto
+ * [modo] dice si va en claro, en oscuro o como el móvil; sin decirlo es el que la persona eligió en Ajustes > Apariencia
  * (`Preferencias.tema`). [vista] es la que tiñe la app; sin decirla, la elegida (`Preferencias.vista`). Las dos cambian en
- * cuanto la persona las cambia.
+ * cuanto la persona las cambia. Si en el móvil se ha pedido más contraste, los grises y las líneas lo siguen.
  */
 @Composable
 fun TemaConjunta(modo: ModoTema? = null, vista: Vista? = null, content: @Composable () -> Unit) {
     val oscuro = esTemaOscuro(modo ?: modoElegido())
     val tinta = tintaDe(vista ?: vistaQueTine(), oscuro)
-    val colores = remember(oscuro, tinta) { ColoresConjunta.de(oscuro, tinta) }
-    val esquema = remember(oscuro, tinta) { esquemaDe(oscuro, tinta) }
+    val contraste = masContraste()
+    val colores = remember(oscuro, tinta, contraste) { ColoresConjunta.de(oscuro, tinta, contraste) }
+    val esquema = remember(oscuro, tinta, contraste) { esquemaDe(oscuro, tinta, contraste) }
     CompositionLocalProvider(LocalColores provides colores) {
         MaterialTheme(colorScheme = esquema, typography = Tipografia, shapes = Formas) {
             // El texto, en la tinta del modo también donde no hay una Surface debajo (el bloqueo, una prueba suelta).
@@ -48,6 +55,24 @@ fun TemaConjunta(modo: ModoTema? = null, vista: Vista? = null, content: @Composa
         }
     }
 }
+
+/** Si en el móvil se ha pedido más contraste (Android 14 o posterior, en Accesibilidad). Se entera si se cambia con la app abierta. */
+@Composable
+private fun masContraste(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+    val context = LocalContext.current
+    val gestor = remember(context) { context.getSystemService(UiModeManager::class.java) } ?: return false
+    var pedido by remember(gestor) { mutableFloatStateOf(runCatching { gestor.contrast }.getOrDefault(0f)) }
+    DisposableEffect(gestor) {
+        val oyente = UiModeManager.ContrastChangeListener { pedido = it }
+        runCatching { gestor.addContrastChangeListener(context.mainExecutor, oyente) }
+        onDispose { runCatching { gestor.removeContrastChangeListener(oyente) } }
+    }
+    // De -1 a 1: 0 es el de siempre; 0,5, el medio, y 1, el alto.
+    return pedido >= CONTRASTE_MEDIO
+}
+
+private const val CONTRASTE_MEDIO = 0.5f
 
 /** La vista elegida en este móvil. Fuera de la app (una vista previa) no hay preferencias: el total. */
 @Composable

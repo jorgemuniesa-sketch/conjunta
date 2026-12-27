@@ -311,7 +311,7 @@
     <string name="movimientos_cifra_devuelto_a_ingresos">%1$s devueltos son de gastos de otros meses: cuentan como ingreso</string>
     <string name="movimientos_cifra_ingresos_por_categoria">Ingresos por categoría</string>
     <string name="movimientos_cifra_como_sale">Cómo sale</string>
-    <string name="movimientos_cifra_ahorro_negativo">Este mes ha salido %1$s más de lo que ha entrado.</string>
+    <string name="movimientos_cifra_ahorro_negativo">Este mes han salido %1$s más de los que han entrado.</string>
     <string name="movimientos_cifra_ahorro_positivo">Queda el %1$s de lo que ha entrado.</string>
     <string name="movimientos_cifra_ahorro_positivo_sin_tasa">Han quedado %1$s de lo que ha entrado.</string>
     <string name="movimientos_cifra_ahorro_cero">Ha salido lo mismo que ha entrado.</string>

@@ -14,8 +14,10 @@
     <!-- Bloqueo -->
     <string name="bloqueo_titulo">Cartera conjunta</string>
     <string name="bloqueo_subtitulo">Desbloquead para ver vuestras cuentas</string>
+    <!-- Recién instalada: aún no hay cuentas que ver. -->
+    <string name="bloqueo_subtitulo_nuevo">Desbloquead para empezar</string>
     <string name="bloqueo_desbloquear">Desbloquear</string>
-    <string name="bloqueo_reintentar">Ya lo he puesto</string>
+    <string name="bloqueo_reintentar">Ya está puesto</string>
     <string name="bloqueo_abrir_seguridad">Abrir ajustes de seguridad</string>
     <string name="bloqueo_sin_bloqueo_titulo">Este móvil no tiene bloqueo de pantalla</string>
     <string name="bloqueo_sin_bloqueo">La app guarda las claves de vuestros bancos y solo se abre con huella, PIN o patrón. Poned uno en los ajustes de seguridad del móvil.</string>
@@ -24,7 +26,8 @@
     <string name="inicio_bienvenida">Vuestro dinero, **en vuestros dos móviles** y en ningún sitio más.</string>
     <string name="inicio_explicacion">La app lee los bancos y los precios, y los dos móviles se lo pasan cifrado. Nunca mueve dinero.</string>
     <string name="inicio_nombres">Vuestros nombres</string>
-    <string name="inicio_nombres_ayuda">Si vais a usar dos móviles, en el mismo orden en los dos.</string>
+    <string name="inicio_nombres_ayuda">En el otro móvil no hay que repetirlo: allí, tocad «Traerlo del otro móvil».</string>
+    <string name="inicio_nombres_iguales">Los dos nombres son iguales: poned algo que los distinga.</string>
     <string name="inicio_nombre_p1">Primera persona</string>
     <string name="inicio_nombre_p2">Segunda persona</string>
     <string name="inicio_traer_texto">Si la app ya está en el otro: llega todo solo, también las claves y los bancos.</string>
@@ -46,7 +49,7 @@
         <item quantity="other">Hay **%1$d cosas** que mirar.</item>
     </plurals>
     <string name="ajustes_claves">Claves</string>
-    <string name="ajustes_claves_ayuda">Se guardan cifradas en este móvil y no se vuelven a enseñar. Al otro llegan solo al emparejar o sincronizar.</string>
+    <string name="ajustes_claves_ayuda">Se guardan cifradas en este móvil y no se vuelven a enseñar. Al otro móvil llegan al emparejar o sincronizar.</string>
     <string name="ajustes_cambiar_clave">Cambiar</string>
     <string name="ajustes_grupo_app">Este móvil</string>
     <string name="ajustes_nombres">Nombres</string>
@@ -100,22 +103,29 @@
     <string name="ajustes_ocultar_importes_ayuda">Para abrir la app delante de otros. También se cambia con el ojo de Inicio.</string>
 
     <!-- Ajustes: claves -->
-    <string name="ajustes_bancos_ayuda">Cada uno la suya: el archivo .pem que se descargó al crear la aplicación en Enable Banking.</string>
+    <string name="ajustes_bancos_ayuda">Cada uno la suya, de Enable Banking, el servicio que da permiso para leer los bancos.</string>
+    <string name="ajustes_bancos_como_titulo">Cómo se consigue</string>
+    <!-- %1$s es la dirección de vuelta que hay que copiar en el panel. Los nombres entre comillas son los de su web. -->
+    <string name="ajustes_bancos_como">1. En enablebanking.com, entrad en «Control Panel» con vuestro correo y registrad una aplicación de «Production».\n2. Como dirección de vuelta («Redirect URL») poned %1$s\n3. Generad la clave ahí mismo: se descarga un archivo que acaba en «.pem». Su nombre es el ID de la aplicación.\n4. Con «Activate by linking accounts», vinculad vuestras cuentas.\n5. Con el archivo en este móvil, tocad «Importar la clave». Después, borradlo de Descargas.</string>
     <string name="ajustes_clave_de">Clave de %1$s</string>
     <string name="ajustes_sin_clave">Sin clave</string>
     <string name="ajustes_clave_importada">Guardada el %1$s</string>
     <string name="ajustes_clave_importada_app">Importada el %1$s · aplicación %2$s…</string>
     <string name="ajustes_importar">Importar la clave</string>
-    <string name="ajustes_pegar">Pegar</string>
+    <string name="ajustes_pegar">Pegar el texto</string>
+    <string name="ajustes_pegar_otra">Pegar otra</string>
+    <string name="ajustes_clave_del_otro">Llega sola desde su móvil al emparejar o sincronizar.</string>
     <string name="ajustes_pegar_titulo">Pegar la clave</string>
     <string name="ajustes_pegar_campo">Todo el texto del archivo, de BEGIN a END</string>
     <string name="ajustes_app_id_titulo">Aplicación de %1$s</string>
     <string name="ajustes_app_id_ayuda">El ID de la aplicación es el nombre del archivo que descargó Enable Banking, sin el «.pem» del final.</string>
     <string name="ajustes_app_id">ID de la aplicación</string>
+    <string name="ajustes_app_id_no_valido">Tiene 36 letras, cifras y guiones. Copiadlo entero.</string>
     <string name="ajustes_archivo_no_legible">No se puede leer el archivo, o es demasiado grande para ser una clave</string>
-    <string name="ajustes_precios_ayuda">De EODHD, que da el cierre de cada día.</string>
+    <string name="ajustes_precios_ayuda">De EODHD, el servicio que da el precio de cierre de cada día. Vale una para los dos.</string>
     <string name="ajustes_clave_eodhd">Clave de EODHD</string>
-    <string name="ajustes_token_eodhd">API token de EODHD</string>
+    <string name="ajustes_token_eodhd">Pegad aquí la clave</string>
+    <string name="ajustes_token_eodhd_ayuda">En vuestra cuenta de eodhd.com se llama «API\u00A0token».</string>
     <string name="ajustes_borrar_titulo">¿Borrar la clave?</string>
     <string name="ajustes_borrar_texto">Se borra de este móvil. Para volver a usarla habrá que importarla otra vez.</string>
     <string name="ajustes_ilegibles_titulo">No se pueden leer las claves</string>
@@ -162,7 +172,7 @@
     <!-- Primeros pasos -->
     <string name="pasos_titulo">Primeros pasos</string>
     <string name="pasos_progreso">Lleváis %1$d de %2$d</string>
-    <string name="pasos_cerrar">Ya lo haré</string>
+    <string name="pasos_cerrar">Ahora no</string>
     <string name="pasos_hecho">Hecho</string>
     <string name="pasos_clave">Importad vuestra clave de Enable Banking</string>
     <string name="pasos_clave_detalle">O recibidla del otro móvil al emparejar.</string>
@@ -171,7 +181,7 @@
     <string name="pasos_cartera">Añadid vuestros ETF</string>
     <string name="pasos_cartera_detalle">O vuestras participaciones de partida, en Cartera.</string>
     <string name="pasos_emparejar">Emparejad con el otro móvil</string>
-    <string name="pasos_emparejar_detalle">¿El otro móvil ya tiene la app en marcha? Empezad por aquí: llegan solos los datos, las claves y los bancos.</string>
+    <string name="pasos_emparejar_detalle">Así los dos veis lo mismo. Si el otro ya tiene los datos, llegan solos, con las claves y los bancos.</string>
     <string name="pasos_avisos">Activad los avisos</string>
     <string name="pasos_avisos_detalle">Para enteraros de si un permiso caduca o una lectura falla.</string>
 

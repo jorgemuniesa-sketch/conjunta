@@ -3,28 +3,31 @@ package es.carteraconjunta.app.avisos
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.stateDescription
-import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.ui.componentes.Dato
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -35,6 +38,10 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.Entrar
+import es.carteraconjunta.app.ui.componentes.Frase
+import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.avisos.NivelUso
 import es.carteraconjunta.core.avisos.ReglasEstado
 import kotlinx.coroutines.Dispatchers
@@ -124,8 +131,8 @@ internal fun PantallaEstadoMovil(app: AppConjunta) {
 private enum class Como { BIEN, ATENCION, NADA }
 
 /**
- * Una fila: el nombre de la cosa y lo que se sabe de ella; lo que pide atención, en ciruela y en negrita. Si algo lo
- * arregla, la fila se toca y dice a dónde lleva. Para quien no ve el color, el estado se dice delante.
+ * Una fila: el nombre de la cosa y, debajo, lo que se sabe de ella, como las del menú de Ajustes; lo que pide atención, en
+ * ciruela y en negrita. Si algo lo arregla, la fila se toca y dice a dónde lleva. Para quien no ve el color, el estado se dice.
  */
 @Composable
 private fun FilaEstado(
@@ -142,25 +149,30 @@ private fun FilaEstado(
             Como.NADA -> R.string.estado_info
         },
     )
-    Dato(
-        titulo,
-        null,
-        Modifier.semantics { stateDescription = dicho },
-        accion = accion?.first,
-        alTocar = accion?.second,
-        extra = {
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .lineaDeLibro(columna = false)
+            .then(if (accion != null) Modifier.clickable(onClickLabel = accion.first, role = Role.Button, onClick = accion.second) else Modifier)
+            .semantics(mergeDescendants = true) { stateDescription = dicho }
+            .padding(horizontal = Espacio.margen, vertical = Espacio.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall)
             Text(
                 texto,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (como == Como.ATENCION) FontWeight.SemiBold else null,
-                color = if (como == Como.ATENCION) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurface,
+                color = if (como == Como.ATENCION) Conjunta.colores.atencion else gris,
             )
-            if (detalle != null) {
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = gris)
             if (accion != null) Text(accion.first, Modifier.padding(top = Espacio.xs), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        },
-    )
+        }
+        if (accion != null) Entrar()
+    }
 }
 
 @Composable

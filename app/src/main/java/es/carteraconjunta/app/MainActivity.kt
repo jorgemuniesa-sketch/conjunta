@@ -41,6 +41,7 @@ import es.carteraconjunta.app.ui.PantallaPrimerArranque
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.app.ui.PantallaQuienEs
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.componentes.Ventana
 import es.carteraconjunta.app.ui.esTemaOscuro
 
 class MainActivity : FragmentActivity() {
@@ -100,35 +101,38 @@ class MainActivity : FragmentActivity() {
                 val guardado = rememberSaveableStateHolder()
                 // De una etapa a otra (desbloquear, terminar el primer arranque, volver a bloquear), un fundido: la que
                 // llega aparece despacio mientras la que se va se apaga deprisa (ver *Movimiento* en docs/DISENO.md).
-                AnimatedContent(
-                    targetState = etapa,
-                    transitionSpec = {
-                        fadeIn(tween(Movimiento.MEDIO, delayMillis = 60, easing = Movimiento.Llegada)) togetherWith
-                            fadeOut(tween(Movimiento.CORTO, easing = Movimiento.Salida))
-                    },
-                    label = "etapa",
-                ) { actual ->
-                    when (actual) {
-                        Etapa.BLOQUEO -> PantallaBloqueo(
-                            sinBloqueoEnElMovil = sinBloqueoEnElMovil,
-                            alDesbloquear = ::pedirDesbloqueo,
-                            alAbrirSeguridad = { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) },
-                        )
-                        Etapa.PRIMER_ARRANQUE -> PantallaPrimerArranque(alTraerlo = { trayendolo = true }) { yo, n1, n2 ->
-                            app.preferencias.guardarPrimerArranque(yo, n1, n2)
-                            app.sembrarNombres()
-                            configurada = true
-                        }
-                        Etapa.TRAERLO -> PantallaTraerDelOtro(app, alVolver = { trayendolo = false })
-                        Etapa.QUIEN -> PantallaQuienEs(app.preferencias::nombre) { yo ->
-                            app.nearby.aceptarAviso()
-                            app.preferencias.elegirQuien(yo)
-                            configurada = true
-                        }
-                        Etapa.APP -> {
-                            guardado.SaveableStateProvider("app") { PantallaPrincipal(app) }
-                            // Si la app se cerró por un error la última vez, un aviso para copiar el informe.
-                            es.carteraconjunta.app.cierres.AvisoUltimoCierre()
+                Ventana {
+                    AnimatedContent(
+                        targetState = etapa,
+                        transitionSpec = {
+                            fadeIn(tween(Movimiento.MEDIO, delayMillis = 60, easing = Movimiento.Llegada)) togetherWith
+                                fadeOut(tween(Movimiento.CORTO, easing = Movimiento.Salida))
+                        },
+                        label = "etapa",
+                    ) { actual ->
+                        when (actual) {
+                            Etapa.BLOQUEO -> PantallaBloqueo(
+                                sinBloqueoEnElMovil = sinBloqueoEnElMovil,
+                                estrenando = !configurada,
+                                alDesbloquear = ::pedirDesbloqueo,
+                                alAbrirSeguridad = { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) },
+                            )
+                            Etapa.PRIMER_ARRANQUE -> PantallaPrimerArranque(alTraerlo = { trayendolo = true }) { yo, n1, n2 ->
+                                app.preferencias.guardarPrimerArranque(yo, n1, n2)
+                                app.sembrarNombres()
+                                configurada = true
+                            }
+                            Etapa.TRAERLO -> PantallaTraerDelOtro(app, alVolver = { trayendolo = false })
+                            Etapa.QUIEN -> PantallaQuienEs(app.preferencias::nombre) { yo ->
+                                app.nearby.aceptarAviso()
+                                app.preferencias.elegirQuien(yo)
+                                configurada = true
+                            }
+                            Etapa.APP -> {
+                                guardado.SaveableStateProvider("app") { PantallaPrincipal(app) }
+                                // Si la app se cerró por un error la última vez, un aviso para copiar el informe.
+                                es.carteraconjunta.app.cierres.AvisoUltimoCierre()
+                            }
                         }
                     }
                 }
@@ -186,7 +190,7 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
                 .setTitle(getString(R.string.bloqueo_titulo))
-                .setSubtitle(getString(R.string.bloqueo_subtitulo))
+                .setSubtitle(getString(if (app.preferencias.configurada) R.string.bloqueo_subtitulo else R.string.bloqueo_subtitulo_nuevo))
                 .setAllowedAuthenticators(permitidos)
                 .build(),
         )

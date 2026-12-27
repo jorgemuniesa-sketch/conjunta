@@ -6,6 +6,7 @@ import android.app.Activity
 import android.os.Build
 import android.view.WindowManager
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,7 +47,6 @@ import es.carteraconjunta.app.sincronizacion.sincronizador
 import es.carteraconjunta.app.sincronizacion.SincronizacionBreve
 import es.carteraconjunta.app.sincronizacion.cuandoDicho
 import es.carteraconjunta.app.sincronizacion.recordarSincronizacionBreve
-import androidx.compose.foundation.layout.size
 import es.carteraconjunta.app.ui.componentes.ConInterior
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.Gravedad
@@ -93,7 +93,8 @@ fun PantallaAjustes(app: AppConjunta, modifier: Modifier = Modifier) {
 /**
  * Pestaña Ajustes: un menú de filas agrupadas, cada una con su estado, y la pantalla interior a la que lleva cada una.
  * [seccion] es la pantalla abierta (null, el menú) y [alIrA] la cambia: así quien monta la pestaña puede abrirla
- * directamente en una pantalla (los primeros pasos de Inicio). [alAbrirCartera] lleva a la pestaña Cartera.
+ * directamente en una pantalla (los primeros pasos de Inicio, un aviso); [volverA] es entonces el nombre de lo que hay detrás
+ * de su flecha, si no es el menú. [alAbrirCartera] lleva a la pestaña Cartera.
  *
  * Lo de dentro de sincronizar, avisos, copias y cuentas es de sus módulos: aquí solo se llega a ello.
  * [secretos] es el almacén de claves que enseñan y cambian el menú y las pantallas de claves: el de la app, salvo en
@@ -107,6 +108,7 @@ fun PantallaAjustes(
     modifier: Modifier = Modifier,
     alAbrirCartera: (() -> Unit)? = null,
     secretos: Secretos = app.secretos,
+    volverA: String = stringResource(R.string.ajustes),
 ) {
     val context = LocalContext.current
 
@@ -119,8 +121,9 @@ fun PantallaAjustes(
         onDispose { if (Build.VERSION.SDK_INT >= 33) ventana.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 
-    val ajustes = stringResource(R.string.ajustes)
-    val alMenu = { alIrA(null) }
+    val atras = { alIrA(null) }
+    // Por dónde iba el menú, recordado fuera de él: al volver de una pantalla de abajo no se empieza otra vez por arriba.
+    val desplazamiento = rememberScrollState()
     // Desde los primeros pasos, cada uno lleva a donde se hace: aquí mismo o en la pestaña Cartera.
     val abrirPaso: (Paso) -> Unit = { paso ->
         when (paso) {
@@ -132,31 +135,37 @@ fun PantallaAjustes(
         }
     }
     // Cada sección entra desde la derecha y vuelve al menú como las demás pantallas interiores de la app.
-    ConInterior(seccion, modifier, principal = { MenuAjustes(app, secretos, alIrA, Modifier) }) { abierta ->
+    ConInterior(
+        seccion,
+        modifier,
+        // De un paso se vuelve a los primeros pasos: es la única pantalla de aquí que abre otra.
+        haciaDentro = { desde, hasta -> hasta != null && (desde == null || hasta != SeccionAjustes.PRIMEROS_PASOS) },
+        principal = { MenuAjustes(app, secretos, alIrA, desplazamiento) },
+    ) { abierta ->
         when (abierta) {
-            SeccionAjustes.NOMBRES -> PantallaNombres(app, ajustes, alMenu)
-            SeccionAjustes.CUENTAS -> PantallaCuentasInterior(app, ajustes, alVolver = alMenu)
+            SeccionAjustes.NOMBRES -> PantallaNombres(app, volverA, atras)
+            SeccionAjustes.CUENTAS -> PantallaCuentasInterior(app, volverA, alVolver = atras)
             // Lo de dentro de estas es de sus módulos; el título va aquí como en las demás.
-            SeccionAjustes.SINCRONIZAR -> PantallaInterior(ajustes, alMenu, titulo = stringResource(R.string.ajustes_sincronizar)) {
+            SeccionAjustes.SINCRONIZAR -> PantallaInterior(volverA, atras, titulo = stringResource(R.string.ajustes_sincronizar)) {
                 PantallaSincronizacion(app)
             }
             SeccionAjustes.COPIAS -> PantallaInterior(
-                ajustes,
-                alMenu,
+                volverA,
+                atras,
                 titulo = stringResource(R.string.ajustes_copias),
             ) { PantallaCopias(app) }
             SeccionAjustes.AVISOS -> PantallaInterior(
-                ajustes,
-                alMenu,
+                volverA,
+                atras,
                 titulo = stringResource(R.string.ajustes_avisos),
             ) { PantallaAvisos(app) }
-            SeccionAjustes.CLAVES -> PantallaClaves(app, secretos, ajustes, alMenu)
-            SeccionAjustes.APARIENCIA -> PantallaApariencia(app, ajustes, alMenu)
-            SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, ajustes, alMenu, abrirPaso)
-            SeccionAjustes.NOTIFICACIONES -> es.carteraconjunta.app.notificaciones.PantallaNotificaciones(app, ajustes, alMenu)
+            SeccionAjustes.CLAVES -> PantallaClaves(app, secretos, volverA, atras)
+            SeccionAjustes.APARIENCIA -> PantallaApariencia(app, volverA, atras)
+            SeccionAjustes.PRIMEROS_PASOS -> PantallaPrimerosPasos(app, volverA, atras, abrirPaso)
+            SeccionAjustes.NOTIFICACIONES -> es.carteraconjunta.app.notificaciones.PantallaNotificaciones(app, volverA, atras)
             SeccionAjustes.ESTADO -> PantallaInterior(
-                ajustes,
-                alMenu,
+                volverA,
+                atras,
                 titulo = stringResource(R.string.estado_titulo),
             ) { es.carteraconjunta.app.avisos.PantallaEstadoMovil(app) }
         }
@@ -169,7 +178,7 @@ fun PantallaAjustes(
  * sale lo que se ve (cuentas, claves y notificaciones) y este móvil. Cada fila dice cómo está eso ahora.
  */
 @Composable
-private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAjustes?) -> Unit, modifier: Modifier) {
+private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAjustes?) -> Unit, desplazamiento: ScrollState) {
     val context = LocalContext.current
     val preferencias = app.preferencias
     // Al volver a la app se vuelve a mirar lo que pudo cambiar fuera: los avisos, en los ajustes del móvil.
@@ -279,11 +288,12 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
     )
 
     Column(
-        modifier
+        Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(desplazamiento)
             .padding(horizontal = Espacio.margen)
-            .padding(top = Espacio.s, bottom = Espacio.xxl),
+            // La misma altura que en una pantalla interior: al entrar y salir la frase no salta.
+            .padding(top = Espacio.xs, bottom = Espacio.xxl),
         verticalArrangement = Arrangement.spacedBy(Espacio.xl),
     ) {
         val porMirar = (vosotros + deDonde + esteMovil).count { it.atencion }

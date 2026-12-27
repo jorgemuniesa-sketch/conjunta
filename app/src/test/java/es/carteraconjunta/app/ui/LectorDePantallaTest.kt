@@ -23,6 +23,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.GrupoCategoria
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -92,6 +93,24 @@ class LectorDePantallaTest {
         assertTrue(interruptores.joinToString("\n"), interruptores.all { it.nombre.isNotBlank() && it.estado in setOf("On", "Off") })
         assertEquals(interruptores.joinToString("\n"), interruptores.size, interruptores.map { it.nombre }.toSet().size)
         assertTrue(interruptores.joinToString("\n"), interruptores.any { it.nombre.startsWith("Gasto fuera de lo normal, Un gasto que triplica") })
+    }
+
+    /**
+     * En el editor de una pantalla, cada sección se dice una vez, con su interruptor; antes el nombre salía dos veces, una en
+     * el interruptor y otra suelto al lado. Las flechas dicen qué mueven.
+     */
+    @Test
+    fun enElEditorCadaSeccionSeDiceUnaSolaVez() {
+        val disposicion = PantallaPersonalizable.INICIO.deTexto(null)
+        val seccion = disposicion.orden.first { it.ocultable && disposicion.puedeSubir(it) && disposicion.puedeBajar(it) }
+        lateinit var nombre: String
+        poner {
+            nombre = nombreSeccion(seccion)
+            Column { FilaSeccion(seccion, disposicion) {} }
+        }
+        val leido = leidos().filter { nombre in it.nombre }
+        assertEquals(leido.joinToString("\n"), listOf(nombre, "Subir $nombre", "Bajar $nombre"), leido.map { it.nombre })
+        assertEquals(listOf("Switch", "Button", "Button"), leido.map { it.rol })
     }
 
     /** A17: las tres pestañas de abajo son pestañas, con su sitio, y la elegida se dice elegida. */

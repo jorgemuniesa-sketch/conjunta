@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -69,7 +70,7 @@ fun Cargando(modifier: Modifier = Modifier, compacto: Boolean = false) {
             Hueso(Modifier.fillMaxWidth().height(14.dp))
             Hueso(Modifier.fillMaxWidth(0.7f).height(14.dp))
         } else {
-            Hueso(Modifier.fillMaxWidth().height(96.dp), MaterialTheme.shapes.large)
+            Hueso(Modifier.fillMaxWidth().height(96.dp))
             repeat(FILAS_DE_LISTA) { HuesoDeFila() }
         }
     }
@@ -102,11 +103,11 @@ fun Esqueleto(modifier: Modifier = Modifier, separacion: Dp = Espacio.l, conteni
 }
 
 /**
- * Un bloque de un [Esqueleto]: ocupa el sitio de lo que va a llegar. El brillo cruza la pantalla de izquierda a derecha
+ * Un bloque de un [Esqueleto]: ocupa el sitio de lo que va a llegar, a escuadra como todo lo que va sobre el papel. El brillo cruza la pantalla de izquierda a derecha
  * y pasa por todos los bloques a la vez, como una sola luz.
  */
 @Composable
-fun Hueso(modifier: Modifier = Modifier, forma: Shape = MaterialTheme.shapes.small) {
+fun Hueso(modifier: Modifier = Modifier, forma: Shape = RectangleShape) {
     val oscuro = esOscuro()
     val base = if (oscuro) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHighest
     val luz = (if (oscuro) MaterialTheme.colorScheme.surfaceBright else MaterialTheme.colorScheme.surfaceContainerLowest).copy(alpha = 0.7f)
@@ -167,18 +168,29 @@ private const val PAUSA_MS = 500
 private const val ANCHO_FRANJA = 0.6f
 
 /**
- * Una pestaña mientras llega lo primero: el selector, la frase en dos líneas, el dibujo y unas filas, donde van a salir,
- * para que nada salte.
+ * Una pestaña mientras llega lo primero: las cuatro vistas del selector, la frase en dos líneas, el dibujo y las filas de la
+ * primera sección, donde van a salir, para que nada salte.
  */
 @Composable
 fun EsqueletoDePestana(modifier: Modifier = Modifier) {
     Esqueleto(modifier) {
-        Hueso(Modifier.fillMaxWidth().height(56.dp))
-        Column(Modifier.padding(vertical = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Hueso(Modifier.fillMaxWidth(0.9f).height(30.dp))
-            Hueso(Modifier.fillMaxWidth(0.6f).height(30.dp))
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(VISTAS) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    Hueso(Modifier.size(width = 22.dp, height = 14.dp), CircleShape)
+                    Hueso(Modifier.size(width = 48.dp, height = 12.dp))
+                }
+            }
         }
-        Hueso(Modifier.fillMaxWidth().height(170.dp))
-        repeat(4) { Hueso(Modifier.fillMaxWidth().height(44.dp)) }
+        Column(Modifier.padding(vertical = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Hueso(Modifier.fillMaxWidth(0.9f).height(28.dp))
+            Hueso(Modifier.fillMaxWidth(0.6f).height(28.dp))
+        }
+        Hueso(Modifier.fillMaxWidth().height(150.dp).aSangre())
+        Hueso(Modifier.padding(top = Espacio.m).fillMaxWidth(0.35f).height(18.dp))
+        repeat(4) { HuesoDeFila(Modifier.padding(vertical = Espacio.xs)) }
     }
 }
+
+/** Las del selector: total, cada persona y la conjunta. */
+private const val VISTAS = 4

@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -40,7 +42,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.avisos.AperturaDesdeAviso
 import es.carteraconjunta.app.bancos.ProgramacionBancos
 import es.carteraconjunta.app.cartera.PantallaCartera
 import es.carteraconjunta.app.cartera.PantallaPanel
@@ -112,9 +114,9 @@ private enum class Pestana(@StringRes val titulo: Int) {
  * cuentas no tienen pestaña: sus saldos están en Inicio y su pantalla se abre desde ahí o desde Ajustes. Ajustes tampoco: es
  * a donde se va a cambiar algo, no a mirar.
  *
- * Se abre con la pestaña que la persona eligió en Ajustes > Aspecto (Inicio si no eligió nada), y el botón atrás del móvil
+ * Se abre con la pestaña que la persona eligió en Ajustes > Apariencia (Inicio si no eligió nada), y el botón atrás del móvil
  * vuelve a ella desde cualquier otra. El ojo tapa los importes de Inicio ([LocalImportesOcultos]): se recuerda en este
- * móvil y también se cambia en Ajustes > Aspecto.
+ * móvil y también se cambia en Ajustes > Apariencia.
  */
 @Composable
 fun PantallaPrincipal(app: AppConjunta) {
@@ -124,8 +126,10 @@ fun PantallaPrincipal(app: AppConjunta) {
     var pestana by rememberSaveable { mutableStateOf(entrada) }
     // De dónde se entró a Ajustes: su flecha y el botón atrás llevan ahí.
     var antesDeAjustes by rememberSaveable { mutableStateOf(entrada) }
-    // La pantalla de Ajustes que está abierta (null, su menú). Vive aquí para que Inicio pueda llevar a una en concreto.
-    var seccionAjustes by rememberSaveable { mutableStateOf<SeccionAjustes?>(null) }
+    // Las pantallas de Ajustes abiertas, una encima de otra (ninguna, su menú). Viven aquí para que Inicio o un aviso puedan
+    // llevar a una en concreto: entonces ([directo]) de ella se vuelve a donde se estaba, no a un menú que no se ha abierto.
+    var seccionesAjustes by rememberSaveable { mutableStateOf(emptyList<SeccionAjustes>()) }
+    var directo by rememberSaveable { mutableStateOf(false) }
     // Si Inicio está enseñando sus tarjetas. Con una pantalla interior abierta los importes se ven siempre, y con la
     // app aún vacía no hay ninguno: en los dos casos el ojo no pintaría nada.
     var inicioConImportes by remember { mutableStateOf(true) }
@@ -134,7 +138,8 @@ fun PantallaPrincipal(app: AppConjunta) {
     val estados = rememberSaveableStateHolder()
     val irAAjustes = { seccion: SeccionAjustes? ->
         if (pestana != Pestana.AJUSTES) antesDeAjustes = pestana
-        seccionAjustes = seccion
+        seccionesAjustes = listOfNotNull(seccion)
+        directo = seccion != null
         pestana = Pestana.AJUSTES
     }
     // El botón atrás del móvil vuelve a la pestaña de entrada desde cualquier otra (de Ajustes, a donde se estaba); desde
@@ -156,17 +161,24 @@ fun PantallaPrincipal(app: AppConjunta) {
         cuentaPedida = pedida.cuenta
         AperturaDesdeWidget.atendida()
     }
-    // Con una pantalla interior abierta, la cabecera de la pestaña se aparta (ver `AvisarInterior`).
-    val interiores = remember { InterioresAbiertos() }
+    // Y tocar un aviso que se arregla en Ajustes, a la pantalla donde se arregla.
+    val pedidaDesdeAviso by AperturaDesdeAviso.ajuste.collectAsStateWithLifecycle()
+    LaunchedEffect(pedidaDesdeAviso) {
+        irAAjustes(pedidaDesdeAviso ?: return@LaunchedEffect)
+        AperturaDesdeAviso.ajusteAtendido()
+    }
+    // Con una pantalla interior abierta, la cabecera de la pestaña se aparta (ver `AvisarInterior`). Cada pestaña lleva la
+    // cuenta de las suyas: al cambiar, la cabecera sale con la que llega, sin esperar a que la otra termine de irse.
+    val interiores = remember { Pestana.entries.associateWith { InterioresAbiertos() } }
     // Movimientos pone en la cabecera el mes que se mira, con sus flechas.
     val suya = remember { CabeceraDePestana() }
-    CompositionLocalProvider(LocalInterioresAbiertos provides interiores, LocalCabecera provides suya) {
+    CompositionLocalProvider(LocalCabecera provides suya) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 Cabecera(
                     titulo = if (pestana == Pestana.INICIO) Formato.dia(AppConjunta.hoyMadridFecha()) else stringResource(pestana.titulo),
-                    visible = interiores.cuantos == 0,
+                    visible = interiores.getValue(pestana).cuantos == 0,
                     alVolver = { pestana = antesDeAjustes }.takeIf { pestana == Pestana.AJUSTES },
                     enVezDelTitulo = suya.contenido.takeIf { pestana == Pestana.MOVIMIENTOS },
                 ) {
@@ -180,7 +192,8 @@ fun PantallaPrincipal(app: AppConjunta) {
                 BarraPestanas(pestana, app.preferencias.vista.collectAsStateWithLifecycle().value) { pestana = it }
             },
         ) { relleno ->
-            val modificador = Modifier.padding(relleno)
+            // Con el teclado abierto lo de en medio se acorta: el campo en el que se escribe y su botón quedan a la vista.
+            val modificador = Modifier.padding(relleno).consumeWindowInsets(relleno).imePadding()
             // Entre pestañas, un fundido con un leve acercamiento: son hermanas, no hay un antes y un después, así que nada
             // se desliza. La que se va desaparece deprisa y la que llega se posa despacio.
             AnimatedContent(
@@ -191,30 +204,45 @@ fun PantallaPrincipal(app: AppConjunta) {
                 },
                 label = "pestana",
             ) { actual ->
-                estados.SaveableStateProvider(actual.name) {
-                    when (actual) {
-                        // Ocultar los importes es cosa de Inicio, que es lo que se ve al abrir la app delante de otros.
-                        Pestana.INICIO -> CompositionLocalProvider(LocalImportesOcultos provides importesOcultos) {
-                            PantallaPanel(
+                CompositionLocalProvider(LocalInterioresAbiertos provides interiores.getValue(actual)) {
+                    estados.SaveableStateProvider(actual.name) {
+                        when (actual) {
+                            // Ocultar los importes es cosa de Inicio, que es lo que se ve al abrir la app delante de otros.
+                            Pestana.INICIO -> CompositionLocalProvider(LocalImportesOcultos provides importesOcultos) {
+                                PantallaPanel(
+                                    app,
+                                    modificador,
+                                    alAbrirMovimientos = { pestana = Pestana.MOVIMIENTOS },
+                                    alAbrirCartera = { pestana = Pestana.CARTERA },
+                                    alAbrirAjustes = { irAAjustes(it) },
+                                    alTenerImportes = { inicioConImportes = it },
+                                    cuentaPedida = cuentaPedida,
+                                    alAbrirCuentaPedida = { cuentaPedida = null },
+                                )
+                            }
+                            Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador, alVolverAInicio = { pestana = Pestana.INICIO })
+                            Pestana.CARTERA -> PantallaCartera(app, modificador)
+                            Pestana.AJUSTES -> PantallaAjustes(
                                 app,
+                                seccionesAjustes.lastOrNull(),
+                                alIrA = { nueva ->
+                                    when {
+                                        nueva != null -> seccionesAjustes = seccionesAjustes + nueva
+                                        directo && seccionesAjustes.size == 1 -> pestana = antesDeAjustes
+                                        else -> seccionesAjustes = seccionesAjustes.dropLast(1)
+                                    }
+                                },
                                 modificador,
-                                alAbrirMovimientos = { pestana = Pestana.MOVIMIENTOS },
                                 alAbrirCartera = { pestana = Pestana.CARTERA },
-                                alAbrirAjustes = { irAAjustes(it) },
-                                alTenerImportes = { inicioConImportes = it },
-                                cuentaPedida = cuentaPedida,
-                                alAbrirCuentaPedida = { cuentaPedida = null },
+                                volverA = stringResource(
+                                    when {
+                                        seccionesAjustes.size > 1 -> R.string.pasos_titulo
+                                        directo -> antesDeAjustes.titulo
+                                        else -> R.string.ajustes
+                                    },
+                                ),
                             )
                         }
-                        Pestana.MOVIMIENTOS -> PantallaMovimientos(app, modificador, alVolverAInicio = { pestana = Pestana.INICIO })
-                        Pestana.CARTERA -> PantallaCartera(app, modificador)
-                        Pestana.AJUSTES -> PantallaAjustes(
-                            app,
-                            seccionAjustes,
-                            alIrA = { seccionAjustes = it },
-                            modificador,
-                            alAbrirCartera = { pestana = Pestana.CARTERA },
-                        )
                     }
                 }
             }
@@ -254,13 +282,15 @@ private fun Cabecera(
                 if (enVezDelTitulo != null) {
                     enVezDelTitulo()
                 } else {
-                    Text(
+                    // «Miércoles, 23 de septiembre» con la letra grande: se encoge lo justo para caber entero.
+                    val estilo = MaterialTheme.typography.titleLarge
+                    BasicText(
                         titulo,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        Modifier.weight(1f).semantics { heading() },
+                        style = estilo.copy(color = MaterialTheme.colorScheme.onSurface),
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).semantics { heading() },
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
                     )
                 }
                 acciones()
@@ -308,7 +338,7 @@ private fun BarraPestanas(actual: Pestana, vista: Vista, alElegir: (Pestana) -> 
                         ),
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }

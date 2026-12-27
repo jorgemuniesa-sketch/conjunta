@@ -135,7 +135,7 @@ class PantallaAjustesTest {
             "Cuentas" to listOf("Conectad vuestros bancos", "Conectar banco"),
             "Sincronizar" to listOf("Emparejar"),
             "Copias de los datos" to listOf("Guardar una copia"),
-            "Claves" to listOf("Clave de Ana", "Clave de Benito", "Pegar", "API token de EODHD", "Guardar"),
+            "Claves" to listOf("Clave de Ana", "Clave de Benito", "Pegar el texto", "Pegad aquí la clave", "Guardar"),
             "Apariencia" to listOf("Como el móvil", "Claro", "Oscuro", "Ocultar los importes de Inicio"),
             "Avisos" to listOf("Mostrar el detalle"),
             "Primeros pasos: 0 de 5" to listOf("Importad vuestra clave de Enable Banking", "Activad los avisos"),
@@ -176,6 +176,27 @@ class PantallaAjustesTest {
 
         pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
         esperar("Ana y Luis · este móvil es de Ana")
+    }
+
+    /** Un nombre vacío o igual que el del otro no se guarda, y se dice; cruzarlos sí se puede, aunque a medias sean iguales. */
+    @Test
+    fun losNombresVaciosOIgualesNoSeGuardanYSePuedenCruzar() {
+        pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
+        esperar("Vosotros")
+        pantalla.onNode(hasText("Nombres") and hasClickAction()).performClick()
+        fun campo(persona: String) = pantalla.onNode(hasText(persona) and hasSetTextAction())
+
+        campo("Persona 1").performTextReplacement("")
+        esperar("Falta el nombre. Mientras, sigue siendo «Ana».")
+        assertEquals("Ana", app.preferencias.nombre(Persona.P1))
+
+        campo("Persona 1").performTextReplacement("Benito")
+        esperar("Los dos nombres son iguales: poned algo que los distinga.")
+        assertEquals("Ana", app.preferencias.nombre(Persona.P1))
+
+        campo("Persona 2").performTextReplacement("Ana")
+        assertEquals("Benito", app.preferencias.nombre(Persona.P1))
+        assertEquals("Ana", app.preferencias.nombre(Persona.P2))
     }
 
     @Test
@@ -220,7 +241,8 @@ class PantallaAjustesTest {
         // La que falta se importa; la que hay se cambia o se borra. Pegar vale para las dos.
         assertEquals(1, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Cambiar").fetchSemanticsNodes().size)
-        assertEquals(2, pantalla.onAllNodesWithText("Pegar").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Pegar otra").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Pegar el texto").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Borrar").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Borrar").performClick()
