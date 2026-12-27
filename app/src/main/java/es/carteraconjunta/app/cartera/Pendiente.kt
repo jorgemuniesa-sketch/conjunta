@@ -272,8 +272,8 @@ internal fun AvisosDeSplit(avisos: List<AvisoSplit>, nombre: (Persona) -> String
                     Text(
                         stringResource(
                             R.string.cartera_split_detalle,
-                            precioEnEuros(a.salto.antes.precio),
-                            precioEnEuros(a.salto.despues.precio),
+                            precioRedondo(a.salto.antes.precio),
+                            precioRedondo(a.salto.despues.precio),
                             Fechas.corta(a.salto.fecha),
                         ),
                         style = MaterialTheme.typography.bodySmall,

@@ -70,14 +70,15 @@ class AportadoYValorTest {
     }
 
     @Test
-    fun laFraseLaLeyendaYElGraficoDicenLoMismoQueComoVaLaBolsa() {
+    fun laFraseYElGraficoDicenLoMismoQueComoVaLaBolsa() {
         pantalla.setContent { TemaConjunta { AportadoYValor(puntos, hoy) } }
 
         // Los datos empiezan dentro de los 3 meses: se dice desde cuándo cuenta.
         pantalla.onNodeWithText("Ha bajado 15,76 € desde el 14 oct 2026, con 30,00 € aportados.").assertExists()
-        // La leyenda: el valor de hoy y lo aportado en el periodo, la misma cifra que la frase.
-        pantalla.onNodeWithText("4.517,41 €").assertExists()
-        pantalla.onNodeWithText("30,00 €").assertExists()
+        // La leyenda dice qué es cada línea, sin repetir las cifras que ya están en las frases.
+        pantalla.onNodeWithText("Valor").assertExists()
+        pantalla.onNodeWithText("Aportado").assertExists()
+        pantalla.onNodeWithText("30,00\u00A0€").assertDoesNotExist()
         assertEquals(0, pantalla.onAllNodesWithText("3.961,07", substring = true).fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("Ha subido", substring = true).fetchSemanticsNodes().size)
 

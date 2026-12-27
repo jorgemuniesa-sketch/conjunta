@@ -507,6 +507,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
             inicial = editandoPartida,
             fondos = fondos,
             nombre = nombre,
+            hoy = AppConjunta.hoyMadridFecha(),
             alCerrar = { nuevaPartida = false; editandoPartida = null },
             alGuardar = { h ->
                 nuevaPartida = false

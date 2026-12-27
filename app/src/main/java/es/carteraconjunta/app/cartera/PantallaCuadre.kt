@@ -34,7 +34,7 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BandaPendiente
 import es.carteraconjunta.app.ui.componentes.Boton
-import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
@@ -223,9 +223,9 @@ private fun LineaDeCuadre(
                 error = errores[FormularioCuadre.campoParticipaciones(isin)],
                 modifier = Modifier.weight(1f),
             ) { escrito[clavePartes] = it.take(MAXIMO_LARGO) }
-            // Si lo que pone Trade Republic es lo mismo, basta un toque: también eso es un cuadre. Centrado con la caja del
-            // campo (que lleva 8 dp arriba para su etiqueta), no con su texto de ayuda.
-            BotonTexto(onClick = { escrito[clavePartes] = calculadas }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
+            // Si lo que pone Trade Republic es lo mismo, basta un toque: también eso es un cuadre. Del alto de la caja del
+            // campo y a su altura (el campo lleva 8 dp arriba para su etiqueta).
+            BotonContorno(onClick = { escrito[clavePartes] = calculadas }, modifier = Modifier.padding(top = 8.dp).heightIn(min = 56.dp)) {
                 Text(stringResource(R.string.cartera_cuadre_coincide))
             }
         }

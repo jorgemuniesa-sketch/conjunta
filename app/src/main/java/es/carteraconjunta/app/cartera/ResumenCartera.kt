@@ -63,17 +63,24 @@ internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: 
     val cifras = cartera.cifras
     Tarjeta(separacion = Espacio.l) {
         val sujeto = if (vista == Vista.TOTAL) stringResource(R.string.cartera_frase_sujeto) else stringResource(R.string.cartera_frase_sujeto_de, nombreVista)
+        // Con qué precios se cuenta va con el gráfico; si algo hace dudar de la cifra, en su color y pegado a la frase.
+        val precios = cifras.fechaPrecios?.let { Fechas.corta(it, hoy) }
+        val conPrecios = precios?.let { stringResource(R.string.cartera_resumen_cierres, it) }
+        val duda = when {
+            cartera.porSplit -> stringResource(R.string.cartera_resumen_split)
+            cifras.preciosAtrasados.isNotEmpty() && precios != null -> stringResource(R.string.cartera_resumen_atrasados_desde, precios)
+            else -> null
+        }
+        val conGrafico = cartera.evolucion.size >= 2
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             Frase(fraseDeGanancia(sujeto, cifras.valor, cifras.ganancia, cifras.rentabilidad, vendida = cifras.invertido == Dinero.CERO && cifras.valor == Dinero.CERO))
-            cifras.fechaPrecios?.let {
-                Text(
-                    stringResource(if (cifras.preciosAtrasados.isEmpty()) R.string.cartera_resumen_cierres else R.string.cartera_resumen_atrasados_desde, Fechas.corta(it, hoy)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (cifras.preciosAtrasados.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion,
-                )
+            if (duda != null) {
+                Text(duda, style = MaterialTheme.typography.bodyMedium, color = Conjunta.colores.atencion)
+            } else if (!conGrafico && conPrecios != null) {
+                Text(conPrecios, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        AportadoYValor(cartera.evolucion, hoy)
+        AportadoYValor(cartera.evolucion, hoy, pie = conPrecios.takeIf { duda == null })
         val ter = cartera.coste.terMedio
         Cifras(
             listOfNotNull(
@@ -128,12 +135,12 @@ internal fun fraseDeGanancia(sujeto: String, valor: Dinero, ganancia: Dinero, re
 /**
  * «Aportado y valor» de la vista con las fotos diarias: lo que valía la cartera cada día y, en discontinua, lo que valía
  * el primer día del periodo más lo aportado después ([es.carteraconjunta.core.inversiones.EvolucionCartera]). Es la misma
- * base que «Cómo va la bolsa»: la frase, la leyenda y la línea dicen lo aportado en el periodo, y la distancia entre las
- * líneas es lo que ha hecho la bolsa. Si los datos empiezan dentro del periodo, la frase dice desde cuándo cuenta. No sale
- * hasta que hay fotos de dos días.
+ * base que «Cómo va la bolsa»: la frase y la línea dicen lo aportado en el periodo, y la distancia entre las líneas es lo
+ * que ha hecho la bolsa. Si los datos empiezan dentro del periodo, la frase dice desde cuándo cuenta. [pie] es con qué
+ * precios se cuenta. No sale hasta que hay fotos de dos días.
  */
 @Composable
-internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
+internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate, pie: String? = null) {
     if (puntos.size < 2) return
     val valor = Conjunta.colores.cartera
     val aportado = Conjunta.colores.aportado
@@ -151,10 +158,8 @@ internal fun AportadoYValor(puntos: List<PuntoEvolucion>, hoy: LocalDate) {
         puntos = puntos,
         hoy = hoy,
         clavePeriodo = Graficas.CARTERA,
-        // El valor de hoy ya lo dice la frase de encima, y al céntimo la leyenda: no se repite en grande.
-        cifraGrande = false,
+        pie = pie,
         diceDesdeCuando = true,
-        conCabecera = false,
     )
 }
 
@@ -180,14 +185,14 @@ internal fun TusEtf(
             if (vista == Vista.TOTAL) stringResource(R.string.cartera_etf_vuestros) else stringResource(R.string.cartera_etf_de, nombreVista),
             accion = { BotonAnadir(stringResource(R.string.anadir), alAnadir, stringResource(R.string.cartera_etf_anadir), Modifier.offset(x = 8.dp)) },
         ) {
-            // Con muchos no caben los nombres debajo de cada trozo: entonces ya lo dicen las filas.
+            // Lo que pesa cada uno lo dice la tira; con muchos no caben los nombres debajo de cada trozo y lo dicen las filas.
             if (cartera.filas.size in 2..ETF_EN_LA_TIRA) {
                 Box(Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen)) {
                     Tira(cartera.filas.map { ParteDeTira(it.fondo?.ticker ?: it.etf.nombre, Formato.porcentaje(it.peso), it.peso.toFloat() / 100f) })
                 }
             }
             val haySinAsignar = cifras.sinAsignar != Dinero.CERO
-            cartera.filas.forEach { fila -> FilaDeEtf(fila, alAbrir = fila.fondo?.let { { alAbrir(it.isin) } } ?: { alDarDeAlta(fila.etf.isin) }) }
+            cartera.filas.forEach { fila -> FilaDeEtf(fila, conPeso = cartera.filas.size > ETF_EN_LA_TIRA, alAbrir = fila.fondo?.let { { alAbrir(it.isin) } } ?: { alDarDeAlta(fila.etf.isin) }) }
             if (haySinAsignar) {
                 FilaLibro(stringResource(R.string.panel_sin_asignar), cifras.sinAsignar.formatear(), detalle = stringResource(R.string.panel_a_coste), colorDetalle = Conjunta.colores.atencion)
             }
@@ -225,11 +230,11 @@ internal fun colorDeGanancia(ganancia: Dinero): Color = when {
 }
 
 /**
- * Un ETF con posición: su nombre, su ticker y lo que pesa, y en la columna lo que vale con lo que gana o pierde debajo. Sin
- * [alAbrir] (el ETF ya no está en la lista) no se puede tocar.
+ * Un ETF con posición: su nombre, su ticker y, con [conPeso], lo que pesa; y en la columna lo que vale con lo que gana o
+ * pierde debajo. Sin [alAbrir] (el ETF ya no está en la lista) no se puede tocar.
  */
 @Composable
-private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
+private fun FilaDeEtf(fila: FilaCartera, conPeso: Boolean, alAbrir: (() -> Unit)?) {
     val etf = fila.etf
     val falta = etf.sinPrecio || etf.precioAtrasado
     FilaLibro(
@@ -238,7 +243,7 @@ private fun FilaDeEtf(fila: FilaCartera, alAbrir: (() -> Unit)?) {
         // Uno que dicen los conceptos y aún no está en Cartera: su ISIN, y que falta darlo de alta.
         detalle = listOfNotNull(
             fila.fondo?.ticker ?: stringResource(R.string.cartera_etf_sin_alta, etf.isin),
-            stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso)),
+            stringResource(R.string.cartera_etf_peso, Formato.porcentaje(fila.peso)).takeIf { conPeso },
         ).joinToString(" · "),
         // Sin precio no se sabe lo que gana: un «0,00 €» diría que nada.
         nota = if (etf.sinPrecio) null else notaDeGanancia(etf.ganancia, etf.rentabilidad),

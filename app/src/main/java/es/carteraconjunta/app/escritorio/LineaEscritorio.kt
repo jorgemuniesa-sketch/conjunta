@@ -2,10 +2,8 @@ package es.carteraconjunta.app.escritorio
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Shader
 import androidx.core.graphics.createBitmap
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -16,8 +14,9 @@ import kotlin.math.sqrt
  * que uno en color y se ve nítida a la densidad del móvil. Lo que viaja al escritorio tiene un límite de tamaño: por eso
  * no pasa de [MAX_ANCHO] × [MAX_ALTO] píxeles.
  *
- * Lo anterior al mes en curso va tenue y fino; el mes en curso, entero y con un degradado debajo, para que se vea de
- * un golpe lo que cuenta «este mes»; el día de partida del mes lleva un punto pequeño y hoy, uno más grande con un halo.
+ * Lo anterior al mes en curso va tenue y fino; el mes en curso, entero y con su área lisa debajo, como en los gráficos de
+ * la app, para que se vea de un golpe lo que cuenta «este mes»; el día de partida del mes lleva un punto pequeño y hoy,
+ * uno más grande.
  * La curva pasa por todos los puntos sin pasarse de ellos (Fritsch–Carlson): no inventa picos que no hubo. Las cuentas
  * son de píxeles, no de dinero.
  */
@@ -39,11 +38,11 @@ internal object LineaEscritorio {
         val lienzo = Canvas(bitmap)
 
         val grosor = GROSOR_DP * escala
-        val halo = HALO_DP * escala
-        // Sitio para el halo de hoy a la derecha y arriba, y para que el trazo no se corte abajo.
+        val punta = PUNTO_DP * escala
+        // Sitio para el punto de hoy a la derecha y arriba, y para que el trazo no se corte abajo.
         val izquierda = grosor
-        val derecha = ancho - halo
-        val arriba = halo
+        val derecha = ancho - punta
+        val arriba = punta
         val abajo = alto - grosor * 1.5f
 
         val minimo = valores.min()
@@ -67,18 +66,17 @@ internal object LineaEscritorio {
             lienzo.drawPath(curva(xs, ys, tangentes, 0, desde), trazo)
         }
 
-        // El degradado bajo el mes en curso, del tono de la línea a nada.
+        // El área bajo el mes en curso, lisa y muy suave.
         val relleno = curva(xs, ys, tangentes, desde, ultimo).apply {
             lineTo(xs[ultimo], alto.toFloat())
             lineTo(xs[desde], alto.toFloat())
             close()
         }
-        val cima = ys.slice(desde..ultimo).min()
-        val degradado = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val area = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
-            shader = LinearGradient(0f, cima, 0f, alto.toFloat(), argb(ALFA_RELLENO), argb(0), Shader.TileMode.CLAMP)
+            alpha = ALFA_RELLENO
         }
-        lienzo.drawPath(relleno, degradado)
+        lienzo.drawPath(relleno, area)
 
         trazo.strokeWidth = grosor
         trazo.alpha = 255
@@ -89,10 +87,8 @@ internal object LineaEscritorio {
             punto.alpha = ALFA_ANTES
             lienzo.drawCircle(xs[desde], ys[desde], grosor * 1.1f, punto)
         }
-        punto.alpha = ALFA_HALO
-        lienzo.drawCircle(xs[ultimo], ys[ultimo], halo, punto)
         punto.alpha = 255
-        lienzo.drawCircle(xs[ultimo], ys[ultimo], grosor * 1.6f, punto)
+        lienzo.drawCircle(xs[ultimo], ys[ultimo], punta, punto)
         return bitmap
     }
 
@@ -154,13 +150,9 @@ internal object LineaEscritorio {
         }
     }
 
-    /** Un color con solo [alfa]: en un `Bitmap` de transparencia el tono no cuenta. */
-    private fun argb(alfa: Int): Int = alfa shl 24
-
     private const val GROSOR_DP = 2f
     private const val GROSOR_MARCA_DP = 2.5f
-    private const val HALO_DP = 6f
+    private const val PUNTO_DP = 4f
     private const val ALFA_ANTES = 115
-    private const val ALFA_RELLENO = 80
-    private const val ALFA_HALO = 70
+    private const val ALFA_RELLENO = 30
 }

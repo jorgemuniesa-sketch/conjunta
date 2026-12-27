@@ -103,6 +103,8 @@ internal data class PosicionDeEtf(
     val datoReal: LocalDate? = null,
     /** Hay que cuadrar con Trade Republic ([hayQueCuadrar]). */
     val porCuadrar: Boolean = false,
+    /** Lo que hay que cuadrar es un posible split. */
+    val porSplit: Boolean = false,
     /** Lo ganado (o perdido) al vender participaciones de este ETF ([es.carteraconjunta.core.inversiones.Cifras.realizada]). */
     val realizada: Dinero = Dinero.CERO,
 )
@@ -464,6 +466,7 @@ internal data class EstadoCartera(
                     conCompras = etf.estimada,
                     datoReal = real,
                     porCuadrar = hayQueCuadrar(etf.estimada, real, hoy, split),
+                    porSplit = split,
                     realizada = etf.realizada,
                 )
             }

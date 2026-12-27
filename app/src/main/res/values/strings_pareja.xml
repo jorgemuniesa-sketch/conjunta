@@ -14,7 +14,7 @@
     <string name="pareja_mes_sin_movimiento">Este mes aún no ha entrado ni salido nada.</string>
     <!-- Lo que entra, partido: lo que llega de vuestras cuentas (traspasos) y lo de fuera. Explica por qué la conjunta
          sale distinta de las cifras del mes, que no cuentan los traspasos. -->
-    <string name="pareja_entra_desglose">De lo que entra, %1$s son traspasos de vuestras cuentas y %2$s llega de fuera: los traspasos no cuentan como ingresos.</string>
+    <string name="pareja_entra_desglose">De lo que entra, %1$s son traspasos de vuestras cuentas, que no son un ingreso, y %2$s llegan de fuera.</string>
 
     <!-- Pantalla: periodo y la diferencia -->
     <string name="pareja_periodo_mes">Este mes</string>
@@ -26,7 +26,7 @@
     <string name="pareja_mes_a_mes">Mes a mes</string>
     <string name="pareja_mes_a_mes_ayuda">Tocad un mes para ver sus cifras</string>
     <string name="pareja_grafico_descripcion">Lo que entra y lo que sale de la conjunta cada mes. %1$s.</string>
-    <string name="pareja_grafico_mes">%1$s: entra %2$s, sale %3$s, diferencia %4$s</string>
+    <string name="pareja_grafico_mes">%1$s: entran %2$s, salen %3$s, diferencia %4$s</string>
 
     <!-- Pantalla: por categoría -->
     <string name="pareja_entradas_titulo">De dónde viene</string>

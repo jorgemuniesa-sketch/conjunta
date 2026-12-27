@@ -73,6 +73,7 @@ internal fun ComoVaLaBolsa(cartera: CarteraDeVista, nombreVista: String, modifie
                 colorNota = colorDeSigno(datos.rentabilidad.signum()),
                 accion = stringResource(if (esEste) R.string.cartera_plegar else R.string.cartera_ver),
                 alTocar = { abierto = if (esEste) null else periodo.name },
+                desplegada = esEste,
             )
             AnimatedVisibility(
                 esEste,

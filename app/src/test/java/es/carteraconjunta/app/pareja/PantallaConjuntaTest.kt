@@ -68,8 +68,7 @@ class PantallaConjuntaTest {
         cifra("Diferencia", "+1.939,50\u00A0€")
         // De lo que entra, lo que llega de vuestras cuentas (el traspaso de Ana) y lo de fuera: por eso no es lo de «Este mes».
         esperar(
-            "De lo que entra, 850,00\u00A0€ son traspasos de vuestras cuentas y 1.102,00\u00A0€ llega de fuera: " +
-                "los traspasos no cuentan como ingresos.",
+            "De lo que entra, 850,00\u00A0€ son traspasos de vuestras cuentas, que no son un ingreso, y 1.102,00\u00A0€ llegan de fuera.",
         )
         esperar("Diferencia en ${hoy.year}")
         // El saldo de hoy ya lo dice «Lo que hay», a la vista de fábrica: aquí no se repite.
@@ -224,7 +223,7 @@ class PantallaConjuntaTest {
         esperar("Mes a mes")
         // En «Este mes» el mes en curso sale elegido, con sus cifras debajo.
         val mayuscula = mesLargo.replaceFirstChar { it.uppercaseChar() }
-        esperar("$mayuscula: entra 1.952,00\u00A0€, sale 12,50\u00A0€, diferencia +1.939,50\u00A0€")
+        esperar("$mayuscula: entran 1.952,00\u00A0€, salen 12,50\u00A0€, diferencia +1.939,50\u00A0€")
     }
 
     @Test

@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,6 +71,7 @@ fun BarrasMensuales(
     val margenEje = remember(etiquetas, borde) { (etiquetas.maxOfOrNull { it.size.width } ?: 0) + borde }
     val rejilla = Conjunta.colores.trazo
     val tinta = Conjunta.colores.raya
+    val papel = MaterialTheme.colorScheme.background
     val progreso = remember(ingresos, gastos) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
     val elegir by rememberUpdatedState(alSeleccionar)
@@ -118,9 +120,10 @@ fun BarrasMensuales(
             val suave = seleccion != null && seleccion != i
             // Cada mes crece un poco después del anterior: la animación se lee de izquierda a derecha.
             val suyo = ((progreso.value * 1.4f) - i * 0.4f / meses.size.coerceAtLeast(1)).coerceIn(0f, 1f)
-            val alfa = if (suave) 0.4f else 1f
-            barra(centro - ancha / 2, ancha, cero, y(ingresos[i]), suyo, colorIngresos.copy(alpha = alfa), filo = tinta.copy(alpha = alfa))
-            barra(centro - estrecha / 2, estrecha, cero, y(gastos[i]), suyo, colorGastos.copy(alpha = alfa))
+            // Más claras mezclando con el papel, no transparentes: si no, el filo de lo que entra se ve a través de lo que sale.
+            fun Color.suavizado() = if (suave) lerp(papel, this, 0.4f) else this
+            barra(centro - ancha / 2, ancha, cero, y(ingresos[i]), suyo, colorIngresos.suavizado(), filo = tinta.suavizado())
+            barra(centro - estrecha / 2, estrecha, cero, y(gastos[i]), suyo, colorGastos.suavizado())
             if (i == seleccion || (meses.lastIndex - i) % salto == 0 && !pegadoAlElegido(i, seleccion, salto)) {
                 val m = if (i == seleccion) nombresElegidos[i] else nombres[i]
                 drawText(m, topLeft = Offset(centro - m.size.width / 2f, size.height - m.size.height))

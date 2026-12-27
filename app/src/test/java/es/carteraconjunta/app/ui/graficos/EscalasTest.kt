@@ -36,6 +36,16 @@ class EscalasTest {
     }
 
     @Test
+    fun `el lector de pantalla pasa al menos un dia en cada ajuste y no se sale`() {
+        // Con un año, una vigésima parte; con pocos días, un ajuste de medio día es el de al lado.
+        assertEquals(346, Escalas.diaAjustado(345.8f, desde = 364, ultimo = 364))
+        assertEquals(2, Escalas.diaAjustado(2.85f, desde = 3, ultimo = 3))
+        assertEquals(1, Escalas.diaAjustado(0.15f, desde = 0, ultimo = 3))
+        assertNull(Escalas.diaAjustado(3.2f, desde = 3, ultimo = 3))
+        assertNull(Escalas.diaAjustado(1f, desde = 0, ultimo = 0))
+    }
+
+    @Test
     fun `desde cero incluye el cero y la fraccion va de abajo arriba`() {
         val e = Escalas.de(listOf(1_000L, 250_000L), desdeCero = true)
         assertEquals(0L, e.minimo)

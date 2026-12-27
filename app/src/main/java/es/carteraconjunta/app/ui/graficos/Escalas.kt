@@ -72,6 +72,21 @@ object Escalas {
         return mejor
     }
 
+    /**
+     * El día al que lleva un ajuste de TalkBack (subir o bajar el control): el que pide [valor] o, si es el mismo en el que
+     * ya se está ([desde]), el de al lado en ese sentido, para que con pocos días cada paso mueva uno. null si ya no hay más.
+     */
+    fun diaAjustado(valor: Float, desde: Int, ultimo: Int): Int? {
+        if (ultimo < 1) return null
+        val pedido = Math.round(valor)
+        val dia = when {
+            valor > desde -> maxOf(pedido, desde + 1)
+            valor < desde -> minOf(pedido, desde - 1)
+            else -> desde
+        }.coerceIn(0, ultimo)
+        return dia.takeIf { it != desde }
+    }
+
     /** Cada valor entre el mayor en valor absoluto, de -1 a 1 (barras divergentes). Todo ceros: todo ceros. */
     fun divergentes(valores: List<Long>): List<Float> {
         val maximo = valores.maxOfOrNull { Math.abs(it) } ?: 0L

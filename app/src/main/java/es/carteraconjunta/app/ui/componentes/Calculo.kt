@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -69,7 +70,7 @@ fun Cargando(modifier: Modifier = Modifier, compacto: Boolean = false) {
             Hueso(Modifier.fillMaxWidth().height(14.dp))
             Hueso(Modifier.fillMaxWidth(0.7f).height(14.dp))
         } else {
-            Hueso(Modifier.fillMaxWidth().height(96.dp), MaterialTheme.shapes.large)
+            Hueso(Modifier.fillMaxWidth().height(96.dp))
             repeat(FILAS_DE_LISTA) { HuesoDeFila() }
         }
     }
@@ -103,10 +104,10 @@ fun Esqueleto(modifier: Modifier = Modifier, separacion: Dp = Espacio.l, conteni
 
 /**
  * Un bloque de un [Esqueleto]: ocupa el sitio de lo que va a llegar. El brillo cruza la pantalla de izquierda a derecha
- * y pasa por todos los bloques a la vez, como una sola luz.
+ * y pasa por todos los bloques a la vez, como una sola luz. Va a escuadra, como lo que va a llegar.
  */
 @Composable
-fun Hueso(modifier: Modifier = Modifier, forma: Shape = MaterialTheme.shapes.small) {
+fun Hueso(modifier: Modifier = Modifier, forma: Shape = RectangleShape) {
     val oscuro = esOscuro()
     val base = if (oscuro) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHighest
     val luz = (if (oscuro) MaterialTheme.colorScheme.surfaceBright else MaterialTheme.colorScheme.surfaceContainerLowest).copy(alpha = 0.7f)

@@ -169,6 +169,7 @@ fun DialogoPartida(
     inicial: Participaciones?,
     fondos: List<Fondo>,
     nombre: (Persona) -> String,
+    hoy: LocalDate,
     alCerrar: () -> Unit,
     alGuardar: (Participaciones) -> Unit,
     alBorrar: (() -> Unit)?,
@@ -177,7 +178,8 @@ fun DialogoPartida(
     var isin by remember { mutableStateOf(inicial?.isin ?: fondos.singleOrNull()?.isin) }
     var partes by remember { mutableStateOf(inicial?.participaciones?.let(Decimales::formatear).orEmpty()) }
     var precio by remember { mutableStateOf(inicial?.precioMedio?.let(Decimales::formatear).orEmpty()) }
-    var fecha by remember { mutableStateOf(inicial?.aFecha?.let(Fechas::escrita).orEmpty()) }
+    // Lo normal es copiar lo que pone hoy Trade Republic: esa es la fecha si no se cambia.
+    var fecha by remember { mutableStateOf(Fechas.escrita(inicial?.aFecha ?: hoy)) }
     var errores by remember { mutableStateOf(emptyMap<String, String>()) }
 
     Formulario(

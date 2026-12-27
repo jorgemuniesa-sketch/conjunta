@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -171,12 +173,17 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
     val unica = ficha.porPersona.keys.singleOrNull()
     val vendida = total.participaciones.signum() == 0 && total.invertido == Dinero.CERO
     Tarjeta(separacion = Espacio.l) {
-        Frase(
-            fraseDeGanancia(
-                unica?.let { stringResource(R.string.cartera_etf_frase_sujeto_de, nombre(it)) } ?: stringResource(R.string.cartera_etf_frase_sujeto),
-                total.valor, total.ganancia, total.rentabilidad, vendida,
-            ),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Frase(
+                fraseDeGanancia(
+                    unica?.let { stringResource(R.string.cartera_etf_frase_sujeto_de, nombre(it)) } ?: stringResource(R.string.cartera_etf_frase_sujeto),
+                    total.valor, total.ganancia, total.rentabilidad, vendida,
+                ),
+            )
+            if (total.porSplit) {
+                Text(stringResource(R.string.cartera_etf_split), style = MaterialTheme.typography.bodyMedium, color = Conjunta.colores.atencion)
+            }
+        }
         Cifras(
             listOf(
                 Cifra(stringResource(R.string.cartera_participaciones), participacionesEnLista(total.participaciones)),
@@ -222,6 +229,7 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
         TarjetaCuadre(
             estado = estado,
             detalle = when {
+                total.porSplit -> stringResource(R.string.cartera_cuadre_split_ayuda)
                 estado == EstadoCuadre.EXACTAS && cuadre != null -> stringResource(R.string.cartera_etf_cuadrado, Fechas.corta(cuadre))
                 estado == EstadoCuadre.AL_DIA && desde != null -> stringResource(R.string.cartera_etf_al_dia, Fechas.corta(desde))
                 else -> stringResource(R.string.cartera_etf_con_compras)
@@ -320,7 +328,8 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
             fechas = visibles.map { it.fecha },
             lineas = lineas,
             seleccion = seleccion,
-            alSeleccionar = { seleccion = if (seleccion == it) null else it },
+            alSeleccionar = { seleccion = it },
+            alSoltar = { seleccion = null },
             descripcion = stringResource(
                 R.string.cartera_precio_grafico_resumen,
                 ficha.fondo.nombre, periodo.nombre,
@@ -442,6 +451,9 @@ private fun AccionesDelEtf(fondo: Fondo, acciones: AccionesCartera) {
         Raya()
         FilaMenu(EntradaMenu(stringResource(R.string.cartera_precio_a_mano), null, R.drawable.ic_grafico) { acciones.precioAMano(fondo) })
         FilaMenu(EntradaMenu(stringResource(R.string.cartera_editar), null, R.drawable.ic_editar) { acciones.editarFondo(fondo) })
-        FilaMenu(EntradaMenu(stringResource(R.string.borrar), null, R.drawable.ic_papelera) { acciones.borrarFondo(fondo) })
+        // En rojo, como todo lo que borra.
+        CompositionLocalProvider(LocalContentColor provides Conjunta.colores.negativo) {
+            FilaMenu(EntradaMenu(stringResource(R.string.borrar), null, R.drawable.ic_papelera) { acciones.borrarFondo(fondo) })
+        }
     }
 }

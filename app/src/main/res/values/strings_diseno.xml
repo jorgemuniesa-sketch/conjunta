@@ -21,8 +21,7 @@
     <string name="diseno_igual">Sin cambios, %1$s</string>
 
     <string name="diseno_sin_datos_titulo">Aún no hay datos suficientes</string>
-    <string name="diseno_sin_datos_periodo">El gráfico aparece cuando hay fotos diarias de al menos dos días en el periodo elegido. Probad con «Todo».</string>
-    <string name="diseno_ultimo_dato">Último dato · %1$s</string>
+    <string name="diseno_sin_datos_periodo">El gráfico sale cuando hay datos de dos días o más en el periodo elegido. Probad con «Todo».</string>
     <string name="diseno_desde">desde el %1$s</string>
     <!-- Lo que ha cambiado un saldo, un patrimonio o un valor: en tinta, no es una ganancia (ver textoCambio). -->
     <string name="diseno_cambio_sube">Ha subido %1$s desde el %2$s</string>
@@ -64,7 +63,7 @@
     <string name="diseno_aportado">Aportado</string>
     <string name="diseno_aportado_vs_valor">Aportado y valor</string>
     <!-- Los puntos pequeños de la línea de la cartera: los días con compras de ETF. -->
-    <string name="diseno_aportado_dia">Aportado: %1$s</string>
+    <string name="diseno_aportado_dia">Aportación: %1$s</string>
     <string name="diseno_aportacion_leyenda">Aportación</string>
     <plurals name="diseno_grafico_aportaciones">
         <item quantity="one">Con aportaciones %1$d día, %2$s en total; el punto pequeño de la línea marca cada día con compras.</item>
