@@ -1,5 +1,8 @@
 package es.carteraconjunta.app.sincronizacion
 
+import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.banco.CuadreSaldo
+import es.carteraconjunta.core.banco.SaldoLeido
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.MarcaDeAgua
 import es.carteraconjunta.core.sincronizacion.Registro
@@ -18,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -210,6 +214,26 @@ class DatosRoomTest {
         assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(gigante), emptyMap(), MarcaDeAgua()) }
         val textoEnEntero = Registro("people", "p1", 1, a.id, false, JsonObject(mapOf("name" to JsonPrimitive(7))))
         assertThrows(EsquemaDistinto::class.java) { b.datos.aplicar(a.id, listOf(textoEnEntero), emptyMap(), MarcaDeAgua()) }
+    }
+
+    /** Lo más largo que guarda la app en una celda son los saldos apuntados de una cuenta: tienen que caber. */
+    @Test
+    fun losSaldosDeTodoElHistorialCaben() {
+        val hoy = LocalDate.of(2026, 12, 27)
+        val historial = (0..CuadreSaldo.DIAS).map { SaldoLeido(hoy.minusDays(it), Dinero(1_234_567_89), Dinero(-1_234_567_89), 1_798_000_000_000) }
+        a.insertar("shared_settings", mapOf("id" to "bancos.saldos:cta", "value" to CuadreSaldo.aTexto(historial), "actualizado_en" to 5_000L, "origen" to a.id, "borrado" to false))
+        b.datos.aplicar(a.id, a.datos.registrosDesde(MarcaDeAgua()).toList(), emptyMap(), MarcaDeAgua())
+        assertEquals(a.volcar("shared_settings"), b.volcar("shared_settings"))
+    }
+
+    /** Una clave importada aquí mientras se recibe la del otro es más nueva: no se pierde. */
+    @Test
+    fun unaClaveCambiadaMientrasSeRecibeNoSePisa() {
+        b.reloj = 9_000
+        b.secretos.guardar("eodhd.token", "recien-puesta")
+        b.datos.aplicar(a.id, emptyList(), mapOf("eodhd.token" to Secreto("de-antes", 5_000, a.id), "sesion.cta" to Secreto("nueva", 5_000, a.id)), MarcaDeAgua())
+        assertEquals("recien-puesta", b.secretos.leer("eodhd.token"))
+        assertEquals("nueva", b.secretos.leer("sesion.cta"))
     }
 
     @Test

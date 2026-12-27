@@ -69,7 +69,7 @@
     <string name="sinc_camino_sin_permiso">Falta el permiso</string>
     <string name="sinc_camino_google_play">Faltan los servicios de Google Play o piden actualizarse</string>
     <string name="sinc_camino_otra_app">Lo está usando otra app, como Quick Share. Cerradla.</string>
-    <string name="sinc_camino_google">Los servicios de Google han fallado. Reiniciad este móvil o id por la wifi.</string>
+    <string name="sinc_camino_google">Los servicios de Google han fallado. Reiniciad este móvil o conectad los dos a la misma wifi.</string>
     <string name="sinc_camino_no_empieza">No ha podido empezar</string>
     <string name="sinc_camino_sin_wifi">Este móvil no está en una wifi, o va por una VPN</string>
     <string name="sinc_camino_no_aparece">No aparece</string>

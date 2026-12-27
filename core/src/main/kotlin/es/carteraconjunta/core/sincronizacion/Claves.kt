@@ -14,6 +14,15 @@ enum class Rol { INICIADOR, RESPONDEDOR }
 object IdMovil {
     private val FORMATO = Regex("[A-Za-z0-9_-]{1,64}")
 
+    /** Lo más que mide un identificador. */
+    const val LARGO = 64
+
+    /**
+     * Va delante del origen de una clave que cede ante las del otro móvil (`AlmacenSecretos.ceder`). Los identificadores de
+     * los móviles son hexadecimales, así que a igual hora pierde ante cualquiera.
+     */
+    const val CEDIDO = "zz-"
+
     fun nuevo(aleatorio: SecureRandom = SecureRandom()): String =
         Base64.getUrlEncoder().withoutPadding().encodeToString(Cripto.aleatorios(16, aleatorio))
 

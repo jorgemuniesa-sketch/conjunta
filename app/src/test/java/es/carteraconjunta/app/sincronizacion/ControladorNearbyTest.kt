@@ -11,6 +11,7 @@ import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
+import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.ResultadoSincronizacion
 import es.carteraconjunta.core.sincronizacion.Rol
 import kotlinx.coroutines.CompletableDeferred
@@ -63,8 +64,28 @@ class ControladorNearbyTest {
         shadowOf(adaptador).setEnabled(encendido)
     }
 
-    private fun controlador(busquedaMs: Long = ControladorNearby.BUSQUEDA_MS, red: RedDeCasa? = null, porLaWifi: () -> Unit = {}) =
-        ControladorNearby(app, { esteMovil }, busquedaMs, reintentoEmpezarMs = 100, crearRed = { red }, porLaWifi = porLaWifi)
+    private fun controlador(
+        busquedaMs: Long = ControladorNearby.BUSQUEDA_MS,
+        red: RedDeCasa? = null,
+        hastaElCodigoMs: Long = ControladorNearby.HASTA_EL_CODIGO_MS,
+        decisionMs: Long = ControladorNearby.DECISION_MS,
+        porLaWifi: () -> Unit = {},
+    ) = ControladorNearby(app, { esteMovil }, busquedaMs, reintentoEmpezarMs = 100, crearRed = { red }, porLaWifi = porLaWifi, hastaElCodigoMs = hastaElCodigoMs, decisionMs = decisionMs)
+
+    /** El otro móvil busca y se conecta, pero nadie habla por él. */
+    private fun otroMovilConecta(servicio: String): CompletableDeferred<ConexionEstablecida> {
+        val conectado = CompletableDeferred<ConexionEstablecida>()
+        val c = ConexionNearby(suMovil, servicio, conectado).also { otro = it }
+        thread { c.empezar() }.join()
+        return conectado
+    }
+
+    /** Los dos emparejados de antes. */
+    private fun yaEmparejados() {
+        val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { 7 }))
+        app.sincronizador.emparejados.guardar(Emparejado(pareja.id, clave))
+        pareja.emparejados.guardar(Emparejado(app.preferencias.origen, clave))
+    }
 
     /** Avanza el reloj del hilo principal hasta que se cumpla [condicion] (o se rinde a los 30 s de verdad). */
     private fun hasta(condicion: () -> Boolean) {
@@ -271,9 +292,7 @@ class ControladorNearbyTest {
                 hilo.join()
             }
         })
-        val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { 7 }))
-        app.sincronizador.emparejados.guardar(Emparejado(pareja.id, clave))
-        pareja.emparejados.guardar(Emparejado(app.preferencias.origen, clave))
+        yaEmparejados()
         pareja.insertar("plans", filaInventada(pareja, "plans", 1, 5_000, pareja.id))
         nearby.empezar(Modo.SINCRONIZAR)
         hasta { nearby.estado.value is EstadoNearby.Hecho }
@@ -329,6 +348,116 @@ class ControladorNearbyTest {
         } finally {
             viejo.cerrar()
         }
+    }
+
+    /** Un Bluetooth que se corta nada más conectar, antes del código: se vuelve a buscar solo y se emparejan. */
+    @Test
+    fun siSeCortaAntesDelCodigoSeVuelveABuscarSolo() {
+        val servicio = ConexionNearby.servicio(app.packageName, emparejar = true)
+        val nearby = controlador()
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { nearby.estado.value is EstadoNearby.Buscando }
+        val conectado = otroMovilConecta(servicio)
+        hasta { conectado.isCompleted }
+        otro!!.terminar()
+        hasta { nearby.estado.value is EstadoNearby.Buscando }
+
+        val resultadoPareja = otroMovilToca(servicio, emparejar = true)
+        hasta { nearby.estado.value is EstadoNearby.Codigo }
+        nearby.responder(true)
+        hasta { nearby.estado.value is EstadoNearby.Hecho }
+        resultadoPareja()
+        assertTrue(app.emparejado())
+    }
+
+    /** Al otro lado no habla nadie (la app se ha quedado parada): no se espera para siempre y se dice. */
+    @Test
+    fun siElOtroSeQuedaCalladoNoSeEsperaParaSiempre() {
+        val nearby = controlador(busquedaMs = 1_500, hastaElCodigoMs = 300)
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { nearby.estado.value is EstadoNearby.Buscando }
+        val conectado = otroMovilConecta(ConexionNearby.servicio(app.packageName, emparejar = true))
+        hasta { conectado.isCompleted }
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        assertTrue(!app.emparejado())
+        hasta { !nearby.ocupado }
+    }
+
+    /** Cancelar mirando el código se lo dice al otro móvil: allí no parece que se haya cortado la conexión. */
+    @Test
+    fun alCancelarConElCodigoALaVistaElOtroSabeQueSeHaCancelado() {
+        val nearby = controlador()
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { nearby.estado.value is EstadoNearby.Buscando }
+        val resultadoPareja = otroMovilToca(ConexionNearby.servicio(app.packageName, emparejar = true), emparejar = true)
+        hasta { nearby.estado.value is EstadoNearby.Codigo }
+        nearby.cancelar()
+        assertEquals(EstadoNearby.Inactivo, nearby.estado.value)
+        assertTrue(runCatching { resultadoPareja() }.exceptionOrNull() is ErrorSincronizacion.Cancelado)
+        assertTrue(!pareja.emparejados.emparejado)
+    }
+
+    @Test
+    fun siNadieContestaAlCodigoSeDiceEsoYNoQueNoCoincide() {
+        val nearby = controlador(decisionMs = 300)
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { nearby.estado.value is EstadoNearby.Buscando }
+        val resultadoPareja = otroMovilToca(ConexionNearby.servicio(app.packageName, emparejar = true), emparejar = true)
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        assertEquals(MotivoFallo.SIN_RESPUESTA, (nearby.estado.value as EstadoNearby.Fallo).motivo)
+        assertTrue(runCatching { resultadoPareja() }.isFailure)
+    }
+
+    /**
+     * Los dos conectan por Bluetooth mientras la automática de la wifi ya les está pasando los cambios. Cuando acaba, el
+     * otro corta el Bluetooth: ha ido bien, y así queda apuntado (antes Ajustes decía que la última vez no llegó a conectar).
+     */
+    @Test
+    fun siAcabaAntesPorLaWifiNoQuedaApuntadoQueFalloElBluetooth() {
+        yaEmparejados()
+        pareja.insertar("plans", filaInventada(pareja, "plans", 1, 5_000, pareja.id))
+        val (suya, deEste) = CanalEnCola.par(1 shl 20, esperaMs = 30_000)
+        val nearby = controlador(red = RedDeMentira().movil(), porLaWifi = {
+            thread { app.sincronizador.sincronizar(deEste, Rol.INICIADOR, Via.WIFI) }
+        })
+        nearby.empezar(Modo.SINCRONIZAR)
+        val conectado = otroMovilConecta(ConexionNearby.servicio(app.packageName, emparejar = false))
+        hasta { conectado.isCompleted }
+        // Si le toca hablar a este, ya espera su turno para hacerlo por Bluetooth; si no, espera a que hable el otro.
+        val hablaEste = conectado.getCompleted().rol == Rol.RESPONDEDOR
+        hasta { nearby.estado.value is EstadoNearby.Sincronizando || !hablaEste }
+        pareja.sincronizador.sincronizar(suya, Rol.RESPONDEDOR, Via.WIFI)
+        otro!!.terminar()
+        hasta { !nearby.ocupado }
+        assertTrue(nearby.estado.value.toString(), nearby.estado.value is EstadoNearby.Hecho)
+        assertTrue("queda apuntado que ha ido bien", app.sincronizador.ultima.value!!.ok)
+        assertEquals(Via.WIFI, app.sincronizador.ultima.value!!.via)
+    }
+
+    /** En la wifi se le ha visto y no se ha podido hablar con él: se dice eso, no que no aparece. */
+    @Test
+    fun siPorLaWifiSeVePeroNoConectaSeDice() {
+        yaEmparejados()
+        val nearby = controlador(busquedaMs = 1_500, red = RedDeMentira().movil(), porLaWifi = {
+            app.sincronizador.anotarFallo(Via.WIFI, java.io.IOException("sin conexión"))
+        })
+        nearby.empezar(Modo.SINCRONIZAR)
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        val fallo = nearby.estado.value as EstadoNearby.Fallo
+        assertEquals(MotivoFallo.NO_CONECTA, fallo.motivo)
+        assertEquals(MotivoFallo.NO_CONECTA, fallo.caminos.getValue(Via.WIFI).motivo)
+        assertEquals(MotivoFallo.NO_ENCONTRADO, fallo.caminos.getValue(Via.NEARBY).motivo)
+    }
+
+    /** Con el almacén estropeado no se empareja a medias: el otro lo daría por hecho y este no podría guardarlo. */
+    @Test
+    fun siNoSePuedenAbrirLasClavesSeDiceAntesDeBuscar() {
+        java.io.File(app.noBackupFilesDir, "secretos.bin").writeBytes(ByteArray(64) { it.toByte() })
+        val nearby = controlador()
+        nearby.empezar(Modo.EMPAREJAR)
+        hasta { nearby.estado.value is EstadoNearby.Fallo }
+        assertEquals(EstadoNearby.Fallo(MotivoFallo.CLAVES_ILEGIBLES), nearby.estado.value)
+        assertEquals(0, esteMovil.anuncios)
     }
 
     @Test

@@ -127,6 +127,8 @@ class ControladorNearby internal constructor(
     private val reintentoEmpezarMs: Long = ConexionNearby.REINTENTO_EMPEZAR_MS,
     private val crearRed: () -> RedDeCasa? = { RedDeCasaNsd.actual(app) },
     private val porLaWifi: () -> Unit = { app.wifiAlAbrir.intentar(BUSQUEDA_MS) },
+    private val hastaElCodigoMs: Long = HASTA_EL_CODIGO_MS,
+    private val decisionMs: Long = DECISION_MS,
 ) {
 
     private val _estado = MutableStateFlow<EstadoNearby>(EstadoNearby.Inactivo)
@@ -232,10 +234,12 @@ class ControladorNearby internal constructor(
                 poner(este, EstadoNearby.Fallo(MotivoFallo.CLAVES_ILEGIBLES))
                 return
             }
+            val antes = app.sincronizador.ultima.value
             var espera = busquedaMs
             for (vez in 1..VECES) {
-                if (!unaVez(modo, sinPermiso, este, espera, ultima = vez == VECES)) return
+                if (!unaVez(modo, sinPermiso, este, antes, espera, ultima = vez == VECES)) return
                 // El otro móvil también ha visto que se cortaba y vuelve a buscar: están juntos, así que se encuentran antes.
+                volverABuscar(modo, este)
                 delay(ENTRE_VECES_MS)
                 espera = minOf(busquedaMs, OTRA_VEZ_MS)
             }
@@ -243,6 +247,12 @@ class ControladorNearby internal constructor(
             // Pase lo que pase, la pantalla no se queda buscando ni pasando cambios sin nadie detrás.
             poner(este, EstadoNearby.Fallo(MotivoFallo.CONEXION)) { it.enCurso }
         }
+    }
+
+    /** Otra vez desde el principio, con los dos caminos por mirar. */
+    private fun volverABuscar(modo: Modo, este: Int) = synchronized(cerrojo) {
+        if (este == intento) caminos = Via.entries.associateWith { Camino() }
+        poner(este, EstadoNearby.Buscando(modo, caminos))
     }
 
     /** Lo que se sabe de una conversación con el otro móvil, para decir por qué no ha acabado bien. */
@@ -267,11 +277,17 @@ class ControladorNearby internal constructor(
     /**
      * Busca al otro móvil, como mucho [esperaMs], y habla con él. Devuelve si hay que volver a empezar: con un Bluetooth de
      * verdad es normal que la primera conexión se corte nada más hacerse, y si aún no se había pasado nada, se repite solo
-     * (menos en la [ultima]).
+     * (menos en la [ultima]). [antes]: la última sincronización al tocar el botón.
      */
-    private suspend fun unaVez(modo: Modo, sinPermiso: Set<Via>, este: Int, esperaMs: Long, ultima: Boolean): Boolean = coroutineScope {
+    private suspend fun unaVez(
+        modo: Modo,
+        sinPermiso: Set<Via>,
+        este: Int,
+        antes: UltimaSincronizacion?,
+        esperaMs: Long,
+        ultima: Boolean,
+    ): Boolean = coroutineScope {
         val sincronizador = app.sincronizador
-        val antes = sincronizador.ultima.value
         val encuentro = Encuentro(this)
         this@ControladorNearby.encuentro = encuentro
         val charla = Charla()
@@ -295,7 +311,7 @@ class ControladorNearby internal constructor(
                     poner(este, EstadoNearby.Conectando)
                     if (modo == Modo.EMPAREJAR) {
                         launch {
-                            delay(HASTA_EL_CODIGO_MS)
+                            delay(hastaElCodigoMs)
                             if (!charla.empezada) hallado.conexion.canal.cerrar()
                         }
                     }
@@ -312,7 +328,11 @@ class ControladorNearby internal constructor(
                         }
                     }
                 }
-                else -> poner(este, sinConexion(encuentro, sincronizador.ultima.value?.takeIf { it !== antes && it.via == Via.WIFI && !it.ok }))
+                else -> {
+                    if (encuentro.seCorto && !ultima) return@coroutineScope true
+                    val falloEnCasa = sincronizador.ultima.value?.takeIf { it !== antes && it.via == Via.WIFI && !it.ok }
+                    poner(este, sinConexion(encuentro, falloEnCasa))
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -401,8 +421,8 @@ class ControladorNearby internal constructor(
                 decision = d
                 poner(este, EstadoNearby.Codigo(codigo.legible()))
                 // Mientras una persona mira el código, el otro móvil puede tardar en confirmar.
-                c.canal.esperaMs = DECISION_MS
-                val dicho = runBlocking { withTimeoutOrNull(DECISION_MS) { d.await() } }
+                c.canal.esperaMs = decisionMs
+                val dicho = runBlocking { withTimeoutOrNull(decisionMs) { d.await() } }
                 charla.coincide = dicho
                 charla.sinRespuesta = dicho == null
                 if (dicho == true) poner(este, EstadoNearby.EsperandoAlOtro)
@@ -435,11 +455,11 @@ class ControladorNearby internal constructor(
 
     /**
      * No ha habido conexión: porque no se podía buscar por ningún sitio, o porque el otro móvil no aparece o no conecta.
-     * [porLaWifi]: lo que ha apuntado la automática de la wifi al ver al otro móvil y no poder hablar con él.
+     * [falloEnCasa]: lo que ha apuntado la automática de la wifi al ver al otro móvil y no poder hablar con él.
      */
-    private fun sinConexion(encuentro: Encuentro, porLaWifi: UltimaSincronizacion?): EstadoNearby.Fallo {
+    private fun sinConexion(encuentro: Encuentro, falloEnCasa: UltimaSincronizacion?): EstadoNearby.Fallo {
         val como = synchronized(cerrojo) { caminos }
-        fun seVioPor(via: Via) = encuentro.seVioPor(via) || (via == Via.WIFI && porLaWifi != null)
+        fun seVioPor(via: Via) = encuentro.seVioPor(via) || (via == Via.WIFI && falloEnCasa != null)
         val motivo = when {
             Via.entries.any(::seVioPor) -> MotivoFallo.NO_CONECTA
             como.values.all { it.motivo != null } -> MotivoFallo.SIN_CAMINO

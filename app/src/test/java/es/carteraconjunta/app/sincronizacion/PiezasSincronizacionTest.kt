@@ -169,6 +169,37 @@ class PiezasSincronizacionTest {
         assertThrows(IOException::class.java) { b.recibir() }
     }
 
+    /** Lo último que se dice (que el código no coincide) llega aunque se haya cruzado con algo del otro. */
+    @Test
+    fun esperarCierreNoSeConformaConOtroMensaje() {
+        val (a, b) = CanalEnCola.par(maximo = 8)
+        b.enviar(byteArrayOf(1))
+        val hilo = kotlin.concurrent.thread {
+            Thread.sleep(300)
+            a.cerrar()
+        }
+        val desde = System.nanoTime()
+        a.esperarCierre(5_000)
+        val ms = (System.nanoTime() - desde) / 1_000_000
+        assertTrue("ha esperado $ms ms", ms in 200..4_000)
+        hilo.join()
+        assertThrows(IOException::class.java) { a.recibir() }
+    }
+
+    @Test
+    fun loDesmesuradoQueLlegaCortaLaConexionEnVezDeLlenarLaMemoria() {
+        val grande = CanalEnCola({ }, maximo = 8, esperaMs = 200)
+        grande.entregar(ByteArray(8))
+        grande.entregar(ByteArray(9))
+        assertEquals(8, grande.recibir().size)
+        assertThrows(IOException::class.java) { grande.recibir() }
+
+        val muchos = CanalEnCola({ }, maximo = 8, esperaMs = 200)
+        repeat(CanalEnCola.MAXIMO_EN_COLA + 50) { muchos.entregar(byteArrayOf(1)) }
+        repeat(CanalEnCola.MAXIMO_EN_COLA) { muchos.recibir() }
+        assertThrows(IOException::class.java) { muchos.recibir() }
+    }
+
     @Test
     fun cadaFalloTieneSuTexto() {
         assertEquals(MotivoFallo.NO_COINCIDE, ControladorNearby.motivo(ErrorSincronizacion.Cancelado(), dijoQueNo = true))
@@ -195,8 +226,11 @@ class PiezasSincronizacionTest {
         for (codigo in listOf(1, 2, 3, 9, 17, 18)) {
             assertEquals(codigo.toString(), MotivoFallo.GOOGLE_PLAY, ControladorNearby.motivoAlEmpezar(codigo))
         }
-        assertEquals(MotivoFallo.NEARBY, ControladorNearby.motivoAlEmpezar(13))
-        assertEquals(MotivoFallo.NEARBY, ControladorNearby.motivoAlEmpezar(null))
+        // Lo que falla dentro de Google, o que no conteste, no es un permiso: no se manda a nadie a los ajustes de la app.
+        for (codigo in listOf(7, 8, 13, 14, 15, null)) {
+            assertEquals(codigo.toString(), MotivoFallo.FALLO_GOOGLE, ControladorNearby.motivoAlEmpezar(codigo))
+        }
+        assertEquals(MotivoFallo.NEARBY, ControladorNearby.motivoAlEmpezar(8009))
         // El código llega dentro de la excepción de Play Services, a veces envuelto.
         val api = com.google.android.gms.common.api.ApiException(com.google.android.gms.common.api.Status(8032))
         assertEquals(8032, ConexionNearby.codigoDe(api))

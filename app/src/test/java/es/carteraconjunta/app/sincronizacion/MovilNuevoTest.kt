@@ -102,6 +102,46 @@ class MovilNuevoTest {
         assertFalse(app.preferencias.faltaQuien.value)
     }
 
+    /**
+     * Se emparejan, pero se corta antes de que llegue nada, y en el móvil nuevo se empieza de cero con los nombres en otro
+     * orden. Cuando por fin se sincronizan (solos, por la wifi), lo del otro móvil sigue mandando.
+     */
+    @Test
+    fun siSeCortoAntesDeRecibirNadaLoQueSeEscribaDespuesTambienCede() {
+        val clave = ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { 9 }))
+        app.sincronizador.emparejados.guardar(Emparejado(otro.id, clave))
+        otro.emparejados.guardar(Emparejado(app.preferencias.origen, clave))
+        MovilNuevo.ceder(app)
+
+        empezarAqui(Persona.P1, "Luis", "Ana")
+        app.secretos.guardar("eb.p2.pkcs8", "clave-probada")
+        sincronizar()
+
+        assertEquals(listOf("Ana", "Luis"), nombresDelOtro())
+        assertEquals("Ana", app.preferencias.nombre(Persona.P1))
+        assertEquals(Persona.P2, app.preferencias.yo)
+        assertEquals("clave-buena", otro.secretos.leer("eb.p2.pkcs8"))
+        assertEquals("clave-buena", app.secretos.leer("eb.p2.pkcs8"))
+
+        // Y una vez recibido, lo que se cambie aquí cuenta como siempre.
+        runBlocking { app.personas.guardarNombre(Persona.P2, "Luisito") }
+        sincronizar()
+        assertEquals(listOf("Ana", "Luisito"), nombresDelOtro())
+    }
+
+    /** La clave de EODHD se borró hace tiempo en el otro móvil y aquí se acaba de poner: se queda y le llega. */
+    @Test
+    fun unaClaveRecienPuestaNoSePierdePorqueElOtroLaBorrara() {
+        otro.secretos.guardar("eodhd.token", null)
+        empezarAqui(Persona.P1, "Ana", "Luis")
+        app.secretos.guardar("eodhd.token", "recien-puesta")
+        emparejarYSincronizar()
+        assertEquals("recien-puesta", app.secretos.leer("eodhd.token"))
+        sincronizar()
+        assertEquals("recien-puesta", otro.secretos.leer("eodhd.token"))
+        assertEquals("recien-puesta", app.secretos.leer("eodhd.token"))
+    }
+
     @Test
     fun siNoSeReconoceElNombreSePregunta() {
         empezarAqui(Persona.P1, "Lucho", "Anita")

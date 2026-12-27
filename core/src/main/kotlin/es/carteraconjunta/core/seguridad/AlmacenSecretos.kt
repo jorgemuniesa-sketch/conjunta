@@ -1,5 +1,6 @@
 package es.carteraconjunta.core.seguridad
 
+import es.carteraconjunta.core.sincronizacion.IdMovil
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -87,7 +88,8 @@ class AlmacenSecretos(
      * no puede llevarse por delante las del otro solo por ser más reciente. Lo que el otro no tenga se conserva.
      *
      * Pierde también ante una clave del otro sin hora (0, las importadas con las primeras versiones de la app): a igual hora
-     * gana el origen menor, y el de lo cedido pasa a ir detrás de cualquier otro ([CEDIDO]).
+     * gana el origen menor, y el de lo cedido pasa a ir detrás de cualquier otro ([IdMovil.CEDIDO]). Ante un borrado del
+     * otro no pierde (`Union.unirSecretos`): una clave recién importada no se va por un hueco.
      */
     @Synchronized
     fun ceder() {
@@ -100,7 +102,8 @@ class AlmacenSecretos(
     }
 
     private fun cedida(e: EntradaSecreto): EntradaSecreto {
-        val origen = if (e.origen.startsWith(CEDIDO)) e.origen else (CEDIDO + e.origen).take(LARGO_ORIGEN)
+        // El origen sigue detrás de la marca: las partes de una misma clave (su aplicación y su clave privada) van juntas.
+        val origen = if (e.origen.startsWith(IdMovil.CEDIDO)) e.origen else (IdMovil.CEDIDO + e.origen).take(IdMovil.LARGO)
         return EntradaSecreto(e.valor, LO_MAS_ANTIGUO, origen, borrado = false)
     }
 
@@ -174,15 +177,6 @@ class AlmacenSecretos(
 
         /** La hora de lo que [ceder] deja como lo más antiguo. */
         private const val LO_MAS_ANTIGUO = 0L
-
-        /**
-         * Delante del origen de lo que cede: los identificadores de los móviles son hexadecimales, así que va detrás de todos.
-         * El origen sigue detrás para que las partes de una misma clave (su aplicación y su clave privada) vayan juntas.
-         */
-        private const val CEDIDO = "zz-"
-
-        /** Lo más que mide el identificador de un móvil. */
-        private const val LARGO_ORIGEN = 64
 
         /** Las veces que se intenta abrir el bloque antes de darlo por ilegible. */
         private const val INTENTOS = 3

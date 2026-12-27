@@ -6,6 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -31,6 +32,11 @@ internal class Encuentro(private val ambito: CoroutineScope) {
 
     /** La conexión elegida, o null si ya no queda ningún camino por el que esperar. */
     val elegida = CompletableDeferred<Encontrado?>()
+
+    /** Si llegó a haber conexión y se cortó antes de que el otro móvil dijera nada: vale la pena volver a empezar. */
+    @Volatile
+    var seCorto = false
+        private set
 
     /** Si se ha llegado a ver al otro móvil por algún sitio, aunque no se haya podido conectar. */
     val seVioAlOtro: Boolean get() = busquedas.values.any { it.seVioAlOtro }
@@ -68,7 +74,11 @@ internal class Encuentro(private val ambito: CoroutineScope) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // El otro se ha quedado con el otro camino, o se ha cortado: por aquí ya no viene nada.
+                    // El otro se ha quedado con el otro camino, y entonces habla enseguida por él; o se ha cortado, y entonces
+                    // él también vuelve a empezar y por aquí ya no hay a quién esperar.
+                    delay(GRACIA_MS)
+                    seCorto = true
+                    elegida.complete(null)
                 }
             }
         }
@@ -103,5 +113,8 @@ internal class Encuentro(private val ambito: CoroutineScope) {
 
     private companion object {
         const val PRIMER_MENSAJE_MS = 90_000L
+
+        /** Lo que se espera a que el otro hable por el camino con el que se haya quedado cuando se corta uno. */
+        const val GRACIA_MS = 3_000L
     }
 }

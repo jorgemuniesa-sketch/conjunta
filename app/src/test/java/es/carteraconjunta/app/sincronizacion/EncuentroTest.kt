@@ -5,6 +5,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -101,6 +104,21 @@ class EncuentroTest {
         e.yaEstan()
         assertEquals(Via.WIFI, esperar(e)!!.via)
         assertEquals(1, noPudo)
+    }
+
+    /** Los servicios de Google pueden no contestar en minutos: dejarlo no espera a que lo hagan. */
+    @Test
+    fun dejarloNoEsperaAQueNearbyConteste() {
+        val mudo = object : BusquedaDeMovil {
+            override val seVioAlOtro = false
+            override val ultimoCodigo: Int? = null
+            override fun empezar() = Thread.sleep(60_000)
+            override fun dejarDeBuscar() = Unit
+            override fun terminar() = Unit
+        }
+        val trabajo = ambito.launch { coroutineScope { Encuentro(this).buscarPor(Via.NEARBY, mudo, CompletableDeferred()) { } } }
+        Thread.sleep(200)
+        runBlocking { withTimeout(5_000) { trabajo.cancelAndJoin() } }
     }
 
     @Test

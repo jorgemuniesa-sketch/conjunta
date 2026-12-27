@@ -119,6 +119,30 @@ class AlmacenSecretosTest {
         assertEquals(setOf("eb.p2.pkcs8"), Union.unirSecretos(delOtro, suyos).keys)
     }
 
+    /**
+     * El otro móvil borró esa clave hace tiempo y en el nuevo se acaba de importar: ceder ante las claves del otro no es
+     * ceder ante un hueco. Se queda aquí y, en la siguiente, también en el otro.
+     */
+    @Test
+    fun loCedidoNoSePierdePorUnBorradoDelOtro() {
+        val nuevo = AlmacenSecretos(CifradorAesGcm({ claveAes }), soporte, { "movil-nuevo" }, { 9_000L })
+        nuevo.guardar(mapOf("eb.p1.app_id" to "app-nueva", "eb.p1.pkcs8" to "clave-nueva"))
+        nuevo.ceder()
+        val suyos = nuevo.compartidos().mapValues { (_, e) -> Secreto(e.valor, e.actualizadoEn, e.origen, e.borrado) }
+        val borrados = listOf("eb.p1.app_id", "eb.p1.pkcs8").associateWith { Secreto("", 5_000, "movil-de-siempre", borrado = true) }
+
+        val quedan = Union.unirSecretos(suyos, borrados)
+        assertEquals(Secreto("app-nueva", 5_001, "movil-nuevo"), quedan["eb.p1.app_id"])
+        assertEquals(Secreto("clave-nueva", 5_001, "movil-nuevo"), quedan["eb.p1.pkcs8"])
+        // En el otro móvil ganan a su borrado, y repetirlo no cambia nada.
+        assertEquals(quedan, Union.unirSecretos(borrados, quedan))
+        assertTrue(Union.unirSecretos(quedan, borrados).isEmpty())
+        // Lo que no cede sigue como siempre: un borrado más reciente borra.
+        val normal = mapOf("eodhd.token" to Secreto("x", 4_000, "movil-nuevo"))
+        val borrado = mapOf("eodhd.token" to Secreto("", 5_000, "movil-de-siempre", borrado = true))
+        assertEquals(borrado, Union.unirSecretos(normal, borrado))
+    }
+
     @Test
     fun borrarDejaUnaMarcaQueViajaAlOtroMovil() {
         val a = AlmacenSecretos(CifradorAesGcm({ claveAes }), soporte, { "movil-a" }, { 42L })
