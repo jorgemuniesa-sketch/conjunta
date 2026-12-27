@@ -229,8 +229,8 @@ private fun ResumenRecibos(grupos: RecibosDeVista) {
         Frase(
             stringResource(
                 R.string.recibos_frase,
-                aproximado(FormatoAnalisis.eurosRedondos(grupos.alMes), grupos.aproximado),
-                aproximado(FormatoAnalisis.eurosRedondos(grupos.alAno), grupos.aproximado),
+                unos(FormatoAnalisis.eurosRedondos(grupos.alMes), grupos.aproximado),
+                unos(FormatoAnalisis.eurosRedondos(grupos.alAno), grupos.aproximado),
             ),
         )
         Text(

@@ -125,9 +125,9 @@ private fun Estado(recibo: Recibo, oculto: Boolean, hoy: LocalDate) {
 /** Lo que cuesta, en una frase (cada vez, y lo que sale al mes o al año), y cuándo llega el próximo. */
 @Composable
 private fun Importes(recibo: Recibo, hoy: LocalDate) {
-    val cadaVez = aproximado(recibo.importe.formatear(), recibo.variable)
-    val alMes = aproximado(recibo.alMes.formatear(), recibo.variable)
-    val alAno = aproximado(recibo.alAno.formatear(), recibo.variable)
+    val cadaVez = unos(recibo.importe.formatear(), recibo.variable)
+    val alMes = unos(recibo.alMes.formatear(), recibo.variable)
+    val alAno = unos(recibo.alAno.formatear(), recibo.variable)
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Frase(
             when (recibo.cadaMeses) {

@@ -258,11 +258,11 @@ class TarjetasDestacadosTest {
         hay("Hasta el 31\u00A0oct")
         hay("Quedan 6 cargos")
         // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
-        hay("≈ -229,48\u00A0€")
+        hay("≈\u00A0-229,48\u00A0€")
         hay("Telefono Inventado")
         hay("lun 5 · Cuenta de casa inventada · con retraso")
         hay("Electrica Inventada Recibo Luz")
-        hay("≈ -74,10\u00A0€")
+        hay("≈\u00A0-74,10\u00A0€")
         hay("Musica Inventada")
         hay("dom 11 · Cuenta inventada de Ana")
         hay("Gas Inventado Recibo")
@@ -286,7 +286,7 @@ class TarjetasDestacadosTest {
         hay("+2.240,00\u00A0€")
         hay("Saldo previsto a fin de mes")
         // -50,09 € en la cuenta de casa y 8.146,41 € en la de Ana.
-        hay("≈ 8.096,32\u00A0€")
+        hay("≈\u00A08.096,32\u00A0€")
         hay("Hoy, 6.085,80\u00A0€")
         hay(frase("Cuenta de casa inventada se quedaría en negativo el día 15: hasta -50,09\u00A0€"))
     }

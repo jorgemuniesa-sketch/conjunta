@@ -332,7 +332,7 @@ fun SelectorVista(actual: Vista, nombres: Map<Vista, String>, alElegir: (Vista) 
     Row(modifier.fillMaxWidth().drawBehind { drawRect(c.trazo, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }.selectableGroup()) {
         VISTAS_EN_ORDEN.forEach { vista ->
             val esta = vista == actual
-            val apagado by animateFloatAsState(if (esta) 1f else 0.45f, tween(Movimiento.CORTO), label = "circulos")
+            val apagado by animateFloatAsState(if (esta) 1f else 0.6f, tween(Movimiento.CORTO), label = "circulos")
             Column(
                 Modifier
                     .weight(1f)

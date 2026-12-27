@@ -64,10 +64,10 @@ class PantallaRecibosTest {
         hay("Gimnasio Inventado Cuota")
         // La subida, marcada; el seguro, cada año y aproximado.
         hay("Sube")
-        hay("≈ 455,00\u00A0€")
+        hay("≈\u00A0455,00\u00A0€")
         hay("4 recibos · 1 sube de precio")
         // 13,99 + 11,99 + 34,90 + 455,00 / 12 = 98,80 € al mes.
-        hay("Los recibos cuestan ≈ 99\u00A0€ al mes y ≈ 1.186\u00A0€ al año.")
+        hay("Los recibos cuestan unos 99\u00A0€ al mes y unos 1.186\u00A0€ al año.")
     }
 
     @Test

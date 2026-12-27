@@ -222,3 +222,8 @@ private fun concepto(previsto: Previsto): String = FormatoDestacados.concepto(pr
 @Composable
 @ReadOnlyComposable
 internal fun aproximado(cifra: String, loEs: Boolean): String = if (loEs) stringResource(R.string.proximos_aproximado, cifra) else cifra
+
+/** Lo mismo dentro de una frase, donde se dice con palabras: «unos 10.289 €». */
+@Composable
+@ReadOnlyComposable
+internal fun unos(cifra: String, loEs: Boolean): String = if (loEs) stringResource(R.string.proximos_aproximado_descripcion, cifra) else cifra

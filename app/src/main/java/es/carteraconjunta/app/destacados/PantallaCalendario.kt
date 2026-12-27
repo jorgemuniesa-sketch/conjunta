@@ -269,7 +269,7 @@ internal fun fraseDelResumen(resumen: ResumenCalendario, sujeto: String, hoy: Lo
     val suDia = elDia(resumen.diaMinimo, hoy)
     return when (resumen) {
         is ResumenCalendario.Llega ->
-            stringResource(R.string.calendario_llega, sujeto, delDia(resumen.nomina, hoy), aproximado(euros(resumen.conCuanto), resumen.aproximado))
+            stringResource(R.string.calendario_llega, sujeto, delDia(resumen.nomina, hoy), unos(euros(resumen.conCuanto), resumen.aproximado))
         is ResumenCalendario.NoLlega -> when {
             resumen.yaEnNegativo && resumen.diaMinimo == hoy -> stringResource(R.string.calendario_ya_negativo_sin_mas, sujeto, minimo, delDia(resumen.nomina, hoy))
             resumen.yaEnNegativo ->

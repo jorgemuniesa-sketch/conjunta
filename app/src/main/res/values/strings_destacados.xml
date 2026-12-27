@@ -11,7 +11,7 @@
     </plurals>
     <string name="proximos_ver_recibo">Ver el recibo</string>
     <string name="proximos_sin_cargos">No quedan cargos este mes</string>
-    <string name="proximos_aproximado">≈ %1$s</string>
+    <string name="proximos_aproximado">≈ %1$s</string>
     <string name="proximos_aproximado_descripcion">unos %1$s</string>
     <plurals name="proximos_y_mas">
         <item quantity="one">y %1$d más</item>
