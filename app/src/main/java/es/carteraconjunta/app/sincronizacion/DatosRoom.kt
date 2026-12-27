@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import es.carteraconjunta.core.seguridad.EntradaSecreto
 import es.carteraconjunta.core.seguridad.Secretos
 import es.carteraconjunta.core.sincronizacion.DatosSincronizacion
+import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.IdMovil
 import es.carteraconjunta.core.sincronizacion.MarcaDeAgua
 import es.carteraconjunta.core.sincronizacion.Registro
@@ -144,7 +145,7 @@ class DatosRoom(
         // su cuenta. Una hora negativa no es de esta app; una en el futuro es de un reloj mal puesto, y se dice así.
         if (registros.any { it.actualizadoEn < 0 } || secretos.values.any { it.actualizadoEn < 0 }) throw EsquemaDistinto()
         val limite = System.currentTimeMillis() + UN_DIA_MS
-        if (registros.any { it.horaMasAlta > limite } || secretos.values.any { it.actualizadoEn > limite }) throw RelojAdelantado()
+        if (registros.any { it.horaMasAlta > limite } || secretos.values.any { it.actualizadoEn > limite }) throw ErrorSincronizacion.RelojMalPuesto()
         var cambiados = 0
         db.runInTransaction {
             val base = sql
@@ -156,9 +157,11 @@ class DatosRoom(
                 if (unido == actual) continue
                 if (escribir(base, d, unido, existe = actual != null)) cambiados++
             }
-            if (secretos.isNotEmpty()) {
+            // Igual con las claves: una importada aquí mientras tanto es más nueva y se queda.
+            val ganan = Union.unirSecretos(this.secretos(), secretos)
+            if (ganan.isNotEmpty()) {
                 this.secretos.aplicarCompartidos(
-                    secretos.mapValues { (_, s) -> EntradaSecreto(if (s.borrado) "" else s.valor, s.actualizadoEn, s.origen, s.borrado) },
+                    ganan.mapValues { (_, s) -> EntradaSecreto(if (s.borrado) "" else s.valor, s.actualizadoEn, s.origen, s.borrado) },
                 )
             }
         }

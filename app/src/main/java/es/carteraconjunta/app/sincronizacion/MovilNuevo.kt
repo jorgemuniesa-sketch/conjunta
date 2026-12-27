@@ -35,6 +35,18 @@ internal object MovilNuevo {
     }
 
     /**
+     * Antes de cada sincronización. Si este móvil se emparejó recién estrenado y aún no ha llegado nada del otro (se cortó a
+     * medias), lo que se haya escrito desde entonces para poder empezar cede igual: si no, los nombres puestos en otro
+     * orden cambiarían de dueño las cuentas del otro móvil. Las claves solo ceden mientras siga sin cuentas: con un banco
+     * conectado aquí, su permiso es el más nuevo.
+     */
+    fun seguirCediendo(app: AppConjunta) = runBlocking {
+        if (!EstadoSincronizacion(app).esperandoLoDelOtro) return@runBlocking
+        app.db.personas().ceder()
+        if (app.db.personas().movilVacio()) app.secretos.ceder()
+    }
+
+    /**
      * Tras una sincronización que ha ido bien: los nombres son los mismos en los dos móviles. Si este estaba recién
      * estrenado, además, se mira de quién es: quien dijo serlo al empezar, buscado por su nombre entre los que han llegado;
      * si no se le encuentra (o no se había dicho nada), se pregunta.

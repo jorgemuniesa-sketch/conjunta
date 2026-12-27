@@ -231,7 +231,7 @@ internal fun EncuentroDeMoviles(
     alReintentar: () -> Unit,
     alEmparejar: () -> Unit,
 ) {
-    if (estado !is EstadoNearby.Inactivo && estado !is EstadoNearby.Hecho && estado !is EstadoNearby.Fallo) PantallaEncendida()
+    if (estado.enCurso) PantallaEncendida()
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
         ArosEmparejar(cercania(estado, juntos), uno, dos, codigo = (estado as? EstadoNearby.Codigo)?.codigo)
         // Los lectores de pantalla anuncian cada paso en cuanto cambia, sin interrumpir.

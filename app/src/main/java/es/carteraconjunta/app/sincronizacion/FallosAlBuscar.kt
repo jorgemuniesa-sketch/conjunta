@@ -99,6 +99,8 @@ internal fun tituloFallo(motivo: MotivoFallo): Int = when (motivo) {
     MotivoFallo.RELOJ -> R.string.sinc_fallo_reloj_titulo
     MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado_titulo
     MotivoFallo.CONEXION -> R.string.sinc_fallo_conexion_titulo
+    MotivoFallo.SIN_RESPUESTA -> R.string.sinc_fallo_sin_respuesta_titulo
+    MotivoFallo.CLAVES_ILEGIBLES -> R.string.sinc_fallo_claves_titulo
     // Lo que le pasa a un camino solo llega a ser el fallo entero si no queda ninguno.
     else -> R.string.sinc_fallo_sin_camino_titulo
 }
@@ -106,10 +108,7 @@ internal fun tituloFallo(motivo: MotivoFallo): Int = when (motivo) {
 /** Debajo, qué hacer. */
 @Composable
 internal fun textoFallo(motivo: MotivoFallo, modo: Modo): String = when (motivo) {
-    MotivoFallo.NO_ENCONTRADO -> stringResource(
-        R.string.sinc_fallo_no_encontrado,
-        stringResource(if (modo == Modo.EMPAREJAR) R.string.sinc_emparejar else R.string.sinc_ahora),
-    )
+    MotivoFallo.NO_ENCONTRADO -> stringResource(if (modo == Modo.EMPAREJAR) R.string.sinc_fallo_no_encontrado_emparejar else R.string.sinc_fallo_no_encontrado)
     else -> stringResource(
         when (motivo) {
             MotivoFallo.NO_CONECTA -> R.string.sinc_fallo_no_conecta
@@ -120,6 +119,8 @@ internal fun textoFallo(motivo: MotivoFallo, modo: Modo): String = when (motivo)
             MotivoFallo.RELOJ -> R.string.sinc_fallo_reloj
             MotivoFallo.OCUPADO -> R.string.sinc_fallo_ocupado
             MotivoFallo.CONEXION -> R.string.sinc_fallo_conexion
+            MotivoFallo.SIN_RESPUESTA -> R.string.sinc_fallo_sin_respuesta
+            MotivoFallo.CLAVES_ILEGIBLES -> R.string.sinc_fallo_claves
             else -> R.string.sinc_fallo_sin_camino
         },
     )

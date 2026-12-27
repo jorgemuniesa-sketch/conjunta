@@ -57,7 +57,7 @@ class MotivoDelFalloTest {
         val futuro = System.currentTimeMillis() + 2 * 24 * 60 * 60_000L
         b.insertar("people", mapOf("id" to "p1", "name" to "Ana", "actualizado_en" to futuro, "origen" to b.id, "borrado" to false))
         val fallo = runCatching { sincronizarJuntos(a, b) }.exceptionOrNull()
-        assertTrue(fallo is RelojAdelantado)
+        assertTrue(fallo is ErrorSincronizacion.RelojMalPuesto)
         val ultima = a.sincronizador.ultima.value!!
         assertEquals(false, ultima.ok)
         assertEquals(MotivoFallo.RELOJ, ultima.motivo)

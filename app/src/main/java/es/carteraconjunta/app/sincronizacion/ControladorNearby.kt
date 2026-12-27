@@ -9,6 +9,7 @@ import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.ConnectionsClient
 import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.core.seguridad.SecretosIlegibles
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.Limites
 import es.carteraconjunta.core.sincronizacion.Rol
@@ -25,9 +26,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 
 /** Lo que se hace con los dos móviles delante. */
 enum class Modo { EMPAREJAR, SINCRONIZAR }
@@ -40,10 +44,10 @@ enum class MotivoFallo {
     /** Se vio al otro móvil, pero la conexión por Bluetooth no llegó a hacerse. */
     NO_CONECTA,
 
-    /** Nearby no pudo empezar y no dijo por qué. */
+    /** Nearby no pudo empezar por algo que esta app no conoce. */
     NEARBY,
 
-    /** Los servicios de Google han fallado por dentro (8), también al repetirlo: no es un permiso ni un ajuste. */
+    /** Los servicios de Google han fallado por dentro (8, 13…) o no contestan, también al repetirlo: no es un permiso ni un ajuste. */
     FALLO_GOOGLE,
 
     /** Este móvil no está en ninguna wifi (o tiene una VPN puesta): por ahí no se busca. */
@@ -64,6 +68,12 @@ enum class MotivoFallo {
     /** Otra app está usando la conexión con móviles cercanos (8050). */
     OTRA_APP,
     NO_COINCIDE, CANCELADO_OTRO, NO_EMPAREJADO, VERSION, OCUPADO, CONEXION,
+
+    /** Nadie ha dicho en este móvil si el código coincidía. */
+    SIN_RESPUESTA,
+
+    /** Las claves guardadas en este móvil no se pueden abrir, así que tampoco guardar un emparejamiento. */
+    CLAVES_ILEGIBLES,
 
     /** Lo que llega del otro móvil viene con horas de más de un día en el futuro: la hora de uno de los dos está mal. */
     RELOJ,
@@ -92,6 +102,9 @@ sealed interface EstadoNearby {
 
     /** No ha salido. Si no se llegó a conectar, [caminos] dice qué pasó por cada uno. */
     data class Fallo(val motivo: MotivoFallo, val caminos: Map<Via, Camino> = emptyMap()) : EstadoNearby
+
+    /** Si hay algo en marcha: ni en reposo ni con algo que leer. */
+    val enCurso: Boolean get() = this !is Inactivo && this !is Hecho && this !is Fallo
 }
 
 /**
@@ -101,7 +114,9 @@ sealed interface EstadoNearby {
  * Busca al otro móvil por Bluetooth y por la wifi de casa a la vez durante [busquedaMs], así que da igual cuál de los dos
  * toque antes el botón y da igual que uno de los caminos no vaya: basta con el otro. Al emparejar, los dos se buscan por la
  * wifi con [ConexionPorWifi] y [Encuentro] hace que acaben hablando por el mismo sitio. Al sincronizar, la wifi es la de
- * siempre, la automática ([porLaWifi]): ya se conocen, y si el otro tiene la app abierta ni siquiera tiene que tocar nada.
+ * siempre, la automática ([porLaWifi]): ya se conocen, y si el otro acaba de abrir la app ni siquiera tiene que tocar nada.
+ *
+ * Si la conexión se corta antes de haber empezado a hablar, los dos vuelven a buscarse solos ([unaVez]).
  *
  * Si no sale, dice por qué con un [MotivoFallo] y cómo estaba cada [Camino].
  */
@@ -111,7 +126,7 @@ class ControladorNearby internal constructor(
     private val busquedaMs: Long = BUSQUEDA_MS,
     private val reintentoEmpezarMs: Long = ConexionNearby.REINTENTO_EMPEZAR_MS,
     private val crearRed: () -> RedDeCasa? = { RedDeCasaNsd.actual(app) },
-    private val porLaWifi: () -> Unit = { app.wifiAlAbrir.intentar() },
+    private val porLaWifi: () -> Unit = { app.wifiAlAbrir.intentar(BUSQUEDA_MS) },
 ) {
 
     private val _estado = MutableStateFlow<EstadoNearby>(EstadoNearby.Inactivo)
@@ -179,8 +194,9 @@ class ControladorNearby internal constructor(
             cancelado = true
             _estado.value = EstadoNearby.Inactivo
         }
-        decision?.complete(false)
-        encuentro?.terminar()
+        // Si se estaba preguntando por el código, corta quien está hablando, después de decirle al otro móvil que no: si se
+        // cortara aquí, allí parecería que se ha perdido la conexión.
+        if (decision?.complete(false) != true) encuentro?.terminar()
         trabajo?.cancel()
     }
 
@@ -210,18 +226,62 @@ class ControladorNearby internal constructor(
         }
     }
 
-    private suspend fun ejecutar(modo: Modo, sinPermiso: Set<Via>, este: Int) = coroutineScope {
+    private suspend fun ejecutar(modo: Modo, sinPermiso: Set<Via>, este: Int) {
+        try {
+            if (!withContext(Dispatchers.IO) { clavesLegibles() }) {
+                poner(este, EstadoNearby.Fallo(MotivoFallo.CLAVES_ILEGIBLES))
+                return
+            }
+            var espera = busquedaMs
+            for (vez in 1..VECES) {
+                if (!unaVez(modo, sinPermiso, este, espera, ultima = vez == VECES)) return
+                // El otro móvil también ha visto que se cortaba y vuelve a buscar: están juntos, así que se encuentran antes.
+                delay(ENTRE_VECES_MS)
+                espera = minOf(busquedaMs, OTRA_VEZ_MS)
+            }
+        } finally {
+            // Pase lo que pase, la pantalla no se queda buscando ni pasando cambios sin nadie detrás.
+            poner(este, EstadoNearby.Fallo(MotivoFallo.CONEXION)) { it.enCurso }
+        }
+    }
+
+    /** Lo que se sabe de una conversación con el otro móvil, para decir por qué no ha acabado bien. */
+    private class Charla {
+        /** Ya se ha enseñado el código o el otro ha demostrado ser el emparejado: un corte desde aquí no se repite solo. */
+        @Volatile
+        var empezada = false
+
+        /** Lo que ha dicho la persona del código; null si aún no se le ha preguntado o no ha contestado. */
+        @Volatile
+        var coincide: Boolean? = null
+
+        /** Se le ha preguntado y no ha contestado a tiempo. */
+        @Volatile
+        var sinRespuesta = false
+
+        /** Se ha llegado a sincronizar y el otro aún no ha demostrado ser el emparejado: si falla, hay que apuntarlo. */
+        @Volatile
+        var sinAutenticar = false
+    }
+
+    /**
+     * Busca al otro móvil, como mucho [esperaMs], y habla con él. Devuelve si hay que volver a empezar: con un Bluetooth de
+     * verdad es normal que la primera conexión se corte nada más hacerse, y si aún no se había pasado nada, se repite solo
+     * (menos en la [ultima]).
+     */
+    private suspend fun unaVez(modo: Modo, sinPermiso: Set<Via>, este: Int, esperaMs: Long, ultima: Boolean): Boolean = coroutineScope {
         val sincronizador = app.sincronizador
         val antes = sincronizador.ultima.value
         val encuentro = Encuentro(this)
         this@ControladorNearby.encuentro = encuentro
-        var dijoQueNo = false
+        val charla = Charla()
+        var via = Via.NEARBY
         try {
             val conWifi = buscar(encuentro, modo, sinPermiso, este)
             // Al sincronizar en casa, la automática puede acabar antes que nadie: con eso basta.
             val sola = async { sincronizador.ultima.filterNotNull().first { conWifi && it !== antes && acaba(it) } }
             encuentro.yaEstan(quedaOtro = modo == Modo.SINCRONIZAR && conWifi)
-            val hallado = withTimeoutOrNull(busquedaMs) {
+            val hallado = withTimeoutOrNull(esperaMs) {
                 select {
                     encuentro.elegida.onAwait { it }
                     sola.onAwait { it }
@@ -230,29 +290,51 @@ class ControladorNearby internal constructor(
             when (hallado) {
                 is UltimaSincronizacion -> poner(este, comoAcaba(modo, hallado))
                 is Encontrado -> {
-                    encuentro.quedarseCon(hallado.via)
+                    via = hallado.via
+                    encuentro.quedarseCon(via)
                     poner(este, EstadoNearby.Conectando)
+                    if (modo == Modo.EMPAREJAR) {
+                        launch {
+                            delay(HASTA_EL_CODIGO_MS)
+                            if (!charla.empezada) hallado.conexion.canal.cerrar()
+                        }
+                    }
                     try {
-                        withContext(Dispatchers.IO) { hablar(modo, hallado, este) { dijoQueNo = !it } }
-                    } catch (e: java.io.IOException) {
+                        withContext(Dispatchers.IO) { hablar(modo, hallado, este, charla) }
+                    } catch (e: IOException) {
+                        ensureActive()
                         // El otro puede haber cortado porque ya os habéis pasado todo por la wifi.
                         val yaEsta = if (conWifi && modo == Modo.SINCRONIZAR) withTimeoutOrNull(OTRA_VIA_MS) { sola.await() } else null
-                        if (yaEsta == null) throw e
-                        poner(este, comoAcaba(modo, yaEsta))
+                        when {
+                            yaEsta != null -> poner(este, comoAcaba(modo, yaEsta))
+                            charla.empezada || ultima -> throw e
+                            else -> return@coroutineScope true
+                        }
                     }
                 }
-                else -> poner(este, sinConexion(encuentro))
+                else -> poner(este, sinConexion(encuentro, sincronizador.ultima.value?.takeIf { it !== antes && it.via == Via.WIFI && !it.ok }))
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            poner(este, EstadoNearby.Fallo(motivo(e, dijoQueNo)))
+            poner(este, EstadoNearby.Fallo(if (charla.sinRespuesta) MotivoFallo.SIN_RESPUESTA else motivo(e, charla.coincide == false)))
+            // Se apunta ahora, y no al fallar, porque mientras tanto podía haber ido bien por la wifi.
+            if (charla.sinAutenticar && e !is SincronizacionOcupada) withContext(Dispatchers.IO) { sincronizador.anotarFallo(via, e) }
         } finally {
             decision = null
             if (this@ControladorNearby.encuentro === encuentro) this@ControladorNearby.encuentro = null
             encuentro.terminar()
             coroutineContext.cancelChildren()
         }
+        false
+    }
+
+    /** Sin poder abrir el almacén no se podría guardar el emparejamiento, y el otro móvil ya lo habría dado por hecho. */
+    private fun clavesLegibles(): Boolean = try {
+        app.secretos.claves()
+        true
+    } catch (e: SecretosIlegibles) {
+        false
     }
 
     /** Pone en marcha los dos caminos. Devuelve si se busca también por la wifi. */
@@ -299,20 +381,32 @@ class ControladorNearby internal constructor(
     }
 
     /** Ya hay con quién hablar: el protocolo entero, por el camino elegido. Bloquea: desde un hilo de fondo. */
-    private fun hablar(modo: Modo, hallado: Encontrado, este: Int, alDecidir: (coincide: Boolean) -> Unit) {
+    private fun hablar(modo: Modo, hallado: Encontrado, este: Int, charla: Charla) {
+        try {
+            decirse(modo, hallado, este, charla)
+        } catch (e: ErrorSincronizacion) {
+            // Lo último que se le ha dicho al otro es por qué se corta: hay que dejar que le llegue.
+            hallado.conexion.canal.esperarCierre(CIERRE_AL_FALLAR_MS)
+            throw e
+        }
+    }
+
+    private fun decirse(modo: Modo, hallado: Encontrado, este: Int, charla: Charla) {
         val sincronizador = app.sincronizador
         val c = hallado.conexion
         if (modo == Modo.EMPAREJAR) {
             sincronizador.emparejar(c.canal, c.rol) { codigo ->
+                charla.empezada = true
                 val d = CompletableDeferred<Boolean>()
                 decision = d
                 poner(este, EstadoNearby.Codigo(codigo.legible()))
                 // Mientras una persona mira el código, el otro móvil puede tardar en confirmar.
                 c.canal.esperaMs = DECISION_MS
-                val coincide = runBlocking { withTimeoutOrNull(DECISION_MS) { d.await() } } ?: false
-                alDecidir(coincide)
-                if (coincide) poner(este, EstadoNearby.EsperandoAlOtro)
-                coincide
+                val dicho = runBlocking { withTimeoutOrNull(DECISION_MS) { d.await() } }
+                charla.coincide = dicho
+                charla.sinRespuesta = dicho == null
+                if (dicho == true) poner(este, EstadoNearby.EsperandoAlOtro)
+                dicho == true
             }
             // Si este móvil está recién estrenado, lo que manda es lo del otro.
             MovilNuevo.ceder(app)
@@ -325,17 +419,29 @@ class ControladorNearby internal constructor(
         // se sabe al momento y no hace falta esperar tanto.
         c.canal.esperaMs = ESPERA_SINCRONIZAR_MS
         val maximo = if (hallado.via == Via.WIFI) Limites.MAXIMO_MENSAJE else ConexionNearby.MAXIMO_MENSAJE
-        val r = sincronizador.sincronizar(c.canal, c.rol, hallado.via, maximo, esperaMs = OCUPADO_MS)
+        charla.sinAutenticar = true
+        val r = sincronizador.sincronizar(
+            c.canal, c.rol, hallado.via, maximo, esperaMs = OCUPADO_MS,
+            alAutenticar = {
+                charla.empezada = true
+                charla.sinAutenticar = false
+            },
+            anotarSinAutenticar = false,
+        )
         poner(este, EstadoNearby.Hecho(modo, r.enviados, r.recibidos))
         // El último mensaje lo envía el respondedor: no se corta hasta que el otro lo tenga y cierre.
         if (c.rol == Rol.RESPONDEDOR) c.canal.esperarCierre(CIERRE_MS)
     }
 
-    /** No ha habido conexión: porque no se podía buscar por ningún sitio, o porque el otro móvil no aparece o no conecta. */
-    private fun sinConexion(encuentro: Encuentro): EstadoNearby.Fallo {
+    /**
+     * No ha habido conexión: porque no se podía buscar por ningún sitio, o porque el otro móvil no aparece o no conecta.
+     * [porLaWifi]: lo que ha apuntado la automática de la wifi al ver al otro móvil y no poder hablar con él.
+     */
+    private fun sinConexion(encuentro: Encuentro, porLaWifi: UltimaSincronizacion?): EstadoNearby.Fallo {
         val como = synchronized(cerrojo) { caminos }
+        fun seVioPor(via: Via) = encuentro.seVioPor(via) || (via == Via.WIFI && porLaWifi != null)
         val motivo = when {
-            encuentro.seVioAlOtro -> MotivoFallo.NO_CONECTA
+            Via.entries.any(::seVioPor) -> MotivoFallo.NO_CONECTA
             como.values.all { it.motivo != null } -> MotivoFallo.SIN_CAMINO
             else -> MotivoFallo.NO_ENCONTRADO
         }
@@ -344,7 +450,7 @@ class ControladorNearby internal constructor(
             como.mapValues { (via, camino) ->
                 when {
                     camino.motivo != null -> camino
-                    encuentro.seVioPor(via) -> Camino(MotivoFallo.NO_CONECTA, encuentro.ultimoCodigo.takeIf { via == Via.NEARBY }, camino.ubicacionApagada)
+                    seVioPor(via) -> Camino(MotivoFallo.NO_CONECTA, encuentro.ultimoCodigo.takeIf { via == Via.NEARBY }, camino.ubicacionApagada)
                     else -> Camino(MotivoFallo.NO_ENCONTRADO, ubicacionApagada = via == Via.NEARBY && !ubicacionEncendida())
                 }
             },
@@ -399,7 +505,8 @@ class ControladorNearby internal constructor(
             CommonStatusCodes.API_NOT_CONNECTED,
             SERVICIOS_ACTUALIZANDOSE,
             -> MotivoFallo.GOOGLE_PLAY
-            CommonStatusCodes.INTERNAL_ERROR -> MotivoFallo.FALLO_GOOGLE
+            // Sin código es que no han contestado.
+            null, in ConexionNearby.DE_GOOGLE -> MotivoFallo.FALLO_GOOGLE
             else -> MotivoFallo.NEARBY
         }
 
@@ -410,6 +517,14 @@ class ControladorNearby internal constructor(
 
         /** Cuánto se busca al otro móvil antes de rendirse: da tiempo a que el otro toque el botón un rato después. */
         const val BUSQUEDA_MS = 90_000L
+
+        /** Cuántas veces se busca si la conexión se corta nada más hacerse, lo que duran las siguientes y la pausa entre ellas. */
+        const val VECES = 3
+        const val OTRA_VEZ_MS = 45_000L
+        const val ENTRE_VECES_MS = 1_000L
+
+        /** Lo más que se tarda en tener el código una vez conectados. Si no llega, al otro lado no hay nadie que siga. */
+        const val HASTA_EL_CODIGO_MS = 20_000L
 
         /** Cuánto se espera a que las personas comparen el código. */
         const val DECISION_MS = 120_000L
@@ -426,13 +541,16 @@ class ControladorNearby internal constructor(
         /** Cuánto espera el respondedor a que el otro cierre tras el último mensaje. */
         const val CIERRE_MS = 5_000L
 
+        /** Y cuánto se espera a que le llegue por qué se corta. */
+        const val CIERRE_AL_FALLAR_MS = 2_000L
+
         fun motivo(e: Throwable, dijoQueNo: Boolean): MotivoFallo = when (e) {
             is ErrorSincronizacion.Cancelado -> if (dijoQueNo) MotivoFallo.NO_COINCIDE else MotivoFallo.CANCELADO_OTRO
             is ErrorSincronizacion.OtroMovilDesconocido, is ErrorSincronizacion.AutenticacionFallida -> MotivoFallo.NO_EMPAREJADO
             is ErrorSincronizacion.VersionDistinta, is EsquemaDistinto -> MotivoFallo.VERSION
-            is RelojAdelantado -> MotivoFallo.RELOJ
+            is ErrorSincronizacion.RelojMalPuesto -> MotivoFallo.RELOJ
             is SincronizacionOcupada -> MotivoFallo.OCUPADO
-            is java.io.IOException -> if (dijoQueNo) MotivoFallo.NO_COINCIDE else MotivoFallo.CONEXION
+            is IOException -> if (dijoQueNo) MotivoFallo.NO_COINCIDE else MotivoFallo.CONEXION
             else -> MotivoFallo.CONEXION
         }
     }

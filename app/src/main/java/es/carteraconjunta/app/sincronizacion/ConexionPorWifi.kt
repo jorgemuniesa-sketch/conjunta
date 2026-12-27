@@ -232,6 +232,9 @@ internal class ConexionPorWifi(
                 // Se ha dejado de buscar.
             } catch (e: IOException) {
                 // El puerto se ha cerrado: no hay nada más que hacer aquí.
+            } catch (e: RuntimeException) {
+                // La búsqueda de la red de Android puede negarse (sin permiso, demasiadas a la vez): por aquí no se puede,
+                // pero no se cierra la app y queda el Bluetooth.
             }
         }
         guardar(delFinal) { h.interrupt() }
@@ -240,7 +243,8 @@ internal class ConexionPorWifi(
 
     /**
      * La conexión ya hecha. Un socket dice enseguida si el otro corta, y lo último enviado llega aunque después se
-     * cierre: por eso [esperaMs] no cambia nada (vale [LECTURA_MS]) y [esperarCierre] no hace falta.
+     * cierre: por eso [esperaMs] no cambia nada (vale [LECTURA_MS]) y [esperarCierre] no hace falta. Si el otro se queda
+     * callado antes de enseñar el código, corta [ControladorNearby].
      */
     private class CanalDeSocket(private val canal: Canal, private val alCerrar: () -> Unit) : CanalDeMovil, Canal by canal {
         override var esperaMs: Long = LECTURA_MS.toLong()

@@ -18,11 +18,14 @@ import es.carteraconjunta.core.sincronizacion.EscuchaLocal
 import es.carteraconjunta.core.sincronizacion.Rol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -94,31 +97,24 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
         // Solo en la dirección de la wifi, puerto elegido por el sistema y una conexión en cola.
         val servidor = ServerSocket(0, 1, wifi.direccion)
         val escucha = EscuchaLocal(servidor)
-        val alCancelar = currentCoroutineContext().job.invokeOnCompletion { escucha.cerrar() }
-        val anuncio = try {
-            anunciar(nsd, wifi, nombreServicio(idPropio, clave, turno, app.packageName), servidor.localPort, wifi.direccion)
-        } catch (e: Exception) {
-            alCancelar.dispose()
-            escucha.cerrar()
-            throw e
-        }
-        try {
-            val resultado = escucha.esperar(hasta, ::esLocal) { canal, autenticada ->
-                app.sincronizador.sincronizar(
-                    canal, Rol.RESPONDEDOR, Via.WIFI,
-                    alAutenticar = {
-                        sincronizando = true
-                        autenticada()
-                    },
-                    // Quien no llega a autenticarse es cualquiera de la red, no el otro móvil: no cuenta como fallo.
-                    anotarSinAutenticar = false,
-                )
+        return cerrandoAlCancelar(escucha::cerrar) {
+            val anuncio = anunciar(nsd, wifi, nombreServicio(idPropio, clave, turno, app.packageName), servidor.localPort, wifi.direccion)
+            try {
+                val resultado = escucha.esperar(hasta, ::esLocal) { canal, autenticada ->
+                    app.sincronizador.sincronizar(
+                        canal, Rol.RESPONDEDOR, Via.WIFI,
+                        alAutenticar = {
+                            sincronizando = true
+                            autenticada()
+                        },
+                        // Quien no llega a autenticarse es cualquiera de la red, no el otro móvil: no cuenta como fallo.
+                        anotarSinAutenticar = false,
+                    )
+                }
+                resultado != null
+            } finally {
+                retirar(nsd, anuncio)
             }
-            return resultado != null
-        } finally {
-            retirar(nsd, anuncio)
-            alCancelar.dispose()
-            escucha.cerrar()
         }
     }
 
@@ -152,27 +148,26 @@ internal class SincronizacionWifi(private val app: AppConjunta, private val vent
             if (intento > 0) delay(ESPERA_ENTRE_INTENTOS_MS)
             // El socket sale por la wifi aunque haya otra red activa.
             val socket: Socket = wifi.red.socketFactory.createSocket()
-            val alCancelar = currentCoroutineContext().job.invokeOnCompletion { socket.close() }
             var autenticado = false
             try {
-                socket.connect(destino, CONEXION_MS)
-                socket.soTimeout = EscuchaLocal.LECTURA_MS
-                app.sincronizador.sincronizar(
-                    CanalDeFlujos(socket.getInputStream(), socket.getOutputStream()), Rol.INICIADOR, Via.WIFI,
-                    alAutenticar = {
-                        autenticado = true
-                        sincronizando = true
-                    },
-                    anotarSinAutenticar = false,
-                )
+                cerrandoAlCancelar(socket::close) {
+                    socket.connect(destino, CONEXION_MS)
+                    socket.soTimeout = EscuchaLocal.LECTURA_MS
+                    app.sincronizador.sincronizar(
+                        CanalDeFlujos(socket.getInputStream(), socket.getOutputStream()), Rol.INICIADOR, Via.WIFI,
+                        alAutenticar = {
+                            autenticado = true
+                            sincronizando = true
+                        },
+                        anotarSinAutenticar = false,
+                    )
+                }
                 return true
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 val reintentable = !autenticado && (e is IOException || e is SincronizacionOcupada)
                 if (!reintentable) throw e
                 ultimo = e
-            } finally {
-                alCancelar.dispose()
-                socket.close()
             }
         }
         // Se ha visto al otro móvil en la wifi y no ha habido forma de conectar: queda dicho en Ajustes (la conexión). Lo
@@ -388,15 +383,31 @@ internal class WifiAlAbrir(private val app: AppConjunta) : Application.ActivityL
     private var actual: SincronizacionWifi? = null
     private var intento: Job? = null
 
-    /** Lanza un intento si el móvil está emparejado y no hay otro en marcha. */
+    /** Hasta cuándo busca el intento en marcha. */
+    private var hasta = 0L
+
+    /**
+     * Lanza un intento si el móvil está emparejado y no hay otro en marcha. Con [minimoMs] (al tocar *Sincronizar ahora*),
+     * uno al que le quede menos que eso empieza de nuevo: el que se lanzó al abrir la app se acabaría mientras la pantalla
+     * sigue diciendo que busca.
+     */
     @Synchronized
-    fun intentar() {
-        if (intento?.isActive == true || !app.preferencias.configurada) return
+    fun intentar(minimoMs: Long = 0) {
+        if (!app.preferencias.configurada) return
+        val anterior = intento
+        if (anterior?.isActive == true) {
+            if (actual?.sincronizando == true || hasta - System.currentTimeMillis() >= minimoMs) return
+            anterior.cancel()
+        }
         val wifi = SincronizacionWifi(app)
         actual = wifi
+        val fin = System.currentTimeMillis() + SincronizacionWifi.VENTANA_MS
+        hasta = fin
         intento = app.ambito.launch {
+            // Solo hay uno a la vez: el que se acaba de parar (al salir de la app y volver) termina antes de cerrar lo suyo.
+            anterior?.join()
             try {
-                if (app.emparejado()) wifi.intentar()
+                if (app.emparejado()) wifi.intentar(fin)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -428,15 +439,46 @@ internal class WifiAlAbrir(private val app: AppConjunta) : Application.ActivityL
     override fun onActivityDestroyed(activity: Activity) = Unit
 }
 
+/**
+ * Hace [trabajo], que espera en un socket sin enterarse de que se cancela, y cierra con [cerrar] en cuanto se cancele (así deja
+ * de esperar en el acto) o al terminar.
+ */
+internal suspend fun <T> cerrandoAlCancelar(cerrar: () -> Unit, trabajo: suspend () -> T): T = coroutineScope {
+    val guardia = launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            awaitCancellation()
+        } finally {
+            cerrar()
+        }
+    }
+    try {
+        trabajo()
+    } finally {
+        guardia.cancel()
+    }
+}
+
 internal val AppConjunta.wifiAlAbrir: WifiAlAbrir
     get() = servicio("sincronizacion.wifi.alabrir") { WifiAlAbrir(this) }
 
-/** La wifi activa y la dirección IPv4 privada de este móvil en ella. null si la red activa no es una wifi. */
+/** La wifi a la que está conectado el móvil y su dirección IPv4 privada en ella. */
 internal class RedWifi(val red: Network, val direccion: InetAddress) {
     companion object {
+        /**
+         * La wifi en la que está el móvil, o null si no está en ninguna o va por una VPN (que no deja pasar lo de la red de
+         * casa). Vale también una wifi sin internet con los datos móviles encendidos: Android sale entonces por los datos y la
+         * wifi no es la red activa, pero los dos móviles se ven igual por ella.
+         */
         fun actual(context: Context): RedWifi? {
             val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
-            val red = cm.activeNetwork ?: return null
+            val activa = cm.activeNetwork
+            if (activa != null && cm.getNetworkCapabilities(activa)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) return null
+            // Preguntar por las redes de una en una sería esperar a sus avisos; esto las da ya, que es lo que hace falta.
+            @Suppress("DEPRECATION")
+            return (listOfNotNull(activa) + cm.allNetworks).firstNotNullOfOrNull { deWifi(cm, it) }
+        }
+
+        private fun deWifi(cm: ConnectivityManager, red: Network): RedWifi? {
             val capacidades = cm.getNetworkCapabilities(red) ?: return null
             if (!capacidades.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                 capacidades.hasTransport(NetworkCapabilities.TRANSPORT_VPN)

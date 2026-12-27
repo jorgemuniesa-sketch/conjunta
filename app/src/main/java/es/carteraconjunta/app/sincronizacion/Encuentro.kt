@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
@@ -44,7 +45,8 @@ internal class Encuentro(private val ambito: CoroutineScope) {
         busquedas[via] = busqueda
         caminos += ambito.launch {
             try {
-                withContext(Dispatchers.IO) { busqueda.empezar() }
+                // Nearby puede tardar minutos en contestar: al dejar de buscar no se espera a que lo haga.
+                runInterruptible(Dispatchers.IO) { busqueda.empezar() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -61,6 +63,7 @@ internal class Encuentro(private val ambito: CoroutineScope) {
                     // Quien manda puede tardar en hablar si justo está acabando otra sincronización.
                     c.canal.esperaMs = PRIMER_MENSAJE_MS
                     val primero = withContext(Dispatchers.IO) { c.canal.recibir() }
+                    c.canal.esperaMs = ConexionNearby.ESPERA_MS
                     elegida.complete(Encontrado(via, ConexionEstablecida(CanalYaEmpezado(primero, c.canal), c.rol)))
                 } catch (e: CancellationException) {
                     throw e

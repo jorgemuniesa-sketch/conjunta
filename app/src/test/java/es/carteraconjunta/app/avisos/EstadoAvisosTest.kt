@@ -260,7 +260,7 @@ class EstadoAvisosTest {
             )
             sincronizador.anotarFallo(Via.WIFI, java.io.IOException("se cortó"))
             assertEquals(0, llamadas)
-            sincronizador.anotarFallo(Via.WIFI, es.carteraconjunta.app.sincronizacion.RelojAdelantado())
+            sincronizador.anotarFallo(Via.WIFI, es.carteraconjunta.core.sincronizacion.ErrorSincronizacion.RelojMalPuesto())
             sincronizador.anotarFallo(Via.NEARBY, es.carteraconjunta.core.sincronizacion.ErrorSincronizacion.VersionDistinta(10, 9, "1.0.40"))
             assertEquals(2, llamadas)
         } finally {

@@ -91,7 +91,7 @@ internal class ConexionNearby(
     private val turno = Any()
 
     /** Los móviles a la vista (identificador de Nearby → su nombre). */
-    private val vistos = HashMap<String, String>()
+    private val vistos = LinkedHashMap<String, String>()
 
     /** Reintentos ya hechos con cada móvil, para alargar la espera del siguiente. */
     private val intentos = HashMap<String, Int>()
@@ -124,8 +124,12 @@ internal class ConexionNearby(
 
     private val payloads = object : PayloadCallback() {
         override fun onPayloadReceived(id: String, payload: Payload) {
-            if (id != endpoint || payload.type != Payload.Type.BYTES) return
-            payload.asBytes()?.let { canal?.entregar(it) }
+            if (payload.type != Payload.Type.BYTES) {
+                // La app solo se pasa mensajes: un archivo no es suyo, y Nearby lo iría guardando en el móvil.
+                cliente.cancelPayload(payload.id)
+                return
+            }
+            if (id == endpoint) payload.asBytes()?.let { canal?.entregar(it) }
         }
 
         override fun onPayloadTransferUpdate(id: String, update: PayloadTransferUpdate) = Unit
@@ -199,9 +203,9 @@ internal class ConexionNearby(
      * La conexión es «no disruptiva»: Nearby no cambia la wifi del móvil para ir más rápido, así que nadie se queda sin
      * su wifi mientras se sincroniza; lo que se pasa cabe de sobra por Bluetooth.
      *
-     * Un fallo de dentro de los servicios de Google (el 8 y otros [PASAJEROS]) se reintenta: Google dice que suele
-     * arreglarse solo al repetir. Si al final solo sale una de las dos cosas, se sigue con ella: basta con que un móvil
-     * se anuncie y el otro busque.
+     * Un fallo de los que suelen irse solos al repetir (el 8 de los servicios de Google y otros [PASAJEROS]) se
+     * reintenta. Si al final solo sale una de las dos cosas, se sigue con ella: basta con que un móvil se anuncie y el
+     * otro busque.
      */
     override fun empezar() {
         for (intento in 1..INTENTOS_EMPEZAR) {
@@ -306,10 +310,11 @@ internal class ConexionNearby(
 
     /**
      * Algo no salió con [id]: se anota el código, se deja libre la conexión (cortándola si [cortar]) y, si el otro móvil
-     * sigue a la vista, se vuelve a pedir tras una espera que crece con cada intento.
+     * sigue a la vista, se vuelve a pedir tras una espera que crece con cada intento. Nearby puede haberle dado ya otro
+     * identificador al mismo móvil (volvió a anunciarse): si [id] ya no se ve, se pide a quien se vea.
      */
     private fun fallo(id: String, codigo: Int?, cortar: Boolean = false) {
-        val reintentar = synchronized(this) {
+        val siguiente = synchronized(this) {
             if (terminada || conectado.isCompleted) return
             if (codigo != null) ultimoCodigo = codigo
             if (endpoint == id) {
@@ -318,13 +323,13 @@ internal class ConexionNearby(
                 canal = null
                 rol = null
             }
-            val n = (intentos[id] ?: 0) + 1
-            intentos[id] = n
-            if (id in vistos) n else null
+            intentos[id] = (intentos[id] ?: 0) + 1
+            val otro = if (id in vistos) id else vistos.keys.lastOrNull()
+            otro?.let { Triple(it, maxOf(intentos[it] ?: 0, 1), nombre < vistos.getValue(it)) }
         }
         principal.removeCallbacksAndMessages(turno)
         if (cortar) cliente.disconnectFromEndpoint(id)
-        if (reintentar != null) programar(id, esperaReintento(reintentar, nombre < (vistos[id] ?: "")))
+        siguiente?.let { (otro, n, soyMenor) -> programar(otro, esperaReintento(n, soyMenor)) }
     }
 
     /** Cuánto esperar antes del intento [n]: crece hasta un tope y lleva algo de azar para no chocar con el otro. */
@@ -369,17 +374,27 @@ internal class ConexionNearby(
     class NoEmpieza(val codigo: Int?) : IOException("Nearby no ha podido empezar a buscar")
 
     companion object {
-        /** Cuántas veces se intenta empezar si Google falla por dentro, y la pausa tras la primera (la siguiente, el doble). */
+        /** Cuántas veces se intenta empezar si algo falla de forma pasajera, y la pausa tras la primera (la siguiente, el doble). */
         const val INTENTOS_EMPEZAR = 3
         const val REINTENTO_EMPEZAR_MS = 2_000L
 
-        /** Fallos de los servicios de Google que suelen irse al repetir: 7, 8 (error interno), 13, 14 y 15. */
-        private val PASAJEROS = setOf(
+        /** Fallos de dentro de los servicios de Google: 7, 8 (error interno), 13, 14 y 15. No son permisos ni ajustes. */
+        val DE_GOOGLE = setOf(
             CommonStatusCodes.NETWORK_ERROR,
             CommonStatusCodes.INTERNAL_ERROR,
             CommonStatusCodes.ERROR,
             CommonStatusCodes.INTERRUPTED,
             CommonStatusCodes.TIMEOUT,
+        )
+
+        /**
+         * Los que suelen irse al repetir: los de Google, la radio que no responde (8007: el Bluetooth recién encendido) y lo
+         * que quede de una búsqueda anterior que aún se está cerrando (8008 y 8009).
+         */
+        private val PASAJEROS = DE_GOOGLE + setOf(
+            ConnectionsStatusCodes.STATUS_RADIO_ERROR,
+            ConnectionsStatusCodes.STATUS_ALREADY_HAVE_ACTIVE_STRATEGY,
+            ConnectionsStatusCodes.STATUS_OUT_OF_ORDER_API_CALL,
         )
 
         /** El código de estado de Nearby de un fallo, si lo trae (directamente o como causa). */

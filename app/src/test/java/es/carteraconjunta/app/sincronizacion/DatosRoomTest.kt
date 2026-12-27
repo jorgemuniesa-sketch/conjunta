@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.sincronizacion
 
+import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.MarcaDeAgua
 import es.carteraconjunta.core.sincronizacion.Registro
 import es.carteraconjunta.core.sincronizacion.Secreto
@@ -215,7 +216,7 @@ class DatosRoomTest {
     fun rechazaFechasDeCambioEnElFuturo() {
         val futuro = Registro("people", "p1", Long.MAX_VALUE, a.id, false, JsonObject(mapOf("name" to JsonPrimitive("Ana"))))
         // Es la hora de un móvil, no la versión: se dice así (antes salía como «versiones distintas»).
-        assertThrows(RelojAdelantado::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        assertThrows(ErrorSincronizacion.RelojMalPuesto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
         assertNull(b.datos.leer("people", "p1"))
     }
 
@@ -271,7 +272,7 @@ class DatosRoomTest {
         val futuro = recibido.copy(
             datos = JsonObject(recibido.datos + mapOf("alias" to JsonPrimitive("Para siempre"), "ajustes_en" to JsonPrimitive(Long.MAX_VALUE), "ajustes_origen" to JsonPrimitive(a.id))),
         )
-        assertThrows(RelojAdelantado::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
+        assertThrows(ErrorSincronizacion.RelojMalPuesto::class.java) { b.datos.aplicar(a.id, listOf(futuro), emptyMap(), MarcaDeAgua()) }
         assertEquals(antes, b.volcar("accounts"))
     }
 
