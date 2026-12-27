@@ -6,6 +6,7 @@ import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
@@ -204,7 +205,13 @@ class WidgetsTest {
         assertEquals("\u2212100,00\u00A0€", texto(mes, R.id.escritorio_cifra))
         assertEquals("1.010,00\u00A0€", texto(cartera, R.id.escritorio_cifra))
         assertEquals("Total", texto(cartera, R.id.escritorio_subtitulo_derecha))
+        // Y los círculos dicen lo mismo que el nombre en cada uno: los dos llenos, y solo lo que se pisa.
+        assertEquals(R.drawable.escritorio_circulos_total, circulos(cartera))
+        assertEquals(R.drawable.escritorio_circulos_conjunta, circulos(mes))
     }
+
+    private fun circulos(id: Int): Int =
+        shadowOf(vista(id).findViewById<ImageView>(R.id.escritorio_circulos).drawable).createdFromResId
 
     @Test
     fun sinEstrenarInvitanAAbrirLaApp() {

@@ -59,9 +59,20 @@ private val PARECIDO = Dinero(2_000)
  * La frase del mes de una vista: «Lleváis gastados **1.410 €** este mes, **132 € menos** de lo habitual.». En la vista de
  * una persona, con su nombre. En euros redondos: los céntimos están en la lista. Con los importes ocultos se queda la
  * comparación en tanto por ciento, que no dice cuánto se gasta. Con [cerrado], un mes que ya acabó: «En noviembre gastasteis…».
+ *
+ * [deCategorias] es lo gastado sin restar lo recibido por Bizum ([es.carteraconjunta.core.categorias.TotalesMes.gastosDeCategorias]):
+ * si lo recibido lo cubre todo, los gastos son cero pero sí se ha gastado, y se dice así.
  */
 @Composable
-internal fun fraseDelMes(vista: Vista, nombre: String, gastado: Dinero, habitual: RitmoHabitual?, dia: Int, cerrado: YearMonth? = null): String {
+internal fun fraseDelMes(
+    vista: Vista,
+    nombre: String,
+    gastado: Dinero,
+    habitual: RitmoHabitual?,
+    dia: Int,
+    cerrado: YearMonth? = null,
+    deCategorias: Dinero = gastado,
+): String {
     val ocultos = LocalImportesOcultos.current
     val deSiempre = habitual?.medio?.getOrNull(dia - 1)?.takeIf { dia >= DIA_PARA_COMPARAR && it.centimos > 0 }
     val sujeto = when (vista) {
@@ -70,6 +81,9 @@ internal fun fraseDelMes(vista: Vista, nombre: String, gastado: Dinero, habitual
         else -> stringResource(R.string.mes_sujeto_persona, nombre)
     }
     val cuanto = FormatoAnalisis.eurosRedondos(gastado)
+    if (gastado.centimos == 0L && deCategorias.centimos > 0) {
+        return if (cerrado == null) stringResource(R.string.mes_cubierto) else stringResource(R.string.mes_cerrado_cubierto, Formato.mesLargo(cerrado).lowercase())
+    }
     if (cerrado != null) return fraseDeMesCerrado(vista, nombre, cuanto, gastado, deSiempre.takeUnless { ocultos }, cerrado)
     if (gastado.centimos == 0L) {
         return when (vista) {

@@ -122,19 +122,23 @@ fun PantallaResumenAnual(
 /** Los años que caben en el selector. */
 private const val ANOS_A_ELEGIR = 5
 
-/** El año en una frase (lo ahorrado y qué parte es de lo que ha entrado) y sus tres cifras. */
+/**
+ * El año en una frase (lo ahorrado y qué parte es de los ingresos) y sus tres cifras. En la conjunta, lo gastado: se
+ * llena con traspasos, que no son ingresos, y lo que «queda» o lo que sale de más no serían verdad.
+ */
 @Composable
 private fun ElAno(r: ResumenAnual, vista: Vista, nombre: String, enCurso: Boolean) {
     val cuanto = importeEnPantalla(FormatoAnalisis.eurosRedondos(Dinero(Math.abs(r.ahorro.centimos))))
-    val sujeto = when (vista) {
-        Vista.TOTAL -> stringResource(if (enCurso) R.string.ano_sujeto_total else R.string.ano_sujeto_total_cerrado)
-        Vista.CONJUNTA -> stringResource(R.string.ano_sujeto_conjunta)
-        else -> stringResource(if (enCurso) R.string.ano_sujeto_persona else R.string.ano_sujeto_persona_cerrado, nombre)
+    val sujeto = if (vista == Vista.TOTAL) {
+        stringResource(if (enCurso) R.string.ano_sujeto_total else R.string.ano_sujeto_total_cerrado)
+    } else {
+        stringResource(if (enCurso) R.string.ano_sujeto_persona else R.string.ano_sujeto_persona_cerrado, nombre)
     }
     val tasa = r.tasaAhorro
     Tarjeta(separacion = Espacio.l) {
         Frase(
             when {
+                vista == Vista.CONJUNTA -> stringResource(R.string.ano_frase_conjunta, importeEnPantalla(FormatoAnalisis.eurosRedondos(r.gastos)), r.ano)
                 r.ahorro.esNegativo -> stringResource(R.string.ano_frase_negativa, cuanto)
                 tasa != null -> stringResource(R.string.ano_frase, sujeto, cuanto, FormatoAnalisis.entero(tasa))
                 else -> stringResource(R.string.ano_frase_sin_tasa, sujeto, cuanto)
@@ -143,7 +147,7 @@ private fun ElAno(r: ResumenAnual, vista: Vista, nombre: String, enCurso: Boolea
         Cifras(
             listOfNotNull(
                 Cifra(stringResource(R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.ingresos))),
-                Cifra(stringResource(R.string.analisis_gastado), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.gastos))),
+                Cifra(stringResource(R.string.analisis_gastos), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.gastos))),
                 Cifra(stringResource(R.string.analisis_ano_invertido), importeEnPantalla(FormatoAnalisis.eurosRedondos(r.invertido))).takeIf { r.invertido.centimos > 0 },
             ),
         )

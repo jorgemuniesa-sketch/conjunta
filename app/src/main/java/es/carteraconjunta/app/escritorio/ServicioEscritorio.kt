@@ -110,12 +110,14 @@ internal class ServicioEscritorio(
         } else {
             calculo.contenido(tipo, aspecto.vista)
         }
-        return PintorEscritorio.vistas(app, contenido, aspecto.copy(nombreVista = nombreDe(contenido, aspecto)), tamanos)
+        return PintorEscritorio.vistas(app, contenido, deLoQueSeVe(contenido, aspecto), tamanos)
     }
 
-    /** La cartera de la conjunta es la total: el widget lo dice. */
-    private fun nombreDe(contenido: ContenidoWidget, aspecto: AspectoWidget): String =
-        if (contenido is ContenidoWidget.Cartera && contenido.cifras.vista != aspecto.vista) nombreVista(contenido.cifras.vista) else aspecto.nombreVista
+    /** La cartera de la conjunta es la total: el widget lo dice, con su nombre y con sus círculos. */
+    private fun deLoQueSeVe(contenido: ContenidoWidget, aspecto: AspectoWidget): AspectoWidget {
+        val suya = (contenido as? ContenidoWidget.Cartera)?.cifras?.vista ?: return aspecto
+        return if (suya == aspecto.vista) aspecto else aspecto.copy(vista = suya, nombreVista = nombreVista(suya))
+    }
 
     /** Lo que leen los widgets, de una vez y fuera del hilo principal. */
     suspend fun leer(): CalculoEscritorio = withContext(Dispatchers.IO) {

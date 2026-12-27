@@ -220,7 +220,7 @@ class CapturasMovimientosTest : CapturasBase() {
                 listOf(CompraE("cap-este-mes-plan", "p2", "IE00B4L5Y983", null, hoy.toString(), 5_000, null, null, null, "plan", ahora, "movil-capturas")),
             )
         }
-        for ((cifra, nombre) in listOf("Ha entrado" to "ingresos", "Ahorro" to "ahorro", "Invertido" to "invertido")) {
+        for ((cifra, nombre) in listOf("Ingresos" to "ingresos", "Ahorro" to "ahorro", "Invertido" to "invertido")) {
             escena {
                 esperar("Todo lo demás")
                 pulsar(cifra)

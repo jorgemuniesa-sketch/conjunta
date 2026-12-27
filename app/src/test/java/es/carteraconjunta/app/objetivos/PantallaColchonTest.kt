@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.inicioEntero
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -13,6 +14,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -59,11 +61,11 @@ class PantallaColchonTest {
         arrayOf<Any>(id, nombre, titular, saldo, "hash-$id"),
     )
 
-    private fun gasto(cuenta: String, texto: String, fecha: String, centimos: Long) = app.db.openHelper.writableDatabase.execSQL(
+    private fun gasto(cuenta: String, texto: String, fecha: String, centimos: Long, categoria: String = "supermercado") = app.db.openHelper.writableDatabase.execSQL(
         "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-            "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', 'supermercado', " +
+            "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, " +
             "'manual', NULL, 1, 'movil-a', 0)",
-        arrayOf<Any>(cuenta, "m-$fecha", fecha, centimos, texto),
+        arrayOf<Any>(cuenta, "m-$fecha", fecha, centimos, texto, categoria),
     )
 
     private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
@@ -100,5 +102,20 @@ class PantallaColchonTest {
         pulsar("Inicio")
         esperar("Aún no se sabe lo que cuesta vivir un mes: faltan 3 meses completos de movimientos.")
         esperar("En las cuentas hay 5.000,00\u00A0€.")
+    }
+
+    @Test
+    fun enUnaVistaQueSoloInvierteNoFaltanMesesSinoGastos() {
+        // La de Ana lleva tres meses completos, todos de inversión: ya se sabe que no hay nada que cubrir.
+        listOf(3L, 2L, 1L).forEach { gasto("nomina", "PLAN INVENTADO", mes.minusMonths(it).atDay(2).toString(), -20_000, "inversion") }
+        app.preferencias.elegirVista(Vista.P1)
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("En un mes normal, de estas cuentas no sale ningún gasto.")
+        esperar("En las cuentas hay 5.000,00\u00A0€.")
+        pantalla.onNode(hasText("Vuestro colchón") and hasClickAction()).performScrollTo().performClick()
+        esperar("Lo que cuesta vivir un mes")
+        esperar("En un mes normal, de estas cuentas no sale ningún gasto.")
+        // «Hacen falta 0 meses completos más» no decía nada.
+        assertEquals(0, pantalla.onAllNodesWithText("Aún no se sabe").fetchSemanticsNodes().size)
     }
 }

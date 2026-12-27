@@ -10,12 +10,10 @@ import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.pareja.CifrasPeriodo
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 /*
- * Piezas que comparten la tarjeta de Inicio y la pantalla de la cuenta conjunta: la barra de una parte, la fila de
- * una cifra, el signo y su color, y el tanto por ciento de una parte.
+ * Piezas que comparten la tarjeta de Inicio y la pantalla de la cuenta conjunta: de dónde viene lo que entra y el signo
+ * de una cifra.
  */
 
 /** Lo que ha entrado en [cifras] desde vuestras cuentas: los traspasos. El resto de lo que entra llega de fuera. */
@@ -40,11 +38,3 @@ internal fun DesgloseEntra(cifras: CifrasPeriodo, modifier: Modifier = Modifier)
 
 /** Con el signo delante si es positivo: `+406,83 €`, `-12,00 €`, `0,00 €`. */
 internal fun conSigno(importe: Dinero): String = (if (importe.centimos > 0) "+" else "") + importe.formatear()
-
-/** El tanto por ciento que es [parte] de [total], con un decimal; cero si no hay total. No es dinero: es una proporción. */
-internal fun porcentaje(parte: Dinero, total: Dinero): BigDecimal =
-    if (total.centimos <= 0) {
-        BigDecimal.ZERO
-    } else {
-        BigDecimal(parte.centimos).multiply(BigDecimal(100)).divide(BigDecimal(total.centimos), 1, RoundingMode.HALF_UP)
-    }
