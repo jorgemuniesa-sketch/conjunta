@@ -9,11 +9,14 @@ import com.google.android.gms.nearby.connection.ConnectionsStatusCodes
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.seguridad.AlmacenSecretos
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
 import es.carteraconjunta.core.sincronizacion.ErrorSincronizacion
 import es.carteraconjunta.core.sincronizacion.ResultadoSincronizacion
 import es.carteraconjunta.core.sincronizacion.Rol
+import java.util.Base64
+import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,8 +27,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.Base64
-import kotlin.concurrent.thread
 
 /**
  * Emparejar «estando juntos» de punta a punta, como lo hace la pantalla: este móvil (la app de verdad, con su
@@ -453,6 +454,9 @@ class ControladorNearbyTest {
     @Test
     fun siNoSePuedenAbrirLasClavesSeDiceAntesDeBuscar() {
         java.io.File(app.noBackupFilesDir, "secretos.bin").writeBytes(ByteArray(64) { it.toByte() })
+        // Al arrancar, la app ya pudo leerlo (vacío) y tenerlo en memoria: se olvida, como en un arranque con el archivo ya roto.
+        val almacen = app.secretos.javaClass.getDeclaredField("almacen").apply { isAccessible = true }.get(app.secretos)
+        AlmacenSecretos::class.java.getDeclaredField("cache").apply { isAccessible = true }.set(almacen, null)
         val nearby = controlador()
         nearby.empezar(Modo.EMPAREJAR)
         hasta { nearby.estado.value is EstadoNearby.Fallo }
