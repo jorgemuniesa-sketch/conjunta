@@ -3,6 +3,7 @@ package es.carteraconjunta.app.notificaciones
 import android.content.ClipDescription
 import android.os.Build
 import android.os.PersistableBundle
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.content.ClipData
@@ -18,12 +19,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +49,7 @@ import es.carteraconjunta.app.ui.Espacio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.Hace
@@ -194,7 +194,7 @@ fun PantallaNotificaciones(app: AppConjunta, volverA: String, alVolver: () -> Un
             Tarjeta(separacion = Espacio.l) {
                 CabeceraSeccion(stringResource(R.string.notificaciones_como), icono = R.drawable.ic_pasos)
                 PasoActivar(1, stringResource(R.string.notificaciones_paso_1), null) {
-                    Button(onClick = abrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Boton(onClick = abrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.notificaciones_activar))
                     }
                     if (sinAjuste) BandaAviso(stringResource(R.string.notificaciones_sin_ajuste))
@@ -308,7 +308,7 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
                         Text(s.texto, style = MaterialTheme.typography.bodySmall)
                     }
                     val descripcion = stringResource(R.string.notificaciones_copiar_descripcion)
-                    TextButton(
+                    BotonTexto(
                         onClick = {
                             copiar(context, s.texto)
                             Toast.makeText(context, copiada, Toast.LENGTH_SHORT).show()
@@ -318,7 +318,7 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
                 }
             }
         }
-        TextButton(
+        BotonTexto(
             onClick = alBorrar,
             modifier = Modifier.heightIn(min = 48.dp),
             colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),

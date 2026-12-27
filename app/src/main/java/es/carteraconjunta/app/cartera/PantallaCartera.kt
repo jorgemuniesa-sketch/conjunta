@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +37,7 @@ import es.carteraconjunta.app.datos.db.ImportacionE
 import es.carteraconjunta.app.notificaciones.notificaciones
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
@@ -603,7 +603,7 @@ private fun ContenidoCartera(
             .verticalScroll(desplazamiento)
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.m, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         // Sin ningún ETF no hay cartera que mirar por vistas: sobra el selector.
         if (estado.fondos.isNotEmpty()) SelectorVista(vista, nombres, alElegirVista)
@@ -663,7 +663,7 @@ private fun AvisoDeLaVista(estado: EstadoCartera, vista: Vista, cartera: Cartera
                 stringResource(R.string.cartera_vacia_texto),
                 accion = stringResource(R.string.cartera_etf_anadir) to acciones.anadirFondo,
             )
-            TextButton(
+            BotonTexto(
                 onClick = acciones.importarPartida,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.m).heightIn(min = 48.dp),
             ) {

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.Hueso
@@ -95,7 +95,7 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
             .verticalScroll(desplazamiento)
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             // Arriba, la vuelta y, al otro lado, la acción de la pantalla: el título queda entero debajo.
@@ -103,7 +103,7 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
                 BotonVolver(stringResource(R.string.inicio), alVolver)
                 Spacer(Modifier.weight(1f))
                 if (listo != null && listo.progresos.isNotEmpty()) {
-                    FilledTonalButton(onClick = { editando = NUEVO }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    BotonContorno(onClick = { editando = NUEVO }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.objetivos_anadir), Modifier.padding(start = Espacio.s))
                     }
@@ -205,7 +205,7 @@ private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, n
             if (progreso.cumplido) {
                 val deSobra = progreso.hay - objetivo.importe
                 if (deSobra.centimos > 0) {
-                    FilaDato(stringResource(R.string.objetivos_dato_de_sobra), deSobra.enPantalla(), color = Conjunta.colores.positivo)
+                    FilaDato(stringResource(R.string.objetivos_dato_de_sobra), deSobra.enPantalla(), color = MaterialTheme.colorScheme.onSurface)
                 }
             } else {
                 FilaDato(stringResource(R.string.objetivos_dato_falta), progreso.falta.enPantalla())

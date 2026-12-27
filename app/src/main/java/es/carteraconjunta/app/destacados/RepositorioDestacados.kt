@@ -12,8 +12,10 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Destacados
+import es.carteraconjunta.core.analisis.GastoAcumulado
 import es.carteraconjunta.core.analisis.PrevisionDelMes
 import es.carteraconjunta.core.analisis.ProximosCargos
+import es.carteraconjunta.core.analisis.RitmoHabitual
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
@@ -66,6 +68,9 @@ data class InicioDeVista(
      * en datos hechos a mano para una prueba.
      */
     val calendario: Calendario? = null,
+    /** Lo gastado cada día del mes y lo que se suele llevar gastado: el gráfico y la frase del mes. */
+    val acumulado: GastoAcumulado? = null,
+    val habitual: RitmoHabitual? = null,
 )
 
 class RepositorioDestacados(
@@ -131,6 +136,8 @@ class RepositorioDestacados(
                 ),
                 cuentas = cuentas.filter { vista.incluye(it.titular) }.associateBy { it.id },
                 calendario = calendario,
+                acumulado = analisisDelMes.acumulado,
+                habitual = analisisDelMes.habitual,
             )
         }
     }

@@ -211,7 +211,7 @@ class Preferencias(context: Context) {
         const val PANTALLA_INICIO = "inicio"
 
         /** `inicio_tarjetas` para Inicio; `pantalla_<id>` para las demás (`pantalla_cartera`, `pantalla_etf`…). */
-        fun claveDisposicion(pantalla: String): String = if (pantalla == PANTALLA_INICIO) "inicio_tarjetas" else "pantalla_$pantalla"
+        fun claveDisposicion(pantalla: String): String = "secciones_$pantalla"
 
         /** `periodo_inicio`, `periodo_etf`…: una por gráfica. */
         fun clavePeriodo(grafica: String): String = "periodo_$grafica"

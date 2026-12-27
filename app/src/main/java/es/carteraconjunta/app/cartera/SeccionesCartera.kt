@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -104,7 +104,7 @@ internal fun ListaCompras(
         FilaCompra(c, nombre, nombreFondo, alAsignar, motivo(c))
     }
     if (compras.size > visibles) {
-        TextButton(onClick = { todas = !todas }, modifier = Modifier.conTextoAlineado().heightIn(min = 48.dp)) {
+        BotonTexto(onClick = { todas = !todas }, modifier = Modifier.conTextoAlineado().heightIn(min = 48.dp)) {
             Text(if (todas) stringResource(R.string.cartera_ver_menos) else stringResource(R.string.cartera_ver_todas, compras.size))
         }
     }
@@ -164,7 +164,7 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
                 }
             }
             if (c.isin == null) {
-                TextButton(onClick = { alAsignar(c) }, modifier = Modifier.conTextoAlineado().heightIn(min = 48.dp)) {
+                BotonTexto(onClick = { alAsignar(c) }, modifier = Modifier.conTextoAlineado().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cartera_asignar))
                 }
             }
@@ -210,7 +210,7 @@ internal fun DialogoElegirEtf(titulo: String, fondos: List<Fondo>, alCerrar: () 
                 }
             }
         }
-        TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+        BotonTexto(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
     }
 }
 
@@ -257,11 +257,11 @@ internal fun DialogoSaveback(
         }
         Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             if (elegido != null) {
-                TextButton(onClick = { alElegir(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                BotonTexto(onClick = { alElegir(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cartera_saveback_quitar))
                 }
             }
-            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+            BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
         }
     }
 }
@@ -343,7 +343,7 @@ internal fun DialogoPersonaCsv(nombre: (Persona) -> String, alCerrar: () -> Unit
                 }
             }
         }
-        TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+        BotonTexto(onClick = alCerrar, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
     }
 }
 

@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +48,7 @@ import es.carteraconjunta.app.bancos.accionDeCabecera
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.Hueso
@@ -154,7 +153,7 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
                 .verticalScroll(desplazamiento)
                 .padding(horizontal = Espacio.margen)
                 .padding(top = Espacio.s, bottom = if (quitado != null) 96.dp else Espacio.xxl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 BotonVolver(stringResource(R.string.inicio), alVolver)
@@ -238,9 +237,9 @@ private fun EnlaceCalendario(alAbrir: () -> Unit) {
 @Composable
 private fun ResumenRecibos(grupos: RecibosDeVista) {
     TarjetaDestacada {
-        Text(stringResource(R.string.recibos_al_mes), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.8f))
-        TextoImporte(aproximado(grupos.alMes.formatear(), grupos.aproximado), estilo = MaterialTheme.typography.displaySmall, color = Color.White)
-        Box(Modifier.padding(top = Espacio.xs).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
+        Text(stringResource(R.string.recibos_al_mes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextoImporte(aproximado(grupos.alMes.formatear(), grupos.aproximado), estilo = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+        Box(Modifier.padding(top = Espacio.xs).fillMaxWidth().height(1.dp).background(Conjunta.colores.trazo))
         Row(Modifier.fillMaxWidth().padding(top = Espacio.xs), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
             CifraBlanca(stringResource(R.string.recibos_al_ano), aproximado(grupos.alAno.formatear(), grupos.aproximado), Modifier.weight(1f))
             CifraBlanca(
@@ -261,14 +260,14 @@ private fun ResumenRecibos(grupos: RecibosDeVista) {
 @Composable
 private fun CifraBlanca(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f))
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
 @Composable
 private fun ChipBlanco(texto: String, icono: Int) {
-    Surface(color = Color.White.copy(alpha = 0.14f), contentColor = Color.White, shape = CircleShape) {
+    Surface(color = Conjunta.colores.trazo, contentColor = MaterialTheme.colorScheme.onSurface, shape = CircleShape) {
         Row(Modifier.padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(14.dp))
             Text(texto, Modifier.padding(start = Espacio.xs), style = MaterialTheme.typography.labelMedium)
@@ -345,10 +344,9 @@ private fun FilaRecibo(recibo: Recibo, cuenta: Cuenta?, hoy: LocalDate, alTocar:
 /** «Sube» (coral), «Baja» (verde) o «Nuevo» (azul): con texto y flecha, no solo color. */
 @Composable
 private fun MarcaRecibo(recibo: Recibo) {
-    val c = Conjunta.colores
     val (texto, color, icono) = when {
-        recibo.subeHacePoco -> Triple(stringResource(R.string.recibos_marca_sube), c.negativo, R.drawable.ic_flecha_subida)
-        recibo.bajaHacePoco -> Triple(stringResource(R.string.recibos_marca_baja), c.positivo, R.drawable.ic_flecha_bajada)
+        recibo.subeHacePoco -> Triple(stringResource(R.string.recibos_marca_sube), MaterialTheme.colorScheme.onSurface, R.drawable.ic_flecha_subida)
+        recibo.bajaHacePoco -> Triple(stringResource(R.string.recibos_marca_baja), MaterialTheme.colorScheme.onSurface, R.drawable.ic_flecha_bajada)
         recibo.estado == EstadoRecibo.NUEVO -> Triple(stringResource(R.string.recibos_marca_nuevo), MaterialTheme.colorScheme.primary, R.drawable.ic_anadir)
         else -> return
     }
@@ -389,7 +387,7 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
             Modifier.padding(top = Espacio.s),
             subtitulo = stringResource(R.string.recibos_ocultos_ayuda),
             accion = {
-                TextButton(onClick = { abierto = !abierto }, modifier = Modifier.accionDeCabecera()) {
+                BotonTexto(onClick = { abierto = !abierto }, modifier = Modifier.accionDeCabecera()) {
                     Text(stringResource(if (abierto) R.string.recibos_ver_menos else R.string.recibos_ver))
                 }
             },
@@ -399,7 +397,7 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
                 FilaApagada(
                     r,
                     stringResource(R.string.recibos_proximo, cadaCuanto(r.cadaMeses), r.importe.formatear()),
-                    accion = { TextButton(onClick = { alVolverAContar(r) }) { Text(stringResource(R.string.recibos_volver_a_contar)) } },
+                    accion = { BotonTexto(onClick = { alVolverAContar(r) }) { Text(stringResource(R.string.recibos_volver_a_contar)) } },
                 ) { alAbrir(r) }
             }
         }

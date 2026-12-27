@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.bancos
 
+import es.carteraconjunta.app.ui.componentes.CirculosDeFila
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.core.banco.NombreCuenta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +29,6 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Fechas
@@ -119,16 +120,10 @@ private const val MINUTO_MS = 60_000L
 internal fun bancoYCifras(cuenta: CuentaE): String =
     cuenta.ibanLast4?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.bancos_iban, cuenta.bank, it) } ?: cuenta.bank
 
-/** Iconos genéricos: un edificio para los bancos y una gráfica para el bróker, sin logos de marcas. */
+/** De quién es una cuenta, con los dos círculos: el banco y el nombre van escritos al lado. */
 @Composable
-internal fun IconoCuenta(cuenta: CuentaE, tamano: Dp, modifier: Modifier = Modifier) {
-    val broker = FormatoCuentas.esBroker(cuenta)
-    IconoCirculo(
-        if (broker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas,
-        if (broker) Conjunta.colores.serie(1) else MaterialTheme.colorScheme.primary,
-        modifier,
-        tamano = tamano,
-    )
+internal fun IconoCuenta(cuenta: CuentaE, @Suppress("UNUSED_PARAMETER") tamano: Dp, modifier: Modifier = Modifier) {
+    CirculosDeFila(vistaDe(Titular.deId(cuenta.owner)), modifier)
 }
 
 /** Nombre que se enseña de un titular. */

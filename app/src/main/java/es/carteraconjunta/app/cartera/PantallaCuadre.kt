@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -38,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -209,7 +209,7 @@ internal fun PantallaCuadre(
         errores[FormularioCuadre.CAMPO_LINEAS]?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.negativo)
         }
-        Button(
+        Boton(
             onClick = {
                 val lineas = posiciones.map { p ->
                     LineaCuadre(p.fondo.isin, escrito[clave(persona, p.fondo.isin, PARTES)].orEmpty(), escrito[clave(persona, p.fondo.isin, PRECIO)].orEmpty())
@@ -266,7 +266,7 @@ private fun LineaDeCuadre(
             ) { escrito[clavePartes] = it.take(MAXIMO_LARGO) }
             // Si lo que pone Trade Republic es lo mismo, basta un toque: también eso es un cuadre. Centrado con la caja del
             // campo (que lleva 8 dp arriba para su etiqueta), no con su texto de ayuda.
-            TextButton(onClick = { escrito[clavePartes] = calculadas }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
+            BotonTexto(onClick = { escrito[clavePartes] = calculadas }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.cartera_cuadre_coincide))
             }
         }

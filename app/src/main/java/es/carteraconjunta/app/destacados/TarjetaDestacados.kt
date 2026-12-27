@@ -298,9 +298,9 @@ internal fun iconoDe(destacado: Destacado): Int = when (destacado) {
 @ReadOnlyComposable
 internal fun colorDe(gravedad: Gravedad): Color = when (gravedad) {
     Gravedad.ALERTA -> Conjunta.colores.negativo
-    Gravedad.AVISO -> Conjunta.colores.estimado
-    Gravedad.BUENO -> Conjunta.colores.positivo
-    Gravedad.NEUTRO -> Conjunta.colores.serie(1)
+    Gravedad.AVISO -> Conjunta.colores.atencion
+    Gravedad.BUENO -> MaterialTheme.colorScheme.onSurface
+    Gravedad.NEUTRO -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 private fun nombreDe(gravedad: Gravedad): Int = when (gravedad) {

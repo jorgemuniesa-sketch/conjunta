@@ -81,17 +81,10 @@ internal fun dibujo(icono: IconoObjetivo): Int = when (icono) {
     IconoObjetivo.ESTUDIOS -> R.drawable.ic_objetivo_estudios
 }
 
-/** El color de cada dibujo: el de la marca para la meta y, para los demás, uno de las series de los gráficos. */
+/** Con lo que se pinta un objetivo: la tinta de la vista. Cuál es lo dicen su nombre y su dibujo. */
 @Composable
 @ReadOnlyComposable
-internal fun colorDe(icono: IconoObjetivo): Color = when (icono) {
-    IconoObjetivo.META -> MaterialTheme.colorScheme.primary
-    IconoObjetivo.CASA -> Conjunta.colores.serie(1)
-    IconoObjetivo.COLCHON -> Conjunta.colores.serie(4)
-    IconoObjetivo.VIAJE -> Conjunta.colores.serie(2)
-    IconoObjetivo.COCHE -> Conjunta.colores.serie(3)
-    IconoObjetivo.ESTUDIOS -> Conjunta.colores.serie(5)
-}
+internal fun colorDe(@Suppress("UNUSED_PARAMETER") icono: IconoObjetivo): Color = Conjunta.colores.acento
 
 @Composable
 internal fun nombreDe(icono: IconoObjetivo): String = stringResource(
@@ -109,7 +102,7 @@ internal fun nombreDe(icono: IconoObjetivo): String = stringResource(
 @Composable
 @ReadOnlyComposable
 internal fun colorDelProgreso(progreso: ProgresoObjetivo): Color =
-    if (progreso.cumplido) Conjunta.colores.positivo else colorDe(progreso.objetivo.icono)
+    colorDe(progreso.objetivo.icono)
 
 /**
  * La barra de un objetivo: se llena hasta lo conseguido y no pasa de llena. Con algo conseguido, por poco que sea, se
@@ -139,7 +132,7 @@ internal fun BarraObjetivo(progreso: ProgresoObjetivo, modifier: Modifier = Modi
 @Composable
 internal fun MarcaConseguido(modifier: Modifier = Modifier) {
     val c = Conjunta.colores
-    Surface(color = c.positivoSuave, contentColor = c.positivo, shape = CircleShape, modifier = modifier) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer, shape = MaterialTheme.shapes.small, modifier = modifier) {
         Row(Modifier.padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_check_circulo), contentDescription = null, modifier = Modifier.size(16.dp))
             Text(

@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui
 
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.app.Activity
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ButtonDefaults
@@ -421,8 +421,8 @@ private fun TarjetaPareja(uno: String, otro: String, esteMovil: String?, alTocar
     Tarjeta(Modifier.semantics { contentDescription = queEs }, alTocar = alTocar, relleno = Espacio.l) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
             Row(horizontalArrangement = Arrangement.spacedBy(-SOLAPE_INICIALES)) {
-                Inicial(uno, Conjunta.colores.serie(0), TAMANO_INICIAL)
-                Inicial(otro, Conjunta.colores.serie(1), TAMANO_INICIAL, conBorde = true)
+                Inicial(uno, Conjunta.colores.uno, TAMANO_INICIAL)
+                Inicial(otro, Conjunta.colores.dos, TAMANO_INICIAL)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -552,7 +552,7 @@ internal fun AvisoClavesIlegibles(alBorrar: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(
+        Boton(
             onClick = { confirmando = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Conjunta.colores.negativo, contentColor = MaterialTheme.colorScheme.surface),

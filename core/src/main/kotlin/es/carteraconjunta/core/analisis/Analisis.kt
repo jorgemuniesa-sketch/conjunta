@@ -90,6 +90,8 @@ data class AnalisisMes(
     val acumulado: GastoAcumulado,
     val comercios: List<Comercio>,
     val evolucion: EvolucionAnual,
+    /** Lo que se suele llevar gastado cada día del mes; null si no hay meses con los que comparar. */
+    val habitual: RitmoHabitual? = null,
 ) {
     /** El mes aún no ha acabado: compararlo con otro mes entero no dice nada. El último día ya cuenta como entero. */
     val enCurso: Boolean get() = YearMonth.from(hoy) == mes && acumulado.actual.size < acumulado.diasMes
@@ -139,6 +141,7 @@ object Analisis {
             acumulado = Acumulado.calcular(deLaVista, mes, hoy, resumen.mediaGastos, resumen.recibosQueFaltan(null)),
             comercios = Comercios.top(gastos.filter { YearMonth.from(it.fecha) == mes }),
             evolucion = Evolucion.calcular(porMes, mes),
+            habitual = Acumulado.habitual(deLaVista, mes, resumen.mesesMedia),
         )
     }
 

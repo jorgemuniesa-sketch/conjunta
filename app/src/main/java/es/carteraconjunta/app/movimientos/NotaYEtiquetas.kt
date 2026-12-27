@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -299,7 +299,7 @@ internal fun PaginaNota(inicial: String, alGuardar: (String) -> Unit, alVolver: 
             modifier = Modifier.fillMaxWidth().focusRequester(foco),
         )
         TextoSuave(stringResource(R.string.movimientos_nota_ayuda))
-        Button(onClick = alVolver, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
+        Boton(onClick = alVolver, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.movimientos_listo))
         }
     }
@@ -427,7 +427,7 @@ internal fun SelectorEtiquetas(
         }
 
         if (listo != null) {
-            Button(onClick = listo, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
+            Boton(onClick = listo, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.movimientos_listo))
             }
         }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,12 +16,12 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.movimientos.CabeceraDia
 import es.carteraconjunta.app.movimientos.FilaMovimiento
 import es.carteraconjunta.app.movimientos.tramoDeTarjeta
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.FilaDato
 import es.carteraconjunta.app.ui.componentes.Separador
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.R
@@ -54,7 +53,7 @@ internal fun TarjetaTotales(t: TotalesFiltro, modifier: Modifier = Modifier, alE
         Separador(Modifier.padding(vertical = Espacio.xs))
         FilaDato(stringResource(R.string.buscador_neto), conSigno(t.neto), color = colorDe(t.neto) ?: Color.Unspecified, destacada = true)
         if (alEtiquetar != null) {
-            TextButton(onClick = alEtiquetar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
+            BotonTexto(onClick = alEtiquetar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_almohadilla), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
                     pluralStringResource(R.plurals.buscador_etiquetar, t.cantidad, t.cantidad),
@@ -108,8 +107,8 @@ internal fun FilaResultado(
 /** Los colores de la app para lo que entra y lo que sale, como en la lista del mes; null si es cero. */
 @Composable
 private fun colorDe(importe: Dinero): Color? = when {
-    importe.centimos > 0 -> Conjunta.colores.positivo
-    importe.centimos < 0 -> Conjunta.colores.negativo
+    importe.centimos > 0 -> MaterialTheme.colorScheme.onSurface
+    importe.centimos < 0 -> MaterialTheme.colorScheme.onSurface
     else -> null
 }
 

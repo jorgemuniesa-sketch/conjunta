@@ -25,7 +25,6 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.destacados.fechaCorta
 import es.carteraconjunta.app.destacados.nombreDeRecibo
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
@@ -116,7 +115,7 @@ internal fun ColchonEnInicio(app: AppConjunta, vista: Vista, modifier: Modifier,
 @Composable
 private fun MesesCubiertos(colchon: Colchon, meses: BigDecimal) {
     val cumplida = colchon.metaCumplida
-    val color = if (cumplida) Conjunta.colores.positivo else MaterialTheme.colorScheme.primary
+    val color = if (cumplida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
     Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         Text(
             textoMeses(meses),
@@ -134,7 +133,7 @@ private fun MesesCubiertos(colchon: Colchon, meses: BigDecimal) {
     Text(
         textoMeta(colchon),
         style = MaterialTheme.typography.bodySmall,
-        color = if (cumplida) Conjunta.colores.positivo else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (cumplida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 

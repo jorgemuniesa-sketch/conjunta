@@ -17,13 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
@@ -104,7 +104,7 @@ fun <S : SeccionPantalla> PersonalizarAlFinal(
 /** El botón de texto con el lápiz que abre un editor. Pequeño y al final: es algo que se hace de tarde en tarde. */
 @Composable
 fun BotonPersonalizar(texto: String, alPulsar: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = alPulsar, modifier = modifier) {
+    BotonTexto(onClick = alPulsar, modifier = modifier) {
         Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.s))
     }
@@ -163,12 +163,12 @@ fun <S : SeccionPantalla> DialogoPersonalizar(
             horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(
+            BotonTexto(
                 onClick = { alCambiar(disposicion.deFabrica()) },
                 enabled = !disposicion.esDeFabrica,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.personalizar_volver_fabrica)) }
-            Button(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) {
+            Boton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.inicio_personalizar_hecho))
             }
         }
@@ -433,14 +433,9 @@ private fun nombreTarjetaInicio(tarjeta: TarjetaInicio): Int = when (tarjeta) {
     TarjetaInicio.PATRIMONIO -> R.string.inicio_tarjeta_patrimonio
     TarjetaInicio.MERCADO -> R.string.inicio_tarjeta_mercado
     TarjetaInicio.ESTE_MES -> R.string.inicio_tarjeta_este_mes
-    TarjetaInicio.CUENTAS -> R.string.inicio_tarjeta_cuentas
     TarjetaInicio.DESTACADOS -> R.string.inicio_tarjeta_destacados
     TarjetaInicio.PROXIMOS -> R.string.inicio_tarjeta_proximos
     TarjetaInicio.CONJUNTA -> R.string.inicio_tarjeta_conjunta
     TarjetaInicio.OBJETIVOS -> R.string.inicio_tarjeta_objetivos
     TarjetaInicio.COLCHON -> R.string.inicio_tarjeta_colchon
-    TarjetaInicio.EVOLUCION -> R.string.inicio_tarjeta_evolucion
-    TarjetaInicio.REPARTO -> R.string.inicio_tarjeta_reparto
-    TarjetaInicio.GANANCIA -> R.string.inicio_tarjeta_ganancia
-    TarjetaInicio.DETALLE -> R.string.inicio_tarjeta_detalle
 }

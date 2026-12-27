@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
@@ -109,14 +108,10 @@ internal fun DesgloseEntra(cifras: CifrasPeriodo, modifier: Modifier = Modifier)
 /** Con el signo delante si es positivo: `+406,83 €`, `-12,00 €`, `0,00 €`. */
 internal fun conSigno(importe: Dinero): String = (if (importe.centimos > 0) "+" else "") + importe.formatear()
 
-/** Verde si es positivo, coral si es negativo y, a cero, el color del texto: el cero no es ni lo uno ni lo otro. */
+/** Lo que entra y lo que sale de la cuenta va en tinta: lo dice el signo. */
 @Composable
 @ReadOnlyComposable
-internal fun colorDeSigno(importe: Dinero): Color = when {
-    importe.centimos > 0 -> Conjunta.colores.positivo
-    importe.centimos < 0 -> Conjunta.colores.negativo
-    else -> MaterialTheme.colorScheme.onSurface
-}
+internal fun colorDeSigno(@Suppress("UNUSED_PARAMETER") importe: Dinero): Color = MaterialTheme.colorScheme.onSurface
 
 /** El tanto por ciento que es [parte] de [total], con un decimal; cero si no hay total. No es dinero: es una proporción. */
 internal fun porcentaje(parte: Dinero, total: Dinero): BigDecimal =

@@ -6,7 +6,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import android.content.Context
@@ -33,12 +35,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -238,7 +238,7 @@ internal fun PantallaSincronizacion(app: AppConjunta, soloEmparejar: Boolean = f
         if (enCursoPara == Modo.SINCRONIZAR) {
             progreso(Modo.SINCRONIZAR)
         } else {
-            Button(
+            Boton(
                 onClick = { pulsar(Modo.SINCRONIZAR) },
                 enabled = emparejado && enCursoPara == null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -479,7 +479,7 @@ private fun CabeceraEmparejados(otro: String, breve: SincronizacionBreve?, ahora
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
-        ArosEmparejados(tamano = 56.dp)
+        ArosEmparejados()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 // El estado lo dicen la palabra y el icono, no solo el color.
@@ -529,7 +529,7 @@ internal fun TarjetaEmparejamiento(
     Tarjeta(separacion = Espacio.l) {
         if (emparejado && !emparejando) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                ArosEmparejados(tamano = 44.dp)
+                ArosEmparejados()
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         stringResource(R.string.sinc_emparejamiento),
@@ -585,10 +585,10 @@ internal fun TarjetaEmparejamiento(
                     BotonContorno(onClick = { alEmparejar(Via.NEARBY) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.sinc_volver_a_emparejar))
                     }
-                    TextButton(onClick = { alEmparejar(Via.WIFI) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    BotonTexto(onClick = { alEmparejar(Via.WIFI) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.sinc_emparejar_wifi))
                     }
-                    TextButton(
+                    BotonTexto(
                         onClick = alDesemparejar,
                         enabled = !desemparejando,
                         modifier = Modifier.heightIn(min = 48.dp),
@@ -596,10 +596,10 @@ internal fun TarjetaEmparejamiento(
                     ) { Text(stringResource(if (desemparejando) R.string.sinc_desemparejando else R.string.sinc_desemparejar)) }
                 }
             } else {
-                Button(onClick = { alEmparejar(Via.NEARBY) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Boton(onClick = { alEmparejar(Via.NEARBY) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.sinc_emparejar))
                 }
-                TextButton(onClick = { alEmparejar(Via.WIFI) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                BotonTexto(onClick = { alEmparejar(Via.WIFI) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.sinc_emparejar_wifi))
                 }
             }

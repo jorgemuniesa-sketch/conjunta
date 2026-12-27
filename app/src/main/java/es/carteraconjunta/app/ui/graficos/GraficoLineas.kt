@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -28,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -35,15 +35,15 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.aSangre
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import es.carteraconjunta.core.Dinero
 import java.time.LocalDate
 
-/** Una línea del gráfico: un valor en céntimos por cada fecha. Con [conArea], relleno degradado debajo. */
+/** Una línea del gráfico: un valor en céntimos por cada fecha. Con [conArea], relleno liso debajo hasta el eje. */
 @Immutable
 data class Linea(
     val nombre: String,
@@ -54,8 +54,8 @@ data class Linea(
 )
 
 /**
- * Gráfico de evolución: líneas con área degradada, rejilla con importes cortos a la derecha y una guía vertical en el
- * día elegido ([seleccion]). Tocar o arrastrar elige el día más cercano. Aparece dibujándose de izquierda a derecha.
+ * Gráfico de evolución, de borde a borde de la pantalla: líneas con su área lisa sobre un eje de tinta, importes cortos a la
+ * derecha y una guía vertical en el día elegido ([seleccion]). Tocar o arrastrar elige el día más cercano. Aparece dibujándose de izquierda a derecha.
  * Con los importes ocultos ([LocalImportesOcultos]) la rejilla va sin cifras: se ve la forma, no cuánto.
  *
  * [referencias] son importes que se marcan con una línea de lado a lado, más firme que la rejilla y sin punto (el cero
@@ -67,7 +67,7 @@ data class Linea(
  *
  * [marcas] son los días (índices de [fechas]) que llevan un punto pequeño sobre la primera línea: los días con
  * aportaciones en la línea de la cartera, para ver qué subida es dinero nuevo y cuál es mercado. Van con el color de la
- * línea y un aro del de la tarjeta, se dibujan con ella y no cambian nada al tocar ni al arrastrar.
+ * línea y un aro del papel, se dibujan con ella y no cambian nada al tocar ni al arrastrar.
  */
 @Composable
 fun GraficoLineas(
@@ -89,9 +89,9 @@ fun GraficoLineas(
     val rejilla = Conjunta.colores.trazo
     val guia = MaterialTheme.colorScheme.onSurfaceVariant
     val referencia = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-    // El hueco del punto, del color de la tarjeta en la que va el gráfico (todos van en una): con el del lienzo se veía un
-    // aro gris alrededor del punto, en claro, y uno más oscuro que la tarjeta, en oscuro.
-    val fondo = colorTarjeta()
+    val eje = Conjunta.colores.raya
+    // El aro del punto, del papel.
+    val fondo = MaterialTheme.colorScheme.background
     val progreso = remember(fechas, lineas) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
 
@@ -127,10 +127,13 @@ fun GraficoLineas(
         if (ocultos) emptyList() else Formato.eje(escala.marcas).map { medidor.measure(it, estiloEje) }
     }
     // Sin cifras queda un margen pequeño, para que el punto del último día no toque el borde.
-    val margen = remember(medidas) { (medidas.maxOfOrNull { it.size.width } ?: 0) + 24f }
+    val borde = with(LocalDensity.current) { Espacio.margen.toPx() }
+    val aire = with(LocalDensity.current) { 10.dp.toPx() }
+    val margen = remember(medidas, borde, aire) { (medidas.maxOfOrNull { it.size.width } ?: 0) + borde + aire }
     Canvas(
         modifier
             .fillMaxWidth()
+            .aSangre()
             .height(altura)
             .semantics { contentDescription = descripcion }
             .pointerInput(posiciones, margen) {
@@ -150,7 +153,7 @@ fun GraficoLineas(
         if (posiciones.isEmpty()) return@Canvas
         val margenDerecho = margen
         val arriba = 8.dp.toPx()
-        val abajo = size.height - 4.dp.toPx()
+        val abajo = size.height - 2.dp.toPx()
         val anchoPlano = size.width - margenDerecho
         fun x(i: Int) = posiciones[i] * anchoPlano
         fun y(v: Long) = arriba + (1f - escala.fraccion(v)) * (abajo - arriba)
@@ -160,7 +163,8 @@ fun GraficoLineas(
             val yy = y(marca)
             drawLine(rejilla, Offset(0f, yy), Offset(anchoPlano, yy), strokeWidth = 1.dp.toPx())
             val medida = medidas.getOrNull(i) ?: return@forEachIndexed
-            drawText(medida, topLeft = Offset(size.width - medida.size.width, yy - medida.size.height / 2f))
+            val arribaDelTexto = (yy - medida.size.height / 2f).coerceIn(0f, size.height - medida.size.height)
+            drawText(medida, topLeft = Offset(size.width - borde - medida.size.width, arribaDelTexto))
         }
 
         // Las referencias, encima de la rejilla y debajo de las líneas: se leen sin tapar nada.
@@ -180,10 +184,12 @@ fun GraficoLineas(
             }
         }
 
+        drawLine(eje, Offset(0f, abajo), Offset(size.width, abajo), strokeWidth = 1.5.dp.toPx())
+
         val elegido = seleccion?.takeIf { it in posiciones.indices }
         if (elegido != null) {
             val xx = x(elegido)
-            drawLine(guia.copy(alpha = 0.6f), Offset(xx, arriba), Offset(xx, abajo), strokeWidth = 1.dp.toPx())
+            drawLine(guia, Offset(xx, arriba), Offset(xx, abajo), strokeWidth = 1.dp.toPx())
             lineas.forEach { l -> l.valores.getOrNull(elegido)?.let { punto(Offset(xx, y(it)), l.color, fondo) } }
         } else if (progreso.value >= 1f) {
             val ultimo = posiciones.lastIndex
@@ -202,16 +208,16 @@ private fun DrawScope.dibujarLinea(linea: Linea, x: (Int) -> Float, y: (Long) ->
             lineTo(x(0), abajo)
             close()
         }
-        drawPath(area, Brush.verticalGradient(listOf(linea.color.copy(alpha = 0.22f), linea.color.copy(alpha = 0f)), endY = abajo))
+        drawPath(area, linea.color.copy(alpha = linea.color.alpha * 0.12f))
     }
     drawPath(
         camino,
         linea.color,
         style = Stroke(
-            width = 2.25.dp.toPx(),
-            cap = StrokeCap.Round,
+            width = (if (linea.discontinua) 2.dp else 2.5.dp).toPx(),
+            cap = StrokeCap.Butt,
             join = StrokeJoin.Round,
-            pathEffect = if (linea.discontinua) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())) else null,
+            pathEffect = if (linea.discontinua) PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx())) else null,
         ),
     )
 }
@@ -237,12 +243,11 @@ internal fun curva(puntos: List<Offset>): Path {
 }
 
 private fun DrawScope.punto(centro: Offset, color: Color, fondo: Color) {
-    drawCircle(color.copy(alpha = 0.22f), radius = 10.dp.toPx(), center = centro)
-    drawCircle(fondo, radius = 5.5.dp.toPx(), center = centro)
-    drawCircle(color, radius = 4.dp.toPx(), center = centro)
+    drawCircle(fondo, radius = 7.dp.toPx(), center = centro)
+    drawCircle(color, radius = 5.dp.toPx(), center = centro)
 }
 
-/** El punto pequeño de un día con aportación: el color de la línea con un aro del de la tarjeta, para que se despegue de ella. */
+/** El punto pequeño de un día con aportación: el color de la línea con un aro del papel, para que se despegue de ella. */
 private fun DrawScope.marca(centro: Offset, color: Color, fondo: Color) {
     drawCircle(fondo, radius = RADIO_MARCA.toPx() + 1.25.dp.toPx(), center = centro)
     drawCircle(color, radius = RADIO_MARCA.toPx(), center = centro)

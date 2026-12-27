@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.cartera
 
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -22,7 +23,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -129,9 +129,9 @@ internal fun GanadoAlVender(realizada: Dinero, modifier: Modifier = Modifier, so
     if (signo == 0) return
     val etiqueta = stringResource(if (signo > 0) R.string.cartera_ganado_al_vender else R.string.cartera_perdido_al_vender)
     val importe = es.carteraconjunta.app.ui.componentes.importeEnPantalla((if (signo > 0) "+" else "") + realizada.formatear())
-    val tinta = if (sobreDestacado) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val tinta = if (sobreDestacado) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant
     val color = when {
-        sobreDestacado -> Color.White
+        sobreDestacado -> MaterialTheme.colorScheme.onSurface
         signo > 0 -> Conjunta.colores.positivo
         else -> Conjunta.colores.negativo
     }
@@ -252,7 +252,7 @@ internal fun DialogoResultado(texto: String, alCerrar: () -> Unit) {
         shape = RoundedCornerShape(28.dp),
         text = { Text(texto, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
-            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_entendido)) }
+            BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_entendido)) }
         },
     )
 }

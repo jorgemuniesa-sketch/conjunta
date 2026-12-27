@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.analisis
 
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
@@ -21,7 +22,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -113,7 +113,7 @@ fun PantallaResumenAnual(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Espacio.margen)
                 .padding(top = Espacio.l, bottom = Espacio.xl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
                 Text(
@@ -156,7 +156,7 @@ private fun AhorroDelAno(r: ResumenAnual, enCurso: Boolean) {
         )
         TextoImporte(FormatoAnalisis.conSigno(r.ahorro), estilo = MaterialTheme.typography.displaySmall)
         r.tasaAhorro?.let { tasa ->
-            Surface(color = Color.White.copy(alpha = 0.18f), contentColor = Color.White, shape = CircleShape) {
+            Surface(color = Conjunta.colores.trazo, contentColor = MaterialTheme.colorScheme.onSurface, shape = CircleShape) {
                 Text(
                     stringResource(R.string.analisis_ano_tasa, FormatoAnalisis.porcentaje(tasa)),
                     style = MaterialTheme.typography.labelMedium,
@@ -214,7 +214,6 @@ private fun MesAMes(r: ResumenAnual, mesEnCurso: YearMonth, alVerMes: (YearMonth
 
 @Composable
 private fun MesElegido(t: TotalesMes, alVer: () -> Unit) {
-    val c = Conjunta.colores
     Column(
         Modifier
             .fillMaxWidth()
@@ -224,7 +223,7 @@ private fun MesElegido(t: TotalesMes, alVer: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(FormatoAnalisis.soloMes(t.mes), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            TextButton(onClick = alVer, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.analisis_ano_ver_mes)) }
+            BotonTexto(onClick = alVer, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.analisis_ano_ver_mes)) }
         }
         Row(Modifier.fillMaxWidth().padding(end = Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             Cifra(stringResource(R.string.analisis_ingresos), FormatoAnalisis.conSigno(t.ingresos), colorConSigno(t.ingresos), Modifier.weight(1f))
@@ -240,7 +239,6 @@ private fun MediaMensual(r: ResumenAnual) {
     val ingresos = r.mediaIngresos ?: return
     val gastos = r.mediaGastos ?: return
     val ahorro = r.mediaAhorro ?: return
-    val c = Conjunta.colores
     val n = r.mesesContados.size
     // Si solo cuenta el mes en curso (el año o los datos acaban de empezar), se dice: no es la media de un mes entero.
     val soloElMesEnCurso = n == 1 && r.mesesContados.single() == YearMonth.from(AppConjunta.hoyMadridFecha())
@@ -263,8 +261,8 @@ private fun MediaMensual(r: ResumenAnual) {
         val menos = r.mesMenosGasto
         if (mas != null) {
             Separador()
-            MesDestacado(R.drawable.ic_flecha_subida, c.negativo, stringResource(R.string.analisis_ano_mes_mas), mas)
-            if (menos != null) MesDestacado(R.drawable.ic_flecha_bajada, c.positivo, stringResource(R.string.analisis_ano_mes_menos), menos)
+            MesDestacado(R.drawable.ic_flecha_subida, MaterialTheme.colorScheme.onSurface, stringResource(R.string.analisis_ano_mes_mas), mas)
+            if (menos != null) MesDestacado(R.drawable.ic_flecha_bajada, MaterialTheme.colorScheme.onSurface, stringResource(R.string.analisis_ano_mes_menos), menos)
         }
     }
 }
@@ -321,11 +319,11 @@ private fun CategoriasDelAno(categorias: List<CategoriaAnual>, alVer: (Categoria
 /** Verde lo que entra, rojo lo que sale y, a cero, tinta: un mes sin gastos dice «0,00 €», no «-0,00 €» en rojo. */
 @Composable
 private fun colorConSigno(importe: Dinero): Color = when {
-    importe.centimos > 0 -> Conjunta.colores.positivo
-    importe.centimos < 0 -> Conjunta.colores.negativo
+    importe.centimos > 0 -> MaterialTheme.colorScheme.onSurface
+    importe.centimos < 0 -> MaterialTheme.colorScheme.onSurface
     else -> MaterialTheme.colorScheme.onSurface
 }
 
-/** El ahorro en el color de la marca si es positivo y en el de pérdida si es negativo. */
+/** El ahorro va en tinta, con su signo. */
 @Composable
-private fun colorAhorro(ahorro: Dinero): Color = if (ahorro.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.primary
+private fun colorAhorro(@Suppress("UNUSED_PARAMETER") ahorro: Dinero): Color = MaterialTheme.colorScheme.onSurface

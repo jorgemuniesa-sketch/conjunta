@@ -3,7 +3,6 @@ package es.carteraconjunta.app.analisis
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.core.Dinero
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -52,6 +51,9 @@ object FormatoAnalisis {
         return signo + porcentaje(p)
     }
 
+    /** `41.7` → `42 %`: para decirlo en una frase. */
+    fun entero(p: BigDecimal): String = p.setScale(0, RoundingMode.HALF_UP).toPlainString() + "\u00A0%"
+
     /** `41.7` → `41,7 %`. */
     fun porcentaje(p: BigDecimal): String = p.setScale(1, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + "\u00A0%"
 
@@ -71,34 +73,19 @@ object FormatoAnalisis {
 }
 
 /**
- * Colores para mejor (verde) y peor (rojo): los de ganancia y pérdida del tema ([Conjunta.colores]), legibles en claro y
- * en oscuro. Siempre van con un signo o una flecha.
+ * Gastar más o menos no es perder ni ganar: las comparaciones del gasto van en tinta, con su signo y su flecha. Lo que
+ * cambia va en gris; lo que se dice, en tinta.
  */
 object ColoresAnalisis {
     @Composable
-    fun mejor(): Color = Conjunta.colores.positivo
+    fun mejor(): Color = MaterialTheme.colorScheme.onSurface
 
     @Composable
-    fun peor(): Color = Conjunta.colores.negativo
+    fun peor(): Color = MaterialTheme.colorScheme.onSurface
 
-    /** Color de [FormatoAnalisis.tono]: verde si mejora, rojo si empeora, neutro si no cambia. */
     @Composable
-    fun deTono(tono: Int): Color = when {
-        tono > 0 -> mejor()
-        tono < 0 -> peor()
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    fun deTono(tono: Int): Color = if (tono == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
 
-    /**
-     * El color de lo que entra (verde) o sale (rojo) en una cifra con signo de [FormatoAnalisis.eurosRedondosConSigno];
-     * lo que redondea a cero, en tinta.
-     */
     @Composable
-    fun deSigno(d: Dinero): Color = java.lang.Long.signum(FormatoAnalisis.eurosRedondeados(d)).let { s ->
-        when {
-            s > 0 -> mejor()
-            s < 0 -> peor()
-            else -> MaterialTheme.colorScheme.onSurface
-        }
-    }
+    fun deSigno(@Suppress("UNUSED_PARAMETER") d: Dinero): Color = MaterialTheme.colorScheme.onSurface
 }

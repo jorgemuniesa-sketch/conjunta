@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui.inicio
 
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import androidx.annotation.DrawableRes
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -116,7 +116,7 @@ fun TarjetaPrimerosPasos(
             FilaPaso(paso, pasos.hecho(paso), conDetalle = !compacta) { alAbrir(paso) }
         }
         if (alCerrar != null) {
-            TextButton(onClick = alCerrar, modifier = Modifier.align(Alignment.End).padding(end = Espacio.s, bottom = Espacio.xs)) {
+            BotonTexto(onClick = alCerrar, modifier = Modifier.align(Alignment.End).padding(end = Espacio.s, bottom = Espacio.xs)) {
                 Text(stringResource(R.string.pasos_cerrar))
             }
         } else {

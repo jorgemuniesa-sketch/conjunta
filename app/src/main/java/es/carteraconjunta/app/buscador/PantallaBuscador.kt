@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.res.painterResource
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.SelectorVista
@@ -35,7 +36,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -348,7 +348,7 @@ internal val GuardaFiltro: Saver<Filtro, Any> = listSaver<Filtro, String>(
 @Composable
 private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Unit, alQuitar: () -> Unit) {
     Row(Modifier.fillMaxWidth().offset(x = -Espacio.m), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = alAlternar, modifier = Modifier.heightIn(min = 48.dp)) {
+        BotonTexto(onClick = alAlternar, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(painterResource(R.drawable.ic_ajustes), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(Espacio.s))
             Text(
@@ -361,7 +361,7 @@ private fun BotonesFiltros(activos: Int, abiertos: Boolean, alAlternar: () -> Un
         }
         Spacer(Modifier.weight(1f))
         if (activos > 0) {
-            TextButton(onClick = alQuitar, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.m * 2)) {
+            BotonTexto(onClick = alQuitar, modifier = Modifier.heightIn(min = 48.dp).offset(x = Espacio.m * 2)) {
                 Text(stringResource(R.string.buscador_quitar_filtros))
             }
         }
@@ -410,7 +410,7 @@ private fun CampoBusqueda(texto: String, alEscribir: (String) -> Unit, alBuscar:
         },
         singleLine = true,
         trailingIcon = if (texto.isNotEmpty()) {
-            { TextButton(onClick = { alEscribir("") }) { Text(stringResource(R.string.buscador_borrar_texto)) } }
+            { BotonTexto(onClick = { alEscribir("") }) { Text(stringResource(R.string.buscador_borrar_texto)) } }
         } else {
             null
         },

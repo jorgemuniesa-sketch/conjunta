@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,8 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -137,9 +134,9 @@ private fun FrenteALoHabitual(gasto: GastoDelDiaADia) {
         habitual == null || diferencia == null ->
             stringResource(R.string.dia_a_dia_sin_habitual) to MaterialTheme.colorScheme.onSurfaceVariant
         diferencia.centimos > 0 ->
-            stringResource(R.string.dia_a_dia_habitual_mas, diferencia.formatear(), habitual.formatear()) to Conjunta.colores.estimado
+            stringResource(R.string.dia_a_dia_habitual_mas, diferencia.formatear(), habitual.formatear()) to Conjunta.colores.atencion
         diferencia.centimos < 0 ->
-            stringResource(R.string.dia_a_dia_habitual_menos, (-diferencia).formatear(), habitual.formatear()) to Conjunta.colores.positivo
+            stringResource(R.string.dia_a_dia_habitual_menos, (-diferencia).formatear(), habitual.formatear()) to MaterialTheme.colorScheme.onSurface
         else -> stringResource(R.string.dia_a_dia_habitual_igual, habitual.formatear()) to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Text(texto, style = MaterialTheme.typography.bodySmall, color = color)

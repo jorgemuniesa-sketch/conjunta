@@ -2,9 +2,10 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.pulsable
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
-import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.height
@@ -17,7 +18,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,7 +48,6 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -345,9 +344,8 @@ internal fun RepartoPorCategoria(
     }
     if (porciones.isEmpty()) return
     var seleccion by remember(porCategoria) { mutableStateOf<Int?>(null) }
-    val oscuro = esOscuro()
+    val colores = Conjunta.colores
     val categorias = porciones.map { p -> Categoria.deId(p.clave) }
-    val colorResto = MaterialTheme.colorScheme.outline
     Tarjeta {
         CabeceraSeccion(
             titulo,
@@ -361,7 +359,8 @@ internal fun RepartoPorCategoria(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             GraficoDonut(
                 porciones = porciones,
-                colores = categorias.map { c -> c?.let { VisualCategoria.color(it, oscuro) } ?: colorResto },
+                // De más a menos, la tinta de la vista cada vez más clara; lo juntado al final, en hueco.
+                colores = categorias.mapIndexed { i, c -> if (c == null) colores.hueco else colores.serie(i) },
                 tituloCentro = tituloCentro,
                 valorCentro = Formato.compacto(total),
                 descripcion = stringResource(
@@ -378,30 +377,23 @@ internal fun RepartoPorCategoria(
                 // Tocar una categoría abre sus movimientos: para el lector, cada fila es un botón con esa acción.
                 acciones = categorias.map { c -> c?.let { verMovimientos } },
             )
-            if (conBizum) FilaBizumRecibido(bizum, bizumSinGasto, VisualCategoria.color(Categoria.BIZUM, oscuro)) { alAbrir(Categoria.BIZUM) }
+            if (conBizum) FilaBizumRecibido(bizum, bizumSinGasto) { alAbrir(Categoria.BIZUM) }
         }
     }
 }
 
 /**
- * Última fila de la leyenda del reparto por categoría: lo recibido por Bizum que resta del total sin salir de ninguna
- * categoría, en negativo y sin porción en el donut. Con la misma forma que las filas de [GraficoDonut]; tocarla abre los
- * movimientos de Bizum.
+ * Última fila del reparto por categoría: lo recibido por Bizum que resta del total sin salir de ninguna categoría, en
+ * negativo y sin porción en la tira. Tocarla abre los movimientos de Bizum.
  */
 @Composable
-private fun FilaBizumRecibido(texto: String, importe: Dinero, color: Color, alTocar: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClickLabel = stringResource(R.string.movimientos_ver_categoria), role = Role.Button, onClick = alTocar)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = Espacio.s, vertical = Espacio.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCirculo(VisualCategoria.icono(Categoria.BIZUM), color, tamano = 32.dp)
-        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text((-importe).enPantalla(), style = MaterialTheme.typography.labelLarge)
-    }
+private fun FilaBizumRecibido(texto: String, importe: Dinero, alTocar: () -> Unit) {
+    FilaLibro(
+        titulo = texto,
+        importe = (-importe).enPantalla(),
+        modifier = Modifier.aSangre(),
+        apagado = true,
+        accion = stringResource(R.string.movimientos_ver_categoria),
+        alTocar = alTocar,
+    )
 }

@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
@@ -114,7 +114,7 @@ internal fun ProximosCargosDeVista(
             }
             if (cargos.size > CARGOS_A_LA_VISTA) {
                 val resto = cargos.size - CARGOS_A_LA_VISTA
-                TextButton(onClick = { entera = !entera }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                BotonTexto(onClick = { entera = !entera }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(if (entera) stringResource(R.string.proximos_ver_menos) else pluralStringResource(R.plurals.proximos_y_mas, resto, resto))
                 }
             }
@@ -206,7 +206,7 @@ private fun Cierre(prevision: PrevisionDelMes, cuentas: Map<String, Cuenta>, cal
                 pluralStringResource(R.plurals.proximos_ingresos_cuantos, prevision.ingresos.size, prevision.ingresos.size)
             },
             valor = aproximado(importeEnPantalla("+" + prevision.totalIngresos.formatear()), prevision.ingresos.any { it.variable }),
-            color = Conjunta.colores.positivo,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
     if (hayOtros) {
@@ -265,7 +265,7 @@ private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?) {
                 Text(
                     notas.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (cargo.atrasado) Conjunta.colores.estimado else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (cargo.atrasado) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -278,7 +278,7 @@ private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?) {
 /** El día del mes y el de la semana en un recuadro: en ámbar si ya ha pasado. */
 @Composable
 private fun Dia(cargo: Previsto) {
-    val color = if (cargo.atrasado) Conjunta.colores.estimado else MaterialTheme.colorScheme.onSurface
+    val color = if (cargo.atrasado) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurface
     val leido = stringResource(R.string.proximos_dia, FormatoDestacados.diaDeLaSemana(cargo.fecha), cargo.fecha.dayOfMonth)
     Column(
         Modifier

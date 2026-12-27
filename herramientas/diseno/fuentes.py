@@ -1,20 +1,16 @@
-"""Instancias estáticas y recortadas (latín) de Inter para res/font.
+"""Instancias estáticas y recortadas (latín) de Archivo para res/font.
 
-Uso: python3 herramientas/diseno/fuentes.py <carpeta ofl de google/fonts> app/src/main/res/font
-La carpeta ofl sale de un clon parcial de google/fonts en GitHub (con sparse-checkout de ofl/inter). Necesita
-fontTools. La licencia OFL va en app/src/main/assets/licencias/OFL-inter.txt.
+Uso: python3 herramientas/diseno/fuentes.py <Archivo[wdth,wght].ttf> app/src/main/res/font
+La fuente variable sale de ofl/archivo del repositorio google/fonts. Necesita fontTools. La licencia OFL va en
+app/src/main/assets/licencias/OFL-archivo.txt.
 
-Inter tiene un eje de tamaño óptico (opsz 14–32): con 14 sale «Inter Text», pensada para leer a tamaño de interfaz;
-con 32, «Inter Display», más apretada y con más contraste, para las cifras grandes y los títulos. Una sola familia,
-dos cortes: la app se lee igual de arriba abajo.
+Archivo tiene un eje de anchura (wdth 62–125). Una sola familia, dos cortes: con 100, para leer; con 86, más ceñida, para
+las frases, los títulos y las cifras grandes, que así caben enteras sin encogerse.
 
-Dos retoques a sus tablas de sustitución (GSUB), porque la app pinta todo con `tnum` (cifras de ancho fijo):
-
-- `tnum` solo cambia las cifras. En Inter cambia también el guion, la coma, el punto, los paréntesis, el más y el
-  espacio por versiones del ancho de una cifra: un «-120,00 €» salía como «- 120,00 €» y un «Wi-Fi» con un hueco.
-- Un guion delante de una cifra (y no detrás de una letra o una cifra) se pinta como el signo menos «−», del mismo
-  ancho y a la misma altura que el «+». El texto no cambia (los lectores de pantalla y las pruebas siguen leyendo
-  `-120,00 €`); solo el dibujo. Una fecha como 2026-10-12 o un «COVID-19» se quedan con su guion.
+Un retoque a sus tablas de sustitución (GSUB), porque la app pinta todo con `tnum` (cifras de ancho fijo): un guion
+delante de una cifra (y no detrás de una letra o una cifra) se pinta como el signo menos «−», del mismo ancho y a la misma
+altura que el «+». El texto no cambia (los lectores de pantalla y las pruebas siguen leyendo `-120,00 €`); solo el dibujo.
+Una fecha como 2026-10-12 o un «COVID-19» se quedan con su guion.
 """
 import sys
 from pathlib import Path
@@ -23,7 +19,7 @@ from fontTools.ttLib.tables import otTables as ot
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools import subset
 
-ofl = Path(sys.argv[1])
+origen = Path(sys.argv[1])
 dest = Path(sys.argv[2])
 dest.mkdir(parents=True, exist_ok=True)
 
@@ -38,15 +34,6 @@ CIFRAS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"
 
 def lookups_de(gsub, etiqueta):
     return [i for fr in gsub.FeatureList.FeatureRecord if fr.FeatureTag == etiqueta for i in fr.Feature.LookupListIndex]
-
-
-def solo_cifras_tabulares(f):
-    """Deja en `tnum` solo las cifras (y sus variantes): la puntuación y el espacio vuelven a su ancho de siempre."""
-    gsub = f["GSUB"].table
-    for i in lookups_de(gsub, "tnum"):
-        for st in gsub.LookupList.Lookup[i].SubTable:
-            if hasattr(st, "mapping"):
-                st.mapping = {k: v for k, v in st.mapping.items() if k.split(".")[0] in CIFRAS}
 
 
 def cobertura(f, glifos):
@@ -110,7 +97,6 @@ def guion_como_menos(f):
 def hacer(src, nombre, ejes, familia, estilo):
     f = TTFont(src)
     instantiateVariableFont(f, ejes, inplace=True, updateFontNames=False)
-    solo_cifras_tabulares(f)
     guion_como_menos(f)
     opciones = subset.Options()
     opciones.layout_features = ["*"]
@@ -137,9 +123,7 @@ def hacer(src, nombre, ejes, familia, estilo):
     print(nombre, (dest / f"{nombre}.ttf").stat().st_size)
 
 
-inter = ofl / "inter/Inter[opsz,wght].ttf"
-for peso, estilo in [(400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold")]:
-    hacer(inter, f"inter_{estilo.lower()}", {"wght": peso, "opsz": 14}, "Inter Conjunta", estilo)
-# Inter Display, solo en seminegrita: todo lo grande (cifras y títulos) va en un peso.
-for peso, estilo in [(600, "SemiBold")]:
-    hacer(inter, f"inter_display_{estilo.lower()}", {"wght": peso, "opsz": 32}, "Inter Display Conjunta", estilo)
+for peso, estilo in [(420, "Regular"), (560, "Medium"), (660, "SemiBold"), (760, "Bold")]:
+    hacer(origen, f"archivo_{estilo.lower()}", {"wght": peso, "wdth": 100}, "Archivo Conjunta", estilo)
+for peso, estilo in [(430, "Regular"), (700, "Bold")]:
+    hacer(origen, f"archivo_cenida_{estilo.lower()}", {"wght": peso, "wdth": 86}, "Archivo Conjunta Cenida", estilo)

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -32,15 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,7 +48,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -63,8 +60,8 @@ import es.carteraconjunta.app.ui.componentes.FilaInterruptor
 import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Vista
 
 /*
  * Ajustes > Nombres y Ajustes > Apariencia: lo que cada persona cambia de cómo se ve la app en su móvil. Lo de qué se ve
@@ -92,7 +89,7 @@ internal fun PantallaNombres(app: AppConjunta, volverA: String, alVolver: () -> 
 @Composable
 private fun CampoNombre(preferencias: Preferencias, persona: Persona, alGuardar: (Persona, String) -> Unit) {
     var nombre by remember { mutableStateOf(preferencias.nombre(persona)) }
-    val color = Conjunta.colores.serie(if (persona == Persona.P1) 0 else 1)
+    val color = if (persona == Persona.P1) Conjunta.colores.uno else Conjunta.colores.dos
     OutlinedTextField(
         value = nombre,
         onValueChange = {
@@ -107,29 +104,14 @@ private fun CampoNombre(preferencias: Preferencias, persona: Persona, alGuardar:
     )
 }
 
-/**
- * La inicial de un nombre en su baldosa, del [color] de esa persona. Decorativa: el nombre ya está escrito al lado. Con
- * [conBorde], un filo del color de la tarjeta alrededor, para ponerla encima de otra (las dos de Ajustes).
- */
+/** La inicial de un nombre sobre el círculo de la tinta de esa persona ([color]). Decorativa: el nombre va escrito al lado. */
 @Composable
-internal fun Inicial(nombre: String, color: Color, tamano: Dp = 32.dp, conBorde: Boolean = false) {
-    val forma = RoundedCornerShape(percent = 32)
-    Box(
-        Modifier
-            .size(tamano)
-            .clip(forma)
-            // Debajo, la tarjeta opaca: el color diluido no deja ver lo que tapa.
-            .background(colorTarjeta())
-            .padding(if (conBorde) 2.dp else 0.dp)
-            .clip(forma)
-            .background(color.copy(alpha = if (esOscuro()) 0.20f else 0.12f))
-            .clearAndSetSemantics { },
-        contentAlignment = Alignment.Center,
-    ) {
+internal fun Inicial(nombre: String, color: Color, tamano: Dp = 32.dp) {
+    Box(Modifier.size(tamano).clip(CircleShape).background(color).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         Text(
             nombre.trim().take(1).uppercase(),
             style = if (tamano >= 40.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-            color = color,
+            color = if (color.luminance() > 0.3f) Color(0xFF15171C) else Color.White,
         )
     }
 }
@@ -246,47 +228,44 @@ private fun ElegirTema(tema: ModoTema, alElegir: (ModoTema) -> Unit) {
     }
 }
 
-/** La app en pequeño con los colores de [modo]: lienzo, una tarjeta con su cifra y una línea, y un botón. Decorativa. */
+/** La app en pequeño con los colores de [modo]: su frase, su gráfico y dos filas. Decorativa. */
 @Composable
 private fun MuestraTema(modo: ModoTema, modifier: Modifier) {
+    val vista = LocalContext.current.let { (it.applicationContext as? AppConjunta)?.preferencias?.vista?.value } ?: Vista.TOTAL
+    val claro = remember(vista) { tintaDe(vista, oscuro = false).let { esquemaDe(false, it) to ColoresConjunta.de(false, it) } }
+    val oscuro = remember(vista) { tintaDe(vista, oscuro = true).let { esquemaDe(true, it) to ColoresConjunta.de(true, it) } }
     Canvas(modifier) {
         when (modo) {
-            ModoTema.CLARO -> pintarMuestra(EsquemaClaro, ColoresConjunta.CLAROS, oscuro = false)
-            ModoTema.OSCURO -> pintarMuestra(EsquemaOscuro, ColoresConjunta.OSCUROS, oscuro = true)
+            ModoTema.CLARO -> pintarMuestra(claro.first, claro.second)
+            ModoTema.OSCURO -> pintarMuestra(oscuro.first, oscuro.second)
             ModoTema.SISTEMA -> {
-                // Mitad y mitad, cortadas en diagonal: como el móvil, de día o de noche.
-                val corte = Path().apply {
-                    moveTo(size.width * 0.62f, 0f)
-                    lineTo(size.width, 0f)
-                    lineTo(size.width, size.height)
-                    lineTo(size.width * 0.38f, size.height)
-                    close()
-                }
-                pintarMuestra(EsquemaClaro, ColoresConjunta.CLAROS, oscuro = false)
-                clipPath(corte) { pintarMuestra(EsquemaOscuro, ColoresConjunta.OSCUROS, oscuro = true) }
+                // Mitad y mitad: como el móvil, de día o de noche.
+                pintarMuestra(claro.first, claro.second)
+                clipRect(left = size.width / 2f) { pintarMuestra(oscuro.first, oscuro.second) }
             }
         }
     }
 }
 
 /** Pinta la muestra de un tema en una rejilla de 20 unidades de ancho. */
-private fun DrawScope.pintarMuestra(esquema: ColorScheme, colores: ColoresConjunta, oscuro: Boolean) {
+private fun DrawScope.pintarMuestra(esquema: ColorScheme, colores: ColoresConjunta) {
     val u = size.width / 20f
-    val redondo = CornerRadius(u)
     drawRect(esquema.background)
-    // La cabecera: el título de la pestaña.
-    drawRoundRect(esquema.onSurface, Offset(2.5f * u, 2.6f * u), Size(8f * u, 1.6f * u), redondo)
-    // Una tarjeta con su etiqueta, su cifra y una línea de detalle.
-    val tarjeta = if (oscuro) esquema.surfaceContainer else esquema.surfaceContainerLowest
-    val origen = Offset(2f * u, 6.2f * u)
-    val medida = Size(16f * u, 10f * u)
-    drawRoundRect(tarjeta, origen, medida, CornerRadius(2.4f * u))
-    drawRoundRect(colores.trazo, origen, medida, CornerRadius(2.4f * u), style = Stroke(0.25f * u))
-    drawRoundRect(esquema.onSurfaceVariant, Offset(4f * u, 8.4f * u), Size(6f * u, 1f * u), redondo)
-    drawRoundRect(esquema.onSurface, Offset(4f * u, 10.6f * u), Size(10f * u, 2f * u), redondo)
-    drawRoundRect(colores.positivo, Offset(4f * u, 13.8f * u), Size(5f * u, 0.9f * u), redondo)
-    // El botón, en el verde de la marca de ese tema.
-    drawRoundRect(esquema.primary, Offset(2f * u, size.height - 5.4f * u), Size(16f * u, 3f * u), CornerRadius(1.5f * u))
+    // La frase.
+    drawRect(esquema.onSurface, Offset(2f * u, 2.4f * u), Size(13f * u, 1.3f * u))
+    drawRect(esquema.onSurface, Offset(2f * u, 4.6f * u), Size(9f * u, 1.3f * u))
+    // El gráfico, en escalera, con su eje.
+    listOf(1f, 1.6f, 1.6f, 3.4f, 4.2f).forEachIndexed { i, alto ->
+        drawRect(colores.acento.copy(alpha = 0.22f), Offset(i * 2.6f * u, (13f - alto) * u), Size(2.6f * u, alto * u))
+        drawRect(colores.acento, Offset(i * 2.6f * u, (13f - alto) * u), Size(2.6f * u, 0.45f * u))
+    }
+    drawRect(colores.raya, Offset(0f, 13f * u), Size(size.width, 0.35f * u))
+    // Dos filas con su importe.
+    for (y in listOf(16f, 20f)) {
+        drawRect(esquema.onSurfaceVariant, Offset(2f * u, y * u), Size(7f * u, 1f * u))
+        drawRect(esquema.onSurface, Offset(13.5f * u, y * u), Size(4.5f * u, 1f * u))
+        drawRect(colores.trazo, Offset(0f, (y + 2.3f) * u), Size(size.width, 0.2f * u))
+    }
 }
 
 private fun nombreDeOpcion(modo: ModoTema): Int = when (modo) {

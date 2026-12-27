@@ -27,13 +27,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,7 +58,9 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BotonVolver
@@ -96,7 +96,6 @@ import es.carteraconjunta.core.banco.CuadreSaldo
 import es.carteraconjunta.core.banco.SaldoReconstruido
 import es.carteraconjunta.core.banco.SerieSaldo
 import es.carteraconjunta.app.movimientos.NombreVisible
-import es.carteraconjunta.core.categorias.Concepto
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
@@ -175,7 +174,7 @@ internal fun PantallaCuenta(
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.xs, bottom = Espacio.xxl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
@@ -289,7 +288,7 @@ private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
                 )
             }
         }
-        Button(
+        Boton(
             onClick = alReconectar,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = c.atencion, contentColor = MaterialTheme.colorScheme.surface),
@@ -342,7 +341,7 @@ private fun PanelSaldo(cuenta: CuentaE, dias: List<SaldoDia>, elegido: SaldoDia?
     val saldo = saldoDe(cuenta)
     val fechaSaldo = fechaSaldoDe(cuenta)
     val ocultos = LocalImportesOcultos.current
-    val blanco = Color.White
+    val blanco = MaterialTheme.colorScheme.onSurface
     TarjetaDestacada {
         Text(
             when {
@@ -414,8 +413,8 @@ private fun BotonEnPanel(texto: String, @DrawableRes icono: Int, activo: Boolean
         onClick = alPulsar,
         enabled = activo,
         shape = CircleShape,
-        color = Color.White.copy(alpha = if (activo) 0.16f else 0.08f),
-        contentColor = Color.White.copy(alpha = if (activo) 1f else 0.5f),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (activo) 0.16f else 0.08f),
+        contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (activo) 1f else 0.5f),
     ) {
         Row(
             Modifier.heightIn(min = 36.dp).padding(start = Espacio.m, end = Espacio.l),
@@ -594,7 +593,6 @@ private fun LineaAvisoLectura(aviso: AvisoLectura) {
 /** Lo que ha entrado y salido de la cuenta en el mes en curso. [detalle] es null mientras se calcula. */
 @Composable
 private fun TarjetaMes(detalle: DetalleCuenta?) {
-    val c = Conjunta.colores
     Tarjeta {
         CabeceraSeccion(
             stringResource(R.string.bancos_cuenta_este_mes),
@@ -615,8 +613,8 @@ private fun TarjetaMes(detalle: DetalleCuenta?) {
         }
         val mes = detalle.delMes
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Baldosa(stringResource(R.string.bancos_cuenta_ha_entrado), importeEnPantalla(conSigno(mes.entradas)), c.positivo, R.drawable.ic_flecha_subida, Modifier.weight(1f))
-            Baldosa(stringResource(R.string.bancos_cuenta_ha_salido), importeEnPantalla(conSigno(-mes.salidas)), c.negativo, R.drawable.ic_flecha_bajada, Modifier.weight(1f))
+            Baldosa(stringResource(R.string.bancos_cuenta_ha_entrado), importeEnPantalla(conSigno(mes.entradas)), MaterialTheme.colorScheme.onSurface, R.drawable.ic_flecha_subida, Modifier.weight(1f))
+            Baldosa(stringResource(R.string.bancos_cuenta_ha_salido), importeEnPantalla(conSigno(-mes.salidas)), MaterialTheme.colorScheme.onSurface, R.drawable.ic_flecha_bajada, Modifier.weight(1f))
         }
         FilaDato(
             stringResource(R.string.bancos_cuenta_diferencia),
@@ -742,7 +740,7 @@ private fun TarjetaAjustes(
                     overflow = TextOverflow.Ellipsis,
                 )
                 // El texto del botón acaba donde acaba el contenido de la tarjeta, sin separar el nombre de su etiqueta.
-                TextButton(onClick = alEditarAlias, modifier = Modifier.accionDeCabecera()) {
+                BotonTexto(onClick = alEditarAlias, modifier = Modifier.accionDeCabecera()) {
                     Icon(painterResource(R.drawable.ic_editar), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.bancos_cambiar_alias), Modifier.padding(start = Espacio.s))
                 }
@@ -788,13 +786,9 @@ private fun TarjetaAjustes(
     }
 }
 
-/** Verde si entra dinero, coral si sale; null (color normal) si es cero. El signo va siempre en el texto. */
+/** Lo que entra y lo que sale va en tinta: lo dice el signo. El verde y el rojo son solo de la cartera. */
 @Composable
-private fun colorImporte(importe: Dinero): Color? = when {
-    importe.centimos > 0 -> Conjunta.colores.positivo
-    importe.centimos < 0 -> Conjunta.colores.negativo
-    else -> null
-}
+private fun colorImporte(@Suppress("UNUSED_PARAMETER") importe: Dinero): Color? = null
 
 /** `+1.234,56 €` si entra dinero, `-12,00 €` si sale, `0,00 €` si nada. */
 private fun conSigno(importe: Dinero): String = (if (importe.centimos > 0) "+" else "") + importe.formatear()

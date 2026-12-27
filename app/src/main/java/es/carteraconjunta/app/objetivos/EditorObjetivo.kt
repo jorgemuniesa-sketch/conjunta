@@ -21,7 +21,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,6 +57,8 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
@@ -139,7 +139,7 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             BotonVolver(stringResource(R.string.inicio_tarjeta_objetivos), alCerrar)
@@ -193,9 +193,9 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
                         Text(fecha?.let(Fechas::corta) ?: stringResource(R.string.objetivos_sin_fecha), style = MaterialTheme.typography.bodyLarge)
                     }
                     if (fecha != null) {
-                        TextButton(onClick = { fechaIso = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.objetivos_quitar_fecha)) }
+                        BotonTexto(onClick = { fechaIso = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.objetivos_quitar_fecha)) }
                     }
-                    TextButton(onClick = { eligiendoFecha = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    BotonTexto(onClick = { eligiendoFecha = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(if (fecha == null) R.string.objetivos_elegir_fecha else R.string.objetivos_cambiar_fecha))
                     }
                 }
@@ -280,7 +280,7 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
         }
 
         Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Button(
+            Boton(
                 onClick = {
                     when (resultado) {
                         is Resultado.Errores -> intentado = true
@@ -300,7 +300,7 @@ internal fun EditorObjetivo(app: AppConjunta, estado: EstadoObjetivos, anterior:
             ) { Text(stringResource(R.string.guardar)) }
             if (errores.isNotEmpty()) TextoDeError(stringResource(R.string.objetivos_revisa), Modifier.align(Alignment.CenterHorizontally))
             if (anterior != null) {
-                TextButton(onClick = { confirmandoBorrado = true }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
+                BotonTexto(onClick = { confirmandoBorrado = true }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
                     Icon(painterResource(R.drawable.ic_papelera), contentDescription = null, tint = Conjunta.colores.negativo, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.objetivos_borrar), Modifier.padding(start = Espacio.s), color = Conjunta.colores.negativo)
                 }
@@ -389,11 +389,11 @@ private fun DialogoFecha(inicial: LocalDate?, hoy: LocalDate, alCerrar: () -> Un
     DatePickerDialog(
         onDismissRequest = alCerrar,
         confirmButton = {
-            TextButton(onClick = { estado.selectedDateMillis?.let { alElegir(aFecha(it)) } }, enabled = estado.selectedDateMillis != null) {
+            BotonTexto(onClick = { estado.selectedDateMillis?.let { alElegir(aFecha(it)) } }, enabled = estado.selectedDateMillis != null) {
                 Text(stringResource(R.string.aceptar))
             }
         },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
+        dismissButton = { BotonTexto(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
     ) {
         DatePicker(state = estado)
     }

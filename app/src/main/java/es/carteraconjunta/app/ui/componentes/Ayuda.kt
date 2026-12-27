@@ -2,21 +2,16 @@ package es.carteraconjunta.app.ui.componentes
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,7 +33,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 
 /*
- * Lo que explica sin estorbar: la ayuda plegada detrás de una (i) y el botón con borde del sistema.
+ * Lo que explica sin estorbar: la ayuda plegada detrás de una (i).
  */
 
 /**
@@ -84,28 +79,4 @@ fun AyudaPlegada(
             )
         }
     }
-}
-
-/**
- * El botón con borde del sistema: borde fino en `outlineVariant` y el texto (y su icono) en el pino de la marca. El de
- * Material lleva el texto en la tinta secundaria, que en oscuro parece un botón apagado; este se lee como lo que es, un
- * botón que se puede tocar. Para la acción secundaria al lado de un `Button`, o sola cuando no es lo principal.
- */
-@Composable
-fun BotonContorno(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
-    content: @Composable RowScope.() -> Unit,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        contentPadding = contentPadding,
-        content = content,
-    )
 }

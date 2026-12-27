@@ -7,10 +7,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -25,29 +24,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.ModoTema
+import es.carteraconjunta.core.modelo.Vista
 
 /**
- * Tema de la app (ver docs/DISENO.md): la paleta «Pino y salvia» en claro y oscuro ([EsquemaClaro], [EsquemaOscuro]),
- * una sola familia de letra en dos cortes (Inter Display para las cifras grandes y los títulos, Inter para todo lo
- * demás, siempre con cifras de ancho fijo) y formas redondeadas por jerarquía. [materialYou] usa los colores del sistema en Android 12+, pero
- * los colores con significado (`Conjunta.colores`) son siempre los de la app.
+ * Tema de la app (ver docs/DISENO.md), «Dos tintas»: papel y tinta, y el color de la vista que se mira. Una sola familia
+ * de letra, Archivo, en dos anchuras: ceñida para las frases, los títulos y las cifras grandes, y normal para leer.
  *
- * [modo] dice si va en claro, en oscuro o como el móvil. Sin decirlo es el que la persona eligió en Ajustes >
- * Apariencia (`Preferencias.tema`), y cambia en cuanto ella lo cambia.
+ * [modo] dice si va en claro, en oscuro o como el móvil; sin decirlo es el que la persona eligió en Ajustes > Aspecto
+ * (`Preferencias.tema`). [vista] es la que tiñe la app; sin decirla, la elegida (`Preferencias.vista`). Las dos cambian en
+ * cuanto la persona las cambia.
  */
 @Composable
-fun TemaConjunta(materialYou: Boolean = false, modo: ModoTema? = null, content: @Composable () -> Unit) {
+fun TemaConjunta(modo: ModoTema? = null, vista: Vista? = null, content: @Composable () -> Unit) {
     val oscuro = esTemaOscuro(modo ?: modoElegido())
-    val context = LocalContext.current
-    val esquema = when {
-        materialYou && android.os.Build.VERSION.SDK_INT >= 31 ->
-            if (oscuro) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        oscuro -> EsquemaOscuro
-        else -> EsquemaClaro
-    }
-    CompositionLocalProvider(LocalColores provides if (oscuro) ColoresConjunta.OSCUROS else ColoresConjunta.CLAROS) {
+    val tinta = tintaDe(vista ?: vistaQueTine(), oscuro)
+    val colores = remember(oscuro, tinta) { ColoresConjunta.de(oscuro, tinta) }
+    val esquema = remember(oscuro, tinta) { esquemaDe(oscuro, tinta) }
+    CompositionLocalProvider(LocalColores provides colores) {
         MaterialTheme(colorScheme = esquema, typography = Tipografia, shapes = Formas, content = content)
     }
+}
+
+/** La vista elegida en este móvil. Fuera de la app (una vista previa) no hay preferencias: el total. */
+@Composable
+private fun vistaQueTine(): Vista {
+    val app = LocalContext.current.applicationContext as? AppConjunta ?: return Vista.TOTAL
+    return app.preferencias.vista.collectAsStateWithLifecycle().value
 }
 
 /** true si con [modo] la app se pinta en oscuro: el del sistema sigue al móvil. */
@@ -66,31 +68,32 @@ private fun modoElegido(): ModoTema {
 }
 
 /**
- * Inter (OFL, `res/font/inter_*`) en su tamaño óptico de texto: la letra de la interfaz. Neutra, muy legible a tamaño
- * pequeño y con cifras de ancho fijo (`tnum`), para que las columnas de importes no bailen.
+ * Archivo (OFL, `res/font/archivo_*`), la letra de la interfaz: se dibujó para titulares y para pantallas, aguanta bien en
+ * pequeño y tiene cifras de ancho fijo (`tnum`), para que las columnas de importes no bailen.
  */
 val LetraTexto = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-    Font(R.font.inter_bold, FontWeight.Bold),
+    Font(R.font.archivo_regular, FontWeight.Normal),
+    Font(R.font.archivo_medium, FontWeight.Medium),
+    Font(R.font.archivo_semibold, FontWeight.SemiBold),
+    Font(R.font.archivo_bold, FontWeight.Bold),
 )
 
 /**
- * Inter Display (OFL, `res/font/inter_display_semibold`): el corte de Inter para tamaños grandes, más ceñido y con más
- * contraste. Solo para las cifras grandes (`display*`, `headline*`) y los títulos de pantalla (`titleLarge`), siempre en
- * seminegrita: un solo peso para todo lo grande, para que la jerarquía la diga el tamaño.
+ * Archivo ceñida (`res/font/archivo_cenida_*`), más estrecha: las frases que abren cada pantalla, los títulos y las cifras
+ * grandes. Así un importe de seis cifras cabe a buen tamaño. Solo tiene dos pesos, fino y negrita: la jerarquía de una
+ * frase es esa, lo que se dice y lo que importa.
  */
-val LetraCifras = FontFamily(
-    Font(R.font.inter_display_semibold, FontWeight.SemiBold),
+val LetraCenida = FontFamily(
+    Font(R.font.archivo_cenida_regular, FontWeight.Normal),
+    Font(R.font.archivo_cenida_bold, FontWeight.Bold),
 )
 
 /** Sin el relleno de fuente de Android: así el texto se alinea con la rejilla de 4 dp y no con la caja de la fuente. */
 private val SinRelleno = PlatformTextStyle(includeFontPadding = false)
 private val Recortada = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
-private fun texto(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado: TextUnit = 0.sp) = TextStyle(
-    fontFamily = LetraTexto,
+private fun estilo(familia: FontFamily, tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado: TextUnit) = TextStyle(
+    fontFamily = familia,
     fontWeight = peso,
     fontSize = tamano,
     lineHeight = alto,
@@ -100,54 +103,43 @@ private fun texto(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado:
     lineHeightStyle = Recortada,
 )
 
-private fun cifras(tamano: TextUnit, alto: TextUnit, peso: FontWeight, espaciado: TextUnit) = TextStyle(
-    fontFamily = LetraCifras,
-    fontWeight = peso,
-    fontSize = tamano,
-    lineHeight = alto,
-    letterSpacing = espaciado,
-    fontFeatureSettings = "tnum",
-    platformStyle = SinRelleno,
-    lineHeightStyle = Recortada,
-)
+private fun texto(tamano: TextUnit, alto: TextUnit, peso: FontWeight) = estilo(LetraTexto, tamano, alto, peso, 0.sp)
 
-/**
- * La escala de la app. Los tamaños van en `sp`: crecen con la letra del móvil. Ver la tabla en docs/DISENO.md.
- */
+private fun cenida(tamano: TextUnit, alto: TextUnit, peso: FontWeight = FontWeight.Bold, espaciado: TextUnit = (-0.2).sp) =
+    estilo(LetraCenida, tamano, alto, peso, espaciado)
+
+/** La escala de la app. Los tamaños van en `sp`: crecen con la letra del móvil. Nada baja de 13. Ver docs/DISENO.md. */
 internal val Tipografia = Typography(
-    // La cifra protagonista de una pantalla: el patrimonio de Inicio. El espaciado, algo menos de −0,02 em: Inter
-    // Display ya viene ceñida y con cifras de ancho fijo más cierre las pega.
-    displayLarge = cifras(48.sp, 56.sp, FontWeight.SemiBold, (-1.0).sp),
-    displayMedium = cifras(40.sp, 48.sp, FontWeight.SemiBold, (-0.8).sp),
-    // La cifra principal de un panel o de una pantalla interior.
-    displaySmall = cifras(34.sp, 40.sp, FontWeight.SemiBold, (-0.6).sp),
-    headlineLarge = cifras(30.sp, 36.sp, FontWeight.SemiBold, (-0.5).sp),
-    headlineMedium = cifras(26.sp, 32.sp, FontWeight.SemiBold, (-0.4).sp),
-    headlineSmall = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.3).sp),
-    // El título de una pestaña o de una pantalla interior.
-    titleLarge = cifras(22.sp, 28.sp, FontWeight.SemiBold, (-0.3).sp),
-    // El título de una tarjeta: el único texto en seminegrita de una tarjeta, junto a su cifra.
-    titleMedium = texto(16.sp, 22.sp, FontWeight.SemiBold, (-0.15).sp),
-    // El nombre de una fila y su cifra: en medio peso, para que una lista no sea un bloque de negritas.
-    titleSmall = texto(14.sp, 20.sp, FontWeight.Medium, (-0.1).sp),
-    bodyLarge = texto(16.sp, 24.sp, FontWeight.Normal, (-0.15).sp),
-    bodyMedium = texto(14.sp, 20.sp, FontWeight.Normal, (-0.1).sp),
-    bodySmall = texto(12.5.sp, 18.sp, FontWeight.Normal, 0.sp),
-    labelLarge = texto(14.sp, 20.sp, FontWeight.Medium, (-0.1).sp),
-    labelMedium = texto(12.5.sp, 16.sp, FontWeight.Medium, 0.sp),
-    labelSmall = texto(11.5.sp, 16.sp, FontWeight.Medium, 0.1.sp),
+    // El importe de un movimiento, de una cuenta, del patrimonio: la única cifra enorme de su pantalla.
+    displayLarge = cenida(48.sp, 54.sp, espaciado = (-0.8).sp),
+    displayMedium = cenida(40.sp, 46.sp, espaciado = (-0.6).sp),
+    displaySmall = cenida(34.sp, 40.sp, espaciado = (-0.4).sp),
+    // La frase que abre una pestaña: en fino, con lo que importa en negrita.
+    headlineLarge = cenida(30.sp, 36.sp, FontWeight.Normal, (-0.3).sp),
+    // La frase de una pantalla interior.
+    headlineMedium = cenida(25.sp, 31.sp, FontWeight.Normal, (-0.2).sp),
+    headlineSmall = cenida(22.sp, 28.sp),
+    // El título de una pantalla.
+    titleLarge = cenida(24.sp, 29.sp),
+    // El título de una sección, sobre su raya.
+    titleMedium = cenida(19.sp, 24.sp, espaciado = 0.sp),
+    // El nombre de una fila y su importe.
+    titleSmall = texto(16.sp, 21.sp, FontWeight.Medium),
+    bodyLarge = texto(16.sp, 23.sp, FontWeight.Normal),
+    bodyMedium = texto(15.sp, 21.sp, FontWeight.Normal),
+    bodySmall = texto(14.sp, 19.sp, FontWeight.Normal),
+    labelLarge = texto(15.sp, 20.sp, FontWeight.Medium),
+    labelMedium = texto(14.sp, 18.sp, FontWeight.Medium),
+    labelSmall = texto(13.sp, 17.sp, FontWeight.Normal),
 )
 
-/**
- * Radios por jerarquía: cuanto más grande y más afuera, más redondo. Lo de dentro de una tarjeta lleva un radio menor
- * que la tarjeta (radio de fuera − relleno), para que las curvas vayan paralelas.
- */
+/** Casi todo va a escuadra, de borde a borde. Solo se redondea lo que se toca o flota: botones, campos, hojas. */
 internal val Formas = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
 /** Espaciados de la app, en una rejilla de 4 dp: todo se separa con estos valores. */
@@ -159,14 +151,14 @@ object Espacio {
     val xl = 24.dp
     val xxl = 32.dp
 
-    /** El margen de los lados de cada pantalla. */
-    val margen = 16.dp
+    /** El margen de los lados de cada pantalla. Las rayas y los gráficos lo cruzan hasta el borde. */
+    val margen = 20.dp
 
-    /** El relleno de una tarjeta. */
-    val relleno = 20.dp
+    /** El margen de lo que va dentro de una sección, el mismo que el de la pantalla: todo empieza en la misma vertical. */
+    val relleno = margen
 
-    /** Entre una tarjeta y la siguiente en una pantalla. */
-    val entreTarjetas = 16.dp
+    /** Entre una sección y la siguiente. */
+    val entreSecciones = 36.dp
 }
 
 /**

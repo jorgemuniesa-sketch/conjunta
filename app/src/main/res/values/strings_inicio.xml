@@ -17,15 +17,45 @@
     <!-- La (i) de esa frase: distinta de «¿Lo invertido es un gasto?», que va justo debajo. -->
     <string name="inicio_mes_previsto_como">Cómo se prevé</string>
 
-    <!-- El reparto de la cartera en Inicio, sin importes cuando «Por ETF» ya los dice. -->
-    <plurals name="inicio_reparto_etf">
-        <item quantity="one">%1$d ETF</item>
-        <item quantity="many">%1$d ETF</item>
-        <item quantity="other">%1$d ETF</item>
-    </plurals>
-    <plurals name="inicio_reparto_indices">
-        <item quantity="one">%1$d índice</item>
-        <item quantity="many">%1$d índices</item>
-        <item quantity="other">%1$d índices</item>
-    </plurals>
+    <!-- La frase del mes. Entre ** va lo que se ve en negrita; %1$s es quién («Lleváis gastados», «Jorge lleva gastados»…). -->
+    <string name="mes_sujeto_total">Lleváis gastados</string>
+    <string name="mes_sujeto_persona">%1$s lleva gastados</string>
+    <string name="mes_sujeto_conjunta">De la cuenta conjunta se han gastado</string>
+    <string name="mes_gastado">%1$s **%2$s** este mes.</string>
+    <string name="mes_mas">%1$s **%2$s** este mes, **%3$s más** de lo habitual.</string>
+    <string name="mes_menos">%1$s **%2$s** este mes, **%3$s menos** de lo habitual.</string>
+    <string name="mes_como_siempre">%1$s **%2$s** este mes, **lo habitual** a estas alturas.</string>
+    <string name="mes_sin_gastos_total">Aún no habéis gastado nada este mes.</string>
+    <string name="mes_sin_gastos_persona">%1$s aún no ha gastado nada este mes.</string>
+    <string name="mes_sin_gastos_conjunta">De la cuenta conjunta aún no se ha gastado nada este mes.</string>
+    <!-- Con los importes tapados: la comparación sí, cuánto se gasta no. -->
+    <string name="mes_oculto">Los importes van tapados.</string>
+    <string name="mes_oculto_mas">Este mes se gasta un **%1$s más** de lo habitual.</string>
+    <string name="mes_oculto_menos">Este mes se gasta un **%1$s menos** de lo habitual.</string>
+    <string name="mes_oculto_como_siempre">Este mes se gasta **lo habitual** a estas alturas.</string>
+    <string name="mes_hoy">hoy, %1$d</string>
+    <string name="mes_lo_habitual">lo habitual</string>
+    <string name="mes_entra">Ha entrado</string>
+    <string name="mes_ver_gastos">Ver los gastos del mes</string>
+    <string name="mes_dibujo">Gasto del mes: hasta el día %1$d, %2$s. Lo habitual a estas alturas, %3$s. Previsión a fin de mes, %4$s.</string>
+    <string name="mes_dibujo_sin_habitual">Gasto del mes: hasta el día %1$d, %2$s. Previsión a fin de mes, %3$s.</string>
+    <string name="mes_dibujo_oculto">Dibujo del gasto del mes, sin importes.</string>
+
+    <!-- Lo que tenéis: cuentas, cartera y patrimonio. -->
+    <string name="tenencia_titulo">Lo que hay</string>
+    <string name="tenencia_abrir_cartera">Ver la cartera</string>
+    <string name="tenencia_ni_gana">Ni gana ni pierde</string>
+    <string name="tenencia_gana">Gana %1$s</string>
+    <string name="tenencia_pierde">Pierde %1$s</string>
+    <string name="tenencia_gana_con">Gana %1$s, un %2$s</string>
+    <string name="tenencia_pierde_con">Pierde %1$s, un %2$s</string>
+
+    <!-- El menú del final de Inicio. -->
+    <string name="inicio_mas">Todo lo demás</string>
+    <string name="inicio_mas_calendario">Calendario de cobros y pagos</string>
+    <string name="inicio_mas_conjunta">Cuenta conjunta</string>
+    <string name="inicio_mas_patrimonio">Vuestro patrimonio</string>
+    <string name="inicio_mas_objetivos">Objetivos de ahorro</string>
+    <string name="inicio_mas_colchon">Vuestro colchón</string>
+    <string name="inicio_mas_cuentas">Cuentas y conexiones</string>
 </resources>

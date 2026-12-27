@@ -2,6 +2,7 @@ package es.carteraconjunta.app.movimientos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TextoImporte
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -244,7 +244,7 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
                     Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Button(
+            Boton(
                 onClick = { categoria?.let { guardar(it, textoGuardada) } },
                 enabled = simulacion != null && !simulacion.yaEsta,
                 modifier = Modifier.heightIn(min = 48.dp),

@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.FilaDato
@@ -110,14 +109,13 @@ internal fun TarjetaCuentaConjunta(
  */
 @Composable
 private fun EntraSaleQueda(mes: CifrasPeriodo) {
-    val c = Conjunta.colores
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
             Cifra(stringResource(R.string.pareja_entra), mes.entra.enPantalla(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
             Cifra(stringResource(R.string.pareja_sale), mes.sale.enPantalla(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
             Cifra(stringResource(R.string.pareja_queda), importeEnPantalla(conSigno(mes.queda)), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
         }
-        BarraProporcion(mes.sale.centimos, mes.entra.centimos, c.negativo, alto = 8.dp)
+        BarraProporcion(mes.sale.centimos, mes.entra.centimos, MaterialTheme.colorScheme.onSurface, alto = 8.dp)
         Text(
             when {
                 mes.entra == Dinero.CERO -> stringResource(R.string.pareja_nada_entra_mes)

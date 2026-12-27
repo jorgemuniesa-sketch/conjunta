@@ -24,12 +24,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -55,7 +53,9 @@ import androidx.core.net.toUri
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 
 /**
@@ -85,7 +85,7 @@ internal fun ProgresoNearby(
         is EstadoNearby.Codigo -> CodigoAComparar(estado.codigo, alResponder)
         is EstadoNearby.Hecho -> Panel(Conjunta.colores.positivoSuave) {
             FilaPanel(R.drawable.ic_check_circulo, Conjunta.colores.positivo, textoHecho(estado), null)
-            BotonesPanel { TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) } }
+            BotonesPanel { BotonTexto(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) } }
         }
         is EstadoNearby.Fallo -> AvisoFallo(estado, modo, alAceptar, alReintentar, alEmparejar)
         is EstadoNearby.Buscando -> Panel(colorBaldosa()) {
@@ -105,7 +105,7 @@ internal fun ProgresoNearby(
             if (estado.ubicacionApagada) {
                 FilaPanel(R.drawable.ic_info, Conjunta.colores.atencion, null, stringResource(R.string.sinc_buscando_sin_ubicacion))
             }
-            BotonesPanel { TextButton(onClick = alCancelar, modifier = ALTO) { Text(stringResource(R.string.sinc_cancelar)) } }
+            BotonesPanel { BotonTexto(onClick = alCancelar, modifier = ALTO) { Text(stringResource(R.string.sinc_cancelar)) } }
         }
         else -> Panel(colorBaldosa()) {
             val (titulo, detalle) = when (estado) {
@@ -114,7 +114,7 @@ internal fun ProgresoNearby(
                 else -> R.string.sinc_conectando to R.string.sinc_conectando_detalle
             }
             FilaPanel(null, MaterialTheme.colorScheme.primary, stringResource(titulo), detalle?.let { stringResource(it) })
-            BotonesPanel { TextButton(onClick = alCancelar, modifier = ALTO) { Text(stringResource(R.string.sinc_cancelar)) } }
+            BotonesPanel { BotonTexto(onClick = alCancelar, modifier = ALTO) { Text(stringResource(R.string.sinc_cancelar)) } }
         }
     }
 }
@@ -167,7 +167,7 @@ private fun CodigoAComparar(codigo: String, alResponder: (Boolean) -> Unit) {
             BotonContorno(onClick = { alResponder(false) }, modifier = Modifier.weight(1f).then(ALTO)) {
                 Text(stringResource(R.string.sinc_no_coincide))
             }
-            Button(
+            Boton(
                 onClick = {
                     haptico.performHapticFeedback(HapticFeedbackType.Confirm)
                     alResponder(true)
@@ -294,7 +294,7 @@ private fun AvisoFallo(
         val arreglo = arreglo(estado)
         Column(Modifier.fillMaxWidth().padding(start = SANGRIA_PANEL), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             arreglo?.let { arreglo ->
-                Button(
+                Boton(
                     onClick = {
                         if (arreglo == Arreglo.ACTIVAR_BLUETOOTH) {
                             try {
@@ -316,12 +316,12 @@ private fun AvisoFallo(
                 }
             }
             BotonesPanel(sangria = false) {
-                TextButton(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) }
+                BotonTexto(onClick = alAceptar, modifier = ALTO) { Text(stringResource(R.string.sinc_vale)) }
                 if (estado.motivo != MotivoFallo.VERSION) {
                     if (arreglo != null) {
                         BotonContorno(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
                     } else {
-                        Button(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
+                        Boton(onClick = alReintentar, modifier = ALTO) { Text(stringResource(R.string.sinc_volver_a_probar)) }
                     }
                 }
             }
@@ -365,7 +365,7 @@ internal fun AvisoSinPermiso(via: Via = Via.NEARBY) {
             stringResource(if (via == Via.WIFI) R.string.sinc_permiso_denegado_wifi else R.string.sinc_permiso_denegado),
             tituloEnColor = true,
         )
-        Button(
+        Boton(
             onClick = { abrir(context, Arreglo.PERMISOS) },
             modifier = Modifier.fillMaxWidth().padding(start = SANGRIA_PANEL, bottom = Espacio.s).then(ALTO),
         ) { Text(stringResource(Arreglo.PERMISOS.texto)) }

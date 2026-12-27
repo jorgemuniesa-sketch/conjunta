@@ -143,7 +143,7 @@ private fun LazyListScope.contenidoDe(
                 TotalCifra(
                     datos.cantidad,
                     "+" + t.ingresos.formatear(),
-                    Conjunta.colores.positivo,
+                    MaterialTheme.colorScheme.onSurface,
                     listOfNotNull(
                         d.devueltoComoIngreso.siHay()?.let { stringResource(R.string.movimientos_cifra_incluye_devuelto, it.formatear()) },
                         stringResource(R.string.movimientos_cifra_ayuda_ingresos),
@@ -167,7 +167,7 @@ private fun LazyListScope.contenidoDe(
                 TotalCifra(
                     datos.cantidad,
                     conSigno(-t.gastos),
-                    Conjunta.colores.negativo,
+                    MaterialTheme.colorScheme.onSurface,
                     listOfNotNull(
                         d.devueltoDeGastos.siHay()?.let { stringResource(R.string.movimientos_cifra_devuelto_restado, it.formatear()) },
                         d.devueltoComoIngreso.siHay()?.let { stringResource(R.string.movimientos_cifra_devuelto_a_ingresos, it.formatear()) },
@@ -291,25 +291,24 @@ private fun TotalCifra(cantidad: Int, valor: String, color: Color, notas: List<S
 @Composable
 private fun ComoSaleElAhorro(d: DesgloseDelMes, antesDeCobrar: Boolean, alVerCifra: (CifraDelMes) -> Unit) {
     val t = d.totales
-    val c = Conjunta.colores
     Tarjeta(separacion = Espacio.s) {
         CabeceraSeccion(stringResource(R.string.movimientos_cifra_como_sale))
         FilaParte(
             R.drawable.ic_flecha_subida,
-            c.positivo,
+            MaterialTheme.colorScheme.onSurface,
             stringResource(R.string.movimientos_ingresos),
             null,
             "+" + t.ingresos.formatear(),
-            c.positivo,
+            MaterialTheme.colorScheme.onSurface,
             stringResource(R.string.movimientos_cifra_abrir_ingresos),
         ) { alVerCifra(CifraDelMes.INGRESOS) }
         FilaParte(
             R.drawable.ic_flecha_bajada,
-            c.negativo,
+            MaterialTheme.colorScheme.onSurface,
             stringResource(R.string.movimientos_gastos),
             null,
             conSigno(-t.gastos),
-            c.negativo,
+            MaterialTheme.colorScheme.onSurface,
             stringResource(R.string.movimientos_cifra_abrir_gastos),
         ) { alVerCifra(CifraDelMes.GASTOS) }
         Separador(Modifier.padding(vertical = Espacio.xs))
@@ -497,16 +496,16 @@ private fun iconoDe(cifra: CifraDelMes): Int = when (cifra) {
 
 @Composable
 private fun colorDe(cifra: CifraDelMes, d: DesgloseDelMes?): Color = when (cifra) {
-    CifraDelMes.INGRESOS -> Conjunta.colores.positivo
-    CifraDelMes.GASTOS -> Conjunta.colores.negativo
+    CifraDelMes.INGRESOS -> MaterialTheme.colorScheme.onSurface
+    CifraDelMes.GASTOS -> MaterialTheme.colorScheme.onSurface
     CifraDelMes.AHORRO -> colorAhorro(d?.totales?.ahorro ?: Dinero.CERO)
     CifraDelMes.INVERTIDO -> Conjunta.colores.neutro
     CifraDelMes.TRASPASOS -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-/** Rojo si el mes va en negativo; el color de la marca si no. */
+/** El ahorro también va en tinta, con su signo. */
 @Composable
-internal fun colorAhorro(ahorro: Dinero): Color = if (ahorro.esNegativo) Conjunta.colores.negativo else MaterialTheme.colorScheme.primary
+internal fun colorAhorro(@Suppress("UNUSED_PARAMETER") ahorro: Dinero): Color = MaterialTheme.colorScheme.onSurface
 
 /**
  * Qué quiere decir el ahorro, en una frase sin jerga: lo que ha quedado de lo que ha entrado, o cuánto ha salido de más.

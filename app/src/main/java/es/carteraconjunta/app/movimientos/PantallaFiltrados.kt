@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -140,7 +140,7 @@ private fun TotalFiltrados(f: Filtrados) {
     CifraProtagonista(
         pluralStringResource(R.plurals.movimientos_cantidad, f.cantidad, f.cantidad),
         if (soloEntradas) "+" + f.entradas.formatear() else conSigno(-f.gastos),
-        if (soloEntradas) Conjunta.colores.positivo else Conjunta.colores.negativo,
+        if (soloEntradas) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
     ) {
         if (f.devuelto != Dinero.CERO) {
             TextoSuave(stringResource(R.string.movimientos_filtrados_devuelto, f.gastado.formatear(), f.devuelto.formatear()))

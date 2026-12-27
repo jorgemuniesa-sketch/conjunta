@@ -16,13 +16,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,7 +42,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.DialogoFormulario
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -284,7 +284,7 @@ private fun TarjetaClave(
             if (estado.presente) {
                 BotonContorno(onClick = alImportar, modifier = alto) { Text(stringResource(R.string.ajustes_importar)) }
             } else {
-                Button(onClick = alImportar, modifier = alto) {
+                Boton(onClick = alImportar, modifier = alto) {
                     Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.ajustes_importar), Modifier.padding(start = Espacio.s))
                 }
@@ -328,7 +328,7 @@ private fun LineaFallo(texto: String) {
 /** Borrar una clave: de texto y en rojo, para que no se confunda con las acciones de cada día. */
 @Composable
 private fun BotonBorrar(alBorrar: () -> Unit) {
-    TextButton(
+    BotonTexto(
         onClick = alBorrar,
         modifier = Modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
@@ -366,7 +366,7 @@ private fun CampoEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBo
         modifier = Modifier.fillMaxWidth(),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-        Button(
+        Boton(
             onClick = { error = alGuardar(token); if (error == null) token = "" },
             enabled = token.isNotBlank(),
             modifier = Modifier.heightIn(min = 48.dp),

@@ -26,8 +26,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
@@ -37,7 +35,6 @@ import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.suma
@@ -220,7 +217,7 @@ private fun Leyenda(series: List<SerieEvolucion>, punto: PuntoEvolucion, inicio:
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         series.forEachIndexed { s, serie ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(serie.color))
+                Box(Modifier.size(12.dp, 4.dp).background(serie.color))
                 Text(serie.nombre, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val valor = if (serie.deLoAportado) punto.valores[s] - inicio.valores[s] else punto.valores[s]
                 Text(valor.enPantalla(), style = MaterialTheme.typography.labelLarge)
@@ -235,7 +232,7 @@ private fun Leyenda(series: List<SerieEvolucion>, punto: PuntoEvolucion, inicio:
  */
 @Composable
 private fun MarcaAportacion(texto: String, color: Color, modifier: Modifier = Modifier, estilo: TextStyle = MaterialTheme.typography.labelMedium) {
-    val fondo = colorTarjeta()
+    val fondo = MaterialTheme.colorScheme.background
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         Box(
             Modifier

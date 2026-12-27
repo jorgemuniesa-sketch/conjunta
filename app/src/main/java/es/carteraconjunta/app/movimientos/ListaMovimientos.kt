@@ -43,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -791,13 +790,9 @@ internal fun TextoSuave(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** Verde si entra dinero, coral si sale; null (color normal) si es cero. El signo va siempre en el texto. */
+/** Lo que entra y lo que sale va en tinta: lo dice el signo. El verde y el rojo son solo de la cartera. */
 @Composable
-internal fun colorImporte(importe: Dinero): Color? = when {
-    importe.centimos > 0 -> Conjunta.colores.positivo
-    importe.centimos < 0 -> Conjunta.colores.negativo
-    else -> null
-}
+internal fun colorImporte(@Suppress("UNUSED_PARAMETER") importe: Dinero): Color? = null
 
 /** `Octubre de 2026`. */
 internal fun nombreMes(mes: YearMonth): String = Formato.mesLargo(mes).replaceFirstChar { it.uppercaseChar() }

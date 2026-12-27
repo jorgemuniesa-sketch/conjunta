@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -133,7 +133,7 @@ class VueltaBancoActivity : ComponentActivity() {
 private fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.margen, vertical = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         LogoConjunta(56.dp, Modifier.padding(top = Espacio.xl))
@@ -161,7 +161,7 @@ private fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
             }
         }
         if (estado !is EstadoConexion.EnCurso) {
-            Button(onClick = alVolver, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Boton(onClick = alVolver, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.bancos_vuelta_volver))
             }
         }

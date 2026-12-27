@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -111,7 +110,7 @@ internal fun DetalleRecibo(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             BotonVolver(stringResource(R.string.recibos_volver), alVolver)
@@ -215,8 +214,7 @@ private fun Cifra(etiqueta: String, valor: String, modifier: Modifier) {
 @Composable
 private fun Cambio(recibo: Recibo) {
     val cambio = recibo.cambio ?: return
-    val c = Conjunta.colores
-    val color = if (cambio.sube) c.negativo else c.positivo
+    val color = if (cambio.sube) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
     fun conSigno(importe: Dinero) = (if (cambio.sube) "+" else "") + importe.formatear()
     // Lo que supone al mes: la diferencia en uno de cada mes; en los demás, la del año entre doce.
     val alMes = conSigno(Analisis.escalar(cambio.alAno, 1, 12))
@@ -277,7 +275,7 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
                             stringResource(R.string.recibos_precio_nuevo),
                             Modifier.padding(end = Espacio.s),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (recibo.cambio?.sube == true) Conjunta.colores.negativo else Conjunta.colores.positivo,
+                            color = if (recibo.cambio?.sube == true) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Text(cobro.importe.formatear(), style = MaterialTheme.typography.titleSmall)
@@ -386,7 +384,7 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
 private fun Accion(oculto: Boolean, alQuitar: () -> Unit, alVolverAContar: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         if (oculto) {
-            FilledTonalButton(onClick = alVolverAContar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            BotonContorno(onClick = alVolverAContar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.recibos_volver_a_contar))
             }
         } else {

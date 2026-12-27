@@ -22,7 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.window.DialogProperties
@@ -36,7 +35,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.FilaInterruptor
 import es.carteraconjunta.app.ui.componentes.Hace
@@ -45,7 +46,6 @@ import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
 import es.carteraconjunta.app.ui.componentes.textoHace
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -347,7 +347,7 @@ internal fun PantallaCopias(app: AppConjunta) {
         nota = stringResource(R.string.copias_con_contrasena_nota),
         detalle = if (ultima > 0) stringResource(R.string.ajustes_copias_ultima, textoHace(Hace.entre(ultima, ahora))) else null,
     ) {
-        Button(
+        Boton(
             onClick = { mensaje = null; preguntandoExportar = true },
             enabled = !ocupado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -471,7 +471,7 @@ private fun DialogoContrasenaExportar(alCerrar: () -> Unit, alExportar: (CharArr
             )
         },
         confirmButton = {
-            Button(
+            Boton(
                 onClick = { alExportar(if (sinContrasena) null else contrasena.toCharArray()) },
                 enabled = lista,
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -480,7 +480,7 @@ private fun DialogoContrasenaExportar(alCerrar: () -> Unit, alExportar: (CharArr
             }
         },
         dismissButton = {
-            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+            BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
         },
     )
 }
@@ -569,14 +569,14 @@ private fun DialogoContrasenaRestaurar(incorrecta: Boolean, alCerrar: () -> Unit
             }
         },
         confirmButton = {
-            Button(
+            Boton(
                 onClick = { alAbrir(contrasena.toCharArray()) },
                 enabled = contrasena.isNotEmpty(),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.copias_abrir)) }
         },
         dismissButton = {
-            TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+            BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
         },
     )
 }

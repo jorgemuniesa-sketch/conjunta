@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -73,6 +72,7 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
@@ -105,7 +105,7 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             BotonVolver(stringResource(R.string.inicio), alVolver)
@@ -141,7 +141,7 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
 @Composable
 private fun Cabecera(colchon: Colchon) {
     val meses = colchon.mesesCubiertos
-    val blanco = Color.White
+    val blanco = MaterialTheme.colorScheme.onSurface
     TarjetaDestacada {
         Text(stringResource(R.string.colchon_meses_cubiertos), style = MaterialTheme.typography.labelLarge, color = blanco.copy(alpha = 0.8f))
         if (meses == null) {
@@ -179,28 +179,21 @@ private fun Cabecera(colchon: Colchon) {
 }
 
 /**
- * La barra hacia la meta sobre el panel de tinta, con una muesca por cada mes de la meta: se cuentan los meses de un
- * vistazo. Crece al aparecer, como las barras de progreso de la app. Decorativa: lo que dice va escrito debajo.
+ * La barra hacia la meta, con un corte por cada mes: se cuentan los meses de un vistazo. Crece al aparecer. Decorativa: lo
+ * que dice va escrito debajo.
  */
 @Composable
 private fun BarraMeta(fraccion: Float, meta: Int) {
     val avance = remember { Animatable(0f) }
     LaunchedEffect(fraccion) { avance.animateTo(fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
-    val pista = Color.White.copy(alpha = 0.18f)
-    val lleno = Color.White
-    val muesca = Conjunta.colores.destacadoFin.copy(alpha = 0.55f)
-    Canvas(Modifier.fillMaxWidth().height(10.dp).clearAndSetSemantics {}) {
-        val radio = CornerRadius(size.height / 2)
-        drawRoundRect(pista, cornerRadius = radio)
-        if (avance.value > 0f) {
-            drawRoundRect(lleno, size = Size((size.width * avance.value).coerceAtLeast(size.height), size.height), cornerRadius = radio)
-        }
-        // Una raya fina entre mes y mes, del verde del panel: parten la barra sin ensuciarla.
+    val pista = Conjunta.colores.hueco
+    val lleno = Conjunta.colores.acento
+    val papel = MaterialTheme.colorScheme.background
+    Canvas(Modifier.fillMaxWidth().aSangre().height(24.dp).clearAndSetSemantics {}) {
+        drawRect(pista)
+        drawRect(lleno, size = Size(size.width * avance.value, size.height))
         if (meta in 2..24) {
-            for (i in 1 until meta) {
-                val x = size.width * i / meta
-                drawLine(muesca, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5.dp.toPx())
-            }
+            for (i in 1 until meta) drawRect(papel, Offset(size.width * i / meta - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
         }
     }
 }
@@ -234,7 +227,7 @@ private fun Meta(colchon: Colchon, elegida: Int, alElegir: (Int) -> Unit) {
 @Composable
 private fun CosteDeUnMes(coste: CosteDeVivir) {
     val c = Conjunta.colores
-    val colores = c.serie(0) to c.serie(1)
+    val colores = c.acento to c.cuentas
     var elegido by rememberSaveable(coste.meses.size) { mutableIntStateOf(coste.meses.lastIndex) }
     Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(

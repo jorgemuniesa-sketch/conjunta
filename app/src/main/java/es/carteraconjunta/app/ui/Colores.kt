@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.ui
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -7,192 +8,204 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import es.carteraconjunta.core.modelo.Vista
 
 /*
- * Paleta «Pino y salvia» (ver docs/DISENO.md): un lienzo de salvia muy clara (o un verde casi negro de noche), tarjetas
- * blancas (o de pizarra verdosa), tinta verde muy oscura para el texto y el verde pino del icono como único color de
- * marca. Los colores con significado (ganancia, pérdida, atención) cumplen un contraste de al menos 4,5:1 sobre el
- * lienzo y sobre las tarjetas de su modo, y nunca son la única pista: van con signo, flecha o texto.
+ * «Dos tintas» (ver docs/DISENO.md): papel, tinta y un color por persona. Azul lo de la persona 1, naranja lo de la
+ * persona 2 y, donde se pisan las dos tintas, el ciruela de lo que es de los dos. La app se tiñe de la vista que se mira;
+ * en el total, que es de todos, manda la tinta del texto. El verde y el rojo solo dicen lo que gana o pierde la cartera:
+ * gastar no es un error y cobrar no es un premio, así que ingresos y gastos van en tinta con su signo.
  *
- * Tabla de contrastes (WCAG 2.1), sobre lienzo / sobre tarjeta:
- *   claro  — tinta 15,0 / 16,8 · tinta secundaria 5,7 / 6,4 · pino 7,2 / 8,1 · positivo 5,0 / 5,6 · negativo 5,4 / 6,0
- *            · atención 5,2 / 5,8
- *   oscuro — tinta 15,9 / 14,5 · tinta secundaria 8,4 / 7,6 · pino 11,2 / 10,1 · positivo 10,5 / 9,5
- *            · negativo 8,7 / 7,9 · atención 10,3 / 9,3
+ * Contrastes (WCAG 2.1) sobre el papel:
+ *   claro  — tinta 17,9 · gris 6,3 · azul 6,4 · naranja de texto 5,6 (el vivo, 2,5, solo en dibujos) · ciruela 9,7 ·
+ *            gana 5,4 · pierde 5,8
+ *   oscuro — tinta 16,6 · gris 8,4 · azul 7,6 · naranja 9,5 · ciruela 9,0 · gana 10,1 · pierde 8,3
  */
 
-/** El verde del icono de la app. */
-internal val VerdeMarca = Color(0xFF1E5A47)
+/** El fondo de cada modo: el papel. */
+internal val PapelClaro = Color(0xFFFFFFFF)
+internal val PapelOscuro = Color(0xFF101116)
 
-/** El lienzo de cada modo: el fondo de la ventana y de todas las pantallas. */
-internal val LienzoClaro = Color(0xFFF1F3F0)
-internal val LienzoOscuro = Color(0xFF0B110F)
+private val TintaClara = Color(0xFF15171C)
+private val TintaOscura = Color(0xFFEFF0F3)
 
-internal val EsquemaClaro = lightColorScheme(
-    primary = VerdeMarca,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD3EBDF),
-    onPrimaryContainer = Color(0xFF07291E),
-    inversePrimary = Color(0xFF8FD4BA),
-    secondary = Color(0xFF4D6158),
+/**
+ * La tinta de una vista: la [viva], para dibujos y rellenos grandes, y la [deTexto], la misma o una más oscura que se lee
+ * sobre el papel (el naranja vivo no llega), que también es la de los botones, con [encima] para lo que va sobre ella.
+ */
+@Immutable
+data class Tinta(val viva: Color, val deTexto: Color, val encima: Color)
+
+private val UNO_CLARO = Tinta(Color(0xFF2453D6), Color(0xFF2453D6), Color.White)
+private val UNO_OSCURO = Tinta(Color(0xFF7EA2FF), Color(0xFF7EA2FF), Color(0xFF0B1533))
+private val DOS_CLARO = Tinta(Color(0xFFF08A24), Color(0xFFA94E08), Color.White)
+private val DOS_OSCURO = Tinta(Color(0xFFFFA24D), Color(0xFFFFA24D), Color(0xFF2E1600))
+private val AMBOS_CLARO = Tinta(Color(0xFF6B2C64), Color(0xFF6B2C64), Color.White)
+private val AMBOS_OSCURO = Tinta(Color(0xFFD7A3D0), Color(0xFFD7A3D0), Color(0xFF2F0F2B))
+
+/** La tinta de [vista]: la de esa persona, la de los dos o, en el total, la del texto. */
+internal fun tintaDe(vista: Vista, oscuro: Boolean): Tinta = when (vista) {
+    Vista.P1 -> if (oscuro) UNO_OSCURO else UNO_CLARO
+    Vista.P2 -> if (oscuro) DOS_OSCURO else DOS_CLARO
+    Vista.CONJUNTA -> if (oscuro) AMBOS_OSCURO else AMBOS_CLARO
+    Vista.TOTAL -> if (oscuro) Tinta(TintaOscura, TintaOscura, PapelOscuro) else Tinta(TintaClara, TintaClara, Color.White)
+}
+
+/** El esquema de Material con la [tinta] de la vista: lo que se puede tocar va en ella. */
+internal fun esquemaDe(oscuro: Boolean, tinta: Tinta): ColorScheme = if (oscuro) esquemaOscuro(tinta) else esquemaClaro(tinta)
+
+private fun esquemaClaro(t: Tinta) = lightColorScheme(
+    primary = t.deTexto,
+    onPrimary = t.encima,
+    primaryContainer = t.viva.copy(alpha = 0.12f).compositeOver(PapelClaro),
+    onPrimaryContainer = TintaClara,
+    inversePrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF5C606B),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDDE8E2),
-    onSecondaryContainer = Color(0xFF0A1F17),
-    tertiary = Color(0xFF8F5A06),
+    secondaryContainer = Color(0xFFECEEF2),
+    onSecondaryContainer = TintaClara,
+    tertiary = AMBOS_CLARO.deTexto,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFBE7C6),
-    onTertiaryContainer = Color(0xFF2C1A00),
-    error = Color(0xFFB3363B),
+    tertiaryContainer = Color(0xFFF1E8F0),
+    onTertiaryContainer = TintaClara,
+    error = Color(0xFFC02A2A),
     onError = Color.White,
-    errorContainer = Color(0xFFFBE1DF),
-    onErrorContainer = Color(0xFF410006),
-    background = LienzoClaro,
-    onBackground = Color(0xFF14201A),
-    surface = LienzoClaro,
-    onSurface = Color(0xFF14201A),
-    surfaceVariant = Color(0xFFE3E8E4),
-    onSurfaceVariant = Color(0xFF55625B),
-    surfaceTint = VerdeMarca,
-    inverseSurface = Color(0xFF1F2A25),
-    inverseOnSurface = Color(0xFFEDF2EE),
-    outline = Color(0xFF7B8781),
-    outlineVariant = Color(0xFFD6DDD8),
-    scrim = Color(0xFF07100C),
-    surfaceBright = Color(0xFFFFFFFF),
-    surfaceDim = Color(0xFFD9DED9),
-    // En claro, lo que flota (tarjetas, hojas inferiores, diálogos) es blanco; surfaceContainer es el de las baldosas.
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF4F6F3),
-    surfaceContainerHigh = Color(0xFFFFFFFF),
-    surfaceContainerHighest = Color(0xFFDEE3DF),
+    errorContainer = Color(0xFFFBE9E8),
+    onErrorContainer = Color(0xFF4A0B0B),
+    background = PapelClaro,
+    onBackground = TintaClara,
+    surface = PapelClaro,
+    onSurface = TintaClara,
+    surfaceVariant = Color(0xFFECEEF2),
+    onSurfaceVariant = Color(0xFF5C606B),
+    surfaceTint = Color.Transparent,
+    inverseSurface = TintaClara,
+    inverseOnSurface = Color.White,
+    outline = Color(0xFF858B97),
+    outlineVariant = Color(0xFFC9CDD6),
+    scrim = Color(0xFF0A0B0E),
+    surfaceBright = PapelClaro,
+    surfaceDim = Color(0xFFE4E6EB),
+    surfaceContainerLowest = PapelClaro,
+    surfaceContainerLow = PapelClaro,
+    surfaceContainer = Color(0xFFF4F5F8),
+    surfaceContainerHigh = PapelClaro,
+    surfaceContainerHighest = Color(0xFFE4E6EB),
 )
 
-internal val EsquemaOscuro = darkColorScheme(
-    primary = Color(0xFF8FD4BA),
-    onPrimary = Color(0xFF00382A),
-    primaryContainer = Color(0xFF1C4A3B),
-    onPrimaryContainer = Color(0xFFC6EEDD),
-    inversePrimary = VerdeMarca,
-    secondary = Color(0xFFB3CAC0),
-    onSecondary = Color(0xFF1D342B),
-    secondaryContainer = Color(0xFF25332D),
-    onSecondaryContainer = Color(0xFFD3E8DE),
-    tertiary = Color(0xFFEDB45E),
-    onTertiary = Color(0xFF452B00),
-    tertiaryContainer = Color(0xFF3A2A0E),
-    onTertiaryContainer = Color(0xFFFBE0B4),
-    error = Color(0xFFFF8F87),
-    onError = Color(0xFF5E0B10),
-    errorContainer = Color(0xFF4A1A1B),
+private fun esquemaOscuro(t: Tinta) = darkColorScheme(
+    primary = t.deTexto,
+    onPrimary = t.encima,
+    primaryContainer = t.viva.copy(alpha = 0.18f).compositeOver(PapelOscuro),
+    onPrimaryContainer = TintaOscura,
+    inversePrimary = TintaClara,
+    secondary = Color(0xFFA9ADB8),
+    onSecondary = PapelOscuro,
+    secondaryContainer = Color(0xFF242731),
+    onSecondaryContainer = TintaOscura,
+    tertiary = AMBOS_OSCURO.deTexto,
+    onTertiary = AMBOS_OSCURO.encima,
+    tertiaryContainer = Color(0xFF33222F),
+    onTertiaryContainer = TintaOscura,
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF3B0606),
+    errorContainer = Color(0xFF3C1A1B),
     onErrorContainer = Color(0xFFFFDAD7),
-    background = LienzoOscuro,
-    onBackground = Color(0xFFE6ECE8),
-    surface = LienzoOscuro,
-    onSurface = Color(0xFFE6ECE8),
-    surfaceVariant = Color(0xFF26302B),
-    onSurfaceVariant = Color(0xFFA3AFA8),
-    surfaceTint = Color(0xFF8FD4BA),
-    inverseSurface = Color(0xFFE6ECE8),
-    inverseOnSurface = Color(0xFF1C2622),
-    outline = Color(0xFF77847D),
-    outlineVariant = Color(0xFF29332E),
+    background = PapelOscuro,
+    onBackground = TintaOscura,
+    surface = PapelOscuro,
+    onSurface = TintaOscura,
+    surfaceVariant = Color(0xFF242731),
+    onSurfaceVariant = Color(0xFFA9ADB8),
+    surfaceTint = Color.Transparent,
+    inverseSurface = TintaOscura,
+    inverseOnSurface = TintaClara,
+    outline = Color(0xFF767C89),
+    outlineVariant = Color(0xFF3A3E4A),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF33403A),
-    surfaceDim = LienzoOscuro,
-    surfaceContainerLowest = Color(0xFF070C0A),
-    surfaceContainerLow = Color(0xFF151C19),
-    surfaceContainer = Color(0xFF151C19),
-    surfaceContainerHigh = Color(0xFF1C2521),
-    surfaceContainerHighest = Color(0xFF242E29),
+    surfaceBright = Color(0xFF2A2D37),
+    surfaceDim = PapelOscuro,
+    surfaceContainerLowest = PapelOscuro,
+    surfaceContainerLow = Color(0xFF17191F),
+    surfaceContainer = Color(0xFF1A1C23),
+    surfaceContainerHigh = Color(0xFF17191F),
+    surfaceContainerHighest = Color(0xFF2A2D37),
 )
 
 /**
- * Colores con significado y los de los gráficos. Se leen con `Conjunta.colores`. Ninguno se usa solo: cada color va con
- * un signo, una flecha, un icono o una palabra que dice lo mismo.
+ * Los colores con significado y los de los dibujos. Se leen con `Conjunta.colores`. Ninguno se usa solo: cada color va
+ * con un signo, una flecha, un icono o una palabra que dice lo mismo.
  */
 @Immutable
 data class ColoresConjunta(
-    /** Ingresos y ganancias. */
+    /** La tinta de la vista que se mira, viva: líneas, áreas y barras. Para texto, `MaterialTheme.colorScheme.primary`. */
+    val acento: Color,
+    /** La tinta de cada persona y la de los dos, para el signo de los círculos ([es.carteraconjunta.app.ui.componentes.Circulos]). */
+    val uno: Color,
+    val dos: Color,
+    val ambos: Color,
+    /** Lo que gana la cartera. */
     val positivo: Color,
     val positivoSuave: Color,
-    /** Gastos y pérdidas. */
+    /** Lo que pierde la cartera, un error o borrar algo. */
     val negativo: Color,
     val negativoSuave: Color,
-    /** Lo que pide atención (un permiso que caduca, algo pendiente). Se llama así por historia: antes eran las estimaciones. */
-    val estimado: Color,
-    val estimadoSuave: Color,
-    /** Series de los gráficos de reparto, en orden; se repiten si hay más porciones. */
+    /** Lo que espera algo de vosotros (un permiso que caduca, un movimiento por revisar): la tinta de los dos. */
+    val atencion: Color,
+    val atencionSuave: Color,
+    /** El reparto de un total, de más a menos: la tinta de la vista cada vez más clara. */
     val series: List<Color>,
-    /** Principio y fin del panel de tinta ([es.carteraconjunta.app.ui.componentes.TarjetaDestacada]). */
-    val destacadoInicio: Color,
-    val destacadoFin: Color,
-    /** El borde finísimo de las tarjetas y las líneas que separan filas. */
+    /** La línea finísima entre filas y la columna de los importes. */
     val trazo: Color,
-    /**
-     * Lo que hay en las cuentas («Cuentas»), en todas partes: la barra y el punto de la portada de Inicio, los de la
-     * pantalla del patrimonio y su línea en los gráficos. Salvia apagada, con al menos 3:1 sobre la tarjeta para la línea.
-     */
+    /** La raya que abre una sección y el eje de un gráfico. */
+    val raya: Color,
+    /** Lo que falta en una barra y el círculo que no toca. */
+    val hueco: Color,
+    /** Lo que hay en las cuentas, frente a la [cartera], en los dibujos. */
     val cuentas: Color,
-    /** La cartera de ETF («Cartera»), en todas partes: el pino de la marca. Lo aportado va siempre en [serie] (2), ámbar. */
     val cartera: Color,
-    /** El patrimonio entero (cuentas más cartera) en los gráficos: la tinta, porque no es ni lo uno ni lo otro. */
     val patrimonio: Color,
+    /** Lo aportado, frente a lo que vale, en los gráficos: siempre gris y a trazos. */
+    val aportado: Color,
     /** Lo que no es ni ganancia ni pérdida: traspasos, inversión, lo neutro. */
     val neutro: Color,
 ) {
     fun serie(indice: Int): Color = series[indice % series.size]
 
-    /** Lo aportado (o invertido) en los gráficos, frente al valor: siempre el mismo ámbar. */
-    val aportado: Color get() = serie(2)
-
-    /** Lo mismo que [estimado], con el nombre de lo que es hoy. */
-    val atencion: Color get() = estimado
-    val atencionSuave: Color get() = estimadoSuave
-
     companion object {
-        val CLAROS = ColoresConjunta(
-            positivo = Color(0xFF16774A),
-            positivoSuave = Color(0xFFDDF1E5),
-            negativo = Color(0xFFB3363B),
-            negativoSuave = Color(0xFFFBE4E2),
-            estimado = Color(0xFF8F5A06),
-            estimadoSuave = Color(0xFFFBEBD0),
-            series = listOf(
-                Color(0xFF1E5A47), Color(0xFF3566B5), Color(0xFFC08A2E), Color(0xFF8A4F9E),
-                Color(0xFF1F8C88), Color(0xFFC0517A), Color(0xFF6F8A2E), Color(0xFF5B6B79),
-            ),
-            destacadoInicio = Color(0xFF235F4C),
-            destacadoFin = Color(0xFF143A2F),
-            trazo = Color(0xFFDDE3DE),
-            cuentas = Color(0xFF74917F),
-            cartera = Color(0xFF1E5A47),
-            patrimonio = Color(0xFF14201A),
-            neutro = Color(0xFF55625B),
-        )
-        val OSCUROS = ColoresConjunta(
-            positivo = Color(0xFF6CD49C),
-            positivoSuave = Color(0xFF15301F),
-            negativo = Color(0xFFFF8F87),
-            negativoSuave = Color(0xFF3A1A1A),
-            estimado = Color(0xFFEDB45E),
-            estimadoSuave = Color(0xFF35270F),
-            series = listOf(
-                Color(0xFF8FD4BA), Color(0xFF8DB5F2), Color(0xFFEDC06E), Color(0xFFC6A2E8),
-                Color(0xFF62D2C8), Color(0xFFF08DB4), Color(0xFFB9CF72), Color(0xFFA2B0BD),
-            ),
-            destacadoInicio = Color(0xFF1D4A3C),
-            destacadoFin = Color(0xFF0F2A22),
-            trazo = Color(0xFF232C28),
-            cuentas = Color(0xFF6A8478),
-            cartera = Color(0xFF8FD4BA),
-            patrimonio = Color(0xFFE6ECE8),
-            neutro = Color(0xFFA3AFA8),
-        )
+        /** Cuánto queda de la tinta en cada porción de un reparto. */
+        private val PASOS = listOf(1f, 0.74f, 0.54f, 0.38f, 0.26f, 0.17f)
+
+        fun de(oscuro: Boolean, tinta: Tinta): ColoresConjunta {
+            val papel = if (oscuro) PapelOscuro else PapelClaro
+            val texto = if (oscuro) TintaOscura else TintaClara
+            return ColoresConjunta(
+                acento = tinta.viva,
+                uno = (if (oscuro) UNO_OSCURO else UNO_CLARO).viva,
+                dos = (if (oscuro) DOS_OSCURO else DOS_CLARO).viva,
+                ambos = if (oscuro) Color(0xFF8E4A86) else Color(0xFF54274F),
+                positivo = if (oscuro) Color(0xFF5FD39C) else Color(0xFF0C7A4D),
+                positivoSuave = if (oscuro) Color(0xFF17302A) else Color(0xFFE5F3EC),
+                negativo = if (oscuro) Color(0xFFFF8A80) else Color(0xFFC02A2A),
+                negativoSuave = if (oscuro) Color(0xFF3C1A1B) else Color(0xFFFBE9E8),
+                atencion = (if (oscuro) AMBOS_OSCURO else AMBOS_CLARO).deTexto,
+                atencionSuave = if (oscuro) Color(0xFF2C1F2A) else Color(0xFFF4EDF3),
+                series = PASOS.map { tinta.viva.copy(alpha = it).compositeOver(papel) },
+                trazo = if (oscuro) Color(0xFF282B34) else Color(0xFFE1E4EA),
+                raya = texto,
+                hueco = if (oscuro) Color(0xFF363A45) else Color(0xFFD9DBE1),
+                cuentas = if (oscuro) Color(0xFF8A909C) else Color(0xFF7C828F),
+                cartera = tinta.viva,
+                patrimonio = texto,
+                aportado = if (oscuro) Color(0xFF8A909C) else Color(0xFF7C828F),
+                neutro = if (oscuro) Color(0xFFA9ADB8) else Color(0xFF5C606B),
+            )
+        }
     }
 }
 
-internal val LocalColores = staticCompositionLocalOf { ColoresConjunta.CLAROS }
+internal val LocalColores = staticCompositionLocalOf { ColoresConjunta.de(oscuro = false, tintaDe(Vista.TOTAL, oscuro = false)) }
 
 /** Acceso corto a los colores con significado: `Conjunta.colores.positivo`. */
 object Conjunta {

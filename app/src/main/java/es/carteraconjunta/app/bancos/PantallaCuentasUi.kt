@@ -25,11 +25,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +58,9 @@ import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
@@ -361,7 +361,7 @@ internal fun ContenidoCuentas(
             shape = RoundedCornerShape(28.dp),
             icon = { IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.atencion, tamano = 40.dp) },
             text = { Text(it, style = MaterialTheme.typography.bodyMedium) },
-            confirmButton = { TextButton(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
+            confirmButton = { BotonTexto(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
         )
     }
 }
@@ -407,7 +407,7 @@ private fun ListaCuentas(
             modifier = Modifier.weight(1f),
             state = estado,
             contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.xs, bottom = Espacio.xxl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
             item(key = "titulo") { TituloPantalla(stringResource(R.string.cuentas)) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
@@ -500,7 +500,7 @@ private fun BotonDeLista(texto: String, @DrawableRes icono: Int, principal: Bool
     val medida = modifier.fillMaxHeight().heightIn(min = 48.dp)
     val relleno = PaddingValues(horizontal = Espacio.m)
     if (principal) {
-        Button(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
+        Boton(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
     } else {
         BotonContorno(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
     }
@@ -631,7 +631,7 @@ internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: ()
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
             BotonContorno(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
-            TextButton(onClick = alDescartar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
+            BotonTexto(onClick = alDescartar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
         }
     }
 }
@@ -640,7 +640,7 @@ internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: ()
 @Composable
 private fun BotonHistorial(alAbrir: () -> Unit) {
     // El icono del botón, en la vertical del margen, como el texto de encima.
-    TextButton(onClick = alAbrir, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
+    BotonTexto(onClick = alAbrir, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
         Icon(painterResource(R.drawable.ic_calendario), contentDescription = null, modifier = Modifier.size(16.dp))
         Text(stringResource(R.string.bancos_historial_abrir), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelLarge)
     }
@@ -655,7 +655,7 @@ private fun PegarVueltaDiscreto(alPegar: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // El icono del botón, en la vertical del margen, como el texto de encima.
-        TextButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
+        BotonTexto(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
             Icon(painterResource(R.drawable.ic_enlace), contentDescription = null, modifier = Modifier.size(16.dp))
             Text(stringResource(R.string.bancos_pegar_vuelta), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelLarge)
         }

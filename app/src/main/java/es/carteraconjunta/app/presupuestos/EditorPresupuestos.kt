@@ -3,11 +3,12 @@ package es.carteraconjunta.app.presupuestos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import es.carteraconjunta.app.movimientos.SANGRIA_FILA
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
@@ -27,7 +28,6 @@ import es.carteraconjunta.app.ui.componentes.HojaInferior
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -183,7 +183,7 @@ private fun AvisoHogar(alEntendido: () -> Unit) {
             IconoCirculo(R.drawable.ic_cat_hogar, Conjunta.colores.atencion, tamano = 40.dp)
             Text(stringResource(R.string.presupuestos_hogar_revisar), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         }
-        TextButton(onClick = alEntendido, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
+        BotonTexto(onClick = alEntendido, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.presupuestos_hogar_entendido))
         }
     }
@@ -217,18 +217,18 @@ private fun DialogoPresupuesto(edicion: Edicion, alGuardar: (Dinero) -> Unit, al
             keyboardActions = KeyboardActions(onDone = { importe?.let(alGuardar) }),
             modifier = Modifier.fillMaxWidth().focusRequester(foco),
         )
-        Button(onClick = { importe?.let(alGuardar) }, enabled = importe != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Boton(onClick = { importe?.let(alGuardar) }, enabled = importe != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.presupuestos_guardar))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             if (edicion.actual != null) {
-                TextButton(
+                BotonTexto(
                     onClick = alQuitar,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
                 ) { Text(stringResource(R.string.presupuestos_quitar)) }
             }
-            TextButton(onClick = alCerrar, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            BotonTexto(onClick = alCerrar, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.presupuestos_cancelar))
             }
         }

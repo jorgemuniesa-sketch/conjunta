@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +39,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -266,7 +266,7 @@ internal fun TituloBloque(texto: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun AccionCabecera(texto: String, @DrawableRes icono: Int? = null, activa: Boolean = true, alPulsar: () -> Unit) {
-    TextButton(
+    BotonTexto(
         onClick = alPulsar,
         enabled = activa,
         // El relleno de un botón de texto es de 12 dp a cada lado: se lleva a la derecha para que el texto se alinee.

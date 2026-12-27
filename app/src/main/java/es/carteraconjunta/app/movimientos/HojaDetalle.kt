@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.compose.runtime.produceState
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.app.cartera.textoMotivoEtf
 import es.carteraconjunta.app.cartera.motivoDeCompra
@@ -51,7 +52,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -525,7 +525,7 @@ private fun ContenidoDetalle(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { alRestaurarPalabra(regla) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                BotonTexto(onClick = { alRestaurarPalabra(regla) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.movimientos_deshacer))
                 }
             }
@@ -646,7 +646,7 @@ private fun ContenidoDetalle(
  */
 @Composable
 private fun EnlaceHoja(texto: String, @DrawableRes icono: Int, alPulsar: () -> Unit) {
-    TextButton(
+    BotonTexto(
         onClick = alPulsar,
         modifier = Modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = Espacio.l),
@@ -796,7 +796,7 @@ private fun NotificacionesEnEspera(enEspera: List<Capturada>, alPoner: (Capturad
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { alPoner(c) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    BotonTexto(onClick = { alPoner(c) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.movimientos_detalle_poner_notificacion))
                     }
                 }
@@ -916,7 +916,7 @@ private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
                 )
             }
         }
-        TextButton(
+        BotonTexto(
             onClick = alDeshacer,
             modifier = Modifier.heightIn(min = 48.dp),
             colors = ButtonDefaults.textButtonColors(contentColor = colores.onPrimaryContainer),

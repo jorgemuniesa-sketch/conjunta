@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.notificaciones
 
+import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
 import es.carteraconjunta.core.notificaciones.Capturada
 import es.carteraconjunta.core.Dinero
@@ -9,11 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -205,12 +205,12 @@ fun AvisoSinConcepto(app: AppConjunta, estado: SinConcepto, modifier: Modifier =
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (estado.proponer) {
-                    FilledTonalButton(onClick = { dialogo = true }) { Text(stringResource(R.string.notificaciones_cuenta_activar)) }
-                    TextButton(onClick = { app.preferenciasNotificaciones.cerrarPropuesta() }) {
+                    BotonContorno(onClick = { dialogo = true }) { Text(stringResource(R.string.notificaciones_cuenta_activar)) }
+                    BotonTexto(onClick = { app.preferenciasNotificaciones.cerrarPropuesta() }) {
                         Text(stringResource(R.string.notificaciones_cuenta_ahora_no))
                     }
                 } else {
-                    TextButton(onClick = { dialogo = true }) {
+                    BotonTexto(onClick = { dialogo = true }) {
                         Icon(painterResource(R.drawable.ic_avisos), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.notificaciones_cuenta_activar), Modifier.padding(start = Espacio.s))
                     }

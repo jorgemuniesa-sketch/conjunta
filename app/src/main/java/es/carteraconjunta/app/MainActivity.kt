@@ -33,8 +33,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.sincronizacion.PantallaTraerDelOtro
 import es.carteraconjunta.app.sincronizacion.nearby
-import es.carteraconjunta.app.ui.EsquemaClaro
-import es.carteraconjunta.app.ui.EsquemaOscuro
+import es.carteraconjunta.app.ui.PapelClaro
+import es.carteraconjunta.app.ui.PapelOscuro
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.PantallaBloqueo
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
@@ -82,7 +82,7 @@ class MainActivity : FragmentActivity() {
                     navigationBarStyle = SystemBarStyle.auto(VELO_CLARO, VELO_OSCURO) { oscuro },
                 )
                 // Y el fondo de la ventana, que asoma un instante al girar el móvil o al abrir un diálogo del sistema.
-                window.setBackgroundDrawable((if (oscuro) EsquemaOscuro else EsquemaClaro).background.toArgb().toDrawable())
+                window.setBackgroundDrawable((if (oscuro) PapelOscuro else PapelClaro).toArgb().toDrawable())
                 onDispose { }
             }
             TemaConjunta(modo = modo) {

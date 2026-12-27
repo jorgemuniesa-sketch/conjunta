@@ -122,7 +122,7 @@ internal fun ContenidoCalendario(app: AppConjunta, volverA: String, alVolver: ()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
             BotonVolver(volverA, alVolver)
@@ -282,7 +282,7 @@ private fun TarjetaResumen(resumen: ResumenCalendario, calendario: Calendario, t
             contenido(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant, c.negativo, Conjunta.colores.trazo)
         }
     } else {
-        val blanco = Color.White
+        val blanco = MaterialTheme.colorScheme.onSurface
         TarjetaDestacada { contenido(blanco.copy(alpha = 0.92f), blanco.copy(alpha = 0.75f), blanco, blanco.copy(alpha = 0.14f)) }
     }
 }
@@ -550,7 +550,7 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
             val color = when {
                 elegida -> esquema.onPrimary.copy(alpha = 0.9f)
                 pasado -> esquema.onSurfaceVariant.copy(alpha = 0.75f)
-                neto.centimos > 0 && dia.entra.centimos > 0 -> c.positivo
+                neto.centimos > 0 && dia.entra.centimos > 0 -> MaterialTheme.colorScheme.onSurface
                 neto.centimos < 0 && dia.sale.centimos > 0 -> esquema.onSurface
                 else -> esquema.onSurfaceVariant
             }
@@ -740,7 +740,7 @@ private fun FilaPrevisto(previsto: Previsto, cuenta: Cuenta?) {
             ?: stringResource(if (previsto.entra) R.string.proximos_ingreso_sin_concepto else R.string.proximos_cargo_sin_concepto)
     }
     val color = when (previsto.clase) {
-        ClasePrevisto.INGRESO -> Conjunta.colores.positivo
+        ClasePrevisto.INGRESO -> MaterialTheme.colorScheme.onSurface
         ClasePrevisto.CARGO -> MaterialTheme.colorScheme.onSurface
         // Un traspaso o una inversión no es gasto ni ingreso: sin color.
         else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -765,7 +765,7 @@ private fun FilaLlegado(m: Movimiento, cuenta: Cuenta?) {
     val notas = listOfNotNull(m.categoria?.nombre, cuenta?.let { nombreDeCuenta(it) })
     val color = when {
         Totales.cambiaDeSitio(m) -> MaterialTheme.colorScheme.onSurfaceVariant
-        m.importe.centimos > 0 -> Conjunta.colores.positivo
+        m.importe.centimos > 0 -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurface
     }
     val importe = FormatoDestacados.conSigno(m.importe)
@@ -830,7 +830,7 @@ private fun GraficoSaldo(
         if (porCuenta && varias) {
             calendario.cuentas.mapIndexed { i, s -> Linea(nombres[i], futuros.map { it.saldos[s.cuentaId]?.centimos ?: 0L }, c.serie(i), conArea = false) }
         } else {
-            listOf(Linea(suma, futuros.map { it.saldo?.centimos ?: 0L }, c.serie(0)))
+            listOf(Linea(suma, futuros.map { it.saldo?.centimos ?: 0L }, c.acento))
         }
     }
     // El cero, siempre marcado con su línea de referencia: dice de un vistazo cuánto falta para quedarse sin nada.

@@ -105,7 +105,7 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Espacio.margen)
                 .padding(top = Espacio.xs, bottom = Espacio.xxl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
             TituloPantalla(stringResource(R.string.patrimonio_titulo), descripcion = stringResource(R.string.patrimonio_subtitulo))
             SelectorVista(vista, nombres, app.preferencias::elegirVista)

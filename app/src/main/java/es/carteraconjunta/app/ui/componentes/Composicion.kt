@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +26,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.core.Dinero
 
 /**
- * De qué está hecho un patrimonio, igual en la portada de Inicio y en la pantalla del patrimonio: una barra con lo que
+ * De qué está hecho un patrimonio, igual en la portada de Inicio y en la pantalla del patrimonio: una tira de borde a borde con lo que
  * hay en las cuentas y en la cartera y debajo una fila por parte, cada una con su punto del color de la barra
  * (`Conjunta.colores.cuentas` y `cartera`, los mismos de los gráficos), su nombre («Cuentas», «Cartera») y su cifra.
  * Lo que va con la cartera (su ganancia, que es suya y no del patrimonio) se pone en [deLaCartera], justo debajo de su
@@ -51,7 +49,7 @@ fun ComposicionPatrimonio(
     val total = (enCuentas + enCartera).toFloat()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         if (total > 0f) {
-            BarraComposicion(listOf(enCuentas / total to c.cuentas, enCartera / total to c.cartera), Modifier.padding(bottom = Espacio.xs))
+            BarraComposicion(listOf(enCuentas / total to c.cuentas, enCartera / total to c.cartera), Modifier.aSangre().padding(bottom = Espacio.xs))
         }
         FilaParte(stringResource(R.string.diseno_parte_cuentas), cuentas.enPantalla(), c.cuentas)
         FilaParte(stringResource(R.string.diseno_parte_cartera), cartera.enPantalla(), c.cartera)
@@ -70,12 +68,12 @@ private fun FilaParte(nombre: String, valor: String, punto: Color) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
-        Box(Modifier.size(TAMANO_PUNTO).clip(CircleShape).background(punto))
+        Box(Modifier.size(TAMANO_PUNTO).background(punto))
         Text(nombre, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Acompaña a la cifra grande, no compite con ella.
         Text(
             valor,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
@@ -84,7 +82,7 @@ private fun FilaParte(nombre: String, valor: String, punto: Color) {
     }
 }
 
-private val TAMANO_PUNTO = 8.dp
+private val TAMANO_PUNTO = 10.dp
 
 /** Donde empieza el nombre de una parte: el punto y su separación. */
 private val SANGRIA = TAMANO_PUNTO + Espacio.s

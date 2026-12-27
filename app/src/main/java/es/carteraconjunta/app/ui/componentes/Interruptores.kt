@@ -31,7 +31,7 @@ import es.carteraconjunta.app.ui.Espacio
  */
 
 /**
- * El interruptor de la app: encendido, la pista en el verde pino y el botón blanco con una marca de verificación;
+ * El interruptor de la app: encendido, la pista en la tinta de la vista y el botón con una marca de verificación;
  * apagado, una pista neutra con borde y el botón en tinta secundaria. Sin [alCambiar] solo enseña el estado (lo cambia
  * quien lo contiene, como [FilaInterruptor]). Al cambiarlo, el móvil da un toque suave.
  */
@@ -68,8 +68,7 @@ fun Interruptor(encendido: Boolean, alCambiar: ((Boolean) -> Unit)?, modifier: M
 
 /**
  * Una fila de ajustes que es entera un interruptor: se acierta mejor y el lector de pantalla la lee de una vez (nombre,
- * línea de ayuda y si está encendida). Con [icono], en su baldosa: en el verde de la marca si está encendida y en tinta
- * secundaria si no. Mide al menos 48 dp; el relleno lo pone quien la usa con [modifier].
+ * línea de ayuda y si está encendida). El [icono] ya no se pinta. Mide al menos 48 dp; el relleno lo pone quien la usa con [modifier].
  */
 @Composable
 fun FilaInterruptor(
@@ -78,7 +77,7 @@ fun FilaInterruptor(
     alCambiar: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     ayuda: String? = null,
-    @DrawableRes icono: Int? = null,
+    @DrawableRes @Suppress("UNUSED_PARAMETER") icono: Int? = null,
 ) {
     val haptico = LocalHapticFeedback.current
     Row(
@@ -93,13 +92,6 @@ fun FilaInterruptor(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        if (icono != null) {
-            IconoCirculo(
-                icono,
-                if (encendido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                tamano = TAMANO_ICONO_FILA,
-            )
-        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall)
             if (ayuda != null) {

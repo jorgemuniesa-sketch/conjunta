@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.app.ui.componentes.esOscuro
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
@@ -126,7 +126,7 @@ fun PantallaPrimerArranque(alTraerlo: () -> Unit = {}, alTerminar: (yo: Persona,
             }
             TarjetaQuien({ if (it == Persona.P1) nombreP1 else nombreP2 }, yo) { yo = it.id }
             val faltanNombres = nombreP1.isBlank() || nombreP2.isBlank()
-            Button(
+            Boton(
                 onClick = { alTerminar(Persona.deId(yo!!), nombreP1, nombreP2) },
                 enabled = yo != null && !faltanNombres,
                 modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 56.dp),
@@ -170,7 +170,7 @@ private fun TarjetaQuien(nombreDe: (Persona) -> String, elegida: String?, alEleg
                 FichaPersona(
                     nombre.ifBlank { stringResource(if (persona == Persona.P1) R.string.persona_1 else R.string.persona_2) },
                     inicial = nombre.trim().firstOrNull()?.uppercase() ?: (persona.ordinal + 1).toString(),
-                    color = Conjunta.colores.serie(if (persona == Persona.P1) 0 else 1),
+                    color = if (persona == Persona.P1) Conjunta.colores.uno else Conjunta.colores.dos,
                     elegida = elegida == persona.id,
                     alElegir = { alElegir(persona) },
                     modifier = Modifier.weight(1f),
@@ -205,7 +205,7 @@ fun PantallaQuienEs(nombreDe: (Persona) -> String, alElegir: (Persona) -> Unit) 
                 )
             }
             TarjetaQuien(nombreDe, yo) { yo = it.id }
-            Button(
+            Boton(
                 onClick = { alElegir(Persona.deId(yo!!)) },
                 enabled = yo != null,
                 modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 56.dp),

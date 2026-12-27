@@ -118,7 +118,7 @@ class CapturasInicioTest : CapturasBase() {
         escena(contenido = {
             LetraAl130 {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(es.carteraconjunta.app.ui.Espacio.margen)) {
-                    es.carteraconjunta.app.movimientos.TarjetaEsteMes(mes, totales, null, prevision = prevision)
+                    es.carteraconjunta.app.movimientos.TarjetaEsteMes(mes, totales, null, deLaVista = es.carteraconjunta.app.destacados.InicioDeVista(es.carteraconjunta.core.modelo.Vista.TOTAL, prevision, emptyList(), emptyMap()))
                 }
             }
         }) {

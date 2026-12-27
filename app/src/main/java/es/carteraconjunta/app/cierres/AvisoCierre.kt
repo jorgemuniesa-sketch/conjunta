@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -77,7 +77,7 @@ fun AvisoUltimoCierre(modifier: Modifier = Modifier) {
         Snackbar(
             modifier = Modifier.padding(Espacio.l).semantics { liveRegion = LiveRegionMode.Polite },
             action = {
-                TextButton(
+                BotonTexto(
                     onClick = {
                         copiar(context, actual, copiado)
                         cerrar()
@@ -150,7 +150,7 @@ private fun FilaInforme(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End)) {
             // 48 dp para el dedo, como todo lo que se toca.
-            TextButton(onClick = {
+            BotonTexto(onClick = {
                 borrar(context)
                 cierre = null
             }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cierres_borrar)) }

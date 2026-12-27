@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.ImportacionE
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Separador
@@ -339,7 +339,7 @@ private fun Seccion(
 /** Botón de importar un archivo: el icono del archivo y el texto. */
 @Composable
 private fun BotonArchivo(texto: String, alPulsar: () -> Unit, activo: Boolean = true, modifier: Modifier = Modifier) {
-    TextButton(onClick = alPulsar, enabled = activo, modifier = modifier.heightIn(min = 48.dp)) {
+    BotonTexto(onClick = alPulsar, enabled = activo, modifier = modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.xs))
     }

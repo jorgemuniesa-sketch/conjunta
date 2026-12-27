@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +38,7 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
@@ -102,7 +102,7 @@ internal fun PantallaEtf(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             BotonVolver(stringResource(R.string.cartera), alVolver)
@@ -179,7 +179,7 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
         }
         return
     }
-    val suave = Color.White.copy(alpha = 0.8f)
+    val suave = MaterialTheme.colorScheme.onSurfaceVariant
     // Si es de una sola persona, la posición total es la suya: se dice de quién y no se repite debajo.
     val unica = ficha.porPersona.keys.singleOrNull()
     TarjetaDestacada {
@@ -188,13 +188,13 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
             style = MaterialTheme.typography.labelLarge,
             color = suave,
         )
-        TextoImporte(total.valor.formatear(), estilo = MaterialTheme.typography.displaySmall, color = Color.White)
+        TextoImporte(total.valor.formatear(), estilo = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
         // Vendido entero no queda ganancia de la que hablar, solo la de la venta.
         if (total.participaciones.signum() != 0 || total.invertido != Dinero.CERO) {
-            ChipVariacion(total.ganancia, total.rentabilidad, sobreDestacado = true)
+            ChipVariacion(total.ganancia, total.rentabilidad, )
         }
-        GanadoAlVender(total.realizada, Modifier.padding(top = Espacio.xs), sobreDestacado = true)
-        Box(Modifier.padding(top = Espacio.m, bottom = Espacio.xs).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
+        GanadoAlVender(total.realizada, Modifier.padding(top = Espacio.xs), )
+        Box(Modifier.padding(top = Espacio.m, bottom = Espacio.xs).fillMaxWidth().height(1.dp).background(Conjunta.colores.trazo))
         // Tres cifras en una fila; si alguna es muy larga o la letra es grande, la última baja a otra línea entera.
         FlowRow(
             Modifier.fillMaxWidth(),
@@ -299,8 +299,8 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
 @Composable
 private fun CifraPosicion(etiqueta: String, valor: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f))
-        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = Color.White)
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

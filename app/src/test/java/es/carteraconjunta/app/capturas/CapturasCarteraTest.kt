@@ -277,7 +277,7 @@ class CapturasCarteraTest : CapturasBase() {
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
                 .verticalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(Espacio.margen),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
             es.carteraconjunta.app.cartera.AportadoYValor(puntos, hoy)
             es.carteraconjunta.app.cartera.PlanesDetectados(

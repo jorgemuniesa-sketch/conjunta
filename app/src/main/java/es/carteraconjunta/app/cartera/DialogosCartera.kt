@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +45,9 @@ import androidx.compose.ui.window.DialogProperties
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
@@ -284,13 +284,13 @@ fun DialogoDatosDePartida(
             }
         },
         confirmButton = {
-            Button(
+            Boton(
                 enabled = lectura is DatosDePartida.Lectura.Valida,
                 onClick = { (lectura as? DatosDePartida.Lectura.Valida)?.let { alImportar(it.datos) } },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.cartera_partida_importar_boton)) }
         },
-        dismissButton = { TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) } },
+        dismissButton = { BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) } },
     )
 }
 
@@ -367,10 +367,10 @@ fun DialogoCompraDeHoy(planes: List<String>, alCerrar: () -> Unit, alResponder: 
             )
         },
         confirmButton = {
-            Button(onClick = { alResponder(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_si)) }
+            Boton(onClick = { alResponder(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_si)) }
         },
         dismissButton = {
-            TextButton(onClick = { alResponder(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_no)) }
+            BotonTexto(onClick = { alResponder(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_no)) }
         },
     )
 }
@@ -404,18 +404,18 @@ internal fun Formulario(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.s)) { campos() }
         },
         confirmButton = {
-            Button(onClick = alGuardar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.guardar)) }
+            Boton(onClick = alGuardar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.guardar)) }
         },
         dismissButton = {
             Row {
                 if (alBorrar != null) {
-                    TextButton(
+                    BotonTexto(
                         onClick = alBorrar,
                         modifier = Modifier.heightIn(min = 48.dp),
                         colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
                     ) { Text(stringResource(R.string.borrar)) }
                 }
-                TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+                BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
             }
         },
     )

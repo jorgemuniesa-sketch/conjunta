@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,6 +38,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BarraComposicion
 import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
@@ -321,7 +321,7 @@ internal fun Flecha(modifier: Modifier = Modifier, tinta: Color = MaterialTheme.
  */
 @Composable
 internal fun BotonAnadir(texto: String, alPulsar: () -> Unit, descripcion: String? = null, modifier: Modifier = Modifier) {
-    TextButton(onClick = alPulsar, modifier = modifier.heightIn(min = 48.dp)) {
+    BotonTexto(onClick = alPulsar, modifier = modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(R.drawable.ic_anadir), contentDescription = descripcion, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.xs))
     }

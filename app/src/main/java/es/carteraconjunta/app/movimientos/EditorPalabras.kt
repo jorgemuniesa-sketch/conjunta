@@ -6,12 +6,13 @@ import androidx.compose.ui.semantics.heading
 
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.Button
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -205,7 +205,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(
+                        BotonTexto(
                             onClick = {
                                 quitada = null
                                 app.ambito.launch {
@@ -221,7 +221,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                 }
                 if (ocultas > 0 || abierta && deFabrica.size > DE_FABRICA_A_LA_VISTA) {
                     // El texto empieza donde las palabras: el relleno del botón queda por fuera.
-                    TextButton(
+                    BotonTexto(
                         onClick = { abiertas = if (abierta) abiertas - categoria.id else abiertas + categoria.id },
                         modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp),
                     ) {
@@ -323,9 +323,9 @@ private fun DialogoPalabra(app: AppConjunta, categoria: Categoria, alCerrar: () 
             keyboardActions = KeyboardActions(onDone = { guardar() }),
             modifier = Modifier.fillMaxWidth().focusRequester(foco),
         )
-        Button(onClick = { guardar() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Boton(onClick = { guardar() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.guardar))
         }
-        TextButton(onClick = alCerrar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+        BotonTexto(onClick = alCerrar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
     }
 }

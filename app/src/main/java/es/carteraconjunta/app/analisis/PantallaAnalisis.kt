@@ -139,7 +139,7 @@ fun PantallaAnalisis(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Espacio.margen)
             .padding(top = Espacio.l, bottom = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         TituloPantalla(stringResource(R.string.analisis_titulo_pantalla, Formato.mesLargo(mes)))
         antes?.invoke()

@@ -1,0 +1,159 @@
+package es.carteraconjunta.app.capturas
+
+import android.Manifest
+import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import es.carteraconjunta.app.sincronizacion.Emparejados
+import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
+import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
+import es.carteraconjunta.app.sincronizacion.Via
+import es.carteraconjunta.app.ui.PantallaBloqueo
+import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
+import es.carteraconjunta.core.sincronizacion.Emparejado
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.Base64
+
+/**
+ * Un paseo por la app entera como la ve quien la usa, con todo en marcha y datos inventados: las tres pestañas, sus
+ * pantallas interiores y Ajustes. Es el muestrario del diseño «Dos tintas» (docs/DISENO.md): fotos `tintas-*`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CapturasDosTintasTest : CapturasBase() {
+
+    /** Todos los primeros pasos hechos: Inicio sale solo con sus tarjetas. */
+    private fun todoEnMarcha() {
+        val ahora = System.currentTimeMillis()
+        Persona.entries.forEach { app.secretos.guardarClaveBanco(it, APP_ID, claveInventada()) }
+        app.secretos.guardarTokenEodhd("tokenInventadoCapturas123")
+        Emparejados(app.secretos).guardar(
+            Emparejado("movil-de-luis", ClaveEmparejamiento.deBase64(Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() }))),
+        )
+        EstadoSincronizacion(app).guardar(UltimaSincronizacion(ahora - 2 * 60 * 60 * 1000, Via.WIFI, ok = true, enviados = 12, recibidos = 7))
+        shadowOf(app as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        app.preferencias.ultimaExportacion = ahora - 12L * 24 * 60 * 60 * 1000
+    }
+
+    private fun conTodo() {
+        configurar()
+        app.preferencias.disposicionInicio = null
+        sembrar()
+        todoEnMarcha()
+    }
+
+    @Test
+    fun inicio() {
+        conTodo()
+        escena {
+            esperar("Todo lo demás")
+            foto("tintas-inicio-total", alta = true)
+            pulsar("Ana")
+            esperar("Ana lleva gastados", subcadena = true)
+            foto("tintas-inicio-ana", alta = true)
+            pulsar("Luis")
+            esperar("Luis", subcadena = true)
+            foto("tintas-inicio-luis")
+            pulsar("Conjunta")
+            esperar("De la cuenta conjunta", subcadena = true)
+            foto("tintas-inicio-conjunta", alta = true)
+            pulsar("Total")
+            pulsar("Ocultar importes")
+            esperar("Este mes se gasta", subcadena = true)
+            foto("tintas-inicio-oculto")
+            pulsar("Mostrar importes")
+        }
+    }
+
+    @Test
+    fun inicioConLetraGrande() {
+        conTodo()
+        escena(contenido = { LetraAl130 { PantallaPrincipal(app) } }) {
+            esperar("Todo lo demás")
+            foto("tintas-inicio-letra-130", alta = true)
+        }
+    }
+
+    @Test
+    fun movimientos() {
+        conTodo()
+        escena {
+            esperar("Todo lo demás")
+            pestana("Movimientos")
+            esperar("Buscar")
+            foto("tintas-movimientos")
+            pulsar("Análisis")
+            esperar("Tasa de ahorro")
+            foto("tintas-analisis", alta = true)
+        }
+    }
+
+    @Test
+    fun cartera() {
+        conTodo()
+        escena {
+            esperar("Todo lo demás")
+            pestana("Cartera")
+            esperar("MSCI World Acc")
+            foto("tintas-cartera", alta = true)
+            pulsar("MSCI World Acc")
+            foto("tintas-etf", alta = true)
+        }
+    }
+
+    @Test
+    fun interiores() {
+        conTodo()
+        for ((boton, nombre) in listOf(
+            "Calendario de cobros y pagos" to "calendario", "Recibos y suscripciones" to "recibos", "Cuenta conjunta" to "conjunta",
+            "Vuestro patrimonio" to "patrimonio", "Objetivos de ahorro" to "objetivos", "Vuestro colchón" to "colchon", "Cuentas y conexiones" to "cuentas",
+        )) {
+            escena {
+                esperar("Todo lo demás")
+                pulsar(boton)
+                foto("tintas-$nombre", alta = true)
+            }
+        }
+    }
+
+    @Test
+    fun ajustes() {
+        conTodo()
+        escena {
+            esperar("Todo lo demás")
+            pestana("Ajustes")
+            esperar("Copias", subcadena = true)
+            foto("tintas-ajustes", alta = true)
+            pulsar("Sincronizar")
+            foto("tintas-sincronizar", alta = true)
+        }
+    }
+
+    @Test
+    fun bloqueo() {
+        escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = false, alDesbloquear = {}, alAbrirSeguridad = {}) }) {
+            esperar("Desbloquear")
+            foto("tintas-bloqueo")
+        }
+        escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = true, alDesbloquear = {}, alAbrirSeguridad = {}) }) {
+            esperar("Abrir ajustes de seguridad")
+            foto("tintas-bloqueo-sin-bloqueo")
+        }
+    }
+}
+
+@Composable
+private fun LetraAl130(contenido: @Composable () -> Unit) {
+    val densidad = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidad.density, 1.3f)) { contenido() }
+}

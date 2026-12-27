@@ -121,7 +121,7 @@ fun EstadoSincronizacionBreve(app: AppConjunta, modifier: Modifier = Modifier, a
             cuandoDicho(breve.cuando, ahora),
         )
     }
-    val color = if (breve is SincronizacionBreve.Atrasada) Conjunta.colores.estimado else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (breve is SincronizacionBreve.Atrasada) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier
             .then(if (alTocar != null) Modifier.clickable(role = Role.Button, onClick = alTocar).heightIn(min = 48.dp) else Modifier)

@@ -21,12 +21,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -51,6 +49,8 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -204,7 +204,7 @@ internal fun PorDecidir(
             exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
         ) {
             // El hueco de encima va dentro: plegada, la línea no deja un hueco de más debajo.
-            Column(Modifier.padding(top = Espacio.entreTarjetas), verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas)) {
+            Column(Modifier.padding(top = Espacio.entreSecciones), verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
                 tarjetas()
             }
         }
@@ -252,7 +252,7 @@ internal fun EtfsPorDarDeAlta(nuevos: List<EtfNuevo>, nombre: (Persona) -> Strin
                         Text(pluralStringResource(R.plurals.cartera_nuevo_planes, n.planes, n.planes), style = MaterialTheme.typography.bodySmall, color = gris)
                     }
                 }
-                Button(onClick = { alDarDeAlta(n) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_dar_de_alta)) }
+                Boton(onClick = { alDarDeAlta(n) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_dar_de_alta)) }
             }
         }
     }
@@ -284,7 +284,7 @@ internal fun AvisosDeSplit(avisos: List<AvisoSplit>, nombre: (Persona) -> String
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Button(onClick = { alCuadrar(a.personas.singleOrNull()) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Boton(onClick = { alCuadrar(a.personas.singleOrNull()) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cartera_cuadrar))
                 }
             }
@@ -322,7 +322,7 @@ internal fun PlanesQueYaNoSeEjecutan(
                         color = gris,
                     )
                 }
-                Button(onClick = { alTerminar(p.plan, p.fin) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Boton(onClick = { alTerminar(p.plan, p.fin) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cartera_parado_terminar, Fechas.corta(p.fin)))
                 }
             }
@@ -347,7 +347,7 @@ internal fun PlanesQueYaNoSeEjecutan(
                         color = gris,
                     )
                 }
-                TextButton(onClick = { alCambiar(parado, sigue) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                BotonTexto(onClick = { alCambiar(parado, sigue) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cartera_gemelo_cambiar, nombreFondo(sigue.isin)))
                 }
             }
@@ -479,7 +479,7 @@ private fun ElegirEtfConUnToque(
 ) {
     val descartar: @Composable () -> Unit = {
         if (alDescartar != null) {
-            TextButton(
+            BotonTexto(
                 onClick = alDescartar,
                 modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
@@ -526,10 +526,10 @@ private fun ElegirEtfConUnToque(
                 verticalArrangement = Arrangement.spacedBy(Espacio.xs),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(onClick = { alElegir(propuesta.first.isin) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Boton(onClick = { alElegir(propuesta.first.isin) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cartera_es_este))
                 }
-                TextButton(onClick = alElegirOtro, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_otro_etf)) }
+                BotonTexto(onClick = alElegirOtro, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_otro_etf)) }
                 descartar()
             }
         }
@@ -550,7 +550,7 @@ private fun ElegirEtfConUnToque(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (opciones.fondos.size > aMano.size) {
-                    TextButton(onClick = alElegirOtro, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_otro_etf)) }
+                    BotonTexto(onClick = alElegirOtro, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_otro_etf)) }
                 }
                 descartar()
             }

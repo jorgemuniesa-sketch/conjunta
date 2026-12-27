@@ -3,6 +3,8 @@ package es.carteraconjunta.app.movimientos
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.Separador
@@ -25,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -177,7 +176,7 @@ internal fun PantallaEtiquetas(
 private fun PieEtiquetas(alBuscar: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         TextoSuave(stringResource(R.string.movimientos_etiquetas_pie))
-        TextButton(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
+        BotonTexto(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
             Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.movimientos_etiquetas_vacio_accion), Modifier.padding(start = Espacio.s))
         }
@@ -229,17 +228,16 @@ private fun FilaEtiqueta(resumen: ResumenEtiqueta, alTocar: () -> Unit) {
 /** Lo gastado y, debajo, lo ingresado; sin ninguno de los dos, lo que pasó a la cartera. */
 @Composable
 private fun CifrasEtiqueta(resumen: ResumenEtiqueta) {
-    val c = Conjunta.colores
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         when {
             resumen.gastos != Dinero.CERO -> {
-                TextoImporte(conSigno(-resumen.gastos), estilo = MaterialTheme.typography.titleSmall, color = c.negativo, proporcion = 1f)
+                TextoImporte(conSigno(-resumen.gastos), estilo = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, proporcion = 1f)
                 if (resumen.ingresos != Dinero.CERO) {
-                    Text("+" + resumen.ingresos.formatear(), style = MaterialTheme.typography.bodySmall, color = c.positivo)
+                    Text("+" + resumen.ingresos.formatear(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
             resumen.ingresos != Dinero.CERO ->
-                TextoImporte("+" + resumen.ingresos.formatear(), estilo = MaterialTheme.typography.titleSmall, color = c.positivo, proporcion = 1f)
+                TextoImporte("+" + resumen.ingresos.formatear(), estilo = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, proporcion = 1f)
             resumen.invertido != Dinero.CERO -> Text(
                 stringResource(R.string.movimientos_etiqueta_a_la_cartera, resumen.invertido.formatear()),
                 style = MaterialTheme.typography.bodySmall,
@@ -388,16 +386,15 @@ internal fun PantallaEtiqueta(
  */
 @Composable
 private fun TotalEtiqueta(r: ResumenEtiqueta) {
-    val c = Conjunta.colores
     val soloEntradas = r.gastos == Dinero.CERO && r.ingresos != Dinero.CERO
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
         CifraProtagonista(
             pluralStringResource(R.plurals.movimientos_cantidad, r.cantidad, r.cantidad),
             if (soloEntradas) "+" + r.ingresos.formatear() else conSigno(-r.gastos),
             when {
-                soloEntradas -> c.positivo
+                soloEntradas -> MaterialTheme.colorScheme.onSurface
                 r.gastos == Dinero.CERO -> MaterialTheme.colorScheme.onSurface
-                else -> c.negativo
+                else -> MaterialTheme.colorScheme.onSurface
             },
         ) {
             TextoSuave(stringResource(if (soloEntradas) R.string.movimientos_etiqueta_ingresado else R.string.movimientos_etiqueta_gastado))
@@ -406,7 +403,7 @@ private fun TotalEtiqueta(r: ResumenEtiqueta) {
         if (conDesglose) {
             Tarjeta(separacion = Espacio.s) {
                 if (!soloEntradas && r.ingresos != Dinero.CERO) {
-                    FilaDato(stringResource(R.string.movimientos_etiqueta_ingresado), "+" + r.ingresos.formatear(), color = c.positivo)
+                    FilaDato(stringResource(R.string.movimientos_etiqueta_ingresado), "+" + r.ingresos.formatear(), color = MaterialTheme.colorScheme.onSurface)
                 }
                 if (r.invertido != Dinero.CERO) {
                     FilaDato(stringResource(R.string.movimientos_etiqueta_invertido), r.invertido.formatear())
@@ -437,7 +434,7 @@ private fun AccionesEtiqueta(alRenombrar: () -> Unit, alBorrar: () -> Unit, alBu
 
 @Composable
 private fun BotonTexto(@DrawableRes icono: Int, texto: String, alPulsar: () -> Unit) {
-    TextButton(onClick = alPulsar, modifier = Modifier.heightIn(min = 48.dp)) {
+    BotonTexto(onClick = alPulsar, modifier = Modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(texto, Modifier.padding(start = Espacio.s), maxLines = 1)
     }
@@ -486,7 +483,7 @@ private fun HojaRenombrar(
                 keyboardActions = KeyboardActions(onDone = { if (vale) limpia?.let(alGuardar) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(foco),
             )
-            Button(onClick = { limpia?.let(alGuardar) }, enabled = vale, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Boton(onClick = { limpia?.let(alGuardar) }, enabled = vale, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.movimientos_etiqueta_renombrar))
             }
         }

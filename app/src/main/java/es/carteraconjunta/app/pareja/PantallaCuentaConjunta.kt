@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,6 +53,7 @@ import es.carteraconjunta.app.movimientos.ConDetalle
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Esqueleto
@@ -116,7 +116,7 @@ private fun Conjunta(app: AppConjunta, alVolver: () -> Unit, alTocar: (Movimient
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Espacio.margen)
                 .padding(top = Espacio.xs, bottom = Espacio.xxl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
             TituloPantalla(stringResource(R.string.pareja_titulo), descripcion = stringResource(R.string.pareja_subtitulo))
             val listo = resumen
@@ -323,7 +323,7 @@ private fun PorCategoria(
                 visibles.forEach { (categoria, importe) -> FilaCategoria(categoria, importe, mayor, total, nota(categoria)?.let { stringResource(it) }) }
             }
             if (categorias.size > CATEGORIAS_VISIBLES) {
-                TextButton(onClick = { todas = !todas }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
+                BotonTexto(onClick = { todas = !todas }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
                     Text(if (todas) stringResource(R.string.pareja_ver_menos) else stringResource(R.string.pareja_ver_todas, categorias.size))
                 }
             }

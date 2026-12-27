@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
@@ -27,6 +26,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -81,7 +81,7 @@ fun TarjetaCuentasInicio(
             stringResource(R.string.cuentas),
             Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.xs),
             icono = R.drawable.ic_cuentas,
-            accion = { TextButton(onClick = alGestionar, Modifier.accionDeCabecera()) { Text(stringResource(R.string.bancos_gestionar)) } },
+            accion = { BotonTexto(onClick = alGestionar, Modifier.accionDeCabecera()) { Text(stringResource(R.string.bancos_gestionar)) } },
         )
         // Mientras se leen las cuentas no se dice que no hay: todavía no se sabe.
         if (todas != null && cuentas.isEmpty()) {
