@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.TemaConjunta
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -50,19 +51,11 @@ class LetraEnormeTest {
         assertTrue("$importe", importe.right <= ANCHO - Espacio.margen + 1.dp)
     }
 
-    /** Los nombres de una tira, que al 200 % se pisaban, van en una lista debajo de ella. */
-    @Test
-    fun losNombresDeUnaTiraNoSePisanConLaLetraEnorme() {
-        conLetra(2f) { Tira(listOf(ParteDeTira("Hogar", "1.032\u00A0€", 0.6f), ParteDeTira("Supermercado", "509\u00A0€", 0.2f), ParteDeTira("Compras", "279\u00A0€", 0.2f))) }
-        assertTrue(dondeEsta("Supermercado").bottom <= dondeEsta("Compras").top)
-        assertTrue(dondeEsta("Hogar").left == dondeEsta("Compras").left)
-    }
-
     @Test
     fun conLaLetraNormalLaColumnaEsLaDeSiempre() {
         var columna = 0.dp
         conLetra(1f) { columna = columnaDeImportes() }
-        assertTrue("$columna", columna == COLUMNA_IMPORTES)
+        assertEquals(120.dp, columna)
     }
 
     /** En una ficha, el nombre del dato va encima cuando ya no cabe al lado: no «Notificacio|nes». */

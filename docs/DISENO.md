@@ -50,6 +50,7 @@ ciruela de lo que es de los dos. Todo lo demás es papel y tinta negra, como un 
 | `componentes/Avisos.kt` | `BandaAviso`, `BandaPendiente`, `PastillaEnCurso` |
 | `componentes/Botones.kt`, `Interruptores.kt` | `Boton`, `BotonContorno`, `BotonTexto`, `FilaInterruptor`, `InterruptorDeLibro` |
 | `componentes/Hojas.kt` | `HojaInferior`, `DialogoConfirmar`, `DialogoFormulario`, `AvisoBreve` |
+| `componentes/Ventana.kt` | `Ventana`: la app como una hoja centrada, con los lados apartados |
 | `componentes/Cifras.kt`, `Importes.kt` | `TextoImporte`, `enPantalla()`, `importeEnPantalla()` |
 | `componentes/Transiciones.kt` | `ConInterior`, `CabeceraDePestana` |
 | `componentes/Calculo.kt`, `EstadoVacio.kt` | `Cargando`, `Esqueleto`, `EstadoVacio`, `animacionesReducidas` |
@@ -75,6 +76,9 @@ Todos salen del tema: `MaterialTheme.colorScheme.*` o `Conjunta.colores.*`. Nunc
 | Atención (`atencion`) | `#6B2C64` | `#D7A3D0` | Lo que espera una decisión |
 | Gana (`positivo`) | `#0C7A4D` | `#5FD39C` | Solo la cartera |
 | Pierde (`negativo`) | `#C02A2A` | `#FF8A80` | La cartera, un saldo bajo cero, un error, borrar |
+
+Si en el móvil se ha pedido más contraste (Android 14, *Accesibilidad*), los grises se acercan a la tinta y las líneas y los
+bordes se oscurecen; las tintas no cambian. `ContrasteTest` comprueba que todo lo que se lee llega a AA en las cuatro vistas.
 
 `primary` es la tinta de la vista que se mira. Los contrastes están en `Colores.kt`; el naranja vivo no llega a AA sobre el
 papel, así que solo va en dibujos y con letra en tinta encima. Un reparto usa `Conjunta.colores.serie(i)`: la tinta de la
@@ -156,6 +160,9 @@ hacer, sin pedir perdón ni signos de exclamación.
   cruzan el margen hasta el borde (`Modifier.aSangre()`).
 - **Entre secciones**, 36 dp (24 en Ajustes); el resto, en la rejilla de 4.
 - **A escuadra.** Solo se redondea lo que se toca o flota: botones y campos (8 dp), hojas y diálogos (16).
+- **640 dp de ancho como mucho** (`Ventana`): con el móvil tumbado o en una tableta la hoja va centrada, y la cámara y las
+  barras de los lados se apartan para todo a la vez. Con el teclado abierto, lo de en medio se acorta y el campo y su botón
+  siguen a la vista: lo hace el armazón, ninguna pantalla pone `imePadding`.
 - **Tres pestañas** con su nombre y sin icono, abajo sobre una raya. Ajustes, en el botón de la cabecera. El selector de
   vista (los círculos y el nombre) va arriba y vale para toda la app.
 
@@ -176,7 +183,9 @@ PantallaInterior(volverA, alVolver, titulo = "Colchón") {
 }
 ```
 
-La cabecera (la flecha y el título) no se desplaza. Entra desde la derecha con `ConInterior`.
+La cabecera (la flecha y el título) no se desplaza: la punta de la flecha cae en el margen y el título, en la vertical de los
+nombres de las filas con icono. Entra desde la derecha con `ConInterior`. La flecha y el botón atrás llevan a donde se estaba:
+si se ha entrado directamente (desde los primeros pasos de Inicio o un aviso), a esa pantalla y no a un menú que no se ha visto.
 
 ### Filas
 
@@ -199,7 +208,8 @@ botón que lo arregla. Nunca más de una banda a la vez si se puede contar en la
 ### Botones
 
 Uno relleno por pantalla (`Boton`, en la tinta de la vista): lo que toca hacer. `BotonContorno` para la otra cosa que se
-puede hacer y `BotonTexto` para lo de menos peso; borrar va en rojo. Un botón apagado dice debajo qué falta.
+puede hacer y `BotonTexto` para lo de menos peso; borrar va en rojo. Un botón apagado dice debajo qué falta. Si lo mismo se
+puede hacer para los dos (la clave de cada uno), relleno va solo lo de quien usa el móvil.
 
 ### Elegir
 
@@ -253,6 +263,11 @@ desde su lado en el bloqueo y en la bienvenida. Nada de contadores que suben ni 
 esqueleto y el indicador de que se está buscando. Con las animaciones del móvil quitadas (`animacionesReducidas()`), todo
 sale ya en su sitio.
 
+## Notificaciones
+
+Llevan la marca (`ic_marca`, los dos círculos en un solo color) y tocarlas abre el sitio donde se arregla lo que dicen
+(`DestinoAviso`): la cuenta que hay que reconectar, *Sincronizar*, *Cuadrar*, Movimientos… Nunca «abrid la app y buscad».
+
 ## Vacío, carga y errores
 
 - **Mientras carga, esqueleto**; nunca ceros. Los `Hueso` van a escuadra y donde irá el texto.
@@ -280,7 +295,9 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
 
 - **48 dp** para todo lo que se toca. Filas enteras como un solo botón, con lo que hacen (`onClickLabel`).
 - **Letra grande** al 130 % sin cortes (`CifrasConLetraGrandeTest`): las cifras grandes se encogen; el resto se parte en
-  líneas. Nada de alturas fijas con texto.
+  líneas. Nada de alturas fijas con texto. Desde el 140 % (`LETRA_ENORME`) lo que va en dos columnas se apila: en un
+  `FilaLibro` el importe baja debajo del nombre y en un `Dato` el nombre sube encima (`LetraEnormeTest`).
+  `CapturasExtremosTest` pinta la app al 200 %, en un móvil pequeño, tumbado y en una tableta.
 - **TalkBack**: encabezados en frases, títulos y secciones; filas que se leen de una vez; el código de emparejar, entero.
   Lo que cambia solo (buscando, conectando) se anuncia sin interrumpir.
 - **Nada solo por color**: signo, flecha, palabra o la forma del círculo que falta.

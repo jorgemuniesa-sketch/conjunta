@@ -103,8 +103,8 @@ fun Esqueleto(modifier: Modifier = Modifier, separacion: Dp = Espacio.l, conteni
 }
 
 /**
- * Un bloque de un [Esqueleto]: ocupa el sitio de lo que va a llegar, a escuadra como todo lo que va sobre el papel. El brillo cruza la pantalla de izquierda a derecha
- * y pasa por todos los bloques a la vez, como una sola luz.
+ * Un bloque de un [Esqueleto]: ocupa el sitio de lo que va a llegar. El brillo cruza la pantalla de izquierda a derecha
+ * y pasa por todos los bloques a la vez, como una sola luz. Va a escuadra, como lo que va a llegar.
  */
 @Composable
 fun Hueso(modifier: Modifier = Modifier, forma: Shape = RectangleShape) {

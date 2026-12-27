@@ -205,7 +205,7 @@ class CapturasExperienciaTest : CapturasBase() {
             esperar("De la cuenta conjunta", subcadena = true)
             foto("exp-inicio-conjunta", alta = true)
             pulsar("Luis")
-            esperar("Luis lleva", subcadena = true)
+            esperar("Luis aún no ha gastado nada", subcadena = true)
             foto("exp-inicio-luis", alta = true)
             pulsar("Total")
             esperar("Lleváis", subcadena = true)

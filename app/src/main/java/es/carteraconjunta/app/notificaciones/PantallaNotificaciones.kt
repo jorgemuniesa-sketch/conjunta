@@ -238,7 +238,8 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(s.texto, style = MaterialTheme.typography.bodyMedium)
+                    // Tal cual, salvo el espacio de antes del €, que no se parte: «3,00» y el símbolo solo en la línea siguiente.
+                    Text(s.texto.replace(" €", "\u00A0€"), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         FormatoNotificaciones.diaYHora(s.hora) + " · " + nombreFuente(s.fuente),
                         style = MaterialTheme.typography.bodySmall,

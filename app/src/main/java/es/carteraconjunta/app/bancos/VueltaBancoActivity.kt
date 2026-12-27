@@ -43,7 +43,6 @@ import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
 import es.carteraconjunta.app.ui.componentes.Ventana
-import es.carteraconjunta.core.banco.HistorialLecturas
 
 /**
  * Recibe la vuelta del banco: `carteraconjunta://vuelta?code=…&state=…` (ver [ConexionBancos.ESQUEMA_VUELTA]), que abre
@@ -173,11 +172,7 @@ private class Dicho(val frase: String, val detalle: String?, val avisos: List<St
 private fun dichoDe(estado: EstadoConexion?): Dicho = when (estado) {
     null, EstadoConexion.Inactiva -> Dicho(stringResource(R.string.bancos_vuelta_nada), null)
     EstadoConexion.EnCurso -> Dicho(stringResource(R.string.bancos_vuelta_en_curso), stringResource(R.string.bancos_vuelta_en_curso_detalle))
-    // En palabras, como en el historial de lecturas; lo que la app no reconoce, tal cual.
-    is EstadoConexion.Fallo -> Dicho(
-        stringResource(R.string.bancos_vuelta_fallo),
-        recursoMotivo(HistorialLecturas.motivo(estado.mensaje))?.let { stringResource(it) } ?: estado.mensaje,
-    )
+    is EstadoConexion.Fallo -> Dicho(stringResource(R.string.bancos_vuelta_fallo), falloDelBanco(estado.mensaje))
     is EstadoConexion.Hecha -> dichoDe(estado.resultado)
 }
 
@@ -190,7 +185,7 @@ private fun dichoDe(r: ConexionBancos.Resultado): Dicho = when (r) {
             pluralStringResource(R.plurals.bancos_vuelta_conectadas, r.cuentas, r.banco, r.cuentas)
         },
         if (r.cuentas == 0) stringResource(R.string.bancos_vuelta_otra_vez) else pluralStringResource(R.plurals.bancos_vuelta_movimientos, r.movimientos, r.movimientos),
-        (if (r.sinAcceso > 0) listOf(pluralStringResource(R.plurals.bancos_vuelta_sin_acceso, r.sinAcceso, r.sinAcceso)) else emptyList()) + r.avisos,
+        (if (r.sinAcceso > 0) listOf(pluralStringResource(R.plurals.bancos_vuelta_sin_acceso, r.sinAcceso, r.sinAcceso)) else emptyList()) + r.avisos.map { it.trimEnd('.') + "." },
     )
     is ConexionBancos.Resultado.Cancelado -> Dicho(
         stringResource(R.string.bancos_vuelta_cancelada),

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
@@ -71,19 +70,16 @@ fun Frase(texto: String, modifier: Modifier = Modifier, estilo: TextStyle = Mate
 /** Lo que pesa una frase: fina, para que lo que va en negrita se vea. */
 private val PESO_FRASE = FontWeight(430)
 
-/** El ancho de la columna de los importes: la misma en toda la app, para que se lea de arriba abajo. */
-internal val COLUMNA_IMPORTES = 128.dp
-
-/** Desde qué tamaño de letra dos columnas ya no caben una al lado de la otra, y van una encima de otra. Android llega a 2. */
-internal const val LETRA_ENORME = 1.4f
-
 /**
- * El ancho de esa columna con la letra de este móvil: con la letra grande crece lo justo para que «-12.345,67 €» siga
- * cabiendo a la derecha de su línea en vez de pisarla.
+ * El ancho de la columna de los importes: la misma en toda la app, para que se lea de arriba abajo. Crece con la letra del
+ * móvil, para que un importe largo («≈ 12.853,63 €») no cruce su línea.
  */
 @Composable
 @ReadOnlyComposable
-internal fun columnaDeImportes(): Dp = maxOf(COLUMNA_IMPORTES, 14.dp + 95.dp * LocalDensity.current.fontScale)
+internal fun columnaDeImportes(): Dp = 120.dp + 50.dp * (LocalDensity.current.fontScale.coerceIn(1f, 1.6f) - 1f)
+
+/** Desde qué tamaño de letra dos columnas ya no caben una al lado de la otra, y van una encima de otra. Android llega a 2. */
+internal const val LETRA_ENORME = 1.4f
 
 /** Las filas de una sección, de borde a borde. Va dentro de una [Tarjeta] sin relleno, debajo de su [CabeceraSeccion]. */
 @Composable
@@ -99,18 +95,18 @@ fun Libro(modifier: Modifier = Modifier, filas: @Composable ColumnScope.() -> Un
 fun Modifier.lineaDeLibro(columna: Boolean = true, total: Boolean = false): Modifier {
     val trazo = Conjunta.colores.trazo
     val raya = Conjunta.colores.raya
-    val importes = columnaDeImportes()
+    val columnaImportes = columnaDeImportes()
     return drawBehind {
         val fina = 1.dp.toPx()
         drawRect(trazo, Offset(0f, size.height - fina), Size(size.width, fina))
-        if (columna) drawRect(trazo, Offset(size.width - (importes + Espacio.margen).toPx(), 0f), Size(fina, size.height))
+        if (columna) drawRect(trazo, Offset(size.width - (columnaImportes + Espacio.margen).toPx(), 0f), Size(fina, size.height))
         if (total) drawRect(raya, Offset(0f, -fina), Size(size.width, 1.5.dp.toPx()))
     }
 }
 
 /**
  * Una fila del libro: el [titulo], su [detalle] en gris debajo y, en la columna de la derecha, el [importe] y lo que lo
- * acompaña ([nota]); con la letra enorme, el importe va debajo. [icono] va delante, en su sitio; [debajo], una barra o lo que haga falta, bajo el detalle. Con
+ * acompaña ([nota]). [icono] va delante, en su sitio; [debajo], una barra o lo que haga falta, bajo el detalle. Con
  * [alTocar] es un botón que hace [accion].
  */
 @Composable
@@ -130,67 +126,86 @@ fun FilaLibro(
     alTocar: (() -> Unit)? = null,
     colorImporte: Color = Color.Unspecified,
 ) {
-    val gris = MaterialTheme.colorScheme.onSurfaceVariant
-    val conCifras = importe != null || nota != null
     // Con la letra enorme el nombre no cabe al lado del importe sin partirse a media palabra («Mercado|na»): el importe baja.
-    val apilada = conCifras && LocalDensity.current.fontScale > LETRA_ENORME
-    val textos: @Composable ColumnScope.() -> Unit = {
-        Text(
-            titulo,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = if (total) FontWeight.SemiBold else null,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (detalle != null) {
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = colorDetalle.takeOrElse { gris }, maxLines = 4, overflow = TextOverflow.Ellipsis)
-        }
-        debajo?.invoke()
-    }
-    val cifras: @Composable ColumnScope.() -> Unit = {
-        if (importe != null) ImporteDeFila(importe, apagado, total, colorImporte)
-        if (nota != null) {
-            Text(nota, style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 2)
-        }
-    }
-    val fila = modifier
-        .fillMaxWidth()
-        .then(if (apilada) Modifier else Modifier.height(IntrinsicSize.Min))
-        .lineaDeLibro(columna = importe != null && !apilada, total = total)
-        .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
-        .semantics(mergeDescendants = true) {}
-        .padding(horizontal = Espacio.margen)
-    if (apilada) {
-        Column(fila.padding(vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icono != null) {
-                    icono()
-                    Spacer(Modifier.width(SEPARACION_ICONO))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp), content = textos)
+    if (importe != null && LocalDensity.current.fontScale > LETRA_ENORME) {
+        FilaApilada(
+            modifier
+                .fillMaxWidth()
+                .lineaDeLibro(columna = false, total = total)
+                .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
+                .semantics(mergeDescendants = true) {},
+            icono,
+            textos = {
+                val gris = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = if (total) FontWeight.SemiBold else null)
+                if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = colorDetalle.takeOrElse { gris })
+                debajo?.invoke()
+            },
+        ) {
+            ImporteDeFila(importe, apagado, total, colorImporte)
+            if (nota != null) {
+                Text(
+                    nota,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorNota.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+                    fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null,
+                    textAlign = TextAlign.End,
+                )
             }
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, content = cifras)
         }
         return
     }
-    Row(fila, verticalAlignment = Alignment.CenterVertically) {
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .lineaDeLibro(columna = importe != null, total = total)
+            .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = Espacio.margen),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (icono != null) {
             icono()
-            Spacer(Modifier.width(SEPARACION_ICONO))
+            Spacer(Modifier.width(10.dp))
         }
-        Column(
-            Modifier.weight(1f).heightIn(min = 56.dp).padding(vertical = 9.dp).padding(end = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-            content = textos,
-        )
-        if (conCifras) {
-            Column(
-                Modifier.widthIn(min = columnaDeImportes() - 12.dp).fillMaxHeight().padding(vertical = 9.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.Center,
-                content = cifras,
+        Column(Modifier.weight(1f).heightIn(min = 56.dp).padding(vertical = 9.dp).padding(end = 20.dp), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = if (total) FontWeight.SemiBold else null,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (detalle != null) {
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = colorDetalle.takeOrElse { gris }, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            }
+            debajo?.invoke()
         }
+        if (importe != null || nota != null) {
+            Column(Modifier.widthIn(min = columnaDeImportes() - 12.dp).fillMaxHeight().padding(vertical = 9.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
+                if (importe != null) ImporteDeFila(importe, apagado, total, colorImporte)
+                if (nota != null) {
+                    Text(nota, style = MaterialTheme.typography.bodySmall, color = colorNota.takeOrElse { gris }, fontWeight = if (colorNota.isSpecified) FontWeight.SemiBold else null, textAlign = TextAlign.End, maxLines = 2)
+                }
+            }
+        }
+    }
+}
+
+/** Un [FilaLibro] con la letra enorme: el nombre a lo ancho y, debajo, a la derecha, las [cifras]. */
+@Composable
+private fun FilaApilada(modifier: Modifier, icono: (@Composable () -> Unit)?, textos: @Composable ColumnScope.() -> Unit, cifras: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.padding(horizontal = Espacio.margen, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icono != null) {
+                icono()
+                Spacer(Modifier.width(SEPARACION_ICONO))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp), content = textos)
+        }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, content = cifras)
     }
 }
 
@@ -257,42 +272,26 @@ class ParteDeTira(val nombre: String, val valor: String, val fraccion: Float)
 
 /**
  * De qué está hecho un total, de borde a borde y con cada nombre debajo de su trozo: la tinta de la vista, cada vez más
- * clara. Los trozos muy pequeños se ensanchan lo justo para que quepa su nombre; con la letra enorme ya no cabe, y los
- * nombres van en una lista debajo, cada uno con su color. Se lee entera de una vez.
+ * clara. Los trozos muy pequeños se ensanchan lo justo para que quepa su nombre. Se lee entera de una vez.
  */
 @Composable
 fun Tira(partes: List<ParteDeTira>, modifier: Modifier = Modifier, alTocar: (() -> Unit)? = null, accion: String? = null) {
     if (partes.isEmpty()) return
     val c = Conjunta.colores
-    val enLista = LocalDensity.current.fontScale > LETRA_ENORME
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
             .aSangre()
             .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
             .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            partes.forEachIndexed { i, parte ->
-                Column(Modifier.weight(parte.fraccion.coerceAtLeast(MINIMO_DE_TIRA))) {
-                    Box(Modifier.fillMaxWidth().height(28.dp).background(c.serie(i)))
-                    if (!enLista) {
-                        Column(Modifier.padding(start = if (i == 0) Espacio.margen else 4.dp, top = 6.dp, bottom = 8.dp)) {
-                            TextoImporte(parte.nombre, estilo = MaterialTheme.typography.labelMedium.copy(fontFamily = LetraCenida, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
-                            Text(parte.valor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
-                    }
-                }
-            }
-        }
-        if (enLista) {
-            Column(Modifier.padding(horizontal = Espacio.margen, vertical = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                partes.forEachIndexed { i, parte ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                        Box(Modifier.size(12.dp).background(c.serie(i)))
-                        Text(parte.nombre, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text(parte.valor, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+        partes.forEachIndexed { i, parte ->
+            Column(Modifier.weight(parte.fraccion.coerceAtLeast(MINIMO_DE_TIRA))) {
+                Box(Modifier.fillMaxWidth().height(28.dp).background(c.serie(i)))
+                Column(Modifier.padding(start = if (i == 0) Espacio.margen else 4.dp, top = 6.dp, bottom = 8.dp)) {
+                    TextoImporte(parte.nombre, estilo = MaterialTheme.typography.labelMedium.copy(fontFamily = LetraCenida, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
+                    Text(parte.valor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
         }
@@ -343,5 +342,5 @@ fun Dato(
     }
 }
 
-/** El ancho de la columna de las etiquetas de una ficha, con la letra a su tamaño; con la letra grande crece con ella. */
+/** El ancho de la columna de las etiquetas de una ficha. */
 private val ANCHO_ETIQUETA = 104.dp

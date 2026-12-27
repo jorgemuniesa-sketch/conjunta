@@ -496,7 +496,9 @@ Pedido por el dueño el 27 de diciembre de 2026: «elimina todo y empieza desde 
 - **Cartera:** la frase con el valor y su gráfico, lo invertido, lo que rinde y lo que cuesta al año, los ETF con su total, cómo va la bolsa con todos los periodos a la vista (cada uno se abre), la proyección y la gestión.
 - **Emparejar y sincronizar con un solo botón** (ver *Sincronización entre móviles*): busca por Bluetooth y por la wifi a la vez y dice cómo va cada camino. Los dos círculos, uno por móvil, se acercan con cada paso y llevan dentro el código.
 - **Ajustes:** abre diciendo si todo está en orden o cuántas cosas hay que mirar, que van marcadas. Tres grupos: *Vosotros* (nombres, sincronizar y copias), *De dónde sale lo que se ve* (cuentas, claves y notificaciones de Trade Republic) y *Este móvil* (avisos, apariencia y estado). Las claves de los bancos y la de EODHD van en una sola pantalla, *Claves*. Los presupuestos se ponen en el análisis del mes, que es donde se miran, y ya no salen en Ajustes.
-- **Primer arranque:** la bienvenida con los dos caminos (de cero o traerlo del otro móvil) y, de cero, los nombres y de quién es el móvil, que se dice tocando su círculo.
+- **Primer arranque:** la bienvenida con los dos caminos (de cero o traerlo del otro móvil) y, de cero, los nombres y de quién es el móvil, que se dice tocando su círculo. Los dos nombres tienen que ser distintos: con ellos se dice de quién es todo.
+- **Los avisos llevan a donde se arreglan.** Tocar una notificación abre, tras la huella, la cuenta que hay que reconectar (si es una y se arregla en este móvil; si no, *Cuentas*), *Sincronizar*, *Notificaciones de Trade Republic*, la pantalla de cuadrar o, los inteligentes y el resumen de la semana, Movimientos (`DestinoAviso`). También con la app ya abierta detrás.
+- **Claves** dice de quién es la que toca poner en este móvil, cómo se consigue y que la del otro llega sola.
 - **Icono, arranque y widgets** con los mismos dos círculos.
 
 ## Prompts para pegar en Claude Code

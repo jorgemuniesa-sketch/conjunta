@@ -98,7 +98,13 @@ internal fun DrawScope.dosCirculos(
     val separacion = radio * (PROPORCION - 1f) + (1f - juntos) * radio * 0.6f
     val a = Path().apply { addOval(Rect(centro - Offset(separacion, 0f), radio)) }
     val b = Path().apply { addOval(Rect(centro + Offset(separacion, 0f), radio)) }
+    // Si lo que se pisan es de uno solo, basta con pintarlo el último: recortar la intersección dejaba su filo a la vista.
+    if (medio == uno) {
+        drawPath(b, dos)
+        drawPath(a, uno)
+        return
+    }
     drawPath(a, uno)
     drawPath(b, dos)
-    drawPath(Path.combine(PathOperation.Intersect, a, b), medio)
+    if (medio != dos) drawPath(Path.combine(PathOperation.Intersect, a, b), medio)
 }

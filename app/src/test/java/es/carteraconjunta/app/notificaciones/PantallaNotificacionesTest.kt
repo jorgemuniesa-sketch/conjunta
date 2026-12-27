@@ -114,7 +114,7 @@ class PantallaNotificacionesTest {
         app.notificaciones.anotar(FuenteNotificacion.TRADE_REPUBLIC, "k", System.currentTimeMillis(), leida("Trade Republic", "Movimiento en tu cuenta: 3,00 €"))
         abrirDesdeAjustes()
         esperar("Las que no ha entendido")
-        esperar("Trade Republic · Movimiento en tu cuenta: 3,00 €")
+        esperar("Trade Republic · Movimiento en tu cuenta: 3,00\u00A0€")
         pantalla.onNodeWithText("Copiar").performScrollTo().performClick()
         pantalla.onNodeWithText("Borrar la lista").performScrollTo().performClick()
         pantalla.waitUntil(timeoutMillis = 5_000) {
