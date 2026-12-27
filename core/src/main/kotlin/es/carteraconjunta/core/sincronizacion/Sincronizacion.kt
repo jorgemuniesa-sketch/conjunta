@@ -29,7 +29,8 @@ interface DatosSincronizacion {
     /**
      * Guarda de una vez, en una sola transacción, los [registros] que cambian, los [secretos] que cambian (los que
      * vienen con [Secreto.borrado] se borran) y la nueva [marca] de [idOtro]. Si falla, no debe quedar nada a medias:
-     * la siguiente sincronización lo repite.
+     * la siguiente sincronización lo repite. Si las horas de los cambios no pueden ser, lanza
+     * [ErrorSincronizacion.RelojMalPuesto] sin guardar nada.
      */
     fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua)
 
@@ -93,6 +94,18 @@ internal sealed class MensajeSesion {
     @Serializable
     @SerialName("confirmacion")
     data class Confirmacion(val recibidos: Int) : MensajeSesion()
+
+    /**
+     * En lugar de lo que tocaba, justo antes de cortar: por qué no se guarda lo que ha mandado el otro ([RELOJ]), para que
+     * él diga lo mismo. Una app anterior no lo conoce y corta igual, como si no hubiera llegado.
+     */
+    @Serializable
+    @SerialName("rechazo")
+    data class Rechazo(val motivo: String) : MensajeSesion() {
+        companion object {
+            const val RELOJ = "reloj"
+        }
+    }
 }
 
 /**
@@ -155,9 +168,9 @@ class Sincronizacion(
         val aplicado: Aplicado
         if (rol == Rol.INICIADOR) {
             enviados = enviarCambios(sesion, suMarca, otro)
-            aplicado = aplicar(otro, miMarca, recibirCambios(sesion))
+            aplicado = aplicar(sesion, miMarca, recibirCambios(sesion))
         } else {
-            aplicado = aplicar(otro, miMarca, recibirCambios(sesion))
+            aplicado = aplicar(sesion, miMarca, recibirCambios(sesion))
             enviados = enviarCambios(sesion, suMarca, otro)
         }
 
@@ -245,10 +258,20 @@ class Sincronizacion(
         }
     }
 
-    private fun aplicar(otro: String, miMarca: MarcaDeAgua, recibido: Recibido): Aplicado {
+    private fun aplicar(sesion: SesionCifrada, miMarca: MarcaDeAgua, recibido: Recibido): Aplicado {
+        val otro = sesion.idOtro
         val cambios = Union.aplicar(recibido.registros, datos::leer)
         val secretos = Union.unirSecretos(datos.secretos(), recibido.secretos)
-        datos.aplicar(otro, cambios, secretos, miMarca.avanzar(recibido.registros, otro, recibido.hasta))
+        try {
+            datos.aplicar(otro, cambios, secretos, miMarca.avanzar(recibido.registros, otro, recibido.hasta))
+        } catch (e: ErrorSincronizacion.RelojMalPuesto) {
+            try {
+                enviar(sesion, MensajeSesion.Rechazo(MensajeSesion.Rechazo.RELOJ))
+            } catch (noLlega: Exception) {
+                // El otro verá que se ha cortado; aquí lo que importa es la hora.
+            }
+            throw e
+        }
         return Aplicado(recibido.registros.size, cambios.size, secretos.size)
     }
 
@@ -271,11 +294,16 @@ class Sincronizacion(
     private fun recibirMensaje(sesion: SesionCifrada): MensajeSesion {
         val bytes = sesion.recibir()
         // Sin la causa: el error de JSON podría citar parte del mensaje descifrado, y ahí viajan secretos.
-        return try {
+        val mensaje = try {
             json.decodeFromString(MensajeSesion.serializer(), bytes.toString(Charsets.UTF_8))
         } catch (e: Exception) {
             throw ErrorSincronizacion.ProtocoloInvalido("mensaje cifrado ilegible")
         }
+        if (mensaje is MensajeSesion.Rechazo) {
+            throw if (mensaje.motivo == MensajeSesion.Rechazo.RELOJ) ErrorSincronizacion.RelojMalPuesto()
+            else ErrorSincronizacion.ProtocoloInvalido("rechazo con motivo desconocido")
+        }
+        return mensaje
     }
 
     override fun toString() = "Sincronizacion(idPropio=$idPropio)"

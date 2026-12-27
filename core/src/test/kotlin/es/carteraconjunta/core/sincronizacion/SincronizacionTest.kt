@@ -358,6 +358,27 @@ class SincronizacionTest {
         assertIguales()
     }
 
+    /**
+     * Con la hora de un móvil mal, quien no puede guardar lo que le llega lo dice antes de cortar: los dos saben que es la
+     * hora, empiece quien empiece, y no uno que es la hora y el otro que «se ha cortado la conexión».
+     */
+    @Test
+    fun conLaHoraDeUnMovilMalLoSabenLosDos() {
+        val conBuenaHora = object : DatosEnMemoria() {
+            override fun aplicar(idOtro: String, registros: List<Registro>, secretos: Map<String, Secreto>, marca: MarcaDeAgua) =
+                throw ErrorSincronizacion.RelojMalPuesto()
+        }
+        b.poner(r("plans", "p1", 100, idB))
+        val sa = Sincronizacion(conBuenaHora, idA)
+        val sb = Sincronizacion(b, idB)
+        val (ra, rb) = enParalelo(CanalEnMemoria.par(), { sa.comoIniciador(it) { clave } }, { sb.comoRespondedor(it) { clave } })
+        assertTrue(ra.exceptionOrNull() is ErrorSincronizacion.RelojMalPuesto)
+        assertTrue(rb.exceptionOrNull() is ErrorSincronizacion.RelojMalPuesto)
+        val (rb2, ra2) = enParalelo(CanalEnMemoria.par(), { sb.comoIniciador(it) { clave } }, { sa.comoRespondedor(it) { clave } })
+        assertTrue(ra2.exceptionOrNull() is ErrorSincronizacion.RelojMalPuesto)
+        assertTrue(rb2.exceptionOrNull() is ErrorSincronizacion.RelojMalPuesto)
+    }
+
     @Test
     fun elAliasNoVuelveAtrasPorUnaLecturaDelBancoEnElOtroSiIniciaQuienLoCambio() = elAliasNoVuelveAtras(iniciaA = true)
 

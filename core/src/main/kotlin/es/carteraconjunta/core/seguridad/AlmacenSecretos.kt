@@ -85,6 +85,9 @@ class AlmacenSecretos(
      * Lo compartido de este móvil cede ante lo del otro: pasa a ser lo más antiguo y sus borrados dejan de contar. Para un
      * móvil recién estrenado que se empareja con uno que ya tiene las claves: lo que se probara a importar o a borrar en él
      * no puede llevarse por delante las del otro solo por ser más reciente. Lo que el otro no tenga se conserva.
+     *
+     * Pierde también ante una clave del otro sin hora (0, las importadas con las primeras versiones de la app): a igual hora
+     * gana el origen menor, y el de lo cedido pasa a ir detrás de cualquier otro ([CEDIDO]).
      */
     @Synchronized
     fun ceder() {
@@ -92,8 +95,13 @@ class AlmacenSecretos(
         if (actual.keys.all { it.startsWith(LOCAL) }) return
         persistir(
             actual.filter { (k, e) -> k.startsWith(LOCAL) || !e.borrado }
-                .mapValues { (k, e) -> if (k.startsWith(LOCAL)) e else EntradaSecreto(e.valor, LO_MAS_ANTIGUO, e.origen, borrado = false) },
+                .mapValues { (k, e) -> if (k.startsWith(LOCAL)) e else cedida(e) },
         )
+    }
+
+    private fun cedida(e: EntradaSecreto): EntradaSecreto {
+        val origen = if (e.origen.startsWith(CEDIDO)) e.origen else (CEDIDO + e.origen).take(LARGO_ORIGEN)
+        return EntradaSecreto(e.valor, LO_MAS_ANTIGUO, origen, borrado = false)
     }
 
     private fun cargar(): Map<String, EntradaSecreto> {
@@ -165,7 +173,16 @@ class AlmacenSecretos(
         const val LOCAL = "local."
 
         /** La hora de lo que [ceder] deja como lo más antiguo. */
-        private const val LO_MAS_ANTIGUO = 1L
+        private const val LO_MAS_ANTIGUO = 0L
+
+        /**
+         * Delante del origen de lo que cede: los identificadores de los móviles son hexadecimales, así que va detrás de todos.
+         * El origen sigue detrás para que las partes de una misma clave (su aplicación y su clave privada) vayan juntas.
+         */
+        private const val CEDIDO = "zz-"
+
+        /** Lo más que mide el identificador de un móvil. */
+        private const val LARGO_ORIGEN = 64
 
         /** Las veces que se intenta abrir el bloque antes de darlo por ilegible. */
         private const val INTENTOS = 3

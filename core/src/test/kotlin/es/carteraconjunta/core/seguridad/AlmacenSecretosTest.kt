@@ -2,6 +2,9 @@ package es.carteraconjunta.core.seguridad
 
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClavePrivada
+import es.carteraconjunta.core.sincronizacion.IdMovil
+import es.carteraconjunta.core.sincronizacion.Secreto
+import es.carteraconjunta.core.sincronizacion.Union
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,9 +95,28 @@ class AlmacenSecretosTest {
         val local = a.leer(AlmacenSecretos.LOCAL + "sinc.clave")
         a.ceder()
         assertEquals(setOf("eb.p1.pkcs8"), a.compartidos().keys)
-        assertEquals(1L, a.compartidos().getValue("eb.p1.pkcs8").actualizadoEn)
+        assertEquals(0L, a.compartidos().getValue("eb.p1.pkcs8").actualizadoEn)
         assertEquals("probada", almacen().leer("eb.p1.pkcs8"))
         assertEquals(local, almacen().leer(AlmacenSecretos.LOCAL + "sinc.clave"))
+    }
+
+    /**
+     * Las claves importadas con las primeras versiones de la app no tienen hora (0). Lo cedido pierde también ante ellas, en
+     * los dos móviles, y las partes de una misma clave no se mezclan.
+     */
+    @Test
+    fun loCedidoPierdeTambienAnteUnaClaveSinHora() {
+        val nuevo = AlmacenSecretos(CifradorAesGcm({ claveAes }), soporte, { "0-movil-nuevo" }, { 9_000L })
+        nuevo.guardar(mapOf("eb.p1.app_id" to "app-probada", "eb.p1.pkcs8" to "clave-probada", "eb.p2.pkcs8" to "solo-aqui"))
+        nuevo.ceder()
+        nuevo.ceder()
+        fun EntradaSecreto.aSecreto() = Secreto(valor, actualizadoEn, origen, borrado)
+        val suyos = nuevo.compartidos().mapValues { it.value.aSecreto() }
+        assertTrue(suyos.values.all { IdMovil.valido(it.origen) })
+        val delOtro = mapOf("eb.p1.app_id" to Secreto("app-buena", 0, "f-movil-de-siempre"), "eb.p1.pkcs8" to Secreto("clave-buena", 0, "f-movil-de-siempre"))
+        assertEquals(delOtro, Union.unirSecretos(suyos, delOtro))
+        // El otro solo se queda con lo que no tenía.
+        assertEquals(setOf("eb.p2.pkcs8"), Union.unirSecretos(delOtro, suyos).keys)
     }
 
     @Test
