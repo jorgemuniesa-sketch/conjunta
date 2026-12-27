@@ -169,7 +169,7 @@ private fun SelectorPeriodo(actual: Periodo, alElegir: (Periodo) -> Unit) {
 }
 
 /**
- * El periodo en una frase (lo que ha quedado en la cuenta, o lo que ha salido de más), sus tres cifras y de dónde viene lo
+ * El periodo en una frase (lo que ha entrado de más, o lo que ha salido de más), sus tres cifras y de dónde viene lo
  * que entra. En tinta: un cambio de saldo no es una ganancia ni una pérdida.
  */
 @Composable

@@ -16,6 +16,7 @@
     <string name="cartera_coste_titulo">Lo que cuesta al año</string>
     <string name="cartera_coste_al_ano">Cuesta al año</string>
     <string name="cartera_coste_ayuda">¿Cuándo se paga?</string>
+    <string name="cartera_coste_sin_ter">Lo que cuesta al año va sin la comisión de %1$s, que aún no está puesta.</string>
     <string name="cartera_coste_explicacion">La comisión anual del fondo (TER) ya va descontada del precio de cada ETF, un poco cada día: no es un cargo aparte ni sale de vuestras cuentas.</string>
     <string name="cartera_coste_etf_sin_ter">Este ETF no tiene puesta la comisión anual del fondo (TER). Añadidla en «Editar» para ver lo que cuesta al año.</string>
 

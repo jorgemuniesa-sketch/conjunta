@@ -13,6 +13,8 @@ La app rehecha desde cero por fuera; los datos y las cuentas son los mismos (bas
 - **Análisis** en un solo orden: el mes, en qué se va, los presupuestos, dónde, los últimos meses y el año.
 - **Calendario:** la frase dice con cuánto se llega a la nómina.
 - **Cartera** dice de un vistazo lo invertido, lo que rinde al año (TIR) y lo que cuesta.
+- **Al actualizar** no se pierde nada. Solo el orden que hubierais puesto en Inicio, Movimientos, Análisis y Cartera vuelve al
+  de fábrica, porque ahora tienen otras secciones.
 - **Lectores de pantalla y letra grande:** cada fila con barra se anuncia como el botón que es, y ningún nombre se corta: se
   encoge lo justo.
 

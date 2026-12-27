@@ -498,6 +498,8 @@ Pedido por el dueño el 27 de diciembre de 2026: «elimina todo y empieza desde 
 - **Ajustes:** abre diciendo si todo está en orden o cuántas cosas hay que mirar, que van marcadas. Tres grupos: *Vosotros* (nombres, sincronizar y copias), *De dónde sale lo que se ve* (cuentas, claves y notificaciones de Trade Republic) y *Este móvil* (avisos, apariencia y estado). Las claves de los bancos y la de EODHD van en una sola pantalla, *Claves*. Los presupuestos se ponen en el análisis del mes, que es donde se miran, y ya no salen en Ajustes.
 - **Primer arranque:** la bienvenida con los dos caminos (de cero o traerlo del otro móvil) y, de cero, los nombres y de quién es el móvil, que se dice tocando su círculo.
 - **Icono, arranque y widgets** con los mismos dos círculos.
+- **Las frases no dicen de más.** Una vista sin cuentas dice que no las hay, no que no se ha gastado; si lo recibido por Bizum cubre todo lo gastado, se dice eso; los primeros cuatro días, o con menos de dos meses previos completos, no se compara con lo habitual; el último día del mes, y un mes cerrado, se comparan con los meses previos enteros (`Acumulado.habitual`). De la conjunta se dice lo gastado: sus traspasos no son ingresos, así que ni «ha entrado» ni «han quedado». Una cifra redonda que no llega a medio euro va al céntimo.
+- **Al actualizar desde la 1.0.160** se conserva todo (datos, claves, avisos, vista, tema y pestaña de entrada), también lo ordenado en la pantalla de un ETF y en la de una cuenta. Inicio, Movimientos, Análisis y Cartera, que tienen otras secciones, empiezan por lo de fábrica.
 
 ## Prompts para pegar en Claude Code
 
