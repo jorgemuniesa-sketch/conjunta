@@ -150,7 +150,8 @@ fun BarrasMensuales(
         escala.marcas.forEachIndexed { i, marca ->
             drawLine(rejilla, Offset(0f, y(marca)), Offset(plano, y(marca)), strokeWidth = 1.dp.toPx())
             val m = etiquetas[i]
-            drawText(m, topLeft = Offset(size.width - borde - m.size.width, y(marca) - m.size.height / 2f))
+            // La del cero va encima del eje, para que la raya no la tache.
+            drawText(m, topLeft = Offset(size.width - borde - m.size.width, if (marca == 0L) y(marca) - m.size.height - 1.dp.toPx() else y(marca) - m.size.height / 2f))
         }
 
         val ancha = (hueco * 0.7f).coerceAtMost(28.dp.toPx())

@@ -168,4 +168,13 @@
     <string name="colchon_anuales_vacio">Aún no hay recibos de cada año ni de cada varios meses. Salen solos cuando un cargo se repite: el mismo comercio, en la misma cuenta, cada año o cada pocos meses.</string>
     <string name="colchon_al_ano">%1$s al año</string>
     <string name="colchon_nota">Es una cuenta con lo que ha pasado, no una previsión ni un consejo. La app no aparta ni mueve dinero.</string>
+    <string name="colchon_frase_total">Con lo que hay en las cuentas viviríais **%1$s**.</string>
+    <string name="colchon_frase_persona">Con lo de sus cuentas, %1$s viviría **%2$s**.</string>
+    <string name="colchon_frase_conjunta">La cuenta conjunta aguanta **%1$s** de sus gastos.</string>
+    <string name="colchon_total_mes">Un mes</string>
+    <string name="colchon_leyenda_todo">Todo el gasto</string>
+    <string name="objetivos_frase">**%1$s** de %2$s, el **%3$s**.</string>
+    <string name="objetivos_frase_cumplido">**Conseguido**: hay %1$s.</string>
+    <string name="objetivos_editar_corto">Editar</string>
+    <string name="objetivos_dato_cuenta">Cuenta</string>
 </resources>

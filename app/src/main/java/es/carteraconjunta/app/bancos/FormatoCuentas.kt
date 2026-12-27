@@ -1,13 +1,12 @@
 package es.carteraconjunta.app.bancos
 
+import androidx.compose.ui.text.font.FontWeight
 import es.carteraconjunta.app.ui.componentes.CirculosDeFila
+import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.core.banco.NombreCuenta
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,11 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
@@ -30,7 +27,6 @@ import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.TiempoDicho
@@ -173,24 +169,14 @@ internal fun EstadoPermiso(cuenta: CuentaE, ahora: Long, modifier: Modifier = Mo
         }
         else -> stringResource(R.string.bancos_permiso_sin_fecha)
     }
-    val c = Conjunta.colores
-    val color = if (renovar) c.atencion else c.positivo
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(if (renovar) c.atencionSuave else colorBaldosa())
-            .padding(horizontal = Espacio.m, vertical = Espacio.m)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        Icon(
-            painterResource(if (renovar) R.drawable.ic_error_circulo else R.drawable.ic_check_circulo),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 20.dp).size(20.dp),
-        )
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-    }
+    Dato(
+        stringResource(R.string.bancos_permiso),
+        texto,
+        modifier,
+        extra = if (renovar) {
+            { Text(stringResource(R.string.bancos_permiso_renovar), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Conjunta.colores.atencion) }
+        } else {
+            null
+        },
+    )
 }

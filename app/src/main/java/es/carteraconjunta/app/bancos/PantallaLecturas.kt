@@ -22,7 +22,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -35,10 +34,11 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
-import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.banco.DiaDeLecturas
 import es.carteraconjunta.core.banco.HistorialLecturas
 import es.carteraconjunta.core.banco.LecturaDelHistorial
@@ -110,54 +110,24 @@ private fun CadaCuenta(cuentas: List<CuentaE>, lecturas: List<LecturaDelHistoria
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
         CabeceraSeccion(
             stringResource(R.string.bancos_historial_cuentas),
-            Modifier.padding(start = Espacio.relleno, end = Espacio.relleno, top = Espacio.relleno, bottom = Espacio.xs),
-            icono = R.drawable.ic_cuentas,
+            Modifier.padding(horizontal = Espacio.margen),
             subtitulo = stringResource(R.string.bancos_historial_cuentas_ayuda),
         )
-        cuentas.forEachIndexed { i, c ->
-            if (i > 0) Separador(Modifier.padding(start = SANGRIA, end = Espacio.relleno))
+        cuentas.forEach { c ->
             val fallos = remember(lecturas, c) { HistorialLecturas.fallosDe(LectorBancos.nombreCuenta(c), lecturas) }
             val limites = remember(lecturas, c) { HistorialLecturas.limitesDe(LectorBancos.nombreCuenta(c), lecturas) }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
-                    .semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-            ) {
-                IconoCuenta(c, tamano = 40.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        c.lastSync?.let { stringResource(R.string.bancos_cuenta_leida, FormatoCuentas.hace(it, ahora)) }
-                            ?: stringResource(R.string.bancos_nunca_leida),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            FilaLibro(
+                titulo = FormatoCuentas.nombre(c),
+                importe = null,
+                detalle = listOfNotNull(
+                    c.lastSync?.let { stringResource(R.string.bancos_cuenta_leida, FormatoCuentas.hace(it, ahora)) } ?: stringResource(R.string.bancos_nunca_leida),
                     // Las veces que el banco no dejó leerla por su límite de lecturas al día: dice si se lee de más.
-                    if (limites > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.bancos_historial_limites, limites, limites),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (fallos == 0) {
-                    Text(stringResource(R.string.bancos_historial_sin_fallos), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                        Icon(painterResource(R.drawable.ic_error_circulo), contentDescription = null, tint = Conjunta.colores.atencion, modifier = Modifier.size(14.dp))
-                        Text(
-                            pluralStringResource(R.plurals.bancos_historial_fallos, fallos, fallos),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Conjunta.colores.atencion,
-                        )
-                    }
-                }
-            }
+                    pluralStringResource(R.plurals.bancos_historial_limites, limites, limites).takeIf { limites > 0 },
+                ).joinToString(" · "),
+                nota = if (fallos == 0) stringResource(R.string.bancos_historial_sin_fallos) else pluralStringResource(R.plurals.bancos_historial_fallos, fallos, fallos),
+                colorNota = if (fallos == 0) Color.Unspecified else Conjunta.colores.atencion,
+                icono = { IconoCuenta(c, tamano = 28.dp) },
+            )
         }
     }
 }
@@ -165,16 +135,14 @@ private fun CadaCuenta(cuentas: List<CuentaE>, lecturas: List<LecturaDelHistoria
 /** Un día: su cabecera y una tarjeta con las lecturas que tienen algo que decir, una a una, y las que fueron bien, juntas. */
 @Composable
 private fun DiaDeLecturas(dia: DiaDeLecturas, nombres: Map<String, String>) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Column {
         CabeceraDia(dia.fecha)
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
             // Primero lo que tiene algo que decir, de la más reciente a la más antigua; al final, las que fueron bien.
-            dia.conAvisos.forEachIndexed { i, l ->
-                if (i > 0) Separador(Modifier.padding(start = SANGRIA_FILA, end = Espacio.relleno))
+            dia.conAvisos.forEach { l ->
                 FilaConAvisos(l, nombres)
             }
             if (dia.sinNovedad.isNotEmpty()) {
-                if (dia.conAvisos.isNotEmpty()) Separador(Modifier.padding(start = SANGRIA_FILA, end = Espacio.relleno))
                 FilaSinNovedad(dia.sinNovedad)
             }
         }
@@ -191,7 +159,7 @@ private fun FilaSinNovedad(lecturas: List<LecturaDelHistorial>) {
         stringResource(R.string.bancos_historial_bien_varias, ultima, HistorialLecturas.hora(lecturas.last().momento))
     }
     val movimientos = lecturas.sumOf { it.cambiados ?: 0 }
-    Fila(R.drawable.ic_check_circulo, Conjunta.colores.positivo) {
+    Fila(R.drawable.ic_check_circulo, MaterialTheme.colorScheme.onSurfaceVariant) {
         Text(pluralStringResource(R.plurals.bancos_historial_bien, lecturas.size, lecturas.size), style = MaterialTheme.typography.titleSmall)
         Text(
             listOfNotNull(cuando, pluralStringResource(R.plurals.bancos_historial_movimientos, movimientos, movimientos).takeIf { movimientos > 0 })
@@ -279,6 +247,7 @@ private fun Fila(@DrawableRes icono: Int, color: Color, contenido: @Composable (
     Row(
         Modifier
             .fillMaxWidth()
+            .lineaDeLibro(columna = false)
             .heightIn(min = 56.dp)
             .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},
@@ -294,9 +263,3 @@ private fun Fila(@DrawableRes icono: Int, color: Color, contenido: @Composable (
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { contenido() }
     }
 }
-
-/** Donde empieza el texto de una fila con su cuenta (relleno, icono de 40 dp y su separación). */
-private val SANGRIA = Espacio.relleno + 40.dp + Espacio.m
-
-/** Donde empieza el texto de una fila del historial (relleno, icono de 20 dp y su separación). */
-private val SANGRIA_FILA = Espacio.relleno + 20.dp + Espacio.m

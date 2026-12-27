@@ -69,4 +69,12 @@
     <string name="pareja_sin_conjunta_texto">Conectad vuestra cuenta común y ponedle «Conjunta» como titular (en Inicio, Cuentas → Gestionar). Aquí se verá lo que entra, lo que sale y la diferencia.</string>
     <string name="pareja_sin_movimiento_titulo">Aún no ha entrado ni salido nada</string>
     <string name="pareja_sin_movimiento_texto">Cuando se mueva dinero en la cuenta conjunta se verá aquí lo que entra, lo que sale y la diferencia, con cada movimiento.</string>
+    <string name="pareja_ver">Ver</string>
+    <string name="pareja_frase_mes">Este mes</string>
+    <string name="pareja_frase_ano">Este año</string>
+    <string name="pareja_frase_doce">En 12 meses</string>
+    <string name="pareja_frase_queda">%1$s han quedado **%2$s** en la conjunta.</string>
+    <string name="pareja_frase_falta">%1$s han salido **%2$s más** de los que han entrado.</string>
+    <string name="pareja_frase_igual">%1$s ha salido lo mismo que ha entrado.</string>
+    <string name="pareja_frase_nada">%1$s no ha entrado ni salido nada.</string>
 </resources>

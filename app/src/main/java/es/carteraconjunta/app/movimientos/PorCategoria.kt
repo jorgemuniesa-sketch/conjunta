@@ -32,7 +32,7 @@ import es.carteraconjunta.core.suma
 
 /**
  * En qué se va (o de dónde viene) un total: una fila por categoría, de más a menos, con su importe, qué parte es y una
- * barra. Tocar una abre sus movimientos ([alAbrir]). A partir de [aLaVista] las demás van tras un «Ver las 11».
+ * barra. Con [alAbrir], tocar una abre sus movimientos; [nota] dice algo más de una categoría. A partir de [aLaVista] las demás van tras un «Ver las 11».
  *
  * Con [deMedia] (lo que se gasta en cada una un mes cualquiera), cada barra lleva una muesca en su media, y si ya se ha
  * pasado lo dice. Si lo recibido por Bizum resta del total sin salir de ninguna categoría ([bizumSinGasto]), la lista
@@ -42,12 +42,13 @@ import es.carteraconjunta.core.suma
 internal fun RepartoPorCategoria(
     titulo: String,
     porCategoria: Map<Categoria, Dinero>,
-    alAbrir: (Categoria) -> Unit,
+    alAbrir: ((Categoria) -> Unit)?,
     modifier: Modifier = Modifier,
     subtitulo: String? = null,
     deMedia: Map<Categoria, Dinero> = emptyMap(),
     aLaVista: Int = CATEGORIAS_A_LA_VISTA,
     bizumSinGasto: Dinero = Dinero.CERO,
+    nota: @Composable (Categoria) -> String? = { null },
 ) {
     val filas = remember(porCategoria) { porCategoria.filterValues { it.centimos > 0 }.entries.sortedByDescending { it.value } }
     if (filas.isEmpty()) return
@@ -70,7 +71,7 @@ internal fun RepartoPorCategoria(
                 detalle = when {
                     deMas != null -> stringResource(R.string.reparto_de_mas, FormatoAnalisis.eurosRedondos(deMas))
                     media != null -> stringResource(R.string.reparto_media, FormatoAnalisis.eurosRedondos(media))
-                    else -> null
+                    else -> nota(categoria)
                 },
                 colorDetalle = if (deMas != null) c.atencion else Color.Unspecified,
                 nota = parte,
@@ -81,7 +82,7 @@ internal fun RepartoPorCategoria(
                     }
                 },
                 accion = verMovimientos,
-                alTocar = { alAbrir(categoria) },
+                alTocar = alAbrir?.let { { it(categoria) } },
             )
         }
         if (visibles.size < filas.size) {
@@ -95,7 +96,7 @@ internal fun RepartoPorCategoria(
                 importe = (-bizumSinGasto).enPantalla(),
                 apagado = true,
                 accion = verMovimientos,
-                alTocar = { alAbrir(Categoria.BIZUM) },
+                alTocar = alAbrir?.let { { it(Categoria.BIZUM) } },
             )
         }
     }

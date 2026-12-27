@@ -215,4 +215,10 @@
         <item quantity="many">El banco no dejó leerla %1$d veces: había llegado a su límite de lecturas</item>
         <item quantity="other">El banco no dejó leerla %1$d veces: había llegado a su límite de lecturas</item>
     </plurals>
+    <plurals name="bancos_en_cuentas">
+        <item quantity="one">En %1$d cuenta</item>
+        <item quantity="other">En %1$d cuentas</item>
+    </plurals>
+    <string name="bancos_permiso">Permiso</string>
+    <string name="bancos_permiso_renovar">Toca renovarlo</string>
 </resources>

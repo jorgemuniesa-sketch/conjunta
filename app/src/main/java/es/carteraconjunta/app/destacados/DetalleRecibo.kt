@@ -1,25 +1,16 @@
 package es.carteraconjunta.app.destacados
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,27 +21,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -58,17 +42,16 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BandaAviso
-import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.Gravedad
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.PantallaInterior
+import es.carteraconjunta.app.ui.componentes.Raya
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.FilaDato
-import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.colorCategoria
 import es.carteraconjunta.app.ui.graficos.Escalas
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
@@ -103,46 +86,16 @@ internal fun DetalleRecibo(
     alVolverAContar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = alVolver)
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.margen)
-            .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            BotonVolver(stringResource(R.string.recibos_volver), alVolver)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                IconoCategoria(recibo.categoria, tamano = 48.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        nombreDeRecibo(recibo),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        listOfNotNull(nombreDeTipo(recibo.tipo), cuenta?.let { nombreDeCuenta(it) }, titular).distinct().joinToString(" · "),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
+    PantallaInterior(stringResource(R.string.recibos_volver), alVolver, modifier, titulo = nombreDeRecibo(recibo), separacion = Espacio.entreSecciones) {
         Estado(recibo, oculto, hoy)
         Importes(recibo, hoy)
         recibo.cambio?.let { Cambio(recibo) }
         Cargos(recibo, hoy)
-        if (recibo.segunElBanco != null || cuenta != null) {
-            Tarjeta(separacion = Espacio.m) {
-                cuenta?.let { FilaDato(stringResource(R.string.recibos_cuenta), nombreDeCuenta(it)) }
-                if (cuenta != null && recibo.segunElBanco != null) Separador()
-                recibo.segunElBanco?.let { FilaDato(stringResource(R.string.recibos_segun_el_banco), it) }
-            }
+        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+            Raya()
+            Dato(stringResource(R.string.recibos_tipo), nombreDeTipo(recibo.tipo))
+            cuenta?.let { Dato(stringResource(R.string.recibos_cuenta), listOfNotNull(nombreDeCuenta(it), titular).distinct().joinToString(" · ")) }
+            recibo.segunElBanco?.let { Dato(stringResource(R.string.recibos_segun_el_banco), it) }
         }
         Accion(oculto, alQuitar, alVolverAContar)
     }
@@ -163,50 +116,29 @@ private fun Estado(recibo: Recibo, oculto: Boolean, hoy: LocalDate) {
     BandaAviso(texto, gravedad = gravedad)
 }
 
-/**
- * Lo que se espera (la cifra de la pantalla, grande y al aire), cada cuánto y cuándo llega; debajo, en dos baldosas, lo
- * que cuesta al mes y al año.
- */
+/** Lo que se espera (la cifra de la pantalla), cada cuánto y cuándo llega; debajo, lo que cuesta al mes y al año. */
 @Composable
 private fun Importes(recibo: Recibo, hoy: LocalDate) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = Espacio.xs).semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Text(cadaCuanto(recibo.cadaMeses), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextoImporte(aproximado(recibo.importe.formatear(), recibo.variable), estilo = MaterialTheme.typography.displaySmall)
-        if (recibo.activo && !recibo.retrasado) {
-            Text(
-                stringResource(R.string.recibos_proximo_cargo) + ": " + Formato.dia(recibo.siguiente).replaceFirstChar { it.lowercaseChar() }.let {
-                    if (recibo.siguiente.year == hoy.year) it else it + " de " + recibo.siguiente.year
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    Tarjeta(separacion = Espacio.l) {
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(cadaCuanto(recibo.cadaMeses), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextoImporte(aproximado(recibo.importe.formatear(), recibo.variable), estilo = MaterialTheme.typography.displayMedium)
+            if (recibo.activo && !recibo.retrasado) {
+                Text(
+                    stringResource(R.string.recibos_proximo_cargo) + ": " + Formato.dia(recibo.siguiente).replaceFirstChar { it.lowercaseChar() }.let {
+                        if (recibo.siguiente.year == hoy.year) it else it + " de " + recibo.siguiente.year
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-    }
-    Tarjeta {
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Cifra(stringResource(R.string.recibos_al_mes), aproximado(recibo.alMes.formatear(), recibo.variable), Modifier.weight(1f))
-            Cifra(stringResource(R.string.recibos_al_ano), aproximado(recibo.alAno.formatear(), recibo.variable), Modifier.weight(1f))
-        }
-    }
-}
-
-/** Una cifra en su baldosa: la etiqueta arriba y el importe debajo, con los céntimos pequeños. */
-@Composable
-private fun Cifra(etiqueta: String, valor: String, modifier: Modifier) {
-    Column(
-        modifier
-            .fillMaxHeight()
-            .clip(MaterialTheme.shapes.medium)
-            .background(colorBaldosa())
-            .padding(horizontal = Espacio.m, vertical = 14.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall)
+        Cifras(
+            listOf(
+                Cifra(stringResource(R.string.recibos_al_mes), aproximado(recibo.alMes.formatear(), recibo.variable)),
+                Cifra(stringResource(R.string.recibos_al_ano), aproximado(recibo.alAno.formatear(), recibo.variable)),
+            ),
+        )
     }
 }
 
@@ -214,79 +146,51 @@ private fun Cifra(etiqueta: String, valor: String, modifier: Modifier) {
 @Composable
 private fun Cambio(recibo: Recibo) {
     val cambio = recibo.cambio ?: return
-    val color = if (cambio.sube) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
     fun conSigno(importe: Dinero) = (if (cambio.sube) "+" else "") + importe.formatear()
     // Lo que supone al mes: la diferencia en uno de cada mes; en los demás, la del año entre doce.
     val alMes = conSigno(Analisis.escalar(cambio.alAno, 1, 12))
     val alAno = conSigno(cambio.alAno)
-    Tarjeta {
-        Row(
-            Modifier.semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            IconoCirculo(if (cambio.sube) R.drawable.ic_flecha_subida else R.drawable.ic_flecha_bajada, color, tamano = 40.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(
-                        if (cambio.sube) R.string.recibos_cambio_sube else R.string.recibos_cambio_baja,
-                        cambio.antes.formatear(),
-                        cambio.ahora.formatear(),
-                    ),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = color,
-                )
-                Text(
-            if (recibo.cadaMeses == 12) {
-                stringResource(R.string.recibos_cambio_detalle_ano, Formato.fecha(cambio.desde), alAno)
-            } else {
-                stringResource(R.string.recibos_cambio_detalle_mes, Formato.fecha(cambio.desde), alMes, alAno)
-            },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    BandaAviso(
+        if (recibo.cadaMeses == 12) {
+            stringResource(R.string.recibos_cambio_detalle_ano, Formato.fecha(cambio.desde), alAno)
+        } else {
+            stringResource(R.string.recibos_cambio_detalle_mes, Formato.fecha(cambio.desde), alMes, alAno)
+        },
+        titulo = stringResource(
+            if (cambio.sube) R.string.recibos_cambio_sube else R.string.recibos_cambio_baja,
+            cambio.antes.formatear(),
+            cambio.ahora.formatear(),
+        ),
+        gravedad = if (cambio.sube) Gravedad.ATENCION else Gravedad.INFORMACION,
+        icono = if (cambio.sube) R.drawable.ic_flecha_subida else R.drawable.ic_flecha_bajada,
+    )
 }
 
 /** Los cargos: el gráfico si hay unos cuantos y la lista, del más reciente al más antiguo. */
 @Composable
 private fun Cargos(recibo: Recibo, hoy: LocalDate) {
     val cobros = recibo.cobros
-    Tarjeta {
-        CabeceraSeccion(
-            stringResource(R.string.recibos_cargos),
-            icono = R.drawable.ic_grafico,
-            subtitulo = pluralStringResource(R.plurals.recibos_cargos_desde, cobros.size, cobros.size, fechaLarga(recibo.primero.fecha, hoy)),
-        )
-        if (cobros.size >= BARRAS_MINIMAS) BarrasDeCargos(cobros.takeLast(BARRAS), recibo.cadaMeses, colorCategoria(recibo.categoria))
-        Column {
-            cobros.asReversed().forEachIndexed { i, cobro ->
-                if (i > 0) Separador()
-                val nuevo = recibo.cambio?.desde == cobro.fecha
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = Espacio.xs).semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(Formato.fecha(cobro.fecha), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    if (nuevo) {
-                        Text(
-                            stringResource(R.string.recibos_precio_nuevo),
-                            Modifier.padding(end = Espacio.s),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (recibo.cambio?.sube == true) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Text(cobro.importe.formatear(), style = MaterialTheme.typography.titleSmall)
-                }
+    Seccion(
+        stringResource(R.string.recibos_cargos),
+        subtitulo = pluralStringResource(R.plurals.recibos_cargos_desde, cobros.size, cobros.size, fechaLarga(recibo.primero.fecha, hoy)),
+    ) {
+        if (cobros.size >= BARRAS_MINIMAS) {
+            Column(Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.m)) {
+                BarrasDeCargos(cobros.takeLast(BARRAS), recibo.cadaMeses, Conjunta.colores.acento)
             }
+        }
+        cobros.asReversed().forEach { cobro ->
+            FilaLibro(
+                titulo = Formato.fecha(cobro.fecha),
+                importe = cobro.importe.formatear(),
+                detalle = if (recibo.cambio?.desde == cobro.fecha) stringResource(R.string.recibos_precio_nuevo) else null,
+            )
         }
     }
 }
 
 /**
- * Una barra por cargo, del color de su categoría, con la rejilla y los importes a la derecha como en los demás gráficos.
+ * Una barra por cargo, en la tinta de la vista, con la rejilla y los importes a la derecha como en los demás gráficos.
  * Tocar una barra la elige y dice debajo su fecha e importe; de entrada, la del último.
  */
 @Composable
@@ -350,17 +254,7 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
                 val centro = hueco * i + hueco / 2f
                 val alto = (cero - y(valores[i])) * progreso.value
                 if (alto > 0.5f) {
-                    val radio = CornerRadius(ancho / 2f)
-                    val camino = Path().apply {
-                        addRoundRect(
-                            RoundRect(
-                                left = centro - ancho / 2f, top = cero - alto, right = centro + ancho / 2f, bottom = cero,
-                                topLeftCornerRadius = radio, topRightCornerRadius = radio,
-                                bottomLeftCornerRadius = CornerRadius.Zero, bottomRightCornerRadius = CornerRadius.Zero,
-                            ),
-                        )
-                    }
-                    drawPath(camino, color.copy(alpha = if (i == elegida) 1f else 0.3f))
+                    drawRect(color.copy(alpha = if (i == elegida) 1f else 0.3f), Offset(centro - ancho / 2f, cero - alto), Size(ancho, alto))
                 }
                 if ((cobros.lastIndex - i) % salto == 0 || i == elegida) {
                     val m = if (i == elegida) nombresElegidos[i] else nombres[i]
@@ -371,8 +265,8 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
         cobros.getOrNull(elegida)?.let { c ->
             Text(
                 stringResource(R.string.recibos_grafico_cargo, Formato.fecha(c.fecha), c.importe.formatear()),
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
-                style = MaterialTheme.typography.bodySmall,
+                Modifier.padding(bottom = Espacio.s),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -389,8 +283,7 @@ private fun Accion(oculto: Boolean, alQuitar: () -> Unit, alVolverAContar: () ->
             }
         } else {
             BotonContorno(onClick = alQuitar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Icon(painterResource(R.drawable.ic_quitar), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.recibos_no_es), Modifier.padding(start = Espacio.s))
+                Text(stringResource(R.string.recibos_no_es))
             }
             Text(
                 stringResource(R.string.recibos_no_es_ayuda),

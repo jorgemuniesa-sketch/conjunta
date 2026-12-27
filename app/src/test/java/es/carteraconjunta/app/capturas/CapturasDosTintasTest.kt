@@ -188,6 +188,24 @@ class CapturasDosTintasTest : CapturasBase() {
     }
 
     @Test
+    fun fichas() {
+        conTodo()
+        escena {
+            esperar("Todo lo demás")
+            pulsar("Recibos y suscripciones")
+            pulsar("Netflix.com")
+            foto("tintas-recibo", alta = true)
+        }
+        escena {
+            esperar("Todo lo demás")
+            pulsar("Cuentas y conexiones")
+            pulsar("Cuenta nómina")
+            esperar("Diferencia")
+            foto("tintas-cuenta", alta = true)
+        }
+    }
+
+    @Test
     fun ajustes() {
         conTodo()
         escena {

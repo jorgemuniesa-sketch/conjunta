@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -87,19 +88,26 @@ fun PantallaInterior(
     modifier: Modifier = Modifier,
     titulo: String? = null,
     descripcion: String? = null,
+    separacion: Dp = Espacio.xl,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = alVolver)
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.margen)
-            .padding(bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.xl),
-    ) {
-        CabeceraInterior(volverA, alVolver, titulo, descripcion = descripcion)
-        contenido()
+    Column(modifier.fillMaxSize()) {
+        // La cabecera no se desplaza: desde cualquier sitio de la pantalla se ve dónde se está y se puede volver.
+        CabeceraInterior(volverA, alVolver, titulo, Modifier.padding(horizontal = Espacio.margen))
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Espacio.margen)
+                .padding(top = Espacio.xs, bottom = Espacio.xxl),
+            verticalArrangement = Arrangement.spacedBy(separacion),
+        ) {
+            if (descripcion != null) {
+                Text(descripcion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            contenido()
+        }
     }
 }
 

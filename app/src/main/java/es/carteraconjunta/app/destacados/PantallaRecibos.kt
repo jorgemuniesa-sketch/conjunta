@@ -2,25 +2,19 @@ package es.carteraconjunta.app.destacados
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,37 +27,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.bancos.accionDeCabecera
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
+import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.FilaMenu
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Raya
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
-import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -147,37 +139,31 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
         }
     }
     Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+        CabeceraInterior(stringResource(R.string.inicio), alVolver, stringResource(R.string.recibos_titulo), Modifier.padding(horizontal = Espacio.margen))
         Column(
             Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .verticalScroll(desplazamiento)
                 .padding(horizontal = Espacio.margen)
-                .padding(top = Espacio.s, bottom = if (quitado != null) 96.dp else Espacio.xxl),
+                .padding(bottom = if (quitado != null) 96.dp else Espacio.xxl),
             verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                BotonVolver(stringResource(R.string.inicio), alVolver)
-                TituloPantalla(stringResource(R.string.recibos_titulo), descripcion = stringResource(R.string.recibos_ayuda))
-            }
             SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) })
 
             val listo = grupos
             when {
                 // Mientras llega el primer cálculo no se dice que no hay recibos: aún no se sabe.
                 listo == null || datos == null -> Esqueleto {
-                    Hueso(Modifier.fillMaxWidth().height(168.dp), MaterialTheme.shapes.extraLarge)
-                    Hueso(Modifier.fillMaxWidth().height(64.dp), MaterialTheme.shapes.large)
-                    Tarjeta(separacion = Espacio.l) { repeat(4) { HuesoDeFila() } }
+                    Hueso(Modifier.fillMaxWidth().height(64.dp))
+                    repeat(5) { HuesoDeFila() }
                 }
-                listo.vacio -> Tarjeta {
-                    EstadoVacio(
-                        stringResource(R.string.recibos_vacio_titulo),
-                        stringResource(R.string.recibos_vacio_texto),
-                    )
-                }
+                listo.vacio -> EstadoVacio(stringResource(R.string.recibos_vacio_titulo), stringResource(R.string.recibos_vacio_texto))
                 else -> {
-                    if (listo.activos.isNotEmpty()) ResumenRecibos(listo)
-                    EnlaceCalendario { calendario = CALENDARIO_DESDE_RECIBOS }
+                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                        if (listo.activos.isNotEmpty()) ResumenRecibos(listo)
+                        EnlaceCalendario { calendario = CALENDARIO_DESDE_RECIBOS }
+                    }
                     // En una vista con varias cuentas, cada recibo dice de cuál se cobra.
                     val conCuenta = datos.cuentas.size > 1
                     listo.secciones.forEach { seccion ->
@@ -194,6 +180,7 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
                     )
                 }
             }
+        }
         }
         val r = quitado
         if (r != null) {
@@ -216,92 +203,55 @@ private const val CALENDARIO_DESDE_RECIBOS = "recibos"
 /** La entrada al calendario de los próximos 60 días, debajo del total. */
 @Composable
 private fun EnlaceCalendario(alAbrir: () -> Unit) {
-    // Como una fila de lista: el icono a 20 dp del borde, en la vertical del texto de las demás tarjetas.
-    Tarjeta(alTocar = alAbrir, relleno = 0.dp) {
-        Row(
-            Modifier.padding(horizontal = Espacio.relleno, vertical = Espacio.l),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            IconoCirculo(R.drawable.ic_calendario, MaterialTheme.colorScheme.primary, tamano = 40.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.calendario_ver), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.recibos_calendario_detalle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-        }
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        Raya()
+        FilaMenu(EntradaMenu(stringResource(R.string.calendario_ver), stringResource(R.string.recibos_calendario_detalle), R.drawable.ic_calendario, alAbrir = alAbrir))
     }
 }
 
-/** Lo que suman al mes los recibos que se cobran (grande y solo), lo que suman al año, cuántos son y qué hay de nuevo. */
+/** Lo que suman los recibos que se cobran, en una frase: al mes y al año. Debajo, cuántos son y qué hay de nuevo. */
 @Composable
 private fun ResumenRecibos(grupos: RecibosDeVista) {
-    TarjetaDestacada {
-        Text(stringResource(R.string.recibos_al_mes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextoImporte(aproximado(grupos.alMes.formatear(), grupos.aproximado), estilo = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
-        Box(Modifier.padding(top = Espacio.xs).fillMaxWidth().height(1.dp).background(Conjunta.colores.trazo))
-        Row(Modifier.fillMaxWidth().padding(top = Espacio.xs), horizontalArrangement = Arrangement.spacedBy(Espacio.l)) {
-            CifraBlanca(stringResource(R.string.recibos_al_ano), aproximado(grupos.alAno.formatear(), grupos.aproximado), Modifier.weight(1f))
-            CifraBlanca(
-                stringResource(R.string.recibos_cuantos_etiqueta),
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Frase(
+            stringResource(
+                R.string.recibos_frase,
+                aproximado(FormatoAnalisis.eurosRedondos(grupos.alMes), grupos.aproximado),
+                aproximado(FormatoAnalisis.eurosRedondos(grupos.alAno), grupos.aproximado),
+            ),
+        )
+        Text(
+            listOfNotNull(
                 pluralStringResource(R.plurals.recibos_cuantos, grupos.activos.size, grupos.activos.size),
-                Modifier.weight(1f),
-            )
-        }
-        if (grupos.suben > 0 || grupos.nuevos > 0) {
-            FlowRow(Modifier.padding(top = Espacio.xs), horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                if (grupos.suben > 0) ChipBlanco(pluralStringResource(R.plurals.recibos_suben, grupos.suben, grupos.suben), R.drawable.ic_flecha_subida)
-                if (grupos.nuevos > 0) ChipBlanco(pluralStringResource(R.plurals.recibos_nuevos, grupos.nuevos, grupos.nuevos), R.drawable.ic_anadir)
-            }
-        }
+                pluralStringResource(R.plurals.recibos_suben, grupos.suben, grupos.suben).takeIf { grupos.suben > 0 },
+                pluralStringResource(R.plurals.recibos_nuevos, grupos.nuevos, grupos.nuevos).takeIf { grupos.nuevos > 0 },
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
-@Composable
-private fun CifraBlanca(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-@Composable
-private fun ChipBlanco(texto: String, icono: Int) {
-    Surface(color = Conjunta.colores.trazo, contentColor = MaterialTheme.colorScheme.onSurface, shape = CircleShape) {
-        Row(Modifier.padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(14.dp))
-            Text(texto, Modifier.padding(start = Espacio.xs), style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}
-
-/** Una sección: su nombre con lo que suma al mes, y sus recibos en una tarjeta, del que más cuesta al que menos. */
+/** Una sección: su nombre con lo que suma al mes, y sus recibos, del que más cuesta al que menos. */
 @Composable
 private fun SeccionDeRecibos(seccion: SeccionRecibos, cuentas: Map<String, Cuenta>?, hoy: LocalDate, alAbrir: (Recibo) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        CabeceraSeccion(
-            nombreDeTipo(seccion.tipo),
-            Modifier.padding(top = Espacio.s),
-            subtitulo = stringResource(R.string.recibos_al_mes_corto, aproximado(seccion.alMes.formatear(), seccion.aproximado)),
-        )
-        ListaEnTarjeta(seccion.recibos) { r -> FilaRecibo(r, cuentas?.get(r.cuentaId), hoy) { alAbrir(r) } }
-    }
-}
-
-/** Los recibos en una tarjeta, separados por una raya que empieza donde el texto. */
-@Composable
-private fun ListaEnTarjeta(recibos: List<Recibo>, fila: @Composable (Recibo) -> Unit) {
-    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        recibos.forEachIndexed { i, r ->
-            if (i > 0) Separador(Modifier.padding(start = Espacio.relleno + 40.dp + Espacio.m, end = Espacio.relleno))
-            fila(r)
-        }
+    Seccion(
+        nombreDeTipo(seccion.tipo),
+        accion = {
+            Text(
+                stringResource(R.string.recibos_al_mes_corto, aproximado(seccion.alMes.formatear(), seccion.aproximado)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+    ) {
+        seccion.recibos.forEach { r -> FilaRecibo(r, cuentas?.get(r.cuentaId), hoy) { alAbrir(r) } }
     }
 }
 
 /**
- * Un recibo en la lista: el icono de su categoría, el nombre, cada cuánto y cuándo llega el siguiente (en ámbar si ya
- * tocaba), y a la derecha lo que se espera y la marca si sube, baja o es nuevo.
+ * Un recibo en la lista: el nombre, cada cuánto y cuándo llega el siguiente (en ciruela si ya tocaba), y a la derecha lo
+ * que se espera y, debajo, si sube, baja o es nuevo.
  */
 @Composable
 private fun FilaRecibo(recibo: Recibo, cuenta: Cuenta?, hoy: LocalDate, alTocar: () -> Unit) {
@@ -310,69 +260,29 @@ private fun FilaRecibo(recibo: Recibo, cuenta: Cuenta?, hoy: LocalDate, alTocar:
     } else {
         stringResource(R.string.recibos_proximo, cadaCuanto(recibo.cadaMeses), fechaCorta(recibo.siguiente, hoy))
     }
-    // El nombre de la cuenta no se parte: si no cabe, baja entero a la segunda línea.
-    val linea = listOfNotNull(cuando, cuenta?.let { nombreDeCuenta(it).replace(' ', '\u00A0') }).joinToString(" · ")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clickable(role = Role.Button, onClick = alTocar)
-            .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(recibo.categoria)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(nombreDeRecibo(recibo), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                linea,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (recibo.retrasado) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
-                // Cada cuánto, cuándo y de qué cuenta: mejor en dos líneas que con la cuenta cortada.
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Text(aproximado(recibo.importe.formatear(), recibo.variable), style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            MarcaRecibo(recibo)
-        }
-    }
-}
-
-/** «Sube» (coral), «Baja» (verde) o «Nuevo» (azul): con texto y flecha, no solo color. */
-@Composable
-private fun MarcaRecibo(recibo: Recibo) {
-    val (texto, color, icono) = when {
-        recibo.subeHacePoco -> Triple(stringResource(R.string.recibos_marca_sube), MaterialTheme.colorScheme.onSurface, R.drawable.ic_flecha_subida)
-        recibo.bajaHacePoco -> Triple(stringResource(R.string.recibos_marca_baja), MaterialTheme.colorScheme.onSurface, R.drawable.ic_flecha_bajada)
-        recibo.estado == EstadoRecibo.NUEVO -> Triple(stringResource(R.string.recibos_marca_nuevo), MaterialTheme.colorScheme.primary, R.drawable.ic_anadir)
-        else -> return
-    }
-    Surface(color = color.copy(alpha = if (esOscuro()) 0.2f else 0.11f), contentColor = color, shape = CircleShape) {
-        Row(
-            Modifier.padding(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(12.dp))
-            Text(texto, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-        }
-    }
+    FilaLibro(
+        titulo = nombreDeRecibo(recibo),
+        importe = aproximado(recibo.importe.formatear(), recibo.variable),
+        detalle = listOfNotNull(cuando, cuenta?.let { nombreDeCuenta(it) }).joinToString("\n"),
+        colorDetalle = if (recibo.retrasado) Conjunta.colores.atencion else Color.Unspecified,
+        nota = when {
+            recibo.subeHacePoco -> stringResource(R.string.recibos_marca_sube)
+            recibo.bajaHacePoco -> stringResource(R.string.recibos_marca_baja)
+            recibo.estado == EstadoRecibo.NUEVO -> stringResource(R.string.recibos_marca_nuevo)
+            else -> null
+        },
+        colorNota = if (recibo.subeHacePoco) Conjunta.colores.atencion else Color.Unspecified,
+        icono = { IconoCategoria(recibo.categoria) },
+        alTocar = alTocar,
+    )
 }
 
 /** Los que no llegaron cuando tocaba: aparte, más apagados y sin contar en lo que suman. */
 @Composable
 private fun Cancelados(recibos: List<Recibo>, hoy: LocalDate, alAbrir: (Recibo) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        CabeceraSeccion(stringResource(R.string.recibos_cancelados), Modifier.padding(top = Espacio.s), subtitulo = stringResource(R.string.recibos_cancelados_ayuda))
-        ListaEnTarjeta(recibos) { r ->
-            FilaApagada(
-                r,
-                stringResource(R.string.recibos_cancelado_linea, fechaCorta(r.ultimo.fecha, hoy), fechaCorta(r.siguiente, hoy)),
-                accion = null,
-            ) { alAbrir(r) }
+    Seccion(stringResource(R.string.recibos_cancelados), subtitulo = stringResource(R.string.recibos_cancelados_ayuda)) {
+        recibos.forEach { r ->
+            FilaApagada(r, stringResource(R.string.recibos_cancelado_linea, fechaCorta(r.ultimo.fecha, hoy), fechaCorta(r.siguiente, hoy)), alVolverAContar = null) { alAbrir(r) }
         }
     }
 }
@@ -381,23 +291,22 @@ private fun Cancelados(recibos: List<Recibo>, hoy: LocalDate, alAbrir: (Recibo) 
 @Composable
 private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVolverAContar: (Recibo) -> Unit) {
     var abierto by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        CabeceraSeccion(
-            stringResource(R.string.recibos_ocultos) + " (" + recibos.size + ")",
-            Modifier.padding(top = Espacio.s),
-            subtitulo = stringResource(R.string.recibos_ocultos_ayuda),
-            accion = {
-                BotonTexto(onClick = { abierto = !abierto }, modifier = Modifier.accionDeCabecera()) {
-                    Text(stringResource(if (abierto) R.string.recibos_ver_menos else R.string.recibos_ver))
-                }
-            },
-        )
+    Seccion(
+        stringResource(R.string.recibos_ocultos) + " (" + recibos.size + ")",
+        Modifier.animateContentSize(),
+        subtitulo = stringResource(R.string.recibos_ocultos_ayuda),
+        accion = {
+            BotonTexto(onClick = { abierto = !abierto }, modifier = Modifier.accionDeCabecera()) {
+                Text(stringResource(if (abierto) R.string.recibos_ver_menos else R.string.recibos_ver))
+            }
+        },
+    ) {
         if (abierto) {
-            ListaEnTarjeta(recibos) { r ->
+            recibos.forEach { r ->
                 FilaApagada(
                     r,
                     stringResource(R.string.recibos_proximo, cadaCuanto(r.cadaMeses), r.importe.formatear()),
-                    accion = { BotonTexto(onClick = { alVolverAContar(r) }) { Text(stringResource(R.string.recibos_volver_a_contar)) } },
+                    alVolverAContar = { alVolverAContar(r) },
                 ) { alAbrir(r) }
             }
         }
@@ -405,30 +314,21 @@ private fun NoSonRecibos(recibos: List<Recibo>, alAbrir: (Recibo) -> Unit, alVol
 }
 
 @Composable
-private fun FilaApagada(recibo: Recibo, linea: String, accion: (@Composable () -> Unit)?, alTocar: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clickable(role = Role.Button, onClick = alTocar)
-            .padding(start = Espacio.relleno, end = if (accion == null) Espacio.relleno else Espacio.s, top = Espacio.m, bottom = Espacio.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(recibo.categoria)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                nombreDeRecibo(recibo),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(linea, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun FilaApagada(recibo: Recibo, linea: String, alVolverAContar: (() -> Unit)?, alTocar: () -> Unit) = FilaLibro(
+    titulo = nombreDeRecibo(recibo),
+    importe = recibo.importe.formatear(),
+    detalle = linea,
+    apagado = true,
+    icono = { IconoCategoria(recibo.categoria) },
+    debajo = alVolverAContar?.let { volver ->
+        {
+            BotonTexto(volver, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.recibos_volver_a_contar), fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+            }
         }
-        if (accion != null) accion() else Text(recibo.importe.formatear(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+    },
+    alTocar = alTocar,
+)
 
 // ---- Textos ----
 
