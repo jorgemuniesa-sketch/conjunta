@@ -13,7 +13,6 @@ import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.modelo.Vista
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZonedDateTime

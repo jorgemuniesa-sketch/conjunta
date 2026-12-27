@@ -21,25 +21,33 @@
     <string name="bloqueo_sin_bloqueo">La app guarda las claves de vuestros bancos y solo se abre con huella, PIN o patrón. Poned uno en los ajustes de seguridad del móvil.</string>
 
     <!-- Primer arranque -->
-    <string name="inicio_bienvenida">Bienvenidos</string>
-    <string name="inicio_explicacion">Todo se guarda en este móvil y solo se comparte, cifrado, con el otro móvil.</string>
+    <string name="inicio_bienvenida">Vuestro dinero, **en vuestros dos móviles** y en ningún sitio más.</string>
+    <string name="inicio_explicacion">La app lee los bancos y los precios, y los dos móviles se lo pasan cifrado. Nunca mueve dinero.</string>
     <string name="inicio_nombres">Vuestros nombres</string>
-    <string name="inicio_nombres_ayuda">Si vais a usar dos móviles, en el mismo orden en los dos</string>
-    <string name="inicio_nombre_p1">Nombre de la persona 1</string>
-    <string name="inicio_nombre_p2">Nombre de la persona 2</string>
-    <string name="inicio_traer_titulo">¿La app ya está en el otro móvil?</string>
-    <string name="inicio_traer_texto">Emparejadlos y llega todo, también las claves y los bancos. No hay que escribir nada.</string>
+    <string name="inicio_nombres_ayuda">Si vais a usar dos móviles, en el mismo orden en los dos.</string>
+    <string name="inicio_nombre_p1">Primera persona</string>
+    <string name="inicio_nombre_p2">Segunda persona</string>
+    <string name="inicio_traer_texto">Si la app ya está en el otro: llega todo solo, también las claves y los bancos.</string>
     <string name="inicio_traer_accion">Traerlo del otro móvil</string>
-    <string name="inicio_llegado_titulo">Ya está todo aquí</string>
-    <string name="inicio_llegado_texto">Ha llegado lo que tenía el otro móvil. Solo falta una cosa.</string>
-    <string name="inicio_quien_eres">¿De quién es este móvil?</string>
+    <string name="inicio_llegado_titulo">Ya está **todo aquí**.</string>
+    <string name="inicio_quien_eres">¿De quién es **este móvil**?</string>
+    <string name="inicio_quien_eres_ayuda">Tocad su círculo. No se puede cambiar después.</string>
+    <string name="inicio_de_cero">Empezar de cero</string>
     <string name="inicio_empezar">Empezar</string>
-    <string name="inicio_despues">Los nombres se pueden cambiar después en Ajustes; de quién es el móvil, no.</string>
+    <string name="inicio_despues">Los nombres se pueden cambiar después en Ajustes.</string>
 
     <!-- Ajustes: el menú -->
     <string name="ajustes_grupo_vosotros">Vosotros</string>
-    <string name="ajustes_grupo_datos">Datos</string>
-    <string name="ajustes_grupo_conexiones">Conexiones</string>
+    <string name="ajustes_grupo_de_donde">De dónde sale lo que se ve</string>
+    <string name="ajustes_todo_bien">Todo **en orden**.</string>
+    <plurals name="ajustes_por_mirar">
+        <item quantity="one">Hay **una cosa** que mirar.</item>
+        <item quantity="many">Hay **%1$d cosas** que mirar.</item>
+        <item quantity="other">Hay **%1$d cosas** que mirar.</item>
+    </plurals>
+    <string name="ajustes_claves">Claves</string>
+    <string name="ajustes_claves_ayuda">Se guardan cifradas en este móvil y no se vuelven a enseñar. Al otro llegan solo al emparejar o sincronizar.</string>
+    <string name="ajustes_cambiar_clave">Cambiar</string>
     <string name="ajustes_grupo_app">Este móvil</string>
     <string name="ajustes_nombres">Nombres</string>
     <string name="ajustes_cuentas_ninguna">Sin bancos conectados</string>
@@ -54,28 +62,23 @@
         <item quantity="other">%1$d permisos por renovar</item>
     </plurals>
     <string name="ajustes_dos_estados">%1$s · %2$s</string>
-    <string name="ajustes_presupuestos_ninguno">Sin límites de gasto</string>
-    <plurals name="ajustes_presupuestos_limites">
-        <item quantity="one">%1$d límite de gasto al mes</item>
-        <item quantity="many">%1$d límites de gasto al mes</item>
-        <item quantity="other">%1$d límites de gasto al mes</item>
-    </plurals>
     <string name="ajustes_sincronizar">Sincronizar</string>
     <string name="ajustes_sinc_sin_emparejar">Sin emparejar con el otro móvil</string>
     <string name="ajustes_sinc_emparejado">Emparejado con el móvil de %1$s</string>
     <string name="ajustes_sinc_emparejado_otro">Emparejado con el otro móvil</string>
     <string name="ajustes_sinc_emparejado_fallo">Emparejado con el móvil de %1$s · la última vez falló</string>
     <string name="ajustes_copias">Copias de los datos</string>
-    <string name="ajustes_copias_ultima">Última exportación %1$s</string>
-    <string name="ajustes_copias_sin_saber">Exportar o restaurar los datos</string>
-    <string name="ajustes_bancos">Claves de los bancos</string>
-    <string name="ajustes_claves_ninguna">Falta la clave de Enable Banking</string>
-    <string name="ajustes_claves_una">Clave de %1$s importada</string>
-    <string name="ajustes_claves_dos">Claves de %1$s y %2$s importadas</string>
+    <string name="ajustes_copias_ultima">Última copia %1$s</string>
+    <string name="ajustes_copias_sin_saber">Guardar o recuperar los datos</string>
+    <string name="ajustes_bancos">Bancos</string>
+    <string name="ajustes_claves_ninguna">Falta la de los bancos</string>
+    <string name="ajustes_claves_faltan">Faltan la de los bancos y la de los precios</string>
+    <string name="ajustes_claves_una">Bancos de %1$s</string>
+    <string name="ajustes_claves_dos">Bancos de %1$s y %2$s</string>
     <string name="ajustes_claves_ilegibles">No se pueden leer</string>
     <string name="ajustes_precios">Precios de los ETF</string>
-    <string name="ajustes_precios_con_clave">Clave de EODHD guardada</string>
-    <string name="ajustes_precios_sin_clave">Sin clave de EODHD</string>
+    <string name="ajustes_precios_con_clave">precios de los ETF</string>
+    <string name="ajustes_precios_sin_clave">falta la de los precios</string>
     <string name="ajustes_apariencia">Apariencia</string>
     <string name="ajustes_tema_sistema">Tema del móvil</string>
     <string name="ajustes_tema_claro">Tema claro</string>
@@ -88,7 +91,7 @@
     <string name="ajustes_version">Cartera conjunta · versión %1$s</string>
 
     <!-- Ajustes: nombres y apariencia -->
-    <string name="ajustes_este_movil">Este móvil es de %1$s.</string>
+    <string name="ajustes_este_movil">este móvil es de %1$s</string>
     <string name="ajustes_tema">Tema</string>
     <string name="ajustes_tema_opcion_sistema">Como el móvil</string>
     <string name="ajustes_tema_opcion_claro">Claro</string>
@@ -97,7 +100,7 @@
     <string name="ajustes_ocultar_importes_ayuda">Para abrir la app delante de otros. También se cambia con el ojo de Inicio.</string>
 
     <!-- Ajustes: claves -->
-    <string name="ajustes_bancos_ayuda">Cada uno importa la clave de su aplicación de Enable Banking: el archivo que acaba en .pem y que se descargó al crearla. Se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
+    <string name="ajustes_bancos_ayuda">Cada uno la suya: el archivo .pem que se descargó al crear la aplicación en Enable Banking.</string>
     <string name="ajustes_clave_de">Clave de %1$s</string>
     <string name="ajustes_sin_clave">Sin clave</string>
     <string name="ajustes_clave_importada">Guardada el %1$s</string>
@@ -110,7 +113,7 @@
     <string name="ajustes_app_id_ayuda">El ID de la aplicación es el nombre del archivo que descargó Enable Banking, sin el «.pem» del final.</string>
     <string name="ajustes_app_id">ID de la aplicación</string>
     <string name="ajustes_archivo_no_legible">No se puede leer el archivo, o es demasiado grande para ser una clave</string>
-    <string name="ajustes_precios_ayuda">La clave de EODHD trae el cierre diario de cada ETF. Se guarda cifrada en este móvil y no se vuelve a mostrar.</string>
+    <string name="ajustes_precios_ayuda">De EODHD, que da el cierre de cada día.</string>
     <string name="ajustes_clave_eodhd">Clave de EODHD</string>
     <string name="ajustes_token_eodhd">API token de EODHD</string>
     <string name="ajustes_borrar_titulo">¿Borrar la clave?</string>
@@ -137,7 +140,7 @@
     <string name="inicio_este_mes">Este mes</string>
     <string name="inicio_ver_movimientos">Ver movimientos</string>
     <string name="inicio_personalizar">Personalizar Inicio</string>
-    <string name="inicio_personalizar_ayuda">Elegid qué tarjetas salen en Inicio y en qué orden. Se guarda en este móvil.</string>
+    <string name="inicio_personalizar_ayuda">Elegid qué sale en Inicio y en qué orden. Se guarda en este móvil.</string>
     <string name="inicio_personalizar_hecho">Hecho</string>
     <string name="inicio_subir">Subir %1$s</string>
     <string name="inicio_bajar">Bajar %1$s</string>

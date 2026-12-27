@@ -68,10 +68,10 @@ class CapturasAvisosTest : CapturasBase() {
         escena {
             pestana("Ajustes")
             pulsar("Copias de los datos")
-            esperar("Exportar datos")
+            esperar("Guardar una copia")
             foto("avisos-copias")
             // Con campos de texto, el diálogo no llega a reposar en Robolectric: se fotografía sin esperarlo.
-            pulsar("Exportar datos")
+            pulsar("Guardar una copia")
             fotoDeDialogoConCampos("avisos-copias-con-contrasena")
         }
     }

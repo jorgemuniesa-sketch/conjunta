@@ -4,11 +4,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,18 +15,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -41,14 +33,14 @@ import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.FilaInterruptor
 import es.carteraconjunta.app.ui.componentes.Hace
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
 import es.carteraconjunta.app.ui.componentes.textoHace
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import es.carteraconjunta.app.ui.componentes.Frase
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,7 +53,6 @@ import androidx.compose.ui.res.stringResource
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.SincronizacionOcupada
 import es.carteraconjunta.app.sincronizacion.sincronizador
@@ -314,52 +305,40 @@ internal fun PantallaCopias(app: AppConjunta) {
     // Se vuelve a leer al acabar cada trabajo: tras exportar, la línea de la última exportación cambia sola.
     val ultima = remember(ocupado) { app.preferencias.ultimaExportacion }
 
-    if (ocupado || mensaje != null) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .background(colorTarjeta())
-                .border(1.dp, Conjunta.colores.trazo, MaterialTheme.shapes.medium)
-                .padding(Espacio.l)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                if (ocupado) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                } else {
-                    Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                }
-            }
-            Text(
-                if (ocupado) stringResource(R.string.copias_trabajando) else mensaje.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+        // Lo que acaba de pasar, o lo que se está haciendo; si no, cuándo fue la última copia.
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Frase(
+                when {
+                    ocupado -> stringResource(R.string.copias_trabajando)
+                    ultima > 0 -> stringResource(R.string.copias_frase_ultima, textoHace(Hace.entre(ultima, ahora)))
+                    else -> stringResource(R.string.copias_frase_ninguna)
+                },
             )
+            val aviso = mensaje
+            if (aviso != null && !ocupado) {
+                Text(aviso, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            } else {
+                Text(stringResource(R.string.copias_explicacion), style = MaterialTheme.typography.bodyMedium, color = gris)
+            }
         }
-    }
-
-    BloqueCopia(
-        icono = R.drawable.ic_archivo,
-        titulo = stringResource(R.string.copias_exportar_titulo),
-        nota = stringResource(R.string.copias_con_contrasena_nota),
-        detalle = if (ultima > 0) stringResource(R.string.ajustes_copias_ultima, textoHace(Hace.entre(ultima, ahora))) else null,
-    ) {
-        Boton(
-            onClick = { mensaje = null; preguntandoExportar = true },
-            enabled = !ocupado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.copias_exportar)) }
-    }
-
-    BloqueCopia(icono = R.drawable.ic_refrescar, titulo = stringResource(R.string.copias_restaurar_titulo), nota = stringResource(R.string.copias_sin_claves)) {
-        BotonContorno(
-            onClick = { mensaje = null; abrir.launch(TIPOS_ABRIR) },
-            enabled = !ocupado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.copias_restaurar)) }
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Boton(
+                onClick = { mensaje = null; preguntandoExportar = true },
+                enabled = !ocupado,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.copias_exportar)) }
+            Text(stringResource(R.string.copias_con_contrasena_nota), style = MaterialTheme.typography.bodySmall, color = gris)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            BotonContorno(
+                onClick = { mensaje = null; abrir.launch(TIPOS_ABRIR) },
+                enabled = !ocupado,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.copias_restaurar)) }
+            Text(stringResource(R.string.copias_sin_claves), style = MaterialTheme.typography.bodySmall, color = gris)
+        }
     }
 
     if (preguntandoExportar) {
@@ -414,27 +393,6 @@ internal fun PantallaCopias(app: AppConjunta) {
             alCancelar = { pendiente = null },
             destructivo = true,
         )
-    }
-}
-
-/**
- * Una de las dos cosas que se hacen aquí: su icono en su baldosa, su [titulo], la frase que hay que saber antes (en
- * tinta, no en letra de detalle: es importante), un [detalle] opcional y su botón ancho.
- */
-@Composable
-private fun BloqueCopia(@DrawableRes icono: Int, titulo: String, nota: String, detalle: String? = null, boton: @Composable () -> Unit) {
-    Tarjeta(separacion = Espacio.l) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(icono, MaterialTheme.colorScheme.primary, tamano = 44.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                Text(nota, style = MaterialTheme.typography.bodyMedium)
-                if (detalle != null) {
-                    Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        boton()
     }
 }
 

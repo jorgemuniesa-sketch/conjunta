@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
@@ -100,6 +101,12 @@ fun FilaInterruptor(
         }
         Interruptor(encendido, alCambiar = null)
     }
+}
+
+/** Un interruptor en una fila del libro: de borde a borde y con su línea debajo. Va dentro de una [Seccion]. */
+@Composable
+fun InterruptorDeLibro(titulo: String, encendido: Boolean, alCambiar: (Boolean) -> Unit, ayuda: String? = null) {
+    FilaInterruptor(titulo, encendido, alCambiar, Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen, vertical = 10.dp), ayuda)
 }
 
 /** El lado de la baldosa del icono de una [FilaInterruptor] o de una fila de menú pequeña. */

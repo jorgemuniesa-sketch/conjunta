@@ -5,27 +5,26 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.stateDescription
+import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.Frase
+import es.carteraconjunta.app.ui.componentes.Dato
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -36,11 +35,6 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BandaAviso
-import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.core.avisos.NivelUso
 import es.carteraconjunta.core.avisos.ReglasEstado
 import kotlinx.coroutines.Dispatchers
@@ -117,19 +111,22 @@ internal fun PantallaEstadoMovil(app: AppConjunta) {
     if (estado.conTradeRepublic || estado.permisoLector) filas += { FilaLector(estado) { pedidas++ } }
     filas += { FilaVersion(estado) }
 
-    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        filas.forEachIndexed { i, fila ->
-            if (i > 0) Separador(Modifier.padding(horizontal = Espacio.relleno))
-            fila()
-        }
+    val porMirar = estado.problemas.size
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Frase(if (porMirar == 0) stringResource(R.string.ajustes_todo_bien) else pluralStringResource(R.plurals.ajustes_por_mirar, porMirar, porMirar))
+        Text(stringResource(R.string.estado_descripcion), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    Seccion(stringResource(R.string.estado_seccion)) { filas.forEach { it() } }
     // Para que nadie se asuste con «Restringida» o «Optimizada»: qué es cada cosa, plegado.
     AyudaPlegada(stringResource(R.string.estado_ayuda), etiqueta = stringResource(R.string.estado_ayuda_etiqueta))
 }
 
 private enum class Como { BIEN, ATENCION, NADA }
 
-/** Una fila: el icono de cómo está, el nombre de la cosa, lo que se sabe y, si hace falta, el botón que lo arregla. */
+/**
+ * Una fila: el nombre de la cosa y lo que se sabe de ella; lo que pide atención, en ciruela y en negrita. Si algo lo
+ * arregla, la fila se toca y dice a dónde lleva. Para quien no ve el color, el estado se dice delante.
+ */
 @Composable
 private fun FilaEstado(
     como: Como,
@@ -138,35 +135,32 @@ private fun FilaEstado(
     accion: Pair<String, () -> Unit>? = null,
     detalle: String? = null,
 ) {
-    val (icono, color, dicho) = when (como) {
-        Como.BIEN -> Triple(R.drawable.ic_check_circulo, Conjunta.colores.positivo, R.string.estado_bien)
-        Como.ATENCION -> Triple(R.drawable.ic_error_circulo, Conjunta.colores.atencion, R.string.estado_atencion)
-        Como.NADA -> Triple(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, R.string.estado_info)
-    }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Espacio.relleno, vertical = Espacio.l),
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        verticalAlignment = Alignment.Top,
-    ) {
-        IconoCirculo(
-            icono,
-            color,
-            Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.titleSmall, 40.dp),
-            descripcion = stringResource(dicho),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-            Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val dicho = stringResource(
+        when (como) {
+            Como.BIEN -> R.string.estado_bien
+            Como.ATENCION -> R.string.estado_atencion
+            Como.NADA -> R.string.estado_info
+        },
+    )
+    Dato(
+        titulo,
+        null,
+        Modifier.semantics { stateDescription = dicho },
+        accion = accion?.first,
+        alTocar = accion?.second,
+        extra = {
+            Text(
+                texto,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (como == Como.ATENCION) FontWeight.SemiBold else null,
+                color = if (como == Como.ATENCION) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurface,
+            )
             if (detalle != null) {
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (accion != null) {
-                BotonContorno(onClick = accion.second, modifier = Modifier.padding(top = Espacio.xs).heightIn(min = 48.dp)) {
-                    Text(accion.first)
-                }
-            }
-        }
-    }
+            if (accion != null) Text(accion.first, Modifier.padding(top = Espacio.xs), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        },
+    )
 }
 
 @Composable

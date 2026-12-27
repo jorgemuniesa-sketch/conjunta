@@ -80,7 +80,7 @@ class CapturasNotificacionesTest : CapturasBase() {
             pestana("Ajustes")
             pulsar("Notificaciones de Trade Republic")
             esperar("Qué lee y qué no")
-            esperar("Notificaciones que la app no ha entendido")
+            esperar("Las que no ha entendido")
             foto("notificaciones-ajustes-activadas", alta = true)
         }
         escena {

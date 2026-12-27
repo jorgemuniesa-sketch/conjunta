@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
@@ -42,16 +40,13 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.GrupoMenu
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.Interruptor
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
-import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
@@ -220,14 +215,14 @@ private fun <S : SeccionPantalla> FilaSeccion(seccion: S, disposicion: Disposici
     }
 }
 
-/** Subir o bajar una sección: una flecha en una baldosa redonda de 40 dp (48 con su margen para el dedo). */
+/** Subir o bajar una sección: una flecha de 40 dp (48 con su margen para el dedo). */
 @Composable
 private fun BotonMover(@DrawableRes icono: Int, descripcion: String, activo: Boolean, alPulsar: () -> Unit) {
     IconButton(
         onClick = alPulsar,
         enabled = activo,
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = colorBaldosa(),
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             disabledContainerColor = Color.Transparent,
             disabledContentColor = MaterialTheme.colorScheme.outlineVariant,
@@ -254,7 +249,6 @@ private fun LineaDeCorte(visible: Boolean) {
 @Composable
 internal fun PantallaQueSeVe(app: AppConjunta, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     val preferencias = app.preferencias
-    val otra = preferencias.yo?.let { yo -> Persona.entries.firstOrNull { it != yo } }?.let(preferencias::nombre)
     val entradaGuardada by preferencias.pestanaEntrada.collectAsStateWithLifecycle()
     val entrada = PestanaEntrada.deId(entradaGuardada)
     var editando by rememberSaveable { mutableStateOf<String?>(null) }
@@ -263,35 +257,21 @@ internal fun PantallaQueSeVe(app: AppConjunta, volverA: String, alVolver: () -> 
         alVolver,
         modifier,
         titulo = stringResource(R.string.personalizar_ajustes_titulo),
-        descripcion = if (otra.isNullOrBlank()) {
-            stringResource(R.string.personalizar_ajustes_descripcion_sin_nombre)
-        } else {
-            stringResource(R.string.personalizar_ajustes_descripcion, otra)
-        },
+        descripcion = stringResource(R.string.personalizar_ajustes_descripcion),
     ) {
-        Tarjeta {
-            CabeceraSeccion(
-                stringResource(R.string.personalizar_al_abrir),
-                icono = R.drawable.ic_inicio,
-                subtitulo = stringResource(R.string.personalizar_al_abrir_ayuda),
+        Seccion(stringResource(R.string.personalizar_al_abrir)) {
+            Segmentado(
+                PestanaEntrada.entries.map { stringResource(nombrePestana(it)) },
+                elegida = PestanaEntrada.entries.indexOf(entrada),
+                alElegir = { preferencias.elegirPestanaEntrada(PestanaEntrada.entries[it].id) },
             )
-            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                PestanaEntrada.entries.forEach { p ->
-                    ChipOpcion(stringResource(nombrePestana(p)), entrada == p, { preferencias.elegirPestanaEntrada(p.id) })
-                }
-            }
         }
-        val (pestanas, interiores) = PantallaPersonalizable.TODAS.partition { it in PESTANAS }
-        GrupoMenu(stringResource(R.string.personalizar_pantallas), pestanas.map { entradaDe(app, it) { editando = it.id } })
-        GrupoMenu(stringResource(R.string.personalizar_pantallas_interiores), interiores.map { entradaDe(app, it) { editando = it.id } })
+        GrupoMenu(stringResource(R.string.personalizar_pantallas), PantallaPersonalizable.TODAS.map { entradaDe(app, it) { editando = it.id } })
     }
     editando?.let { PantallaPersonalizable.deId(it) }?.let { pantalla ->
         EditorDePantalla(app, pantalla, alCerrar = { editando = null })
     }
 }
-
-/** Las pantallas que son una pestaña; las demás se abren dentro de ellas. */
-private val PESTANAS = setOf(PantallaPersonalizable.INICIO, PantallaPersonalizable.MOVIMIENTOS, PantallaPersonalizable.CARTERA)
 
 @Composable
 private fun entradaDe(app: AppConjunta, pantalla: PantallaPersonalizable<*>, alAbrir: () -> Unit): EntradaMenu =

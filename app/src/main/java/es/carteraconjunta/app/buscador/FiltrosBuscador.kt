@@ -28,10 +28,8 @@ import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.Espacio
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Fechas
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Orden
 import es.carteraconjunta.core.busqueda.Periodo
@@ -39,7 +37,6 @@ import es.carteraconjunta.core.busqueda.TipoMovimiento
 import es.carteraconjunta.core.etiquetas.EtiquetaUsada
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
-import es.carteraconjunta.core.modelo.Vista
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

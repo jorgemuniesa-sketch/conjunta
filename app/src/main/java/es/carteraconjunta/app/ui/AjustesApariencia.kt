@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import es.carteraconjunta.app.ui.componentes.Frase
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,8 +78,8 @@ internal fun PantallaNombres(app: AppConjunta, volverA: String, alVolver: () -> 
         alVolver,
         modifier,
         titulo = stringResource(R.string.ajustes_nombres),
-        descripcion = stringResource(R.string.ajustes_este_movil, preferencias.yo?.let(preferencias::nombre).orEmpty()),
     ) {
+        preferencias.yo?.let { Frase(stringResource(R.string.ajustes_nombres_frase, preferencias.nombre(it))) }
         Tarjeta(separacion = Espacio.l) {
             Persona.entries.forEach { p -> CampoNombre(preferencias, p, app::guardarNombre) }
         }

@@ -20,21 +20,18 @@
 
     <!-- La ayuda de debajo del título del editor. -->
     <string name="personalizar_ayuda_movimientos">Elegid qué sale en Movimientos y en qué orden. Se guarda en este móvil.</string>
-    <string name="personalizar_ayuda_analisis">Elegid qué tarjetas salen en el análisis del mes y en qué orden. Se guarda en este móvil.</string>
+    <string name="personalizar_ayuda_analisis">Elegid qué sale en el análisis del mes y en qué orden. Se guarda en este móvil.</string>
     <string name="personalizar_ayuda_cartera">Elegid qué sale en Cartera y en qué orden. Se guarda en este móvil.</string>
     <string name="personalizar_ayuda_etf">Elegid qué apartados salen en la pantalla de un ETF y en qué orden. Vale para todos los ETF y se guarda en este móvil.</string>
     <string name="personalizar_ayuda_cuenta">Elegid qué apartados salen en la pantalla de una cuenta y en qué orden. Vale para todas las cuentas y se guarda en este móvil.</string>
 
     <!-- Ajustes > Apariencia > Qué se ve en cada pantalla. -->
     <string name="personalizar_ajustes_titulo">Qué se ve en cada pantalla</string>
-    <string name="personalizar_ajustes_descripcion">Cada pantalla, a vuestro gusto: qué sale y en qué orden. Lo que elijáis se queda en este móvil; el de %1$s tiene lo suyo.</string>
-    <string name="personalizar_ajustes_descripcion_sin_nombre">Cada pantalla, a vuestro gusto: qué sale y en qué orden. Lo que elijáis se queda en este móvil.</string>
+    <string name="personalizar_ajustes_descripcion">Qué sale y en qué orden. Lo que elijáis se queda en este móvil.</string>
     <string name="personalizar_ajustes_entrada_todo">Todo a la vista, como viene la app</string>
     <string name="personalizar_ajustes_entrada_cambiado">A vuestro gusto en %1$s</string>
     <string name="personalizar_al_abrir">Al abrir la app</string>
-    <string name="personalizar_al_abrir_ayuda">La pestaña que se ve nada más entrar. El botón atrás del móvil vuelve a ella.</string>
     <string name="personalizar_pantallas">Pantallas</string>
-    <string name="personalizar_pantallas_interiores">Dentro de las pestañas</string>
     <string name="personalizar_estado_fabrica">Como viene la app</string>
     <string name="personalizar_estado_orden">Todo a la vista, en vuestro orden</string>
     <plurals name="personalizar_estado_ocultas">
