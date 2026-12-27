@@ -11,6 +11,9 @@ La app rehecha desde cero por fuera; los datos y las cuentas son los mismos (bas
   a uno le falta algo, se toca y se arregla. El error 8 de Google ya no impide emparejar en casa.
 - **Ajustes** dice de entrada si hay algo que mirar. Las claves, en una sola pantalla.
 - **Análisis** en un solo orden: el mes, en qué se va, los presupuestos, dónde, los últimos meses y el año.
+- **Movimientos, a menos toques:** tocar el nombre del mes abre todos los meses, el análisis tiene sus flechas, el buscador se
+  abre en todas las fechas y listo para escribir, las palabras clave también se buscan, y un presupuesto, un cargo de Inicio
+  o un movimiento del calendario se tocan para ver de dónde salen.
 - **Calendario:** la frase dice con cuánto se llega a la nómina.
 - **Cartera** dice de un vistazo lo invertido, lo que rinde al año (TIR) y lo que cuesta.
 - **Al actualizar** no se pierde nada. Solo el orden que hubierais puesto en Inicio, Movimientos, Análisis y Cartera vuelve al
