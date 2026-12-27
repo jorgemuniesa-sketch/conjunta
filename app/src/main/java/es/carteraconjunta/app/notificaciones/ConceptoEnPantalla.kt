@@ -2,6 +2,7 @@ package es.carteraconjunta.app.notificaciones
 
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
 import es.carteraconjunta.core.notificaciones.Capturada
 import es.carteraconjunta.core.Dinero
@@ -26,7 +27,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -87,26 +87,11 @@ fun recordarConceptoPuesto(app: AppConjunta, cuentaId: String, id: String): Conc
  * que sus filas: detrás de la de la cuenta, con su separador delante.
  */
 @Composable
-fun FilaConceptoDeNotificacion(puesto: ConceptoPuesto, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCirculo(R.drawable.ic_avisos, MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(R.string.notificaciones_detalle_etiqueta),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.notificaciones_detalle_valor, nombreFuente(puesto.fuente), FormatoNotificaciones.diaYHora(puesto.hora)),
-                style = MaterialTheme.typography.titleSmall,
-            )
-        }
-    }
-}
+fun FilaConceptoDeNotificacion(puesto: ConceptoPuesto, modifier: Modifier = Modifier) = Dato(
+    stringResource(R.string.notificaciones_detalle_etiqueta),
+    stringResource(R.string.notificaciones_detalle_valor, nombreFuente(puesto.fuente), FormatoNotificaciones.diaYHora(puesto.hora)),
+    modifier,
+)
 
 /**
  * Las notificaciones de este móvil que esperan su movimiento y se pueden poner a mano en el movimiento [id] de [cuentaId]

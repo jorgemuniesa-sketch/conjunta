@@ -73,7 +73,7 @@ class PrevisionConRecibosTest {
         val analisis = Analisis.calcular(movimientos, listOf(casa), Vista.CONJUNTA, octubre, hoy)
         pantalla.setContent { TemaConjunta { ResumenMensual(analisis) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Previsión a fin de mes"))
+        assertEquals(true, hay("A este ritmo acabará"))
         assertEquals(false, hay("Incluye los recibos que faltan"))
     }
 }

@@ -390,14 +390,10 @@ fun nombreSeccion(seccion: SeccionPantalla): String = stringResource(
         is SeccionAnalisis -> when (seccion) {
             SeccionAnalisis.ANO -> R.string.personalizar_ana_ano
             SeccionAnalisis.PRESUPUESTOS -> R.string.personalizar_ana_presupuestos
-            SeccionAnalisis.GASTOS_POR_CATEGORIA -> R.string.personalizar_ana_gastos_categoria
             SeccionAnalisis.INGRESOS_Y_GASTOS -> R.string.personalizar_ana_ingresos_gastos
             SeccionAnalisis.RESUMEN -> R.string.personalizar_ana_resumen
-            SeccionAnalisis.RITMO -> R.string.personalizar_ana_ritmo
             SeccionAnalisis.CATEGORIAS -> R.string.personalizar_ana_categorias
             SeccionAnalisis.COMERCIOS -> R.string.personalizar_ana_comercios
-            SeccionAnalisis.EVOLUCION -> R.string.personalizar_ana_evolucion
-            SeccionAnalisis.SUSCRIPCIONES -> R.string.personalizar_ana_suscripciones
         }
         is SeccionCartera -> when (seccion) {
             SeccionCartera.PENDIENTE -> R.string.personalizar_car_pendiente

@@ -1,13 +1,20 @@
 package es.carteraconjunta.app.movimientos
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.text.style.TextDecoration
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Gravedad
+import es.carteraconjunta.app.ui.componentes.Raya
+import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.app.cartera.textoMotivoEtf
 import es.carteraconjunta.app.cartera.motivoDeCompra
 import android.widget.Toast
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.clickable
 import es.carteraconjunta.core.categorias.BizumRecibido
 import es.carteraconjunta.core.categorias.Categorizador
 import es.carteraconjunta.core.categorias.Concepto
@@ -22,20 +29,14 @@ import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.app.ui.componentes.nombresVista
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.font.FontWeight
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
-import es.carteraconjunta.app.ui.componentes.esOscuro
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,7 +49,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -78,7 +78,6 @@ import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -88,7 +87,6 @@ import es.carteraconjunta.app.bancos.hayDatosDelBanco
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
@@ -96,7 +94,6 @@ import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Motivo
 import es.carteraconjunta.core.modelo.ReglaCategoria
 import es.carteraconjunta.core.categorias.Texto
-import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
 import es.carteraconjunta.core.etiquetas.Etiquetas
@@ -475,31 +472,15 @@ private fun ContenidoDetalle(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Espacio.l),
     ) {
-        // Arriba, lo que es: el icono de su categoría, el importe grande y solo, el concepto entero y el día.
+        // Arriba, lo que es: el concepto entero, el importe grande y el día.
         Column(
-            Modifier.fillMaxWidth().padding(top = Espacio.xs, bottom = Espacio.s).semantics(mergeDescendants = true) { heading() },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+            Modifier.fillMaxWidth().padding(top = Espacio.s).semantics(mergeDescendants = true) { heading() },
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            IconoCategoria(m.categoria, Modifier.padding(bottom = Espacio.s), tamano = 56.dp)
-            TextoImporte(
-                conSigno(m.importe),
-                estilo = MaterialTheme.typography.displaySmall,
-                color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurface else colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface,
-            )
             // El nombre entero, sin cortar: es lo que no cabe en la lista. El texto del banco tal cual va más abajo.
-            Text(
-                conceptoDe(m),
-                Modifier.padding(horizontal = Espacio.l),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                fechaLarga(m.fecha),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Text(conceptoDe(m), style = MaterialTheme.typography.titleLarge)
+            TextoImporte(conSigno(m.importe), estilo = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(fechaLarga(m.fecha), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
@@ -531,28 +512,27 @@ private fun ContenidoDetalle(
             }
         }
 
-        // La categoría, lo que más se corrige, arriba y sola: la fila entera se toca para cambiarla (con su flecha, como
-        // toda fila que abre algo; un botón «Cambiar la categoría» debajo decía lo mismo otra vez). Debajo, en una línea,
-        // cómo cuenta en las cifras del mes, y lo que se puede hacer además, en enlaces discretos.
-        // Cómo cuenta en las cifras del mes: se dice aquí, debajo de la categoría, y la cuenta de destino ya no lo repite.
+        // La categoría, lo que más se corrige, lo primero: la fila entera se toca para cambiarla. Debajo, por qué la tiene, cómo
+        // cuenta en las cifras del mes (la cuenta de destino ya no lo repite) y lo que se puede hacer además, en enlaces.
         val comoCuenta = textoComoCuenta(m, detalle.cuenta?.titular, nombres)
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        Column {
             BloqueHoja {
-                // Un traspaso se llama «Traspaso», sin más: que no cuenta lo dice la línea de debajo (antes, «Traspaso, no
-                // cuenta» y debajo «Traspaso: no cuenta como gasto ni ingreso»).
-                DatoCategoria(
-                    valor = m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria),
-                    motivo = textoMotivo(detalle),
-                    alCambiar = alCambiar,
-                    aviso = if (generica) stringResource(R.string.movimientos_palabra_generica) else null,
-                ) { IconoCategoria(m.categoria) }
+                // Un traspaso se llama «Traspaso», sin más: que no cuenta lo dice la línea de debajo.
+                Dato(
+                    stringResource(R.string.movimientos_elegir_categoria),
+                    m.categoria?.let { nombreDeCategoria(m, it) } ?: stringResource(R.string.movimientos_sin_categoria),
+                    detalle = listOfNotNull(textoMotivo(detalle), comoCuenta).joinToString("\n"),
+                    accion = stringResource(R.string.movimientos_detalle_cambiar),
+                    alTocar = alCambiar,
+                )
             }
-            comoCuenta?.let { como ->
+            if (generica) {
                 Text(
-                    como,
-                    Modifier.padding(horizontal = Espacio.l, vertical = Espacio.xs),
+                    stringResource(R.string.movimientos_palabra_generica),
+                    Modifier.padding(top = Espacio.m),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Conjunta.colores.atencion,
                 )
             }
             // Una regla solo tiene sentido con un comercio o con una cuenta de fuera de la app que dé el banco: sin texto
@@ -562,14 +542,14 @@ private fun ContenidoDetalle(
             when {
                 BizumRecibido.esBizum(m) -> Unit
                 generica && detalle.cuentaDeFuera != null ->
-                    EnlaceHoja(stringResource(R.string.movimientos_pasar_a_cuenta), R.drawable.ic_etiqueta, alPasarACuenta)
+                    EnlaceHoja(stringResource(R.string.movimientos_pasar_a_cuenta), alPasarACuenta)
                 detalle.cuentaDeFuera != null ->
-                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla_cuenta), R.drawable.ic_etiqueta, alCrearRegla)
+                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla_cuenta), alCrearRegla)
                 NombreComercio.de(m) != null ->
-                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla), R.drawable.ic_etiqueta, alCrearRegla)
+                    EnlaceHoja(stringResource(R.string.movimientos_detalle_regla), alCrearRegla)
             }
             if (m.origenCategoria == OrigenCategoria.MANUAL) {
-                EnlaceHoja(stringResource(R.string.movimientos_volver_automatica), R.drawable.ic_refrescar, alVolverAAutomatica)
+                EnlaceHoja(stringResource(R.string.movimientos_volver_automatica), alVolverAAutomatica)
             }
         }
 
@@ -577,34 +557,26 @@ private fun ContenidoDetalle(
         if (enEspera.isNotEmpty()) NotificacionesEnEspera(enEspera, alPonerNotificacion)
 
         BloqueHoja {
-            var primero = true
-            // Antes de cada fila menos la primera, su línea.
-            val separar: @Composable () -> Unit = { if (primero) primero = false else SeparadorHoja() }
             detalle.compra?.let { compra ->
-                separar()
                 DatoCompra(compra, motivoEtf)
             }
             detalle.cuenta?.let { cuenta ->
-                separar()
                 Dato(
                     etiqueta = stringResource(R.string.movimientos_detalle_cuenta),
                     valor = nombreCuenta(cuenta),
                     detalle = bancoDe(cuenta),
-                ) { IconoDato(R.drawable.ic_cuentas) }
+                )
             }
             // De dónde salió el concepto, si lo puso una notificación de Trade Republic y sigue siendo ese.
             if (es.carteraconjunta.app.notificaciones.esDeEsteConcepto(conceptoPuesto, m.descripcion)) {
-                separar()
                 es.carteraconjunta.app.notificaciones.FilaConceptoDeNotificacion(conceptoPuesto!!)
             }
             // El texto del banco tal cual, si arriba se ve arreglado («COMPRA TARJ. 5402XXXX ZARA» es «Zara»).
             Concepto.de(m)?.takeIf { it != conceptoDe(m) }?.let { original ->
-                separar()
-                Dato(stringResource(R.string.movimientos_detalle_texto_banco), original, null, valorLargo = true) { IconoDato(R.drawable.ic_archivo) }
+                Dato(stringResource(R.string.movimientos_detalle_texto_banco), original)
             }
             // A qué cuenta fue (o de cuál vino) el dinero, si el banco lo dice: vuestra o de fuera de la app.
             detalle.otraParte?.let { otra ->
-                separar()
                 Dato(
                     etiqueta = stringResource(
                         if (m.importe.centimos < 0) R.string.movimientos_detalle_cuenta_destino else R.string.movimientos_detalle_cuenta_origen,
@@ -618,19 +590,17 @@ private fun ContenidoDetalle(
                         otra.fuera -> stringResource(R.string.movimientos_detalle_fuera_ingreso)
                         else -> null
                     },
-                ) { IconoDato(R.drawable.ic_cuentas) }
+                )
             }
             // Lo que dice el banco del movimiento (tipo de operación y de comercio), si lo da.
             if (hayDatosDelBanco(m)) {
-                separar()
                 DatosDelBanco(m)
             }
             // La contraparte solo se enseña aparte si el concepto de arriba es la descripción y dice otra cosa.
             m.contraparte?.trim()?.takeIf { it.isNotEmpty() && m.descripcion.isNotBlank() && it != m.descripcion.trim() }?.let { contraparte ->
-                separar()
                 // «Contraparte» es palabra de banco: se dice quién lo manda o a quién va.
                 val etiqueta = if (m.importe.centimos > 0) R.string.movimientos_detalle_de_quien else R.string.movimientos_detalle_a_quien
-                Dato(stringResource(etiqueta), contraparte, null) { IconoDato(R.drawable.ic_persona) }
+                Dato(stringResource(etiqueta), contraparte)
             }
         }
 
@@ -641,18 +611,12 @@ private fun ContenidoDetalle(
 
 /**
  * Lo que se puede hacer con el movimiento además de cambiar su categoría (crear una regla, volver a la automática): un
- * enlace en el verde de la marca, con su icono, alineado con el texto de los bloques. Secundario: no compite con la fila
- * de la categoría, que es lo que más se toca. 48 dp de alto.
+ * enlace subrayado que empieza donde los valores de la ficha. 48 dp de alto.
  */
 @Composable
-private fun EnlaceHoja(texto: String, @DrawableRes icono: Int, alPulsar: () -> Unit) {
-    BotonTexto(
-        onClick = alPulsar,
-        modifier = Modifier.heightIn(min = 48.dp),
-        contentPadding = PaddingValues(horizontal = Espacio.l),
-    ) {
-        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(texto, Modifier.padding(start = Espacio.s))
+private fun EnlaceHoja(texto: String, alPulsar: () -> Unit) {
+    BotonTexto(alPulsar, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+        Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
     }
 }
 
@@ -682,88 +646,25 @@ private fun List<Vista>.joinToVistas(nombres: Map<Vista, String>): String {
     return if (dichos.size < 2) dichos.joinToString() else stringResource(R.string.movimientos_vistas_y, dichos.dropLast(1).joinToString(", "), dichos.last())
 }
 
-/**
- * La categoría del movimiento en su bloque: el icono, «Categoría», su nombre y por qué la tiene, y a la derecha una
- * flecha. La fila entera se toca para cambiarla: es lo que más se hace en esta hoja.
- */
-@Composable
-private fun DatoCategoria(valor: String, motivo: String, alCambiar: () -> Unit, aviso: String? = null, icono: @Composable () -> Unit) {
-    val cambiar = stringResource(R.string.movimientos_detalle_cambiar)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = cambiar, role = Role.Button, onClick = alCambiar)
-            .padding(start = Espacio.l, end = Espacio.m, top = Espacio.m, bottom = Espacio.m)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        Box(Modifier.padding(top = 2.dp)) { icono() }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.movimientos_elegir_categoria), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(valor, style = MaterialTheme.typography.titleMedium)
-            // El motivo, siempre en tinta secundaria; con [aviso], una sola línea corta en ámbar con su icono (no depende
-            // solo del color). Qué hacer lo dice el enlace de debajo de la fila.
-            Text(motivo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (aviso != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs), verticalAlignment = Alignment.Top) {
-                    Icon(
-                        painterResource(R.drawable.ic_info),
-                        contentDescription = null,
-                        tint = Conjunta.colores.atencion,
-                        modifier = Modifier.padding(top = 1.dp).size(14.dp),
-                    )
-                    Text(aviso, style = MaterialTheme.typography.bodySmall, color = Conjunta.colores.atencion)
-                }
-            }
-        }
-        Icon(
-            painterResource(R.drawable.ic_chevron_derecha),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.CenterVertically).size(18.dp),
-        )
-    }
-}
-
-/**
- * El esqueleto del detalle mientras se lee el movimiento: el icono, el importe y el concepto en el centro y el bloque de
- * los datos, con la forma de lo que va a salir.
- */
+/** El esqueleto del detalle mientras se lee el movimiento: el concepto, el importe, el día y las filas de su ficha. */
 @Composable
 private fun EsqueletoDetalle() {
-    Esqueleto(Modifier.padding(bottom = Espacio.l), separacion = Espacio.s) {
-        Hueso(Modifier.align(Alignment.CenterHorizontally).size(56.dp), RoundedCornerShape(percent = 32))
-        Hueso(Modifier.align(Alignment.CenterHorizontally).padding(top = Espacio.s).size(width = 160.dp, height = 36.dp))
-        Hueso(Modifier.align(Alignment.CenterHorizontally).size(width = 200.dp, height = 16.dp))
-        Hueso(Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.l).size(width = 140.dp, height = 14.dp))
-        Hueso(Modifier.fillMaxWidth().height(160.dp), MaterialTheme.shapes.medium)
+    Esqueleto(Modifier.padding(top = Espacio.s, bottom = Espacio.l), separacion = Espacio.s) {
+        Hueso(Modifier.size(width = 200.dp, height = 24.dp))
+        Hueso(Modifier.size(width = 160.dp, height = 44.dp))
+        Hueso(Modifier.padding(bottom = Espacio.l).size(width = 180.dp, height = 16.dp))
+        repeat(3) { Hueso(Modifier.fillMaxWidth().height(44.dp)) }
     }
 }
 
-/**
- * Un bloque de la hoja del detalle: una baldosa (el gris verdoso apenas distinto de la hoja, sin borde) que agrupa unas
- * filas separadas por una línea fina. Dentro de una hoja no van tarjetas: la hoja ya es una.
- */
+/** Unas filas dentro de la hoja del detalle, de borde a borde y debajo de su raya. */
 @Composable
 internal fun BloqueHoja(contenido: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()), content = contenido)
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        Raya()
+        contenido()
+    }
 }
-
-/** La línea entre dos filas de un [BloqueHoja]: empieza donde el texto, debajo del icono no hay nada que separar. */
-@Composable
-internal fun SeparadorHoja() {
-    Box(
-        Modifier
-            .padding(start = SANGRIA_BLOQUE)
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (esOscuro()) 1f else 0.7f)),
-    )
-}
-
-/** Donde empieza el texto de una fila de un [BloqueHoja]: su relleno, el icono y la separación. */
-private val SANGRIA_BLOQUE = Espacio.l + 40.dp + Espacio.m
 
 /**
  * Las notificaciones de este móvil que esperan su movimiento y pueden ser de este, que llegó sin concepto: de cada una, el
@@ -774,20 +675,17 @@ private fun NotificacionesEnEspera(enEspera: List<Capturada>, alPoner: (Capturad
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         Text(
             pluralStringResource(R.plurals.movimientos_detalle_en_espera, enEspera.size),
-            Modifier.padding(horizontal = Espacio.l).semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Modifier.padding(bottom = Espacio.xs).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
         )
         BloqueHoja {
-            enEspera.forEachIndexed { i, c ->
-                if (i > 0) SeparadorHoja()
+            enEspera.forEach { c ->
                 val concepto = c.leida()?.let(ConceptoDeNotificacion::de) ?: c.comercio.orEmpty()
                 Row(
-                    Modifier.fillMaxWidth().padding(start = Espacio.l, end = Espacio.xs, top = Espacio.s, bottom = Espacio.s),
+                    Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(horizontal = Espacio.margen, vertical = Espacio.s),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Espacio.m),
                 ) {
-                    IconoDato(R.drawable.ic_avisos)
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(concepto, style = MaterialTheme.typography.titleSmall)
                         Text(
@@ -828,33 +726,14 @@ private fun ConfirmarTraspaso(
             style = MaterialTheme.typography.bodyMedium,
         )
         BloqueHoja {
-            sueltas.forEachIndexed { i, pata ->
-                if (i > 0) SeparadorHoja()
+            sueltas.forEach { pata ->
                 val otra = pata.movimiento
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m).semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-                ) {
-                    IconoCategoria(otra.categoria)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            listOfNotNull(pata.cuenta?.let { nombreCuenta(it) }, Formato.fecha(otra.fecha, AppConjunta.hoyMadridFecha())).joinToString(" · "),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            stringResource(R.string.movimientos_traspaso_pasaria, otra.categoria?.let { nombreDeCategoria(otra, it) }.orEmpty()),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    TextoImporte(
-                        conSigno(otra.importe),
-                        estilo = MaterialTheme.typography.titleSmall,
-                        color = colorImporte(otra.importe) ?: MaterialTheme.colorScheme.onSurface,
-                        proporcion = 1f,
-                    )
-                }
+                FilaLibro(
+                    listOfNotNull(pata.cuenta?.let { nombreCuenta(it) }, Formato.fecha(otra.fecha, AppConjunta.hoyMadridFecha())).joinToString(" · "),
+                    conSigno(otra.importe),
+                    detalle = stringResource(R.string.movimientos_traspaso_pasaria, otra.categoria?.let { nombreDeCategoria(otra, it) }.orEmpty()),
+                    icono = { IconoCategoria(otra.categoria) },
+                )
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -885,73 +764,18 @@ private fun ConfirmarTraspaso(
  */
 @Composable
 private fun AvisoAprendida(aprendida: ReglaAprendida, alDeshacer: () -> Unit) {
-    val colores = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(colores.primaryContainer)
-            .padding(start = Espacio.l, top = Espacio.m, bottom = Espacio.m, end = Espacio.xs)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(aprendida.categoria, tamano = 36.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            val cuenta = aprendida.cuenta
-            Text(
-                when {
-                    cuenta == null -> stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre)
-                    aprendida.entra -> stringResource(R.string.movimientos_aprendida_cuenta_entra, cuenta, aprendida.categoria.nombre)
-                    else -> stringResource(R.string.movimientos_aprendida_cuenta, cuenta, aprendida.categoria.nombre)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = colores.onPrimaryContainer,
-            )
-            if (aprendida.cambian > 0) {
-                Text(
-                    pluralStringResource(R.plurals.movimientos_aprendida_cambian, aprendida.cambian, aprendida.cambian),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colores.onPrimaryContainer.copy(alpha = 0.8f),
-                )
-            }
-        }
-        BotonTexto(
-            onClick = alDeshacer,
-            modifier = Modifier.heightIn(min = 48.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = colores.onPrimaryContainer),
-        ) {
-            Text(stringResource(R.string.movimientos_deshacer))
-        }
-    }
-}
-
-/** Un dato del detalle: su icono, qué es, lo que vale y, debajo, una explicación. */
-@Composable
-private fun Dato(
-    etiqueta: String,
-    valor: String,
-    detalle: String?,
-    extra: (@Composable () -> Unit)? = null,
-    valorLargo: Boolean = false,
-    icono: @Composable () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        icono()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            // Un texto largo (el del banco) en la letra de las frases, que se lee mejor partido en líneas.
-            Text(valor, style = if (valorLargo) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall)
-            if (detalle != null) {
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            extra?.invoke()
-        }
-    }
+    val cuenta = aprendida.cuenta
+    BandaAviso(
+        texto = if (aprendida.cambian > 0) pluralStringResource(R.plurals.movimientos_aprendida_cambian, aprendida.cambian, aprendida.cambian) else "",
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        titulo = when {
+            cuenta == null -> stringResource(R.string.movimientos_aprendida, aprendida.comercio, aprendida.categoria.nombre)
+            aprendida.entra -> stringResource(R.string.movimientos_aprendida_cuenta_entra, cuenta, aprendida.categoria.nombre)
+            else -> stringResource(R.string.movimientos_aprendida_cuenta, cuenta, aprendida.categoria.nombre)
+        },
+        gravedad = Gravedad.INFORMACION,
+        accion = stringResource(R.string.movimientos_deshacer) to alDeshacer,
+    )
 }
 
 /** La compra de ETF que se dedujo de la salida: el ETF y las participaciones, con el cierre de Xetra del día de la compra. */
@@ -984,11 +808,8 @@ private fun DatoCompra(compra: CompraDeEtf, motivo: MotivoEtf?) {
             motivo?.takeIf { compra.isin != null && (it is MotivoEtf.PorConcepto || it == MotivoEtf.AMano) }
                 ?.let { textoMotivoEtf(it) },
         ).joinToString("\n"),
-    ) { IconoDato(R.drawable.ic_cartera) }
+    )
 }
-
-@Composable
-private fun IconoDato(@DrawableRes icono: Int) = IconoCirculo(icono, MaterialTheme.colorScheme.primary)
 
 /** Por qué el movimiento tiene su categoría, dicho en una línea. */
 @Composable

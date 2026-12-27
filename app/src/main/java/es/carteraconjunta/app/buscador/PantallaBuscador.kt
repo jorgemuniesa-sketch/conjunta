@@ -1,6 +1,8 @@
 package es.carteraconjunta.app.buscador
 
-import es.carteraconjunta.app.movimientos.AccionCabecera
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.heightIn
@@ -13,6 +15,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.res.painterResource
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.SelectorVista
@@ -21,7 +24,6 @@ import es.carteraconjunta.app.ui.componentes.nombresVista
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -55,11 +56,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.AvisoLote
@@ -188,22 +187,15 @@ private fun Buscador(
     val hecha = busqueda
     val foco = LocalFocusManager.current
     Box(modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(top = Espacio.s)) {
-        Column(Modifier.padding(horizontal = Espacio.margen), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            BotonVolver(volverA, alCerrar)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.buscador_titulo),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                AccionCabecera(
-                    stringResource(R.string.buscador_exportar),
-                    R.drawable.ic_archivo,
-                    activa = hecha != null && hecha.resultado.isNotEmpty(),
-                ) { exportar("movimientos-$hoy.csv") }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = Espacio.margen)) {
+            CabeceraInterior(volverA, alCerrar, stringResource(R.string.buscador_titulo)) {
+                val exportarCsv = stringResource(R.string.buscador_exportar)
+                IconButton(
+                    { exportar("movimientos-$hoy.csv") },
+                    Modifier.offset(x = 12.dp).semantics { text = AnnotatedString(exportarCsv) },
+                    enabled = hecha != null && hecha.resultado.isNotEmpty(),
+                ) { Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(24.dp)) }
             }
             CampoBusqueda(
                 texto = filtro.texto,
@@ -262,7 +254,7 @@ private fun Buscador(
                     TarjetaTotales(
                         hecha.totales,
                         alEtiquetar = if (hecha.resultado.isEmpty()) null else ({ etiquetando = true }),
-                        modifier = Modifier.padding(top = Espacio.s),
+                        modifier = Modifier.padding(top = Espacio.l),
                     )
                 }
                 if (hecha.resultado.isEmpty()) {
@@ -270,7 +262,6 @@ private fun Buscador(
                         EstadoVacio(
                             stringResource(R.string.buscador_sin_resultados),
                             stringResource(R.string.buscador_sin_resultados_ayuda),
-                            icono = R.drawable.ic_buscar,
                             compacto = true,
                             modifier = Modifier.padding(top = Espacio.l),
                         )
@@ -279,7 +270,7 @@ private fun Buscador(
                 hecha.grupos.forEach { grupo ->
                     val fecha = grupo.fecha
                     item(key = "dia-$fecha", contentType = "cabecera") {
-                        CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO, Modifier.padding(top = Espacio.m, bottom = Espacio.s))
+                        CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] } ?: Dinero.CERO, Modifier.padding(top = Espacio.m))
                     }
                     val ultimo = grupo.movimientos.lastIndex
                     itemsIndexed(grupo.movimientos, key = { _, m -> "${m.cuentaId}\u0000${m.id}" }, contentType = { _, _ -> "fila" }) { i, m ->

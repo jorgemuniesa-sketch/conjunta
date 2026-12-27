@@ -72,4 +72,5 @@
     <string name="buscador_etiquetar_ya_todos">Ya la llevan todos.</string>
     <string name="buscador_etiquetas_en_estos">En estos movimientos</string>
 
+    <string name="buscador_invertido_aparte">Invertido aparte: %1$s</string>
 </resources>

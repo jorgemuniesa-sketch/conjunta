@@ -1,55 +1,34 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
-import androidx.compose.foundation.clickable
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Seccion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
@@ -102,25 +81,19 @@ internal fun PantallaCifra(
         // Lo calculado para otra vista, otro mes u otra cifra no se enseña como si fuera de esta.
         val datos = leido?.takeIf { it.vista == vista && it.mes == mes && it.cifra == cifra }
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
-        // El ahorro negativo antes de cobrar va en tinta, como en «Este mes» de Inicio.
-        val antesDeCobrar = cifra == CifraDelMes.AHORRO && ahorroAntesDeCobrar(app, vista, datos?.desglose?.totales)
+        val deCuando = stringResource(R.string.movimientos_filtrados_periodo, nombreMes(mes), nombreVista)
 
-        Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
-            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
+        Column(modifier.fillMaxSize()) {
+            CabeceraInterior(volverA, alVolver, titulo, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
-                item(key = "cabecera") {
-                    CabeceraDeLista(titulo, stringResource(R.string.movimientos_filtrados_periodo, nombreMes(mes), nombreVista)) {
-                        IconoCirculo(iconoDe(cifra), if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else colorDe(cifra, datos?.desglose), tamano = 48.dp)
-                    }
-                }
                 if (datos == null) {
                     item(key = "cargando") { Cargando() }
                 } else {
-                    contenidoDe(datos, antesDeCobrar, alVerCifra, alVerCategoria, alTocar)
+                    contenidoDe(datos, deCuando, alVerCifra, alVerCategoria, alTocar)
                 }
             }
         }
@@ -130,7 +103,7 @@ internal fun PantallaCifra(
 /** Lo de debajo de la cabecera, según la cifra. */
 private fun LazyListScope.contenidoDe(
     datos: CifraEnVista,
-    antesDeCobrar: Boolean,
+    deCuando: String,
     alVerCifra: (CifraDelMes) -> Unit,
     alVerCategoria: (Categoria) -> Unit,
     alTocar: (Movimiento) -> Unit,
@@ -141,7 +114,7 @@ private fun LazyListScope.contenidoDe(
         CifraDelMes.INGRESOS -> {
             item(key = "total") {
                 TotalCifra(
-                    datos.cantidad,
+                    deCuando(deCuando, datos.cantidad),
                     "+" + t.ingresos.formatear(),
                     MaterialTheme.colorScheme.onSurface,
                     listOfNotNull(
@@ -153,11 +126,10 @@ private fun LazyListScope.contenidoDe(
             item(key = "categorias") {
                 RepartoPorCategoria(
                     titulo = stringResource(R.string.movimientos_cifra_ingresos_por_categoria),
-                    tituloCentro = stringResource(R.string.movimientos_ingresos),
-                    total = t.ingresos,
                     porCategoria = t.ingresosPorCategoria,
                     alAbrir = alVerCategoria,
-                    maximo = Categoria.entries.size,
+                    modifier = Modifier.padding(top = Espacio.l),
+                    aLaVista = Categoria.entries.size,
                 )
             }
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_los_movimientos, alTocar)
@@ -165,7 +137,7 @@ private fun LazyListScope.contenidoDe(
         CifraDelMes.GASTOS -> {
             item(key = "total") {
                 TotalCifra(
-                    datos.cantidad,
+                    deCuando(deCuando, datos.cantidad),
                     conSigno(-t.gastos),
                     MaterialTheme.colorScheme.onSurface,
                     listOfNotNull(
@@ -178,20 +150,19 @@ private fun LazyListScope.contenidoDe(
             item(key = "categorias") {
                 RepartoPorCategoria(
                     titulo = stringResource(R.string.movimientos_gastos_por_categoria),
-                    tituloCentro = stringResource(R.string.movimientos_gastos),
-                    total = t.gastos,
                     porCategoria = t.gastosPorCategoria,
                     alAbrir = alVerCategoria,
-                    maximo = Categoria.entries.size,
+                    modifier = Modifier.padding(top = Espacio.l),
+                    aLaVista = Categoria.entries.size,
                     bizumSinGasto = t.bizumSinGasto,
                 )
             }
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_los_movimientos, alTocar)
         }
         CifraDelMes.AHORRO -> {
-            item(key = "como-sale") { ComoSaleElAhorro(d, antesDeCobrar, alVerCifra) }
+            item(key = "como-sale") { ComoSaleElAhorro(d, deCuando(deCuando, datos.cantidad), alVerCifra) }
             if (d.invertido.isNotEmpty() || d.traspasos.isNotEmpty() || d.vuelveDeLaCartera.isNotEmpty()) {
-                item(key = "no-cuenta") { NoEsGasto(datos, alVerCifra) }
+                item(key = "no-cuenta") { Column(Modifier.padding(top = Espacio.l)) { NoEsGasto(datos, alVerCifra) } }
             }
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_que_cuentan, alTocar)
         }
@@ -200,7 +171,7 @@ private fun LazyListScope.contenidoDe(
                 // En tinta, como los traspasos y la baldosa de «Este mes»: el dinero solo cambia de sitio. Antes iba en el
                 // azul de las series, un color que en el resto de la app no dice «invertido».
                 TotalCifra(
-                    datos.cantidad,
+                    deCuando(deCuando, datos.cantidad),
                     t.invertido.formatear(),
                     MaterialTheme.colorScheme.onSurface,
                     listOf(stringResource(R.string.movimientos_cifra_ayuda_invertido)),
@@ -224,16 +195,14 @@ private fun LazyListScope.contenidoDe(
         CifraDelMes.TRASPASOS -> {
             item(key = "total") {
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                    Text(
-                        pluralStringResource(R.plurals.movimientos_cantidad, datos.cantidad, datos.cantidad),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    TextoSuave(deCuando(deCuando, datos.cantidad))
+                    // Lo que entra y lo que sale: el dinero solo cambia de cuenta.
+                    Cifras(
+                        listOf(
+                            Cifra(stringResource(R.string.movimientos_cifra_entran), "+" + d.traspasosEntran.formatear()),
+                            Cifra(stringResource(R.string.movimientos_cifra_salen), conSigno(-d.traspasosSalen)),
+                        ),
                     )
-                    // Lo que entra y lo que sale, sin color: el dinero solo cambia de cuenta.
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                        CifraNeutra(stringResource(R.string.movimientos_cifra_entran), "+" + d.traspasosEntran.formatear(), Modifier.weight(1f).fillMaxHeight())
-                        CifraNeutra(stringResource(R.string.movimientos_cifra_salen), conSigno(-d.traspasosSalen), Modifier.weight(1f).fillMaxHeight())
-                    }
                     TextoSuave(stringResource(R.string.movimientos_cifra_ayuda_traspasos))
                 }
             }
@@ -259,68 +228,42 @@ private fun LazyListScope.listaDeDias(
     }
 }
 
-/** Una de las dos cifras de los traspasos, en su baldosa sobre el lienzo, sin color: el dinero solo cambia de cuenta. */
+/** La cifra, grande, con de cuándo es y cuántos movimientos la componen, y debajo lo que hay que saber de ella. */
 @Composable
-private fun CifraNeutra(etiqueta: String, valor: String, modifier: Modifier) {
-    Column(
-        modifier
-            .clip(MaterialTheme.shapes.medium)
-            .background(colorTarjeta())
-            .border(1.dp, Conjunta.colores.trazo, MaterialTheme.shapes.medium)
-            .padding(horizontal = Espacio.l, vertical = 14.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-/** La cifra, grande y sola sobre el lienzo, con cuántos movimientos la componen y lo que hay que saber de ella. */
-@Composable
-private fun TotalCifra(cantidad: Int, valor: String, color: Color, notas: List<String>) {
-    CifraProtagonista(pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad), valor, color) {
+private fun TotalCifra(deCuando: String, valor: String, color: Color, notas: List<String>) {
+    CifraProtagonista(deCuando, valor, color) {
         notas.forEach { TextoSuave(it) }
     }
 }
 
+/** «Diciembre de 2026 · Total · 29 movimientos». */
+@Composable
+internal fun deCuando(periodo: String, cantidad: Int): String = periodo + " · " + pluralStringResource(R.plurals.movimientos_cantidad, cantidad, cantidad)
+
 /**
- * Ingresos menos gastos, igual a ahorro: cada sumando se toca para ver de dónde sale, y debajo, en una frase, qué
- * quiere decir el resultado.
+ * Ingresos menos gastos, igual a ahorro, como una suma en un papel: cada sumando se toca para ver de dónde sale, y encima, en
+ * una frase, qué quiere decir el resultado.
  */
 @Composable
-private fun ComoSaleElAhorro(d: DesgloseDelMes, antesDeCobrar: Boolean, alVerCifra: (CifraDelMes) -> Unit) {
+private fun ComoSaleElAhorro(d: DesgloseDelMes, deCuando: String, alVerCifra: (CifraDelMes) -> Unit) {
     val t = d.totales
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraSeccion(stringResource(R.string.movimientos_cifra_como_sale))
-        FilaParte(
-            R.drawable.ic_flecha_subida,
-            MaterialTheme.colorScheme.onSurface,
-            stringResource(R.string.movimientos_ingresos),
-            null,
-            "+" + t.ingresos.formatear(),
-            MaterialTheme.colorScheme.onSurface,
-            stringResource(R.string.movimientos_cifra_abrir_ingresos),
-        ) { alVerCifra(CifraDelMes.INGRESOS) }
-        FilaParte(
-            R.drawable.ic_flecha_bajada,
-            MaterialTheme.colorScheme.onSurface,
-            stringResource(R.string.movimientos_gastos),
-            null,
-            conSigno(-t.gastos),
-            MaterialTheme.colorScheme.onSurface,
-            stringResource(R.string.movimientos_cifra_abrir_gastos),
-        ) { alVerCifra(CifraDelMes.GASTOS) }
-        Separador(Modifier.padding(vertical = Espacio.xs))
-        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.movimientos_ahorro), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            TextoImporte(
-                conSigno(t.ahorro),
-                estilo = MaterialTheme.typography.headlineSmall,
-                color = if (antesDeCobrar) MaterialTheme.colorScheme.onSurface else colorAhorro(t.ahorro),
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+        CifraProtagonista(deCuando, conSigno(t.ahorro), MaterialTheme.colorScheme.onSurface) { TextoSuave(fraseAhorro(t.ingresos, t.ahorro)) }
+        Seccion(stringResource(R.string.movimientos_cifra_como_sale), Modifier.padding(top = Espacio.m)) {
+            FilaLibro(
+                stringResource(R.string.movimientos_ingresos),
+                "+" + t.ingresos.formatear(),
+                accion = stringResource(R.string.movimientos_cifra_abrir_ingresos),
+                alTocar = { alVerCifra(CifraDelMes.INGRESOS) },
             )
+            FilaLibro(
+                stringResource(R.string.movimientos_gastos),
+                conSigno(-t.gastos),
+                accion = stringResource(R.string.movimientos_cifra_abrir_gastos),
+                alTocar = { alVerCifra(CifraDelMes.GASTOS) },
+            )
+            FilaLibro(stringResource(R.string.movimientos_ahorro), conSigno(t.ahorro), total = true)
         }
-        TextoSuave(fraseAhorro(t.ingresos, t.ahorro))
     }
 }
 
@@ -332,42 +275,35 @@ private fun ComoSaleElAhorro(d: DesgloseDelMes, antesDeCobrar: Boolean, alVerCif
 @Composable
 private fun NoEsGasto(datos: CifraEnVista, alVerCifra: (CifraDelMes) -> Unit) {
     val d = datos.desglose
-    val neutro = MaterialTheme.colorScheme.onSurfaceVariant
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraSeccion(stringResource(R.string.movimientos_cifra_no_cuenta))
-        TextoSuave(stringResource(R.string.movimientos_cifra_no_cuenta_ayuda))
+    Seccion(stringResource(R.string.movimientos_cifra_no_cuenta), subtitulo = stringResource(R.string.movimientos_cifra_no_cuenta_ayuda)) {
         if (d.invertido.isNotEmpty()) {
-            FilaParte(
-                R.drawable.ic_cat_inversion,
-                Conjunta.colores.neutro,
+            FilaLibro(
                 stringResource(R.string.movimientos_invertido),
-                stringResource(R.string.movimientos_cifra_invertido_detalle, deDondeSaleLoInvertido(d.invertido, datos.cuentasPorId)),
                 d.totales.invertido.formatear(),
-                neutro,
-                stringResource(R.string.movimientos_cifra_abrir_invertido),
-            ) { alVerCifra(CifraDelMes.INVERTIDO) }
+                detalle = stringResource(R.string.movimientos_cifra_invertido_detalle, deDondeSaleLoInvertido(d.invertido, datos.cuentasPorId)),
+                apagado = true,
+                accion = stringResource(R.string.movimientos_cifra_abrir_invertido),
+                alTocar = { alVerCifra(CifraDelMes.INVERTIDO) },
+            )
         }
         if (d.vuelveDeLaCartera.isNotEmpty()) {
-            FilaParte(
-                R.drawable.ic_cat_inversion,
-                Conjunta.colores.neutro,
+            FilaLibro(
                 stringResource(R.string.movimientos_cifra_vuelve),
-                stringResource(R.string.movimientos_cifra_vuelve_corto),
                 "+" + d.vuelto.formatear(),
-                neutro,
-                stringResource(R.string.movimientos_cifra_abrir_invertido),
-            ) { alVerCifra(CifraDelMes.INVERTIDO) }
+                detalle = stringResource(R.string.movimientos_cifra_vuelve_corto),
+                apagado = true,
+                accion = stringResource(R.string.movimientos_cifra_abrir_invertido),
+                alTocar = { alVerCifra(CifraDelMes.INVERTIDO) },
+            )
         }
         if (d.traspasos.isNotEmpty()) {
-            FilaParte(
-                R.drawable.ic_cat_traspaso,
-                neutro,
+            FilaLibro(
                 stringResource(R.string.movimientos_cifra_traspasos),
-                stringResource(R.string.movimientos_cifra_traspasos_detalle, "+" + d.traspasosEntran.formatear(), conSigno(-d.traspasosSalen)),
                 null,
-                neutro,
-                stringResource(R.string.movimientos_cifra_abrir_traspasos),
-            ) { alVerCifra(CifraDelMes.TRASPASOS) }
+                detalle = stringResource(R.string.movimientos_cifra_traspasos_detalle, "+" + d.traspasosEntran.formatear(), conSigno(-d.traspasosSalen)),
+                accion = stringResource(R.string.movimientos_cifra_abrir_traspasos),
+                alTocar = { alVerCifra(CifraDelMes.TRASPASOS) },
+            )
         }
     }
 }
@@ -383,17 +319,13 @@ private fun deDondeSaleLoInvertido(invertido: List<Movimiento>, cuentas: Map<Str
 
 @Composable
 private fun InvertidoPorCuenta(datos: CifraEnVista) {
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraSeccion(stringResource(R.string.movimientos_cifra_por_cuenta))
+    Seccion(stringResource(R.string.movimientos_cifra_por_cuenta)) {
         datos.porCuenta.forEach { parte ->
             val cuenta: Cuenta? = datos.cuentasPorId[parte.clave]
-            FilaParte(
-                R.drawable.ic_cuentas,
-                Conjunta.colores.neutro,
+            FilaLibro(
                 cuenta?.let(::nombreCuenta) ?: parte.clave,
-                listOfNotNull(cuenta?.banco, pluralStringResource(R.plurals.movimientos_cantidad, parte.movimientos, parte.movimientos)).joinToString(" · "),
                 parte.importe.formatear(),
-                MaterialTheme.colorScheme.onSurface,
+                detalle = listOfNotNull(cuenta?.banco, pluralStringResource(R.plurals.movimientos_cantidad, parte.movimientos, parte.movimientos)).joinToString(" · "),
             )
         }
     }
@@ -401,61 +333,16 @@ private fun InvertidoPorCuenta(datos: CifraEnVista) {
 
 @Composable
 private fun InvertidoPorEtf(datos: CifraEnVista) {
-    Tarjeta(separacion = Espacio.s) {
-        CabeceraSeccion(stringResource(R.string.movimientos_cifra_por_etf))
+    Seccion(stringResource(R.string.movimientos_cifra_por_etf)) {
         datos.porEtf.forEach { parte ->
             val isin = parte.clave
-            FilaParte(
-                R.drawable.ic_cartera,
-                if (isin == null) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.neutro,
+            FilaLibro(
                 if (isin == null) stringResource(R.string.movimientos_cifra_sin_etf) else datos.nombresEtf[isin] ?: isin,
-                listOfNotNull(
+                parte.importe.formatear(),
+                detalle = listOfNotNull(
                     isin?.takeIf { datos.nombresEtf.containsKey(it) },
                     pluralStringResource(R.plurals.movimientos_cantidad, parte.movimientos, parte.movimientos),
                 ).joinToString(" · "),
-                parte.importe.formatear(),
-                MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
-/**
- * Una parte de una cifra: icono, nombre, una línea pequeña y su importe. Con [alTocar] se toca entera (con su
- * [etiquetaAccion] para los lectores de pantalla) y lleva un chevron; mide al menos 48 dp de alto.
- */
-@Composable
-private fun FilaParte(
-    @DrawableRes icono: Int,
-    colorIcono: Color,
-    nombre: String,
-    detalle: String?,
-    importe: String?,
-    colorImporte: Color,
-    etiquetaAccion: String? = null,
-    alTocar: (() -> Unit)? = null,
-) {
-    val base = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-    val tocable = if (alTocar == null) base else base.clickable(onClickLabel = etiquetaAccion, role = Role.Button, onClick = alTocar)
-    Row(
-        tocable.heightIn(min = 56.dp).padding(vertical = Espacio.xs).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCirculo(icono, colorIcono, tamano = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!detalle.isNullOrBlank()) {
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (importe != null) Text(importe, style = MaterialTheme.typography.titleSmall, color = colorImporte)
-        if (alTocar != null) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -484,24 +371,6 @@ internal fun accionDe(cifra: CifraDelMes): String = stringResource(
         CifraDelMes.TRASPASOS -> R.string.movimientos_cifra_abrir_traspasos
     },
 )
-
-@DrawableRes
-private fun iconoDe(cifra: CifraDelMes): Int = when (cifra) {
-    CifraDelMes.INGRESOS -> R.drawable.ic_flecha_subida
-    CifraDelMes.GASTOS -> R.drawable.ic_flecha_bajada
-    CifraDelMes.AHORRO -> R.drawable.ic_cat_efectivo
-    CifraDelMes.INVERTIDO -> R.drawable.ic_cat_inversion
-    CifraDelMes.TRASPASOS -> R.drawable.ic_cat_traspaso
-}
-
-@Composable
-private fun colorDe(cifra: CifraDelMes, d: DesgloseDelMes?): Color = when (cifra) {
-    CifraDelMes.INGRESOS -> MaterialTheme.colorScheme.onSurface
-    CifraDelMes.GASTOS -> MaterialTheme.colorScheme.onSurface
-    CifraDelMes.AHORRO -> colorAhorro(d?.totales?.ahorro ?: Dinero.CERO)
-    CifraDelMes.INVERTIDO -> Conjunta.colores.neutro
-    CifraDelMes.TRASPASOS -> MaterialTheme.colorScheme.onSurfaceVariant
-}
 
 /** El ahorro también va en tinta, con su signo. */
 @Composable

@@ -55,4 +55,9 @@
     <string name="dia_a_dia_periodo">%1$s · %2$s</string>
     <string name="presupuestos_hogar_revisar">El presupuesto de Hogar es de cuando incluía la luz, el agua y el gas. Como ya había uno de Luz, agua y gas, no se ha movido: mirad si sigue valiendo para muebles, limpieza y demás.</string>
     <string name="presupuestos_hogar_entendido">Entendido</string>
+    <string name="presupuestos_de">de %1$s</string>
+    <string name="presupuestos_poner">Poner</string>
+    <string name="presupuestos_de_todo">De todo el gasto</string>
+    <string name="presupuestos_por_categoria">Por categoría</string>
+    <string name="dia_a_dia_de_habitual">de %1$s</string>
 </resources>

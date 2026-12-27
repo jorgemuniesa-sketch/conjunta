@@ -93,7 +93,7 @@ fun BandaAviso(
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                if (texto.isNotEmpty()) Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         accion?.let { (etiqueta, alPulsar) ->

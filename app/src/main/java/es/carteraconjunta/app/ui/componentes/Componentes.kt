@@ -210,6 +210,24 @@ fun CabeceraSeccion(
     }
 }
 
+/**
+ * Una sección hecha de filas (las de un [FilaLibro] o un menú): su título sobre la raya y, debajo, las filas de borde a
+ * borde, una detrás de otra.
+ */
+@Composable
+fun Seccion(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    subtitulo: String? = null,
+    accion: (@Composable () -> Unit)? = null,
+    filas: @Composable ColumnScope.() -> Unit,
+) {
+    Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
+        CabeceraSeccion(titulo, Modifier.padding(horizontal = Espacio.margen), subtitulo = subtitulo, accion = accion)
+        filas()
+    }
+}
+
 /** La raya de tinta que abre una sección o cierra una suma, de borde a borde. */
 @Composable
 fun Raya(modifier: Modifier = Modifier) {

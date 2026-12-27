@@ -32,7 +32,6 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Raya
@@ -193,9 +192,10 @@ internal fun CifraProtagonista(
     }
 }
 
-/** Un título de bloque dentro de una lista («Los movimientos»), sobre su raya y anunciado como encabezado. */
+/** Un título de bloque dentro de una lista («Los movimientos»), sin raya: la pone el primer día. Anunciado como encabezado. */
 @Composable
-internal fun TituloBloque(texto: String, modifier: Modifier = Modifier) = CabeceraSeccion(texto, modifier.padding(top = Espacio.s))
+internal fun TituloBloque(texto: String, modifier: Modifier = Modifier) =
+    Text(texto, modifier.padding(top = Espacio.l).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 
 /**
  * La acción de la derecha de una cabecera («Palabras clave», «Editar», «Ver movimientos»): un botón de texto en el verde

@@ -15,19 +15,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
@@ -92,32 +88,24 @@ internal fun PantallaFiltrados(
         val periodo = filtro.mes?.let(::nombreMes) ?: stringResource(R.string.movimientos_filtrados_ano, filtro.desde.year)
         val nombreVista = nombresVista { app.preferencias.nombre(it) }.getValue(vista)
 
-        Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
-            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen))
+        Column(modifier.fillMaxSize()) {
+            CabeceraInterior(volverA, alVolver, titulo, Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
-                item(key = "cabecera") {
-                    CabeceraDeLista(titulo, stringResource(R.string.movimientos_filtrados_periodo, periodo, nombreVista)) {
-                        IconoCategoria(filtrados?.categoria ?: filtro.categoria, tamano = 48.dp)
-                    }
-                }
                 if (filtrados == null) {
                     item(key = "cargando") { Cargando() }
                 } else {
-                    item(key = "total") { TotalFiltrados(filtrados) }
+                    item(key = "total") { TotalFiltrados(filtrados, stringResource(R.string.movimientos_filtrados_periodo, periodo, nombreVista)) }
                     if (filtrados.cantidad == 0) {
                         item(key = "vacio") {
-                            Tarjeta {
-                                EstadoVacio(
-                                    stringResource(R.string.movimientos_filtrados_vacio_titulo),
-                                    stringResource(R.string.movimientos_filtrados_vacio),
-                                    icono = R.drawable.ic_movimientos,
-                                    compacto = true,
-                                )
-                            }
+                            EstadoVacio(
+                                stringResource(R.string.movimientos_filtrados_vacio_titulo),
+                                stringResource(R.string.movimientos_filtrados_vacio),
+                                compacto = true,
+                            )
                         }
                     }
                     items(filtrados.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
@@ -135,12 +123,12 @@ internal fun PantallaFiltrados(
  * Bizum, lo recibido que sobra, que resta del mes y no es una entrada.
  */
 @Composable
-private fun TotalFiltrados(f: Filtrados) {
+private fun TotalFiltrados(f: Filtrados, periodo: String) {
     val soloEntradas = f.gastado == Dinero.CERO && f.entradas != Dinero.CERO
     CifraProtagonista(
-        pluralStringResource(R.plurals.movimientos_cantidad, f.cantidad, f.cantidad),
+        deCuando(periodo, f.cantidad),
         if (soloEntradas) "+" + f.entradas.formatear() else conSigno(-f.gastos),
-        if (soloEntradas) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
+        MaterialTheme.colorScheme.onSurface,
     ) {
         if (f.devuelto != Dinero.CERO) {
             TextoSuave(stringResource(R.string.movimientos_filtrados_devuelto, f.gastado.formatear(), f.devuelto.formatear()))

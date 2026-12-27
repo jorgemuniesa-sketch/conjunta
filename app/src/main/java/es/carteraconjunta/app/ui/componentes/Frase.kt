@@ -44,6 +44,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.LetraCenida
 
 /*
  * Cómo habla la app: una frase que dice lo que pasa y, debajo, un libro de cuentas. La frase va en letra ceñida, con lo
@@ -229,7 +230,7 @@ fun Tira(partes: List<ParteDeTira>, modifier: Modifier = Modifier, alTocar: (() 
             Column(Modifier.weight(parte.fraccion.coerceAtLeast(MINIMO_DE_TIRA))) {
                 Box(Modifier.fillMaxWidth().height(28.dp).background(c.serie(i)))
                 Column(Modifier.padding(start = if (i == 0) Espacio.margen else 4.dp, top = 6.dp, bottom = 8.dp)) {
-                    Text(parte.nombre, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(parte.nombre, style = MaterialTheme.typography.labelMedium.copy(fontFamily = LetraCenida), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(parte.valor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
@@ -239,3 +240,40 @@ fun Tira(partes: List<ParteDeTira>, modifier: Modifier = Modifier, alTocar: (() 
 
 /** Lo que mide como poco un trozo de una [Tira], para que se lea su nombre. */
 private const val MINIMO_DE_TIRA = 0.17f
+
+/**
+ * Un dato de una ficha (un movimiento, una cuenta, un recibo): qué es, en gris, y al lado lo que vale, con su [detalle]
+ * debajo; la línea fina lo separa del siguiente. Va dentro de una [Tarjeta] sin relleno, como un [FilaLibro]. Con [alTocar] es un botón que hace [accion] y lleva
+ * su flecha. [extra] va debajo del valor.
+ */
+@Composable
+fun Dato(
+    etiqueta: String,
+    valor: String?,
+    modifier: Modifier = Modifier,
+    detalle: String? = null,
+    accion: String? = null,
+    alTocar: (() -> Unit)? = null,
+    extra: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .lineaDeLibro(columna = false)
+            .then(if (alTocar != null) Modifier.clickable(onClickLabel = accion, role = Role.Button, onClick = alTocar) else Modifier)
+            // Con botones dentro (las etiquetas) cada uno se lee por su cuenta.
+            .then(if (extra == null) Modifier.semantics(mergeDescendants = true) {} else Modifier)
+            .padding(horizontal = Espacio.margen, vertical = 14.dp),
+    ) {
+        Text(etiqueta, Modifier.width(ANCHO_ETIQUETA).padding(end = Espacio.s), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            if (valor != null) Text(valor, style = MaterialTheme.typography.titleSmall)
+            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            extra?.invoke(this)
+        }
+        if (alTocar != null) Entrar(Modifier.padding(start = Espacio.s).align(Alignment.CenterVertically))
+    }
+}
+
+/** El ancho de la columna de las etiquetas de una ficha. */
+private val ANCHO_ETIQUETA = 104.dp

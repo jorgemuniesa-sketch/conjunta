@@ -25,6 +25,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
@@ -40,6 +41,7 @@ import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.GastoAcumulado
 import es.carteraconjunta.core.analisis.RitmoHabitual
 import es.carteraconjunta.core.modelo.Vista
+import java.time.YearMonth
 
 /*
  * El mes en la primera pantalla: la frase que dice cómo va y, debajo, el dibujo de la frase. Las dos salen de lo mismo:
@@ -56,10 +58,10 @@ private val PARECIDO = Dinero(2_000)
 /**
  * La frase del mes de una vista: «Lleváis gastados **1.410 €** este mes, **132 € menos** de lo habitual.». En la vista de
  * una persona, con su nombre. En euros redondos: los céntimos están en la lista. Con los importes ocultos se queda la
- * comparación en tanto por ciento, que no dice cuánto se gasta.
+ * comparación en tanto por ciento, que no dice cuánto se gasta. Con [cerrado], un mes que ya acabó: «En noviembre gastasteis…».
  */
 @Composable
-internal fun fraseDelMes(vista: Vista, nombre: String, gastado: Dinero, habitual: RitmoHabitual?, dia: Int): String {
+internal fun fraseDelMes(vista: Vista, nombre: String, gastado: Dinero, habitual: RitmoHabitual?, dia: Int, cerrado: YearMonth? = null): String {
     val ocultos = LocalImportesOcultos.current
     val deSiempre = habitual?.medio?.getOrNull(dia - 1)?.takeIf { dia >= DIA_PARA_COMPARAR && it.centimos > 0 }
     val sujeto = when (vista) {
@@ -67,6 +69,8 @@ internal fun fraseDelMes(vista: Vista, nombre: String, gastado: Dinero, habitual
         Vista.CONJUNTA -> stringResource(R.string.mes_sujeto_conjunta)
         else -> stringResource(R.string.mes_sujeto_persona, nombre)
     }
+    val cuanto = FormatoAnalisis.eurosRedondos(gastado)
+    if (cerrado != null) return fraseDeMesCerrado(vista, nombre, cuanto, gastado, deSiempre.takeUnless { ocultos }, cerrado)
     if (gastado.centimos == 0L) {
         return when (vista) {
             Vista.TOTAL -> stringResource(R.string.mes_sin_gastos_total)
@@ -74,11 +78,10 @@ internal fun fraseDelMes(vista: Vista, nombre: String, gastado: Dinero, habitual
             else -> stringResource(R.string.mes_sin_gastos_persona, nombre)
         }
     }
-    val cuanto = FormatoAnalisis.eurosRedondos(gastado)
     if (deSiempre == null) return if (ocultos) stringResource(R.string.mes_oculto) else stringResource(R.string.mes_gastado, sujeto, cuanto)
     val diferencia = gastado - deSiempre
     val tamano = Dinero(Math.abs(diferencia.centimos))
-    val parecido = tamano <= PARECIDO || tamano.centimos * 100 <= deSiempre.centimos * PARECIDO_POR_CIENTO
+    val parecido = seParece(tamano, deSiempre)
     if (ocultos) {
         val porCiento = Analisis.porcentaje(tamano, deSiempre)?.let { FormatoAnalisis.entero(it) }.orEmpty()
         return when {
@@ -91,6 +94,30 @@ internal fun fraseDelMes(vista: Vista, nombre: String, gastado: Dinero, habitual
         parecido -> stringResource(R.string.mes_como_siempre, sujeto, cuanto)
         diferencia.centimos > 0 -> stringResource(R.string.mes_mas, sujeto, cuanto, FormatoAnalisis.eurosRedondos(tamano))
         else -> stringResource(R.string.mes_menos, sujeto, cuanto, FormatoAnalisis.eurosRedondos(tamano))
+    }
+}
+
+private fun seParece(diferencia: Dinero, deSiempre: Dinero): Boolean =
+    diferencia <= PARECIDO || diferencia.centimos * 100 <= deSiempre.centimos * PARECIDO_POR_CIENTO
+
+/** La frase de un mes que ya acabó: «En noviembre gastasteis **2.627 €**, **132 € menos** de lo habitual.». */
+@Composable
+private fun fraseDeMesCerrado(vista: Vista, nombre: String, cuanto: String, gastado: Dinero, deSiempre: Dinero?, mes: YearMonth): String {
+    val enElMes = Formato.mesLargo(mes).lowercase()
+    val sujeto = when (vista) {
+        Vista.TOTAL -> stringResource(R.string.mes_cerrado_total, enElMes)
+        Vista.CONJUNTA -> stringResource(R.string.mes_cerrado_conjunta, enElMes)
+        else -> stringResource(R.string.mes_cerrado_persona, enElMes, nombre)
+    }
+    if (LocalImportesOcultos.current) return stringResource(R.string.mes_oculto)
+    if (gastado.centimos == 0L) return stringResource(R.string.mes_cerrado_sin_gastos, enElMes)
+    if (deSiempre == null) return stringResource(R.string.mes_cerrado, sujeto, cuanto)
+    val diferencia = gastado - deSiempre
+    val tamano = Dinero(Math.abs(diferencia.centimos))
+    return when {
+        seParece(tamano, deSiempre) -> stringResource(R.string.mes_cerrado_como_siempre, sujeto, cuanto)
+        diferencia.centimos > 0 -> stringResource(R.string.mes_cerrado_mas, sujeto, cuanto, FormatoAnalisis.eurosRedondos(tamano))
+        else -> stringResource(R.string.mes_cerrado_menos, sujeto, cuanto, FormatoAnalisis.eurosRedondos(tamano))
     }
 }
 
@@ -109,8 +136,9 @@ internal fun DibujoDelMes(acumulado: GastoAcumulado, habitual: RitmoHabitual?, v
     val gris = MaterialTheme.colorScheme.onSurfaceVariant
     val medidor = rememberTextMeasurer()
     val estilo = MaterialTheme.typography.labelSmall
-    val textoHoy = stringResource(R.string.mes_hoy, hoy)
     val textoFin = Formato.fechaCorta(acumulado.mes.atEndOfMonth())
+    // De un mes que ya acabó, el último día no es hoy.
+    val textoHoy = if (YearMonth.from(AppConjunta.hoyMadridFecha()) == acumulado.mes) stringResource(R.string.mes_hoy, hoy) else textoFin
     val textoHabitual = stringResource(R.string.mes_lo_habitual)
     val ejes = remember(textoHoy, textoFin, textoHabitual, estilo, tinta, gris) {
         listOf(

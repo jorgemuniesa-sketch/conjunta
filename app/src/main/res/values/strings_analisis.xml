@@ -14,7 +14,7 @@
     <string name="analisis_ahorro">Ahorro</string>
     <string name="analisis_tasa_ahorro">Tasa de ahorro</string>
     <string name="analisis_invertido">Invertido aparte: %1$s</string>
-    <string name="analisis_prevision_texto">Previsión a fin de mes: %1$s</string>
+    <string name="analisis_prevision_texto">A este ritmo acabará en **%1$s**.</string>
     <!-- Cuando la previsión es lo gastado más los recibos que faltan (la media de los días que quedan se quedaba corta). -->
     <string name="analisis_prevision_recibos">Incluye los recibos que faltan: %1$s</string>
     <string name="analisis_prevision_recibos_ayuda">Lo que se suele gastar en los días que quedan no llegaba a cubrir los recibos que aún faltan este mes, los de «Próximos cargos»: la previsión es lo gastado más ellos.</string>
@@ -46,8 +46,8 @@
     <string name="analisis_ver_movimientos">Ver sus movimientos</string>
 
     <!-- El resumen del año -->
-    <string name="analisis_ano_titulo">Resumen de %1$d</string>
-    <string name="analisis_ano_entrada">El año entero, mes a mes</string>
+    <string name="analisis_ano_titulo">%1$d, mes a mes</string>
+    <string name="analisis_ano_entrada">Lo que entra, lo que sale y lo que queda</string>
     <string name="analisis_ano_vacio_titulo">Sin movimientos en %1$d</string>
     <string name="analisis_ano_vacio_texto">En esta vista no hay ingresos ni gastos ese año.</string>
     <string name="analisis_ano_ahorro">Ahorro de %1$d</string>
@@ -71,4 +71,22 @@
     <string name="analisis_ano_categorias_ayuda">De mayor a menor · tocad una para ver sus movimientos</string>
 
     <string name="analisis_sin_suscripciones">Aún no se ve ningún gasto que se repita cada mes. Aparece aquí cuando el mismo cobro llega, con un importe parecido, en al menos tres meses.</string>
+    <string name="analisis_en_que_se_va">En qué se va</string>
+    <string name="analisis_en_que_se_va_ayuda">La marca de cada barra es lo que se gasta de media en un mes</string>
+    <string name="analisis_en_que_se_ha_ido">En qué se ha ido</string>
+    <string name="analisis_gastado">Ha salido</string>
+    <string name="analisis_del_ingreso">el %1$s</string>
+    <string name="reparto_media">De media, %1$s</string>
+    <string name="reparto_de_mas">%1$s más que de media</string>
+    <string name="reparto_ver_todas">Ver las %1$d</string>
+    <!-- El año en una frase. -->
+    <string name="ano_sujeto_total">Lleváis ahorrados</string>
+    <string name="ano_sujeto_total_cerrado">Ahorrasteis</string>
+    <string name="ano_sujeto_persona">%1$s lleva ahorrados</string>
+    <string name="ano_sujeto_persona_cerrado">%1$s ahorró</string>
+    <string name="ano_sujeto_conjunta">En la cuenta conjunta han quedado</string>
+    <string name="ano_frase">%1$s **%2$s**, el **%3$s** de lo que ha entrado.</string>
+    <string name="ano_frase_sin_tasa">%1$s **%2$s**.</string>
+    <string name="ano_frase_negativa">Han salido **%1$s más** de lo que ha entrado.</string>
+    <string name="ano_mes_detalle">Entraron %1$s y salieron %2$s</string>
 </resources>

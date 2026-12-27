@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
@@ -73,8 +74,6 @@ import es.carteraconjunta.app.presupuestos.TarjetasPresupuesto
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.recordarDisposicion
-import es.carteraconjunta.app.ui.componentes.BotonVolver
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
@@ -511,16 +510,18 @@ private fun AnalisisDelMes(
     val porMes by porMesFlujo.collectAsStateWithLifecycle(null)
     val totales = delMes?.totales
 
-    Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
-        Column(Modifier.padding(horizontal = Espacio.l)) {
-            BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
-            SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
+    val nombres = nombresVista { app.preferencias.nombre(it) }
+    Column(modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = Espacio.margen)) {
+            CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, stringResource(R.string.analisis_titulo_pantalla, Formato.mesLargo(mes).lowercase()))
+            SelectorVista(vista, nombres, alCambiarVista)
         }
         PantallaAnalisis(
             app,
             vista,
             mes,
             Modifier.weight(1f),
+            nombre = nombres.getValue(vista),
             alVerCategoria = { alVerFiltrados(FiltroLista.deCategoria(it, mes)) },
             alVerComercio = { alVerFiltrados(FiltroLista.deComercio(it.clave, it.nombre, mes)) },
             alVerCifra = alVerCifra,
@@ -528,16 +529,7 @@ private fun AnalisisDelMes(
             disposicion = disposicion,
             extra = { seccion ->
                 when (seccion) {
-                    SeccionAnalisis.PRESUPUESTOS -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                        CabeceraSeccion(
-                            stringResource(R.string.presupuestos_titulo),
-                            accion = { AccionCabecera(stringResource(R.string.movimientos_editar_presupuestos), R.drawable.ic_editar, alPulsar = alEditarPresupuestos) },
-                        )
-                        TarjetasPresupuesto(app, vista, mes, alVerDiaADia = alVerDiaADia)
-                    }
-                    SeccionAnalisis.GASTOS_POR_CATEGORIA -> if (totales != null && totales.gastosPorCategoria.isNotEmpty()) {
-                        GastosPorCategoria(totales) { alVerFiltrados(FiltroLista.deCategoria(it, mes)) }
-                    }
+                    SeccionAnalisis.PRESUPUESTOS -> TarjetasPresupuesto(app, vista, mes, alVerDiaADia = alVerDiaADia, alEditar = alEditarPresupuestos)
                     SeccionAnalisis.INGRESOS_Y_GASTOS -> porMes?.let { IngresosYGastos(it.meses, it.paraLaMedia, mes, alCambiarMes) }
                     else -> Unit
                 }

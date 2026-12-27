@@ -1,37 +1,31 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.destacados.InicioDeVista
-import es.carteraconjunta.app.presupuestos.BarraPresupuesto
-import es.carteraconjunta.app.presupuestos.ContenidoPresupuesto
+import es.carteraconjunta.app.presupuestos.FilaDeTope
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
 import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.presupuestos.colorPresupuesto
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.categorias.TotalesMes
@@ -147,31 +141,11 @@ fun TarjetaEsteMes(
 }
 
 /**
- * El presupuesto del gasto total del mes de una vista, como lo pinta «Este mes» (y «Cuenta conjunta» en la vista conjunta,
- * donde va en su lugar). Con los importes ocultos, sin cifras.
+ * El tope del gasto total del mes de una vista, como lo pinta «Este mes» (y «Cuenta conjunta» en la vista conjunta, donde va
+ * en su lugar). Con los importes ocultos, sin cifras.
  */
 @Composable
-internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) {
-    if (LocalImportesOcultos.current) PresupuestoOculto(presupuesto) else ContenidoPresupuesto(presupuesto)
-}
-
-/** El presupuesto del gasto total sin importes: su nombre, el tanto por ciento gastado y la barra. */
-@Composable
-private fun PresupuestoOculto(progreso: ProgresoPresupuesto) {
-    val color = colorPresupuesto(progreso.estado)
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.presupuestos_total), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Text(
-                stringResource(R.string.presupuestos_porcentaje, progreso.porcentaje),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = color,
-            )
-        }
-        BarraPresupuesto(progreso.porcentaje, color)
-    }
-}
+internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) = FilaDeTope(presupuesto, Modifier.aSangre())
 
 /**
  * Si el ahorro de [totales] es negativo solo porque aún falta lo que entra este mes: con la misma previsión que «Este mes»

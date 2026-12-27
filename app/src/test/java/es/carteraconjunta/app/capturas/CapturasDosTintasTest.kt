@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
 import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
@@ -93,8 +94,58 @@ class CapturasDosTintasTest : CapturasBase() {
             esperar("Buscar")
             foto("tintas-movimientos")
             pulsar("Análisis")
-            esperar("Tasa de ahorro")
+            esperar("En qué se va")
             foto("tintas-analisis", alta = true)
+            pulsar("${AppConjunta.hoyMadridFecha().year}, mes a mes")
+            esperar("Mes a mes")
+            foto("tintas-ano", alta = true)
+        }
+    }
+
+    @Test
+    fun interioresDeMovimientos() {
+        conTodo()
+        for ((boton, nombre) in listOf("Etiquetas" to "etiquetas", "Palabras clave" to "palabras", "Buscar" to "buscador")) {
+            escena {
+                esperar("Todo lo demás")
+                pestana("Movimientos")
+                esperar("Buscar")
+                pulsar(boton)
+                foto("tintas-$nombre", alta = nombre != "buscador")
+            }
+        }
+        escena {
+            esperar("Todo lo demás")
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("Análisis")
+            esperar("En qué se va")
+            pulsar("Supermercado")
+            foto("tintas-categoria")
+        }
+        escena {
+            esperar("Todo lo demás")
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("Análisis")
+            esperar("En qué se va")
+            pulsar("Gasto del día a día")
+            esperar("Lo gastado este mes sin los recibos", subcadena = true)
+            foto("tintas-dia-a-dia", alta = true)
+        }
+        escena {
+            esperar("Todo lo demás")
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("sin saber de qué son", subcadena = true)
+            foto("tintas-por-revisar", alta = true)
+        }
+        escena {
+            esperar("Todo lo demás")
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar("Mercadona Avda. Goya")
+            foto("tintas-movimiento", alta = true)
         }
     }
 

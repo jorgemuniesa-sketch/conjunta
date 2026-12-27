@@ -7,7 +7,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
-import es.carteraconjunta.app.analisis.ListaSuscripciones
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.first
@@ -163,20 +162,5 @@ class PantallaRecibosTest {
                 "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, 'auto', NULL, 1, 'movil-a', 0)",
             arrayOf<Any>(cuenta, "m${n++}", fecha.toString(), centimos, texto, categoria),
         )
-    }
-
-    /** El análisis dice lo mismo que esta pantalla: 13,99 + 11,99 + 34,90 + 455,00 / 12 al mes. */
-    @Test
-    fun laTarjetaDelAnalisisDiceLoMismoQueLaPantallaDeRecibos() {
-        pantalla.setContent { TemaConjunta { ListaSuscripciones(app, Vista.TOTAL) } }
-        hay("≈ 98,80\u00A0€ al mes · ≈ 1.185,56\u00A0€ al año")
-        hay("Gimnasio Inventado Cuota")
-        // Marcado como «No es un recibo» (aquí o en el otro móvil), sale también del análisis.
-        val gimnasio = runBlocking {
-            app.destacados.inicio.first { it != null }!!.getValue(Vista.TOTAL).prevision.recibos.single { it.nombre.startsWith("GIMNASIO") }
-        }
-        runBlocking { app.recibosOcultos.ocultar(gimnasio) }
-        hay("≈ 63,90\u00A0€ al mes · ≈ 766,76\u00A0€ al año")
-        noHay("Gimnasio Inventado Cuota")
     }
 }

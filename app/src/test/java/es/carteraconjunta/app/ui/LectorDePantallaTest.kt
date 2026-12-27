@@ -117,7 +117,7 @@ class LectorDePantallaTest {
     @Test
     fun lasCategoriasDelRepartoSonBotonesQueAbrenSusMovimientos() {
         val porCategoria = mapOf(Categoria.NOMINA to Dinero(361_919), Categoria.OTROS_INGRESOS to Dinero(120_000))
-        poner { RepartoPorCategoria("Ingresos", "Ingresos", Dinero(481_919), porCategoria, alAbrir = {}) }
+        poner { RepartoPorCategoria("Ingresos", porCategoria, alAbrir = {}) }
         val filas = leidos().filter { it.nombre.startsWith("Nómina") || it.nombre.startsWith("Otros ingresos") }
         assertEquals(filas.joinToString("\n"), 2, filas.size)
         filas.forEach { f ->

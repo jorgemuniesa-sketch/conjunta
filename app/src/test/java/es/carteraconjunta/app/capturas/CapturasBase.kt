@@ -231,9 +231,9 @@ abstract class CapturasBase {
         }
 
         /** Pulsa lo que lleva ese texto (o esa descripción). Con varios iguales, el de la posición [indice]. */
-        fun pulsar(texto: String, indice: Int = 0, enLista: Boolean = false) {
-            if (enLista) irA(texto, false)
-            val candidatos = pantalla.onAllNodes((hasText(texto) or hasContentDescription(texto)) and hasClickAction())
+        fun pulsar(texto: String, indice: Int = 0, enLista: Boolean = false, subcadena: Boolean = false) {
+            if (enLista) irA(texto, subcadena)
+            val candidatos = pantalla.onAllNodes((hasText(texto, subcadena) or hasContentDescription(texto, subcadena)) and hasClickAction())
             hasta("algo que pulsar con «$texto»") { candidatos.fetchSemanticsNodes().size > indice }
             traerALaVista(candidatos[indice].fetchSemanticsNode())
             candidatos[indice].performClick()

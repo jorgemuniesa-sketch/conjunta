@@ -1,13 +1,13 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.ui.semantics.semantics
 
-import androidx.compose.ui.semantics.heading
 
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.focus.focusRequester
@@ -15,11 +15,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +27,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -57,9 +54,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
-import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.categorias.Categorizador
 import es.carteraconjunta.core.categorias.Texto
@@ -99,17 +94,14 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
     // La que se acaba de quitar con «Quitar la palabra», para «Deshacer».
     var quitada by remember { mutableStateOf<ReglaCategoria?>(null) }
 
+    Column(modifier.fillMaxSize()) {
+    CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, stringResource(R.string.movimientos_palabras_clave), Modifier.padding(horizontal = Espacio.margen))
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.m),
+        modifier = Modifier.weight(1f),
+        contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, bottom = Espacio.xl),
+        verticalArrangement = Arrangement.spacedBy(Espacio.xl),
     ) {
-        item(key = "arriba") {
-            Column(Modifier.padding(bottom = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
-                TituloPantalla(stringResource(R.string.movimientos_palabras_clave), descripcion = stringResource(R.string.movimientos_palabras_ayuda))
-            }
-        }
+        item(key = "arriba") { TextoSuave(stringResource(R.string.movimientos_palabras_ayuda)) }
         if (leidas == null) item(key = "cargando") { Cargando() }
         if (leidas != null) items(categorias, key = { it.id }) { categoria ->
             // Primero las vuestras (también las aprendidas de un cambio a mano) y después las de fábrica, que son muchas:
@@ -122,15 +114,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
             val aLaVista = vuestras + if (abierta) deFabrica else deFabrica.take(DE_FABRICA_A_LA_VISTA)
             val ocultas = palabras.size - aLaVista.size
             Tarjeta(separacion = Espacio.m) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconoCategoria(categoria, tamano = 40.dp)
-                    Text(
-                        categoria.nombre,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f).padding(start = Espacio.m).semantics { heading() },
-                    )
-                    AccionCabecera(stringResource(R.string.anadir), R.drawable.ic_anadir) { anadirEn = categoria }
-                }
+                CabeceraSeccion(categoria.nombre, accion = { AccionCabecera(stringResource(R.string.anadir), R.drawable.ic_anadir) { anadirEn = categoria } })
                 if (palabras.isEmpty()) TextoSuave(stringResource(R.string.movimientos_sin_palabras))
                 if (categoria == Categoria.OTROS_GASTOS || categoria == Categoria.OTROS_INGRESOS) {
                     TextoSuave(stringResource(R.string.movimientos_palabras_dejadas))
@@ -144,7 +128,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                         AssistChip(
                             onClick = { borrando = regla },
                             label = { Text(palabraVisible(regla.palabra)) },
-                            shape = CircleShape,
+                            shape = MaterialTheme.shapes.small,
                             // Las vuestras, resaltadas: se ven de un vistazo entre las de fábrica.
                             leadingIcon = if (generica) {
                                 { Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = Conjunta.colores.atencion, modifier = Modifier.size(16.dp)) }
@@ -155,8 +139,8 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                                 AssistChipDefaults.assistChipColors(containerColor = Conjunta.colores.atencionSuave, labelColor = MaterialTheme.colorScheme.onSurface)
                             } else if (vuestra) {
                                 AssistChipDefaults.assistChipColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    labelColor = MaterialTheme.colorScheme.onPrimary,
                                 )
                             } else {
                                 AssistChipDefaults.assistChipColors(containerColor = colorTarjeta())
@@ -236,6 +220,8 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                 }
             }
         }
+    }
+
     }
 
     anadirEn?.let { categoria ->

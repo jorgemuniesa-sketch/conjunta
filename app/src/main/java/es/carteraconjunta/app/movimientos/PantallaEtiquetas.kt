@@ -5,13 +5,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.HojaInferior
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.Raya
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,23 +46,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.FilaDato
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -116,46 +108,37 @@ internal fun PantallaEtiquetas(
     val nombres = nombresVista { app.preferencias.nombre(it) }
 
     Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = Espacio.margen)) {
+            CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, stringResource(R.string.movimientos_etiquetas))
+            SelectorVista(vista, nombres, alCambiarVista)
+        }
         LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xxl * 3),
-            verticalArrangement = Arrangement.spacedBy(Espacio.m),
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.l, bottom = Espacio.xxl * 3),
+            verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
-            item(key = "arriba") {
-                Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
-                    SelectorVista(vista, nombres, alCambiarVista)
-                }
-            }
-            item(key = "titulo") {
-                TituloPantalla(
-                    stringResource(R.string.movimientos_etiquetas),
-                    Modifier.padding(top = Espacio.s),
-                    descripcion = stringResource(R.string.movimientos_etiquetas_descripcion),
-                )
-            }
+            item(key = "titulo") { TextoSuave(stringResource(R.string.movimientos_etiquetas_descripcion)) }
             when {
                 etiquetas == null -> item(key = "cargando") { Cargando() }
                 etiquetas.resumenes.isEmpty() -> item(key = "vacio") {
                     EstadoVacio(
                         stringResource(R.string.movimientos_etiquetas_vacio_titulo),
                         stringResource(R.string.movimientos_etiquetas_vacio_texto),
-                        icono = R.drawable.ic_almohadilla,
                         accion = stringResource(R.string.movimientos_etiquetas_vacio_accion) to alBuscar,
                     )
                 }
                 else -> {
                     item(key = "lista") {
                         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                            etiquetas.resumenes.forEachIndexed { i, resumen ->
-                                if (i > 0) Separador(Modifier.padding(start = SANGRIA_FILA))
-                                FilaEtiqueta(resumen) { alAbrir(resumen) }
-                            }
+                            Raya()
+                            etiquetas.resumenes.forEach { resumen -> FilaEtiqueta(resumen) { alAbrir(resumen) } }
                         }
                     }
                     item(key = "pie") { PieEtiquetas(alBuscar) }
                 }
             }
+        }
         }
         borrada?.let { lote ->
             AvisoLote(
@@ -183,68 +166,35 @@ private fun PieEtiquetas(alBuscar: () -> Unit) {
     }
 }
 
-/** Una etiqueta en la lista: su nombre, cuántos movimientos y de cuándo, y lo gastado y lo ingresado. */
+/** Una etiqueta en la lista: su nombre, cuántos movimientos y de cuándo, y lo gastado (o lo ingresado, o lo invertido). */
 @Composable
 private fun FilaEtiqueta(resumen: ResumenEtiqueta, alTocar: () -> Unit) {
     val desde = resumen.desde
     val hasta = resumen.hasta
-    val conMovimientos = desde != null && hasta != null
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.movimientos_ver_etiqueta), role = Role.Button, onClick = alTocar)
-            .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCirculo(
-            R.drawable.ic_almohadilla,
-            if (conMovimientos) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                resumen.etiqueta,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (conMovimientos) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                if (desde != null && hasta != null) {
-                    pluralStringResource(R.plurals.movimientos_etiqueta_resumen, resumen.cantidad, resumen.cantidad, periodoDe(desde, hasta, AppConjunta.hoyMadridFecha().year))
-                } else {
-                    stringResource(R.string.movimientos_etiqueta_sin_movimientos)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (conMovimientos) CifrasEtiqueta(resumen)
-    }
-}
-
-/** Lo gastado y, debajo, lo ingresado; sin ninguno de los dos, lo que pasó a la cartera. */
-@Composable
-private fun CifrasEtiqueta(resumen: ResumenEtiqueta) {
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        when {
-            resumen.gastos != Dinero.CERO -> {
-                TextoImporte(conSigno(-resumen.gastos), estilo = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, proporcion = 1f)
-                if (resumen.ingresos != Dinero.CERO) {
-                    Text("+" + resumen.ingresos.formatear(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            resumen.ingresos != Dinero.CERO ->
-                TextoImporte("+" + resumen.ingresos.formatear(), estilo = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, proporcion = 1f)
-            resumen.invertido != Dinero.CERO -> Text(
-                stringResource(R.string.movimientos_etiqueta_a_la_cartera, resumen.invertido.formatear()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    val gastos = resumen.gastos != Dinero.CERO
+    val ingresos = resumen.ingresos != Dinero.CERO
+    FilaLibro(
+        titulo = conAlmohadilla(resumen.etiqueta),
+        importe = when {
+            gastos -> conSigno(-resumen.gastos)
+            ingresos -> "+" + resumen.ingresos.formatear()
+            resumen.invertido != Dinero.CERO -> resumen.invertido.formatear()
+            else -> null
+        },
+        detalle = if (desde != null && hasta != null) {
+            pluralStringResource(R.plurals.movimientos_etiqueta_resumen, resumen.cantidad, resumen.cantidad, periodoDe(desde, hasta, AppConjunta.hoyMadridFecha().year))
+        } else {
+            stringResource(R.string.movimientos_etiqueta_sin_movimientos)
+        },
+        nota = when {
+            gastos && ingresos -> "+" + resumen.ingresos.formatear()
+            !gastos && !ingresos && resumen.invertido != Dinero.CERO -> stringResource(R.string.movimientos_etiqueta_invertido)
+            else -> null
+        },
+        apagado = !gastos && !ingresos,
+        accion = stringResource(R.string.movimientos_ver_etiqueta),
+        alTocar = alTocar,
+    )
 }
 
 /**
@@ -288,30 +238,23 @@ internal fun PantallaEtiqueta(
         val titulo = resumen?.etiqueta ?: nombre
 
         Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(top = Espacio.s)) {
-            BotonVolver(stringResource(R.string.movimientos_etiquetas), alVolver, Modifier.padding(horizontal = Espacio.margen))
+        Column(Modifier.fillMaxSize()) {
+            CabeceraInterior(stringResource(R.string.movimientos_etiquetas), alVolver, conAlmohadilla(titulo), Modifier.padding(horizontal = Espacio.margen))
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.s, bottom = Espacio.xl),
                 verticalArrangement = Arrangement.spacedBy(Espacio.l),
             ) {
-                item(key = "cabecera") {
-                    val desde = resumen?.desde
-                    val hasta = resumen?.hasta
-                    CabeceraDeLista(
-                        titulo,
-                        if (desde != null && hasta != null) {
-                            stringResource(R.string.movimientos_filtrados_periodo, periodoDe(desde, hasta), nombreVista)
-                        } else {
-                            stringResource(R.string.movimientos_filtrados_periodo, stringResource(R.string.movimientos_etiqueta_sin_movimientos), nombreVista)
-                        },
-                    ) { IconoCirculo(R.drawable.ic_almohadilla, MaterialTheme.colorScheme.primary, tamano = 48.dp) }
-                }
                 when {
                     etiqueta == null -> item(key = "cargando") { Cargando() }
                     resumen == null -> item(key = "ya-no") { TextoSuave(stringResource(R.string.movimientos_etiqueta_ya_no_esta)) }
                     else -> {
-                        item(key = "total") { TotalEtiqueta(resumen) }
+                        item(key = "total") {
+                            val desde = resumen.desde
+                            val hasta = resumen.hasta
+                            val periodo = if (desde != null && hasta != null) periodoDe(desde, hasta) else stringResource(R.string.movimientos_etiqueta_sin_movimientos)
+                            TotalEtiqueta(resumen, stringResource(R.string.movimientos_filtrados_periodo, periodo, nombreVista))
+                        }
                         item(key = "acciones") { AccionesEtiqueta(alRenombrar = { renombrando = true }, alBorrar = { borrando = true }, alBuscar = alBuscar) }
                         items(etiqueta.porDia, key = { it.first.toString() }, contentType = { "dia" }) { (fecha, movimientos) ->
                             DiaDeMovimientos(fecha, movimientos, etiqueta.cuentasPorId, etiqueta.anotaciones, alTocar)
@@ -381,41 +324,28 @@ internal fun PantallaEtiqueta(
 }
 
 /**
- * Lo que suma la etiqueta, con la cifra que se busca grande y sola: lo gastado (o lo ingresado, si no hay gastos).
- * Debajo, lo ingresado, lo que pasó a la cartera y el neto, cada uno solo si dice algo.
+ * Lo que suma la etiqueta, con la cifra que se busca grande: lo gastado (o lo ingresado, si no hay gastos). Debajo, lo
+ * ingresado, lo que pasó a la cartera y el neto, cada uno solo si dice algo.
  */
 @Composable
-private fun TotalEtiqueta(r: ResumenEtiqueta) {
+private fun TotalEtiqueta(r: ResumenEtiqueta, periodo: String) {
     val soloEntradas = r.gastos == Dinero.CERO && r.ingresos != Dinero.CERO
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
         CifraProtagonista(
-            pluralStringResource(R.plurals.movimientos_cantidad, r.cantidad, r.cantidad),
+            deCuando(periodo, r.cantidad),
             if (soloEntradas) "+" + r.ingresos.formatear() else conSigno(-r.gastos),
-            when {
-                soloEntradas -> MaterialTheme.colorScheme.onSurface
-                r.gastos == Dinero.CERO -> MaterialTheme.colorScheme.onSurface
-                else -> MaterialTheme.colorScheme.onSurface
-            },
+            MaterialTheme.colorScheme.onSurface,
         ) {
             TextoSuave(stringResource(if (soloEntradas) R.string.movimientos_etiqueta_ingresado else R.string.movimientos_etiqueta_gastado))
         }
-        val conDesglose = (!soloEntradas && r.ingresos != Dinero.CERO) || r.invertido != Dinero.CERO
-        if (conDesglose) {
-            Tarjeta(separacion = Espacio.s) {
-                if (!soloEntradas && r.ingresos != Dinero.CERO) {
-                    FilaDato(stringResource(R.string.movimientos_etiqueta_ingresado), "+" + r.ingresos.formatear(), color = MaterialTheme.colorScheme.onSurface)
-                }
-                if (r.invertido != Dinero.CERO) {
-                    FilaDato(stringResource(R.string.movimientos_etiqueta_invertido), r.invertido.formatear())
-                }
-                if (!soloEntradas && r.ingresos != Dinero.CERO) {
-                    Separador(Modifier.padding(vertical = Espacio.xs))
-                    FilaDato(
-                        stringResource(R.string.movimientos_etiqueta_neto),
-                        conSigno(r.neto),
-                        color = colorImporte(r.neto) ?: Color.Unspecified,
-                        destacada = true,
-                    )
+        val conIngresos = !soloEntradas && r.ingresos != Dinero.CERO
+        if (conIngresos || r.invertido != Dinero.CERO) {
+            Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+                Raya()
+                if (r.invertido != Dinero.CERO) FilaLibro(stringResource(R.string.movimientos_etiqueta_invertido), r.invertido.formatear(), apagado = true)
+                if (conIngresos) {
+                    FilaLibro(stringResource(R.string.movimientos_etiqueta_ingresado), "+" + r.ingresos.formatear())
+                    FilaLibro(stringResource(R.string.movimientos_etiqueta_neto), conSigno(r.neto), total = true)
                 }
             }
         }

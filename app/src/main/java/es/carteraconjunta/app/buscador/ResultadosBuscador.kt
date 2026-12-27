@@ -1,29 +1,28 @@
 package es.carteraconjunta.app.buscador
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.movimientos.CabeceraDia
 import es.carteraconjunta.app.movimientos.FilaMovimiento
 import es.carteraconjunta.app.movimientos.tramoDeTarjeta
+import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.FilaDato
-import es.carteraconjunta.app.ui.componentes.Separador
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
@@ -34,30 +33,36 @@ import es.carteraconjunta.core.modelo.Movimiento
 import java.time.LocalDate
 
 /**
- * Cifras de lo filtrado: cuántos, ingresos, gastos, invertido (si hay) y neto, en filas con las cifras a la derecha. Con
- * [alEtiquetar], debajo, el botón de poner una etiqueta a todos a la vez.
+ * Cifras de lo filtrado: cuántos, ingresos, gastos y neto, y lo invertido aparte, si hay. Con [alEtiquetar], debajo, el
+ * botón de poner una etiqueta a todos a la vez.
  */
 @Composable
 internal fun TarjetaTotales(t: TotalesFiltro, modifier: Modifier = Modifier, alEtiquetar: (() -> Unit)? = null) {
-    Tarjeta(modifier, separacion = Espacio.s) {
-        Text(
-            pluralStringResource(R.plurals.buscador_resultados, t.cantidad, t.cantidad),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(modifier) {
+        CabeceraSeccion(pluralStringResource(R.plurals.buscador_resultados, t.cantidad, t.cantidad))
+        Cifras(
+            listOf(
+                Cifra(stringResource(R.string.buscador_ingresos), conSigno(t.ingresos)),
+                Cifra(stringResource(R.string.buscador_gastos), conSigno(-t.gastos)),
+                Cifra(stringResource(R.string.buscador_neto), conSigno(t.neto)),
+            ),
         )
-        // Con su signo y su color, como en la lista: lo que entra en verde y lo que sale en rojo. Lo invertido no es un
-        // gasto: va sin color.
-        FilaDato(stringResource(R.string.buscador_ingresos), conSigno(t.ingresos), color = colorDe(t.ingresos) ?: Color.Unspecified)
-        FilaDato(stringResource(R.string.buscador_gastos), conSigno(-t.gastos), color = colorDe(-t.gastos) ?: Color.Unspecified)
-        if (t.invertido.centimos != 0L) FilaDato(stringResource(R.string.buscador_invertido), t.invertido.formatear())
-        Separador(Modifier.padding(vertical = Espacio.xs))
-        FilaDato(stringResource(R.string.buscador_neto), conSigno(t.neto), color = colorDe(t.neto) ?: Color.Unspecified, destacada = true)
+        // Lo invertido no es un gasto: va aparte.
+        if (t.invertido.centimos != 0L) {
+            Text(
+                stringResource(R.string.buscador_invertido_aparte, t.invertido.formatear()),
+                Modifier.padding(top = Espacio.m),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (alEtiquetar != null) {
-            BotonTexto(onClick = alEtiquetar, modifier = Modifier.offset(x = -Espacio.m).heightIn(min = 48.dp)) {
-                Icon(painterResource(R.drawable.ic_almohadilla), contentDescription = null, modifier = Modifier.size(18.dp))
+            BotonTexto(alEtiquetar, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
                 Text(
                     pluralStringResource(R.plurals.buscador_etiquetar, t.cantidad, t.cantidad),
-                    Modifier.padding(start = Espacio.s),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textDecoration = TextDecoration.Underline,
                 )
             }
         }
@@ -102,14 +107,6 @@ internal fun FilaResultado(
         delante = if (conFecha) Fechas.corta(m.fecha) else null,
         alTocar = alTocar,
     )
-}
-
-/** Los colores de la app para lo que entra y lo que sale, como en la lista del mes; null si es cero. */
-@Composable
-private fun colorDe(importe: Dinero): Color? = when {
-    importe.centimos > 0 -> MaterialTheme.colorScheme.onSurface
-    importe.centimos < 0 -> MaterialTheme.colorScheme.onSurface
-    else -> null
 }
 
 private val MESES = listOf(

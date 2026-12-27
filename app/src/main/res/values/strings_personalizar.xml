@@ -57,22 +57,18 @@
     <string name="personalizar_pantalla_cuenta">Pantalla de una cuenta</string>
 
     <!-- Las secciones de Movimientos. -->
-    <string name="personalizar_mov_accesos">Buscar y análisis</string>
+    <string name="personalizar_mov_accesos">Análisis, etiquetas y palabras clave</string>
     <string name="personalizar_mov_resumen">Resumen del mes</string>
     <string name="personalizar_mov_por_revisar">Por revisar</string>
     <string name="personalizar_mov_lista">Movimientos del mes</string>
 
     <!-- Las del análisis del mes. -->
-    <string name="personalizar_ana_ano">Resumen del año</string>
+    <string name="personalizar_ana_ano">El año</string>
     <string name="personalizar_ana_presupuestos">Presupuestos</string>
-    <string name="personalizar_ana_gastos_categoria">Gastos por categoría</string>
-    <string name="personalizar_ana_ingresos_gastos">Ingresos y gastos de 12 meses</string>
-    <string name="personalizar_ana_resumen">Gastos del mes</string>
-    <string name="personalizar_ana_ritmo">Ritmo de gasto</string>
-    <string name="personalizar_ana_categorias">Cada categoría frente a su media</string>
+    <string name="personalizar_ana_ingresos_gastos">Los últimos 12 meses</string>
+    <string name="personalizar_ana_resumen">El mes</string>
+    <string name="personalizar_ana_categorias">En qué se va</string>
     <string name="personalizar_ana_comercios">Dónde más gastáis</string>
-    <string name="personalizar_ana_evolucion">Evolución del año</string>
-    <string name="personalizar_ana_suscripciones">Suscripciones y recibos</string>
 
     <!-- Las de Cartera. -->
     <string name="personalizar_car_pendiente">Pendiente de decidir</string>

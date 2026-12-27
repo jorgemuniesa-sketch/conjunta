@@ -120,8 +120,7 @@ class EntradaMenu(
 @Composable
 fun GrupoMenu(titulo: String, entradas: List<EntradaMenu>, modifier: Modifier = Modifier) {
     if (entradas.isEmpty()) return
-    Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
-        CabeceraSeccion(titulo, Modifier.padding(horizontal = Espacio.margen))
+    Seccion(titulo, modifier) {
         entradas.forEach { FilaMenu(it) }
     }
 }
