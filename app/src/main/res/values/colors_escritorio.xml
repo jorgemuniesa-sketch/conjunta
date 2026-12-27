@@ -11,7 +11,6 @@
     <color name="escritorio_positivo">#FF0C7A4D</color>
     <color name="escritorio_negativo">#FFC02A2A</color>
     <!-- La línea entre filas (trazo), la pista de la barra (surfaceVariant) y los bloques de mientras carga. -->
-    <color name="escritorio_trazo">#FFE1E4EA</color>
     <color name="escritorio_pista">#FFECEEF2</color>
     <color name="escritorio_hueso">#FFECEEF2</color>
     <!-- El mes pasado a estas alturas, en la barra de «Este mes». -->
