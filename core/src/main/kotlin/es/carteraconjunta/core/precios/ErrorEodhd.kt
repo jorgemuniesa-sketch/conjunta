@@ -10,7 +10,7 @@ sealed class ErrorEodhd(mensaje: String) : Exception(mensaje) {
     abstract val detieneLaPasada: Boolean
 
     /** HTTP 401: falta la clave o no es válida. Hay que cambiarla en Ajustes. */
-    class TokenInvalido : ErrorEodhd("La clave de EODHD no es válida. Hay que revisarla en Ajustes → Precios.") {
+    class TokenInvalido : ErrorEodhd("La clave de EODHD no es válida. Revisadla en Ajustes, en «Claves».") {
         override val detieneLaPasada = true
     }
 

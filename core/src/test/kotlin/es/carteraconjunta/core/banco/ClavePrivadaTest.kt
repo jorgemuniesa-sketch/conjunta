@@ -54,10 +54,10 @@ class ClavePrivadaTest {
     fun mensajesClarosConArchivosEquivocados() {
         fun mensaje(texto: String) = assertThrows(ClaveNoValida::class.java) { ClavePrivada.dePem(texto) }.message!!
         assertTrue(mensaje("").contains("vacío"))
-        assertTrue(mensaje("hola").contains("No es un archivo .pem"))
+        assertTrue(mensaje("hola").contains("Eso no es una clave"))
         assertTrue(mensaje(pem("PUBLIC KEY", par.public.encoded)).contains("parte pública"))
         assertTrue(mensaje(pem("ENCRYPTED PRIVATE KEY", byteArrayOf(1, 2))).contains("contraseña"))
-        assertTrue(mensaje(pem("PRIVATE KEY", byteArrayOf(1, 2, 3))).contains("no contiene una clave RSA"))
+        assertTrue(mensaje(pem("PRIVATE KEY", byteArrayOf(1, 2, 3))).contains("no hay ninguna clave que sirva"))
     }
 
     @Test

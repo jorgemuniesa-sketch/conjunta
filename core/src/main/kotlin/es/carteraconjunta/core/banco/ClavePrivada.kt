@@ -16,10 +16,10 @@ class ClavePrivada private constructor(private val pkcs8: ByteArray) {
         val clave = try {
             KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
         } catch (e: Exception) {
-            throw ClaveNoValida("El archivo no contiene una clave RSA válida")
+            throw ClaveNoValida("Ahí no hay ninguna clave que sirva. Es el archivo acabado en «.pem» que descarga Enable Banking")
         }
         val bits = (clave as? RSAPrivateCrtKey)?.modulus?.bitLength() ?: 0
-        if (bits < 2048) throw ClaveNoValida("La clave es demasiado corta ($bits bits); se esperan al menos 2048")
+        if (bits < 2048) throw ClaveNoValida("La clave es demasiado corta ($bits bits). Generad otra en Enable Banking, de 2048 o más")
     }
 
     val pkcs8Base64: String get() = Base64.getEncoder().encodeToString(pkcs8)
@@ -35,20 +35,20 @@ class ClavePrivada private constructor(private val pkcs8: ByteArray) {
         /** Acepta `BEGIN PRIVATE KEY` (PKCS#8, lo que descarga Enable Banking) y `BEGIN RSA PRIVATE KEY` (PKCS#1). */
         fun dePem(texto: String): ClavePrivada {
             val bloque = BLOQUE.find(texto) ?: throw ClaveNoValida(
-                if (texto.isBlank()) "El archivo está vacío" else "No es un archivo .pem con una clave privada",
+                if (texto.isBlank()) "Está vacío" else "Eso no es una clave. Es el archivo acabado en «.pem» que descarga Enable Banking",
             )
             val tipo = bloque.groupValues[1]
             val der = try {
                 Base64.getMimeDecoder().decode(bloque.groupValues[2].trim())
             } catch (e: IllegalArgumentException) {
-                throw ClaveNoValida("El contenido del .pem está dañado")
+                throw ClaveNoValida("La clave está cortada o dañada. Volved a copiarla entera")
             }
             return when (tipo) {
                 "PRIVATE KEY" -> ClavePrivada(der)
                 "RSA PRIVATE KEY" -> ClavePrivada(pkcs1APkcs8(der))
-                "ENCRYPTED PRIVATE KEY" -> throw ClaveNoValida("La clave está protegida con contraseña; usad el .pem sin cifrar que descarga Enable Banking")
-                "CERTIFICATE", "PUBLIC KEY" -> throw ClaveNoValida("Es la parte pública; hace falta el .pem con la clave privada")
-                else -> throw ClaveNoValida("Tipo de clave no admitido: $tipo")
+                "ENCRYPTED PRIVATE KEY" -> throw ClaveNoValida("La clave tiene contraseña. Usad el archivo tal como lo descarga Enable Banking")
+                "CERTIFICATE", "PUBLIC KEY" -> throw ClaveNoValida("Esa es la parte pública de la clave. Hace falta la privada, la que descarga Enable Banking")
+                else -> throw ClaveNoValida("Esa clave no es de Enable Banking ($tipo)")
             }
         }
 
