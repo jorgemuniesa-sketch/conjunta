@@ -84,6 +84,9 @@ fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vist
  * Antes de cobrar, con lo que falta por entrar y la previsión de gasto a fin de mes ([AhorroPrevisto]), dice cómo acabaría
  * el ahorro: «Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +412,50 €.».
  *
+ * Sin ninguna cuenta en la vista ([hayCuentas]) no hay mes que contar, y se dice eso: «Ana aún no ha gastado nada» no se
+ * sabe si es verdad.
+ *
  * En la vista conjunta no van las cifras: allí lo que entra son traspasos, que no son ingresos, y lo cuenta la sección de la
  * cuenta conjunta, que va justo debajo.
  */
@@ -97,6 +100,7 @@ fun TarjetaEsteMes(
     vista: Vista = Vista.TOTAL,
     nombre: String = "",
     deLaVista: InicioDeVista? = null,
+    hayCuentas: Boolean = true,
 ) {
     val ir = abrirEnMovimientos(alAbrir)
     val abrir: (CifraDelMes) -> (() -> Unit)? = { cifra -> ir?.let { { it(DestinoMovimientos.Cifra(cifra, mes)) } } }
@@ -106,8 +110,20 @@ fun TarjetaEsteMes(
             Cargando(compacto = true)
             return@Tarjeta
         }
+        if (!hayCuentas) {
+            Frase(
+                when (vista) {
+                    Vista.TOTAL -> stringResource(R.string.mes_sin_cuentas_total)
+                    Vista.CONJUNTA -> stringResource(R.string.mes_sin_cuentas_conjunta)
+                    else -> stringResource(R.string.mes_sin_cuentas_persona, nombre)
+                },
+            )
+            return@Tarjeta
+        }
         val acumulado = deLaVista?.acumulado
-        Frase(fraseDelMes(vista, nombre, totales.gastos, deLaVista?.habitual, deLaVista?.prevision?.hoy?.dayOfMonth ?: 1))
+        Frase(
+            fraseDelMes(vista, nombre, totales.gastos, deLaVista?.habitual, deLaVista?.prevision?.hoy?.dayOfMonth ?: 1, deCategorias = totales.gastosDeCategorias),
+        )
         if (acumulado != null && totales.gastos.centimos > 0) {
             val alTocar = abrir(CifraDelMes.GASTOS)
             val verGastos = stringResource(R.string.mes_ver_gastos)

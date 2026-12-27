@@ -83,6 +83,15 @@ internal fun ResumenCartera(cartera: CarteraDeVista, vista: Vista, nombreVista: 
                     .takeIf { ter != null },
             ),
         )
+        // Con algún ETF sin su comisión puesta, lo que cuesta al año es solo lo de los demás: se dice cuál falta.
+        val sinComision = cartera.coste.sinTer.map { isin -> cartera.filas.firstOrNull { it.etf.isin == isin }?.etf?.nombre ?: isin }
+        if (ter != null && sinComision.isNotEmpty()) {
+            Text(
+                stringResource(R.string.cartera_coste_sin_ter, sinComision.joinToString(", ")),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         GanadoAlVender(cifras.realizada)
         if (rentabilidad != null) AyudaPlegada(stringResource(R.string.cartera_rinde_explicacion), etiqueta = stringResource(R.string.cartera_rinde_ayuda))
     }

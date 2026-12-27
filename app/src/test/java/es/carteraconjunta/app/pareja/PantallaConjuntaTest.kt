@@ -183,7 +183,7 @@ class PantallaConjuntaTest {
     @Test
     fun elMesDiceLoQueQuedaEntraYSaleConElSaldoYPorCategoria() {
         abrir()
-        esperar("Este mes han quedado 1.940\u00A0€ en la conjunta.")
+        esperar("Este mes han entrado 1.940\u00A0€ más de los que han salido.")
         cifra("Entra", "1.952,00\u00A0€")
         cifra("Sale", "12,50\u00A0€")
         cifra("Saldo hoy", "1.500,00\u00A0€")
@@ -233,7 +233,7 @@ class PantallaConjuntaTest {
         DatosDePareja.movimiento(app, DE_ANA, "vuelta-entra", hoy, 10_000, "TRASPASO A ANA", "traspaso", par = "par-vuelta")
         abrir()
         // En bruto: sale de la conjunta, así que resta de lo que queda, y en qué se va dice que es un traspaso.
-        esperar("Este mes han quedado 1.840\u00A0€ en la conjunta.")
+        esperar("Este mes han entrado 1.840\u00A0€ más de los que han salido.")
         cifra("Sale", "112,50\u00A0€")
         esperar(NombreVisible.de("TRASPASO A ANA"))
         esperar("6 movimientos en el periodo")
@@ -267,16 +267,16 @@ class PantallaConjuntaTest {
         DatosDePareja.traspasoDeAna(app, "pasado", hoy.withDayOfMonth(1).minusMonths(1), 40_000)
         DatosDePareja.traspasoDeAna(app, "viejo", hoy.withDayOfMonth(1).minusMonths(14), 70_000)
         abrir()
-        esperar("Este mes han quedado 1.940\u00A0€ en la conjunta.")
+        esperar("Este mes han entrado 1.940\u00A0€ más de los que han salido.")
         pantalla.onNodeWithText("12 meses").performClick()
-        esperar("han quedado 2.340\u00A0€ en la conjunta.", subcadena = true)
+        esperar("han entrado 2.340\u00A0€ más de los que han salido.", subcadena = true)
         cifra("Entra", "2.352,00\u00A0€")
         esperar("1.250,00\u00A0€")
         esperar("6 movimientos en el periodo")
         pantalla.onNodeWithText("Este año").performClick()
         esperar("Este año", subcadena = true)
         pantalla.onNodeWithText("Este mes").performClick()
-        esperar("Este mes han quedado 1.940\u00A0€ en la conjunta.")
+        esperar("Este mes han entrado 1.940\u00A0€ más de los que han salido.")
     }
 
     @Test

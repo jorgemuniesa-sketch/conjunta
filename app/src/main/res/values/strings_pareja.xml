@@ -60,7 +60,8 @@
     <string name="pareja_frase_mes">Este mes</string>
     <string name="pareja_frase_ano">Este año</string>
     <string name="pareja_frase_doce">En 12 meses</string>
-    <string name="pareja_frase_queda">%1$s han quedado **%2$s** en la conjunta.</string>
+    <!-- Lo que ha cambiado el saldo, no lo que hay en la cuenta: por eso no dice «han quedado» (ver «Diferencia»). -->
+    <string name="pareja_frase_queda">%1$s han entrado **%2$s más** de los que han salido.</string>
     <string name="pareja_frase_falta">%1$s han salido **%2$s más** de los que han entrado.</string>
     <string name="pareja_frase_igual">%1$s ha salido lo mismo que ha entrado.</string>
     <string name="pareja_frase_nada">%1$s no ha entrado ni salido nada.</string>

@@ -211,9 +211,13 @@ class Preferencias(context: Context) {
 
         /**
          * `secciones_inicio`, `secciones_cartera`… Lo ordenado antes de «Dos tintas» (`inicio_tarjetas`, `pantalla_<id>`) no se
-         * lee: eran otras pantallas, con otras secciones, y aquí se empieza por lo de fábrica.
+         * lee: eran otras pantallas, con otras secciones, y aquí se empieza por lo de fábrica. La de un ETF y la de una cuenta
+         * tienen las mismas de siempre y siguen en su clave: lo que cada persona ordenó en ellas no se pierde.
          */
-        fun claveDisposicion(pantalla: String): String = "secciones_$pantalla"
+        fun claveDisposicion(pantalla: String): String = if (pantalla in COMO_SIEMPRE) "pantalla_$pantalla" else "secciones_$pantalla"
+
+        /** Los ids de `PantallaPersonalizable.ETF` y `CUENTA`. */
+        val COMO_SIEMPRE = setOf("etf", "cuenta")
 
         /** `periodo_inicio`, `periodo_etf`…: una por gráfica. */
         fun clavePeriodo(grafica: String): String = "periodo_$grafica"

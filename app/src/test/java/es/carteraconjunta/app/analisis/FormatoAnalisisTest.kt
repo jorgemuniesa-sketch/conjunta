@@ -14,6 +14,10 @@ class FormatoAnalisisTest {
         assertEquals("1.235\u00A0€", FormatoAnalisis.eurosRedondos(Dinero(123_450)))
         assertEquals("-12\u00A0€", FormatoAnalisis.eurosRedondos(Dinero(-1_150)))
         assertEquals("0\u00A0€", FormatoAnalisis.eurosRedondos(Dinero.CERO))
+        // Lo que redondearía a cero va al céntimo: «Lleváis gastados 0 €» no sería verdad.
+        assertEquals("0,30\u00A0€", FormatoAnalisis.eurosRedondos(Dinero(30)))
+        assertEquals("-0,49\u00A0€", FormatoAnalisis.eurosRedondos(Dinero(-49)))
+        assertEquals("1\u00A0€", FormatoAnalisis.eurosRedondos(Dinero(50)))
     }
 
     @Test

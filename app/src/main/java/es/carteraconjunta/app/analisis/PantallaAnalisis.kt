@@ -123,7 +123,7 @@ fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, nombre:
     val acumulado = analisis.acumulado
     fun abrir(cifra: CifraDelMes): (() -> Unit)? = alVerCifra?.let { { it(cifra) } }
     Tarjeta(modifier, separacion = Espacio.l) {
-        Frase(fraseDelMes(analisis.vista, nombre, t.gastos, analisis.habitual, acumulado.actual.size, analisis.mes.takeUnless { analisis.enCurso }))
+        Frase(fraseDelMes(analisis.vista, nombre, t.gastos, analisis.habitual, acumulado.actual.size, analisis.mes.takeUnless { analisis.enCurso }, t.gastosDeCategorias))
         if (t.gastos.centimos > 0) {
             val ver = accionDe(CifraDelMes.GASTOS)
             val alTocar = abrir(CifraDelMes.GASTOS)
@@ -136,7 +136,8 @@ fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, nombre:
         }
         Cifras(
             listOfNotNull(
-                Cifra(stringResource(R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(t.ingresos)), accion = accionDe(CifraDelMes.INGRESOS), alTocar = abrir(CifraDelMes.INGRESOS)),
+                // En la conjunta casi todo lo que entra son traspasos, que no son ingresos: «Ha entrado» ahí no sería verdad.
+                Cifra(stringResource(if (analisis.vista == Vista.CONJUNTA) R.string.analisis_ingresos else R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(t.ingresos)), accion = accionDe(CifraDelMes.INGRESOS), alTocar = abrir(CifraDelMes.INGRESOS)),
                 Cifra(
                     stringResource(R.string.analisis_ahorro),
                     importeEnPantalla(FormatoAnalisis.eurosRedondosConSigno(t.ahorro)),

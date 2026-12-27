@@ -37,13 +37,16 @@ object Acumulado {
 
     /**
      * El ritmo habitual para cada día de [mes] en [movimientos] (los de la vista), con los [meses] anteriores; null si son
-     * menos de [MINIMO_HABITUAL]. En un mes más corto, después de su último día cuenta lo gastado en él.
+     * menos de [MINIMO_HABITUAL]. En un mes más corto, después de su último día cuenta lo gastado en él; y el último día de
+     * [mes] se compara con los meses previos enteros, aunque fueran más largos, como en los destacados y el día a día: la
+     * hipoteca del 31 de octubre no puede faltar en lo habitual de noviembre.
      */
     fun habitual(movimientos: List<Movimiento>, mes: YearMonth, meses: Int): RitmoHabitual? {
         if (meses < MINIMO_HABITUAL) return null
         val previos = (1..meses).map { serie(movimientos, mes.minusMonths(it.toLong())) }
         val rara = if (meses >= 5) 1 else 0
-        val porDia = (0 until mes.lengthOfMonth()).map { d -> previos.map { it.getOrElse(d) { _ -> it.last() } }.sorted() }
+        val ultimo = mes.lengthOfMonth() - 1
+        val porDia = (0..ultimo).map { d -> previos.map { if (d == ultimo) it.last() else it.getOrElse(d) { _ -> it.last() } }.sorted() }
         return RitmoHabitual(
             meses = meses,
             medio = porDia.map(Analisis::habitual),

@@ -53,9 +53,10 @@
     <string name="ano_sujeto_total_cerrado">Ahorrasteis</string>
     <string name="ano_sujeto_persona">%1$s lleva ahorrados</string>
     <string name="ano_sujeto_persona_cerrado">%1$s ahorró</string>
-    <string name="ano_sujeto_conjunta">En la cuenta conjunta han quedado</string>
+    <!-- La conjunta se llena con traspasos, que no son ingresos: de ella se dice lo gastado, no lo ahorrado. -->
+    <string name="ano_frase_conjunta">De la cuenta conjunta se han gastado **%1$s** en %2$d.</string>
     <string name="ano_frase">%1$s **%2$s**, el **%3$s** de lo que ha entrado.</string>
     <string name="ano_frase_sin_tasa">%1$s **%2$s**.</string>
     <string name="ano_frase_negativa">Han salido **%1$s más** de lo que ha entrado.</string>
-    <string name="ano_mes_detalle">Entraron %1$s y salieron %2$s</string>
+    <string name="ano_mes_detalle">%1$s de ingresos y %2$s de gastos</string>
 </resources>
