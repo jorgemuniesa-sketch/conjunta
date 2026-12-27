@@ -1,9 +1,9 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
-import es.carteraconjunta.app.ui.componentes.ANCHO_ENTRAR
+import es.carteraconjunta.app.ui.componentes.ANCHO_ETIQUETA
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Dato
@@ -59,8 +59,10 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.hastaElBorde
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.EtiquetaUsada
 import es.carteraconjunta.core.etiquetas.Etiquetas
 
 /*
@@ -101,21 +103,16 @@ internal fun TarjetaAnotacion(
             accion = stringResource(R.string.movimientos_nota_editar),
             alTocar = alEditarNota,
         )
-        // En una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja.
-        val sugeridas: (@Composable ColumnScope.() -> Unit)? = if (rapidas.isEmpty()) {
-            null
-        } else {
-            {
-                // Sin ninguna puesta, la fila lleva su flecha a la derecha: hasta el borde hay que cruzar también su sitio.
-                val hastaElCanto = if (etiquetas.isEmpty()) Espacio.margen + Espacio.s + ANCHO_ENTRAR else Espacio.margen
-                Row(Modifier.hastaElBorde(hastaElCanto).horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
+        if (etiquetas.isEmpty()) {
+            // Sin ninguna, una fila como la de la nota. Las que se proponen van debajo, en su línea: dentro, tocar la fila en
+            // medio ponía una sin querer.
+            val anadir = stringResource(R.string.movimientos_etiqueta_anadir_primera)
+            Dato(stringResource(R.string.movimientos_etiquetas), anadir, accion = anadir, alTocar = alAnadirEtiqueta)
+            if (rapidas.isNotEmpty()) {
+                Box(Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(start = Espacio.margen + ANCHO_ETIQUETA)) {
+                    Sugeridas(rapidas, Modifier.padding(vertical = Espacio.xs), alPonerEtiqueta)
                 }
             }
-        }
-        if (etiquetas.isEmpty()) {
-            // Sin ninguna, una fila como la de la nota.
-            Dato(stringResource(R.string.movimientos_etiquetas), stringResource(R.string.movimientos_etiqueta_anadir_primera), accion = stringResource(R.string.movimientos_etiqueta_anadir_primera), alTocar = alAnadirEtiqueta, extra = sugeridas)
         } else {
             Dato(stringResource(R.string.movimientos_etiquetas), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -124,9 +121,17 @@ internal fun TarjetaAnotacion(
                         Text(stringResource(R.string.movimientos_etiqueta_anadir), style = MaterialTheme.typography.titleSmall)
                     }
                 }
-                sugeridas?.invoke(this)
+                if (rapidas.isNotEmpty()) Sugeridas(rapidas, Modifier.hastaElBorde(), alPonerEtiqueta)
             }
         }
+    }
+}
+
+/** Las etiquetas que se proponen, en una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja. */
+@Composable
+private fun Sugeridas(rapidas: List<EtiquetaUsada>, modifier: Modifier, alPoner: (String) -> Unit) {
+    Row(modifier.horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPoner(usada.etiqueta) } }
     }
 }
 

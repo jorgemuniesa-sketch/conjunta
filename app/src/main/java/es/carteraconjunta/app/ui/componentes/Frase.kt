@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.LetraCenida
+import kotlin.math.roundToInt
 
 /*
  * Cómo habla la app: una frase que dice lo que pasa y, debajo, un libro de cuentas. La frase va en letra ceñida, con lo
@@ -279,7 +280,7 @@ internal fun anchosDeTira(fracciones: List<Float>, minimos: List<Int>, total: In
     while (true) {
         val libre = total - fijos.sumOf { minimos[it] }
         val suma = pesos.withIndex().filter { it.index !in fijos }.sumOf { it.value.toDouble() }
-        fun parte(i: Int) = if (suma > 0) (pesos[i] * libre / suma).toInt() else 0
+        fun parte(i: Int) = if (suma > 0) (pesos[i] * libre / suma).roundToInt() else 0
         val cortos = if (justos) emptyList() else pesos.indices.filter { it !in fijos && parte(it) < minimos[it] }
         if (cortos.isEmpty() || fijos.size + cortos.size == pesos.size) {
             val anchos = pesos.indices.map { if (it in fijos) minimos[it] else maxOf(parte(it), if (justos) 0 else minimos[it]) }
@@ -321,8 +322,7 @@ fun Dato(
             if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             extra?.invoke(this)
         }
-        // Con algo debajo (las etiquetas que se proponen), la flecha es de la primera línea: en medio lo pisaba.
-        if (alTocar != null) Entrar(Modifier.padding(start = Espacio.s).align(if (extra == null) Alignment.CenterVertically else Alignment.Top))
+        if (alTocar != null) Entrar(Modifier.padding(start = Espacio.s).align(Alignment.CenterVertically))
     }
 }
 

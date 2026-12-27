@@ -187,9 +187,14 @@ La cabecera (la flecha y el título) no se desplaza. Entra desde la derecha con 
 | `FilaMenu` / `GrupoMenu` | Algo que se abre, con cómo está ahora debajo |
 | `InterruptorDeLibro` | Algo que se enciende o se apaga; se toca la fila entera |
 | `Cifras` | Dos o tres cifras hermanas en columnas |
-| `Tira` | De qué está hecho un total, con cada nombre debajo de su trozo |
+| `Tira` | De qué está hecho un total, con cada nombre debajo de su trozo y siempre a su tamaño |
 
-Toda fila mide al menos 56 dp, y la que se toca lleva su flecha.
+Toda fila mide al menos 56 dp. La que se toca y no lleva importe tiene su flecha. La columna de los importes mide lo mismo en
+toda la app y crece con la letra del móvil (`columnaDeImportes`). Lo que ya dice el título de una lista no se repite en cada
+fila (`LoSabido`).
+
+La pantalla de una cifra (una categoría, una etiqueta, los gastos del mes) abre con `FraseDeCifra`: la frase, lo que hay que
+saber de ella y, plegado, qué cuenta y qué no.
 
 ### Avisos
 
