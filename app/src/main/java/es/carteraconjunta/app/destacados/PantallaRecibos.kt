@@ -60,7 +60,8 @@ import es.carteraconjunta.app.ui.componentes.Libro
 import es.carteraconjunta.app.ui.componentes.Pastilla
 import es.carteraconjunta.app.ui.componentes.Portada
 import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
+import es.carteraconjunta.app.ui.componentes.nieblaArriba
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
@@ -155,16 +156,16 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
         CabeceraInterior(stringResource(R.string.inicio), alVolver, stringResource(R.string.recibos_titulo), Modifier.padding(horizontal = Espacio.margen))
+        SelectorVistaFijo(vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) })
         Column(
             Modifier
                 .weight(1f)
+                .nieblaArriba(desplazamiento)
                 .verticalScroll(desplazamiento)
                 .padding(horizontal = Espacio.margen)
-                .padding(bottom = if (quitado != null) 96.dp else Espacio.xxl),
+                .padding(top = Espacio.bajoSelector, bottom = if (quitado != null) 96.dp else Espacio.xxl),
             verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
-            SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) })
-
             val listo = grupos
             when {
                 // Mientras llega el primer cálculo no se dice que no hay recibos: aún no se sabe.

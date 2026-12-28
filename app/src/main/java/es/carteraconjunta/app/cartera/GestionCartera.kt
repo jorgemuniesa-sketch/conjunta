@@ -145,7 +145,10 @@ private fun Planes(estado: EstadoCartera, nombre: (Persona) -> String, acciones:
                 alTocar = { acciones.editarPlan(p) },
             )
         }
-        BotonAnadir(stringResource(R.string.cartera_plan_anadir), { acciones.anadirPlan(null) }, modifier = Modifier.conTextoAlineado())
+        FlowRow(Modifier.conTextoAlineado(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            BotonAnadir(stringResource(R.string.cartera_plan_anadir), { acciones.anadirPlan(null) })
+            BotonArchivo(stringResource(R.string.cartera_planes_importar), acciones.importarPartida)
+        }
         Saveback(estado, nombre, acciones)
     }
 }

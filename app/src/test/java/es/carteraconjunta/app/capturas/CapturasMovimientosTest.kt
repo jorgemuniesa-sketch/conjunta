@@ -452,8 +452,7 @@ class CapturasMovimientosTest : CapturasBase() {
             foto("movimientos-detalle-cuenta-de-fuera")
             pulsar("Categoría")
             esperar("Bizum")
-            // La primera es la de la tira de la lista, que está detrás de la hoja.
-            pulsar("Vivienda", indice = 1)
+            pulsar("Vivienda")
             esperar("A partir de ahora, lo que vaya a la cuenta ···4444 irá a Vivienda", subcadena = true)
             foto("movimientos-regla-por-cuenta-aprendida")
             // Se deshace y se vuelve a la automática para que la pasada en oscuro empiece igual.

@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.cartera.DatosDePartida
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
@@ -131,5 +132,28 @@ class RepositorioCarteraTest {
     fun elEsquemaExportadoDeLaVersion1SeCrea() {
         // Si alguien cambia las tablas sin subir la versión ni añadir migración, esto o Room fallan.
         migraciones.createDatabase(1).close()
+    }
+
+    @Test
+    fun importarUnArchivoConPlanesSustituyeALosDeAntesYRepetirNoCambiaNada() = runTest {
+        repo.guardarFondo(world)
+        repo.guardarPlan(plan)
+        val texto = """
+            ETF;IE00B5BMR087;SXR8;S&P 500 inventado;sp500;0,07
+            PARTIDA;yo;IE00B4L5Y983;2;100;28/12/2026
+            PLAN;yo;IE00B5BMR087;25;cualquiera;04/01/2027
+            PLAN;yo;IE00B4L5Y983;45;cualquiera;04/01/2027
+        """.trimIndent()
+        val datos = (DatosDePartida.leer(texto, Persona.P1, setOf(world.isin)) as DatosDePartida.Lectura.Valida).datos
+        repo.importar(datos)
+        assertEquals(listOf(world.isin, "IE00B5BMR087").sorted(), repo.fondos.first().map { it.isin }.sorted())
+        assertEquals(1, repo.participaciones.first().size)
+        val planes = repo.planes.first()
+        assertEquals(3, planes.size)
+        assertEquals(LocalDate.of(2027, 1, 3), planes.single { it.id == "plan-1" }.fin)
+        assertEquals(listOf(2_500L, 4_500L), planes.filter { it.fin == null }.map { it.importe.centimos }.sorted())
+
+        repo.importar(datos)
+        assertEquals(planes.toSet(), repo.planes.first().toSet())
     }
 }

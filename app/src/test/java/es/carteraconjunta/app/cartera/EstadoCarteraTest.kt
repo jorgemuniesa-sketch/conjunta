@@ -3,6 +3,7 @@ package es.carteraconjunta.app.cartera
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.suma
 import es.carteraconjunta.core.modelo.AsignacionCompra
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
@@ -116,7 +117,7 @@ class EstadoCarteraTest {
         assertTrue(conjunta.filas.isEmpty())
         assertTrue(conjunta.sinPosicion.isEmpty())
         assertFalse(conjunta.conPosiciones)
-        assertEquals(Dinero.CERO, conjunta.aportacionSemanal)
+        assertEquals(Dinero.CERO, conjunta.loDeCadaSemana())
     }
 
     @Test
@@ -147,12 +148,10 @@ class EstadoCarteraTest {
 
     @Test
     fun laAportacionSemanalEsLaDeLosPlanesActivosHoyDeLaVista() {
-        // El plan de Ana terminó en agosto y el detectado aún no tiene ETF: solo cuenta el de Luis.
-        assertEquals(euros("50"), estado.vistas.getValue(Vista.TOTAL).aportacionSemanal)
-        assertEquals(1, estado.vistas.getValue(Vista.TOTAL).planesActivos)
-        assertEquals(euros("50"), estado.vistas.getValue(Vista.P2).aportacionSemanal)
-        assertEquals(Dinero.CERO, estado.vistas.getValue(Vista.P1).aportacionSemanal)
-        assertEquals(0, estado.vistas.getValue(Vista.P1).planesActivos)
+        // El plan de Ana terminó en agosto. De Luis cuentan los dos: el detectado aún no tiene ETF, pero su dinero ya sale.
+        assertEquals(euros("75"), estado.vistas.getValue(Vista.TOTAL).loDeCadaSemana())
+        assertEquals(euros("75"), estado.vistas.getValue(Vista.P2).loDeCadaSemana())
+        assertEquals(Dinero.CERO, estado.vistas.getValue(Vista.P1).loDeCadaSemana())
     }
 
     @Test
@@ -304,4 +303,6 @@ class EstadoCarteraTest {
         assertEquals("30,00\u00A0€ los miércoles desde el 1\u00A0ene 2026 hasta el 31\u00A0ago 2026", cuandoPlan(planTerminado))
         assertEquals("25,00\u00A0€ una vez por semana desde el 3\u00A0sept 2026", cuandoPlan(planDetectado.copy(diaSemana = Plan.CUALQUIER_DIA)))
     }
+
+    private fun CarteraDeVista.loDeCadaSemana(): Dinero = aportaciones.values.map { it.importe }.suma()
 }

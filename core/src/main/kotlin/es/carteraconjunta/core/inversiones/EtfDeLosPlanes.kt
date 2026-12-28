@@ -66,11 +66,11 @@ object EtfDeLosPlanes {
             if (pendientes.isEmpty()) continue
 
             // 1. Por el concepto de sus ejecuciones.
-            val ejecuciones = ejecuciones(persona, cuentas, movimientos, suyos, compras)
             val porConcepto = mutableMapOf<String, String>()
             // Sin los cuadres, como en las compras (ComprasAutomaticas.deducir): las dos llegan al mismo ETF.
             val isinsSuyos = etfsDe(persona, partida, emptyList(), compras, planes)
             val fondosSuyos = fondos.filter { it.isin in isinsSuyos }
+            val ejecuciones = ejecuciones(persona, cuentas, movimientos, suyos, compras, fondos, fondosSuyos)
             for (plan in pendientes) {
                 val dichos = ejecuciones[plan.id].orEmpty().mapNotNull { ConceptoInversion.etf(it, fondos, fondosSuyos) }.distinctBy { it.isin }
                 val etf = dichos.singleOrNull() ?: continue
@@ -143,7 +143,8 @@ object EtfDeLosPlanes {
 
     /**
      * Las salidas que le tocan a cada plan de la persona, por su id: el mismo reparto que en las compras
-     * ([ComprasAutomaticas.deducir]), sin las que alguien asignó a mano.
+     * ([ComprasAutomaticas.deducir]), sin las que alguien asignó a mano. Con [fondos] y los [suyos] de la persona, cada
+     * salida que dice su ETF va al plan de ese ETF.
      */
     fun ejecuciones(
         persona: Persona,
@@ -151,13 +152,24 @@ object EtfDeLosPlanes {
         movimientos: List<Movimiento>,
         planes: List<Plan>,
         compras: List<Compra>,
+        fondos: Collection<Fondo> = emptyList(),
+        suyos: Collection<Fondo> = fondos,
     ): Map<String, List<Movimiento>> {
-        val aMano = compras.filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }.mapTo(HashSet()) { it.movimientoId }
+        val aMano = asignadasAMano(persona, compras)
         val salidas = ComprasAutomaticas.salidasDeInversion(persona, cuentas, movimientos).filter { it.id !in aMano }
         val porId = salidas.associateBy { it.id }
-        return ComprasAutomaticas.repartir(salidas, planes.filter { it.persona == persona }) { it.id }
+        val etfDicho = { m: Movimiento -> ConceptoInversion.etf(m, fondos, suyos)?.isin }
+        return ComprasAutomaticas.repartir(salidas, planes.filter { it.persona == persona }, etfDicho) { it.id }
             .entries.groupBy({ it.value.id }, { porId.getValue(it.key) })
     }
+
+    /** Los movimientos cuyo ETF eligió alguien a mano. */
+    internal fun asignadasAMano(persona: Persona, compras: List<Compra>): Set<String> =
+        compras.filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }.mapTo(HashSet()) { it.movimientoId }
+
+    /** Los ETF de [fondos] que se sabe que tiene la persona, para reconocer el nombre que les pone Trade Republic. */
+    fun fondosDe(persona: Persona, fondos: Collection<Fondo>, partida: List<Participaciones>, compras: List<Compra>, planes: List<Plan>): List<Fondo> =
+        etfsDe(persona, partida, emptyList(), compras, planes).let { suyos -> fondos.filter { it.isin in suyos } }
 
     /**
      * Los ETF que se sabe que tiene la persona: los de su partida, sus cuadres, sus compras con ETF y sus planes con ETF.

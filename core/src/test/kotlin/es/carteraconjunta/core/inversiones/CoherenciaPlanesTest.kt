@@ -192,8 +192,8 @@ class CoherenciaPlanesTest {
         assertEquals("viejo", deP1.getValue("w2").planId)
         assertEquals("viejo", deP1.getValue("w3").planId)
         assertEquals(List(7) { "variable" }, (1..7).map { deP1.getValue("v$it").planId })
-        // La que trae texto se lleva la segunda ejecución del lunes 9.
-        assertEquals(listOf("world", "sp"), listOf(deP1.getValue("a5").planId, deP1.getValue("s5").planId))
+        // La que dice en su texto que es de un plan elige primero: la otra del lunes 9 se lleva la segunda ejecución.
+        assertEquals(listOf("sp", "world"), listOf(deP1.getValue("a5").planId, deP1.getValue("s5").planId))
         // La compra suelta marcada a mano queda sin asignar; la que tiene otro ETF puesto a mano lo conserva, y su
         // ejecución del plan pasa a la otra salida marcada a mano esa semana.
         assertNull(deP1.getValue("m4").planId)

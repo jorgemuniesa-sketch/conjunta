@@ -1,10 +1,13 @@
 package es.carteraconjunta.app.cartera
 
+import androidx.room.withTransaction
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.datos.db.FondoE
 import es.carteraconjunta.app.datos.db.ParticipacionesE
 import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.cartera.DatosDePartida
+import es.carteraconjunta.core.cartera.PlanesDelArchivo
 import es.carteraconjunta.core.modelo.Cuadre
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Movimiento
@@ -64,6 +67,21 @@ class RepositorioCartera(private val db: BaseDatos, private val origen: () -> St
     suspend fun borrarParticipaciones(persona: Persona, isin: String) {
         val fila = db.participaciones().buscar(persona.id, isin) ?: return
         db.participaciones().guardar(fila.copy(borrado = true, actualizadoEn = ahora(), origen = origen()))
+    }
+
+    /**
+     * Guarda de una vez los datos de un archivo ([DatosDePartida]): los ETF, las participaciones y los planes, que
+     * sustituyen a los que tenía esa persona desde su primer día ([PlanesDelArchivo]). O entra todo o nada, y volver a
+     * importar lo mismo no cambia los planes.
+     */
+    suspend fun importar(datos: DatosDePartida.Leidos) = db.withTransaction {
+        datos.fondos.forEach { guardarFondo(it) }
+        datos.participaciones.forEach { guardarParticipaciones(it) }
+        val filas = db.cartera().planesConBorrados().filterNot { it.borrado }
+        val cambios = PlanesDelArchivo.cambios(filas.mapNotNull { it.aModelo() }, datos.planes)
+        cambios.terminados.forEach { guardarPlan(it) }
+        cambios.borrados.forEach { borrarPlan(it.id) }
+        cambios.nuevos.forEach { guardarPlan(it) }
     }
 
     /** Los cuadres con Trade Republic, del más antiguo al más reciente. */

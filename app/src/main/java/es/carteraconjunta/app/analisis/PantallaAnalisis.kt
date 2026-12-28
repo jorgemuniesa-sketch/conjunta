@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.analisis
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,13 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.bancos.recordarMesSinLeer
-import es.carteraconjunta.app.movimientos.DibujoDelMes
-import es.carteraconjunta.app.movimientos.LoGastado
+import es.carteraconjunta.app.movimientos.GastoDelMes
 import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.app.movimientos.RepartoPorCategoria
 import es.carteraconjunta.app.movimientos.accionDe
@@ -140,16 +137,16 @@ fun ResumenMensual(
             Frase(fraseSinLeer(analisis.mes, sinLeerDesde))
             return@Tarjeta
         }
-        LoGastado(t.gastos, analisis.habitual, acumulado.actual.size, cerrado = analisis.mes.takeUnless { analisis.enCurso }, deCategorias = t.gastosDeCategorias)
-        if (t.gastos.centimos > 0) {
-            val ver = accionDe(CifraDelMes.GASTOS)
-            val alTocar = abrir(CifraDelMes.GASTOS)
-            DibujoDelMes(
-                acumulado,
-                analisis.habitual,
-                if (alTocar == null) Modifier else Modifier.clickable(interactionSource = null, indication = null, onClickLabel = ver, role = Role.Button, onClick = alTocar),
-            )
-        }
+        GastoDelMes(
+            t.gastos,
+            acumulado,
+            analisis.habitual,
+            dia = acumulado.actual.size,
+            cerrado = analisis.mes.takeUnless { analisis.enCurso },
+            deCategorias = t.gastosDeCategorias,
+            accion = accionDe(CifraDelMes.GASTOS),
+            alTocar = abrir(CifraDelMes.GASTOS),
+        )
         Cifras(
             listOfNotNull(
                 Cifra(stringResource(R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(t.ingresos)), accion = accionDe(CifraDelMes.INGRESOS), alTocar = abrir(CifraDelMes.INGRESOS)),

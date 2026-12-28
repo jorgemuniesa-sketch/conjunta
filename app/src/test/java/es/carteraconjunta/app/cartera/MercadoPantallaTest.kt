@@ -92,8 +92,7 @@ class MercadoPantallaTest {
             filas = filas,
             sinPosicion = emptyList(),
             coste = CosteCartera(emptyList(), Dinero.CERO, null, emptyList()),
-            aportacionSemanal = Dinero.CERO,
-            planesActivos = 0,
+            aportaciones = emptyMap(),
             evolucion = emptyList(),
             mercado = periodos.associateBy { it.periodo },
         )

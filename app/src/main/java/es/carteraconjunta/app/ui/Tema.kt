@@ -186,6 +186,9 @@ object Espacio {
     /** Entre una tarjeta y la siguiente. */
     val entreSecciones = 12.dp
 
+    /** Lo que falta debajo del selector de vista fijo, que ya lleva [xs], para quedar a [entreSecciones] de la primera tarjeta. */
+    val bajoSelector = 8.dp
+
     /** Lo que se deja al final de una pantalla para que la barra flotante no tape lo último. */
     val bajoLaBarra = 112.dp
 }

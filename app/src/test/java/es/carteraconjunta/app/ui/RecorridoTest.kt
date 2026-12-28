@@ -176,13 +176,13 @@ class RecorridoTest {
 
         // En las cuatro vistas: patrimonio, este mes, cuentas, conjunta, objetivos, destacado, próximos cargos y la cartera.
         listOf("Total", "Ana", "Luis", "Conjunta").forEach { vista ->
-            pantalla.onNode(hasText(vista) and isSelectable()).performScrollTo().performClick()
+            pantalla.onNode(hasText(vista) and isSelectable()).performClick()
             esperar(if (vista == "Total") "Vuestros ETF, sin contar lo aportado" else vista, subcadena = true)
             pantalla.waitForIdle()
             assertEquals("Importes a la vista en $vista", emptyList<String>(), importesALaVista())
         }
         // Siguen estando las tarjetas (en la vista total, todas), solo que sin cifras.
-        pantalla.onNode(hasText("Total") and isSelectable()).performScrollTo().performClick()
+        pantalla.onNode(hasText("Total") and isSelectable()).performClick()
         esperar("Dinero en las cuentas")
         TARJETAS_CON_IMPORTES.forEach { esperar(it) }
     }

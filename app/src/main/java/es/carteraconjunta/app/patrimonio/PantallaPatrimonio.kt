@@ -40,7 +40,8 @@ import es.carteraconjunta.app.ui.componentes.ParteDeTira
 import es.carteraconjunta.app.ui.componentes.Portada
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
-import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
+import es.carteraconjunta.app.ui.componentes.nieblaArriba
 import es.carteraconjunta.app.ui.componentes.Tira
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
@@ -93,15 +94,17 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
 
     Column(modifier.fillMaxSize()) {
         CabeceraInterior(stringResource(R.string.inicio), alVolver, stringResource(R.string.patrimonio_titulo), Modifier.padding(horizontal = Espacio.margen))
+        SelectorVistaFijo(vista, nombres, app.preferencias::elegirVista)
+        val desplazamiento = rememberScrollState()
         Column(
             Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .nieblaArriba(desplazamiento)
+                .verticalScroll(desplazamiento)
                 .padding(horizontal = Espacio.margen)
-                .padding(top = Espacio.xs, bottom = Espacio.xxl),
+                .padding(top = Espacio.bajoSelector, bottom = Espacio.xxl),
             verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
-            SelectorVista(vista, nombres, app.preferencias::elegirVista)
             val deVista = estado?.get(vista)
             when {
                 // Mientras llega el primer cálculo no se pintan ceros: el esqueleto de lo que va a salir.

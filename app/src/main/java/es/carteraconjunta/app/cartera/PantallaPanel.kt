@@ -78,9 +78,10 @@ import es.carteraconjunta.app.ui.componentes.Hace
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.RejillaDeAtajos
-import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
+import es.carteraconjunta.app.ui.componentes.nieblaArriba
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.textoHace
 import es.carteraconjunta.app.ui.componentes.vistaElegida
@@ -252,7 +253,8 @@ internal fun PanelInicio(
                 // es verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el
                 // contenido, y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
                 Column(Modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.s)) { EsqueletoDePestana() }
-            } else {
+            } else Column(Modifier.fillMaxSize()) {
+                if (!vacio) SelectorVistaFijo(vista, nombres, alElegirVista, Modifier.padding(top = Espacio.xs))
                 PullToRefreshBox(
                     isRefreshing = actualizando,
                     // En el ámbito de la app: termina aunque se cambie de pestaña a medias, y al volver dice cómo fue.
@@ -260,23 +262,22 @@ internal fun PanelInicio(
                         haptico.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                         actualizar()
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     state = tirar,
                     indicator = { IndicadorActualizar(tirar, actualizando, Modifier.align(Alignment.TopCenter)) },
                 ) {
                     Column(
                         Modifier
                             .fillMaxSize()
+                            .nieblaArriba(desplazamiento)
                             .verticalScroll(desplazamiento)
                             .padding(horizontal = Espacio.margen)
-                            .padding(top = Espacio.xs, bottom = Espacio.xxl),
+                            .padding(top = if (vacio) Espacio.xs else Espacio.bajoSelector, bottom = Espacio.xxl),
                         verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
                     ) {
                         if (vacio) {
                             if (pasosALaVista != null) Bienvenida(app.preferencias.yo?.let(app.preferencias::nombre))
                             LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
-                        } else {
-                            SelectorVista(vista, nombres, alElegirVista)
                         }
 
                         // Con la app vacía los pasos son lo único que hay y van enteros, aquí. Con cuentas, lo primero es el

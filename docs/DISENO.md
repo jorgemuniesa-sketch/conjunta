@@ -44,7 +44,7 @@ El dinero de dos personas, en bloques de color que se reconocen sin leer.
 | `Colores.kt` | `Noche`, el color de cada vista (`tintaDe`), el esquema de Material (`esquemaDe`) y `Conjunta.colores` |
 | `Tema.kt` | `TemaConjunta`, letras (`LetraCifras`, `LetraTexto`), escala, formas, `Espacio` y `Movimiento` |
 | `componentes/Portada.kt` | `Portada`, `BloqueDePortada`, `BloqueDeColor`, `RejillaDeFichas` |
-| `componentes/Componentes.kt` | `Tarjeta`, `Seccion`, `TrozoDeTarjeta`, `CabeceraSeccion`, `FichaIcono`, `FichaDia`, `Pastilla`, `SelectorVista`, `Segmentado`, `ChipOpcion`, `BarraProgreso`, `BotonRedondo`, `BotonVolver` |
+| `componentes/Componentes.kt` | `Tarjeta`, `Seccion`, `TrozoDeTarjeta`, `CabeceraSeccion`, `FichaIcono`, `FichaDia`, `Pastilla`, `SelectorVista`, `SelectorVistaFijo`, `nieblaArriba`, `Segmentado`, `ChipOpcion`, `BarraProgreso`, `BotonRedondo`, `BotonVolver` |
 | `componentes/Frase.kt` | `Frase`, `conNegritas`, `FilaLibro`, `Dato`, `Cifras`, `Tira`, `ImporteDeFila` |
 | `componentes/Menu.kt` | `PantallaInterior`, `CabeceraInterior`, `GrupoMenu`, `FilaMenu`, `RejillaDeAtajos` |
 | `componentes/Categorias.kt` | `VisualCategoria` (icono y bloque de cada categoría), `IconoCategoria` |
@@ -179,8 +179,9 @@ hacer, sin pedir perdón ni signos de exclamación.
   barras de los lados se apartan para todo a la vez. Con el teclado abierto, lo de en medio se acorta y el campo y su botón
   siguen a la vista: lo hace el armazón, ninguna pantalla pone `imePadding`.
 - **Tres pestañas** en una barra que flota, con su icono y su nombre; la elegida, en una pastilla del color de la vista que se
-  desliza. Lo que pasa por debajo se funde. Ajustes, en el botón redondo de la cabecera. El selector de vista va arriba y vale
-  para toda la app.
+  desliza. Lo que pasa por debajo se funde. Ajustes, en el botón redondo de la cabecera. El selector de vista va arriba, vale
+  para toda la app y no se va al bajar (`SelectorVistaFijo`): lo que se desplaza se funde al llegar a él (`nieblaArriba`), como
+  abajo al llegar a la barra.
 
 ### Inicio
 
@@ -252,6 +253,8 @@ Si falla, cada círculo vuelve a su lado.
 - Tocar y arrastrar elige el día más cercano; tocar otra vez cerca de su guía lo suelta. Lo que sale encima al elegir un día
   tiene su sitio guardado desde el principio (`SinEncoger`, `reserva`): el gráfico no se mueve bajo el dedo. Con los importes
   tapados queda la forma sin cifras.
+- La curva de lo gastado abre los gastos con un toque; por eso su día se elige **dejándola pulsada** o arrastrando de lado, y al
+  levantar el dedo vuelve a hoy (`GastoDelMes`).
 - Cada gráfico lleva su descripción para lectores de pantalla y se recorre como un control que sube y baja, día a día.
 - La leyenda (`LeyendaDeLinea`) enseña cada línea tal como va dibujada, sin repetir la cifra que ya dice la portada.
 - Un trozo de una `Tira` mide lo que es del total, por pequeño que sea. Si la tira dice los tantos por ciento, las filas de

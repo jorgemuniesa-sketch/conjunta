@@ -8,6 +8,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
+import es.carteraconjunta.app.ui.componentes.nieblaArriba
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
@@ -48,7 +50,7 @@ import androidx.compose.animation.AnimatedContent
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
@@ -544,11 +546,12 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         DialogoDatosDePartida(
             yo = app.preferencias.yo,
             isinConocidos = fondos.mapTo(HashSet()) { it.isin },
+            nombre = nombre,
             alCerrar = { pegandoPartida = false },
         ) { datos ->
             pegandoPartida = false
             app.ambito.launch { guardarPartida(app, datos) }
-            aviso = app.getString(R.string.cartera_partida_importado, datos.fondos.size, datos.participaciones.size)
+            aviso = app.getString(R.string.cartera_partida_importado, loQueTrae(app.resources, datos))
         }
     }
 
@@ -595,7 +598,7 @@ private fun nivel(interior: InteriorCartera?): Int = when (interior) {
 private const val AVISO_MS = 4_000L
 
 /**
- * Lo que se desplaza en la pestaña, de arriba abajo: el selector de vista y las secciones de [disposicion] en su orden.
+ * La pestaña, de arriba abajo: el selector de vista, que se queda fijo, y las secciones de [disposicion] en su orden.
  * Si la vista no tiene nada que enseñar (no hay ETF, la vista conjunta, o aún no hay participaciones), lo que dice qué
  * hacer va donde estaría la primera de sus secciones; al final, el acceso para personalizarla ([personalizar]).
  */
@@ -626,56 +629,59 @@ private fun ContenidoCartera(
     val sitioDelAviso = disposicion.visibles.firstOrNull { it in DE_LA_VISTA } ?: disposicion.orden.first { it in DE_LA_VISTA }
     // Un posible split ya se avisa en lo pendiente, con su botón de cuadrar: la tarjeta del cuadre no lo repite.
     val splitAvisado = estado.splits.isNotEmpty() && disposicion.estaVisible(SeccionCartera.PENDIENTE)
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(desplazamiento)
-            .padding(horizontal = Espacio.margen)
-            .padding(bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
-    ) {
+    Column(modifier.fillMaxSize()) {
         // Sin ningún ETF no hay cartera que mirar por vistas: sobra el selector.
-        if (estado.fondos.isNotEmpty()) SelectorVista(vista, nombres, alElegirVista)
-
-        disposicion.orden.forEach { seccion ->
-            if (seccion == sitioDelAviso) AvisoDeLaVista(estado, vista, cartera, acciones)
-            if (!disposicion.estaVisible(seccion)) return@forEach
-            when (seccion) {
-                // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea. Va plegado en una línea,
-                // para que el resumen se vea sin desplazar, y sus tarjetas se despliegan ahí mismo.
-                SeccionCartera.PENDIENTE -> PorDecidir(
-                    cuantas = estado.porDecidir,
-                    conSplit = estado.splits.isNotEmpty(),
-                    informativas = estado.gemelos.size,
-                    pedido = pendientePedido,
-                    alAtenderPedido = alAtenderPedido,
-                ) {
-                    EtfsPorDarDeAlta(estado.asignaciones.nuevos, nombre, acciones.darDeAlta)
-                    AvisosDeSplit(estado.splits, nombre, acciones.cuadrar)
-                    PlanesQueYaNoSeEjecutan(
-                        estado.parados, estado.gemelos, nombre, estado::nombreFondo,
-                        alTerminar = acciones.terminarPlan,
-                        alCambiar = acciones.cambiarPlanParado,
-                    )
-                    PlanesDetectados(
-                        estado.detectados, nombre, { estado.opciones(it) },
-                        salidas = { estado.salidasDePlan[it.id] ?: 0 },
-                        alElegirEtf = acciones.darEtfAPlan,
-                        alElegirOtro = acciones.elegirEtfDePlan,
-                        alDescartar = acciones.descartarPlan,
-                    )
-                    ComprasSinAsignar(
-                        estado.comprasSinAsignar, nombre, { estado.opciones(it) },
-                        alAsignar = acciones.darEtfACompra,
-                        alElegirOtro = acciones.asignarCompra,
-                    )
+        if (estado.fondos.isNotEmpty()) SelectorVistaFijo(vista, nombres, alElegirVista)
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .nieblaArriba(desplazamiento)
+                .verticalScroll(desplazamiento)
+                .padding(horizontal = Espacio.margen)
+                .padding(top = if (estado.fondos.isEmpty()) 0.dp else Espacio.bajoSelector, bottom = Espacio.xxl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
+        ) {
+            disposicion.orden.forEach { seccion ->
+                if (seccion == sitioDelAviso) AvisoDeLaVista(estado, vista, cartera, acciones)
+                if (!disposicion.estaVisible(seccion)) return@forEach
+                when (seccion) {
+                    // Lo pendiente sale en todas las vistas: espera una decisión, sea de quien sea. Va plegado en una línea,
+                    // para que el resumen se vea sin desplazar, y sus tarjetas se despliegan ahí mismo.
+                    SeccionCartera.PENDIENTE -> PorDecidir(
+                        cuantas = estado.porDecidir,
+                        conSplit = estado.splits.isNotEmpty(),
+                        informativas = estado.gemelos.size,
+                        pedido = pendientePedido,
+                        alAtenderPedido = alAtenderPedido,
+                    ) {
+                        EtfsPorDarDeAlta(estado.asignaciones.nuevos, nombre, acciones.darDeAlta)
+                        AvisosDeSplit(estado.splits, nombre, acciones.cuadrar)
+                        PlanesQueYaNoSeEjecutan(
+                            estado.parados, estado.gemelos, nombre, estado::nombreFondo,
+                            alTerminar = acciones.terminarPlan,
+                            alCambiar = acciones.cambiarPlanParado,
+                        )
+                        PlanesDetectados(
+                            estado.detectados, nombre, { estado.opciones(it) },
+                            salidas = { estado.salidasDePlan[it.id] ?: 0 },
+                            alElegirEtf = acciones.darEtfAPlan,
+                            alElegirOtro = acciones.elegirEtfDePlan,
+                            alDescartar = acciones.descartarPlan,
+                        )
+                        ComprasSinAsignar(
+                            estado.comprasSinAsignar, nombre, { estado.opciones(it) },
+                            alAsignar = acciones.darEtfACompra,
+                            alElegirOtro = acciones.asignarCompra,
+                        )
+                    }
+                    SeccionCartera.GESTION -> GestionCartera(estado, cartera, importaciones, lecturaPrecios, importando, nombre, acciones)
+                    else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), nombre, cartera, rentabilidad, rentabilidadSabida, acciones, splitAvisado)
                 }
-                SeccionCartera.GESTION -> GestionCartera(estado, cartera, importaciones, lecturaPrecios, importando, nombre, acciones)
-                else -> if (conVista) SeccionDeLaVista(seccion, estado, vista, nombres.getValue(vista), cartera, rentabilidad, rentabilidadSabida, acciones, splitAvisado)
             }
-        }
 
-        personalizar()
+            personalizar()
+        }
     }
 }
 
@@ -719,6 +725,7 @@ private fun SeccionDeLaVista(
     estado: EstadoCartera,
     vista: Vista,
     nombreVista: String,
+    nombre: (Persona) -> String,
     cartera: CarteraDeVista,
     rentabilidad: RentabilidadCartera?,
     rentabilidadSabida: Boolean,
@@ -733,7 +740,7 @@ private fun SeccionDeLaVista(
             acciones.darDeAlta(estado.asignaciones.nuevos.firstOrNull { it.isin == isin } ?: EtfNuevo(isin, null, 0, Dinero.CERO, emptySet(), 0))
         }
         SeccionCartera.MERCADO -> ComoVaLaBolsa(cartera, nombreVista, hoy = estado.hoy)
-        SeccionCartera.PROYECCION -> TarjetaProyeccion(cartera.cifras.valor, cartera.aportacionSemanal, estado.hoy)
+        SeccionCartera.PROYECCION -> TarjetaProyeccion(cartera.cifras.valor, cartera.aportaciones, nombre, estado.hoy)
         SeccionCartera.PENDIENTE, SeccionCartera.GESTION -> Unit
     }
 }
@@ -798,7 +805,7 @@ private suspend fun importarPartida(app: AppConjunta, texto: String, persona: Pe
     return when (val lectura = DatosDePartida.leer(texto, persona, conocidos)) {
         is DatosDePartida.Lectura.Valida -> {
             guardarPartida(app, lectura.datos)
-            app.getString(R.string.cartera_partida_importado, lectura.datos.fondos.size, lectura.datos.participaciones.size)
+            app.getString(R.string.cartera_partida_importado, loQueTrae(app.resources, lectura.datos))
         }
         is DatosDePartida.Lectura.Errores -> app.getString(R.string.cartera_partida_importar_error) + "\n\n" +
             lectura.porLinea.take(MAXIMO_ERRORES).joinToString("\n") { (linea, motivo) ->
@@ -807,10 +814,9 @@ private suspend fun importarPartida(app: AppConjunta, texto: String, persona: Pe
     }
 }
 
-/** Guarda los datos de partida ya validados y recalcula. Primero los ETF: las participaciones son de uno que existe. */
+/** Guarda los datos ya validados (los ETF, la partida y los planes) y recalcula. */
 private suspend fun guardarPartida(app: AppConjunta, datos: DatosDePartida.Leidos) {
-    datos.fondos.forEach { app.cartera.guardarFondo(it) }
-    datos.participaciones.forEach { app.cartera.guardarParticipaciones(it) }
+    app.cartera.importar(datos)
     app.alCambiarMovimientos()
 }
 

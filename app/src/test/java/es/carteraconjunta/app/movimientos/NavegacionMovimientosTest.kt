@@ -220,14 +220,16 @@ class NavegacionMovimientosTest {
         esperar("Inventada 1")
         pantalla.onNodeWithText("Inventada 60").performScrollTo()
         pantalla.onNodeWithText("Inventada 60").assertIsDisplayed()
-        pantalla.onNodeWithContentDescription("Buscar").assertIsNotDisplayed()
+        pantalla.onNodeWithText("Inventada 1").assertIsNotDisplayed()
+        // El selector de vista no se va con la lista: se cambia de vista desde cualquier sitio.
+        pantalla.onNodeWithText("Conjunta").assertIsDisplayed()
 
         // Como al girar el móvil o al volver de otra pestaña: los movimientos se vuelven a leer, y la lista no se pinta
         // hasta tenerlos, así que su posición guardada sigue valiendo.
         recreacion.emulateSavedInstanceStateRestore()
         esperar("Inventada 60")
         pantalla.onNodeWithText("Inventada 60").assertIsDisplayed()
-        pantalla.onNodeWithContentDescription("Buscar").assertIsNotDisplayed()
+        pantalla.onNodeWithText("Inventada 1").assertIsNotDisplayed()
     }
 
     @Test

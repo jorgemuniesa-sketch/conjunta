@@ -1,5 +1,6 @@
 package es.carteraconjunta.app.cartera
 
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -216,13 +218,15 @@ fun DialogoPartida(
 }
 
 /**
- * Los ETF y las participaciones de partida de una vez, desde un archivo o pegando su texto (ver [DatosDePartida]).
- * Enseña lo que trae y dice cuántos datos hay listos o qué línea no vale; solo deja importar cuando todo vale.
+ * Los ETF, las participaciones de partida y los planes de una vez, desde un archivo o pegando su texto (ver
+ * [DatosDePartida]). Enseña lo que trae y dice cuántos datos hay listos o qué línea no vale; solo deja importar cuando
+ * todo vale. Con planes, dice antes de quién son y desde cuándo sustituyen a los que tenía.
  */
 @Composable
 fun DialogoDatosDePartida(
     yo: Persona?,
     isinConocidos: Set<String>,
+    nombre: (Persona) -> String,
     alCerrar: () -> Unit,
     alImportar: (DatosDePartida.Leidos) -> Unit,
 ) {
@@ -277,10 +281,19 @@ fun DialogoDatosDePartida(
                 )
                 when (lectura) {
                     null -> Unit
-                    is DatosDePartida.Lectura.Valida -> ResultadoDePartida(
-                        stringResource(R.string.cartera_partida_importar_listo, lectura.datos.fondos.size, lectura.datos.participaciones.size),
-                        bien = true,
-                    )
+                    is DatosDePartida.Lectura.Valida -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        ResultadoDePartida(
+                            stringResource(R.string.cartera_partida_importar_listo, loQueTrae(LocalResources.current, lectura.datos)),
+                            bien = true,
+                        )
+                        lectura.datos.planes.groupBy { it.persona }.toSortedMap().forEach { (persona, planes) ->
+                            Text(
+                                stringResource(R.string.cartera_partida_importar_cambian, nombre(persona), Fechas.corta(planes.minOf { it.inicio })),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     is DatosDePartida.Lectura.Errores -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                         lectura.porLinea.take(MAXIMO_ERRORES_PARTIDA).forEach { (linea, motivo) ->
                             ResultadoDePartida(
@@ -301,6 +314,16 @@ fun DialogoDatosDePartida(
         },
         dismissButton = { BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) } },
     )
+}
+
+/** Lo que trae un archivo, en palabras: «3 ETF, lo que ya había de 2 ETF y 3 planes semanales». Lo que no trae no se dice. */
+internal fun loQueTrae(recursos: Resources, datos: DatosDePartida.Leidos): String {
+    val partes = listOf(
+        R.plurals.cartera_partida_cuantos_etf to datos.fondos.size,
+        R.plurals.cartera_partida_cuantas_partidas to datos.participaciones.size,
+        R.plurals.cartera_partida_cuantos_planes to datos.planes.size,
+    ).filter { it.second > 0 }.map { (texto, n) -> recursos.getQuantityString(texto, n, n) }
+    return if (partes.size < 2) partes.joinToString() else recursos.getString(R.string.cartera_partida_importar_y, partes.dropLast(1).joinToString(", "), partes.last())
 }
 
 /**
