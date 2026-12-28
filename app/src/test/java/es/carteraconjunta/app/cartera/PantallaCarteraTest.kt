@@ -195,7 +195,8 @@ class PantallaCarteraTest {
         esperar("Lo que vale la cartera de Benito")
         esperar("Gana 21\u00A0€, un 10,5\u00A0%")
         assertEquals(2, pantalla.onAllNodesWithText("221,00\u00A0€").fetchSemanticsNodes().size)
-        pantalla.onNodeWithText("No hay planes semanales activos", substring = true).assertExists()
+        // Benito no tiene planes ni compras: la calculadora no se inventa lo que pone cada semana.
+        pantalla.onNodeWithText("Aún no hay planes ni compras de las que sacarlo", substring = true).assertExists()
         assertEquals(Vista.P2, app.preferencias.vista.value)
 
         pantalla.onNode(hasText("Conjunta") and hasClickAction()).performClick()
@@ -301,7 +302,7 @@ class PantallaCarteraTest {
 
         pantalla.onNodeWithText("Participaciones de partida").performScrollTo().performClick()
         esperar("Añadir participaciones")
-        pantalla.onNodeWithText("Importar los datos de partida").assertExists()
+        pantalla.onNodeWithText("Importar partida y planes").assertExists()
         pantalla.onNodeWithText("Benito · MSCI World inventado").assertExists()
 
         pantalla.onNodeWithText("CSV de Trade Republic").performScrollTo().performClick()
@@ -329,7 +330,10 @@ class PantallaCarteraTest {
         abrir()
         esperar("¿Y si seguimos así?")
 
-        pantalla.onNodeWithText("Con los 1.326,00\u00A0€ que vale hoy la cartera y los 50,00\u00A0€ a la semana de los planes activos.").assertExists()
+        pantalla.onNodeWithText("Los 1.326,00\u00A0€ de hoy, más lo que se pone cada semana, más lo que va rindiendo todo junto.").assertExists()
+        // Lo de cada semana sale del plan de Ana: 50 € por 52 semanas entre 12 meses.
+        pantalla.onNode(hasText("50,00\u00A0€") and hasText("unos 217\u00A0€ al mes")).assertExists()
+        pantalla.onNodeWithText("De los planes de Trade Republic: Ana\u00A050,00\u00A0€. Si cambian, cambia solo.").assertExists()
         pantalla.onNodeWithText("Dentro de 10 años, 35.658\u00A0€: 8.332\u00A0€ los pondría la bolsa.").assertExists()
         // Sin rentabilidad solo está lo aportado: 1.326 € + 5 años × 52 semanas × 50 €.
         pantalla.onNodeWithText("0\u00A0%").performScrollTo().performClick()
@@ -337,6 +341,12 @@ class PantallaCarteraTest {
         esperar("Dentro de 5 años, 14.326\u00A0€", subcadena = true)
         // El valor, en la frase; lo aportado, en la leyenda, y los dos en euros redondos.
         pantalla.onNodeWithText("14.326\u00A0€").assertExists()
+        // Se prueba con otra cantidad, de 10 en 10 €: 1.326 € + 5 años × 52 semanas × 60 €.
+        pantalla.onNode(hasContentDescription("Subir lo de cada semana")).performScrollTo().performClick()
+        esperar("Dentro de 5 años, 16.926\u00A0€", subcadena = true)
+        pantalla.onNodeWithText("Estáis probando otra cantidad. Lo de verdad son 50,00\u00A0€ a la semana.").assertExists()
+        pantalla.onNodeWithText("Volver a 50,00\u00A0€").performScrollTo().performClick()
+        esperar("Dentro de 5 años, 14.326\u00A0€", subcadena = true)
         // El aviso está a la vista, con todas las letras.
         pantalla.onNodeWithText("No es una recomendación.", substring = true).assertExists()
     }

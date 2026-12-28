@@ -37,6 +37,9 @@ object ComprasAutomaticas {
      */
     const val DIAS_DESPLAZAMIENTO = 3L
 
+    /** Lo más que tarda el banco en apuntar una compra desde que Trade Republic avisa de ella, como al emparejar las notificaciones. */
+    const val DIAS_DE_AVISO = 5L
+
     /**
      * Lo que cobra Trade Republic por una compra suelta (la «Fremdkostenpauschale»): sale de la cuenta con la compra,
      * pero no compra participaciones. Las ejecuciones de los planes no llevan comisión.
@@ -81,6 +84,7 @@ object ComprasAutomaticas {
      * @param cuadres los cuadres con Trade Republic: una venta no resta más participaciones de las que se conocen.
      * @param etfSaveback el ETF al que la persona lleva el Saveback y los redondeos ([SavebackYRedondeos]); null, apagado.
      * @param savebacks los Saveback invertidos que se han leído de las notificaciones (de las dos personas: se filtran).
+     * @param diasAvisados el día en que Trade Republic avisó de cada salida, por el id del movimiento ([diaDeCompra]).
      */
     fun deducir(
         persona: Persona,
@@ -94,19 +98,22 @@ object ComprasAutomaticas {
         cuadres: Iterable<Cuadre> = emptyList(),
         etfSaveback: String? = null,
         savebacks: Iterable<SavebackYRedondeos.Saveback> = emptyList(),
+        diasAvisados: Map<String, LocalDate> = emptyMap(),
     ): List<Compra> {
         val manuales = existentes
             .filter { it.persona == persona && it.asignadaPor == AsignacionCompra.MANUAL }
             .associateBy { it.movimientoId }
         val salidas = salidasDeInversion(persona, cuentas, movimientos)
         val suyos = planes.filter { it.persona == persona }
-        val reparto = repartir(salidas.filter { it.id !in manuales }, suyos) { it.id }
-        // Qué salidas son la ejecución de un plan, contando también las asignadas a mano: esas no llevan comisión.
-        val ejecuciones = if (manuales.isEmpty()) reparto else repartir(salidas, suyos) { it.id }
-        val desde = HashMap<String?, LocalDate?>()
         // Los ETF de la persona, para reconocer el nombre que pone Trade Republic dentro del de uno suyo.
         val isinsSuyos = EtfDeLosPlanes.etfsDe(persona, partida.toList(), emptyList(), existentes.toList(), suyos)
         val fondosSuyos = fondos.filter { it.isin in isinsSuyos }
+        val etfDicho = { m: Movimiento -> ConceptoInversion.etf(m, fondos, fondosSuyos)?.isin }
+        val reparto = repartir(salidas.filter { it.id !in manuales }, suyos, etfDicho) { it.id }
+        // Qué salidas son la ejecución de un plan, contando también las asignadas a mano: esas no llevan comisión.
+        val ejecuciones = if (manuales.isEmpty()) reparto else repartir(salidas, suyos, etfDicho) { it.id }
+        val desde = HashMap<String?, LocalDate?>()
+        val fondoDe = fondos.associateBy { it.isin }
 
         val compras = salidas.mapNotNull { mov ->
             val manual = manuales[mov.id]
@@ -125,9 +132,11 @@ object ComprasAutomaticas {
                 manual != null -> manual.isin
                 delConcepto != null -> delConcepto.isin
                 alElegido -> etfSaveback
-                else -> plan?.isin
+                // El concepto nombra un ETF que no está en Cartera y que claramente no es el del plan de ese importe: no va
+                // a él, se queda sin asignar hasta que se dé de alta el suyo.
+                else -> plan?.isin?.takeUnless { suyo -> fondoDe[suyo]?.let { ConceptoInversion.diceOtroEtf(mov, it) } == true }
             }
-            val dia = if (alElegido) mov.fecha else diaDeCompra(ejecuciones[mov.id], mov.fecha)
+            val dia = if (alElegido) mov.fecha else diaDeCompra(ejecuciones[mov.id], mov.fecha, diasAvisados[mov.id])
             val asOf = desde.getOrPut(isin) { puntoDePartida(persona, isin, partida) }
             // La ejecución de un plan no lleva comisión, tampoco la de uno que la app no conoce y que dice su concepto, ni
             // un redondeo.
@@ -238,30 +247,81 @@ object ComprasAutomaticas {
 
     /**
      * Reparte unas salidas de una persona entre las ejecuciones de sus planes. Cada ejecución (un plan en una fecha
-     * de [fechaEjecucion]) se lleva una sola salida de su importe: van por fecha e id, y a cada una le toca el primer
-     * plan libre por fecha de inicio e id. A un plan de cualquier día le toca así una salida por semana.
+     * de [fechaEjecucion]) se lleva una sola salida de su importe: van primero las que dicen en su texto que son de un
+     * plan y después las demás, cada grupo por fecha e id, y a cada una le toca el primer plan libre por fecha de inicio
+     * e id. A un plan de cualquier día le toca así una salida por semana, y un pago del mismo importe sin texto no le
+     * quita la ejecución a la que dice serlo.
+     *
+     * Con planes del mismo importe a ETF distintos, [etfDicho] (el ISIN que dice el concepto de una salida, si lo dice)
+     * pone a cada salida en el plan de su ETF: ver [segunElConcepto]. No cambia qué salidas son de un plan, solo de cuál.
      *
      * Lo usan las compras y las categorías ([es.carteraconjunta.core.categorias.Categorizador]), para que una salida
      * que cuenta como inversión por un plan tenga siempre la compra de ese plan.
      *
      * @return el plan de cada salida a la que le toca uno, por la clave que da [clave].
      */
-    fun <K> repartir(salidas: Iterable<Movimiento>, planes: Iterable<Plan>, clave: (Movimiento) -> K): Map<K, Plan> {
+    fun <K> repartir(
+        salidas: Iterable<Movimiento>,
+        planes: Iterable<Plan>,
+        etfDicho: ((Movimiento) -> String?)? = null,
+        clave: (Movimiento) -> K,
+    ): Map<K, Plan> {
         val ordenados = planes.sortedWith(compareBy({ it.inicio }, { it.id }))
-        val usados = mutableSetOf<Pair<String, LocalDate>>()
-        val reparto = LinkedHashMap<K, Plan>()
-        for (mov in salidas.sortedWith(compareBy({ it.fecha }, { it.id }, { it.cuentaId }))) {
-            val importe = -mov.importe
+        if (ordenados.isEmpty()) return emptyMap()
+        val usados = HashMap<Pair<String, LocalDate>, Movimiento>()
+        val reparto = LinkedHashMap<Movimiento, Plan>()
+        val importes = ordenados.mapTo(HashSet()) { it.importe }
+        val ordenadas = salidas.filter { -it.importe in importes }
+            .sortedWith(compareBy({ if (ConceptoInversion.diceSerDeUnPlan(it)) 0 else 1 }, { it.fecha }, { it.id }, { it.cuentaId }))
+        for (mov in ordenadas) {
             for (plan in ordenados) {
-                if (plan.importe != importe) continue
-                val ejecucion = fechaEjecucion(plan, mov.fecha) ?: continue
-                if (usados.add(plan.id to ejecucion)) {
-                    reparto[clave(mov)] = plan
+                if (plan.importe != -mov.importe) continue
+                val ejecucion = plan.id to (fechaEjecucion(plan, mov.fecha) ?: continue)
+                if (usados.putIfAbsent(ejecucion, mov) == null) {
+                    reparto[mov] = plan
                     break
                 }
             }
         }
-        return reparto
+        if (etfDicho != null) segunElConcepto(reparto, usados, ordenados, etfDicho)
+        return reparto.entries.associate { clave(it.key) to it.value }
+    }
+
+    /**
+     * Pasa cada salida que dice su ETF al plan de ese ETF con su mismo importe: a su ejecución libre o, si la tiene otra
+     * salida que no lo dice, cambiándose con ella. Así, con 30 € a dos ETF en la misma semana y una sola notificación, la
+     * que no la tiene va al otro ETF y no dos veces al mismo.
+     */
+    private fun segunElConcepto(
+        reparto: MutableMap<Movimiento, Plan>,
+        usados: MutableMap<Pair<String, LocalDate>, Movimiento>,
+        planes: List<Plan>,
+        etfDicho: (Movimiento) -> String?,
+    ) {
+        // Sin dos planes del mismo importe a ETF distintos no hay nada que cambiar.
+        val dudosos = planes.groupBy { it.importe }.filterValues { lista -> lista.map { it.isin }.distinct().size > 1 }.keys
+        if (dudosos.isEmpty()) return
+        val dichos = reparto.keys.filter { -it.importe in dudosos }.associateWith(etfDicho)
+        for ((mov, isin) in dichos) {
+            val actual = reparto.getValue(mov)
+            if (isin == null || actual.isin == isin) continue
+            val suya = actual.id to (fechaEjecucion(actual, mov.fecha) ?: continue)
+            for (plan in planes) {
+                if (plan.isin != isin || plan.importe != -mov.importe) continue
+                val ejecucion = plan.id to (fechaEjecucion(plan, mov.fecha) ?: continue)
+                val otra = usados[ejecucion]
+                if (otra == null) {
+                    usados.remove(suya)
+                } else {
+                    if (dichos[otra] == isin || fechaEjecucion(actual, otra.fecha) != suya.second) continue
+                    usados[suya] = otra
+                    reparto[otra] = actual
+                }
+                usados[ejecucion] = mov
+                reparto[mov] = plan
+                break
+            }
+        }
     }
 
     /**
@@ -291,10 +351,13 @@ object ComprasAutomaticas {
     /**
      * Día en que Trade Republic compró: el de la ejecución del [plan] ([fechaEjecucion]) o, si Xetra no abre ese día,
      * el siguiente en que abre, sin pasar de [fechaMovimiento]. El banco puede apuntar el cargo un día o dos después de
-     * la compra. Sin plan de día fijo (compra suelta o plan de cualquier día) no se sabe más que la fecha del apunte.
+     * la compra. Sin plan de día fijo (compra suelta o plan de cualquier día), el día en que Trade Republic avisó de ella
+     * ([avisado], de su notificación), si es de los [DIAS_DE_AVISO] anteriores al apunte; si no, la fecha del apunte.
      */
-    fun diaDeCompra(plan: Plan?, fechaMovimiento: LocalDate): LocalDate {
-        if (plan == null || !plan.diaFijo) return fechaMovimiento
+    fun diaDeCompra(plan: Plan?, fechaMovimiento: LocalDate, avisado: LocalDate? = null): LocalDate {
+        if (plan == null || !plan.diaFijo) {
+            return avisado?.takeIf { !it.isAfter(fechaMovimiento) && !it.isBefore(fechaMovimiento.minusDays(DIAS_DE_AVISO)) } ?: fechaMovimiento
+        }
         var dia = fechaEjecucion(plan, fechaMovimiento) ?: return fechaMovimiento
         while (dia.isBefore(fechaMovimiento) && !CalendarioXetra.esDiaDeNegociacion(dia)) dia = dia.plusDays(1)
         return dia

@@ -49,6 +49,9 @@
     <string name="mes_lo_habitual">lo habitual</string>
     <!-- «Ingresos» y no «Ha entrado»: los traspasos también entran y no son ingresos. «Ha entrado» es lo de una cuenta, en bruto. -->
     <string name="mes_entra">Ingresos</string>
+    <string name="mes_gastado_hasta">Gastado hasta el %1$s · %2$s ese día</string>
+    <string name="mes_gastado_hasta_nada">Gastado hasta el %1$s · nada ese día</string>
+    <string name="mes_gastado_hasta_oculto">Gastado hasta el %1$s</string>
     <string name="mes_ver_gastos">Ver los gastos del mes</string>
     <string name="mes_dibujo">Gasto del mes: hasta el día %1$d, %2$s. Lo habitual a estas alturas, %3$s. Previsión a fin de mes, %4$s.</string>
     <string name="mes_dibujo_sin_habitual">Gasto del mes: hasta el día %1$d, %2$s. Previsión a fin de mes, %3$s.</string>

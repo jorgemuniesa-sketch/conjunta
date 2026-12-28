@@ -8,6 +8,7 @@ import es.carteraconjunta.app.datos.db.PlanE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.SavebackYRedondeos
+import es.carteraconjunta.core.notificaciones.ConceptoPuesto
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
 import es.carteraconjunta.core.notificaciones.NotificacionLeida
 import es.carteraconjunta.core.notificaciones.TipoNotificacion
@@ -327,8 +328,9 @@ class InversionesTest {
             base.movimiento("tr-p2", "s$i", fecha, -2500, descripcion = "Savings plan execution IE00B5BMR087 iShares Core S&P 500")
         }
         val cambios = repo.recalcular()
-        assertEquals(1, cambios.planesPropuestos)
-        assertEquals(1, cambios.planesConEtf)
+        // Lo dicen los conceptos: no hay nada que proponer ni que elegir.
+        assertEquals(1, cambios.planesPorConcepto)
+        assertEquals(0, cambios.planesPropuestos)
         val plan = dao.planesConBorrados().single { it.source == "detectado" }
         assertEquals(SP500.isin, plan.isin)
         // Sus ejecuciones son del plan, sin comisión, y las siguientes sin concepto también irán al S&P 500.
@@ -338,6 +340,54 @@ class InversionesTest {
         repo.recalcular()
         assertEquals(SP500.isin, dao.compra("p2", "s3")!!.isin)
         assertEquals(CambiosInversiones(0, 0, 0, 0), repo.recalcular())
+    }
+
+    @Test
+    fun alCambiarElPlanEnTradeRepublicLaAppCambiaSola() = runTest {
+        // Benito pone 25 € a la semana en el S&P 500, dados de alta a mano, y en octubre los sube a 35 €.
+        cartera.guardarPlan(plan("plan-sp", Persona.P2, SP500.isin, 2500, 0, "2026-09-01"))
+        val concepto = "Plan de inversión · IE00B5BMR087 Core S&P 500 USD (Acc)"
+        listOf("2026-09-15", "2026-09-24").forEach { base.movimiento("tr-p2", "s$it", it, -2500, descripcion = concepto) }
+        repo.recalcular()
+        base.movimiento("tr-p2", "n1", "2026-09-30", -3500, descripcion = concepto)
+        base.leida("tr-p2", java.time.Instant.parse("2026-09-30T18:00:00Z"))
+        val primera = repo.recalcular()
+        assertEquals(1, primera.planesPorConcepto)
+        // La semana aún no ha acabado: el de antes podría ejecutarse todavía.
+        assertEquals(0, primera.planesTerminados)
+        base.leida("tr-p2", java.time.Instant.parse("2026-10-06T18:00:00Z"))
+        assertEquals(1, repo.recalcular().planesTerminados)
+        val planes = dao.planesConBorrados().filter { it.person == "p2" }.associateBy { it.amountCents }
+        assertEquals("2026-09-21", planes.getValue(2500).end)
+        assertEquals("2026-09-30" to null, planes.getValue(3500).let { it.start to it.end })
+        assertEquals(planes.getValue(3500).id, dao.compra("p2", "n1")!!.planId)
+        assertEquals(CambiosInversiones(0, 0, 0, 0), repo.recalcular())
+    }
+
+    @Test
+    fun unPlanApuntadoConUnDiaQueNoEsPasaACualquierDiaSinContarseDosVeces() = runTest {
+        cartera.guardarPlan(plan("plan-sp", Persona.P2, SP500.isin, 2500, 1, "2026-09-01"))
+        base.movimiento("tr-p2", "s1", "2026-09-07", -2500)
+        base.movimiento("tr-p2", "s2", "2026-09-18", -2500, descripcion = "Plan de inversión · IE00B5BMR087")
+        assertEquals(1, repo.recalcular().planesPorConcepto)
+        val planes = dao.planesConBorrados().filter { it.person == "p2" && !it.borrado }
+        assertEquals("2026-09-17", planes.single { it.id == "plan-sp" }.end)
+        assertEquals(listOf(0 to "2026-09-18"), planes.filter { it.end == null }.map { it.weekday to it.start })
+        assertEquals("plan-sp", dao.compra("p2", "s1")!!.planId)
+        assertEquals(CambiosInversiones(0, 0, 0, 0), repo.recalcular())
+    }
+
+    @Test
+    fun laCompraEsDelDiaEnQueAvisoTradeRepublic() = runTest {
+        // Sin plan de día fijo: el aviso llegó el martes 15 (cierre de 125 €) y el banco lo apuntó el jueves 17.
+        precios.guardar(listOf(Precio(WORLD.isin, LocalDate.parse("2026-09-17"), BigDecimal("50"), FuentePrecio.EODHD)))
+        base.movimiento("tr-p2", "a1", "2026-09-17", -2500, descripcion = "Plan de inversión · IE00B4L5Y983")
+        val puesto = ConceptoPuesto("Plan de inversión · IE00B4L5Y983", java.time.Instant.parse("2026-09-15T08:30:00Z").toEpochMilli(), "trade_republic", "plan")
+        base.db.ajustesCompartidos().guardar(AjusteCompartidoE(ConceptoPuesto.id("tr-p2", "a1"), puesto.aTexto(), 1, "movil-b"))
+        repo.recalcular()
+        val compra = dao.compra("p2", "a1")!!
+        assertEquals("2026-09-15", compra.date)
+        assertEquals("0.200000", compra.shares)
     }
 
     @Test

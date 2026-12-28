@@ -5,7 +5,9 @@ import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.Reparto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.AportacionSemanal
 import es.carteraconjunta.core.inversiones.ComprasAutomaticas
+import es.carteraconjunta.core.inversiones.ConceptoInversion
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.inversiones.CosteCartera
 import es.carteraconjunta.core.inversiones.EtfDeLosPlanes
@@ -66,9 +68,8 @@ internal data class CarteraDeVista(
     /** Los ETF dados de alta que no tienen posición en esta vista. */
     val sinPosicion: List<Fondo>,
     val coste: CosteCartera,
-    /** Lo que aportan cada semana los planes activos hoy de las personas de la vista. */
-    val aportacionSemanal: Dinero,
-    val planesActivos: Int,
+    /** Lo que pone cada semana cada persona de la vista y de dónde sale ([AportacionSemanal]). */
+    val aportaciones: Map<Persona, AportacionSemanal>,
     /** Los puntos del gráfico «Aportado y valor»: el valor y lo aportado hasta cada día. */
     val evolucion: List<PuntoEvolucion>,
     /** Cómo le ha ido la bolsa a esta cartera en cada periodo que se puede contar; vacío si no hay nada que contar. */
@@ -250,6 +251,7 @@ internal data class EstadoCartera(
             val estadoPrecios = EstadoPrecios.de(fondos.map { it.isin }, datos.precios, ahora)
             val compras = datos.compras.sortedWith(compareByDescending<Compra> { it.fecha }.thenBy { it.movimientoId })
             val splits = splits(fondos, datos, historico, hoy)
+            val aportaciones = Persona.entries.associateWith { AportacionSemanal.de(it, todosLosPlanes, datos.cuentas, movimientos, hoy) }
             return EstadoCartera(
                 hoy = hoy,
                 fondos = fondos,
@@ -259,7 +261,7 @@ internal data class EstadoCartera(
                 compras = compras,
                 precios = estadoPrecios,
                 vistas = Vista.entries.associateWith { vista ->
-                    carteraDe(vista, valoracion, datos, fondos, nombres, planes, fotos, hoy, historico, splits)
+                    carteraDe(vista, valoracion, datos, fondos, nombres, aportaciones, fotos, hoy, historico, splits)
                 },
                 fichas = fondos.associate { fondo ->
                     fondo.isin to ficha(
@@ -270,12 +272,14 @@ internal data class EstadoCartera(
                 cuadres = datos.cuadres.sortedWith(compareByDescending<Cuadre> { it.fecha }.thenBy { it.persona }.thenBy { it.isin }),
                 paraCuadrar = Persona.entries.associateWith { paraCuadrar(it, fondos, datos, valoracion, hoy) },
                 asignaciones = asignaciones,
-                parados = parados(datos, movimientos, todosLosPlanes),
+                parados = parados(datos, movimientos, todosLosPlanes, fondos),
                 gemelos = gemelos(todosLosPlanes, hoy),
                 salidasDePlan = Persona.entries.flatMap { persona ->
+                    val suyos = EtfDeLosPlanes.fondosDe(persona, fondos, datos.partida, datos.compras, todosLosPlanes)
                     ComprasAutomaticas.repartir(
                         ComprasAutomaticas.salidasDeInversion(persona, datos.cuentas, movimientos),
                         todosLosPlanes.filter { it.persona == persona },
+                        { ConceptoInversion.etf(it, fondos, suyos)?.isin },
                     ) { it.id }.values
                 }.groupingBy { it.id }.eachCount(),
                 splits = splits,
@@ -291,7 +295,7 @@ internal data class EstadoCartera(
             contarPorDecidir(
                 nuevos = Asignaciones.de(datos, fondos, todosLosPlanes, movimientos).nuevos.size,
                 splits = splits(fondos, datos, HistoricoPrecios(datos.precios), hoy).size,
-                parados = parados(datos, movimientos, todosLosPlanes).size,
+                parados = parados(datos, movimientos, todosLosPlanes, fondos).size,
                 detectados = detectados(todosLosPlanes).size,
                 compras = datos.compras.count { it.isin == null },
             )
@@ -304,8 +308,9 @@ internal data class EstadoCartera(
         private fun detectados(planes: List<Plan>): List<Plan> = planes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
 
         /** Los planes dados de alta a mano que han dejado de ejecutarse ([PlanesParados]). */
-        private fun parados(datos: DatosPanel, movimientos: List<Movimiento>, planes: List<Plan>): List<PlanesParados.Parado> =
-            PlanesParados.buscar(datos.cuentas, movimientos, planes, datos.compras).filter { it.plan.origen == OrigenPlan.MANUAL }
+        private fun parados(datos: DatosPanel, movimientos: List<Movimiento>, planes: List<Plan>, fondos: List<Fondo>): List<PlanesParados.Parado> =
+            PlanesParados.buscar(datos.cuentas, movimientos, planes, datos.compras, fondos, datos.partida)
+                .filter { it.plan.origen == OrigenPlan.MANUAL && it.sustituto == null }
 
         /**
          * Los posibles splits ([HistoricoPrecios.saltos]) que aún no se han cuadrado: el último salto de cada ETF, si es
@@ -368,7 +373,7 @@ internal data class EstadoCartera(
             datos: DatosPanel,
             fondos: List<Fondo>,
             nombres: Map<String, String>,
-            planes: List<Plan>,
+            aportaciones: Map<Persona, AportacionSemanal>,
             fotos: List<Foto>,
             hoy: LocalDate,
             historico: HistoricoPrecios,
@@ -392,7 +397,6 @@ internal data class EstadoCartera(
                 )
             }
             val conPosicion = cifras.etfs.mapTo(HashSet()) { it.isin }
-            val activos = planes.filter { it.isin != null && it.persona in personas && it.activoEn(hoy) }
             val real = datoReal(datos, personas, hoy)
             val porSplit = splits.any { s -> s.personas.any { it in personas } }
             return CarteraDeVista(
@@ -400,8 +404,7 @@ internal data class EstadoCartera(
                 filas = filas,
                 sinPosicion = if (vista == Vista.CONJUNTA) emptyList() else fondos.filter { it.isin !in conPosicion },
                 coste = CosteAnual.deCartera(filas.map { it.etf.isin to it.etf.valor }) { porIsin[it]?.ter },
-                aportacionSemanal = activos.map { it.importe }.suma(),
-                planesActivos = activos.size,
+                aportaciones = aportaciones.filterKeys { it in personas },
                 evolucion = evolucion(vista, fotos, datos.compras),
                 mercado = Panel.mercado(datos, valoracion, vista, historico),
                 datoReal = real,

@@ -1,5 +1,19 @@
 # Novedades
 
+## Versión 5.1
+
+Los datos son los mismos (base de datos 10).
+
+- **Las inversiones cambian solas.** La app reconoce cada ETF por el nombre que le pone Trade Republic en sus
+  notificaciones, reparte bien dos planes del mismo importe, y cuando un plan cambia de importe o de ETF da de alta el nuevo
+  y termina el de antes. La compra se cuenta el día en que avisó Trade Republic, no el que la apunta el banco.
+- **Los planes, de una vez:** el archivo de partida admite líneas `PLAN`, con día fijo o cualquiera.
+- **«¿Y si seguimos así?» es una calculadora de interés compuesto:** lo que hay hoy más lo que se pone cada semana, que sale de
+  los planes y se puede cambiar para probar.
+- **El selector Total / cada uno / Conjunta se queda arriba** al bajar, en las tres pestañas y en las pantallas que lo llevan.
+- **La curva de lo gastado se recorre con el dedo:** un toque abre los gastos, como antes; dejándola pulsada dice lo gastado
+  hasta ese día y lo de ese día.
+
 ## Versión 5 · «Bloques»
 
 Todo lo que se ve, nuevo; los datos y las cuentas son los mismos (base de datos 10) y no hay que hacer nada al actualizar.

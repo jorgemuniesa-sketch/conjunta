@@ -75,7 +75,7 @@ import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
-import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
@@ -117,8 +117,10 @@ internal fun ContenidoCalendario(app: AppConjunta, volverA: String, alVolver: ()
     val datos = inicio?.get(vista)
     val titulo = stringResource(R.string.calendario_titulo)
     // Un movimiento que ya llegó abre su detalle, como en cualquier otra lista.
-    ConDetalle(app, volverA = titulo, modifier = modifier) { alTocar -> PantallaInterior(volverA, alVolver, modifier, titulo = titulo, separacion = Espacio.entreSecciones) {
-        SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) })
+    ConDetalle(app, volverA = titulo, modifier = modifier) { alTocar -> PantallaInterior(
+        volverA, alVolver, modifier, titulo = titulo,
+        fijo = { SelectorVistaFijo(vista, nombresVista { app.preferencias.nombre(it) }, { app.preferencias.elegirVista(it) }) },
+    ) {
         val calendario = datos?.calendario
         when {
             // Mientras llega el primer cálculo no se dice que no hay nada: aún no se sabe.

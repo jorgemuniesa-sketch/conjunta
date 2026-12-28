@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -49,9 +50,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isUnspecified
@@ -282,14 +285,21 @@ fun BotonVolver(texto: String, alVolver: () -> Unit, modifier: Modifier = Modifi
 
 /** Un botón redondo de una cabecera: su icono sobre un círculo del color de las tarjetas. [descripcion] es lo que hace. */
 @Composable
-fun BotonRedondo(@DrawableRes icono: Int, descripcion: String, modifier: Modifier = Modifier, activo: Boolean = true, alPulsar: () -> Unit) {
+fun BotonRedondo(
+    @DrawableRes icono: Int,
+    descripcion: String,
+    modifier: Modifier = Modifier,
+    activo: Boolean = true,
+    fondo: Color = colorDePieza(),
+    alPulsar: () -> Unit,
+) {
     val interaccion = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(48.dp)
             .pulsable(interaccion, 0.92f)
             .clip(CircleShape)
-            .background(colorDePieza())
+            .background(fondo)
             .clickable(interaccion, ripple(), enabled = activo, role = Role.Button, onClick = alPulsar)
             .semantics {
                 // Un lector de pantalla lee la descripción; el texto es para buscarlo por su nombre, como a cualquier botón.
@@ -430,6 +440,30 @@ fun SelectorVista(actual: Vista, nombres: Map<Vista, String>, alElegir: (Vista) 
         modifier,
         color = Conjunta.colores.de(actual),
     )
+}
+
+/**
+ * El [SelectorVista] de una pantalla, fijo encima de lo que se desplaza: se cambia de vista desde cualquier sitio. Lo que
+ * va debajo lleva [nieblaArriba], y arriba, el hueco que falta hasta el de siempre ([Espacio.bajoSelector]).
+ */
+@Composable
+fun SelectorVistaFijo(actual: Vista, nombres: Map<Vista, String>, alElegir: (Vista) -> Unit, modifier: Modifier = Modifier) =
+    SelectorVista(actual, nombres, alElegir, modifier.padding(horizontal = Espacio.margen).padding(bottom = Espacio.xs))
+
+/**
+ * Lo que se desplaza se desvanece al llegar arriba, donde hay algo fijo, en vez de cortarse a cuchillo: como abajo, al
+ * llegar a la barra de las pestañas. Sin desplazar no hay nada que desvanecer.
+ */
+@Composable
+fun Modifier.nieblaArriba(estado: ScrollableState): Modifier {
+    val fondo = MaterialTheme.colorScheme.background
+    return drawWithContent {
+        drawContent()
+        if (estado.canScrollBackward) {
+            val niebla = 16.dp.toPx()
+            drawRect(Brush.verticalGradient(listOf(fondo, fondo.copy(alpha = 0f)), endY = niebla), size = Size(size.width, niebla))
+        }
+    }
 }
 
 /** El total primero, que es con lo que se abre la app; después, cada uno y lo de los dos. */

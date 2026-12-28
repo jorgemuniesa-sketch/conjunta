@@ -3,6 +3,8 @@ package es.carteraconjunta.core.cartera
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Indice
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
+import es.carteraconjunta.core.modelo.OrigenPlan
+import es.carteraconjunta.core.modelo.Plan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -114,11 +116,58 @@ class DatosDePartidaTest {
         assertEquals(listOf(2, 3, 4, 5, 6, 7, 8), e.map { it.first })
         assertTrue(e[0].second.contains("ISIN no válido"))
         assertTrue(e[1].second.contains("world"))
-        assertTrue(e[2].second.contains("ETF o por PARTIDA"))
+        assertTrue(e[2].second.contains("ETF, PARTIDA o PLAN"))
         assertTrue(e[3].second.contains("yo, p1 o p2"))
         assertTrue(e[4].second.contains("participaciones"))
         assertTrue(e[5].second.contains("no está en la app"))
         assertTrue(e[6].second.contains("PARTIDA;persona"))
+    }
+
+    @Test
+    fun leeLosPlanesConSuDiaOCualquiera() {
+        val datos = valida(
+            """
+            PLAN;yo;$world;25;cualquiera;04/01/2027
+            PLAN;yo;$sp500;12,50;Miércoles;4/1/2027
+            ETF;$world;EUNL;MSCI World inventado;world;0,20
+            """.trimIndent(),
+            yo = Persona.P2,
+            conocidos = setOf(sp500),
+        )
+        val (variable, miercoles) = datos.planes
+        assertEquals(listOf(Persona.P2, Persona.P2), datos.planes.map { it.persona })
+        assertEquals(world, variable.isin)
+        assertEquals(Plan.CUALQUIER_DIA, variable.diaSemana)
+        assertEquals(LocalDate.of(2027, 1, 4), variable.inicio)
+        assertNull(variable.fin)
+        // Los lleva la app: si dejan de ejecutarse, terminan solos.
+        assertEquals(OrigenPlan.DETECTADO, variable.origen)
+        assertEquals(1_250L, miercoles.importe.centimos)
+        assertEquals(3, miercoles.diaSemana)
+        // El identificador sale de lo que dice la línea: importarla otra vez, o en el otro móvil, da el mismo plan.
+        assertEquals(datos.planes, valida("PLAN;p2;$world;25,00;cualquier día;04/01/2027\nPLAN;p2;$sp500;12,5;miercoles;04/01/2027", conocidos = setOf(world, sp500)).planes)
+        assertTrue(DatosDePartida.loParece("PLAN;yo;$world;25;cualquiera;04/01/2027"))
+    }
+
+    @Test
+    fun unPlanMalEscritoDiceQueLePasa() {
+        val e = errores(
+            """
+            PLAN;yo;$world;25;cualquiera;04/01/2027
+            PLAN;p1;$sp500;25;algún día;04/01/2027
+            PLAN;p1;$sp500;0;lunes;04/01/2027
+            PLAN;p1;$sp500;25;lunes
+            PLAN;p1;$sp500;25;lunes;04/01/2027
+            PLAN;p1;$sp500;25;lunes;04/01/2027
+            """.trimIndent(),
+            conocidos = setOf(sp500),
+        )
+        assertEquals(listOf(1, 2, 3, 4, 6), e.map { it.first })
+        assertTrue(e[0].second.contains("no está en la app"))
+        assertTrue(e[1].second.contains("cualquiera"))
+        assertTrue(e[2].second.contains("Importe no válido"))
+        assertTrue(e[3].second.contains("PLAN;persona"))
+        assertTrue(e[4].second.contains("dos veces"))
     }
 
     @Test

@@ -102,6 +102,12 @@ object ConceptoInversion {
         )
     }
 
+    /** Si el concepto dice que la salida es la ejecución de un plan («Plan de inversión · …»). */
+    fun diceSerDeUnPlan(m: Movimiento): Boolean {
+        val original = listOfNotNull(m.descripcion, m.contraparte).joinToString(" ")
+        return original.isNotBlank() && Texto.normalizar(original).let { normal -> PLAN.any { it in normal } }
+    }
+
     private fun tipo(normal: String): Tipo? = when {
         PLAN.any { normal.contains(it) } -> Tipo.PLAN
         // Antes que la compra: «verkauf» lleva dentro «kauf».
@@ -169,7 +175,7 @@ object ConceptoInversion {
 
     /**
      * [suyos] son los ETF de la persona de la salida (con partida, cuadre, compras o planes); null si no se saben, y entonces
-     * cuentan todos. Solo sirven para la última regla: el nombre de Trade Republic dentro del de un ETF de Cartera.
+     * cuentan todos. Solo sirven para la última regla: el nombre que pone Trade Republic ([NombreEtf.mejor]).
      */
     fun etf(leido: Leido, m: Movimiento, fondos: Collection<Fondo>, suyos: Collection<Fondo>? = null): EtfDelConcepto? {
         val dados = fondos.mapTo(HashSet()) { it.isin }
@@ -183,8 +189,16 @@ object ConceptoInversion {
         if (original.isBlank()) return null
         porTicker(original, fondos)?.let { return EtfDelConcepto(it, Via.TICKER, true) }
         porNombre(original, fondos)?.let { return EtfDelConcepto(it, Via.NOMBRE, true) }
-        nombreDeTradeRepublic(original, suyos ?: fondos)?.let { return EtfDelConcepto(it, Via.NOMBRE, true) }
-        return null
+        return NombreEtf.mejor(nombresDeTradeRepublic(original), suyos ?: fondos, fondos)?.let { EtfDelConcepto(it, Via.NOMBRE, true) }
+    }
+
+    /**
+     * Si el concepto de la salida [m] nombra un ETF que claramente no es [fondo], el del plan que le toca por su importe
+     * ([NombreEtf.esOtroMercado]): es de un plan nuevo del mismo importe a un ETF que aún no está en Cartera.
+     */
+    fun diceOtroEtf(m: Movimiento, fondo: Fondo): Boolean {
+        val original = listOfNotNull(m.descripcion, m.contraparte).joinToString(" ")
+        return original.isNotBlank() && NombreEtf.esOtroMercado(nombresDeTradeRepublic(original), fondo)
     }
 
     /** El ticker de Xetra de un solo ETF de [fondos] como palabra suelta del texto (`EUNL`, `SXR8`). */
@@ -205,29 +219,13 @@ object ConceptoInversion {
     }
 
     /**
-     * Al revés que [porNombre]: el nombre que pone Trade Republic («Core S&P 500 USD (Acc)») dentro del nombre de un ETF
-     * de Cartera («iShares Core S&P 500 UCITS ETF USD (Acc)»), con sus palabras en el mismo orden aunque haya otras en
-     * medio. El nombre de Trade Republic es un trozo del texto (entre « · », comas o rayas) sin las palabras de la
-     * operación de delante («Plan de inversión», «Savings plan execution»), y con dos palabras como mínimo. Vale solo si
-     * encaja con un único ETF de [suyos], los de la persona: «MSCI World» puede ser el de una y el SRI de la otra.
+     * Al revés que [porNombre]: los nombres que puede llevar el texto tal como los pone Trade Republic («Core S&P 500 USD
+     * (Acc)»), para buscarlos entre los ETF de Cartera («iShares Core S&P 500 UCITS ETF USD (Acc)») con [NombreEtf]. Cada
+     * uno es un trozo del texto (entre « · », comas o rayas) sin las palabras de la operación de delante («Plan de
+     * inversión», «Savings plan execution»).
      */
-    private fun nombreDeTradeRepublic(texto: String, suyos: Collection<Fondo>): String? {
-        val candidatos = texto.split(SEPARADORES).map { trozo ->
-            soloPalabras(trozo).split(' ').filter { it.isNotEmpty() }.dropWhile { it in PALABRAS_OPERACION }
-        }.filter { palabras -> palabras.size >= 2 && palabras.sumOf { it.length } >= 5 }
-        if (candidatos.isEmpty()) return null
-        return suyos.filter { f ->
-            val nombre = soloPalabras(f.nombre).split(' ').filter { it.isNotEmpty() }
-            candidatos.any { enOrden(it, nombre) }
-        }.map { it.isin }.distinct().singleOrNull()
-    }
-
-    /** Si todas las [palabras] están en [nombre], en el mismo orden. */
-    private fun enOrden(palabras: List<String>, nombre: List<String>): Boolean {
-        var i = 0
-        for (palabra in nombre) if (i < palabras.size && palabras[i] == palabra) i++
-        return i == palabras.size
-    }
+    private fun nombresDeTradeRepublic(texto: String): List<List<String>> =
+        texto.split(SEPARADORES).map { trozo -> NombreEtf.palabras(trozo).dropWhile { it in PALABRAS_OPERACION } }.filter { it.isNotEmpty() }
 
     private val SEPARADORES = Regex("[·,;|\\n]| - ")
 

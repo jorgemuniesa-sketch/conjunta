@@ -92,7 +92,8 @@ fun CabeceraInterior(
 
 /**
  * Una pantalla interior de una pestaña: el botón atrás del móvil y la flecha de arriba llevan a [volverA], y debajo va el
- * contenido, que se desplaza. Con [titulo], su título y su [descripcion]; sin él, el contenido trae el suyo.
+ * contenido, que se desplaza. Con [titulo], su título y su [descripcion]; sin él, el contenido trae el suyo. Lo de [fijo] (el
+ * [SelectorVistaFijo]) se queda bajo la cabecera.
  */
 @Composable
 fun PantallaInterior(
@@ -102,18 +103,22 @@ fun PantallaInterior(
     titulo: String? = null,
     descripcion: String? = null,
     separacion: Dp = Espacio.entreSecciones,
+    fijo: (@Composable () -> Unit)? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
+    val desplazamiento = rememberScrollState()
     BackHandler(onBack = alVolver)
     Column(modifier.fillMaxSize()) {
         // La cabecera no se desplaza: desde cualquier sitio de la pantalla se ve dónde se está y se puede volver.
         CabeceraInterior(volverA, alVolver, titulo, Modifier.padding(horizontal = Espacio.margen))
+        fijo?.invoke()
         Column(
             Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .nieblaArriba(desplazamiento)
+                .verticalScroll(desplazamiento)
                 .padding(horizontal = Espacio.margen)
-                .padding(top = Espacio.xs, bottom = Espacio.xxl),
+                .padding(top = if (fijo == null) Espacio.xs else Espacio.bajoSelector, bottom = Espacio.xxl),
             verticalArrangement = Arrangement.spacedBy(separacion),
         ) {
             if (descripcion != null) {

@@ -1,6 +1,5 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,7 +8,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -80,7 +78,7 @@ fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vist
  * null si aún se están calculando; [deLaVista], lo previsto y la curva del mes; y [presupuesto], el de su gasto total (ver
  * [recordarPresupuestosDelMes]).
  *
- * Todo se toca: la curva lleva a los gastos del mes y cada cifra a sus movimientos, ya filtrados (ver [IrAMovimientos]);
+ * Todo se toca: la curva lleva a los gastos del mes (y, dejándola pulsada, dice lo gastado hasta cada día) y cada cifra a sus movimientos, ya filtrados (ver [IrAMovimientos]);
  * de ahí se vuelve a Inicio con atrás ([alAbrir] cambia de pestaña).
  *
  * Antes de cobrar, con lo que falta por entrar y la previsión de gasto a fin de mes ([AhorroPrevisto]), dice cómo acabaría
@@ -116,17 +114,15 @@ fun TarjetaEsteMes(
             if (ir != null) BotonDeFrase(stringResource(R.string.mes_sin_leer_ver, mesEnFrase(ultimo))) { ir(DestinoMovimientos.Cifra(CifraDelMes.GASTOS, ultimo)) }
             return@Tarjeta
         }
-        val acumulado = deLaVista?.acumulado
-        LoGastado(totales.gastos, deLaVista?.habitual, deLaVista?.prevision?.hoy?.dayOfMonth ?: 1, deCategorias = totales.gastosDeCategorias)
-        if (acumulado != null && totales.gastos.centimos > 0) {
-            val alTocar = abrir(CifraDelMes.GASTOS)
-            val verGastos = stringResource(R.string.mes_ver_gastos)
-            DibujoDelMes(
-                acumulado,
-                deLaVista.habitual,
-                if (alTocar == null) Modifier else Modifier.clickable(interactionSource = null, indication = null, onClickLabel = verGastos, role = Role.Button, onClick = alTocar),
-            )
-        }
+        GastoDelMes(
+            totales.gastos,
+            deLaVista?.acumulado,
+            deLaVista?.habitual,
+            dia = deLaVista?.prevision?.hoy?.dayOfMonth ?: 1,
+            deCategorias = totales.gastosDeCategorias,
+            accion = stringResource(R.string.mes_ver_gastos),
+            alTocar = abrir(CifraDelMes.GASTOS),
+        )
         val ahorro = remember(totales, deLaVista) { AhorroPrevisto.de(totales, deLaVista?.prevision) }
         if (vista != Vista.CONJUNTA) {
             val ver = stringResource(R.string.analisis_ver_movimientos)

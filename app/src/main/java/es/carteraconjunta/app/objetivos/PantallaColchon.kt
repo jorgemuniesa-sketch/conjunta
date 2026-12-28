@@ -58,7 +58,7 @@ import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
-import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.nombresVista
@@ -87,8 +87,10 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
     val estado by recordarColchon(app)
     val meta by app.colchon.meta.collectAsStateWithLifecycle(null)
     val colchon = estado?.get(vista)
-    PantallaInterior(stringResource(R.string.inicio), alVolver, modifier, titulo = stringResource(R.string.inicio_tarjeta_colchon), separacion = Espacio.entreSecciones) {
-        SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, app.preferencias::elegirVista)
+    PantallaInterior(
+        stringResource(R.string.inicio), alVolver, modifier, titulo = stringResource(R.string.inicio_tarjeta_colchon),
+        fijo = { SelectorVistaFijo(vista, nombresVista { app.preferencias.nombre(it) }, app.preferencias::elegirVista) },
+    ) {
         if (colchon == null) {
             // Mientras se calcula, la forma de lo que va a llegar: la frase, la barra y las filas del coste.
             Esqueleto {

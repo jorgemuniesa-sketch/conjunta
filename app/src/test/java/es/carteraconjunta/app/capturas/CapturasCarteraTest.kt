@@ -108,7 +108,7 @@ class CapturasCarteraTest : CapturasBase() {
             pulsar("Planes semanales")
             esperar("Luis · MSCI World Acc")
             pulsar("Participaciones de partida")
-            esperar("Importar los datos de partida")
+            esperar("Importar partida y planes")
             arriba("Gestión")
             foto("cartera-gestion-planes-y-partida")
         }
@@ -183,9 +183,16 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena {
             irAGestion()
-            abrirSeccion("Participaciones de partida", "Importar los datos de partida")
-            pulsar("Importar los datos de partida")
+            abrirSeccion("Participaciones de partida", "Importar partida y planes")
+            pulsar("Importar partida y planes")
             fotoDeDialogoConCampos("cartera-importar-datos-de-partida")
+        }
+        escena {
+            irAGestion()
+            abrirSeccion("Planes semanales", "Importar un archivo")
+            pulsar("Importar un archivo")
+            escribir("Texto", "ETF;IE00BK5BQT80;VWCE;Vanguard FTSE All-World UCITS ETF USD Acc;otro;0,22\nPLAN;p1;IE00BK5BQT80;25;cualquiera;04/01/2027")
+            fotoDeDialogoConCampos("cartera-importar-planes")
         }
     }
 
@@ -641,6 +648,20 @@ class CapturasCarteraTest : CapturasBase() {
             esperar("Vuestros ETF")
             pantalla.onNode(hasContentDescription("Al tocar el gráfico se ve el valor", substring = true)).performTouchInput { click(Offset(width * 0.42f, centerY)) }
             foto("dia-elegido-cartera")
+        }
+        // La curva de lo gastado, en Inicio, con el dedo puesto: la cifra es la de ese día y el selector sigue arriba.
+        escena {
+            esperar("Todo lo demás")
+            arriba("Este mes")
+            foto("dia-elegido-este-mes-sin-tocar")
+            val curva = pantalla.onNode(hasContentDescription("Gasto del mes", substring = true))
+            curva.performTouchInput {
+                down(Offset(width * 0.4f, centerY))
+                advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+                move()
+            }
+            foto("dia-elegido-este-mes")
+            curva.performTouchInput { up() }
         }
         escena {
             esperar("Todo lo demás")

@@ -76,8 +76,10 @@ import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.LocalCabecera
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
 import es.carteraconjunta.app.ui.componentes.TextoImporte
 import es.carteraconjunta.app.ui.componentes.colorDePieza
+import es.carteraconjunta.app.ui.componentes.nieblaArriba
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -633,41 +635,43 @@ private fun ListaMovimientos(
     val cabecera = LocalCabecera.current
     if (cabecera != null) SideEffect { cabecera.contenido = delMesYBuscar }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        state = estadoLista,
-        contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, bottom = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
-    ) {
-        if (cabecera == null) item(key = "mes") { Row(verticalAlignment = Alignment.CenterVertically, content = delMesYBuscar) }
-        item(key = "vista") { SelectorVista(vista, nombres, alCambiarVista) }
-        // Lo de debajo del mes va en el orden que ha elegido la persona, y sin lo que haya ocultado.
-        disposicion.visibles.forEach { seccion ->
-            when (seccion) {
-                SeccionMovimientos.ACCESOS -> item(key = "accesos") { AccionesLista(alAbrir) }
-                // El mes en una frase y en qué se ha ido: el desglose, los topes y los gráficos están en Análisis.
-                SeccionMovimientos.RESUMEN -> item(key = "resumen") {
-                    ResumenCompacto(
-                        delMes.totales,
-                        vacio = when {
-                            delMes.cantidad > 0 -> null
-                            sinLeerDesde != null -> fraseSinLeer(mes, sinLeerDesde)
-                            else -> stringResource(R.string.lista_frase_sin_movimientos, mesEnFrase(mes))
-                        },
-                        accion = sinLeerDesde?.takeIf { delMes.cantidad == 0 }?.let { YearMonth.from(it) }?.let { ultimo ->
-                            stringResource(R.string.mes_sin_leer_ver, mesEnFrase(ultimo)) to { alCambiarMes(ultimo) }
-                        },
-                    ) { alAbrir(Subpantalla.ANALISIS) }
+    Column(modifier.fillMaxSize()) {
+        if (cabecera == null) Row(Modifier.padding(horizontal = Espacio.margen), verticalAlignment = Alignment.CenterVertically, content = delMesYBuscar)
+        SelectorVistaFijo(vista, nombres, alCambiarVista)
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth().nieblaArriba(estadoLista),
+            state = estadoLista,
+            contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.bajoSelector, bottom = Espacio.xl),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
+        ) {
+            // Lo de debajo del mes va en el orden que ha elegido la persona, y sin lo que haya ocultado.
+            disposicion.visibles.forEach { seccion ->
+                when (seccion) {
+                    SeccionMovimientos.ACCESOS -> item(key = "accesos") { AccionesLista(alAbrir) }
+                    // El mes en una frase y en qué se ha ido: el desglose, los topes y los gráficos están en Análisis.
+                    SeccionMovimientos.RESUMEN -> item(key = "resumen") {
+                        ResumenCompacto(
+                            delMes.totales,
+                            vacio = when {
+                                delMes.cantidad > 0 -> null
+                                sinLeerDesde != null -> fraseSinLeer(mes, sinLeerDesde)
+                                else -> stringResource(R.string.lista_frase_sin_movimientos, mesEnFrase(mes))
+                            },
+                            accion = sinLeerDesde?.takeIf { delMes.cantidad == 0 }?.let { YearMonth.from(it) }?.let { ultimo ->
+                                stringResource(R.string.mes_sin_leer_ver, mesEnFrase(ultimo)) to { alCambiarMes(ultimo) }
+                            },
+                        ) { alAbrir(Subpantalla.ANALISIS) }
+                    }
+                    // Lo que la app no ha sabido clasificar: una banda que desaparece cuando no queda nada.
+                    SeccionMovimientos.POR_REVISAR -> if (porRevisar != null && porRevisar.cantidad > 0) {
+                        item(key = "por-revisar") { FilaPorRevisar(porRevisar.sinSaber, porRevisar.compras) { alAbrir(Subpantalla.POR_REVISAR) } }
+                    }
+                    SeccionMovimientos.LISTA -> listaDelMes(delMes, conResumen = disposicion.estaVisible(SeccionMovimientos.RESUMEN), alTocar)
                 }
-                // Lo que la app no ha sabido clasificar: una banda que desaparece cuando no queda nada.
-                SeccionMovimientos.POR_REVISAR -> if (porRevisar != null && porRevisar.cantidad > 0) {
-                    item(key = "por-revisar") { FilaPorRevisar(porRevisar.sinSaber, porRevisar.compras) { alAbrir(Subpantalla.POR_REVISAR) } }
-                }
-                SeccionMovimientos.LISTA -> listaDelMes(delMes, conResumen = disposicion.estaVisible(SeccionMovimientos.RESUMEN), alTocar)
             }
-        }
-        item(key = "personalizar") {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PersonalizarAlFinal(app, PantallaPersonalizable.MOVIMIENTOS) }
+            item(key = "personalizar") {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PersonalizarAlFinal(app, PantallaPersonalizable.MOVIMIENTOS) }
+            }
         }
     }
 }

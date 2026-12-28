@@ -22,10 +22,19 @@
 
     <!-- «¿Y si seguimos así?»: una cuenta con un supuesto, no una previsión -->
     <string name="cartera_proyeccion_titulo">¿Y si seguimos así?</string>
-    <string name="cartera_proyeccion_subtitulo">Lo que valdría la cartera con una rentabilidad supuesta</string>
-    <string name="cartera_proyeccion_base">Con los %1$s que vale hoy la cartera y los %2$s a la semana de los planes activos.</string>
-    <string name="cartera_proyeccion_base_sin_planes">Con los %1$s que vale hoy la cartera. No hay planes semanales activos, así que la cuenta no suma aportaciones.</string>
-    <string name="cartera_proyeccion_base_sin_valor">Con los %1$s a la semana de los planes activos, empezando de cero.</string>
+    <string name="cartera_proyeccion_subtitulo">Calculadora de interés compuesto</string>
+    <string name="cartera_proyeccion_base">Los %1$s de hoy, más lo que se pone cada semana, más lo que va rindiendo todo junto.</string>
+    <string name="cartera_proyeccion_base_sin_valor">Empezando de cero: lo que se pone cada semana, más lo que va rindiendo todo junto.</string>
+    <string name="cartera_proyeccion_cada_semana">Cada semana</string>
+    <string name="cartera_proyeccion_al_mes">unos %1$s al mes</string>
+    <string name="cartera_proyeccion_menos">Bajar lo de cada semana</string>
+    <string name="cartera_proyeccion_mas">Subir lo de cada semana</string>
+    <string name="cartera_proyeccion_de_planes">De los planes de Trade Republic: %1$s. Si cambian, cambia solo.</string>
+    <string name="cartera_proyeccion_de_compras">Lo habitual de las últimas %2$d semanas: %1$s. Si cambia, cambia solo.</string>
+    <string name="cartera_proyeccion_de_todo">De los planes o, sin ellos, lo habitual de las últimas %2$d semanas: %1$s. Si cambia, cambia solo.</string>
+    <string name="cartera_proyeccion_sin_datos">Aún no hay planes ni compras de las que sacarlo. Probad con una cantidad.</string>
+    <string name="cartera_proyeccion_probando">Estáis probando otra cantidad. Lo de verdad son %1$s a la semana.</string>
+    <string name="cartera_proyeccion_volver">Volver a %1$s</string>
     <string name="cartera_proyeccion_plazo">Plazo, en años</string>
     <string name="cartera_proyeccion_rentabilidad">Rentabilidad anual que se supone</string>
     <string name="cartera_proyeccion_porcentaje">%1$s\u00A0%%</string>
@@ -121,17 +130,35 @@
     <string name="cartera_sin_etf">ETF sin elegir</string>
     <string name="cartera_partida">Participaciones de partida</string>
     <string name="cartera_partida_ayuda">Lo que cada uno tenía antes del primer movimiento que descargue la app. Lo comprado después se calcula solo.</string>
-    <string name="cartera_partida_importar">Importar los datos de partida</string>
-    <string name="cartera_partida_importar_titulo">Datos de partida</string>
+    <string name="cartera_planes_importar">Importar un archivo</string>
+    <string name="cartera_partida_importar">Importar partida y planes</string>
+    <string name="cartera_partida_importar_titulo">Partida y planes</string>
     <string name="cartera_partida_importar_archivo">Elegir el archivo</string>
-    <string name="cartera_partida_importar_ayuda">Se hace una sola vez: después, las compras se calculan solas con los movimientos del banco. Elegid el archivo .csv o pegad su texto, una línea por dato:\n\nETF;ISIN;ticker;nombre;índice;TER\nPARTIDA;persona;ISIN;participaciones;precio medio;fecha\n\nLa persona es yo, p1 o p2. Si un ETF o unas participaciones ya existen, se sustituyen.</string>
+    <string name="cartera_partida_importar_ayuda">Lo que ya teníais y los planes de Trade Republic, de una vez: después, las compras se calculan solas. Elegid el archivo .csv o pegad su texto, una línea por dato:\n\nETF;ISIN;ticker;nombre;índice;TER\nPARTIDA;persona;ISIN;participaciones;precio medio;fecha\nPLAN;persona;ISIN;importe;día;desde\n\nLa persona es yo, p1 o p2. El día, uno de la semana o cualquiera. Si un ETF o unas participaciones ya existen, se sustituyen.</string>
     <string name="cartera_partida_importar_ilegible">No se puede leer ese archivo.</string>
     <string name="cartera_partida_importar_campo">Texto</string>
-    <string name="cartera_partida_importar_listo">Listo para importar: %1$d ETF y %2$d participaciones.</string>
+    <string name="cartera_partida_importar_listo">Listo para importar: %1$s.</string>
+    <string name="cartera_partida_importar_cambian">Los planes de %1$s pasan a ser estos el %2$s. Los que tuviera y no están aquí terminan el día antes.</string>
+    <string name="cartera_partida_importar_y">%1$s y %2$s</string>
+    <plurals name="cartera_partida_cuantos_etf">
+        <item quantity="one">%1$d ETF</item>
+        <item quantity="many">%1$d ETF</item>
+        <item quantity="other">%1$d ETF</item>
+    </plurals>
+    <plurals name="cartera_partida_cuantas_partidas">
+        <item quantity="one">lo que ya había de %1$d ETF</item>
+        <item quantity="many">lo que ya había de %1$d ETF</item>
+        <item quantity="other">lo que ya había de %1$d ETF</item>
+    </plurals>
+    <plurals name="cartera_partida_cuantos_planes">
+        <item quantity="one">%1$d plan semanal</item>
+        <item quantity="many">%1$d planes semanales</item>
+        <item quantity="other">%1$d planes semanales</item>
+    </plurals>
     <string name="cartera_partida_importar_linea">Línea %1$d: %2$s</string>
     <string name="cartera_partida_importar_boton">Importar</string>
     <string name="cartera_partida_importar_error">No se ha importado nada: hay líneas que no valen.</string>
-    <string name="cartera_partida_importado">Importados %1$d ETF y %2$d participaciones.</string>
+    <string name="cartera_partida_importado">Importado: %1$s.</string>
     <string name="cartera_fondo_en_uso">No se puede borrar: hay planes o participaciones con este ETF.</string>
     <string name="cartera_fondo_primero">Primero añadid el ETF.</string>
     <string name="cartera_nuevo_fondo">Nuevo ETF</string>
