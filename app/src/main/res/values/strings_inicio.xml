@@ -30,6 +30,10 @@
     <string name="mes_sin_gastos_conjunta">De la cuenta conjunta aún no se ha gastado nada este mes.</string>
     <!-- Gastos en cero porque el Bizum recibido los cubre: sí se ha gastado. -->
     <string name="mes_cubierto">Lo recibido por Bizum **cubre todo lo gastado** este mes.</string>
+    <!-- Un mes en el que los bancos no se han leído: no se sabe si se ha gastado algo. %1$s es el mes. -->
+    <string name="mes_sin_leer">Aún no hay datos de **%1$s**.</string>
+    <string name="mes_sin_leer_desde">No hay datos de **%1$s**: los bancos no se leen desde el **%2$s**.</string>
+    <string name="mes_sin_leer_ver">Ver %1$s</string>
     <!-- Una vista sin cuentas: no se sabe si se ha gastado algo. -->
     <string name="mes_sin_cuentas_total">Aún no hay cuentas conectadas.</string>
     <string name="mes_sin_cuentas_persona">%1$s aún no tiene cuentas conectadas.</string>

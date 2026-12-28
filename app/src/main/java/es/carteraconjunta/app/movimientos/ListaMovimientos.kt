@@ -68,6 +68,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.PantallaAnalisis
 import es.carteraconjunta.app.analisis.PantallaResumenAnual
+import es.carteraconjunta.app.bancos.recordarMesSinLeer
 import es.carteraconjunta.app.buscador.PantallaBuscador
 import es.carteraconjunta.app.presupuestos.PantallaDiaADia
 import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
@@ -614,6 +615,8 @@ private fun ListaMovimientos(
         )
     }
 
+    val sinLeerDesde = recordarMesSinLeer(app, vista, mes)
+
     val delMesYBuscar: @Composable RowScope.() -> Unit = {
         // Con la letra grande cede el sitio que le falte a los botones de la derecha, en vez de quitárselo.
         Box(Modifier.weight(1f)) {
@@ -647,7 +650,17 @@ private fun ListaMovimientos(
                 SeccionMovimientos.ACCESOS -> item(key = "accesos") { AccionesLista(alAbrir) }
                 // El mes en una frase y en qué se ha ido: el desglose, los topes y los gráficos están en Análisis.
                 SeccionMovimientos.RESUMEN -> item(key = "resumen") {
-                    ResumenCompacto(delMes.totales, vacio = if (delMes.cantidad == 0) mesEnFrase(mes) else null) { alAbrir(Subpantalla.ANALISIS) }
+                    ResumenCompacto(
+                        delMes.totales,
+                        vacio = when {
+                            delMes.cantidad > 0 -> null
+                            sinLeerDesde != null -> fraseSinLeer(mes, sinLeerDesde)
+                            else -> stringResource(R.string.lista_frase_sin_movimientos, mesEnFrase(mes))
+                        },
+                        accion = sinLeerDesde?.takeIf { delMes.cantidad == 0 }?.let { YearMonth.from(it) }?.let { ultimo ->
+                            stringResource(R.string.mes_sin_leer_ver, mesEnFrase(ultimo)) to { alCambiarMes(ultimo) }
+                        },
+                    ) { alAbrir(Subpantalla.ANALISIS) }
                 }
                 // Lo que la app no ha sabido clasificar: una banda que desaparece cuando no queda nada.
                 SeccionMovimientos.POR_REVISAR -> if (porRevisar != null && porRevisar.cantidad > 0) {

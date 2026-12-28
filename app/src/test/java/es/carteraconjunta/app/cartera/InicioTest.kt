@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -20,7 +21,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.bancos.LectorBancos
 import es.carteraconjunta.app.datos.Preferencias
+import es.carteraconjunta.app.movimientos.mesEnFrase
 import es.carteraconjunta.app.objetivos.objetivos
 import es.carteraconjunta.app.pareja.RepositorioPareja
 import es.carteraconjunta.app.presupuestos.presupuestos
@@ -33,6 +36,7 @@ import es.carteraconjunta.app.ui.inicio.ActualizadorInicio
 import es.carteraconjunta.app.ui.inicio.CLAVE_ACTUALIZADOR
 import es.carteraconjunta.app.ui.inicio.FinPaso
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.FuentePrecio
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
@@ -54,6 +58,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.YearMonth
 
 /**
@@ -95,6 +100,44 @@ class InicioTest {
         esperar(MES)
         pantalla.onNode(hasText("Ingresos") and hasClickAction()).performScrollTo().performClick()
         assertEquals(1, abiertos)
+    }
+
+    @Test
+    fun unMesSinLeerDiceQueFaltanLosDatosYPorQue() {
+        val leida = System.currentTimeMillis() - 38 * DIA_MS
+        val dia = Fechas.corta(Fechas.deMadrid(Instant.ofEpochMilli(leida)), AppConjunta.hoyMadridFecha())
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL("DELETE FROM movements")
+        sql.execSQL("UPDATE accounts SET last_sync = ?, connected_by = 'p2'", arrayOf<Any>(leida))
+        sql.execSQL(
+            "INSERT INTO sync_runs (kind, started_at, ok, note) VALUES ('bancos', ?, 1, ?)",
+            arrayOf<Any>(System.currentTimeMillis() - DIA_MS, "Leídas 0 de 1 cuentas; 0 movimientos nuevos o cambiados.\nBanco Inventado: " + LectorBancos.SIN_SESION_AJENA),
+        )
+        var abiertos = 0
+        pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirMovimientos = { abiertos++ }) } }
+        esperar("sin leer desde el $dia", subcadena = true)
+        esperar("La lectura la hace el móvil de Benito", subcadena = true)
+        esperar("Aún no hay datos de", subcadena = true)
+        // Ni ceros ni «no se ha gastado nada», y la frescura no lo repite.
+        pantalla.onAllNodesWithText("no habéis gastado nada", substring = true).assertCountEquals(0)
+        pantalla.onAllNodesWithText("Ingresos").assertCountEquals(0)
+        pantalla.onAllNodesWithText("Actualizado hace", substring = true).assertCountEquals(0)
+        // Se puede ver el último mes del que sí se sabe.
+        pantalla.onNode(hasText("Ver ", substring = true) and hasText(mesEnFrase(YearMonth.from(Fechas.deMadrid(Instant.ofEpochMilli(leida)))), substring = true)).performClick()
+        assertEquals(1, abiertos)
+        // Y el aviso lleva a la cuenta, donde está «Reconectar».
+        pantalla.onNodeWithText("Ver la cuenta").performClick()
+        esperar("Reconectar")
+    }
+
+    @Test
+    fun unMesLeidoSinGastosSigueDiciendoQueNoSeHaGastadoNada() {
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL("DELETE FROM movements")
+        sql.execSQL("UPDATE accounts SET last_sync = ?", arrayOf<Any>(System.currentTimeMillis() - 60_000))
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("Aún no habéis gastado nada este mes.")
+        pantalla.onAllNodesWithText("sin leer desde", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -365,6 +408,7 @@ class InicioTest {
 
     private companion object {
         /** La frase del mes con el único gasto inventado, de 12,50 €. */
+        const val DIA_MS = 24L * 60 * 60 * 1000
         const val MES = "Lleváis gastados 13\u00A0€ este mes."
     }
 }

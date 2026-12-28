@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.time.YearMonth
+import java.time.LocalDate
 
 /**
  * Las cifras de [mes] en las cuatro vistas, calculadas fuera del hilo de la pantalla; null mientras llega la primera
@@ -102,6 +103,7 @@ fun TarjetaEsteMes(
     nombre: String = "",
     deLaVista: InicioDeVista? = null,
     hayCuentas: Boolean = true,
+    sinLeerDesde: LocalDate? = null,
 ) {
     val ir = abrirEnMovimientos(alAbrir)
     val abrir: (CifraDelMes) -> (() -> Unit)? = { cifra -> ir?.let { { it(DestinoMovimientos.Cifra(cifra, mes)) } } }
@@ -119,6 +121,12 @@ fun TarjetaEsteMes(
                     else -> stringResource(R.string.mes_sin_cuentas_persona, nombre)
                 },
             )
+            return@Tarjeta
+        }
+        if (sinLeerDesde != null && totales.sinNada) {
+            Frase(fraseSinLeer(mes, desde = null))
+            val ultimo = YearMonth.from(sinLeerDesde)
+            if (ir != null) BotonDeFrase(stringResource(R.string.mes_sin_leer_ver, mesEnFrase(ultimo))) { ir(DestinoMovimientos.Cifra(CifraDelMes.GASTOS, ultimo)) }
             return@Tarjeta
         }
         val acumulado = deLaVista?.acumulado

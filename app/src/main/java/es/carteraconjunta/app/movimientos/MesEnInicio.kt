@@ -5,7 +5,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -29,9 +32,11 @@ import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
+import es.carteraconjunta.app.bancos.diaSinLeer
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.PROPORCION
 import es.carteraconjunta.app.ui.componentes.aSangre
@@ -41,7 +46,9 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.GastoAcumulado
 import es.carteraconjunta.core.analisis.RitmoHabitual
+import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.modelo.Vista
+import java.time.LocalDate
 import java.time.YearMonth
 
 /*
@@ -111,6 +118,26 @@ internal fun fraseDelMes(
         else -> stringResource(R.string.mes_menos, sujeto, cuanto, FormatoAnalisis.eurosRedondos(tamano))
     }
 }
+
+/**
+ * De un mes sin leer no se sabe si se ha gastado algo: se dice eso y no «no se ha gastado nada». [desde] es el día de la
+ * última lectura; null si ya lo dice otra cosa al lado.
+ */
+@Composable
+internal fun fraseSinLeer(mes: YearMonth, desde: LocalDate?): String =
+    if (desde == null) stringResource(R.string.mes_sin_leer, mesEnFrase(mes)) else stringResource(R.string.mes_sin_leer_desde, mesEnFrase(mes), diaSinLeer(desde))
+
+/** Lo que se puede hacer con lo que dice una frase, justo debajo y alineado con ella. */
+@Composable
+internal fun BotonDeFrase(texto: String, alPulsar: () -> Unit) {
+    BotonTexto(alPulsar, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+        Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Un mes sin nada: ni gastos, ni ingresos, ni inversión. */
+internal val TotalesMes.sinNada: Boolean
+    get() = gastosDeCategorias.centimos == 0L && ingresos.centimos == 0L && invertido.centimos == 0L
 
 private fun seParece(diferencia: Dinero, deSiempre: Dinero): Boolean =
     diferencia <= PARECIDO || diferencia.centimos * 100 <= deSiempre.centimos * PARECIDO_POR_CIENTO

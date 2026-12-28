@@ -20,6 +20,7 @@ import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Vista
@@ -201,7 +202,9 @@ class RevisionAvisos(
         val momento = Instant.ofEpochMilli(ahora).atZone(zona)
         if (quien != null) ReglasAvisos.cuadrar(quien, porCuadrar(quien, momento.toLocalDate()))?.let(avisos::add)
         val semana = ReglasAvisos.semanaDelResumen(momento.toLocalDateTime())
-        if (semana != null && cuentas.isNotEmpty()) avisos += resumen(semana)
+        // De una semana sin leer los bancos no se sabe nada: «0 € de gastos» sería mentira (y ya se avisa de que no se leen).
+        val leida = semana != null && cuentas.any { c -> c.lastSync == null || Fechas.deMadrid(Instant.ofEpochMilli(c.lastSync)) >= semana.start }
+        if (semana != null && leida) avisos += resumen(semana)
         return avisos
     }
 

@@ -4,12 +4,15 @@ import es.carteraconjunta.app.cartera.DatosPanel
 import es.carteraconjunta.app.cartera.Panel
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.banco.CuentasParadas
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.Mercado
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
 import java.time.LocalDate
+import java.time.Instant
+import java.time.YearMonth
 
 /** Los tres widgets de la pantalla de inicio. */
 internal enum class TipoWidget { ESTE_MES, CUENTAS, CARTERA }
@@ -51,6 +54,9 @@ internal enum class MotivoVacio {
     /** La vista no tiene cuentas, aunque haya otras. */
     SIN_CUENTAS_EN_LA_VISTA,
 
+    /** Los bancos no se han leído este mes: un cero sería mentira (en «Este mes»). */
+    SIN_LEER,
+
     /** No hay participaciones de partida ni compras (en «Cartera»). */
     SIN_CARTERA,
 }
@@ -70,6 +76,7 @@ internal class CalculoEscritorio(
     private val movimientos: List<Movimiento>,
     /** Lo que falta por llegar este mes en cada vista (la previsión de «Próximos cargos»); vacío si no se ha podido leer. */
     private val previsiones: Map<Vista, PrevisionDelMes> = emptyMap(),
+    private val ahora: Instant = Instant.now(),
 ) {
     // Con estimaciones, como Inicio al abrirse.
     private val valoracion by lazy { Panel.valorar(datos, hoy) }
@@ -85,6 +92,7 @@ internal class CalculoEscritorio(
             TipoWidget.ESTE_MES, TipoWidget.CUENTAS -> when {
                 datos.cuentas.isEmpty() -> ContenidoWidget.Vacio(tipo, MotivoVacio.SIN_CUENTAS)
                 datos.cuentas.none { vista.incluye(it.titular) } -> ContenidoWidget.Vacio(tipo, MotivoVacio.SIN_CUENTAS_EN_LA_VISTA)
+                tipo == TipoWidget.ESTE_MES && sinLeer(vista) -> ContenidoWidget.Vacio(tipo, MotivoVacio.SIN_LEER)
                 tipo == TipoWidget.ESTE_MES -> ContenidoWidget.EsteMes(esteMes(vista))
                 else -> ContenidoWidget.Cuentas(Escritorio.cuentas(vista, datos.cuentas))
             }
@@ -94,6 +102,14 @@ internal class CalculoEscritorio(
                 ContenidoWidget.Cartera(cartera(vista))
             }
         }
+    }
+
+    /** Si del mes en curso no se sabe nada en [vista], porque no se ha leído ninguna de sus cuentas. */
+    private fun sinLeer(vista: Vista): Boolean {
+        val c = esteMes(vista)
+        val nada = c.gastado.centimos == 0L && c.ingresado.centimos == 0L && c.invertido.centimos == 0L
+        val ultimas = datos.cuentas.filter { vista.incluye(it.titular) }.map { it.ultimaLectura }
+        return nada && CuentasParadas.mesSinLeer(ultimas, YearMonth.from(hoy), ahora) != null
     }
 
     /** El mes en curso de [vista] frente al mes pasado. */

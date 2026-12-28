@@ -34,14 +34,15 @@ import java.time.YearMonth
 
 /**
  * El mes de la lista en una frase (lo gastado y lo que ha entrado) y, debajo, en qué se ha ido, en una tira. Tocarla abre el
- * análisis, donde está el desglose, los topes y los gráficos. Sin ningún movimiento, [vacio] es el mes del que se dice.
+ * análisis, donde está el desglose, los topes y los gráficos. Sin ningún movimiento, [vacio] es lo que se dice y [accion]
+ * lo que se puede hacer.
  */
 @Composable
-internal fun ResumenCompacto(t: TotalesMes, vacio: String? = null, alAbrir: () -> Unit) {
+internal fun ResumenCompacto(t: TotalesMes, vacio: String? = null, accion: Pair<String, () -> Unit>? = null, alAbrir: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
         Frase(
             when {
-                vacio != null -> stringResource(R.string.lista_frase_sin_movimientos, vacio)
+                vacio != null -> vacio
                 t.gastos.centimos == 0L && t.ingresos.centimos == 0L -> stringResource(R.string.lista_frase_nada)
                 t.gastos.centimos == 0L -> stringResource(R.string.lista_frase_solo_entra, FormatoAnalisis.eurosRedondos(t.ingresos))
                 t.ingresos.centimos == 0L -> stringResource(R.string.lista_frase_solo_sale, FormatoAnalisis.eurosRedondos(t.gastos))
@@ -49,6 +50,7 @@ internal fun ResumenCompacto(t: TotalesMes, vacio: String? = null, alAbrir: () -
             },
             estilo = MaterialTheme.typography.headlineMedium,
         )
+        if (accion != null) BotonDeFrase(accion.first, accion.second)
         Tira(partesDeTira(t, stringResource(R.string.movimientos_resto)), alTocar = alAbrir, accion = stringResource(R.string.movimientos_analisis))
     }
 }

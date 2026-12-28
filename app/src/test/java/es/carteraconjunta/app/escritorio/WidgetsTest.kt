@@ -157,6 +157,20 @@ class WidgetsTest {
         }
     }
 
+    /** Con los bancos sin leer en todo el mes, «0,00 €» sería mentira. */
+    @Test
+    fun unMesSinLeerNoSaleACero() {
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL("DELETE FROM movements WHERE date >= '2026-10-01'")
+        sql.execSQL("UPDATE accounts SET last_sync = ?", arrayOf<Any>(ahora.minusDays(20).toInstant().toEpochMilli()))
+        val mes = poner(TipoWidget.ESTE_MES)
+        desbloquear()
+        pintar()
+        val vistos = textos(vista(mes))
+        assertTrue(vistos.toString(), "Este mes no se han leído los bancos. En Inicio está el motivo." in vistos)
+        assertFalse(vistos.toString(), vistos.any { "0,00" in it })
+    }
+
     @Test
     fun trasSalirDeLaAppSeVenCincoMinutosYLuegoSeTapan() {
         val mes = poner(TipoWidget.ESTE_MES)

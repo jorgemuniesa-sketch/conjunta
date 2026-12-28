@@ -397,6 +397,7 @@ internal object PintorEscritorio {
             MotivoVacio.SIN_ESTRENAR -> context.getString(R.string.escritorio_vacio_sin_estrenar)
             MotivoVacio.SIN_CUENTAS -> context.getString(R.string.escritorio_vacio_sin_cuentas)
             MotivoVacio.SIN_CUENTAS_EN_LA_VISTA -> context.getString(R.string.escritorio_vacio_sin_cuentas_vista, aspecto.nombreVista)
+            MotivoVacio.SIN_LEER -> context.getString(R.string.escritorio_vacio_sin_leer)
             MotivoVacio.SIN_CARTERA -> context.getString(R.string.escritorio_vacio_sin_cartera)
         }
         v.setTextViewText(R.id.escritorio_titulo, titulo)

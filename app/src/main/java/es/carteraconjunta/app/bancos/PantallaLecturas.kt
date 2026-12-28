@@ -101,7 +101,7 @@ internal fun ContenidoLecturas(filas: List<EjecucionE>?, cuentas: List<CuentaE>,
     }
 }
 
-private fun aPasada(e: EjecucionE) = PasadaLectura(Instant.ofEpochMilli(e.startedAt), e.ok, e.note, e.kind == TIPO_EJECUCION_CUENTA)
+internal fun aPasada(e: EjecucionE) = PasadaLectura(Instant.ofEpochMilli(e.startedAt), e.ok, e.note, e.kind == TIPO_EJECUCION_CUENTA)
 
 /** Cada cuenta en una fila: cuándo se leyó por última vez y cuántas veces ha fallado en este móvil. */
 @Composable

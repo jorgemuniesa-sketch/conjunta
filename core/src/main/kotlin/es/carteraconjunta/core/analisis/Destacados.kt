@@ -188,6 +188,7 @@ object Destacados {
         movimientos: List<Movimiento>,
         presupuestos: List<ProgresoPresupuesto>,
         prevision: PrevisionDelMes,
+        leidaHasta: (String) -> LocalDate? = { null },
     ): List<Destacado> {
         val hoy = analisis.hoy
         val mes = analisis.mes
@@ -202,7 +203,7 @@ object Destacados {
         lista += presupuestos.filter { it.seVaAPasar }.sortedByDescending { it.proyeccion - it.limite }
             .map { Destacado.PresupuestoEnRiesgo(it.categoria, it.gastado, it.limite, it.proyeccion) }
 
-        lista += retrasados(prevision, hoy)
+        lista += retrasados(prevision, hoy, leidaHasta)
 
         // La cuenta conjunta se llena con traspasos, que no son ingresos: su ahorro no dice cómo le fue el mes.
         if (hoy.dayOfMonth <= DIAS_DE_CIERRE && analisis.vista != Vista.CONJUNTA) {
@@ -396,14 +397,18 @@ object Destacados {
         }
     }
 
-    /** Ingresos atrasados [RETRASO_DIAS] días o más, y traspasos que entran de una cuenta de fuera de la vista. */
-    private fun retrasados(prevision: PrevisionDelMes, hoy: LocalDate): List<Destacado.IngresoRetrasado> {
+    /**
+     * Ingresos atrasados [RETRASO_DIAS] días o más, y traspasos que entran de una cuenta de fuera de la vista. Solo si la
+     * cuenta se ha leído después de ese plazo ([leidaHasta]): si no, puede haber llegado y no saberse.
+     */
+    private fun retrasados(prevision: PrevisionDelMes, hoy: LocalDate, leidaHasta: (String) -> LocalDate?): List<Destacado.IngresoRetrasado> {
         val salidas = prevision.otros.filter { it.clase == ClasePrevisto.TRASPASO && !it.entra }
         val entradas = prevision.otros.filter { o ->
             o.clase == ClasePrevisto.TRASPASO && o.entra && salidas.none { it.fecha == o.fecha && it.importe == o.importe }
         }
         return (prevision.ingresos + entradas)
             .filter { it.atrasado && ChronoUnit.DAYS.between(it.fecha, hoy) >= RETRASO_DIAS }
+            .filter { o -> leidaHasta(o.cuentaId)?.let { it >= o.fecha.plusDays(RETRASO_DIAS) } ?: true }
             .sortedWith(compareByDescending<Previsto> { it.importe }.thenBy { it.nombre })
             .map { Destacado.IngresoRetrasado(it.nombre, it.cuentaId, it.importe, it.variable, it.fecha) }
     }

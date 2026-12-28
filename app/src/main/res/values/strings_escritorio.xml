@@ -55,6 +55,7 @@
     <string name="escritorio_vacio_sin_estrenar">Tocad para abrir la app y empezar.</string>
     <string name="escritorio_vacio_sin_cuentas">Conectad un banco en la app y aquí saldrán las cifras.</string>
     <string name="escritorio_vacio_sin_cuentas_vista">%1$s no tiene cuentas. Elegid otra vista en la app.</string>
+    <string name="escritorio_vacio_sin_leer">Este mes no se han leído los bancos. En Inicio está el motivo.</string>
     <string name="escritorio_vacio_sin_cartera">Aún no hay cartera. Añadidla en la pestaña Cartera de la app.</string>
 
     <!-- Lo que leen los lectores de pantalla del widget entero. -->

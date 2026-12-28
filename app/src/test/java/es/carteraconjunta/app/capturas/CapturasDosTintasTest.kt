@@ -16,6 +16,7 @@ import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -73,6 +74,31 @@ class CapturasDosTintasTest : CapturasBase() {
             esperar("Este mes se gasta", subcadena = true)
             foto("tintas-inicio-oculto")
             pulsar("Mostrar importes")
+        }
+    }
+
+    /** Los bancos llevan 38 días sin leerse y del mes no hay nada: se dice qué falta, no que no se ha gastado. */
+    @Test
+    fun inicioSinLeer() {
+        conTodo()
+        runBlocking { DatosCapturas.sinLeer(app) }
+        escena {
+            esperar("Todo lo demás")
+            foto("tintas-sin-leer-total")
+            pulsar("Ana")
+            esperar("Ver la cuenta")
+            foto("tintas-sin-leer-ana")
+            pulsar("Ver la cuenta")
+            esperar("Reconectar")
+            foto("tintas-sin-leer-cuenta")
+        }
+        escena {
+            esperar("Todo lo demás")
+            pestana("Movimientos")
+            esperar("Buscar")
+            foto("tintas-sin-leer-movimientos")
+            pulsar("Análisis")
+            foto("tintas-sin-leer-analisis")
         }
     }
 

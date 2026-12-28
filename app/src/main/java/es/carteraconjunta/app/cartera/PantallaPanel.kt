@@ -38,8 +38,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.AvisoSinLeer
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
+import es.carteraconjunta.app.bancos.deVista
+import es.carteraconjunta.app.bancos.mesSinLeer
 import es.carteraconjunta.app.bancos.recordarCuentasDeInicio
+import es.carteraconjunta.app.bancos.recordarCuentasParadas
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.destacados.TarjetaDestacados
 import es.carteraconjunta.app.destacados.TarjetaProximosCargos
@@ -48,6 +52,7 @@ import es.carteraconjunta.app.destacados.recordarDestacadosDeInicio
 import es.carteraconjunta.app.movimientos.TarjetaEsteMes
 import es.carteraconjunta.app.movimientos.recordarPresupuestosDelMes
 import es.carteraconjunta.app.movimientos.recordarTotalesDelMes
+import es.carteraconjunta.app.movimientos.sinNada
 import es.carteraconjunta.app.objetivos.PantallaObjetivos
 import es.carteraconjunta.app.objetivos.TarjetaObjetivos
 import es.carteraconjunta.app.objetivos.objetivosDeInicioListos
@@ -85,6 +90,7 @@ import es.carteraconjunta.app.ui.inicio.lecturaDeBancosEnMarcha
 import es.carteraconjunta.app.ui.inicio.recordarPrimerosPasos
 import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.avisos.ReglasEstado
 import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
@@ -217,6 +223,11 @@ internal fun PanelInicio(
     val pasosALaVista = susPasos?.takeIf { !it.completos && !pasosCerrados }
     val tirar = rememberPullToRefreshState()
     val actualizando = actualizacion is EstadoActualizacion.EnCurso
+    // Las cuentas que llevan días sin leerse y si se están leyendo ahora: lo que falta no es un cero, y se dice arriba.
+    val paradas = recordarCuentasParadas(app, cuentas)
+    val leyendoFlujo = remember(app) { lecturaDeBancosEnMarcha(app) }
+    val leyendo by leyendoFlujo.collectAsStateWithLifecycle(false)
+    val actualizar: () -> Unit = { app.ambito.launch { actualizador.actualizar() } }
     // Un desplazamiento que no es de un dedo (el de TalkBack, «subir» estando arriba) puede dejar el indicador a medio
     // tirar: nadie lo suelta, y se quedaba asomando bajo el selector. Al pararse la lista sin actualizar, vuelve a su sitio.
     // Un dedo que suelta ya lo devuelve él (está animándose) o actualiza.
@@ -233,7 +244,7 @@ internal fun PanelInicio(
         interior,
         modifier,
         principal = {
-            if (listo == null || susPasos == null || susCuentas == null || faltanTarjetas) {
+            if (listo == null || susPasos == null || susCuentas == null || paradas == null || faltanTarjetas) {
                 // Aún no hay nada calculado: se pinta el esqueleto de Inicio en vez de ceros y «aún no hay ETF», que no
                 // es verdad. Sin la columna que se desplaza, para que su posición guardada siga valiendo cuando llegue el
                 // contenido, y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
@@ -244,7 +255,7 @@ internal fun PanelInicio(
                     // En el ámbito de la app: termina aunque se cambie de pestaña a medias, y al volver dice cómo fue.
                     onRefresh = {
                         haptico.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                        app.ambito.launch { actualizador.actualizar() }
+                        actualizar()
                     },
                     modifier = Modifier.fillMaxSize(),
                     state = tirar,
@@ -291,6 +302,19 @@ internal fun PanelInicio(
                                 )
                             }
                         } else {
+                            val deLaVista = remember(susCuentas, vista) { susCuentas.deVista(vista) }
+                            AvisoSinLeer(
+                                paradas.filter { p -> deLaVista.any { it.id == p.id } },
+                                deLaVista,
+                                leyendo = leyendo || actualizando,
+                                nombre = app.preferencias::nombre,
+                                alVerCuenta = {
+                                    cuentaInterior = it
+                                    interior = InteriorInicio.CUENTAS
+                                },
+                                alActualizar = actualizar,
+                            )
+
                             // Lo que espera una decisión en Cartera, con las mismas palabras que la línea de allí. Se avisa
                             // aquí, que es donde se entra a la app.
                             val porDecidir = estado?.porDecidir ?: 0
@@ -313,6 +337,10 @@ internal fun PanelInicio(
                                 // Todo lo de la vista ya está calculado: aquí solo se elige, y el fundido no enseña nada a medias.
                                 val cifras = listo.cifras.getValue(v)
                                 val hayConjunta = conjunta?.hayConjunta == true
+                                // Con el mes sin leer, «Este mes» lo dice, y lo que sale del mes (lo destacado, lo que falta por
+                                // llegar, la cuenta conjunta) no se enseña: daría por pendiente lo que quizá ya ha llegado.
+                                val sinLeerDesde = remember(susCuentas, v, mes) { mesSinLeer(susCuentas, v, mes) }
+                                    ?.takeIf { totalesDelMes?.get(v)?.sinNada == true }
                                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
                                     visibles.forEach { tarjeta ->
                                         when (tarjeta) {
@@ -325,14 +353,15 @@ internal fun PanelInicio(
                                                     vista = v,
                                                     nombre = nombres.getValue(v),
                                                     deLaVista = deDestacados?.get(v),
-                                                    hayCuentas = susCuentas.any { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(v::incluye) == true },
+                                                    hayCuentas = susCuentas.deVista(v).isNotEmpty(),
+                                                    sinLeerDesde = sinLeerDesde,
                                                 )
                                                 // En la vista conjunta, lo que entra y sale de su cuenta, en bruto: con los
                                                 // traspasos que la llenan, que en «Este mes» no son ingresos.
-                                                if (v == Vista.CONJUNTA && hayConjunta) TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
+                                                if (v == Vista.CONJUNTA && hayConjunta && sinLeerDesde == null) TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
                                             }
-                                            TarjetaInicio.DESTACADOS -> TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
-                                            TarjetaInicio.PROXIMOS -> TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
+                                            TarjetaInicio.DESTACADOS -> if (sinLeerDesde == null) TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
+                                            TarjetaInicio.PROXIMOS -> if (sinLeerDesde == null) TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
                                             TarjetaInicio.PATRIMONIO -> LoQueTeneis(
                                                 susCuentas,
                                                 cifras,
@@ -445,7 +474,8 @@ private fun LineaDeEstado(app: AppConjunta, actualizacion: EstadoActualizacion, 
         actualizacion is EstadoActualizacion.EnCurso -> stringResource(R.string.actualizar_en_curso)
         actualizacion is EstadoActualizacion.Terminada -> textoResultado(actualizacion.resultado)
         leyendo -> stringResource(R.string.inicio_leyendo_bancos)
-        desde != null -> stringResource(R.string.inicio_actualizado, textoHace(Hace.entre(desde, ahora)))
+        // Lo que lleva días sin leerse ya lo dice su aviso, justo debajo.
+        desde != null && ReglasEstado.diasSinLeer(desde, ahora) == null -> stringResource(R.string.inicio_actualizado, textoHace(Hace.entre(desde, ahora)))
         else -> return
     }
     Text(

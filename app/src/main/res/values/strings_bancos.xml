@@ -218,6 +218,19 @@
         <item quantity="many">Hay **%2$s** en %1$d cuentas.</item>
         <item quantity="other">Hay **%2$s** en %1$d cuentas.</item>
     </plurals>
+    <!-- Una cuenta que lleva días sin leerse. -->
+    <string name="bancos_aviso_sin_leer">Sin leer desde el %1$s</string>
+    <string name="bancos_sin_leer_una">%1$s, sin leer desde el %2$s</string>
+    <plurals name="bancos_sin_leer_varias">
+        <item quantity="one">%1$d cuenta sin leer desde el %2$s</item>
+        <item quantity="many">%1$d cuentas sin leer desde el %2$s</item>
+        <item quantity="other">%1$d cuentas sin leer desde el %2$s</item>
+    </plurals>
+    <string name="bancos_sin_leer_sin_motivo">Faltan los movimientos desde ese día. Al actualizar se piden todos.</string>
+    <string name="bancos_sin_leer_ajena">La lectura la hace el móvil de %1$s y no llega nada de él. Abrid la app allí y sincronizad. Si ese móvil ya no se usa, volved a conectar el banco desde este.</string>
+    <string name="bancos_sin_leer_varios_motivos">Faltan los movimientos desde ese día. El motivo de cada una está en su pantalla.</string>
+    <string name="bancos_sin_leer_ver_una">Ver la cuenta</string>
+    <string name="bancos_sin_leer_ver_varias">Ver las cuentas</string>
     <string name="bancos_permiso">Permiso</string>
     <string name="bancos_permiso_renovar">Toca renovarlo</string>
 </resources>

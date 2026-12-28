@@ -28,11 +28,13 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.avisos.ReglasEstado
 import es.carteraconjunta.core.banco.TiempoDicho
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Titular
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.time.LocalDate
 
 /*
  * Cómo se dice lo de una cuenta en la tarjeta de Inicio, en la lista de cuentas y en la pantalla de una cuenta: su
@@ -49,6 +51,9 @@ internal sealed interface AvisoCuenta {
 
     /** La última lectura falló por la clave o la aplicación de Enable Banking. */
     data object Error : AvisoCuenta
+
+    /** El permiso parece bueno, pero nadie la lee desde [desde]. */
+    data class SinLeer(val desde: LocalDate) : AvisoCuenta
 }
 
 /** Fechas y plazos de las cuentas, en hora de Madrid. */
@@ -65,11 +70,21 @@ internal object FormatoCuentas {
     const val DIAS_AVISO = 14
 
     /**
-     * Lo que hay que avisar de [cuenta] a la hora [ahora], o null si no hay nada: el permiso caducado (lo diga el
-     * estado de la cuenta o su fecha), una lectura que falló por la clave, o un permiso al que le quedan
-     * [DIAS_AVISO] días o menos.
+     * Lo que hay que avisar de [cuenta] a la hora [ahora], o null si no hay nada: lo del permiso ([avisoDelPermiso]) y, si
+     * está bien o solo está por caducar, que lleva días sin leerse.
      */
     fun aviso(cuenta: CuentaE, ahora: Long): AvisoCuenta? {
+        val delPermiso = avisoDelPermiso(cuenta, ahora)
+        if (delPermiso == AvisoCuenta.Caducada || delPermiso == AvisoCuenta.Error) return delPermiso
+        val sinLeer = cuenta.lastSync?.takeIf { ReglasEstado.diasSinLeer(it, ahora) != null }
+        return sinLeer?.let { AvisoCuenta.SinLeer(Fechas.deMadrid(Instant.ofEpochMilli(it))) } ?: delPermiso
+    }
+
+    /**
+     * El permiso caducado (lo diga el estado de la cuenta o su fecha), una lectura que falló por la clave, o un permiso al
+     * que le quedan [DIAS_AVISO] días o menos.
+     */
+    fun avisoDelPermiso(cuenta: CuentaE, ahora: Long): AvisoCuenta? {
         val dias = cuenta.consentUntil?.let { diasRestantes(it, ahora) }
         return when {
             cuenta.status == EstadoCuenta.CADUCADA.id -> AvisoCuenta.Caducada
@@ -135,6 +150,7 @@ internal fun textoAviso(aviso: AvisoCuenta): String = when (aviso) {
     is AvisoCuenta.PorCaducar -> pluralStringResource(R.plurals.bancos_aviso_por_caducar, aviso.dias, aviso.dias)
     AvisoCuenta.Caducada -> stringResource(R.string.bancos_aviso_caducada)
     AvisoCuenta.Error -> stringResource(R.string.bancos_aviso_error)
+    is AvisoCuenta.SinLeer -> stringResource(R.string.bancos_aviso_sin_leer, diaSinLeer(aviso.desde))
 }
 
 /** El aviso de una cuenta en su fila: un icono y una línea en ciruela, que dicen lo que pasa sin depender del color. */
@@ -158,7 +174,7 @@ internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun EstadoPermiso(cuenta: CuentaE, ahora: Long, modifier: Modifier = Modifier) {
-    val aviso = FormatoCuentas.aviso(cuenta, ahora)
+    val aviso = FormatoCuentas.avisoDelPermiso(cuenta, ahora)
     val renovar = aviso != null
     val hasta = cuenta.consentUntil
     val vigente = hasta?.takeIf { aviso != AvisoCuenta.Caducada }

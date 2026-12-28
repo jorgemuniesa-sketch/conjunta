@@ -175,6 +175,9 @@ private fun ContenidoDeCuenta(
     }
     val ultimos by flujoUltimos.collectAsStateWithLifecycle(null)
     val aviso = FormatoCuentas.aviso(cuenta, ahora)
+    // Por qué lleva días sin leerse, si es así.
+    val soloEsta = remember(cuenta) { listOf(cuenta) }
+    val parada = recordarCuentasParadas(app, soloEsta)?.singleOrNull()
     // Si el saldo del banco y los movimientos guardados no cuadran (ver CuadreSaldo); null mientras se calcula.
     val flujoCuadre = remember(repo, cuenta.id, calculo) { repo.saldosLeidos(cuenta.id).map(CuadreSaldo::comprobar).flowOn(calculo) }
     val cuadre by flujoCuadre.collectAsStateWithLifecycle(null)
@@ -191,7 +194,7 @@ private fun ContenidoDeCuenta(
         ) {
             item(key = "cabecera") { CabeceraCuenta(cuenta, nombre) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
-            if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, alReconectar) }
+            if (aviso != null) item(key = "aviso") { AvisoRenovar(aviso, parada?.let { textoSinLeer(it, cuenta, nombre) }, alReconectar) }
             if (sinConcepto != null) item(key = "sin-concepto") { es.carteraconjunta.app.notificaciones.AvisoSinConcepto(app, sinConcepto) }
             // Sus apartados, en el orden elegido; el nombre y los avisos de la conexión van siempre arriba.
             disposicion.visibles.forEach { seccion ->
@@ -255,18 +258,20 @@ private fun CabeceraCuenta(cuenta: CuentaE, nombre: (Persona) -> String) {
     }
 }
 
-/** Arriba del todo cuando toca renovar el permiso o la lectura falla: qué pasa y el botón que lo arregla. */
+/**
+ * Arriba del todo cuando toca renovar el permiso o la lectura falla: qué pasa y el botón que lo arregla. [porQue] es el
+ * motivo de que lleve días sin leerse, si se sabe.
+ */
 @Composable
-private fun AvisoRenovar(aviso: AvisoCuenta, alReconectar: () -> Unit) {
+private fun AvisoRenovar(aviso: AvisoCuenta, porQue: String?, alReconectar: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
         BandaAviso(
-            stringResource(
-                when (aviso) {
-                    is AvisoCuenta.PorCaducar -> R.string.bancos_aviso_por_caducar_texto
-                    AvisoCuenta.Caducada -> R.string.bancos_aviso_caducada_texto
-                    AvisoCuenta.Error -> R.string.bancos_estado_error
-                },
-            ),
+            when (aviso) {
+                is AvisoCuenta.PorCaducar -> stringResource(R.string.bancos_aviso_por_caducar_texto)
+                AvisoCuenta.Caducada -> stringResource(R.string.bancos_aviso_caducada_texto)
+                AvisoCuenta.Error -> stringResource(R.string.bancos_estado_error)
+                is AvisoCuenta.SinLeer -> porQue ?: stringResource(R.string.bancos_sin_leer_sin_motivo)
+            },
             titulo = textoAviso(aviso),
         )
         Boton(onClick = alReconectar, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.bancos_reconectar)) }
